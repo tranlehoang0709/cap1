@@ -947,6 +947,11 @@ export class PersonalAssistantRepository {
     return String(res.insertId);
   }
 
+  async deletePlanWithTasks(conn: PoolConnection, userId: string, planId: string): Promise<void> {
+    await conn.execute('UPDATE personal_tasks SET deleted_at=UTC_TIMESTAMP(),updated_at=UTC_TIMESTAMP() WHERE plan_id=? AND user_id=? AND deleted_at IS NULL', [planId,userId]);
+    await conn.execute('UPDATE personal_plans SET deleted_at=UTC_TIMESTAMP(),updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=? AND deleted_at IS NULL', [planId,userId]);
+  }
+
   async syncPlanCompletionStatus(conn: PoolConnection, planId: string): Promise<void> {
     const planRow = await this.findPlanByIdRaw(planId, conn, true);
     if (!planRow || planRow.deleted_at) return;
@@ -1463,20 +1468,34 @@ export class PersonalAssistantRepository {
   // Personal memories.
   // =========================================================================
 
+  private memorySchemaPromise?: Promise<'v15' | 'consent'>;
+
+  private memorySchema(): Promise<'v15' | 'consent'> {
+    if (!this.memorySchemaPromise) {
+      this.memorySchemaPromise = this.pool.execute<RowDataPacket[]>(
+        `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='personal_memories'
+           AND COLUMN_NAME IN ('memory_key','memory_type')`
+      ).then(([rows]) => rows.some(row => row.COLUMN_NAME === 'memory_type') ? 'consent' : 'v15');
+    }
+    return this.memorySchemaPromise;
+  }
+
   private mapMemoryRow(row: RowDataPacket): PersonalMemoryRecord {
+    const memoryKey = String(row.memory_type ?? row.memory_key);
     const record = {
       id: String(row.id),
       user_id: String(row.user_id),
-      memory_key: String(row.memory_key),
-      memory_value: String(row.memory_value),
-      category:
-        row.category === null || row.category === undefined ? null : String(row.category),
+      memory_key: memoryKey,
+      memory_value: String(row.content ?? row.memory_value),
+      category: row.category === null || row.category === undefined
+        ? (memoryKey === 'profile.name' || memoryKey === 'profile.residence' ? 'personal_information' : null)
+        : String(row.category),
       confidence:
-        row.confidence === null || row.confidence === undefined ? null : Number(row.confidence),
-      source_conversation_id:
-        row.source_conversation_id === null || row.source_conversation_id === undefined
-          ? null
-          : String(row.source_conversation_id),
+        row.confidence !== null && row.confidence !== undefined ? Number(row.confidence)
+        : row.importance === null || row.importance === undefined ? null : Number(row.importance) / 5,
+      source_conversation_id: row.source_conversation_id === null || row.source_conversation_id === undefined
+        ? null : String(row.source_conversation_id),
       created_at: isoOrNull(row.created_at) ?? new Date(0).toISOString(),
       updated_at: isoOrNull(row.updated_at) ?? new Date(0).toISOString(),
     };
@@ -1490,8 +1509,16 @@ export class PersonalAssistantRepository {
   ): Promise<PersonalMemoryRecord | null> {
     const executor = conn ?? this.pool;
     const lockClause = forUpdate ? ' FOR UPDATE' : '';
+    if (await this.memorySchema() === 'v15') {
+      const [rows] = await executor.execute<RowDataPacket[]>(
+        `SELECT * FROM personal_memories WHERE id = ? LIMIT 1${lockClause}`, [memoryId]);
+      return rows[0] ? this.mapMemoryRow(rows[0]) : null;
+    }
     const [rows] = await executor.execute<RowDataPacket[]>(
-      `SELECT * FROM personal_memories WHERE id = ? LIMIT 1${lockClause}`,
+      `SELECT * FROM personal_memories
+       WHERE id = ? AND deleted_at IS NULL AND consent_revoked_at IS NULL
+         AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())
+       LIMIT 1${lockClause}`,
       [memoryId]
     );
     return rows[0] ? this.mapMemoryRow(rows[0]) : null;
@@ -1505,8 +1532,17 @@ export class PersonalAssistantRepository {
   ): Promise<PersonalMemoryRecord | null> {
     const executor = conn ?? this.pool;
     const lockClause = forUpdate ? ' FOR UPDATE' : '';
+    if (await this.memorySchema() === 'v15') {
+      const [rows] = await executor.execute<RowDataPacket[]>(
+        `SELECT * FROM personal_memories WHERE user_id = ? AND memory_key = ? LIMIT 1${lockClause}`,
+        [userId, memoryKey]);
+      return rows[0] ? this.mapMemoryRow(rows[0]) : null;
+    }
     const [rows] = await executor.execute<RowDataPacket[]>(
-      `SELECT * FROM personal_memories WHERE user_id = ? AND memory_key = ? LIMIT 1${lockClause}`,
+      `SELECT * FROM personal_memories
+       WHERE user_id = ? AND memory_type = ? AND deleted_at IS NULL AND consent_revoked_at IS NULL
+         AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())
+       ORDER BY updated_at DESC, id DESC LIMIT 1${lockClause}`,
       [userId, memoryKey]
     );
     return rows[0] ? this.mapMemoryRow(rows[0]) : null;
@@ -1521,17 +1557,27 @@ export class PersonalAssistantRepository {
       category?: string;
     }
   ): Promise<{ items: PersonalMemoryRecord[]; total: number }> {
-    const where: string[] = ['user_id = ?'];
+    const schema = await this.memorySchema();
+    const where: string[] = ['user_id = ?', 'deleted_at IS NULL', 'consent_revoked_at IS NULL',
+      '(expires_at IS NULL OR expires_at > UTC_TIMESTAMP())'];
+    if (schema === 'v15') where.splice(1);
     const params: (string | number)[] = [userId];
 
     if (filters.search?.trim()) {
-      where.push('(memory_key LIKE ? OR memory_value LIKE ?)');
+      where.push(schema === 'v15' ? '(memory_key LIKE ? OR memory_value LIKE ?)' : '(memory_type LIKE ? OR content LIKE ?)');
       const like = `%${filters.search.trim()}%`;
       params.push(like, like);
     }
     if (filters.category?.trim()) {
-      where.push('category = ?');
-      params.push(filters.category.trim());
+      if (schema === 'v15') {
+        where.push('category = ?');
+        params.push(filters.category.trim());
+      } else if (filters.category.trim() === 'personal_information') {
+        where.push("memory_type IN ('profile.name','profile.residence')");
+      } else {
+        where.push('memory_type LIKE ?');
+        params.push(`${filters.category.trim()}.%`);
+      }
     }
 
     const whereSql = where.join(' AND ');
@@ -1566,25 +1612,33 @@ export class PersonalAssistantRepository {
       source_conversation_id: string | null;
     }
   ): Promise<PersonalMemoryRecord> {
-    await conn.execute(
-      `INSERT INTO personal_memories
-        (user_id, memory_key, memory_value, category, confidence, source_conversation_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())
-       ON DUPLICATE KEY UPDATE
-        memory_value = VALUES(memory_value),
-        category = COALESCE(VALUES(category), category),
-        confidence = COALESCE(VALUES(confidence), confidence),
-        source_conversation_id = COALESCE(VALUES(source_conversation_id), source_conversation_id),
-        updated_at = UTC_TIMESTAMP()`,
-      [
-        input.user_id,
-        input.memory_key,
-        input.memory_value,
-        input.category,
-        input.confidence,
-        input.source_conversation_id,
-      ]
-    );
+    if (await this.memorySchema() === 'v15') {
+      await conn.execute(
+        `INSERT INTO personal_memories
+          (user_id,memory_key,memory_value,category,confidence,source_conversation_id,created_at,updated_at)
+         VALUES (?,?,?,?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())
+         ON DUPLICATE KEY UPDATE memory_value=VALUES(memory_value),category=COALESCE(VALUES(category),category),
+          confidence=COALESCE(VALUES(confidence),confidence),source_conversation_id=COALESCE(VALUES(source_conversation_id),source_conversation_id),
+          updated_at=UTC_TIMESTAMP()`,
+        [input.user_id,input.memory_key,input.memory_value,input.category,input.confidence,input.source_conversation_id]);
+      const legacy = await this.findMemoryByKey(input.user_id,input.memory_key,conn);
+      if (!legacy) throw new Error('Saved memory could not be reloaded');
+      return legacy;
+    }
+    const current = await this.findMemoryByKey(input.user_id, input.memory_key, conn, true);
+    const importance = input.confidence === null ? null : Math.max(1, Math.min(5, Math.round(input.confidence * 5)));
+    if (current) {
+      await conn.execute(
+        `UPDATE personal_memories SET content=?,source='personal_assistant',importance=?,
+         consented_at=UTC_TIMESTAMP(),consent_revoked_at=NULL,expires_at=NULL,deleted_at=NULL,updated_at=UTC_TIMESTAMP()
+         WHERE id=?`, [input.memory_value, importance, current.id]);
+    } else {
+      await conn.execute(
+        `INSERT INTO personal_memories
+         (user_id,memory_type,content,source,importance,consented_at,created_at,updated_at)
+         VALUES (?,?,?,'personal_assistant',?,UTC_TIMESTAMP(),UTC_TIMESTAMP(),UTC_TIMESTAMP())`,
+        [input.user_id, input.memory_key, input.memory_value, importance]);
+    }
     const saved = await this.findMemoryByKey(input.user_id, input.memory_key, conn);
     if (!saved) throw new Error('Saved memory could not be reloaded');
     return saved;
@@ -1600,15 +1654,24 @@ export class PersonalAssistantRepository {
       confidence: number | null;
     }
   ): Promise<PersonalMemoryRecord> {
+    if (await this.memorySchema() === 'v15') {
+      await conn.execute(
+        `UPDATE personal_memories SET memory_key=?,memory_value=?,category=?,confidence=?,updated_at=UTC_TIMESTAMP() WHERE id=?`,
+        [fields.memory_key,fields.memory_value,fields.category,fields.confidence,memoryId]);
+      const legacy = await this.findMemoryByIdRaw(memoryId,conn);
+      if (!legacy) throw new Error('Updated memory could not be reloaded');
+      return legacy;
+    }
     await conn.execute(
       `UPDATE personal_memories
-       SET memory_key = ?,
-           memory_value = ?,
-           category = ?,
-           confidence = ?,
+       SET memory_type = ?,
+           content = ?,
+           importance = ?,
+           consented_at = UTC_TIMESTAMP(),
            updated_at = UTC_TIMESTAMP()
        WHERE id = ?`,
-      [fields.memory_key, fields.memory_value, fields.category, fields.confidence, memoryId]
+      [fields.memory_key, fields.memory_value,
+       fields.confidence === null ? null : Math.max(1, Math.min(5, Math.round(fields.confidence * 5))), memoryId]
     );
     const updated = await this.findMemoryByIdRaw(memoryId, conn);
     if (!updated) throw new Error('Updated memory could not be reloaded');
@@ -1616,7 +1679,13 @@ export class PersonalAssistantRepository {
   }
 
   async deleteMemoryById(conn: PoolConnection, memoryId: string): Promise<void> {
-    await conn.execute(`DELETE FROM personal_memories WHERE id = ?`, [memoryId]);
+    if (await this.memorySchema() === 'v15') {
+      await conn.execute(`DELETE FROM personal_memories WHERE id = ?`, [memoryId]);
+      return;
+    }
+    await conn.execute(
+      `UPDATE personal_memories SET consent_revoked_at=UTC_TIMESTAMP(),deleted_at=UTC_TIMESTAMP(),updated_at=UTC_TIMESTAMP()
+       WHERE id = ?`, [memoryId]);
   }
 
   async verifyUserDeviceOwnership(

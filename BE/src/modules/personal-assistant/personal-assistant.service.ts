@@ -920,6 +920,17 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     });
   }
 
+  async deletePlan(userId: string, planId: string): Promise<{ success: true; id: string }> {
+    const id = assertBigintId(planId, 'plan id');
+    return this.repo.withTransaction(async conn => {
+      const row = await this.repo.findPlanByIdRaw(id, conn, true);
+      if (!row || row.deleted_at) throw new NotFoundException('Personal plan was not found');
+      if (String(row.user_id) !== userId) throw new ForbiddenException('Personal plan does not belong to the authenticated user');
+      await this.repo.deletePlanWithTasks(conn, userId, id);
+      return { success: true, id };
+    });
+  }
+
   // =========================================================================
   // Personal schedule events.
   // =========================================================================

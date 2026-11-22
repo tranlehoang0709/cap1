@@ -11,6 +11,7 @@ import { AiProvidersController,AdminProvidersController } from '../src/modules/a
 import { AiProfilesController,InternalAIConfigController } from '../src/modules/ai-profiles/ai-profiles.controller';
 import { ApiKeysController,SystemApiKeysController } from '../src/modules/api-keys/api-keys.controller';
 import { AiProvidersService } from '../src/modules/ai-providers/ai-providers.service';
+import { PersonalAssistantService } from '../src/modules/personal-assistant/personal-assistant.service';
 import { UsersService } from '../src/modules/users/users.service';
 
 const jwtKey='test-only-ai-http-key-at-least-32-bytes';const internalToken='i'.repeat(43);
@@ -20,7 +21,7 @@ const users={canLogin:jest.fn().mockResolvedValue({allowed:true}),getUserRole:je
 const ai={listAvailableProviders:jest.fn(),updateProviderSettings:jest.fn(),getAIProfile:jest.fn(),updateAIProfile:jest.fn(),
   listCredentialMetadata:jest.fn(),saveApiCredential:jest.fn(),revokeApiCredential:jest.fn(),resolveAIConfiguration:jest.fn()};
 @Module({controllers:[AiProvidersController,AdminProvidersController,AiProfilesController,InternalAIConfigController,ApiKeysController,SystemApiKeysController],
-  providers:[AIActorGuard,InternalAIConfigGuard,AdminDeviceGuard,UserPairingGuard,
+  providers:[{provide:PersonalAssistantService,useValue:{listMemories:jest.fn(),createMemory:jest.fn()}},AIActorGuard,InternalAIConfigGuard,AdminDeviceGuard,UserPairingGuard,
     {provide:ConfigService,useValue:config},{provide:UsersService,useValue:users},{provide:AiProvidersService,useValue:ai}]})
 class TestModule{}
 function token(sub:string){const h=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url');
