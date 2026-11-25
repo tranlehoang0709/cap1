@@ -1,5 +1,6 @@
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable,
-  InternalServerErrorException, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Inject, Injectable,
+  InternalServerErrorException, Logger, NotFoundException, Optional, ServiceUnavailableException,
+  UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
 import { CurrentUser } from '../auth/access-role.guard';
@@ -7,11 +8,17 @@ import { deviceId } from './dto/device-query.dto';
 import { authorizationInput, renameInput } from './dto/ownership.dto';
 import { OwnershipRepository, OwnershipTransaction } from './ownership.repository';
 import { heartbeatInput } from '../monitoring/dto/heartbeat.dto';
+import { memoryDeleteInput, memoryUpdateInput } from './dto/memory-update.dto';
+import { memoryTypeForUpdate } from './memory-update-content';
+import { MEMORY_UPDATE_CONFIRMATION_VERIFIER, MemoryUpdateConfirmationBinding,
+  MemoryUpdateConfirmationVerifier } from './memory-update-confirmation';
 
 @Injectable()
 export class OwnershipService {
   private readonly logger = new Logger(OwnershipService.name);
-  constructor(private readonly repository:OwnershipRepository,private readonly config:ConfigService) {}
+  constructor(private readonly repository:OwnershipRepository,private readonly config:ConfigService,
+    @Optional() @Inject(MEMORY_UPDATE_CONFIRMATION_VERIFIER)
+    private readonly memoryUpdateVerifier?: MemoryUpdateConfirmationVerifier) {}
   private user(actor:CurrentUser):string {
     if (!actor || actor.role!=='USER') throw new ForbiddenException('USER role required');
     return deviceId(actor.userId);
@@ -118,7 +125,7 @@ export class OwnershipService {
     if (write !== undefined) {
       if (!write || typeof write !== 'object' || Array.isArray(write)) throw new BadRequestException('INVALID_INPUT');
       for (const [key, value] of Object.entries(write)) {
-        if ((key !== 'name' && key !== 'residence') || typeof value !== 'string' ||
+        if (!(key === 'name' || key === 'residence' || /^(preference|habit)\.item\.[0-9a-f]{16}$/.test(key)) || typeof value !== 'string' ||
             !value.trim() || Array.from(value.trim()).length > 120 || /[\p{Cc}\p{Cf}]/u.test(value)) {
           throw new BadRequestException('INVALID_INPUT');
         }
@@ -133,6 +140,54 @@ export class OwnershipService {
       return tx.voicePersonalMemory(authorized.ownerUserId, values);
     }), true);
   }
+
+  async selectiveMemoryUpdate(body: unknown) {
+    if (this.config.get<string>('DEVICE_AUTH_CONTRACT_APPROVED') !== 'true') {
+      throw new ForbiddenException('CONTRACT_NOT_APPROVED');
+    }
+    const input = memoryUpdateInput(body);
+    const verifier = this.memoryUpdateVerifier;
+    if (!verifier) throw new ServiceUnavailableException('MEMORY_CONFIRMATION_UNAVAILABLE');
+
+    return this.database(() => this.repository.withTransaction(async tx => {
+      const authorized = await this.validateAuthorizedDevice(tx, input.deviceUid, input.credential);
+      if (authorized.ownerUserId !== input.expectedOwner) throw new ForbiddenException('DEVICE_ACCESS_DENIED');
+
+      const binding: MemoryUpdateConfirmationBinding = {
+        operation: 'memory.update', ownerId: authorized.ownerUserId, deviceId: authorized.deviceId,
+        memoryId: input.memory_id, expectedType: input.expected_memory_type,
+        expectedContent: input.expected_content, newContent: input.new_content,
+        newType: memoryTypeForUpdate(input.expected_memory_type, input.new_content),
+      };
+      if (await verifier.verifyAndConsume(input.confirmation_proof, binding) !== true) {
+        throw new ForbiddenException('MEMORY_CONFIRMATION_INVALID');
+      }
+      return tx.updateSelectiveMemory(binding);
+    }));
+  }
+
+  async selectiveMemoryDelete(body: unknown) {
+    if (this.config.get<string>('DEVICE_AUTH_CONTRACT_APPROVED') !== 'true') {
+      throw new ForbiddenException('CONTRACT_NOT_APPROVED');
+    }
+    const input = memoryDeleteInput(body);
+    const verifier = this.memoryUpdateVerifier;
+    if (!verifier) throw new ServiceUnavailableException('MEMORY_CONFIRMATION_UNAVAILABLE');
+    return this.database(() => this.repository.withTransaction(async tx => {
+      const authorized = await this.validateAuthorizedDevice(tx, input.deviceUid, input.credential);
+      if (authorized.ownerUserId !== input.expectedOwner) throw new ForbiddenException('DEVICE_ACCESS_DENIED');
+      const binding: MemoryUpdateConfirmationBinding = {
+        operation: 'memory.delete', ownerId: authorized.ownerUserId, deviceId: authorized.deviceId,
+        memoryId: input.memory_id, expectedType: input.expected_memory_type,
+        expectedContent: input.expected_content,
+      };
+      if (await verifier.verifyAndConsume(input.confirmation_proof, binding) !== true) {
+        throw new ForbiddenException('MEMORY_CONFIRMATION_INVALID');
+      }
+      return tx.deleteSelectiveMemory(binding);
+    }));
+  }
+
   /** Reuse on the caller's transaction so authorization and heartbeat cannot race revoke. */
   async validateAuthorizedDevice(tx:OwnershipTransaction,deviceUid:string,credential:string,unknownDeviceStatus:401|404=401) {
     const hash=createHash('sha256').update(credential,'utf8').digest('hex');

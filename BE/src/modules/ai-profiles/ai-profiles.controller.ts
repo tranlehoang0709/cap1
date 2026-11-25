@@ -27,8 +27,9 @@ export class InternalAIConfigController {
   @Post('memories/context') @HttpCode(200)
   async memoryContext(@Body() body: unknown) {
     const owner = await this.ai.verifyInternalUserDevice(body);
-    const result = await this.pa.listMemories(owner.userId, { page: 1, limit: 100,
-      category: 'personal_information' });
+    // PA-04 read path must expose all consented personal categories (including
+    // preferences and habits); ownership is still enforced by listMemories.
+    const result = await this.pa.listMemories(owner.userId, { page: 1, limit: 100 });
     return { userId: owner.userId, items: result.items.map(item => ({
       key: item.memory_key, value: item.memory_value, category: item.category,
       updatedAt: item.updated_at,
@@ -47,7 +48,9 @@ export class InternalAIConfigController {
         throw new BadRequestException('INVALID_MEMORY_INPUT');
       }
       const item = candidate as Record<string, unknown>;
-      if (typeof item.key !== 'string' || !['profile.name','profile.residence'].includes(item.key)
+      if (typeof item.key !== 'string' ||
+          !(['profile.name','profile.residence'].includes(item.key) ||
+           /^(preference|habit)\.item\.[0-9a-f]{16}$/.test(item.key))
           || typeof item.value !== 'string' || !item.value.trim() || item.value.length > 200) {
         throw new BadRequestException('INVALID_MEMORY_INPUT');
       }

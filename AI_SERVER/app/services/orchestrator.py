@@ -342,6 +342,9 @@ class AIOrchestrator:
                 async def synthesize(_, request, context):
                     started = time.monotonic()
                     trace_event("tts", "START", started_at=started, request_id=owner._ref(), context=owner.key)
+                    if owner.pa01_session_ref:
+                        pa01_delete_diagnostic('CP04.pre_tts_response', session_ref=owner.pa01_session_ref,
+                                               turn_ref=owner._ref(), text=request.text)
                     stream = owner.tts.synthesize(request, context)
                     try:
                         async for event in stream:

@@ -1,8 +1,11 @@
 """In-memory mock E2E only, no live speech/Cloud/robot validation."""
 
 import asyncio
+from datetime import datetime
 import io
+import json
 import logging
+from types import SimpleNamespace
 
 import pytest
 
@@ -396,3 +399,205 @@ def test_deferred_stt_waits_for_explicit_boundary_and_drops_late_mic():
         assert result.receipt and result.state == SessionState.LISTENING
         assert vad == [b"speech"] and stt.frames == [b"speech"]
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize('selector_kind,age,interactive,enabled,reason', [
+    ('transport', 0, True, True, 'ready'),
+    ('workflow', 0, True, True, 'selector_mismatch'),
+    ('transport', 301, True, True, 'selector_expired'),
+    ('transport', 0, False, True, 'stderr_not_interactive'),
+    ('transport', 0, True, False, 'disabled'),
+    ('invalid', 0, True, True, 'selector_invalid'),
+    ('missing', 0, True, True, 'selector_not_configured'),
+    ('unreadable', 0, True, True, 'selector_unreadable'),
+])
+def test_pa01_delete_diagnostic_scopes_stt_semantics_and_pre_tts(
+        selector_kind, age, interactive, enabled, reason, monkeypatch):
+    from app.core import logging as app_logging
+    from app.personal_assistant.understanding import IntentUnderstanding
+    from app.services.calendar_voice import CalendarVoiceWorkflow
+    from app.services.live_local import handle_local_voice_transcript
+
+    class Selector(io.BytesIO):
+        def fileno(self):
+            return 1
+
+    class Console(io.StringIO):
+        def isatty(self):
+            return interactive
+
+    class MockGemma:
+        async def discover_model(self):
+            return 'fake-gemma'
+
+        async def stream(self, request, context, *, response_schema):
+            assert request.transcript == 'Xóa lịch.'
+            yield ProviderDelta(' {"version":2,"intent":"calendar.delete","action":{"text":"Xóa"}} ')
+            yield ProviderDone(True, 'completed')
+
+    transport_id = 'test-robot-hello-session'
+    canonical = app_logging.pa01_voice_session_ref(transport_id)
+    selected = {'workflow': app_logging.pa01_voice_session_ref('session'),
+                'invalid': 'x'}.get(selector_kind, canonical)
+    console = Console()
+    now = app_logging.time.time()
+    getenv = app_logging.os.getenv
+    monkeypatch.setenv('PA01_DELETE_DIAG_ENABLE', str(enabled).lower())
+    monkeypatch.setenv('PA01_DELETE_DIAG_SELECTOR', 'fake-selector')
+    if selector_kind == 'missing':
+        monkeypatch.delenv('PA01_DELETE_DIAG_SELECTOR')
+
+    def open_selector(mode):
+        if selector_kind == 'unreadable':
+            raise PermissionError('file path remains private')
+        return Selector((selected + '\n').encode('ascii'))
+
+    monkeypatch.setattr(app_logging, 'Path', lambda path: SimpleNamespace(
+        open=open_selector))
+    monkeypatch.setattr(app_logging, 'os', SimpleNamespace(
+        getenv=getenv, fstat=lambda _: SimpleNamespace(st_mtime=now - age)))
+    monkeypatch.setattr(app_logging, 'sys', SimpleNamespace(stderr=console))
+    gate_events = []
+    original_log_event = app_logging.log_event
+
+    def capture_gate(logger, level, event, message, **fields):
+        if event == 'pa01.delete.diagnostic.gate':
+            gate_events.append(fields)
+        else:
+            original_log_event(logger, level, event, message, **fields)
+
+    monkeypatch.setattr(app_logging, 'log_event', capture_gate)
+
+    async def scenario():
+        items = setup(stt=MockSTT('Xóa lịch.'), tts=MockTTS(((b'aa',),)))
+        orch, _, _, _, tts, output, _ = items
+        orch.pa01_session_ref = canonical
+        orch.playback.coalesce_segments = True
+        workflow = CalendarVoiceWorkflow(delete_understanding=IntentUnderstanding(MockGemma()))
+
+        async def transcript_handler(text, context):
+            return await handle_local_voice_transcript(SimpleNamespace(key=orch.key), text,
+                                                       context, object(), workflow, transport_id)
+
+        orch.transcript_handler = transcript_handler
+        pending = orch.start_turn('test-turn')
+        await end_input(items)
+        await asyncio.wait_for(output.finished.wait(), 1)
+        output.confirm_complete(output.scope)
+        assert (await pending).receipt
+        return tts.requests[0].text
+
+    spoken = asyncio.run(scenario())
+    rows = [json.loads(line) for line in console.getvalue().splitlines()]
+    if reason == 'disabled':
+        assert not gate_events
+    else:
+        assert len(gate_events) == 1
+        gate = gate_events[0]
+        assert set(gate) == {'session_ref', 'turn_ref', 'request_id', 'reason_code'}
+        assert gate['session_ref'] == canonical and gate['reason_code'] == reason
+    if reason != 'ready':
+        assert not rows
+        return
+    stages = {row['stage']: row for row in rows}
+    assert len({row['request_id'] for row in rows}) == 1
+    assert all(row['session_ref'] == canonical and row['request_id'] == row['turn_ref'] for row in rows)
+    assert all(row['request_id'] == gate['request_id'] for row in rows)
+    assert stages['CP02.stt_final']['text'] == stages['CP02.semantic_input']['text'] == 'Xóa lịch.'
+    assert stages['CP04.semantic_output']['text'].startswith(' {"version":2,')
+    assert stages['CP04.semantic_parsed']['representation']['action']['text'] == 'Xóa'
+    assert stages['CP04.semantic_proposal']['proposal']['target_selector']['title'] is None
+    assert stages['CP04.workflow_gate']['reason_code'] == 'delete_proposal_blocked'
+    assert stages['CP04.pre_tts_response']['text'] == spoken
+
+
+@pytest.mark.parametrize('consumer,selected', [
+    ('calendar_workflow', True), ('calendar_workflow', False), ('reminder', True), ('memory', True),
+])
+def test_pa01_create_diagnostic_records_selected_workflow_or_short_circuit(consumer, selected, monkeypatch):
+    from app.core import logging as app_logging
+    from app.services import calendar_voice, live_local
+
+    class Selector(io.BytesIO):
+        def fileno(self):
+            return 1
+
+    class Console(io.StringIO):
+        def isatty(self):
+            return True
+
+    transcript = 'Tạo lịch phần nội dung riêng vào 7 giờ sáng ngày mai.'
+    title = 'phần nội dung riêng'
+    transport_id = 'create-diagnostic-transport'
+    session_ref = app_logging.pa01_voice_session_ref(transport_id)
+    selected_ref = session_ref if selected else app_logging.pa01_voice_session_ref('other-transport')
+    console = Console()
+    normal_logs = []
+    monkeypatch.setenv('PA01_DELETE_DIAG_ENABLE', 'true')
+    monkeypatch.setenv('PA01_DELETE_DIAG_SELECTOR', 'mock-selector')
+    monkeypatch.setenv('PA01_TRACE_DEBUG', 'true')
+    monkeypatch.setattr(app_logging, 'Path', lambda path: SimpleNamespace(
+        open=lambda mode: Selector(selected_ref.encode('ascii'))))
+    monkeypatch.setattr(app_logging, 'os', SimpleNamespace(
+        getenv=app_logging.os.getenv, fstat=lambda _: SimpleNamespace(st_mtime=app_logging.time.time() - 1)))
+    monkeypatch.setattr(app_logging, 'sys', SimpleNamespace(stderr=console))
+    monkeypatch.setattr(logging.Logger, 'log', lambda self, level, message, *args, **kwargs:
+                       normal_logs.append((message, args, kwargs)))
+
+    async def shortcut(*args, **kwargs):
+        return 'Đã nhận yêu cầu.'
+
+    if consumer == 'memory':
+        monkeypatch.setattr(live_local, 'handle_voice_memory', shortcut)
+    elif consumer == 'reminder':
+        monkeypatch.setattr(live_local, 'handle_reminder_receipt', shortcut)
+
+    async def scenario():
+        items = setup(stt=MockSTT(transcript), tts=MockTTS(((b'aa',),)))
+        orch, _, _, llm, tts, output, _ = items
+        orch.pa01_session_ref = session_ref
+        orch.playback.coalesce_segments = True
+        flow = calendar_voice.CalendarVoiceWorkflow(clock=lambda: datetime(2026, 11, 26, 8))
+
+        async def transcript_handler(text, context):
+            # No Backend interface on the fake. The initial CREATE lacks end time.
+            return await live_local.handle_local_voice_transcript(SimpleNamespace(key=orch.key), text,
+                                                                 context, object(), flow, transport_id)
+
+        orch.transcript_handler = transcript_handler
+        pending = orch.start_turn('create-test-turn')
+        await end_input(items)
+        await asyncio.wait_for(output.finished.wait(), 1)
+        output.confirm_complete(output.scope)
+        assert (await pending).receipt and not llm.requests
+        return tts.requests[0].text
+
+    spoken = asyncio.run(scenario())
+    assert transcript not in repr(normal_logs) and title not in repr(normal_logs)
+    rows = [json.loads(line) for line in console.getvalue().splitlines()]
+    if not selected:
+        assert not rows
+        return
+    stages = {row['stage']: row for row in rows}
+    assert len({row['request_id'] for row in rows}) == 1
+    assert all(row['session_ref'] == session_ref and row['request_id'] == row['turn_ref'] for row in rows)
+    assert stages['CP02.stt_final']['text'] == stages['CREATE.post_stt_input']['text'] == transcript
+    assert stages['CREATE.post_stt_handler']['handler'] == consumer
+    assert stages['CREATE.post_stt_handler']['response'] == stages['CP04.pre_tts_response']['text'] == spoken
+    if consumer != 'calendar_workflow':
+        assert 'CREATE.routing' not in stages and 'CREATE.parse_input' not in stages
+        return
+    loaded = stages['CREATE.analyzer_loaded']
+    assert loaded['path'].endswith('calendar_voice.py') and len(loaded['source_sha256_at_import']) == 64
+    assert stages['CREATE.draft_before']['state'] == 'IDLE'
+    assert stages['CREATE.routing']['intent'] == 'create'
+    assert stages['CREATE.routing']['normalized'].startswith('tao lich')
+    assert stages['CREATE.parse_input']['text'] == transcript
+    grounding = stages['CREATE.title_grounding']
+    assert grounding['reason_code'] == 'title_grounded' and grounding['title'] == title
+    assert any(role['text'] == title and role['role'] == 'TARGET_ENTITY'
+               for role in grounding['representation']['roles'])
+    parsed = stages['CREATE.parse_result']['fields']
+    assert parsed['title'] == title and parsed['starts_at'] == '2026-11-27T07:00:00+07:00'
+    assert stages['CREATE.draft_after']['state'] == 'COLLECTING_INFO'
+    assert stages['CREATE.draft_after']['missing'] == ['ends_at']

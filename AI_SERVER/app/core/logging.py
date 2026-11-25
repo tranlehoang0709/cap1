@@ -163,24 +163,51 @@ def pa01_voice_session_ref(transport_session_id: str) -> str:
     return _reference(transport_session_id)
 
 
+def pa01_delete_diagnostic_status(session_ref: str | None) -> str:
+    """Return only a fixed admission code, never selector contents or paths."""
+    if os.getenv('PA01_DELETE_DIAG_ENABLE', '').lower() != 'true':
+        return 'disabled'
+    selector = os.getenv('PA01_DELETE_DIAG_SELECTOR')
+    if not selector:
+        return 'selector_not_configured'
+    if not session_ref:
+        return 'missing_transport_session'
+    try:
+        with Path(selector).open('rb') as file:
+            data = file.read(65)
+            age = time.time() - os.fstat(file.fileno()).st_mtime
+    except (OSError, ValueError):
+        return 'selector_unreadable'
+    selected = data.strip()
+    if len(data) > 64 or not re.fullmatch(rb'[0-9a-f]{16}', selected):
+        return 'selector_invalid'
+    if not 0 <= age < 300:
+        return 'selector_expired'
+    if selected.decode('ascii') != session_ref:
+        return 'selector_mismatch'
+    try:
+        if not sys.stderr or not sys.stderr.isatty():
+            return 'stderr_not_interactive'
+    except (AttributeError, OSError, ValueError):
+        return 'stderr_not_interactive'
+    return 'ready'
+
+
 def pa01_delete_diagnostic(stage: str, *, session_ref: str | None = None,
                            turn_ref: str | None = None, request_id: str | None = None,
                            **payload: Any) -> None:
     """Write opted-in raw diagnostic JSON directly to the selected test console."""
-    if os.getenv('PA01_DELETE_DIAG_ENABLE', '').lower() != 'true':
-        return
-    selector = os.getenv('PA01_DELETE_DIAG_SELECTOR')
     session_ref = session_ref or pa01_diagnostic_session_ref.get()
     turn_ref = turn_ref or voice_turn_ref.get()
-    if not selector or not session_ref or not turn_ref:
-        return
     try:
-        with Path(selector).open('rb') as file:
-            selected = file.read(64).strip()
-            age = time.time() - os.fstat(file.fileno()).st_mtime
-        if not 0 <= age < 300 or not re.fullmatch(rb'[0-9a-f]{16}', selected):
-            return
-        if selected.decode('ascii') != session_ref:
+        reason = pa01_delete_diagnostic_status(session_ref)
+        if stage == 'CP02.stt_final' and reason != 'disabled':
+            logger = get_logger('pa01_trace')
+            log_event(logger, max(logging.INFO, logger.getEffectiveLevel()),
+                      'pa01.delete.diagnostic.gate', 'PA-01 DELETE console diagnostic admission',
+                      session_ref=session_ref, turn_ref=turn_ref, request_id=turn_ref,
+                      reason_code=reason if turn_ref else 'missing_turn_reference')
+        if reason != 'ready' or not turn_ref:
             return
         console = sys.stderr
         if not console or not console.isatty():

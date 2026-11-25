@@ -821,6 +821,25 @@ The Local robot transcript handler reuses the authenticated PA-04 session,
 Backend client, WebSocket response and TTS path. Calendar writes remain disabled
 unless the process-local Calendar write flag and Backend write gate are both enabled.
 
+### PA-01 calendar title boundaries
+
+| From | Via | Note |
+|---|---|---|
+| CREATE voice parser | `extract_calendar_roles` | Current evidence |
+| QUERY date window | `extract_calendar_roles` | Optional title |
+| UPDATE old selector | `extract_calendar_roles` | Exact source |
+| Local DELETE default | `_parse_delete_selector` | Current evidence |
+| Injected DELETE LLM | Gemma V2 selector | Optional path |
+| Voice role spans | `grounded_calendar_title` | Unique target |
+| QUERY owned results | Local title match | Read only |
+| Naming clause | Memory routing view | Title isolated |
+
+CREATE retains a grounded title while collecting the date and start/end times.
+UPDATE separates the saved target from replacement fields. Local DELETE uses a
+deterministic selector by default. Explicitly injected Gemma V2 can produce the
+DELETE proposal through its own validator. The voice workflow blocks a directly
+negated removal before either selector and retains the confirmation path.
+
 ## H-06 - Group III personalization additions
 
 | From | Via | Note |

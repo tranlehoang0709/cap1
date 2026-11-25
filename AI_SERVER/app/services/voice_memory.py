@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import json
 import re
+import hashlib
 
 from app.clients.backend import BackendError
 from app.models import backend as dto
@@ -24,10 +25,16 @@ _NAME = re.compile(
 _RESIDENCE = re.compile(
     r"\b(?:tôi\s+(?:sống|ở)|(?:và|còn)\s+sống)\s+(?:(?:ở|tại)\s+)?"
     r"(.+?)(?=\s+(?:và|còn)\s+|[.!?,;]|$)", re.I)
+_PREFERENCE = re.compile(r"(?:tÃ´i|mÃ¬nh)\s+(?:thÃ­ch|khÃ´ng\s+thÃ­ch)\s+(.+?)(?:[.!?]|$)", re.I)
+_HABIT = re.compile(r"(?:tÃ´i|mÃ¬nh)\s+(?:thÆ°á»ng\s+)?(?:thá»©c\s+dáº­y|dáº­y|lÃ m)\s+(.+?)(?:[.!?]|$)", re.I)
 _QUERIES = {
     'name': re.compile(r"\b(?:(?:tôi|mình)\s+tên|tên\s+(?:tôi|mình))\s+(?:là\s+)?gì\b", re.I),
     'residence': re.compile(r"\b(?:tôi|mình)\s+(?:sống|ở)\s+(?:ở\s+)?đâu\b", re.I),
+    'preference': re.compile(r"\b(?:tôi|mình)\s+(?:có\s+những\s+)?sở\s+thích|tôi\s+thích\s+gì|sở\s+thích\s+của\s+tôi\b", re.I),
+    'habit': re.compile(r"\b(?:tôi|mình)\s+(?:thường\s+)?có\s+những\s+thói\s+quen|tôi\s+thường\s+làm\s+gì\b", re.I),
 }
+_QUERIES['name_known'] = re.compile(r"\b(?:bạn\s+có\s+biết|bạn\s+biết)\s+tên\s+tôi\s+không\b", re.I)
+_QUERIES['summary'] = re.compile(r"\b(?:bạn\s+biết|hãy\s+cho\s+tôi\s+biết)\s+(?:những\s+)?thông\s+tin\s+(?:gì\s+)?về\s+tôi\b", re.I)
 
 
 def extract_consented_facts(text: str) -> tuple[MemoryFact, ...]:
@@ -40,6 +47,17 @@ def extract_consented_facts(text: str) -> tuple[MemoryFact, ...]:
         if match:
             value = ' '.join(match.group(1).split())
             if 0 < len(value) <= 120:
+                if key.startswith('preference.') or key.startswith('habit.'):
+                    digest = hashlib.sha256(value.casefold().encode('utf-8')).hexdigest()[:16]
+                    key = key.split('.')[0] + '.item.' + digest
+                facts.append(MemoryFact(key, value))
+    for key, pattern in (('preference.general', _PREFERENCE), ('habit.general', _HABIT)):
+        match = pattern.search(text)
+        if match:
+            value = ' '.join(match.group(0).split())
+            if 0 < len(value) <= 200:
+                digest = hashlib.sha256(value.casefold().encode('utf-8')).hexdigest()[:16]
+                key = key.split('.')[0] + '.item.' + digest
                 facts.append(MemoryFact(key, value))
     return tuple(facts)
 
@@ -50,11 +68,11 @@ def asks_for_personal_memory(text: str) -> bool:
 
 async def handle_voice_memory(session, transcript, context) -> str | None:
     queried = [key for key, pattern in _QUERIES.items() if pattern.search(transcript)]
-    write = {fact.key.removeprefix('profile.'): fact.value for fact in extract_consented_facts(transcript)}
+    write = {fact.key: fact.value for fact in extract_consented_facts(transcript)}
     if not queried and not write:
         if _REMEMBER.search(transcript.strip()) and not _NEGATED.search(transcript):
             return 'Bạn muốn tôi ghi nhớ tên hoặc nơi sinh sống nào?'
-        if _NAME.search(transcript) or _RESIDENCE.search(transcript):
+        if _NAME.search(transcript) or _RESIDENCE.search(transcript) or _PREFERENCE.search(transcript) or _HABIT.search(transcript):
             return 'Nếu muốn lưu, bạn có thể nói “Hãy nhớ” rồi nhắc lại thông tin.'
         return None
     try:
@@ -66,11 +84,27 @@ async def handle_voice_memory(session, transcript, context) -> str | None:
         if not result.saved or any(getattr(result, key) != value for key, value in write.items()):
             return 'Tôi chưa thể xác nhận thông tin đã được lưu.'
         return 'Tôi đã ghi nhớ thông tin bạn yêu cầu.'
+    values = {str(item.key): str(item.value) for item in getattr(result, 'items', [])}
+    if 'summary' in queried:
+        if not values:
+            return 'Tôi chưa có thông tin nào đã được lưu về bạn.'
+        labels = []
+        for key, value in values.items():
+            labels.append(f'{key}: {value}')
+        return 'Thông tin tôi đang có về bạn: ' + '; '.join(labels) + '.'
     answers = {
         'name': f'Bạn tên là {result.name}.' if result.name else 'Tôi chưa biết tên của bạn.',
         'residence': (f'Bạn sống ở {result.residence}.' if result.residence
                       else 'Tôi chưa biết bạn sống ở đâu.'),
+        'preference': 'Tôi chưa biết sở thích của bạn.',
+        'habit': 'Tôi chưa biết thói quen của bạn.',
     }
+    if 'name_known' in queried:
+        answers['name_known'] = answers['name']
+    if any(key.startswith('preference.') for key in values):
+        answers['preference'] = 'Sở thích của bạn: ' + ', '.join(value for key, value in values.items() if key.startswith('preference.')) + '.'
+    if any(key.startswith('habit.') for key in values):
+        answers['habit'] = 'Thói quen của bạn: ' + ', '.join(value for key, value in values.items() if key.startswith('habit.')) + '.'
     return ' '.join(answers[key] for key in queried)
 
 

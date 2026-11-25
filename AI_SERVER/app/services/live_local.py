@@ -18,9 +18,10 @@ from app.services.voice_memory import handle_voice_memory
 from app.services.reminder_voice import handle_reminder_receipt
 from app.personal_assistant.backend_schedule import BackendScheduleAdapter
 from app.personal_assistant.tool_boundary import TrustedToolContext
-from app.personal_assistant.understanding import IntentUnderstanding
 from app.services.calendar_voice import CalendarVoiceWorkflow
-from app.core.logging import get_logger, log_event, pa01_voice_session_ref
+from app.core.logging import (
+    get_logger, log_event, pa01_delete_diagnostic, pa01_delete_diagnostic_status, pa01_voice_session_ref,
+)
 
 _trace_logger = get_logger('pa01_trace')
 
@@ -45,30 +46,37 @@ def local_voice_prompt(base_prompt: str, user_display_name: str | None) -> str:
 async def handle_local_voice_transcript(session, transcript, audio_context, schedule,
                                        calendar_workflow, voice_session_id):
     """Shared post-STT conversation entrypoint used by robot and PC text tests."""
+    pa01_delete_diagnostic('CREATE.post_stt_input', text=transcript)
+
+    def handled(handler, reply):
+        pa01_delete_diagnostic('CREATE.post_stt_handler', handler=handler, response=reply)
+        return reply
+
     receipt = await handle_reminder_receipt(session, transcript, audio_context)
     if receipt is not None:
-        return receipt
+        return handled('reminder', receipt)
     memory_reply = await handle_voice_memory(session, transcript, audio_context)
     if memory_reply is not None:
-        return memory_reply
+        return handled('memory', memory_reply)
     context = TrustedToolContext(session.key.user_id, session.key.session_id,
         voice_session_id, delegation_token=getattr(session, 'delegation_token', None),
         device_id=session.key.device_id, dialogue_ready=True)
     reply = await calendar_workflow.query(transcript, context, schedule, audio_context)
     if reply is not None:
-        return reply
+        return handled('calendar_query', reply)
     reply = await calendar_workflow.handle(transcript, context, schedule, audio_context)
     if reply is not None:
-        return reply
+        return handled('calendar_workflow', reply)
     # Calendar-looking requests must fail closed.  Do not hand an unhandled
     # mutation to Gemma, which could produce a natural-language success claim
     # without a Backend event ID or MySQL write receipt.
     intent = calendar_workflow._calendar_intent(transcript)
     if intent == 'create':
-        return 'Lịch chưa được tạo vì hệ thống chưa xử lý được yêu cầu Calendar qua Backend.'
+        return handled('calendar_create_fallback',
+                       'Lịch chưa được tạo vì hệ thống chưa xử lý được yêu cầu Calendar qua Backend.')
     if intent == 'query':
-        return 'Hiện không thể truy vấn lịch qua Backend.'
-    return None
+        return handled('calendar_query_fallback', 'Hiện không thể truy vấn lịch qua Backend.')
+    return handled('llm_fallback', None)
 
 
 def create_local_robot(state, ws, session, session_id, version):
@@ -96,8 +104,14 @@ def create_local_robot(state, ws, session, session_id, version):
         timeout_seconds=state.backend_settings.timeout_seconds,
         delegation_provider=session.calendar_delegation)
     calendar_workflow = CalendarVoiceWorkflow(
-        schedule_query_only=os.getenv('CALENDAR_VOICE_WRITES_ENABLED') != 'true',
-        delete_understanding=IntentUnderstanding(state.local_llm))
+        schedule_query_only=os.getenv('CALENDAR_VOICE_WRITES_ENABLED') != 'true')
+    diagnostic_session_ref = pa01_voice_session_ref(session_id)
+    diagnostic_status = pa01_delete_diagnostic_status(diagnostic_session_ref)
+    if diagnostic_status != 'disabled':
+        log_event(_trace_logger, max(logging.INFO, _trace_logger.getEffectiveLevel()),
+                  'pa01.delete.diagnostic.session',
+                  'Use this Local Xiaozhi transport session_ref as the diagnostic selector',
+                  session_ref=diagnostic_session_ref, reason_code=diagnostic_status)
     async def transcript_handler(transcript, audio_context):
         if os.getenv('PA01_TRACE_DEBUG', '').lower() == 'true':
             # Never put raw user speech (which may contain personal data) in logs.
@@ -121,7 +135,7 @@ def create_local_robot(state, ws, session, session_id, version):
             limits=OrchestrationLimits(robot.deadline_seconds, .02, frames,
                                        frames * 1920, 16, 16000),
             system_prompt=prompt, defer_stt_until_input_complete=True,
-            transcript_handler=transcript_handler, pa01_session_ref=pa01_voice_session_ref(session_id))
+            transcript_handler=transcript_handler, pa01_session_ref=diagnostic_session_ref)
         session.bind(orch)
         # Piper receives the complete bounded answer once. This prevents Markdown
         # delimiters split across streamed LLM chunks from being spoken or lost.

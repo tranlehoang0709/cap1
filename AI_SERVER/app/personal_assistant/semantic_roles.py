@@ -1,4 +1,5 @@
 """Internal evidence-grounded representation; contains no execution authority."""
+import re
 import unicodedata
 from typing import Literal
 from pydantic import Field
@@ -9,13 +10,17 @@ class SemanticRole(StrictModel):
     role: Literal['INTENT', 'ACTION', 'TARGET_ENTITY', 'SOURCE_DATE', 'SOURCE_TIME',
                   'REPLACEMENT_DATE', 'REPLACEMENT_TIME', 'REPLACEMENT_TITLE',
                   'REPLACEMENT_CONTENT', 'SUBJECT', 'OBJECT', 'SPEAKER',
-                  'THIRD_PARTY', 'MODIFIER', 'REFERENCE', 'AMBIGUITY']
+                  'THIRD_PARTY', 'MODIFIER', 'REFERENCE', 'AMBIGUITY',
+                  'MODALITY', 'BUSINESS_ACTION', 'OBJECT_TYPE',
+                  'TEMPORAL_REFERENCE', 'TEMPORAL_CONNECTOR', 'BENEFICIARY',
+                  'CONTEXT_REFERENCE', 'NEGATION']
     text: str = Field(min_length=1, max_length=255)
     source: Literal['current', 'context']
     slot: Literal['none', 'start', 'end', 'shift']
 
 class SemanticRepresentation(StrictModel):
-    intent: Literal['calendar.update', 'calendar.delete', 'cancel', 'non_update', 'unknown']
+    intent: Literal['calendar.create', 'calendar.query', 'calendar.update', 'calendar.delete',
+                    'cancel', 'non_update', 'unknown']
     roles: list[SemanticRole] = Field(max_length=24)
 
 def normalize_utterance(text):
@@ -29,6 +34,209 @@ def validate_role_evidence(representation, utterance, contexts=()):
         sources = (utterance,) if item.source == 'current' else contexts
         if not any(item.text in source for source in sources):
             raise ValueError('Ungrounded semantic role')
+
+
+_CALENDAR_GREETING = r'(?:hello|xin chào|alo)[\s,.!?:-]+'
+_CALENDAR_SUBJECT = r'(?:tôi|mình|bạn|tao|toi|minh|ban)'
+_CALENDAR_NEGATION = r'(?:không|đừng|chưa|khong|dung|chua)(?:\s+(?:muốn|cần|nên|muon|can|nen))?'
+_CALENDAR_OBJECT = r'(?:lịch|sự kiện|lich|su kien)'
+_CALENDAR_ACTIONS = {
+    'create': r'(?:tạo|đặt|thêm|lên|sắp xếp|tao|dat|them|len|sap xep)',
+    'update': r'(?:cập nhật(?: lại)?|sửa|đổi(?: giờ| ngày| tên)?|chuyển|dời|cap nhat(?: lai)?|sua|doi(?: gio| ngay| ten)?|chuyen|doi)',
+    'delete': r'(?:xóa|xoá|hủy|huỷ|bỏ|xoa|huy|bo)',
+    'query': r'(?:có|xem|kiểm tra|liệt kê|tìm|co|kiem tra|liet ke|tim)',
+}
+_CALENDAR_BENEFICIARY = r'(?:cho|giúp|giup)\s+(?:tôi|mình|tao|toi|minh)'
+_CALENDAR_NAMING = re.compile(r'\b(?:có tên(?: là)?|đặt tên là|tên lịch là|co ten(?: la)?|dat ten la|ten lich la)(?=\W|$)\s*', re.I)
+_CALENDAR_SHORT_NAMING = re.compile(r'\b(?:tên là|ten la)(?=\W|$)\s*', re.I)
+_DELETE_ALL = r'(?:tất cả|toàn bộ|tat ca|toan bo)'
+_DELETE_MULTIPLE = r'(?:hai|ba|nhiều|nhieu|[2-9]\d*)'
+_CLOCK_BOUNDARY = r'(?=\d{1,2}\s*(?::|giờ\b|gio\b|h\b))'
+_NAME_TIME_BOUNDARY = re.compile(
+    rf'\s+(?:(?:vào|vao)\s+(?=(?:ngày|ngay|hôm|hom|mai)\b)|'
+    rf'(?:từ|tu)\s+{_CLOCK_BOUNDARY}(?=[^,.!?;]{{1,50}}\b(?:đến|den|tới|toi)\s+\d)|'
+    rf'(?:lúc|luc)\s+{_CLOCK_BOUNDARY}(?=[^,.!?;]{{1,50}}\b(?:trong|kéo dài|keo dai)\s+\d))', re.I)
+_NAME_TRAILING_DATE = re.compile(r'\s+(?:ngày mai|ngay mai|hôm nay|hom nay|ngày kia|ngay kia|'
+                                 r'(?:ngày|ngay)\s+\d{1,2}(?:/|\s+(?:tháng|thang)\s+)\d{1,2})$', re.I)
+
+
+def calendar_named_title(utterance, *, separate_temporal_tail=False):
+    """A naming clause explicitly assigns the name, including meaningful date words."""
+    actions = '|'.join(_CALENDAR_ACTIONS.values())
+    opening = re.search(rf'\b(?:{actions})\s+{_CALENDAR_OBJECT}(?=\W|$)\s*', utterance, re.I)
+    start = opening.end() if opening else 0
+    marker = _CALENDAR_NAMING.match(utterance, start)
+    if not marker and opening:
+        marker = _CALENDAR_SHORT_NAMING.match(utterance, start)
+    marker_span = marker.span() if marker else (start, start)
+    if marker:
+        start = marker.end()
+    quoted = re.match(r'(?:"([^"]+)"|“([^”]+)”|«([^»]+)»)', utterance[start:])
+    if quoted:
+        a, b = quoted.span(next(i for i in range(1, 4) if quoted[i] is not None))
+        return marker_span, (start + a, start + b), (start, start + quoted.end())
+    if not marker:
+        return None
+    if separate_temporal_tail:
+        tail = _NAME_TIME_BOUNDARY.search(utterance, start + 1)
+        if tail:
+            preceding_date = _NAME_TRAILING_DATE.search(utterance[start:tail.start()])
+            boundary = start + preceding_date.start() if preceding_date else tail.start()
+            end = len(utterance[:boundary].rstrip(' \t\r\n,.!?;'))
+            if start < end:
+                return marker_span, (start, end), (start, boundary)
+    end = len(utterance.rstrip(' \t\r\n,.!?;'))
+    return marker_span, (start, max(start, end)), (start, len(utterance))
+
+
+def calendar_evidence_projection(utterance, spans):
+    """Preserve source offsets while isolating grammatical regions."""
+    chars = list(utterance)
+    for start, end in spans:
+        chars[start:end] = ' ' * (end - start)
+    return ''.join(chars)
+
+
+def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
+    """Cover one contiguous target using positional grammatical evidence."""
+    roles = []
+    occupied = []
+
+    def add(role, span):
+        start, end = span
+        if start < end:
+            text = utterance[start:end]
+            occupied.append(span)
+            if len(text) <= 255:
+                roles.append(SemanticRole(role=role, text=text, source='current', slot='none'))
+
+    for span in temporal_spans:
+        start, end = span
+        connector = re.match(r'(?:vào|lúc|từ|đến|tới|trong|vao|luc|tu|den|toi|trong)\s+', utterance[start:end], re.I)
+        if connector:
+            add('TEMPORAL_CONNECTOR', (start, start + connector.end()))
+            start += connector.end()
+        add('TEMPORAL_REFERENCE', (start, end))
+    if named:
+        marker, title, enclosed = named
+        add('MODIFIER', marker)
+        occupied.append(enclosed)
+    else:
+        title = None
+
+    projection = calendar_evidence_projection(utterance, occupied)
+    if operation in _CALENDAR_ACTIONS:
+        scope = (rf'(?:(?P<scope>{_DELETE_ALL}|{_DELETE_MULTIPLE})\s+)?'
+                 if operation == 'delete' else '')
+        grammar = re.compile(
+            rf'^[\s,;:!-]*(?:{_CALENDAR_GREETING})?'
+            rf'(?:(?P<leading_beneficiary>{_CALENDAR_BENEFICIARY})\s+)?'
+            rf'(?:(?P<subject>{_CALENDAR_SUBJECT})\s+)?'
+            rf'(?:(?P<negation>{_CALENDAR_NEGATION})(?=\W|$)\s*)?'
+            r'(?:(?P<modality>muốn|cần|sẽ|hãy|muon|can|se|hay)\s+)?'
+            rf'(?:(?P<predicate_negation>{_CALENDAR_NEGATION})(?=\W|$)\s*)?'
+            rf'(?:(?P<action>{_CALENDAR_ACTIONS[operation]})\s+{scope}(?P<object>{_CALENDAR_OBJECT})(?=\W|$))?',
+            re.I)
+        header = grammar.match(projection)
+        for field, role in (
+            ('leading_beneficiary', 'BENEFICIARY'), ('subject', 'SUBJECT'),
+            ('negation', 'NEGATION'), ('modality', 'MODALITY'), ('predicate_negation', 'NEGATION'),
+            ('action', 'BUSINESS_ACTION'), ('object', 'OBJECT_TYPE'),
+        ):
+            if header[field]:
+                add(role, header.span(field))
+        occupied.append(header.span())
+        projection = calendar_evidence_projection(utterance, occupied)
+        if operation == 'delete':
+            if header['scope']:
+                add('MODIFIER', header.span('scope'))
+            if not header['action']:
+                # A preference clause is evidence of the activity, while only an
+                # affirmative, separate removal clause grants an action span.
+                postposed = re.fullmatch(
+                    rf'\s*(?:(?:{_CALENDAR_SUBJECT}\s+)?(?:không muốn|khong muon)\s+'
+                    rf'(?P<activity>.+?)\s+(?:nữa|nua)|(?P<object>{_CALENDAR_OBJECT})\s+(?P<target>.+?))\s*[,;]\s*'
+                    rf'(?:hãy|hay)\s+(?P<action>{_CALENDAR_ACTIONS["delete"]})\s+(?:đi|di)\W*',
+                    calendar_evidence_projection(utterance, temporal_spans), re.I)
+                if postposed and not named:
+                    title = postposed.span('target' if postposed['object'] else 'activity')
+                    add('BUSINESS_ACTION', postposed.span('action'))
+                    if postposed['object']:
+                        add('OBJECT_TYPE', postposed.span('object'))
+                    else:
+                        add('OBJECT', (0, postposed.start('action')))
+                    roles = [r for r in roles if r.role != 'NEGATION']
+                else:
+                    add('AMBIGUITY', (0, min(len(utterance), 255)))
+            suffix = re.search(r'\s+(?:(?:của|cua)\s+(?:tôi|mình|toi|minh)\s*(?:(?:đi|di)\b)?|(?:đi|di)\b)\s*[,.!?;]*$', projection, re.I)
+            if suffix:
+                add('BENEFICIARY', suffix.span())
+        # A postposed beneficiary is grammatical only at a clause boundary.
+        suffix = re.search(rf'\s+(?P<beneficiary>{_CALENDAR_BENEFICIARY})\s*[,.!?;]*$', projection, re.I)
+        if suffix:
+            add('BENEFICIARY', suffix.span('beneficiary'))
+        if operation == 'query':
+            if not header['object']:
+                noun = re.match(rf'\s*{_CALENDAR_OBJECT}(?=\W|$)', projection, re.I)
+                if noun:
+                    add('OBJECT_TYPE', noun.span())
+            question = re.search(r'\s+(?:(?:có|co)\s+)?(?:gì(?:\s+không)?|nào(?:\s+không)?|không|gi(?:\s+khong)?|nao(?:\s+khong)?|khong)\s*[?!.,]*$', projection, re.I)
+            if question:
+                add('MODIFIER', question.span())
+        elif operation == 'update' and not header['action']:
+            add('AMBIGUITY', (0, len(utterance)))
+
+    if title is None:
+        projection = calendar_evidence_projection(utterance, occupied)
+        # A section must originate from one continuous piece of adjudicated evidence.
+        # Remaining text on both sides of structural material cannot be joined into a name.
+        merged = []
+        for start, end in sorted(occupied):
+            if merged and start <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+            else:
+                merged.append((start, end))
+        candidates = []
+        for start, end in zip([0] + [span[1] for span in merged],
+                              [span[0] for span in merged] + [len(utterance)]):
+            section = projection[start:end]
+            stripped = section.strip(' \t\r\n,.!?;:-')
+            if stripped:
+                offset = section.index(stripped)
+                candidates.append((start + offset, start + offset + len(stripped)))
+        if len(candidates) == 1:
+            title = candidates[0]
+        elif candidates:
+            for span in candidates:
+                add('AMBIGUITY', span)
+    if title:
+        candidate = utterance[slice(*title)]
+        if operation == 'delete' and not named:
+            if re.fullmatch(rf'(?:{_DELETE_ALL}|{_DELETE_MULTIPLE})', candidate, re.I):
+                add('MODIFIER', title)
+                add('AMBIGUITY', title)
+            list_join = re.search(r'\s+(?:và|hoặc|va|hoac|cùng với|cung voi)\s+', candidate, re.I)
+            if list_join:
+                add('MODIFIER', (title[0] + list_join.start(), title[0] + list_join.end()))
+                add('AMBIGUITY', title)
+        if not named and re.fullmatch(r'(?:đó|này|ấy|vừa nói|như cũ|do|nay|ay|vua noi|nhu cu)', candidate, re.I):
+            add('CONTEXT_REFERENCE', title)
+        elif not named and operation in _CALENDAR_ACTIONS and re.search(
+                r'(?:^|\s)(?:vào|lúc|từ|đến|tới|vao|luc|tu|den|toi)$', candidate, re.I):
+            add('AMBIGUITY', title)
+        else:
+            add('TARGET_ENTITY', title)
+    return SemanticRepresentation(intent=f'calendar.{operation}' if operation in _CALENDAR_ACTIONS else 'unknown',
+                                  roles=roles[:24])
+
+
+def grounded_calendar_title(representation, utterance):
+    """Accept only a unique evidenced title and block unresolved role conflicts."""
+    validate_role_evidence(representation, utterance)
+    if any(r.role in ('NEGATION', 'CONTEXT_REFERENCE', 'AMBIGUITY') for r in representation.roles):
+        return None
+    selector, _, issues = map_semantic_fields(representation)
+    return None if issues else selector.get('title')
 
 def clarification_proposal(utterance):
     """Fail closed using genuine input evidence rather than fabricated model spans."""

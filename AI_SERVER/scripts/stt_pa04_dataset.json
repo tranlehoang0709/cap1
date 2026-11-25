@@ -1,0 +1,17 @@
+[
+  {"id":"STT01","text":"Tôi thích chơi cầu lông."},
+  {"id":"STT02","text":"Tôi tên là Hoàng."},
+  {"id":"STT03","text":"Tôi đang sống ở Đà Nẵng."},
+  {"id":"STT04","text":"Tôi tên là gì?"},
+  {"id":"STT05","text":"Tôi có những sở thích gì?"},
+  {"id":"STT06","text":"Hãy nhớ tôi thích chơi cầu lông."},
+  {"id":"STT07","text":"Hãy nhớ tôi thích uống cà phê."},
+  {"id":"STT08","text":"Hãy nhớ tôi thường thức dậy lúc sáu giờ sáng."},
+  {"id":"STT09","text":"Bây giờ tôi thích uống trà xanh thay vì cà phê."},
+  {"id":"STT10","text":"Tôi thường thức dậy lúc bảy giờ thay vì sáu giờ."},
+  {"id":"STT11","text":"Hãy quên thông tin tôi thích chơi bóng đá."},
+  {"id":"STT12","text":"Tôi không đồng ý."},
+  {"id":"STT13","text":"Đồng ý."},
+  {"id":"STT14","text":"Ngày mai tôi có lịch gì?"},
+  {"id":"STT15","text":"Hãy tạo lịch tập thể dục vào bảy giờ sáng ngày mai."}
+]

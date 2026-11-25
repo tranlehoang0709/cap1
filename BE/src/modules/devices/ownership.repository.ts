@@ -1,9 +1,11 @@
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { MYSQL_POOL } from '../../database/database.constants';
 import { PairingTransaction } from '../pairing/pairing.repository';
 import { HeartbeatEvent } from '../monitoring/dto/heartbeat.dto';
 import { recordReminderReceipt } from '../calendar/reminder-receipt';
+import { canonicalMemoryContent } from './memory-update-content';
+import { MemoryUpdateConfirmationBinding } from './memory-update-confirmation';
 
 const ownedFrom=`FROM device_assignments a
   INNER JOIN devices d ON d.id=a.device_id
@@ -52,6 +54,80 @@ export class OwnershipRepository {
 }
 
 export class OwnershipTransaction {
+  async updateSelectiveMemory(binding: MemoryUpdateConfirmationBinding) {
+    const { ownerId, memoryId, expectedType, expectedContent, newType, newContent } = binding;
+    if (binding.operation !== 'memory.update' || !newType || newContent === undefined) {
+      throw new ConflictException('MEMORY_UPDATE_INVALID_BINDING');
+    }
+    const live = `deleted_at IS NULL AND consent_revoked_at IS NULL
+      AND consented_at IS NOT NULL AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())`;
+    const [currentRows] = await this.connection.execute<RowDataPacket[]>(
+      `SELECT memory_type, content FROM personal_memories
+       WHERE id = ? AND user_id = ? AND ${live} LIMIT 1 FOR UPDATE`, [memoryId, ownerId]);
+    const current = currentRows[0];
+    if (!current) throw new NotFoundException('MEMORY_NOT_FOUND');
+    if (current.memory_type !== expectedType || current.content !== expectedContent) {
+      throw new ConflictException('MEMORY_UPDATE_STALE');
+    }
+    if (newType === expectedType && newContent === expectedContent) {
+      throw new ConflictException('MEMORY_UPDATE_NO_CHANGE');
+    }
+
+    const [duplicates] = await this.connection.execute<RowDataPacket[]>(
+      `SELECT content FROM personal_memories
+       WHERE user_id = ? AND memory_type = ? AND id <> ? AND ${live} LIMIT 1 FOR UPDATE`,
+      [ownerId, newType, memoryId]);
+    if (duplicates[0]) {
+      throw new ConflictException(!newType.includes('.item.') ||
+        canonicalMemoryContent(duplicates[0].content) === canonicalMemoryContent(newContent)
+        ? 'MEMORY_UPDATE_DUPLICATE' : 'MEMORY_UPDATE_HASH_COLLISION');
+    }
+
+    let updated: ResultSetHeader;
+    try {
+      [updated] = await this.connection.execute<ResultSetHeader>(
+        `UPDATE personal_memories SET memory_type = ?, content = ?, updated_at = UTC_TIMESTAMP()
+         WHERE id = ? AND user_id = ? AND ${live}`, [newType, newContent, memoryId, ownerId]);
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ER_DUP_ENTRY') {
+        throw new ConflictException('MEMORY_UPDATE_DUPLICATE');
+      }
+      throw error;
+    }
+    if (updated.affectedRows !== 1) throw new ConflictException('MEMORY_UPDATE_STALE');
+
+    const [savedRows] = await this.connection.execute<RowDataPacket[]>(
+      `SELECT CAST(id AS CHAR) AS id, memory_type, content FROM personal_memories
+       WHERE id = ? AND user_id = ? AND ${live} LIMIT 1`, [memoryId, ownerId]);
+    const saved = savedRows[0];
+    if (!saved || String(saved.id) !== memoryId || saved.memory_type !== newType || saved.content !== newContent) {
+      throw new InternalServerErrorException('MEMORY_UPDATE_READBACK_FAILED');
+    }
+    return { updated: true as const, memory_id: memoryId, memory_type: newType, content: newContent };
+  }
+
+  async deleteSelectiveMemory(binding: MemoryUpdateConfirmationBinding) {
+    const { ownerId, memoryId, expectedType, expectedContent } = binding;
+    const live = `deleted_at IS NULL AND consent_revoked_at IS NULL
+      AND consented_at IS NOT NULL AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())`;
+    const [rows] = await this.connection.execute<RowDataPacket[]>(
+      `SELECT memory_type, content FROM personal_memories WHERE id=? AND user_id=? AND ${live} LIMIT 1 FOR UPDATE`,
+      [memoryId, ownerId]);
+    const current = rows[0];
+    if (!current) throw new NotFoundException('MEMORY_NOT_FOUND');
+    if (current.memory_type !== expectedType || current.content !== expectedContent) {
+      throw new ConflictException('MEMORY_DELETE_STALE');
+    }
+    const [result] = await this.connection.execute<ResultSetHeader>(
+      `UPDATE personal_memories SET deleted_at=UTC_TIMESTAMP(), updated_at=UTC_TIMESTAMP()
+       WHERE id=? AND user_id=? AND ${live}`, [memoryId, ownerId]);
+    if (result.affectedRows !== 1) throw new ConflictException('MEMORY_DELETE_STALE');
+    const [remaining] = await this.connection.execute<RowDataPacket[]>(
+      `SELECT id FROM personal_memories WHERE id=? AND user_id=? AND deleted_at IS NULL LIMIT 1`, [memoryId, ownerId]);
+    if (remaining[0]) throw new InternalServerErrorException('MEMORY_DELETE_READBACK_FAILED');
+    return { deleted: true as const, memory_id: memoryId };
+  }
+
   confirmReminderReceipt(userId: string, deviceId: string, reminderId: string, deliveryId: string) {
     return recordReminderReceipt(this.connection, userId, reminderId, deliveryId, deviceId);
   }
@@ -59,7 +135,7 @@ export class OwnershipTransaction {
     // Device authorization holds the owner row lock through this transaction.
     const source = 'PA-04:robot-voice';
     for (const [field, value] of values) {
-      const type = `profile.${field}`;
+      const type = field === 'name' || field === 'residence' ? `profile.${field}` : field;
       const [existing] = await this.connection.execute<RowDataPacket[]>(
         `SELECT id FROM personal_memories WHERE user_id = ? AND memory_type = ?
          AND deleted_at IS NULL AND consent_revoked_at IS NULL
@@ -77,7 +153,7 @@ export class OwnershipTransaction {
     }
     const [rows] = await this.connection.execute<RowDataPacket[]>(
       `SELECT memory_type, content FROM personal_memories
-       WHERE user_id = ? AND memory_type IN ('profile.name', 'profile.residence')
+       WHERE user_id = ? AND (memory_type IN ('profile.name', 'profile.residence') OR memory_type LIKE 'preference.item.%' OR memory_type LIKE 'habit.item.%')
          AND deleted_at IS NULL AND consent_revoked_at IS NULL
          AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())
        ORDER BY updated_at DESC, id DESC`, [userId]);
@@ -85,6 +161,7 @@ export class OwnershipTransaction {
       saved: values.length > 0,
       name: rows.find(row => row.memory_type === 'profile.name')?.content ?? null,
       residence: rows.find(row => row.memory_type === 'profile.residence')?.content ?? null,
+      items: rows.map(row => ({ key: row.memory_type, value: row.content })),
     };
   }
   readonly devices:PairingTransaction;

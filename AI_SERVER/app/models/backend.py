@@ -86,6 +86,34 @@ class DevicePersonalMemoryResult(ContractModel):
     saved: bool
     name: str | None
     residence: str | None
+    items: list[dict[str, str]] = Field(default_factory=list)
+
+
+class SelectiveMemoryUpdateRequest(DeviceProof):
+    expectedOwner: str
+    memory_id: str
+    expected_memory_type: str
+    expected_content: str = Field(min_length=1, repr=False)
+    new_content: str = Field(min_length=1, max_length=120, repr=False)
+    confirmation_proof: str = Field(min_length=32, max_length=512, repr=False)
+
+
+class SelectiveMemoryUpdateResult(ContractModel):
+    memory_id: str
+    memory_type: str
+    content: str = Field(min_length=1, repr=False)
+
+class SelectiveMemoryDeleteRequest(DeviceProof):
+    expectedOwner: str
+    memory_id: str
+    expected_memory_type: str
+    expected_content: str = Field(min_length=1, repr=False)
+    confirmation_proof: str = Field(min_length=32, max_length=512, repr=False)
+
+class SelectiveMemoryDeleteResult(ContractModel):
+    memory_id: str
+    deleted: bool
+    revision: int | None = Field(default=None, ge=1)
 
 
 class DeviceToolDelegationRequest(ContractModel):
@@ -341,7 +369,7 @@ class MemoryContextRequest(ContractModel):
 
 
 class MemoryUpsertItem(ContractModel):
-    key: Literal["profile.name", "profile.residence"]
+    key: str = Field(min_length=1, max_length=120)
     value: str = Field(min_length=1, max_length=200, repr=False)
 
 
@@ -350,9 +378,9 @@ class MemoryUpsertRequest(MemoryContextRequest):
 
 
 class MemoryContextItem(ContractModel):
-    key: Literal["profile.name", "profile.residence"]
+    key: str = Field(min_length=1, max_length=120)
     value: str = Field(min_length=1, max_length=200, repr=False)
-    category: Literal["personal_information"]
+    category: str = Field(min_length=1, max_length=60)
     updatedAt: str
 
 
@@ -362,7 +390,7 @@ class MemoryContextResult(ContractModel):
 
 
 class MemorySavedItem(ContractModel):
-    key: Literal["profile.name", "profile.residence"]
+    key: str
     updatedAt: str
 
 

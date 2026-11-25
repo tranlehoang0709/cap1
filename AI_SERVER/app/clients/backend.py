@@ -236,3 +236,15 @@ class BackendClient:
         if result.userId != user_id or {item.key for item in result.saved} != {item.key for item in request.memories}:
             raise BackendError(BackendCode.BINDING)
         return result
+
+    async def selective_memory_update(self, request: dto.SelectiveMemoryUpdateRequest,
+                                      context: AudioContext):
+        """Execute only with a trusted confirmation proof from the consent workflow."""
+        return await self._post('/internal/ai/memories/update', request,
+                                self._tokens.device, dto.SelectiveMemoryUpdateResult, context)
+
+    async def selective_memory_delete(self, request: dto.SelectiveMemoryDeleteRequest,
+                                      context: AudioContext):
+        """Execute a delete only with trusted confirmation proof."""
+        return await self._post('/internal/devices/personal-memory/delete', request,
+                                self._tokens.device, dto.SelectiveMemoryDeleteResult, context)

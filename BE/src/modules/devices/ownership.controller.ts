@@ -39,6 +39,9 @@ export class InternalDevicesController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   personalMemory(@Body() body: unknown) { return this.ownership.personalMemory(body); }
+
+  @Post('personal-memory/delete')
+  deletePersonalMemory(@Body() body: unknown) { return this.ownership.selectiveMemoryDelete(body); }
   @Post('reminder-receipt')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
@@ -46,4 +49,18 @@ export class InternalDevicesController {
   @Post('heartbeat')
   @HttpCode(200)
   heartbeat(@Body() body:unknown){return this.ownership.recordDeviceHeartbeat(body);}
+}
+
+@Controller('internal/ai/memories')
+@Public()
+@UseGuards(InternalDeviceGuard)
+export class InternalMemoryUpdateController {
+  constructor(private readonly ownership: OwnershipService) {}
+
+  @Post('update')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  update(@Body() body: unknown) {
+    return this.ownership.selectiveMemoryUpdate(body);
+  }
 }
