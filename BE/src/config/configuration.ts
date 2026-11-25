@@ -182,10 +182,10 @@ export default function configuration(): RuntimeConfiguration {
     crypto: { encryptionKey: process.env.APP_ENCRYPTION_KEY ?? '' },
     toolExecution: {
       serviceToken: process.env.AI_TOOL_SERVICE_TOKEN ?? '',
-      calendarWritesEnabled: process.env.CALENDAR_WRITES_ENABLED === 'true'
-        && process.env.NODE_ENV === 'test' && process.env.MYSQL_INTEGRATION_TESTS === 'true'
-        && process.env.DB_NAME === 'aiva_pa01_voice_clone'
-        && process.env.DB_HOST === '127.0.0.1' && process.env.DB_PORT === '43316',
+      // Global Calendar writes are an explicit deployment setting. Authentication,
+      // delegation, ownership and signed voice confirmation remain enforced by
+      // the Calendar controllers when this gate is enabled.
+      calendarWritesEnabled: process.env.CALENDAR_WRITES_ENABLED === 'true',
       voiceMutationSecret: process.env.VOICE_MUTATION_SECRET ?? '',
       productionCalendarTest: {
         enabled: process.env.PRODUCTION_CALENDAR_TEST_ENABLED === 'true',

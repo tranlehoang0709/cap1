@@ -1,20 +1,40 @@
 """Gemma structured understanding followed by deterministic proposal guards."""
+import asyncio
 from datetime import date, datetime, timedelta
+from hashlib import sha256
+import json
+from pathlib import Path
 import re
 import time
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
+from pydantic import ValidationError
+
 from app.core.llm_config import LLMSettings
+from app.core.logging import pa01_delete_diagnostic, trace_event
 from app.models.llm import ConversationKey, LLMRequest, ProviderDelta, ProviderDone
-from app.personal_assistant.prompt import system_prompt
+from app.personal_assistant.delete_semantics import (
+    DeleteSemanticRepresentation, build_delete_v2_proposal, extract_delete_semantics,
+)
+from app.personal_assistant.prompt import system_prompt, update_analysis_prompt
 from app.personal_assistant.memory_understanding import guard_memory, prepare_memory
-from app.personal_assistant.schema import Analysis, Interpretation, generation_schema
+from app.personal_assistant.schema import Analysis, CalendarUpdateProposal, CalendarDeleteProposal, Interpretation, generation_schema
 from app.services.audio_context import AudioContext
+from app.personal_assistant.semantic_roles import (
+    SemanticRepresentation, extract_semantic_roles, build_business_proposal,
+)
 
 
 class UnderstandingError(Exception):
     pass
+
+
+_ANALYZER_SOURCE_PATH = Path(__file__).resolve()
+try:
+    _ANALYZER_SOURCE_SHA256 = sha256(_ANALYZER_SOURCE_PATH.read_bytes()).hexdigest()
+except OSError:
+    _ANALYZER_SOURCE_SHA256 = None
 
 
 def quoted_span(value, source):
@@ -155,6 +175,134 @@ class IntentUnderstanding:
         self.timeout_seconds = timeout_seconds
         self.max_output_tokens = max_output_tokens
 
+    async def analyze_calendar_update(self, content, *, key: ConversationKey, history=(), context=None):
+        """Opt-in analysis only. Callers keep draft merging and execution outside NLU."""
+        context = context or AudioContext(deadline=time.monotonic() + self.timeout_seconds)
+        model = await context.run(self.adapter.discover_model)
+        request = LLMRequest(
+            key, uuid4().hex, content, update_analysis_prompt(), history,
+            LLMSettings(_env_file=None, model=model, max_output_tokens=self.max_output_tokens,
+                        max_output_chars=32000),
+        )
+        request = LLMRequest(
+            key, uuid4().hex, content,
+            'Return only internal semantic roles, never business proposal fields. '
+            'Classify intent independently of missing details. calendar.update means changing an existing event; '
+            'calendar.delete means an explicit request to remove an existing activity/event; mere dislike or no longer wanting an activity is not deletion. '
+            'query/create are non_update; cancel withdraws a pending request. '
+            'Every role text must be an exact contiguous quote from current user text. source=current. '
+            'Include ACTION evidence for updates. Speaker/subject describe conversational roles only, never account ownership. '
+            'Separate TARGET_ENTITY and SOURCE_DATE/TIME from REPLACEMENT_DATE/TIME. '
+            'REPLACEMENT_TITLE only means an explicitly requested rename, including any time words in that name. '
+            'REPLACEMENT_TIME slot is start/end/shift; other roles use none. '
+            'Use AMBIGUITY for unresolved references or conflicting interpretations. '
+            'Do not infer identity, IDs, permissions or proof. Omit absent roles.',
+            history, request.config,
+        )
+        answer = await self.structured(request, context, SemanticRepresentation.model_json_schema())
+        try:
+            representation = extract_semantic_roles(answer)
+            proposal = build_business_proposal(representation, content)
+            quotes = [
+                *proposal.evidence,
+                *(item.evidence for item in proposal.ambiguities),
+                *proposal.entities.model_dump(exclude_none=True).values(),
+                *proposal.target_selector.model_dump(exclude_none=True).values(),
+                *proposal.changes.model_dump(exclude_unset=True).values(),
+            ]
+            if any(quote not in content for quote in quotes):
+                raise ValueError('Proposal contains text absent from the current turn')
+            return proposal
+        except (ValueError, TypeError) as error:
+            raise UnderstandingError('invalid_calendar_update_proposal') from error
+
+    async def analyze_calendar_delete(self, content, *, key: ConversationKey, history=(), context=None):
+        """Return an evidence-grounded DELETE selector or clarification only."""
+        request_id = uuid4().hex
+        pa01_delete_diagnostic('CP04.analyzer_loaded', request_id=request_id,
+                               version='delete-isr-v2', path=str(_ANALYZER_SOURCE_PATH),
+                               source_sha256_at_import=_ANALYZER_SOURCE_SHA256)
+        pa01_delete_diagnostic('CP02.semantic_input', request_id=request_id, text=content)
+        context = context or AudioContext(deadline=time.monotonic() + self.timeout_seconds)
+        model = await context.run(self.adapter.discover_model)
+        config = LLMSettings(_env_file=None, model=model, max_output_tokens=self.max_output_tokens,
+                             max_output_chars=32000)
+        request = LLMRequest(
+            key, request_id, content,
+            'Return only a DELETE semantic JSON object with version 2, never a mutation request. '
+            'Use calendar.delete only for an explicit request to remove an existing event/activity. '
+            'A preference, dislike, or intention not to do an activity is not a removal request. '
+            'For "Ngày mai tôi không muốn ăn sáng nữa." or "Tôi không thích lịch học tiếng Anh.", '
+            'return intent unknown and omit action. A wish to delete, such as "tôi muốn xóa", is an explicit request. '
+            'Only quote an action that is actually present in the transcript. Never infer or invent a removal verb. '
+            'For calendar.delete, put the removal verb in action and the existing activity or event name in target_name, '
+            'even if the user does not use a calendar noun. When a generic type noun introduces the name, '
+            'quote the name alone: in "xóa lịch ăn sáng" the name is "ăn sáng"; '
+            'in "xóa sự kiện họp nhóm" the name is "họp nhóm". Keep type words that are part of the name itself: '
+            'in "xóa lịch học lịch sử" the name is "học lịch sử". For an explicitly named or quoted title, '
+            'quote the entire title including any initial type word, such as "Lịch công tác" or "Sự kiện mùa hè", '
+            'set explicit_name true and always give a longer anchor including its quotation marks or the naming phrase. '
+            'A generic type noun alone, such as an unqualified "lịch" or "sự kiện", is not a name. '
+            'If the user explicitly says the title is "Lịch", keep "Lịch". Otherwise omit target_name when no name is stated. '
+            'Provide separately grounded type evidence for any target_name without an explicit name anchor. '
+            'For object_type event (lịch/sự kiện), put the generic introductory noun in object_type_text. '
+            'For an activity without a calendar noun, set object_type activity and use a longer exact activity phrase '
+            'in object_type_text, distinct from target_name, such as "không muốn ăn sáng nữa". '
+            'Use object_type other for unsupported types, or unspecified if no type can be classified. '
+            'Use date for the existing event’s stated day or calendar period and time for its clock time. '
+            'Return each stated selector independently. Missing time does not make a stated title or date ambiguous. '
+            'Set scope single for one named event, multiple for several, all for an explicit bulk request, '
+            'or unspecified when which event is unclear. "tất cả" belongs in scope_evidence, with scope all. '
+            'When only a date is given, preserve date, omit target_name, and set scope unspecified. '
+            'Put unresolved references in reference and other unresolved details in ambiguities. '
+            'Each span is an object with text copied from the current transcript and source current. '
+            'For repeated spans, provide an exact longer anchor that distinguishes each occurrence. Avoid redundant evidence. '
+            'Do not invent event IDs, ownership, permissions, confirmation, or proof. '
+            'If target or intent is unclear, return ambiguity evidence.',
+            history, config,
+        )
+        answer = await self.structured(request, context, DeleteSemanticRepresentation.model_json_schema())
+        try:
+            return self._parse_calendar_delete(answer, content, request.turn_id)
+        except UnderstandingError as error:
+            trace_event('gemma.calendar_delete.analysis', 'ERROR', request_id=request.turn_id,
+                        reason_code=str(error))
+            raise
+
+    @staticmethod
+    def _parse_calendar_delete(answer, content, request_id):
+        if not answer.strip():
+            raise UnderstandingError('delete_empty_response')
+        try:
+            representation = extract_delete_semantics(answer)
+        except ValidationError as error:
+            reason = ('delete_json_decode' if error.errors(include_input=False)[0]['type'] == 'json_invalid'
+                      else 'delete_semantic_schema_validation')
+            raise UnderstandingError(reason) from None
+
+        pa01_delete_diagnostic('CP04.semantic_parsed', request_id=request_id, representation=representation)
+        trace_event('gemma.calendar_delete.roles', 'END', request_id=request_id,
+                    intent=representation.intent, role_counts={field: 1 for field in (
+                        'action', 'object_type_text', 'target_name', 'scope_evidence', 'date', 'time', 'reference')
+                        if getattr(representation, field) is not None})
+        try:
+            proposal = build_delete_v2_proposal(representation, content, request_id=request_id)
+        except ValidationError:
+            raise UnderstandingError('delete_proposal_validation') from None
+        except (ValueError, TypeError):
+            raise UnderstandingError('delete_proposal_mapping') from None
+
+        evidence = list(proposal.evidence) + [a.evidence for a in proposal.ambiguities]
+        if any(span not in content for span in evidence):
+            raise UnderstandingError('delete_ungrounded_proposal')
+        pa01_delete_diagnostic('CP04.semantic_proposal', request_id=request_id,
+                               proposal=proposal, can_lookup=proposal.can_lookup)
+        trace_event('gemma.calendar_delete.mapping', 'END', request_id=request_id,
+                    intent=proposal.intent, selector_fields=sorted(proposal.target_selector.model_fields_set),
+                    ambiguity_count=len(proposal.ambiguities),
+                    has_temporal_reference=proposal.temporal_reference is not None)
+        return proposal
+
     async def analyze(self, content, *, key: ConversationKey, history=(),
                       timezone='Asia/Bangkok', reference_time=None, context=None,
                       supersedes_pending=False):
@@ -183,16 +331,34 @@ class IntentUnderstanding:
 
     async def structured(self, request, context, schema):
         """Shared bounded Gemma JSON transport for understanding and dialogue turns."""
+        started = time.monotonic()
+        trace_event("gemma.structured", "START", started_at=started,
+                    request_id=getattr(request, "turn_id", None), context=getattr(request, "key", None))
         answer = ''
         done = None
-        async for event in self.adapter.stream(request, context,
-                response_schema=schema):
-            if isinstance(event, ProviderDelta):
-                answer += event.text
-                if len(answer) > 32000:
-                    raise UnderstandingError('output_limit')
-            elif isinstance(event, ProviderDone):
-                done = event
-        if done is None or not done.complete:
-            raise UnderstandingError('incomplete_output')
+        try:
+            async for event in self.adapter.stream(request, context, response_schema=schema):
+                if isinstance(event, ProviderDelta):
+                    answer += event.text
+                    if len(answer) > 32000:
+                        raise UnderstandingError('output_limit')
+                elif isinstance(event, ProviderDone):
+                    done = event
+            if done is None or not done.complete:
+                raise UnderstandingError('incomplete_output')
+        except asyncio.CancelledError as error:
+            trace_event("gemma.structured", "CANCELLED", started_at=started,
+                        request_id=getattr(request, "turn_id", None), error=error)
+            raise
+        except Exception as error:
+            trace_event("gemma.structured", "ERROR", started_at=started,
+                        request_id=getattr(request, "turn_id", None), error=error)
+            raise
+        finally:
+            if schema.get('title') == 'DeleteSemanticRepresentation':
+                pa01_delete_diagnostic('CP04.semantic_output', request_id=request.turn_id,
+                                       text=answer[:32000], truncated=len(answer) > 32000,
+                                       complete=bool(done and done.complete))
+        trace_event("gemma.structured", "END", started_at=started,
+                    request_id=getattr(request, "turn_id", None), status="complete")
         return answer

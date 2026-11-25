@@ -1,6 +1,6 @@
 """Validated analysis proposals, deliberately without execution capabilities."""
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -13,6 +13,89 @@ Action = Literal['query', 'create', 'update', 'cancel', 'delete', 'set_status',
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True, hide_input_in_errors=True)
+
+
+UpdateQuote = Annotated[str, Field(min_length=1, max_length=255, pattern=r'\S')]
+
+
+class UpdateSelector(StrictModel):
+    title: UpdateQuote | None = None
+    date_text: UpdateQuote | None = None
+    time_text: UpdateQuote | None = None
+
+
+class UpdateChanges(StrictModel):
+    title: UpdateQuote | None = None
+    date_text: UpdateQuote | None = None
+    start_text: UpdateQuote | None = None
+    end_text: UpdateQuote | None = None
+    shift_text: UpdateQuote | None = None
+
+    @model_validator(mode='after')
+    def validate_patch(self):
+        if any(getattr(self, field) is None for field in self.model_fields_set):
+            raise ValueError('Omit unchanged fields instead of setting null')
+        if self.shift_text and (self.start_text or self.end_text):
+            raise ValueError('A relative shift cannot be combined with absolute hours')
+        return self
+
+
+class UpdateEntities(StrictModel):
+    reference_text: UpdateQuote | None = None
+
+
+class UpdateAmbiguity(StrictModel):
+    field: Literal['intent', 'target_selector', 'changes', 'date', 'start', 'end']
+    evidence: UpdateQuote
+
+
+class CalendarUpdateProposal(StrictModel):
+    """Opt-in NLU output; contains no trusted identity or execution fields."""
+    intent: Literal['calendar.update', 'cancel', 'non_update', 'unknown']
+    entities: UpdateEntities
+    target_selector: UpdateSelector
+    changes: UpdateChanges
+    ambiguities: list[UpdateAmbiguity] = Field(max_length=4)
+    evidence: list[UpdateQuote] = Field(max_length=8)
+
+    @model_validator(mode='after')
+    def validate_intent(self):
+        if self.intent != 'calendar.update' and self.changes.model_fields_set:
+            raise ValueError('Only calendar.update may propose changes')
+        return self
+
+
+class CalendarDeleteProposal(StrictModel):
+    """Analysis-only DELETE proposal; contains no identity or execution authority."""
+    intent: Literal['calendar.delete', 'unknown']
+    scope: Literal['single', 'multiple', 'all', 'unspecified'] = 'unspecified'
+    object_type: Literal['event', 'activity', 'other', 'unspecified'] = 'unspecified'
+    object_type_evidence: UpdateQuote | None = None
+    explicit_name: bool = False
+    explicit_name_evidence: UpdateQuote | None = None
+    action_evidence: UpdateQuote | None = None
+    reference: UpdateQuote | None = None
+    target_selector: UpdateSelector
+    temporal_reference: UpdateQuote | None = None
+    evidence: list[UpdateQuote] = Field(max_length=8)
+    ambiguities: list[UpdateAmbiguity] = Field(max_length=4)
+
+    @model_validator(mode='after')
+    def require_target_or_clarification(self):
+        has_target = any((self.target_selector.title, self.target_selector.date_text,
+                          self.target_selector.time_text))
+        if self.intent == 'calendar.delete' and not has_target and not self.ambiguities:
+            raise ValueError('Delete proposal needs a target or clarification')
+        return self
+
+    @property
+    def can_lookup(self):
+        return (self.intent == 'calendar.delete' and self.scope == 'single'
+                and self.object_type in ('event', 'activity', 'unspecified')
+                and bool((self.explicit_name and self.explicit_name_evidence)
+                         or (self.object_type in ('event', 'activity') and self.object_type_evidence))
+                and bool(self.action_evidence and self.target_selector.title)
+                and not self.reference and not self.ambiguities)
 
 
 class Temporal(StrictModel):

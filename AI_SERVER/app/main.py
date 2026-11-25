@@ -29,6 +29,15 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     # Keep the two lifecycle events visible even at the chosen warning threshold.
     event_level = max(logging.INFO, logger.getEffectiveLevel())
     _log_lifecycle(event_level, "AI Server startup")
+    if application.state.runtime == "local":
+        import os
+        from app.services import calendar_voice, live_local
+        from app.personal_assistant import backend_schedule
+        logger.log(event_level, "PA01 startup pid=%s enabled=%s effective_info=%s modules=%s",
+                   os.getpid(), os.getenv("PA01_TRACE_DEBUG", "").lower() == "true",
+                   get_logger("pa01_trace").isEnabledFor(logging.INFO),
+                   [module.__file__ for module in (calendar_voice, live_local, backend_schedule)],
+                   extra={"event": "pa01.trace.startup"})
     try:
         yield
     finally:

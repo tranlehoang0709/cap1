@@ -5,12 +5,13 @@ from dataclasses import replace
 import io
 import wave
 import logging
+import time
 
 from app.models.audio import AudioFrame, AudioMetadata
 from app.models.tts import AudioFormat, PlaybackEvidence, TTSConfig, TTSAudioChunk, TTSRequest, TTSError, TTSErrorCode
 from app.protocol.audio_framing import FramingConfig, encode_audio_frame
 from app.services.opus_codec import CodecError, OpusCodec, PCMOpusFrames, resample_pcm16
-from app.core.logging import get_logger, log_event
+from app.core.logging import get_logger, log_event, trace_event
 
 logger = get_logger("robot_transport")
 
@@ -172,44 +173,148 @@ class RobotAudioOutput:
         self.finished = False
         self.aborted = False
         self.next_packet_at = 0.0
+        self.audio_started = None
 
     async def json(self, value):
-        async with self.lock:
-            await self.ws.send_json(value)
+        started = time.monotonic()
+        trace_event("websocket.response_send", "START", started_at=started,
+                    request_id=getattr(self.scope, "turn_id", None),
+                    status=value.get("type") if isinstance(value, dict) else "control")
+        lock_started = time.monotonic()
+        trace_event("lock.wait", "START", started_at=lock_started, status="websocket_send")
+        acquired = False
+        release_started = None
+        try:
+            trace_event("lock.acquire", "START", started_at=lock_started, status="websocket_send")
+            async with self.lock:
+                acquired = True
+                trace_event("lock.wait", "END", started_at=lock_started, status="websocket_send")
+                trace_event("lock.acquire", "END", started_at=lock_started, status="websocket_send")
+                try:
+                    await self.ws.send_json(value)
+                finally:
+                    release_started = time.monotonic()
+                    trace_event("lock.release", "START", started_at=release_started,
+                                status="websocket_send")
+            trace_event("websocket.response_send", "END", started_at=started,
+                        status=value.get("type") if isinstance(value, dict) else "control")
+            if acquired:
+                trace_event("lock.release", "END", started_at=release_started,
+                            status="websocket_send")
+        except asyncio.CancelledError as error:
+            trace_event("lock.wait", "CANCELLED", started_at=lock_started, error=error,
+                        status="websocket_send")
+            if acquired and release_started is not None:
+                trace_event("lock.release", "END", started_at=release_started,
+                            status="websocket_send")
+            trace_event("websocket.response_send", "CANCELLED", started_at=started, error=error)
+            raise
+        except Exception as error:
+            trace_event("lock.wait", "ERROR", started_at=lock_started, error=error,
+                        status="websocket_send")
+            if acquired and release_started is not None:
+                trace_event("lock.release", "END", started_at=release_started,
+                            status="websocket_send")
+            trace_event("websocket.response_send", "ERROR", started_at=started, error=error)
+            raise
 
     def control(self, state):
         return {"type": "tts", "state": state, "session_id": self.session_id,
                 "turn_id": self.scope.turn_id, "playback_id": self.scope.generation}
 
     async def start(self, scope, audio_format, context):
-        context.check()
-        if audio_format != OPUS_FORMAT:
-            raise ValueError("Unsupported negotiated audio")
-        self.scope, self.count, self.finished, self.aborted = scope, 0, False, False
-        self.ready.clear()
-        self.complete.clear()
-        await self.json(self.control("start"))
-        await context.run(self.ready.wait)
-        self.next_packet_at = asyncio.get_running_loop().time()
+        started = time.monotonic()
+        self.audio_started = started
+        trace_event("websocket.audio_response", "START", started_at=started,
+                    request_id=getattr(scope, "turn_id", None), status="audio_stream")
+        try:
+            context.check()
+            if audio_format != OPUS_FORMAT:
+                raise ValueError("Unsupported negotiated audio")
+            self.scope, self.count, self.finished, self.aborted = scope, 0, False, False
+            self.ready.clear()
+            self.complete.clear()
+            await self.json(self.control("start"))
+            await context.run(self.ready.wait)
+            self.next_packet_at = asyncio.get_running_loop().time()
+        except asyncio.CancelledError as error:
+            trace_event("websocket.audio_response", "CANCELLED", started_at=started,
+                        request_id=getattr(scope, "turn_id", None), error=error)
+            raise
+        except Exception as error:
+            trace_event("websocket.audio_response", "ERROR", started_at=started,
+                        request_id=getattr(scope, "turn_id", None), error=error)
+            raise
 
     async def write(self, audio, context):
-        context.check()
-        if audio.scope != self.scope or self.finished or self.aborted or not self.ready.is_set():
-            raise ValueError("Stale audio")
-        # Native WebSocket sends can outrun the device's bounded decoder queue.
-        # Pace delivery at the negotiated 60 ms frame rate; completion still
-        # requires the separate matching hardware playback proof below.
-        loop = asyncio.get_running_loop()
-        delay = self.next_packet_at - loop.time()
-        if delay > 0:
-            await context.run(lambda: asyncio.sleep(delay))
-        packet = encode_audio_frame(AudioFrame(audio.chunk.payload, (self.count * 60) & 0xffffffff), self.framing)
-        async with self.lock:
+        lock_started = time.monotonic()
+        contended = False
+        acquired = False
+        try:
             context.check()
-            if audio.scope != self.scope or self.finished or self.aborted:
-                raise ValueError("Stale audio after transport wait")
-            await self.ws.send_bytes(packet)
-            self.next_packet_at = max(self.next_packet_at, loop.time()) + .06
+            if audio.scope != self.scope or self.finished or self.aborted or not self.ready.is_set():
+                raise ValueError("Stale audio")
+            # Native WebSocket sends can outrun the device's bounded decoder queue.
+            # Pace delivery at the negotiated 60 ms frame rate; completion still
+            # requires the separate matching hardware playback proof below.
+            loop = asyncio.get_running_loop()
+            delay = self.next_packet_at - loop.time()
+            if delay > 0:
+                await context.run(lambda: asyncio.sleep(delay))
+            packet = encode_audio_frame(AudioFrame(audio.chunk.payload, (self.count * 60) & 0xffffffff), self.framing)
+            contended = self.lock.locked()
+            if contended:
+                trace_event("lock.wait", "START", started_at=lock_started,
+                            request_id=getattr(audio.scope, "turn_id", None), status="audio_send")
+            release_started = None
+            try:
+                if contended:
+                    trace_event("lock.acquire", "START", started_at=lock_started,
+                                request_id=getattr(audio.scope, "turn_id", None), status="audio_send")
+                async with self.lock:
+                    acquired = True
+                    if contended:
+                        trace_event("lock.wait", "END", started_at=lock_started,
+                                    request_id=getattr(audio.scope, "turn_id", None), status="audio_send")
+                        trace_event("lock.acquire", "END", started_at=lock_started,
+                                    request_id=getattr(audio.scope, "turn_id", None), status="audio_send")
+                    context.check()
+                    if audio.scope != self.scope or self.finished or self.aborted:
+                        raise ValueError("Stale audio after transport wait")
+                    try:
+                        await self.ws.send_bytes(packet)
+                        self.next_packet_at = max(self.next_packet_at, loop.time()) + .06
+                    finally:
+                        if contended:
+                            release_started = time.monotonic()
+                            trace_event("lock.release", "START", started_at=release_started,
+                                        request_id=getattr(audio.scope, "turn_id", None), status="audio_send")
+            finally:
+                if acquired and contended and release_started is not None:
+                    trace_event("lock.release", "END", started_at=release_started,
+                                request_id=getattr(audio.scope, "turn_id", None), status="audio_send")
+        except asyncio.CancelledError as error:
+            if contended and not acquired:
+                trace_event("lock.acquire", "CANCELLED", started_at=lock_started,
+                            request_id=getattr(audio.scope, "turn_id", None), error=error,
+                            status="audio_send")
+                trace_event("lock.wait", "CANCELLED", started_at=lock_started,
+                            request_id=getattr(audio.scope, "turn_id", None), error=error,
+                            status="audio_send")
+            trace_event("websocket.audio_response", "CANCELLED", started_at=self.audio_started,
+                        request_id=getattr(audio.scope, "turn_id", None), error=error)
+            raise
+        except Exception as error:
+            if contended and not acquired:
+                trace_event("lock.acquire", "ERROR", started_at=lock_started,
+                            request_id=getattr(audio.scope, "turn_id", None), error=error,
+                            status="audio_send")
+                trace_event("lock.wait", "ERROR", started_at=lock_started,
+                            request_id=getattr(audio.scope, "turn_id", None), error=error,
+                            status="audio_send")
+            trace_event("websocket.audio_response", "ERROR", started_at=self.audio_started,
+                        request_id=getattr(audio.scope, "turn_id", None), error=error)
+            raise
         self.count += 1
         if self.count == 1 or self.count % 25 == 0:
             log_event(logger, logging.INFO, "opus.frame.sent", "Opus playback frame sent", session_id=self.session_id, frame_count=self.count)
@@ -220,14 +325,31 @@ class RobotAudioOutput:
             raise ValueError("Invalid playback finish")
         self.finished = True
         await self.json(self.control("stop") | {"audio_chunks": self.count})
+        trace_event("websocket.audio_response", "END", started_at=self.audio_started,
+                    request_id=getattr(scope, "turn_id", None),
+                    status="frames_sent", audio_frames=self.count)
         log_event(logger, logging.INFO, "playback.ready", "Playback stream finished sending", session_id=self.session_id, audio_frames=self.count, ack_state="ready")
 
     async def wait_playback_complete(self, scope, context):
         if scope != self.scope or self.aborted:
             raise ValueError("Stale playback wait")
-        await context.run(self.complete.wait)
+        started = time.monotonic()
+        trace_event("websocket.playback_ack", "START", started_at=started,
+                    request_id=getattr(scope, "turn_id", None), status="await_complete")
+        try:
+            await context.run(self.complete.wait)
+        except asyncio.CancelledError as error:
+            trace_event("websocket.playback_ack", "CANCELLED", started_at=started,
+                        request_id=getattr(scope, "turn_id", None), error=error)
+            raise
+        except Exception as error:
+            trace_event("websocket.playback_ack", "ERROR", started_at=started,
+                        request_id=getattr(scope, "turn_id", None), error=error)
+            raise
         if scope != self.scope or self.aborted:
             raise ValueError("Stale playback completion")
+        trace_event("websocket.playback_ack", "END", started_at=started,
+                    request_id=getattr(scope, "turn_id", None), status="complete")
         return PlaybackEvidence(scope, True, "development-firmware-drained-v1")
 
     def acknowledge(self, message):

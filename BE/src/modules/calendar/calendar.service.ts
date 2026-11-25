@@ -10,10 +10,11 @@ export class CalendarService {
   private date(value: string): Date { const d = new Date(value); if (Number.isNaN(d.getTime())) throw new BadRequestException('Invalid date-time'); return d; }
   private validateRange(start: Date, end: Date): void { if (start >= end) throw new BadRequestException('starts_at must be earlier than ends_at'); }
 
-  async listEvents(user: AuthenticatedUser, from?: string, to?: string) {
+  async listEvents(user: AuthenticatedUser, from?: string, to?: string, voice = false) {
     const start = from ? this.date(from) : undefined; const end = to ? this.date(to) : undefined;
     if (start && end && start >= end) throw new BadRequestException('from must be earlier than to');
-    return { items: await this.repository.listEvents(user.id, start, end) };
+    return { items: voice ? await this.repository.listEvents(user.id, start, end, true)
+                         : await this.repository.listEvents(user.id, start, end) };
   }
   async getEvent(user: AuthenticatedUser, id: string) {
     const event = await this.repository.findEvent(user.id, id);
@@ -38,6 +39,7 @@ export class CalendarService {
   }
   async checkConflict(user: AuthenticatedUser, dto: Record<string, unknown>) {
     const start = this.date(String(dto.starts_at)); const end = this.date(String(dto.ends_at)); this.validateRange(start, end);
+    if (typeof dto.event_id === 'string') return this.repository.voiceUpdateConflict(user.id, dto.event_id, start, end);
     return { has_conflict: await this.repository.overlaps(user.id, start, end), starts_at: start.toISOString(), ends_at: end.toISOString() };
   }
   async updateEvent(user: AuthenticatedUser, id: string, dto: Record<string, unknown>, allowConflict = false) {

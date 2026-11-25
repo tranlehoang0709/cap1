@@ -2,6 +2,7 @@
 import json
 import time
 import os
+import logging
 
 from app.clients.local.voice import OPUS_FORMAT
 from app.core.llm_config import LLMSettings
@@ -17,7 +18,11 @@ from app.services.voice_memory import handle_voice_memory
 from app.services.reminder_voice import handle_reminder_receipt
 from app.personal_assistant.backend_schedule import BackendScheduleAdapter
 from app.personal_assistant.tool_boundary import TrustedToolContext
+from app.personal_assistant.understanding import IntentUnderstanding
 from app.services.calendar_voice import CalendarVoiceWorkflow
+from app.core.logging import get_logger, log_event, pa01_voice_session_ref
+
+_trace_logger = get_logger('pa01_trace')
 
 
 def local_voice_prompt(base_prompt: str, user_display_name: str | None) -> str:
@@ -52,7 +57,18 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
     reply = await calendar_workflow.query(transcript, context, schedule, audio_context)
     if reply is not None:
         return reply
-    return await calendar_workflow.handle(transcript, context, schedule, audio_context)
+    reply = await calendar_workflow.handle(transcript, context, schedule, audio_context)
+    if reply is not None:
+        return reply
+    # Calendar-looking requests must fail closed.  Do not hand an unhandled
+    # mutation to Gemma, which could produce a natural-language success claim
+    # without a Backend event ID or MySQL write receipt.
+    intent = calendar_workflow._calendar_intent(transcript)
+    if intent == 'create':
+        return 'Lịch chưa được tạo vì hệ thống chưa xử lý được yêu cầu Calendar qua Backend.'
+    if intent == 'query':
+        return 'Hiện không thể truy vấn lịch qua Backend.'
+    return None
 
 
 def create_local_robot(state, ws, session, session_id, version):
@@ -80,8 +96,14 @@ def create_local_robot(state, ws, session, session_id, version):
         timeout_seconds=state.backend_settings.timeout_seconds,
         delegation_provider=session.calendar_delegation)
     calendar_workflow = CalendarVoiceWorkflow(
-        schedule_query_only=os.getenv('CALENDAR_VOICE_WRITES_ENABLED') != 'true')
+        schedule_query_only=os.getenv('CALENDAR_VOICE_WRITES_ENABLED') != 'true',
+        delete_understanding=IntentUnderstanding(state.local_llm))
     async def transcript_handler(transcript, audio_context):
+        if os.getenv('PA01_TRACE_DEBUG', '').lower() == 'true':
+            # Never put raw user speech (which may contain personal data) in logs.
+            log_event(_trace_logger, logging.INFO, 'pa01.trace.stt.transcript',
+                      'Final transcript received', session_id=session.key.session_id,
+                      device_ref=session.key.device_id, transcript_chars=len(transcript))
         return await handle_local_voice_transcript(
             session, transcript, audio_context, schedule, calendar_workflow, session_id)
     frames = (robot.max_turn_duration_ms + 59) // 60
@@ -99,7 +121,7 @@ def create_local_robot(state, ws, session, session_id, version):
             limits=OrchestrationLimits(robot.deadline_seconds, .02, frames,
                                        frames * 1920, 16, 16000),
             system_prompt=prompt, defer_stt_until_input_complete=True,
-            transcript_handler=transcript_handler)
+            transcript_handler=transcript_handler, pa01_session_ref=pa01_voice_session_ref(session_id))
         session.bind(orch)
         # Piper receives the complete bounded answer once. This prevents Markdown
         # delimiters split across streamed LLM chunks from being spoken or lost.

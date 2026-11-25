@@ -70,6 +70,7 @@ async def robot(ws: WebSocket):
         await ws.close(1008)
         return
     session = None
+    session_id = None
     codec = orch = None
     acquired = False
     def context():
@@ -116,6 +117,8 @@ async def robot(ws: WebSocket):
                 or hello["features"].get("aiva_lan_v1") is not True):
             raise ValueError("Unsupported hello")
         session_id = uuid4().hex
+        log_event(logger, logging.INFO, "robot.ws.session_opened", "Robot session accepted",
+                  session_id=session_id)
         if execution_runtime == "local":
             orch, codec, llm, output = create_local_robot(state, ws, session, session_id, version)
         else:
@@ -162,6 +165,9 @@ async def robot(ws: WebSocket):
                 continue
             last_received = time.monotonic()
             if message["type"] == "websocket.disconnect":
+                log_event(logger, logging.INFO, "robot.ws.peer_disconnected", "ASGI disconnect received",
+                          session_id=session_id, turn_ref=orch._ref(),
+                          close_code=message.get("code"), reason=message.get("reason"))
                 return
             text = message.get("text")
             if message.get('bytes') is not None:
@@ -222,8 +228,10 @@ async def robot(ws: WebSocket):
                     "session_id": session_id, "turn_id": turn_id})
             else:
                 raise ValueError("Unsupported control")
-    except WebSocketDisconnect:
-        pass
+    except WebSocketDisconnect as error:
+        log_event(logger, logging.INFO, "robot.ws.peer_disconnected", "WebSocket disconnected during I/O",
+                  session_id=session_id, turn_ref=orch._ref() if orch else None,
+                  close_code=error.code, reason=error.reason, exc_info=True)
     except BackendError as error:
         log_event(logger, logging.WARNING, "robot.turn.backend_denied",
                   f"Backend denied robot WebSocket operation: {error.code.value} status={error.status}",
@@ -233,12 +241,14 @@ async def robot(ws: WebSocket):
     except (ValueError, ValidationError, TimeoutError, CodecError) as error:
         log_event(logger, logging.WARNING, "robot.turn.protocol_failed",
                   "Robot WebSocket protocol operation failed",
-                  error_type=type(error).__name__)
+                  error_type=type(error).__name__, session_id=session_id,
+                  turn_ref=orch._ref() if orch else None, close_code=1008, exc_info=True)
         await ws.close(1008)
     except Exception as error:
         log_event(logger, logging.ERROR, "robot.turn.internal_failed",
                   "Robot WebSocket operation failed",
-                  error_type=type(error).__name__)
+                  error_type=type(error).__name__, session_id=session_id,
+                  turn_ref=orch._ref() if orch else None, close_code=1011, exc_info=True)
         await ws.close(1011)
     finally:
         import anyio

@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { recordReminderReceipt } from './reminder-receipt';
 import { Pool, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import { MYSQL_POOL } from '../../database/database.constants';
+import { conflictVersion, eventVersionSql, updateConflictSql } from './voice-mutation';
 
 export interface CalendarEventRow extends RowDataPacket {
   id: string; user_id: string; title: string; description: string | null; starts_at: Date; ends_at: Date | null;
@@ -16,7 +17,7 @@ export interface ReminderRow extends RowDataPacket {
 @Injectable()
 export class CalendarRepository {
   constructor(@Inject(MYSQL_POOL) private readonly pool: Pool) {}
-  async executeVoiceMutation(input: import('./voice-mutation').VoiceMutation) {
+  async executeVoiceMutation(input: import('./voice-mutation').SavedVoiceMutation) {
     return import('./voice-mutation').then(({ executeVoiceMutation }) => executeVoiceMutation(this.pool, input));
   }
 
@@ -28,11 +29,24 @@ export class CalendarRepository {
     return rows.length > 0;
   }
 
-  async listEvents(userId: string, from?: Date, to?: Date): Promise<CalendarEventRow[]> {
+  async voiceEventState(userId: string, id: string) {
+    const [rows] = await this.pool.execute<RowDataPacket[]>(
+      'SELECT id,deleted_at FROM personal_events WHERE user_id=? AND id=? LIMIT 1', [userId, id]);
+    return rows[0] ?? null;
+  }
+
+  async voiceUpdateConflict(userId: string, id: string, start: Date, end: Date) {
+    const [rows] = await this.pool.execute<(RowDataPacket & {id:string; version:string})[]>(
+      'SELECT id,' + eventVersionSql + ' AS version' + updateConflictSql, [userId, id, end, start]);
+    return {has_conflict: rows.length > 0, conflict_version: conflictVersion(rows)};
+  }
+
+  async listEvents(userId: string, from?: Date, to?: Date, voice = false): Promise<CalendarEventRow[]> {
     const clauses = ['user_id = ?']; const values: unknown[] = [userId];
     if (from) { clauses.push('(end_at > ? OR (end_at IS NULL AND start_at >= ?))'); values.push(from, from); }
     if (to) { clauses.push('start_at < ?'); values.push(to); }
-    const [rows] = await this.pool.execute<CalendarEventRow[]>(`SELECT id,user_id,title,description,start_at AS starts_at,end_at AS ends_at,timezone,recurrence_rule,created_at,updated_at FROM personal_events WHERE ${clauses.join(' AND ')} AND deleted_at IS NULL ORDER BY start_at ASC, id ASC`, values as never[]);
+    const version = voice ? ', ' + eventVersionSql + ' AS version' : '';
+    const [rows] = await this.pool.execute<CalendarEventRow[]>(`SELECT id,user_id,title,description,start_at AS starts_at,end_at AS ends_at,timezone,recurrence_rule,created_at,updated_at${version} FROM personal_events WHERE ${clauses.join(' AND ')} AND deleted_at IS NULL ORDER BY start_at ASC, id ASC`, values as never[]);
     return rows;
   }
 

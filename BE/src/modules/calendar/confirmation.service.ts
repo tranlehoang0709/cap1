@@ -14,11 +14,12 @@ export class CalendarConfirmationService {
     this.pending.set(id,{...input,id,payloadHash,expiresAt:Date.now()+(input.ttlMs??300000),used:false});
     return { pending_id:id, payload_hash:payloadHash, expires_at:new Date(Date.now()+(input.ttlMs??300000)).toISOString() };
   }
-  confirm(id:string, userId:string, deviceId:string, sessionId:string, payload:any){
+  confirm(id:string, userId:string, deviceId:string, sessionId:string, payload:any, scope?: string){
     const p=this.pending.get(id); if(!p || p.used || p.expiresAt<Date.now()) throw new ConflictException('Calendar confirmation expired or unavailable');
     if(p.userId!==userId || p.deviceId!==deviceId || p.sessionId!==sessionId || this.hash(payload)!==p.payloadHash) throw new ConflictException('Calendar confirmation binding mismatch');
+    if (scope !== undefined && scope !== 'event.' + p.operation) throw new ConflictException('Calendar confirmation scope mismatch');
     p.used=true;
-    const body={userId,deviceId,sessionId,operation:p.operation,operationId:payload.idempotency_key,eventId:payload.event_id,title:payload.title,startsAt:payload.starts_at,endsAt:payload.ends_at,timezone:payload.timezone};
+    const body={userId,deviceId,sessionId,operation:p.operation,operationId:payload.idempotency_key,eventId:payload.event_id,title:payload.title,startsAt:payload.starts_at,endsAt:payload.ends_at,timezone:payload.timezone,expectedVersion:payload.expected_version,conflictVersion:payload.conflict_version};
     return { confirmation_proof:createHmac('sha256',this.secretProvider.get<string>('toolExecution.voiceMutationSecret')??'').update(JSON.stringify(body,Object.keys(body).sort())).digest('base64url'), payload_hash:p.payloadHash };
   }
 }

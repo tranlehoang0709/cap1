@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import AsyncIterator
 import re
 import logging
+import time
 from typing import Protocol
 
 from app.core.llm_config import LLMSettings
@@ -14,7 +15,7 @@ from app.models.llm import (
 )
 from app.services.audio_context import AudioContext
 from app.services.turn_input import HalfDuplexTurn, TurnPhase
-from app.core.logging import get_logger, log_event
+from app.core.logging import get_logger, log_event, trace_event
 
 logger = get_logger("llm_runner")
 
@@ -150,11 +151,18 @@ class LLMRunner:
             context.check()
             if context is not turn.audio.context:
                 raise LLMError(LLMErrorCode.INVALID_INPUT)
+            slot_started = time.monotonic()
+            trace_event("llm.slot_wait", "START", started_at=slot_started,
+                        request_id=turn.turn_id, context=key)
             if self._slots.locked():
+                trace_event("llm.slot_wait", "ERROR", started_at=slot_started,
+                            request_id=turn.turn_id, context=key, status="capacity_full")
                 raise LLMError(LLMErrorCode.OVERLOADED)
             # acquire doesn't suspend when a slot is available; no waiting queue.
             await self._slots.acquire()
             acquired = True
+            trace_event("llm.slot_wait", "END", started_at=slot_started,
+                        request_id=turn.turn_id, context=key, status="acquired")
             request = conversation.claim(key, turn, transcript, system_prompt, self.config)
             output = SentenceOutput(self.config.max_output_chars)
             stream = adapter.stream(request, context)
@@ -219,3 +227,5 @@ class LLMRunner:
             finally:
                 if acquired:
                     self._slots.release()
+                    trace_event("llm.slot_release", "END", request_id=turn.turn_id,
+                                context=key, status="released")

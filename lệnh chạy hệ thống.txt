@@ -37,3 +37,7 @@ cd E:\learn\AI_Project\cap1\AI_SERVER
 cd E:\learn\AI_Project\cap1\AI_SERVER
 .\.venv\Scripts\python.exe scripts\run_robot_gateway.py
 -8081
+
+-8002
+cd /d E:\learn\AI_Project\cap1\AI_SERVER
+.venv\Scripts\python.exe scripts\run_local.py

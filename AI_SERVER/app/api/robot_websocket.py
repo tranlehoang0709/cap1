@@ -30,7 +30,7 @@ from app.services.audio_context import AudioContext
 from app.services.device_auth import authorize_device, validate_local_device_credential
 from app.clients.backend import BackendError
 from pydantic import ValidationError
-from app.core.logging import get_logger, log_event
+from app.core.logging import get_logger, log_event, trace_event
 
 router = APIRouter()
 logger = get_logger("robot_websocket")
@@ -67,6 +67,21 @@ def validate_timestamp_order(version, frame, previous):
 @router.websocket("/ws/dev-robot")
 async def robot_endpoint(ws: WebSocket):
     connection_ref = ws.headers.get("x-connection-id") or f"{ws.client.host if ws.client else 'unknown'}:{ws.client.port if ws.client else 0}"
+    orch = None
+    async def close_server(code, reason=None):
+        close_started = time.monotonic()
+        trace_event("websocket.server_close", "START", started_at=close_started,
+                    request_id=connection_ref, context=orch.key if orch else None, close_code=code)
+        try:
+            await ws.close(code=code, reason=reason)
+        except Exception as error:
+            trace_event("websocket.server_close", "ERROR", started_at=close_started,
+                        request_id=connection_ref, context=orch.key if orch else None,
+                        close_code=code, error=error)
+            raise
+        trace_event("websocket.server_close", "END", started_at=close_started,
+                    request_id=connection_ref, context=orch.key if orch else None,
+                    close_code=code, status="server_initiated")
     log_event(logger, logging.INFO, "robot.websocket.connect", "Robot WebSocket request received", session_id=connection_ref)
     if ws.app.state.backend_settings.mode == "integrated":
         # Authenticate and resolve policy before accepting or reading any audio.
@@ -74,7 +89,7 @@ async def robot_endpoint(ws: WebSocket):
         client = ws.app.state.backend_client
         uids, credentials = ws.headers.getlist("device-uid"), ws.headers.getlist("device-credential")
         if client is None or len(uids) != 1 or len(credentials) != 1:
-            await ws.close(code=1008)
+            await close_server(code=1008)
             return
         context = AudioContext(deadline=time.monotonic() + ws.app.state.backend_settings.timeout_seconds)
         try:
@@ -82,15 +97,15 @@ async def robot_endpoint(ws: WebSocket):
             session = await authorize_device(client, proof, context)
             await session.resolve(context)
         except ValidationError:
-            await ws.close(code=1008)
+            await close_server(code=1008)
             return
         except BackendError as error:
             # Do not disclose Backend response bodies, credential details, or policy data.
-            await ws.close(code=1013 if error.status == 429 or error.status is None or error.status >= 500 else 1008)
+            await close_server(code=1013 if error.status == 429 or error.status is None or error.status >= 500 else 1008)
             return
         await ws.accept()
         await ws.send_json({"type": "error", "code": "AI_PIPELINE_UNAVAILABLE"})
-        await ws.close(code=1013, reason="AI media pipeline is not configured")
+        await close_server(code=1013, reason="AI media pipeline is not configured")
         return
     settings = ws.app.state.robot_settings
     try:
@@ -103,7 +118,7 @@ async def robot_endpoint(ws: WebSocket):
         uids, credentials = ws.headers.getlist("device-uid"), ws.headers.getlist("device-credential")
         if (ws.scope.get("scheme") != "wss" or len(uids) != 1 or len(credentials) != 1
             or not validate_local_device_credential(settings.local_device_credentials, uids[0], credentials[0])):
-            await ws.close(code=1008)
+            await close_server(code=1008)
             return
         local_principal = hashlib.sha256((uids[0] + ":" + credentials[0]).encode("utf-8")).hexdigest()
         local_device_uid = uids[0]
@@ -111,15 +126,15 @@ async def robot_endpoint(ws: WebSocket):
         auth = ws.headers.getlist("authorization")
         expected = "Bearer " + (settings.token.get_secret_value() if settings.token else "")
         if len(auth) != 1 or not hmac.compare_digest(auth[0].encode(), expected.encode()):
-            await ws.close(code=1008)
+            await close_server(code=1008)
             return
         local_principal = hashlib.sha256(auth[0].encode("utf-8")).hexdigest()
         local_device_uid = None
     if (not settings.enabled or not permitted or ws.app.state.robot_slots.locked()):
-        await ws.close(code=1008)
+        await close_server(code=1008)
         return
     await ws.app.state.robot_slots.acquire()
-    codec = orch = None
+    codec = None
     try:
         await ws.accept()
         log_event(logger, logging.INFO, "robot.websocket.accepted", "Robot WebSocket handshake accepted", session_id=connection_ref)
@@ -129,6 +144,8 @@ async def robot_endpoint(ws: WebSocket):
         version = int(versions[0])
         first = await asyncio.wait_for(ws.receive(), 5)
         if first["type"] == "websocket.disconnect":
+            trace_event("websocket.connection", "DISCONNECTED", request_id=connection_ref,
+                        close_code=first.get("code"), status="peer_disconnect_before_hello")
             return
         hello_text = first.get("text")
         if not isinstance(hello_text, str):
@@ -275,6 +292,9 @@ async def robot_endpoint(ws: WebSocket):
             except TimeoutError:
                 continue
             if message["type"] == "websocket.disconnect":
+                trace_event("websocket.connection", "DISCONNECTED", context=orch.key if orch else None,
+                            request_id=connection_ref, close_code=message.get("code"),
+                            status="peer_disconnect")
                 return
             if message.get("text") is not None and len(message["text"].encode("utf-8")) > 4096:
                 raise ValueError("Control message too large")
@@ -305,7 +325,7 @@ async def robot_endpoint(ws: WebSocket):
                     raise ValueError("Cloud voice runtime requires an explicit listen.stop boundary")
                 if settings.ai_mode != "mock" and not ws.app.state.robot_rate_limit.claim(local_principal):
                     await ws.send_json({"type": "error", "code": "RATE_LIMITED"})
-                    await ws.close(code=1013, reason="Local gateway turn limit exceeded")
+                    await close_server(code=1013, reason="Local gateway turn limit exceeded")
                     return
                 if orch.task is not None and output.complete.is_set():
                     await orch.task
@@ -340,30 +360,37 @@ async def robot_endpoint(ws: WebSocket):
                     "session_id": session_id, "turn_id": turn_id})
             else:
                 raise ValueError("Unsupported control")
-        await ws.close(code=1000)
-    except WebSocketDisconnect:
+        await close_server(code=1000)
+    except WebSocketDisconnect as error:
+        trace_event("websocket.connection", "DISCONNECTED", context=orch.key if orch else None,
+                    request_id=connection_ref, close_code=getattr(error, "code", None), status="peer_disconnect")
         log_event(logger, logging.INFO, "robot.websocket.disconnect", "Robot WebSocket disconnected", session_id=connection_ref)
     except CodecError as error:
+        trace_event("websocket.codec", "ERROR", request_id=connection_ref, error=error)
         log_event(logger, logging.ERROR, "robot.opus.error", "Opus codec failure", session_id=connection_ref, error_code="OPUS_CODEC_ERROR", stage="opus")
         try:
             await ws.send_json({"type": "error", "code": "OPUS_CODEC_UNAVAILABLE" if "libopus unavailable" in str(error) else "OPUS_CODEC_ERROR"})
-            await ws.close(code=1013)
+            await close_server(code=1013)
         except Exception:
             pass
-    except (AudioError, ValueError, TimeoutError):
+    except (AudioError, ValueError, TimeoutError) as error:
+        trace_event("websocket.protocol", "ERROR", request_id=connection_ref, error=error)
         log_event(logger, logging.WARNING, "robot.protocol.error", "Robot protocol operation failed", session_id=connection_ref, error_code="PROTOCOL_ERROR", stage="websocket")
         try:
-            await ws.close(code=1008)
+            await close_server(code=1008)
         except RuntimeError:
             pass
-    except Exception:
+    except Exception as error:
+        trace_event("websocket.connection", "ERROR", request_id=connection_ref, error=error)
         log_event(logger, logging.ERROR, "robot.websocket.error", "Unexpected robot WebSocket failure", session_id=connection_ref, error_code="INTERNAL_ERROR", stage="websocket", exc_info=True)
         # Normalize unexpected transport/native errors without logging payloads.
         try:
-            await ws.close(code=1011)
+            await close_server(code=1011)
         except Exception:
             pass
     finally:
+        trace_event("websocket.connection", "CLOSED", context=orch.key if orch else None,
+                    request_id=connection_ref, status="handler_finished")
         try:
             with anyio.CancelScope(shield=True):
                 if orch is not None and orch.turn is not None:

@@ -22,6 +22,8 @@ export class ToolExecutionController {
   async eventPrepare(@Headers('authorization') authorization: string | undefined, @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolDelegatedEventQueryDto, @Body() body: any) {
     const owner = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, query.scope);
     if (!this.confirmations || !query.device_id || !body.operation) throw new BadRequestException('Confirmation prepare data required');
+    if (body.operation !== query.scope.slice('event.'.length) || !['event.create','event.update','event.delete'].includes(query.scope))
+      throw new BadRequestException('Calendar confirmation scope mismatch');
     return this.confirmations.prepare({userId:owner.payload.sub,deviceId:query.device_id,sessionId:query.session_id,operation:body.operation,payload:body.payload});
   }
 
@@ -30,7 +32,7 @@ export class ToolExecutionController {
   async eventConfirm(@Headers('authorization') authorization: string | undefined, @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolDelegatedEventQueryDto, @Body() body: any) {
     const owner = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, query.scope);
     if (!this.confirmations || !query.device_id || !body.pending_id || !body.payload) throw new BadRequestException('Confirmation data required');
-    return this.confirmations.confirm(body.pending_id, owner.payload.sub, query.device_id, query.session_id, body.payload);
+    return this.confirmations.confirm(body.pending_id, owner.payload.sub, query.device_id, query.session_id, body.payload, query.scope);
   }
 
   @Public()
@@ -67,8 +69,13 @@ export class ToolExecutionController {
   @Public()
   @Get('event-query')
   async eventQuery(@Headers('authorization') authorization: string | undefined, @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolDelegatedEventQueryDto) {
-    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'event.query');
-    return this.calendar.listEvents(user, query.from, query.to);
+    const { user } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'event.query');
+    if (query.event_id) {
+      if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
+      const target = await this.repository.voiceEventState(user.id, query.event_id);
+      return {items: target && target.deleted_at == null ? [target] : [], target};
+    }
+    return this.calendar.listEvents(user, query.from, query.to, true);
   }
 
   @Public()
@@ -143,7 +150,7 @@ export class ToolExecutionController {
     if (!query.event_id) throw new BadRequestException('Event ID required');
     await this.assertCalendarWriteAllowed('update', owner.payload.sub, query.device_id, body, query.event_id);
     if (!secret || !query.device_id) throw new ForbiddenException('Calendar writes are disabled');
-    const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id, operation: 'update' as const, operationId: body.idempotency_key, eventId: query.event_id, title: body.title, startsAt: body.starts_at, endsAt: body.ends_at, timezone: body.timezone ?? 'UTC' };
+    const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id, operation: 'update' as const, operationId: body.idempotency_key, eventId: query.event_id, title: body.title, startsAt: body.starts_at, endsAt: body.ends_at, timezone: body.timezone ?? 'UTC', expectedVersion: body.expected_version, conflictVersion: body.conflict_version };
     verifyConfirmationProof(body.confirmation_proof, operation, secret);
     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
     return this.repository.executeVoiceMutation(operation);
@@ -157,7 +164,7 @@ export class ToolExecutionController {
     const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
     await this.assertCalendarWriteAllowed('delete', owner.payload.sub, query.device_id, body, body.event_id);
     if (!secret || !query.device_id) throw new ForbiddenException('Calendar writes are disabled');
-    const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id, operation: 'delete' as const, operationId: body.idempotency_key, eventId: body.event_id };
+    const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id, operation: 'delete' as const, operationId: body.idempotency_key, eventId: body.event_id, expectedVersion: body.expected_version };
     verifyConfirmationProof(body.confirmation_proof, operation, secret);
     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
     return this.repository.executeVoiceMutation(operation);

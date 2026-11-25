@@ -4,27 +4,97 @@ Calendar writes remain protected by the Backend gate; this state only holds a
 short-lived proposal and never substitutes for Backend authorization.
 """
 from datetime import datetime, timedelta
+import asyncio
 import re
 import time
 import unicodedata
+import json
+import os
+import logging
 from types import SimpleNamespace
 from uuid import uuid4
 from zoneinfo import ZoneInfo
+from httpx import HTTPError
+from app.clients.backend import BackendError
+from app.core.logging import get_logger, log_event, pa01_delete_diagnostic, trace_event
+from app.personal_assistant.semantic_algorithms import (
+    SimilarityWeights, normalized_levenshtein_similarity, hybrid_entity_similarity,
+)
+from app.personal_assistant.research_telemetry import record_research_event, research_enabled
+from app.personal_assistant.shadow_evaluation import ShadowEvaluationInput, evaluate_shadow
+from app.models.llm import ConversationKey
+from app.personal_assistant.understanding import UnderstandingError
+
+_trace_logger = get_logger('pa01_trace')
+
+def _trace(stage, context=None, **data):
+    if os.getenv('PA01_TRACE_DEBUG', '').lower() != 'true':
+        return
+    allowed = {'path', 'operation', 'intent', 'status', 'error_type', 'outcome',
+               'evidence_count', 'ambiguity_count', 'has_title', 'has_date', 'has_time',
+               'candidate_count', 'exact_count', 'count', 'initial', 'remaining',
+               'selection', 'weights_status', 'verified', 'before', 'after', 'present',
+               'missing', 'state', 'reason', 'phase', 'matched', 'pending', 'tool',
+               'scores', 'error_category'}
+    safe = {key: value for key, value in data.items() if key in allowed}
+    if isinstance(safe.get('scores'), list):
+        safe['scores'] = [
+            {key: item[key] for key in ('rank', 'levenshtein', 'hybrid') if key in item}
+            for item in safe['scores'] if isinstance(item, dict)
+        ]
+    log_event(_trace_logger, logging.INFO, f'pa01.trace.{stage}',
+              json.dumps(safe, ensure_ascii=False, default=str),
+              session_id=getattr(context, 'session_id', 'unknown'))
+
+
+def _delete_voice_reply(reply: str, context) -> str:
+    trace_event('calendar.delete.voice_reply', 'END', context=context, reply_type='text',
+                reply_chars=len(reply), replacement_char_count=reply.count('\ufffd'))
+    return reply
+
 
 class CalendarVoiceWorkflow:
     def __init__(self, ttl_seconds=300, now=None, clock=None, timezone='Asia/Ho_Chi_Minh',
-                 *, schedule_query_only=False):
+                 *, schedule_query_only=False, delete_understanding=None):
         self.ttl = ttl_seconds
         self._drafts = {}
         self._now = now or time.monotonic
         self._clock = clock or (lambda: datetime.now(ZoneInfo(timezone)))
         self.timezone = timezone
         self.schedule_query_only = schedule_query_only
+        self.delete_understanding = delete_understanding
 
     def _local_now(self):
         now = self._clock()
         zone = ZoneInfo(self.timezone)
         return now.astimezone(zone) if now.tzinfo else now.replace(tzinfo=zone)
+
+    @staticmethod
+    def _spoken_time(value):
+        parts = [f'{value.hour} giờ']
+        if value.minute:
+            parts.append(f'{value.minute} phút')
+        if value.second:
+            parts.append(f'{value.second} giây')
+        return ' '.join(parts)
+
+    def _spoken_slot(self, start, end, *, include_day=True):
+        def day(value):
+            offset = (value.date() - self._local_now().date()).days
+            return {0: 'hôm nay', 1: 'ngày mai', 2: 'ngày kia'}.get(
+                offset, f'ngày {value.day} tháng {value.month}')
+
+        prefix = f'{day(start)}, ' if include_day else ''
+        end_day = f' {day(end)}' if end.date() != start.date() else ''
+        return f'{prefix}từ {self._spoken_time(start)} đến {self._spoken_time(end)}{end_day}'
+
+    @classmethod
+    def _relative_day_offset(cls, text):
+        """Resolve relative calendar days from the current request, not session history."""
+        folded = cls._fold(text)
+        if re.search(r'\bngay\s+kia\b', folded):
+            return 2
+        return 1 if re.search(r'\b(?:ngay\s+mai|mai)\b', folded) else 0
 
     @staticmethod
     def _operation_id():
@@ -42,6 +112,18 @@ class CalendarVoiceWorkflow:
     def _calendar_intent(cls, transcript):
         """Separate lookup questions from explicit calendar mutations."""
         text = cls._fold(transcript)
+        command = cls._command(transcript)
+        if re.match(r'^(?:khong|dung|chua)\b', command):
+            return None
+        if re.match(r'^(?:hay |cho (?:toi|minh) |ban )?(?:cap nhat(?: lai)?|sua|doi(?: gio| ngay| ten)?|chuyen)\s+(?:lich|su kien)\b', command):
+            return 'update'
+        explicit_delete = bool(re.search(r'\b(?:xoa|huy|bo)\b.{0,100}\b(?:lich|su kien)\b|\b(?:lich|su kien)\b.{0,100}\b(?:xoa|huy|bo)\b', command))
+        # A deletion verb with a temporal/activity target is only a candidate
+        # intent; _begin_saved still performs authorized lookup and confirmation.
+        activity_delete = bool(re.search(r'\b(?:xoa|huy|bo)\b.{0,100}\b(?:di|nua|thoi)\b', command))
+        activity_delete = activity_delete and bool(re.search(r'\b(?:hom nay|ngay mai|ngay kia|sang|trua|chieu|toi)\b', command))
+        if (explicit_delete or activity_delete) and command not in ('huy lich nhap', 'xoa lich nhap', 'bo lich nhap'):
+            return 'delete'
         schedule_noun = bool(re.search(r'\b(lich|lich trinh|su kien)\b', text))
         query = schedule_noun and any((
             re.search(r'\b(cho (toi|minh) xem|xem|kiem tra|liet ke|tim)\b.{0,50}\b(lich|su kien)\b', text),
@@ -59,9 +141,513 @@ class CalendarVoiceWorkflow:
         ))
         return 'create' if create else None
 
+    @classmethod
+    def _command(cls, transcript):
+        text = cls._fold(transcript).strip(' ,.!?:;')
+        return re.sub(r'^(?:(?:hello|xin chao|alo)[\s,.!?:;]+)+', '', text)
+
+    def _saved_range(self, text):
+        today = self._local_now().replace(hour=0, minute=0, second=0, microsecond=0)
+        match = re.search(r'\b(ngay \d{1,2}(?:/| thang )\d{1,2}(?:(?:/| nam )\d{4})?|hom nay|ngay mai|ngay kia|tuan (?:nay|sau|truoc)|thang (?:nay|sau|truoc)|\d+ ngay toi)\b', text)
+        if not match:
+            return None, None, ''
+        phrase = match[0]
+        if phrase.startswith(('tuan ', 'thang ')):
+            delta = {'nay': 0, 'sau': 1, 'truoc': -1}[phrase.split()[1]]
+            if phrase.startswith('tuan '):
+                start = today + timedelta(days=7 * delta - today.weekday())
+                return start, start + timedelta(days=7), phrase
+            months = today.year * 12 + today.month - 1 + delta
+            year, month = divmod(months, 12)
+            next_year, next_month = divmod(months + 1, 12)
+            return (today.replace(year=year, month=month+1, day=1),
+                    today.replace(year=next_year, month=next_month+1, day=1), phrase)
+        if phrase.endswith(' ngay toi') and phrase[0].isdigit():
+            now = self._local_now()
+            return now, now + timedelta(days=int(phrase.split()[0])), phrase
+        numbers = [int(n) for n in re.findall(r'\d+', phrase)]
+        start = (today.replace(day=numbers[0], month=numbers[1], year=numbers[2] if len(numbers) == 3 else today.year)
+                 if numbers else today + timedelta(days={'hom nay': 0, 'ngay mai': 1, 'ngay kia': 2}[phrase]))
+        return start, start + timedelta(days=1), phrase
+
+    def _saved_clock(self, text):
+        match = next((item for item in re.finditer(rf'\b(?:luc\s+)?{self._CLOCK}', text)
+                      if re.search(r'h|gio|:|sang|trua|chieu|toi|dem', item[0])), None)
+        if not match:
+            return None
+        return self._clock_value(*match.groups())
+
+    def _event_time(self, item, name):
+        value = datetime.fromisoformat(str(item[name]).replace('Z', '+00:00'))
+        if value.tzinfo is None:
+            raise ValueError('Calendar timestamp has no offset')
+        return value.astimezone(ZoneInfo(self.timezone))
+
+    async def _saved_tool(self, adapter, tool, args, context, request_context):
+        started = time.monotonic()
+        stage = 'backend.' + tool.replace('.', '_')
+        trace_event(stage, 'START', started_at=started, context=context)
+        try:
+            reply = await adapter.execute(tool, args, context, operation_id=self._operation_id(),
+                                          request_context=request_context)
+        except asyncio.CancelledError as error:
+            trace_event(stage, 'CANCELLED', started_at=started, context=context, error=error)
+            raise
+        except Exception as error:
+            trace_event(stage, 'ERROR', started_at=started, context=context, error=error)
+            raise
+        trace_event(stage, 'END', started_at=started, context=context, status=reply.status)
+        _trace('saved_backend', context, tool=tool, status=reply.status)
+        return reply
+
+    def _rank_saved_candidates(self, name, rows):
+        """Rank authorized candidates for clarification; never select a mutation target."""
+        weights = SimilarityWeights(lexical=0.5, edit=0.5, context=0.0, temporal=0.0)
+        ranked = []
+        for row in rows:
+            title = str(row.get('title') or '')
+            edit_score = normalized_levenshtein_similarity(name, self._fold(title))
+            hybrid_score = hybrid_entity_similarity(
+                {'lexical': edit_score, 'edit': edit_score,
+                 'context': None, 'temporal': None}, weights)
+            ranked.append((hybrid_score or 0.0, edit_score, row))
+        ranked.sort(key=lambda item: (-item[0], str(item[2].get('id', ''))))
+        return ranked
+
+    async def _prepare_confirmation(self, operation, payload, context, adapter, request_context):
+        started = time.monotonic()
+        trace_event('confirmation.prepare', 'START', started_at=started, context=context)
+        try:
+            result = await adapter.prepare_confirmation(operation, payload, context, request_context)
+        except asyncio.CancelledError as error:
+            trace_event('confirmation.prepare', 'CANCELLED', started_at=started,
+                        context=context, error=error)
+            raise
+        except Exception as error:
+            trace_event('confirmation.prepare', 'ERROR', started_at=started,
+                        context=context, error=error)
+            raise
+        trace_event('confirmation.prepare', 'END', started_at=started, context=context,
+                    status='prepared' if result and result.get('pending_id') else 'unavailable')
+        return result
+
+    async def _confirm_confirmation(self, pending_id, payload, context, adapter, request_context):
+        started = time.monotonic()
+        trace_event('confirmation.receive', 'START', started_at=started, context=context)
+        try:
+            result = await adapter.confirm_confirmation(pending_id, payload, context, request_context)
+        except asyncio.CancelledError as error:
+            trace_event('confirmation.receive', 'CANCELLED', started_at=started,
+                        context=context, error=error)
+            raise
+        except Exception as error:
+            trace_event('confirmation.receive', 'ERROR', started_at=started,
+                        context=context, error=error)
+            raise
+        trace_event('confirmation.receive', 'END', started_at=started, context=context,
+                    status='proof_received' if result and result.get('confirmation_proof') else 'rejected')
+        return result
+
+    def _split_saved_update(self, transcript):
+        """Keep accents until the old selector and the new fields are separated."""
+        raw = unicodedata.normalize('NFC', transcript)
+        normalized = self._command(raw)
+        rename = bool(re.match(r'^(?:hay |cho (?:toi|minh) |ban )?doi ten (?:lich|su kien)\b',
+                               normalized))
+        boundaries = []
+        for marker in re.finditer(r'\b(?:đổi tên thành|doi ten thanh|tên mới là|ten moi la|thành|thanh|sang)\s+',
+                                  raw, re.I):
+            suffix = raw[marker.end():].strip(' ,.!?')
+            if not suffix:
+                continue
+            marker_text = self._fold(marker[0])
+            is_rename = marker_text in ('doi ten thanh', 'ten moi la') or (
+                rename and marker_text == 'thanh')
+            if is_rename or re.match(r'^(?:(?:tu|luc)\s+)?(?:\d|ngay\b|hom\b|tuan\b|thang\b)',
+                                    self._fold(suffix)):
+                boundaries.append((marker, suffix, is_rename))
+        if len(boundaries) > 1:
+            return None
+        if not boundaries:
+            return normalized, '', ''
+        marker, suffix, is_rename = boundaries[0]
+        old = self._command(raw[:marker.start()])
+        if marker[0].strip().casefold() == 'sang' and ' '.join(raw.casefold().split()) == self._fold(raw) and (
+                re.match(r'^(?:ngay|hom|tuan|thang)\b', self._fold(suffix))
+                and not self._saved_range(old)[2]):
+            return None
+        return old, '' if is_rename else self._fold(suffix), suffix if is_rename else ''
+
+    async def _begin_saved(self, transcript, operation, context, adapter, request_context):
+        key = self._key(context)
+        self._drafts.pop(key, None)
+        normalized = self._command(transcript)
+        split = self._split_saved_update(transcript) if operation == 'update' else (normalized, '', '')
+        if split is None:
+            return 'Tôi chưa phân biệt được lịch cũ và nội dung mới. Bạn hãy nói rõ tên, ngày cũ rồi nói phần muốn đổi.'
+        old, change, new_title = split
+        start, end, period = self._saved_range(old)
+        remainder = old.replace(period, '', 1) if period else old
+        clock = self._saved_clock(remainder)
+        clock_phrase = re.search(rf'\b(?:luc\s+)?{self._CLOCK}', remainder) if clock else None
+        if clock_phrase:
+            remainder = remainder[:clock_phrase.start()] + remainder[clock_phrase.end():]
+        name = re.sub(r'^.*?\b(?:lich|su kien)\b', '', remainder, count=1).strip(' ,.!?')
+        name = re.sub(r'\b(?:cho (?:toi|tao|minh)|do|gio lich)\b', '', name).strip(' ,.!?')
+        name = ' '.join(name.split())
+        if re.search(r'\b(?:luc\s+\d|\d{1,2}(?::\d{2}|\s*(?:h|gio)\b))', remainder) and not clock:
+            return 'Giờ của lịch cũ chưa rõ. Bạn hãy nói rõ buổi hoặc dùng giờ 24 tiếng.'
+        if not name and not period and not clock:
+            return 'Bạn muốn thao tác với lịch tên gì hoặc vào ngày nào?'
+        args = SimpleNamespace(from_iso=start.isoformat() if start else None,
+                               to_iso=end.isoformat() if end else None)
+        reply = await self._saved_tool(adapter, 'event.query', args, context, request_context)
+        if reply.status != 'SUCCESS':
+            return 'Hiện không thể tìm lịch đã lưu của bạn.'
+        candidates = (reply.data or {}).get('items', [])
+        initial = len(candidates)
+        queried_candidates = candidates
+        request_id = getattr(context, 'correlation_id', None) or uuid4().hex
+        fuzzy_ranked = False
+        if name:
+            exact_candidates = [row for row in candidates
+                                if self._fold(row.get('title', '')) == name]
+            candidates = exact_candidates
+            if not exact_candidates:
+                ranking_started = time.monotonic()
+                trace_event('candidate.ranking', 'START', started_at=ranking_started,
+                            context=context, candidate_count=len(queried_candidates), status='authorized_scope')
+                # Backend response is already ownership-scoped. Scores are
+                # advisory and never authorize a mutation or choose a target.
+                # Existing experimental weights are recorded as uncalibrated
+                # shadow ranking inputs; they never determine target selection.
+                try:
+                    ranked = self._rank_saved_candidates(name, queried_candidates)
+                except Exception as error:
+                    trace_event('candidate.ranking', 'ERROR', started_at=ranking_started,
+                                context=context, error=error)
+                    raise
+                candidates = [row for _, _, row in ranked]
+                fuzzy_ranked = bool(candidates)
+                ranking_fields = dict(request_id=request_id, candidate_count=len(ranked),
+                       exact_count=len(exact_candidates),
+                       count=len(ranked), scores=[{'candidate_ref': str(row.get('id')),
+                       'levenshtein': round(edit, 4), 'hybrid': round(score, 4)}
+                       for score, edit, row in ranked[:10]], selection='clarification_only',
+                       weights_status='uncalibrated_shadow_only')
+                _trace('candidate_ranking', context, **ranking_fields)
+                trace_event('candidate.ranking', 'END', started_at=ranking_started,
+                            context=context, candidate_count=len(ranked), status='clarification_only')
+                if research_enabled():
+                    telemetry_started = time.monotonic()
+                    trace_event('research_telemetry.append', 'START', started_at=telemetry_started,
+                                context=context)
+                    try:
+                        telemetry_written = record_research_event('candidate_ranking', request_id=request_id,
+                            fields={"backend_authorized_count": initial,
+                                "exact_count": len(exact_candidates),
+                                "ranked_count": len(ranked),
+                                "scores": [{"rank": i, "levenshtein": round(edit, 6),
+                                            "hybrid": round(score, 6)}
+                                           for i, (score, edit, _) in enumerate(ranked[:10], 1)],
+                                "actual_decision": "clarification_only",
+                                "weights_status": "uncalibrated_shadow_only"})
+                        trace_event('research_telemetry.append', 'END', started_at=telemetry_started,
+                                    context=context, status='written' if telemetry_written else 'skipped')
+                    except Exception as error:
+                        trace_event('research_telemetry.append', 'ERROR', started_at=telemetry_started,
+                                    context=context, error=error)
+                evaluate_shadow(ShadowEvaluationInput(
+                    request_id=request_id, actual_decision="clarification_only",
+                    probabilities=None, probability_source=None, calibration_status=None,
+                    allowed_actions=(), loss_matrix=None, hard_constraints_pass=True))
+        if clock:
+            candidates = [row for row in candidates
+                          if (lambda value: (value.hour, value.minute))(self._event_time(row, 'starts_at')) == clock]
+        _trace('saved_search', context, normalized=normalized, operation=operation, name=name,
+               from_iso=args.from_iso, to_iso=args.to_iso, initial=initial, remaining=len(candidates),
+               candidate_ids=[str(row.get('id')) for row in candidates])
+        # Keep the original time scope while a caller repeats an unmatched title.
+        clarification_candidates = queried_candidates if not candidates and operation == 'update' and name else []
+        if clock and clarification_candidates:
+            clarification_candidates = [
+                row for row in clarification_candidates
+                if self._event_time(row, 'starts_at').strftime('%H:%M') == f'{clock[0]:02d}:{clock[1]:02d}'
+            ]
+        awaiting_title = not candidates and bool(clarification_candidates)
+        if not candidates and not awaiting_title:
+            return 'Không tìm thấy lịch phù hợp. Bạn hãy kiểm tra lại tên lịch hoặc thời gian.'
+        if fuzzy_ranked:
+            draft = {'created': self._now(), 'operation': operation,
+                     'state': 'SELECTING_EVENT', 'selection': 'fuzzy_candidate',
+                     'candidates': candidates[:5], 'change': change,
+                     'new_title': new_title}
+            self._drafts[key] = draft
+            choices = '; '.join(
+                f"{index}. {row.get('title', '')}, {self._event_time(row, 'starts_at'):%d/%m %H:%M}"
+                for index, row in enumerate(draft['candidates'], 1))
+            _trace('candidate_clarification', context,
+                   request_id=getattr(context, 'correlation_id', None),
+                   candidate_count=len(draft['candidates']),
+                   reason='fuzzy_match_requires_user_selection')
+            return f'Tên lịch chưa khớp chính xác. Bạn muốn chọn mục nào? {choices}'
+        # Keep the original spelling of a new title.
+        new = re.split(r'\b(?:đổi tên thành|tên mới là)\s+', transcript, maxsplit=1, flags=re.I) if operation != 'update' else []
+        draft = {'created': self._now(), 'operation': operation,
+                 'state': 'CLARIFYING_UPDATE_TITLE' if awaiting_title else 'SELECTING_EVENT',
+                 'candidates': clarification_candidates if awaiting_title else candidates,
+                 'change': change,
+                 'new_title': new[1].strip(' ,.!?') if len(new) > 1 else new_title}
+        self._drafts[key] = draft
+        if awaiting_title:
+            _trace('saved_title_clarification', context, phase='requested',
+                   candidate_ids=[str(row.get('id')) for row in clarification_candidates])
+            return 'Tên lịch chưa khớp. Bạn hãy nói lại đúng tên lịch đã lưu cần sửa.'
+        return await self._advance_saved(draft, context, adapter, request_context)
+
+    async def _begin_delete(self, proposal, context, adapter, request_context):
+        """Resolve an evidence-grounded DELETE selector; never parse it as an UPDATE/legacy command."""
+        if not getattr(proposal, 'can_lookup', False):
+            return 'Chưa đủ thông tin để xác định lịch cần xóa. Bạn hãy nêu tên hoặc thời gian của lịch.'
+        selector = proposal.target_selector
+        name = self._fold(selector.title or '').strip()
+        date_text = selector.date_text
+        if not date_text and proposal.temporal_reference:
+            # The convenience temporal reference may be a time-only mention.
+            # Treat it as a date only when the deterministic date resolver accepts it.
+            possible_start, possible_end, _ = self._saved_range(
+                self._fold(proposal.temporal_reference))
+            if possible_start is not None and possible_end is not None:
+                date_text = proposal.temporal_reference
+        time_text = selector.time_text
+        if not name and not date_text and not time_text:
+            return 'Bạn muốn xóa lịch nào? Hãy nêu tên hoặc thời gian.'
+
+        start = end = None
+        if date_text:
+            start, end, _ = self._saved_range(self._fold(date_text))
+            if start is None or end is None:
+                return 'Ngày của lịch cần xóa chưa rõ. Bạn hãy nói lại ngày.'
+        clock = self._saved_clock(self._fold(time_text)) if time_text else None
+        if time_text and clock is None:
+            return 'Giờ của lịch cần xóa chưa rõ. Bạn hãy nói lại giờ.'
+
+        args = SimpleNamespace(from_iso=start.isoformat() if start else None,
+                               to_iso=end.isoformat() if end else None)
+        reply = await self._saved_tool(adapter, 'event.query', args, context, request_context)
+        if reply.status != 'SUCCESS':
+            return 'Hiện không thể tìm lịch đã lưu của bạn.'
+        authorized = (reply.data or {}).get('items', [])
+        if not isinstance(authorized, list):
+            return 'Danh sách lịch trả về chưa hợp lệ. Lịch của bạn chưa thay đổi.'
+        # Narrow by requested temporal selector before exact/fuzzy title resolution.
+        scoped = authorized
+        if clock:
+            scoped = [row for row in scoped
+                      if self._event_time(row, 'starts_at').strftime('%H:%M') == f'{clock[0]:02d}:{clock[1]:02d}']
+        exact = ([row for row in scoped if self._fold(str(row.get('title') or '')) == name]
+                 if name else scoped)
+        fuzzy_ranked = False
+        candidates = exact
+        if name and not exact and scoped:
+            ranking_started = time.monotonic()
+            trace_event('candidate.ranking', 'START', started_at=ranking_started,
+                        context=context, candidate_count=len(scoped), status='authorized_scope')
+            # Scores are advisory only. Even a single fuzzy result requires the user to select it.
+            try:
+                ranked = self._rank_saved_candidates(name, scoped)
+            except Exception as error:
+                trace_event('candidate.ranking', 'ERROR', started_at=ranking_started,
+                            context=context, error=error)
+                raise
+            candidates = [row for _, _, row in ranked]
+            fuzzy_ranked = bool(candidates)
+            request_id = getattr(context, 'correlation_id', None) or uuid4().hex
+            _trace('candidate_ranking', context, request_id=request_id,
+                   candidate_count=len(ranked), exact_count=0,
+                   scores=[{'candidate_ref': str(row.get('id')),
+                            'levenshtein': round(edit, 4), 'hybrid': round(score, 4)}
+                           for score, edit, row in ranked[:10]],
+                   selection='clarification_only', weights_status='uncalibrated_shadow_only')
+            trace_event('candidate.ranking', 'END', started_at=ranking_started,
+                        context=context, candidate_count=len(ranked), status='clarification_only')
+
+        if not candidates:
+            return 'Không tìm thấy lịch phù hợp. Bạn hãy kiểm tra lại tên hoặc thời gian.'
+        draft = {'created': self._now(), 'operation': 'delete',
+                 'state': 'SELECTING_EVENT' if fuzzy_ranked else 'SELECTING_EVENT',
+                 'candidates': candidates[:5], 'change': '', 'new_title': ''}
+        self._drafts[self._key(context)] = draft
+        if fuzzy_ranked:
+            choices = '; '.join(
+                f"{index}. {row.get('title', '')}, {self._event_time(row, 'starts_at'):%d/%m %H:%M}"
+                for index, row in enumerate(draft['candidates'], 1))
+            draft['selection'] = 'fuzzy_candidate'
+            return f'Tên lịch chưa khớp chính xác. Bạn muốn chọn mục nào? {choices}'
+        return await self._advance_saved(draft, context, adapter, request_context)
+
+    async def _advance_saved(self, draft, context, adapter, request_context):
+        candidates = draft['candidates']
+        if len(candidates) > 1:
+            dates = {self._event_time(row, 'starts_at').date() for row in candidates}
+            draft['selection'] = 'date' if len(dates) > 1 else 'time'
+            choices = '; '.join(
+                f"{index}. {row['title']}, {self._event_time(row, 'starts_at'):%d/%m %H:%M}"
+                for index, row in enumerate(candidates[:10], 1))
+            question = 'Bạn chọn ngày nào?' if len(dates) > 1 else 'Bạn chọn giờ hoặc số thứ tự nào?'
+            return f'Có nhiều lịch phù hợp. {choices}. {question}'
+        row = candidates[0]
+        operation = draft['operation']
+        event_id = str(row['id'])
+        if not row.get('version'):
+            return 'Backend chưa cung cấp phiên bản của lịch. Lịch chưa thay đổi.'
+        start = self._event_time(row, 'starts_at')
+        end = self._event_time(row, 'ends_at') if row.get('ends_at') else None
+        payload = {'operation': operation, 'event_id': event_id, 'expected_version': row['version'],
+                   'idempotency_key': 'voice-' + uuid4().hex}
+        label = 'xóa' if operation == 'delete' else 'cập nhật'
+        original = self._spoken_slot(start, end) if end else f'{start:%d/%m}, {self._spoken_time(start)}'
+        summary = f"Bạn muốn {label} lịch {row['title']}, {original}"
+        if operation == 'update':
+            draft['state'] = 'COLLECTING_UPDATE'
+            change = draft['change']
+            title = draft['new_title'] or row['title']
+            if not change and not draft['new_title']:
+                return 'Bạn muốn đổi tên, ngày hay khung giờ của lịch này?'
+            new_date, _, period = self._saved_range(change)
+            if period and not re.match(r'^(?:ngay|hom)', period):
+                return 'Bạn muốn chuyển lịch sang ngày cụ thể nào?'
+            if new_date:
+                start = start.replace(year=new_date.year, month=new_date.month, day=new_date.day)
+                if end:
+                    end = start + (end - self._event_time(row, 'starts_at'))
+            clock_text = change.replace(period, '', 1).strip(' ,.?!') if period else change
+            if clock_text:
+                clock_text = re.sub(r'^(?:doi |chuyen )?(?:gio )?(?:sang |thanh )?', '', clock_text)
+                clock_text = re.sub(r'^(?:tu |luc )', '', clock_text)
+                match = re.fullmatch(rf'{self._CLOCK}\s+(?:den|toi)\s+{self._CLOCK}', clock_text.strip())
+                if match:
+                    h1, m1, p1, h2, m2, p2 = match.groups()
+                    first = self._clock_value(h1, m1, p1 or (p2 if int(h1) < 12 else None))
+                    last = self._clock_value(h2, m2, p2)
+                    if not first or not last:
+                        return 'Giờ mới chưa rõ. Bạn hãy nói lại giờ bắt đầu và kết thúc.'
+                    start = start.replace(hour=first[0], minute=first[1], second=0, microsecond=0)
+                    end = start.replace(hour=last[0], minute=last[1])
+                else:
+                    single = re.fullmatch(rf'(?:(bat dau|ket thuc)(?: luc)?\s+)?{self._CLOCK}', clock_text.strip())
+                    if not single or not single[1]:
+                        return 'Bạn hãy nói rõ khung giờ mới hoặc nói giờ bắt đầu hay giờ kết thúc cần đổi.'
+                    clock = self._clock_value(*single.groups()[1:])
+                    if not clock:
+                        return 'Giờ mới chưa rõ. Bạn hãy nói rõ buổi.'
+                    if single[1] == 'bat dau':
+                        start = start.replace(hour=clock[0], minute=clock[1], second=0, microsecond=0)
+                    else:
+                        end = start.replace(hour=clock[0], minute=clock[1], second=0, microsecond=0)
+            if not end or end <= start:
+                return 'Giờ kết thúc phải sau giờ bắt đầu. Bạn hãy nói lại khung giờ.'
+            payload.update(title=title, starts_at=start.isoformat(), ends_at=end.isoformat(),
+                           timezone=row.get('timezone') or self.timezone)
+            conflict = await self._saved_tool(adapter, 'event.check_conflict', payload, context, request_context)
+            data = conflict.data or {}
+            if conflict.status != 'SUCCESS' or not data.get('conflict_version'):
+                return 'Chưa kiểm tra được lịch trùng. Lịch chưa thay đổi.'
+            draft['has_conflict'] = data.get('has_conflict') is True
+            payload['conflict_version'] = data['conflict_version']
+            summary += f', thành lịch {title}, {self._spoken_slot(start, end)}'
+        _trace('saved_target', context, operation=operation, event_id=event_id, old_slot=original,
+               new_start=payload.get('starts_at'), new_end=payload.get('ends_at'),
+               conflict=bool(draft.get('has_conflict')))
+        if self.schedule_query_only:
+            return self._fail(draft, 'Phiên này chỉ có quyền đọc lịch. Lịch chưa thay đổi.')
+        prepare = await self._prepare_confirmation(operation, payload, context, adapter, request_context)
+        _trace('saved_prepare', context, operation=operation, status=getattr(adapter, 'last_http_status', None),
+               prepared=bool(prepare and prepare.get('pending_id')))
+        if not prepare or not prepare.get('pending_id'):
+            return self._fail(draft, 'Backend chưa chuẩn bị được xác nhận. Lịch chưa thay đổi.')
+        draft.update(state='WAITING_CONFIRMATION', payload=payload, pending_id=prepare['pending_id'])
+        if draft.get('has_conflict'):
+            return summary + '. Khung giờ mới trùng lịch. Nếu vẫn muốn cập nhật, hãy nói “Xác nhận cập nhật dù trùng lịch”.'
+        return summary + ', đúng không?'
+
+    async def _continue_saved(self, draft, transcript, low, context, adapter, request_context):
+        state = draft['state']
+        if state == 'FAILED':
+            return draft['failure_message']
+        if state == 'EXECUTING':
+            return 'Yêu cầu đang được xử lý.'
+        if draft['operation'] == 'update' and state == 'CLARIFYING_UPDATE_TITLE':
+            title = re.sub(r'^(?:ten lich (?:cu )?la|lich (?:cu )?la)\s+', '', self._command(transcript))
+            selected = [row for row in draft['candidates'] if title
+                        and self._fold(row.get('title', '')) == title]
+            _trace('saved_title_clarification', context, phase='answered', title=title,
+                   candidate_ids=[str(row.get('id')) for row in selected])
+            if not selected:
+                return 'Tên lịch chưa khớp. Bạn hãy nói lại đúng tên lịch đã lưu cần sửa.'
+            draft.update(state='SELECTING_EVENT', candidates=selected)
+            return await self._advance_saved(draft, context, adapter, request_context)
+        if state == 'SELECTING_EVENT':
+            candidates = draft['candidates']
+            start, end, phrase = self._saved_range(low)
+            clock = self._saved_clock(low.replace(phrase, '', 1) if phrase else low)
+            index = re.fullmatch(r'(?:chon )?(?:lich )?so (\d+)', low)
+            if index:
+                if draft['selection'] == 'date':
+                    return 'Bạn hãy chọn ngày trước.'
+                number = int(index[1])
+                selected = candidates[number-1:number] if 1 <= number <= min(len(candidates), 10) else []
+            else:
+                selected = candidates
+                if start:
+                    selected = [row for row in selected if start <= self._event_time(row, 'starts_at') < end]
+                if clock:
+                    selected = [row for row in selected
+                                if self._event_time(row, 'starts_at').strftime('%H:%M') == f'{clock[0]:02d}:{clock[1]:02d}']
+                if not start and not clock:
+                    return await self._advance_saved(draft, context, adapter, request_context)
+            _trace('saved_filter', context, before=len(candidates), after=len(selected))
+            if not selected:
+                return 'Không có lịch phù hợp trong các lựa chọn. Bạn hãy chọn lại.'
+            draft['candidates'] = selected
+            return await self._advance_saved(draft, context, adapter, request_context)
+        if state == 'COLLECTING_UPDATE':
+            new_title = re.search(r'\b(?:đổi tên thành|tên mới là)\s+(.+)', transcript, re.I)
+            if new_title:
+                draft['new_title'] = new_title[1].strip(' ,.!?')
+            else:
+                draft['change'] = low
+            return await self._advance_saved(draft, context, adapter, request_context)
+        if state != 'WAITING_CONFIRMATION':
+            return 'Lịch chưa sẵn sàng để xác nhận.'
+        operation = draft['operation']
+        specific = r'(?:cap nhat|sua)(?: lich)?(?: di)?' if operation == 'update' else r'(?:xoa|huy|bo)(?: di)?'
+        confirmed = re.fullmatch(rf'(?:dung(?: roi)?|dong y|xac nhan|ok)(?: {specific})?', low)
+        confirmed = confirmed or (operation == 'delete' and low == 'xoa di')
+        override = operation == 'update' and low == 'xac nhan cap nhat du trung lich'
+        if not confirmed and not override:
+            return 'Chưa thay đổi lịch. Hãy xác nhận đúng thao tác đang chờ hoặc nói “Hủy lịch nháp”.'
+        if draft.get('has_conflict') and not override:
+            return 'Giờ mới trùng lịch. Nếu vẫn muốn cập nhật, hãy nói “Xác nhận cập nhật dù trùng lịch”.'
+        draft['state'] = 'EXECUTING'
+        payload = draft['payload']
+        proof = await self._confirm_confirmation(draft['pending_id'], payload, context, adapter, request_context)
+        _trace('saved_confirm', context, operation=operation, status=getattr(adapter, 'last_http_status', None),
+               confirmed=bool(proof and proof.get('confirmation_proof')))
+        if not proof or not proof.get('confirmation_proof'):
+            return self._fail(draft, 'Backend không xác nhận được yêu cầu. Lịch chưa thay đổi.')
+        result = await self.mutate_saved('event.' + operation, payload['event_id'], payload, context,
+                                         adapter, request_context, proof['confirmation_proof'])
+        self._drafts.pop(self._key(context), None)
+        return result
+
     async def query(self, transcript, context, adapter, request_context):
+        _trace('workflow', context, path='query', transcript=transcript)
         folded = self._fold(transcript)
-        period = re.search(r'\b(hôm nay|ngày mai|tuần này)\b', transcript, re.I)
+        # Date tokens are matched on accent-folded UTF-8 text below; this also
+        # covers STT output when the legacy source literals are mojibake.
+        transcript = folded
+        period = re.search(r'\b(hom nay|ngay mai|tuan nay)\b', transcript, re.I)
         explicit = re.search(
             r'\bngày\s+(\d{1,2})(?:\s+tháng\s+|/)(\d{1,2})(?:(?:\s+năm\s+|/)(\d{4}))?\b',
             transcript, re.I)
@@ -125,7 +711,7 @@ class CalendarVoiceWorkflow:
             if not context.delegation_token:
                 return 'Phiên xác thực công việc chưa sẵn sàng.'
             start = self._local_now().replace(hour=0, minute=0, second=0, microsecond=0)
-            if period and period.group().casefold() == 'ngày mai':
+            if period and period.group().casefold() == 'ngay mai':
                 start += timedelta(days=1)
             end = start + timedelta(days=1)
             mode = 'overdue' if asks_overdue else 'incomplete' if asks_incomplete else 'date'
@@ -142,7 +728,7 @@ class CalendarVoiceWorkflow:
                 if asks_incomplete: return 'Bạn không còn công việc chưa hoàn thành.'
                 if combined: return 'Ngày mai bạn không có lịch hoặc công việc cần làm.'
                 return ('Ngày mai bạn không có công việc cần làm.' if period and
-                        period.group().casefold() == 'ngày mai' else 'Hôm nay bạn không có công việc cần làm.')
+                        period.group().casefold() == 'ngay mai' else 'Hôm nay bạn không có công việc cần làm.')
             zone = ZoneInfo(self.timezone); parts = []
             if combined:
                 for item in events:
@@ -168,18 +754,20 @@ class CalendarVoiceWorkflow:
         if not context.delegation_token:
             return 'Phiên xác thực lịch chưa sẵn sàng.'
         start = self._local_now().replace(hour=0, minute=0, second=0, microsecond=0)
-        match = period.group().casefold() if period else 'ngày cụ thể'
+        match = period.group().casefold() if period else 'ngay cu the'
         day_part = None
-        if re.search(r'\bchieu\s+(?:ngay\s+)?mai\b', folded):
-            match, day_part = 'ngày mai', 'afternoon'
+        if re.search(r'\bngay kia\b', folded):
+            match = 'ngay kia'
+        elif re.search(r'\bchieu\s+(?:ngay\s+)?mai\b', folded):
+            match, day_part = 'ngay mai', 'afternoon'
         elif re.search(r'\bsang\s+(?:ngay\s+)?mai\b', folded):
-            match, day_part = 'ngày mai', 'morning'
+            match, day_part = 'ngay mai', 'morning'
         elif re.search(r'\btrua\s+(?:ngay\s+)?mai\b', folded):
-            match, day_part = 'ngày mai', 'noon'
+            match, day_part = 'ngay mai', 'noon'
         elif re.search(r'\btoi\s+(?:ngay\s+)?mai\b', folded):
-            match, day_part = 'ngày mai', 'evening'
+            match, day_part = 'ngay mai', 'evening'
         elif not period and re.search(r'\b(?:ngay\s+)?mai\b', folded):
-            match = 'ngày mai'
+            match = 'ngay mai'
         if explicit:
             year = int(explicit.group(3) or start.year)
             try:
@@ -187,11 +775,13 @@ class CalendarVoiceWorkflow:
             except ValueError:
                 return 'Ngày bạn hỏi không hợp lệ.'
         else:
-            if match == 'ngày mai':
+            if match == 'ngay mai':
                 start += timedelta(days=1)
-            if match == 'tuần này':
+            if match == 'ngay kia':
+                start += timedelta(days=2)
+            if match == 'tuan nay':
                 start -= timedelta(days=start.weekday())
-        end = start + timedelta(days=7 if match == 'tuần này' else 1)
+        end = start + timedelta(days=7 if match == 'tuan nay' else 1)
         if day_part == 'morning':
             start, end = start.replace(hour=6), start.replace(hour=12)
         elif day_part == 'noon':
@@ -206,21 +796,26 @@ class CalendarVoiceWorkflow:
         if reply.status != 'SUCCESS':
             return 'Hiện không thể truy vấn lịch của bạn.'
         items = reply.data.get('items', [])
+        label = {'hom nay': 'Hôm nay', 'ngay mai': 'Ngày mai', 'ngay kia': 'Ngày kia',
+                 'tuan nay': 'Tuần này'}.get(match)
+        if explicit:
+            label = f'Ngày {start.day} tháng {start.month}'
+        if day_part:
+            label = {'morning': 'Sáng mai', 'noon': 'Trưa mai',
+                     'afternoon': 'Chiều mai', 'evening': 'Tối mai'}[day_part]
         if not items:
-            return 'Bạn chưa có lịch trong khoảng thời gian được hỏi.'
+            return f'{label} bạn chưa có lịch.' if label else 'Bạn chưa có lịch hôm nay.'
         zone = ZoneInfo(self.timezone)
         rendered = []
-        has_timed_item = False
         for item in items[:10]:
             title = str(item.get('title') or 'Lịch')
             try:
                 begins = datetime.fromisoformat(str(item['starts_at']).replace('Z', '+00:00')).astimezone(zone)
                 ends = datetime.fromisoformat(str(item['ends_at']).replace('Z', '+00:00')).astimezone(zone)
-                rendered.append(f"{title}, {begins.strftime('%d/%m/%Y')} từ {begins.strftime('%H:%M')} đến {ends.strftime('%H:%M')}")
-                has_timed_item = True
+                rendered.append(f'{title}, {self._spoken_slot(begins, ends, include_day=begins.date() != start.date() or match == "tuan nay")}')
             except (KeyError, TypeError, ValueError):
                 rendered.append(title)
-        return '. '.join(rendered) + ('.' if has_timed_item else '')
+        return f'{label or "Hôm nay"} bạn có lịch ' + '; '.join(rendered) + '.'
 
     def _key(self, context): return (context.user_id, context.device_id or 'web', context.session_id)
     def cleanup(self):
@@ -235,55 +830,161 @@ class CalendarVoiceWorkflow:
             return 'Chưa thể lưu lịch vì thiếu confirmation proof hợp lệ.'
         payload = dict(arguments); payload.update(event_id=event_id, confirmed=True,
                                                    confirmation_proof=confirmation_proof)
-        result = await adapter.execute(operation, payload, context,
-                                       operation_id=self._operation_id(),
-                                       request_context=request_context)
-        return 'Đã cập nhật lịch thành công.' if operation == 'event.update' and result.status == 'SUCCESS' else ('Đã hủy lịch thành công.' if operation == 'event.delete' and result.status == 'SUCCESS' else 'Backend chưa xác nhận lưu lịch.')
-    def _parse(self, text):
-        # Explicit end times are handled before the legacy transcript parser.
-        end_match = re.search(r'(?:đến|tới)\s*(\d{1,2})(?::(\d{2}))?\s*(?:giờ)?\s*(sáng|trưa|chiều|tối)?', text, re.I)
-        if end_match:
-            hour_match = re.search(r'(?:lúc|từ)\s*(\d{1,2})(?::(\d{2}))?\s*(?:giờ)?\s*(sáng|trưa|chiều|tối)?', text, re.I)
-            if hour_match:
-                if max(int(hour_match.group(1)), int(end_match.group(1))) > 23 or max(
-                        int(hour_match.group(2) or 0), int(end_match.group(2) or 0)) > 59:
-                    return {'invalid': True}
-                def hour24(raw, modifier):
-                    hour = int(raw); modifier = (modifier or '').casefold()
-                    if modifier == 'sáng' and hour == 12: return 0
-                    if modifier in ('chiều', 'tối') and hour < 12: return hour + 12
-                    if modifier == 'trưa' and hour < 11: return hour + 12
-                    return hour
-                start_hour = hour24(hour_match.group(1), hour_match.group(3))
-                end_hour = hour24(end_match.group(1), end_match.group(3))
-                base = self._local_now(); day = 1 if re.search(r'ngày mai|ngày mai|\bmai\b', text, re.I) else 0
-                explicit = re.search(r'ngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+(\d{4})', text, re.I)
-                if explicit:
-                    try:
-                        base = base.replace(year=int(explicit.group(3)), month=int(explicit.group(2)),
-                                            day=int(explicit.group(1)))
-                    except ValueError:
-                        return {'invalid': True}
-                    day = 0
-                start = base.replace(hour=start_hour, minute=int(hour_match.group(2) or 0), second=0, microsecond=0) + timedelta(days=day)
-                end = start.replace(hour=end_hour, minute=int(end_match.group(2) or 0))
-                if end <= start: return {'invalid': True}
-                title = re.search(r'(học|lịch)\s+(.+?)(?=\s+(?:ngày|từ|lúc|đến)\b|$)', text, re.I)
-                parsed_title = (('Học ' if title.group(1).casefold() == 'học' else '')
-                                + title.group(2).strip()) if title else 'Lịch cá nhân'
-                if parsed_title.casefold().startswith('học '):
-                    parsed_title = 'Học ' + parsed_title[4:]
-                return {'title': parsed_title, 'starts_at': start.isoformat(), 'ends_at': end.isoformat(), 'timezone': self.timezone}
-        day = 1 if re.search(r'ngày mai|mai', text, re.I) else 0
-        hour = re.search(r'(?:lúc|giờ)\s*(\d{1,2})', text, re.I)
-        duration = re.search(r'(\d+)\s*tiếng', text, re.I)
-        title = re.search(r'(?:học|lịch)\s+(.+?)(?:\s+(?:trong|từ)\b|$)', text, re.I)
-        if not hour: return None
-        if int(hour.group(1)) > 23 or (duration and not int(duration.group(1))):
+        mutation_started = time.monotonic()
+        trace_event('backend.mutation', 'START', started_at=mutation_started, context=context)
+        try:
+            result = await adapter.execute(operation, payload, context,
+                                           operation_id=self._operation_id(),
+                                           request_context=request_context)
+        except asyncio.CancelledError as error:
+            trace_event('backend.mutation', 'CANCELLED', started_at=mutation_started,
+                        context=context, error=error)
+            raise
+        except Exception as error:
+            trace_event('backend.mutation', 'ERROR', started_at=mutation_started,
+                        context=context, error=error)
+            raise
+        trace_event('backend.mutation', 'END', started_at=mutation_started,
+                    context=context, status=result.status)
+        _trace('saved_mutation', context, operation=operation, event_id=event_id, status=result.status)
+        if result.status == 'CONFLICT':
+            return 'Lịch hoặc tình trạng trùng đã thay đổi. Hãy yêu cầu lại để kiểm tra và xác nhận lại.'
+        if result.status != 'SUCCESS':
+            return 'Backend chưa xác nhận thay đổi lịch. Hãy kiểm tra lịch trước khi thử lại.'
+        if not result.backend_confirmed or str((result.data or {}).get('id')) != event_id:
+            return 'Chưa xác minh được kết quả ghi lịch. Hệ thống sẽ không tự gửi lại thao tác.'
+        if operation == 'event.update':
+            lookup = SimpleNamespace(from_iso=payload['starts_at'], to_iso=payload['ends_at'])
+            read = await self._read_after_write(adapter, lookup, context, request_context)
+            row = next((item for item in (read.data or {}).get('items', [])
+                        if str(item.get('id')) == event_id), None)
+            verified = False
+            if read.status == 'SUCCESS' and row:
+                try:
+                    verified = (row.get('title') == payload['title'] and row.get('timezone') == payload['timezone']
+                                and all(self._event_time(row, field) == datetime.fromisoformat(payload[field])
+                                        for field in ('starts_at', 'ends_at')))
+                except (KeyError, ValueError, TypeError):
+                    pass
+        else:
+            read = await self._read_after_write(adapter, SimpleNamespace(event_id=event_id),
+                                                context, request_context)
+            target = (read.data or {}).get('target') or {}
+            verified = (read.status == 'SUCCESS' and str(target.get('id')) == event_id
+                        and bool(target.get('deleted_at')) and (read.data or {}).get('items') == [])
+        _trace('saved_verification', context, operation=operation, event_id=event_id, verified=verified)
+        if not verified:
+            return 'Backend đã phản hồi thao tác ghi, nhưng chưa xác minh được kết quả. Hệ thống sẽ không tự gửi lại.'
+        return 'Đã cập nhật lịch.' if operation == 'event.update' else 'Đã xóa lịch.'
+    _CLOCK = r'(\d{1,2})(?::(\d{2}))?\s*(?:giờ|gio|h)?\s*(sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem)?\b'
+
+    async def _read_after_write(self, adapter, lookup, context, request_context):
+        started = time.monotonic()
+        trace_event('read_after_write', 'START', started_at=started, context=context)
+        try:
+            result = await self._saved_tool(adapter, 'event.query', lookup, context, request_context)
+        except asyncio.CancelledError as error:
+            trace_event('read_after_write', 'CANCELLED', started_at=started,
+                        context=context, error=error)
+            raise
+        except Exception as error:
+            trace_event('read_after_write', 'ERROR', started_at=started,
+                        context=context, error=error)
+            raise
+        trace_event('read_after_write', 'END', started_at=started, context=context,
+                    status=result.status)
+        return result
+
+    @classmethod
+    def _clock_value(cls, hour, minute, part):
+        hour, minute = int(hour), int(minute or 0)
+        part = cls._fold(part or '')
+        if hour > 23 or minute > 59 or (part and not 1 <= hour <= 12):
+            return None
+        if not part and 1 <= hour <= 12:
+            return None
+        if part in ('sang', 'dem') and hour == 12:
+            hour = 0
+        elif part in ('chieu', 'toi') and hour < 12:
+            hour += 12
+        elif part == 'trua':
+            if hour not in (11, 12, 1):
+                return None
+            hour = 13 if hour == 1 else hour
+        elif part == 'dem' and hour not in (0, 1, 2, 3, 4, 5, 10, 11):
+            return None
+        elif part == 'dem' and hour in (10, 11):
+            hour += 12
+        return hour, minute
+
+    def _parse(self, text, *, partial=False):
+        text = unicodedata.normalize('NFC', text)
+        day_pattern = (r'\b(?:ngày|ngay)\s+(\d{1,2})(?:\s+(?:tháng|thang)\s+|/)'
+                       r'(\d{1,2})(?:(?:\s+(?:năm|nam)\s+|/)(\d{4}))?\b')
+        explicit = re.search(day_pattern, text, re.I)
+        base = self._local_now()
+        if explicit:
+            try:
+                base = base.replace(year=int(explicit[3] or base.year),
+                                    month=int(explicit[2]), day=int(explicit[1]))
+            except ValueError:
+                return {'invalid': True}
+        else:
+            base += timedelta(days=self._relative_day_offset(text))
+        has_date = explicit or re.search(r'\b(?:hom nay|(?:ngay )?mai|ngay kia)\b', self._fold(text))
+
+        interval = re.search(
+            rf'\b(?:(?:từ|tu|lúc|luc)\s+)?{self._CLOCK}\s+(?:đến|den|tới|toi)\s+{self._CLOCK}',
+            text, re.I)
+        duration = re.search(r'\b(?:trong\s+)?(\d+)\s*(?:tiếng|tieng)\b', text, re.I)
+        if interval:
+            h1, m1, p1, h2, m2, p2 = interval.groups()
+            if not p1 and 1 <= int(h1) < 12:
+                p1 = p2
+            start_clock = self._clock_value(h1, m1, p1)
+            end_clock = self._clock_value(h2, m2, p2)
+            if not partial and (start_clock is None or end_clock is None):
+                return {'unclear_time': True}
+        else:
+            interval = re.search(rf'\b(?:lúc|luc|từ|tu)\s+{self._CLOCK}', text, re.I)
+            end_only = None if interval else re.search(
+                rf'\b(?:kết thúc(?: lúc)?|ket thuc(?: luc)?|đến|den|tới|toi)\s+{self._CLOCK}', text, re.I)
+            if not interval and not end_only and not partial:
+                return None
+            start_clock = self._clock_value(*interval.groups()) if interval else None
+            end_clock = self._clock_value(*end_only.groups()) if end_only else None
+            interval = interval or end_only
+
+        start = base.replace(hour=start_clock[0], minute=start_clock[1], second=0, microsecond=0) if start_clock else None
+        end = base.replace(hour=end_clock[0], minute=end_clock[1], second=0, microsecond=0) if end_clock else None
+        if duration and not end_clock:
+            hours = int(duration[1])
+            if not 1 <= hours <= 24 * 365:
+                return {'invalid': True}
+            end = start + timedelta(hours=hours) if start else None
+        if start is not None and end is not None and end <= start:
             return {'invalid': True}
-        start = self._local_now().replace(hour=int(hour.group(1)), minute=0, second=0, microsecond=0) + timedelta(days=day)
-        end = start + timedelta(hours=int(duration.group(1))) if duration else None
-        return {'title': title.group(1).strip() if title else 'Lịch cá nhân', 'starts_at': start.isoformat(), 'ends_at': end.isoformat() if end else None, 'timezone': self.timezone}
+
+        before, after = (text[:interval.start()], text[interval.end():]) if interval else (text, '')
+        if duration:
+            after = after.replace(duration[0], '', 1)
+        title = re.sub(day_pattern, '', before + ' ' + after, flags=re.I)
+        title = re.sub(r'\b(?:ngày kia|ngay kia|ngày mai|ngay mai|hôm nay|hom nay|mai)\b',
+                       '', title, flags=re.I)
+        title = re.sub(r'^\s*(?:hello|xin chào)[\s,.!?:-]+', '', title, flags=re.I)
+        title = re.sub(r'\b(?:tạo|tao|đặt|dat|thêm|them|lên|len|sắp xếp|sap xep)\s+(?:lịch|lich|sự kiện|su kien)\b',
+                       '', title, count=1, flags=re.I)
+        title = re.sub(r'^[\s,.!?:-]*(?:(?:cho|giúp|giup)\s+(?:tao|tôi|toi|mình|minh)\b[\s,.!?:-]*)+',
+                       '', title, flags=re.I)
+        title = ' '.join(title.strip(' ,.!?:-').split())
+        if not title or re.match(r'^(?:hợp|hop)\s+toán\b|^tạo\s+lực\b', title, re.I):
+            title = None
+        result = {'title': title, 'starts_at': start.isoformat() if start else None,
+                  'ends_at': end.isoformat() if end else None, 'timezone': self.timezone}
+        if partial:
+            result['date'] = base.date().isoformat() if has_date else None
+        return result
+
     async def _conflict(self, draft, context, adapter, request_context):
         if not draft.get('title') or not draft.get('starts_at') or not draft.get('ends_at'):
             return None
@@ -313,7 +1014,7 @@ class CalendarVoiceWorkflow:
     @staticmethod
     def _mutation_failure(status):
         if status == 'FORBIDDEN':
-            return 'Lịch chưa được tạo vì Backend từ chối quyền ghi; Calendar write gate hiện đang đóng.'
+            return 'Lịch chưa được tạo/chưa được lưu vì Backend từ chối quyền ghi; Calendar write gate hiện đang đóng.'
         if status == 'CONFLICT':
             return 'Lịch chưa được tạo vì bị trùng với lịch hiện có.'
         if status == 'INVALID':
@@ -322,15 +1023,185 @@ class CalendarVoiceWorkflow:
             return 'Lịch chưa được tạo vì Backend phản hồi quá thời gian.'
         return 'Lịch chưa được tạo vì Backend không xác nhận ghi thành công.'
 
+    @staticmethod
+    def _missing(draft):
+        return [field for field in ('title', 'date', 'starts_at', 'ends_at') if not draft.get(field)]
+
+    def _ask_missing(self, draft):
+        prompts = {
+            'title': 'Bạn muốn đặt tên lịch là gì?',
+            'date': 'Bạn muốn tạo lịch vào ngày nào?',
+            'starts_at': 'Lịch bắt đầu lúc mấy giờ? Hãy nói rõ buổi.',
+            'ends_at': 'Lịch kết thúc lúc mấy giờ? Bạn cũng có thể nói thời lượng.',
+        }
+        return prompts[self._missing(draft)[0]]
+
     async def handle(self, transcript, context, adapter, request_context):
-        self.cleanup(); key = self._key(context); draft = self._drafts.get(key)
-        low = transcript.lower().strip()
-        confirmation_text = re.fullmatch(r'(?:đúng(?: rồi)?|xác nhận|ok|đồng ý)(?:[,.]?\s*(?:tạo(?: lịch)?(?: đi)?|lưu(?: lịch)?(?: đi)?))?[.!]?', low)
-        if draft and re.search(r'(hủy|thôi|không tạo|không nữa|không đồng ý|từ chối)', low):
+        self.cleanup()
+        key = self._key(context)
+        before = self._drafts.get(key, {}).get('state', 'IDLE')
+        pending_started = time.monotonic()
+        trace_event('calendar.workflow', 'START', started_at=pending_started, context=context,
+                    state_before=before)
+        outcome = 'END'
+        trace_error = None
+        try:
+            return await self._handle(transcript, context, adapter, request_context)
+        except asyncio.CancelledError as error:
+            outcome = 'CANCELLED'
+            trace_error = error
+            raise
+        except Exception as error:
+            outcome = 'ERROR'
+            trace_error = error
+            raise
+        finally:
+            draft = self._drafts.get(key, {})
+            after = draft.get('state', 'IDLE')
+            _trace('state', context, before=before, after=draft.get('state', 'IDLE'),
+                   present=[field for field in ('title', 'date', 'starts_at', 'ends_at', 'timezone')
+                            if draft.get(field)], missing=self._missing(draft) if draft else [])
+            if before != after:
+                trace_event('pending.transition', 'END', started_at=pending_started, context=context,
+                            state_before=before, state_after=after, pending_state=after)
+            trace_event('calendar.workflow', outcome, started_at=pending_started, context=context,
+                        state_before=before, state_after=after, pending_state=after,
+                        error=trace_error)
+
+    async def _handle(self, transcript, context, adapter, request_context):
+        _trace('workflow', context, path='handle', transcript=transcript)
+        self.cleanup(); key = self._key(context)
+        pending_started = time.monotonic()
+        trace_event('pending.lookup', 'START', started_at=pending_started, context=context)
+        draft = self._drafts.get(key)
+        trace_event('pending.lookup', 'END', started_at=pending_started, context=context,
+                    pending_state=draft.get('state', 'IDLE') if draft else 'IDLE')
+        low = re.sub(r'[,.!?;:…]+', ' ', self._fold(transcript)).strip()
+        low = re.sub(r'^(?:(?:hello|xin chao|alo)(?:\s+|$))+', '', low)
+        low = ' '.join(low.split())
+        intent_started = time.monotonic()
+        trace_event('intent.routing', 'START', started_at=intent_started, context=context)
+        operation = self._calendar_intent(transcript)
+        trace_event('intent.routing', 'END', started_at=intent_started, context=context,
+                    intent=operation or 'unknown')
+        saved_draft = draft and draft.get('operation') in ('update', 'delete')
+        delete_signal = bool(re.search(r'\b(?:xoa|huy|bo)\b', self._command(transcript)))
+        # An explicit deletion cue may correct an uncertain/query pre-route,
+        # but it must not hijack a routed UPDATE or CREATE utterance.
+        fresh_delete = operation == 'delete' or (delete_signal and operation in (None, 'query'))
+        # Resolve replies to an existing pending operation before a fresh semantic
+        # inference. This keeps "đồng ý" and numbered selection bound to its draft.
+        if low in ('huy lich nhap', 'xoa lich nhap', 'bo lich nhap', 'thoi', 'khong dong y'):
+            if saved_draft:
+                self._drafts.pop(key, None)
+                return 'Đã hủy yêu cầu đang chờ. Lịch đã lưu vẫn giữ nguyên.'
+            return 'Hiện không có yêu cầu lịch nháp nào đang chờ.'
+        if draft and re.match(r'^(?:huy|thoi|khong tao|khong dong y|tu choi|dung tao)\b', low):
+            _trace('transition', context, state='CANCELLED', reason='user_rejected')
+            self._drafts.pop(key, None)
+            return 'Đã hủy lịch nháp, chưa lưu vào hệ thống.'
+        pending_ack = bool(re.fullmatch(
+            r'(?:dung(?: roi)?|xac nhan|ok|dong y)(?: (?:xoa|huy|bo)(?: di)?)?', low))
+        pending_delete_ack = saved_draft and draft.get('operation') == 'delete' and low == 'xoa di'
+        if saved_draft and operation is None and (not delete_signal or pending_ack or pending_delete_ack):
+            try:
+                return await self._continue_saved(draft, transcript, low, context, adapter, request_context)
+            except (BackendError, HTTPError, TimeoutError) as error:
+                _trace('saved_error', context, error_type=type(error).__name__)
+                if self._drafts.get(key, {}).get('state') == 'EXECUTING':
+                    self._drafts.pop(key, None)
+                return 'Chưa xác minh được thao tác lịch qua Backend. Hãy kiểm tra lịch trước khi thử lại.'
+            except (KeyError, ValueError, TypeError, OverflowError):
+                return 'Thông tin lịch chưa rõ hoặc không đọc được. Hãy kiểm tra lại lịch trước khi thử lại.'
+        # Deterministic routing is only a pre-route. Generic removal verbs can
+        # still enter the semantic DELETE path when no legacy intent matched;
+        # Gemma's evidence-grounded proposal is the gate before any lookup.
+        if fresh_delete:
+            # A new request invalidates the previous target; a later confirmation
+            # must never execute stale selection state.
+            self._drafts.pop(key, None)
+            if self.delete_understanding is None:
+                pa01_delete_diagnostic('CP04.workflow_gate', reason_code='delete_analysis_unavailable')
+                _trace('delete_semantic', context, outcome='unavailable')
+                return _delete_voice_reply('Chưa thể xác định yêu cầu xóa. Lịch của bạn chưa thay đổi.', context)
+            if (not getattr(context, 'dialogue_ready', False) or not context.user_id
+                    or not context.session_id or not context.device_id):
+                pa01_delete_diagnostic('CP04.workflow_gate', reason_code='delete_untrusted_context')
+                _trace('delete_semantic', context, outcome='untrusted_context')
+                return _delete_voice_reply('Phiên thiết bị chưa được xác thực để tìm lịch.', context)
+            try:
+                semantic_key = ConversationKey(str(context.user_id), str(context.session_id),
+                                               str(context.device_id))
+                semantic_started = time.monotonic()
+                trace_event('gemma.calendar_delete', 'START', started_at=semantic_started,
+                            context=context)
+                try:
+                    proposal = await self.delete_understanding.analyze_calendar_delete(
+                        transcript, key=semantic_key, context=request_context)
+                except asyncio.CancelledError as error:
+                    trace_event('gemma.calendar_delete', 'CANCELLED', started_at=semantic_started,
+                                context=context, error=error)
+                    raise
+                except Exception as error:
+                    trace_event('gemma.calendar_delete', 'ERROR', started_at=semantic_started,
+                                context=context, error=error)
+                    raise
+                trace_event('gemma.calendar_delete', 'END', started_at=semantic_started,
+                            context=context, intent=proposal.intent)
+            except (UnderstandingError, BackendError, HTTPError, TimeoutError,
+                    ValueError, TypeError, KeyError, OverflowError) as error:
+                pa01_delete_diagnostic('CP04.workflow_gate', reason_code='delete_analysis_failed',
+                                       error_type=type(error).__name__)
+                _trace('delete_semantic', context, outcome='analysis_failed',
+                       error_type=type(error).__name__)
+                return _delete_voice_reply('Chưa xác định được lịch cần xóa. Lịch của bạn chưa thay đổi.', context)
+            _trace('delete_semantic', context, intent=proposal.intent,
+                   evidence_count=len(proposal.evidence), ambiguity_count=len(proposal.ambiguities),
+                   has_title=bool(proposal.target_selector.title),
+                   has_date=bool(proposal.target_selector.date_text or proposal.temporal_reference),
+                   has_time=bool(proposal.target_selector.time_text))
+            if not getattr(proposal, 'can_lookup', False):
+                pa01_delete_diagnostic('CP04.workflow_gate', reason_code='delete_proposal_blocked',
+                                       can_lookup=False)
+                return _delete_voice_reply(
+                    'Chưa đủ thông tin để xác định lịch cần xóa. Bạn hãy nêu rõ tên hoạt động hoặc thời gian của lịch.',
+                    context)
+            pa01_delete_diagnostic('CP04.workflow_gate', reason_code='delete_proposal_accepted',
+                                   can_lookup=True)
+            reply = await self._begin_delete(proposal, context, adapter, request_context)
+            return _delete_voice_reply(reply, context)
+        saved_draft = draft and draft.get('operation') in ('update', 'delete')
+        if low in ('huy lich nhap', 'xoa lich nhap', 'bo lich nhap', 'thoi', 'khong dong y') and saved_draft:
+            self._drafts.pop(key, None)
+            return 'Đã hủy yêu cầu đang chờ. Lịch đã lưu vẫn giữ nguyên.'
+        if operation in ('update', 'delete') or (saved_draft and operation != 'create'):
+            _trace('saved_routing', context, normalized=low, operation=operation or draft['operation'])
+            try:
+                if operation in ('update', 'delete'):
+                    return await self._begin_saved(transcript, operation, context, adapter, request_context)
+                return await self._continue_saved(draft, transcript, low, context, adapter, request_context)
+            except (BackendError, HTTPError, TimeoutError) as error:
+                _trace('saved_error', context, error_type=type(error).__name__)
+                if self._drafts.get(key, {}).get('state') == 'EXECUTING':
+                    self._drafts.pop(key, None)
+                return 'Chưa xác minh được thao tác lịch qua Backend. Hãy kiểm tra lịch trước khi thử lại.'
+            except (KeyError, ValueError, TypeError, OverflowError):
+                return 'Thông tin lịch chưa rõ hoặc không đọc được. Hãy kiểm tra lại lịch trước khi thử lại.'
+        confirmation_text = re.fullmatch(
+            r'(?:dung(?: roi)?|xac nhan|ok|dong y)'
+            r'(?: (?:hay )?(?:tao|luu)(?: lich)?(?: cho (?:toi|tao|minh))?(?: di| day)?)?',
+            low)
+        _trace('confirm', context, matched=bool(confirmation_text), pending=bool(draft))
+        if draft and re.match(r'^(?:huy|thoi|khong tao|khong dong y|tu choi|dung tao)\b', low):
+            _trace('transition', context, state='CANCELLED', reason='user_rejected')
             self._drafts.pop(key, None); return 'Đã hủy lịch nháp, chưa lưu vào hệ thống.'
         if draft and confirmation_text:
+            if draft.get('state') == 'COLLECTING_INFO':
+                return self._ask_missing(draft)
             if draft.get('state') == 'FAILED':
                 return draft.get('failure_message') or 'Yêu cầu tạo lịch trước đã thất bại; hệ thống sẽ không tự ghi lại.'
+            if draft.get('state') != 'WAITING_CONFIRMATION':
+                return 'Lịch nháp chưa sẵn sàng để xác nhận.'
             if draft.get('conflict_checked') is not True:
                 conflict = await self._conflict(draft, context, adapter, request_context)
                 if conflict is not False:
@@ -340,8 +1211,8 @@ class CalendarVoiceWorkflow:
                 return self._fail(draft, 'Lịch chưa được tạo vì phiên này chỉ có quyền đọc lịch và Calendar write gate đang đóng.')
             payload = self._create_payload(draft)
             payload['operation'] = 'create'
-            confirmation = await adapter.confirm_confirmation(
-                draft.get('pending_id'), payload, context, request_context)
+            confirmation = await self._confirm_confirmation(
+                draft.get('pending_id'), payload, context, adapter, request_context)
             if not confirmation or not confirmation.get('confirmation_proof'):
                 return self._fail(draft, 'Lịch chưa được tạo vì Backend không cấp confirmation proof hợp lệ.')
             args = {**payload, 'confirmed': True,
@@ -358,23 +1229,31 @@ class CalendarVoiceWorkflow:
                 from_iso=draft['starts_at'], to_iso=draft['ends_at']), context,
                 operation_id=self._operation_id(), request_context=request_context)
             items = (verification.data or {}).get('items', []) if verification.status == 'SUCCESS' else []
-            if not any(str(item.get('id')) == event_id for item in items):
+            verified = any(str(item.get('id')) == event_id for item in items)
+            _trace('result', context, event_id=event_id, verified=verified, status=verification.status)
+            if not verified:
                 return self._fail(draft, 'Lịch chưa được xác nhận lưu trong MySQL; hệ thống sẽ không báo thành công.')
             draft['state'] = 'SUCCESS'
+            _trace('transition', context, state='COMPLETED', reason='read_after_write_verified')
             self._drafts.pop(key, None)
-            return 'Đã tạo lịch thành công.'
+            start = datetime.fromisoformat(draft['starts_at']).astimezone(ZoneInfo(self.timezone))
+            end = datetime.fromisoformat(draft['ends_at']).astimezone(ZoneInfo(self.timezone))
+            return f"Đã tạo lịch {draft['title']} {self._spoken_slot(start, end)}."
         if not draft and confirmation_text:
             return 'Hiện không có lịch nào đang chờ xác nhận.'
-        if draft and re.search(r'(đổi sang|chuyển sang)\s*(\d{1,2})(?::\d{2})?\s*giờ', low):
+        revision = re.search(r'\b(?:doi|chuyen|sua)(?: gio)?(?: sang| thanh)?\b', low)
+        if draft and revision and draft.get('state') != 'COLLECTING_INFO':
             if draft.get('state') == 'FAILED':
                 return draft.get('failure_message') or 'Yêu cầu trước đã thất bại; hãy tạo một yêu cầu lịch mới.'
-            change = re.search(r'(?:đổi sang|chuyển sang)\s*(\d{1,2})(?::(\d{2}))?\s*giờ\s*(sáng|trưa|chiều|tối)?', low)
-            hour = int(change.group(1)); minute = int(change.group(2) or 0); modifier = change.group(3) or ''
-            if modifier in ('chiều', 'tối') and hour < 12: hour += 12
-            elif modifier == 'sáng' and hour == 12: hour = 0
-            elif modifier == 'trưa' and hour < 11: hour += 12
-            if hour > 23:
-                return 'Bạn hãy chọn giờ từ 0 đến 23.'
+            if draft.get('state') in ('CONFIRMED', 'EXECUTING'):
+                return 'Yêu cầu lưu lịch đang được xử lý.'
+            draft.pop('pending_id', None)
+            draft['state'] = 'PREPARED'
+            change = re.fullmatch(rf'\s*{self._CLOCK}(?:\s+di)?', low[revision.end():])
+            clock = self._clock_value(*change.groups()) if change else None
+            if clock is None:
+                return 'Bạn muốn đổi lịch sang mấy giờ? Hãy nói rõ buổi hoặc dùng giờ 24 tiếng.'
+            hour, minute = clock
             original_start = datetime.fromisoformat(draft['starts_at'])
             duration = datetime.fromisoformat(draft['ends_at']) - original_start
             start = original_start.replace(hour=hour, minute=minute)
@@ -384,24 +1263,93 @@ class CalendarVoiceWorkflow:
             draft['conflict_checked'] = True
             if not self.schedule_query_only:
                 payload = self._create_payload(draft); payload['operation'] = 'create'
-                prepared = await adapter.prepare_confirmation('create', payload, context, request_context)
+                prepared = await self._prepare_confirmation('create', payload, context, adapter, request_context)
                 if not prepared or not prepared.get('pending_id'):
                     return self._fail(draft, 'Backend chưa chuẩn bị được xác nhận lịch sau khi đổi giờ.')
                 draft['pending_id'] = prepared['pending_id']
             draft['state'] = 'WAITING_CONFIRMATION'
-            return f"Đã đổi lịch sang {hour} giờ. Bạn xác nhận không?"
+            end = datetime.fromisoformat(draft['ends_at'])
+            return f"Bạn muốn đổi lịch {draft['title']} sang {self._spoken_slot(start, end)}, đúng không?"
         intent = self._calendar_intent(transcript)
-        if intent != 'create':
+        _trace('intent', context, intent=intent)
+        if draft and draft.get('state') == 'COLLECTING_INFO' and intent != 'create':
+            if not low or re.match(r'^(?:khong|chua|dung|dong y|xac nhan|ok)\b', low) and not revision:
+                return self._ask_missing(draft)
+            answer = re.sub(r'^\s*(?:(?:hello|xin chào|alo)\b[\s,.!?:-]*)+', '', transcript, flags=re.I)
+            title_prefix = re.match(r'\s*(?:tên lịch là|đặt tên là)\s+', answer, re.I)
+            if title_prefix:
+                answer = answer[title_prefix.end():]
+            changes = re.split(r'\b(?:đổi|chuyển|sửa)(?:\s+giờ)?(?:\s+sang|\s+thành)?\s*',
+                               answer, maxsplit=1, flags=re.I) if revision else [answer]
+            missing = self._missing(draft)
+            field = missing[0]
+            if len(changes) == 2:
+                if not re.match(r'^\s*\d', changes[1]):
+                    return 'Bạn muốn đổi sang khung giờ nào? Hãy nói rõ giờ bắt đầu và kết thúc.'
+                update = self._parse('từ ' + changes[1], partial=True)
+                if not update.get('starts_at') or not update.get('ends_at'):
+                    return 'Bạn muốn đổi sang khung giờ nào? Hãy nói rõ giờ bắt đầu và kết thúc.'
+                title = changes[0].rstrip(' ,.!?')
+                title = re.sub(r'\s+(?:và|rồi|nhưng)$', '', title, flags=re.I).strip()
+                update['title'] = title if title_prefix or field == 'title' else None
+            elif field == 'starts_at' and re.match(r'^\s*\d', answer):
+                update = self._parse('lúc ' + answer, partial=True)
+            elif field == 'ends_at' and re.match(r'^\s*\d', answer):
+                if re.search(r'\b(?:tiếng|tieng)\b', answer, re.I) and draft.get('starts_at'):
+                    start = datetime.fromisoformat(draft['starts_at'])
+                    hours = int(re.match(r'\s*(\d+)', answer)[1])
+                    if not 1 <= hours <= 24 * 365:
+                        return self._ask_missing(draft)
+                    update = {'ends_at': (start + timedelta(hours=hours)).isoformat()}
+                else:
+                    update = self._parse('đến ' + answer, partial=True)
+            else:
+                update = self._parse(answer, partial=True)
+            if update.get('invalid') or update.get('unclear_time'):
+                return self._ask_missing(draft)
+            if field == 'title' and len(changes) == 1 and (
+                    update.get('starts_at') or update.get('ends_at')) and not revision:
+                update.pop('starts_at', None)
+                update.pop('ends_at', None)
+                update.pop('date', None)
+            candidate = dict(draft)
+            for name in ('title', 'date', 'starts_at', 'ends_at'):
+                if update.get(name) and (name != 'title' or title_prefix or field == 'title'):
+                    candidate[name] = update[name]
+            parsed = candidate
+            _trace('collect', context, reason='follow_up', missing=self._missing(parsed))
+        elif intent != 'create':
+            if draft and re.match(r'^(?:khong|chua|dung|dong y|xac nhan|ok)\b', low):
+                return 'Lịch nháp chưa được lưu. Bạn muốn xác nhận, đổi giờ hay hủy?'
+            if re.match(r'^(?:ten lich la|dat ten la)\b', low):
+                return 'Phiên này chưa có lịch nháp cần bổ sung tên.'
             return None
-        if draft:
-            # An explicit new create command replaces, rather than supplements,
-            # the previous proposal in this owner/session scope.
+        else:
             self._drafts.pop(key, None)
-        parsed = self._parse(transcript)
+            parsed = self._parse(transcript, partial=True)
+            parsed.update(created=self._now(), operation='create', state='COLLECTING_INFO')
+        _trace('parse', context, result=parsed)
         if parsed is None: return 'Bạn muốn tạo lịch vào lúc mấy giờ?'
+        if parsed.get('unclear_time'):
+            return 'Bạn muốn tạo lịch vào giờ nào? Hãy nói rõ buổi hoặc dùng giờ 24 tiếng.'
+        if parsed.get('unclear_title'):
+            return 'Tôi chưa nghe rõ tên lịch. Bạn hãy nói lại tên lịch cùng ngày và giờ.'
         if parsed.get('invalid'): return 'Thời gian kết thúc phải sau thời gian bắt đầu.'
-        if parsed['ends_at'] is None: return 'Bạn dự định thực hiện trong bao lâu?'
-        parsed['confirmed'] = False; parsed['conflict_checked'] = False; parsed['idempotency_key'] = 'voice-' + uuid4().hex; self._drafts[key] = {'created': self._now(), 'state': 'PREPARED', **parsed}
+        if self._missing(parsed):
+            self._drafts[key] = parsed
+            return self._ask_missing(parsed)
+        start = datetime.fromisoformat(parsed['starts_at'])
+        end = datetime.fromisoformat(parsed['ends_at'])
+        final_start = datetime.fromisoformat(parsed['date'] + parsed['starts_at'][10:])
+        parsed['starts_at'] = final_start.isoformat()
+        parsed['ends_at'] = (final_start.replace(hour=end.hour, minute=end.minute)
+                             + timedelta(days=max(0, (end.date() - start.date()).days))).isoformat()
+        if datetime.fromisoformat(parsed['ends_at']) <= datetime.fromisoformat(parsed['starts_at']):
+            return 'Giờ kết thúc phải sau giờ bắt đầu. Bạn hãy nói lại khung giờ.'
+        parsed['confirmed'] = False; parsed['conflict_checked'] = False; parsed['idempotency_key'] = 'voice-' + uuid4().hex
+        parsed['state'] = 'PREPARED'
+        self._drafts[key] = parsed
+        _trace('draft', context, state='PREPARED', title=parsed.get('title'), starts_at=parsed.get('starts_at'), ends_at=parsed.get('ends_at'), timezone=parsed.get('timezone'))
         conflict = await self._conflict(self._drafts[key], context, adapter, request_context)
         if conflict is True:
             return 'Lịch đang bị trùng. Bạn muốn đổi giờ không?'
@@ -411,9 +1359,11 @@ class CalendarVoiceWorkflow:
         if not self.schedule_query_only:
             payload = self._create_payload(self._drafts[key])
             payload['operation'] = 'create'
-            prepared = await adapter.prepare_confirmation('create', payload, context, request_context)
+            prepared = await self._prepare_confirmation('create', payload, context, adapter, request_context)
             if not prepared or not prepared.get('pending_id'):
                 return self._fail(self._drafts[key], 'Lịch chưa được tạo vì Backend chưa chuẩn bị được yêu cầu xác nhận.')
             self._drafts[key]['pending_id'] = prepared['pending_id']
         self._drafts[key]['state'] = 'WAITING_CONFIRMATION'
-        return f"Bạn muốn tạo lịch {parsed['title']} lúc {datetime.fromisoformat(parsed['starts_at']).strftime('%H:%M')} đến {datetime.fromisoformat(parsed['ends_at']).strftime('%H:%M')}, đúng không?"
+        start = datetime.fromisoformat(parsed['starts_at']).astimezone(ZoneInfo(self.timezone))
+        end = datetime.fromisoformat(parsed['ends_at']).astimezone(ZoneInfo(self.timezone))
+        return f"Bạn muốn tạo lịch {parsed['title']} {self._spoken_slot(start, end)}, đúng không?"

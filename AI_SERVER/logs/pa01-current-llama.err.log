@@ -1,0 +1,13 @@
+0.00.003.897 I srv  llama_server: initializing ...
+0.01.225.315 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.01.234.275 I srv    load_model: loading model 'ggml-org/gemma-4-e4b-it-GGUF:Q4_0'
+0.01.991.081 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.991.145 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.02.042.702 W load: '</s>' is a normal token here, removing it from EOG list
+0.03.446.793 I cmn          init: llama threadpool init, n_threads = 6
+0.04.100.689 W init_audio: audio input is in experimental stage and may have reduced quality:
+    https://github.com/ggml-org/llama.cpp/discussions/13759
+0.04.100.749 I srv    load_model: loaded multimodal model, 'C:\Users\troc\.cache\huggingface\hub\models--ggml-org--gemma-4-e4b-it-GGUF\snapshots\8903cb408c7df39cde2ed15fac397e6d7be92951\mmproj-gemma-4-E4B-it-Q8_0.gguf'
+0.04.298.375 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 131072, kv_unified = 'true'
+0.04.306.557 I srv  server_run_i: model loaded
+0.04.306.565 I srv  server_on_li: listening on http://0.0.0.0:8001

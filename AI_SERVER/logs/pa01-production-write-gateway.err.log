@@ -1,0 +1,10 @@
+INFO:     Started server process [7332]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-11-24T05:28:18.925431+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8081 (Press CTRL+C to quit)
+{"timestamp":"2026-11-24T05:50:37.653716+00:00","level":"WARNING","event":"gateway.request.denied","message":"Gateway request denied","error_code":"NOT_ALLOWED","stage":"http"}
+{"timestamp":"2026-11-24T06:37:05.909360+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-11-24T06:37:06.069605+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:58474 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open

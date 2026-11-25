@@ -17,7 +17,7 @@ from app.services.audio_context import AudioContext
 
 class AnalyzeRequest(LocalChatRequest):
     stream: bool = Field(default=False, exclude=True)
-    timezone: str = Field(default='Asia/Bangkok', max_length=100)
+    timezone: str = Field(default='Asia/Ho_Chi_Minh', max_length=100)
     expected_revision: int | None = Field(default=None, ge=1)
 
     @field_validator('timezone')

@@ -32,6 +32,33 @@ def test_query_uses_local_day_boundaries_on_new_sessions():
     asyncio.run(run())
 
 
+def test_create_tomorrow_uses_current_vietnam_date_and_reads_date_back():
+    async def run():
+        flow = CalendarVoiceWorkflow(
+            clock=lambda: datetime(2026, 11, 24, 6, 43, tzinfo=timezone.utc))
+        adapter = Adapter()
+        reply = await flow.handle(
+            'Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 3 giờ chiều',
+            ctx(), adapter, None)
+        draft = flow._drafts[flow._key(ctx())]
+        assert draft['starts_at'] == '2026-11-25T13:00:00+07:00'
+        assert draft['ends_at'] == '2026-11-25T15:00:00+07:00'
+        assert '25/11/2026' in reply
+        assert '13:00' in reply and '15:00' in reply
+
+    asyncio.run(run())
+
+
+def test_unhandled_calendar_create_fails_closed_instead_of_falling_through_to_llm():
+    async def run():
+        flow = CalendarVoiceWorkflow()
+        reply = await flow.handle('Tạo lịch học toán ngày mai', ctx(), Adapter(), None)
+        assert reply is not None
+        assert 'bao lâu' in reply.lower() or 'mấy giờ' in reply.lower()
+
+    asyncio.run(run())
+
+
 def test_afternoon_query_supersedes_create_draft_and_uses_overlap_window():
     class Reads:
         def __init__(self): self.calls = []

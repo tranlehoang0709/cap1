@@ -9,7 +9,10 @@ import logging
 import math
 import time
 
-from app.core.logging import get_logger, log_event
+from app.core.logging import (
+    get_logger, log_event, pa01_delete_diagnostic, pa01_diagnostic_session_ref, trace_event, voice_turn_ref,
+)
+import os
 from app.models.audio import AudioError, AudioFrame, AudioMetadata, TranscriptionResult, positive_int
 from app.models.llm import ConversationKey, LLMError, ProviderDelta, ProviderDone
 from app.models.tts import PlaybackLimits, PlaybackReceipt, TTSConfig, TTSError
@@ -98,6 +101,7 @@ class AIOrchestrator:
                  defer_stt_until_input_complete: bool = False,
                  prompt_enricher=None,
                  transcript_handler=None,
+                 pa01_session_ref: str | None = None,
                  clock_ms: Callable[[], float] = lambda: time.monotonic() * 1000):
         self.key = key  # Must come from trusted auth, never wire session_id.
         self.stt, self.llm, self.tts, self.output = stt, llm, tts, output
@@ -107,6 +111,7 @@ class AIOrchestrator:
         self.defer_stt_until_input_complete = defer_stt_until_input_complete
         self.prompt_enricher = prompt_enricher
         self.transcript_handler = transcript_handler
+        self.pa01_session_ref = pa01_session_ref
         self.clock = clock_ms
         self.conversation = Conversation(key, max_turns=limits.history_turns, max_history_chars=limits.history_chars)
         self.playback = PlaybackScheduler(key, playback_limits)
@@ -144,12 +149,14 @@ class AIOrchestrator:
         turn = HalfDuplexTurn(turn_id, TurnDetector(self.turn_config, self.rules, started_at_ms=self.clock()),
                               audio, speech_activity=self.vad, emit=self._event)
         self.turn = turn
+        trace_event("voice.request", "START", request_id=self._ref(), context=self.key)
         self._state(SessionState.LISTENING)
         self.task = asyncio.create_task(self._run(turn))
         def cancelled_before_start(task):
             if task.cancelled() and self.turn is turn:
                 turn.cancel()
                 self._error = self._error or "cancelled"
+                trace_event("voice.request", "CANCELLED", request_id=self._ref(), context=self.key)
                 if self.state != SessionState.CLOSED:
                     self._state(SessionState.ERROR)
         self.task.add_done_callback(cancelled_before_start)
@@ -243,19 +250,35 @@ class AIOrchestrator:
             await asyncio.sleep(self.limits.tick_seconds)
 
     async def _transcribe(self, turn):
+        started = time.monotonic()
+        trace_event("stt", "START", started_at=started, request_id=self._ref(), context=self.key)
         log_event(get_logger("orchestrator"), logging.INFO, "stt.start", "STT started", turn_ref=self._ref(), stage="stt")
         final = None
-        async for result in stream_transcription(self.stt, _InputLease(turn.audio), turn.audio.context):
-            turn.audio.context.check()
-            if self.turn is not turn:
-                raise _Failure("stale_turn")
-            if self.state == SessionState.LISTENING:
-                turn.transcription(TranscriptEvent(self.clock(), result))
-            if result.is_final:
-                final = result
-                self._metrics.stt_ms = (time.monotonic() - self._started) * 1000
+        try:
+            async for result in stream_transcription(self.stt, _InputLease(turn.audio), turn.audio.context):
+                turn.audio.context.check()
+                if self.turn is not turn:
+                    raise _Failure("stale_turn")
+                if self.state == SessionState.LISTENING:
+                    turn.transcription(TranscriptEvent(self.clock(), result))
+                if result.is_final:
+                    final = result
+                    self._metrics.stt_ms = (time.monotonic() - self._started) * 1000
+        except asyncio.CancelledError as error:
+            trace_event("stt", "CANCELLED", started_at=started, request_id=self._ref(), context=self.key, error=error)
+            raise
+        except Exception as error:
+            trace_event("stt", "ERROR", started_at=started, request_id=self._ref(), context=self.key, error=error)
+            raise
+        if self.pa01_session_ref and final is not None:
+            pa01_delete_diagnostic('CP02.stt_final', session_ref=self.pa01_session_ref,
+                                   turn_ref=self._ref(), text=final.text)
         if final is None or not final.text.strip():
-            raise _Failure("empty_transcript")
+            error = _Failure("empty_transcript")
+            trace_event("stt", "ERROR", started_at=started, request_id=self._ref(), context=self.key, error=error)
+            raise error
+        trace_event("stt", "END", started_at=started, request_id=self._ref(), context=self.key,
+                    transcript_chars=len(final.text))
         log_event(get_logger("orchestrator"), logging.INFO, "stt.success", "STT completed", turn_ref=self._ref(), stage="stt", latency_ms=self._metrics.stt_ms)
         return final
 
@@ -265,6 +288,7 @@ class AIOrchestrator:
         boundary = asyncio.create_task(self._boundary.wait())
         receipt = None
         turn_finalized = False
+        terminal_error = None
         try:
             pending = (boundary, monitor) if stt is None else (stt, boundary, monitor)
             done, _ = await turn.audio.context.run(lambda: asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED))
@@ -286,7 +310,11 @@ class AIOrchestrator:
 
             class ObservedLLM:
                 async def stream(_, request, context):
+                    inference_started = time.monotonic()
+                    trace_event("gemma.inference", "START", started_at=inference_started,
+                                request_id=owner._ref(), context=owner.key)
                     stream = owner.llm.stream(request, context)
+                    outcome = "END"
                     try:
                         async for event in stream:
                             context.check()
@@ -294,12 +322,26 @@ class AIOrchestrator:
                                 owner._metrics.llm_first_token_ms = (time.monotonic() - llm_started) * 1000
                                 log_event(get_logger("orchestrator"), logging.INFO, "llm.first_token", "LLM first token received", turn_ref=owner._ref(), stage="llm", latency_ms=owner._metrics.llm_first_token_ms)
                             yield event
+                    except asyncio.CancelledError as error:
+                        outcome = "CANCELLED"
+                        trace_event("gemma.inference", outcome, started_at=inference_started,
+                                    request_id=owner._ref(), context=owner.key, error=error)
+                        raise
+                    except Exception as error:
+                        outcome = "ERROR"
+                        trace_event("gemma.inference", outcome, started_at=inference_started,
+                                    request_id=owner._ref(), context=owner.key, error=error)
+                        raise
                     finally:
                         await stream.aclose()
+                        if outcome == "END":
+                            trace_event("gemma.inference", outcome, started_at=inference_started,
+                                        request_id=owner._ref(), context=owner.key)
 
             class ObservedTTS:
                 async def synthesize(_, request, context):
                     started = time.monotonic()
+                    trace_event("tts", "START", started_at=started, request_id=owner._ref(), context=owner.key)
                     stream = owner.tts.synthesize(request, context)
                     try:
                         async for event in stream:
@@ -308,9 +350,17 @@ class AIOrchestrator:
                                 owner._metrics.tts_first_audio_ms = (time.monotonic() - started) * 1000
                                 log_event(get_logger("orchestrator"), logging.INFO, "tts.first_audio", "TTS first audio received", turn_ref=owner._ref(), stage="tts", latency_ms=owner._metrics.tts_first_audio_ms, audio_bytes=len(event.payload))
                             yield event
+                        trace_event("tts", "END", started_at=started, request_id=owner._ref(), context=owner.key)
+                    except asyncio.CancelledError as error:
+                        trace_event("tts", "CANCELLED", started_at=started, request_id=owner._ref(), context=owner.key, error=error)
+                        raise
                     except TTSError as error:
+                        trace_event("tts", "ERROR", started_at=started, request_id=owner._ref(), context=owner.key, error=error)
                         log_event(get_logger("orchestrator"), logging.WARNING, "tts.failure", "TTS failed before audio output",
                                   error_code=error.code.value, model=request.config.model, stage="tts")
+                        raise
+                    except Exception as error:
+                        trace_event("tts", "ERROR", started_at=started, request_id=owner._ref(), context=owner.key, error=error)
                         raise
                     finally:
                         await stream.aclose()
@@ -333,7 +383,30 @@ class AIOrchestrator:
                 prompt = await self.prompt_enricher(final.text, prompt, turn.audio.context)
             direct = None
             if self.transcript_handler is not None:
-                direct = await self.transcript_handler(final.text, turn.audio.context)
+                token = voice_turn_ref.set(self._ref())
+                diagnostic_token = pa01_diagnostic_session_ref.set(self.pa01_session_ref)
+                handler_started = time.monotonic()
+                trace_event("intent.transcript_handler", "START", started_at=handler_started,
+                            request_id=self._ref(), context=self.key, transcript_chars=len(final.text))
+                try:
+                    direct = await self.transcript_handler(final.text, turn.audio.context)
+                    trace_event("intent.transcript_handler", "END", started_at=handler_started,
+                                request_id=self._ref(), context=self.key,
+                                status="handled" if direct is not None else "fallback")
+                    if direct is None and os.getenv("PA01_TRACE_DEBUG", "").lower() == "true":
+                        log_event(get_logger("pa01_trace"), logging.INFO, "pa01.trace.fallback",
+                                  "Transcript handler returned no direct reply; using LLM",
+                                  session_id=self.key.session_id)
+                except Exception as error:
+                    trace_event("intent.transcript_handler", "ERROR", started_at=handler_started,
+                                request_id=self._ref(), context=self.key, error=error)
+                    log_event(get_logger("orchestrator"), logging.WARNING, "robot.transcript_handler_failed",
+                              "Transcript handler raised", error_type=type(error).__name__,
+                              session_id=self.key.session_id, exc_info=True)
+                    raise
+                finally:
+                    pa01_diagnostic_session_ref.reset(diagnostic_token)
+                    voice_turn_ref.reset(token)
             if direct is not None:
                 class DirectLLM:
                     async def stream(_, request, context):
@@ -348,26 +421,33 @@ class AIOrchestrator:
                 await finish_turn(turn.turn_id, played=True)
             turn_finalized = True
             self._state(SessionState.LISTENING)  # Only scheduler proof can reach here.
-        except asyncio.CancelledError:
+        except asyncio.CancelledError as error:
+            terminal_error = error
             self._error = self._error or "cancelled"
             if self.state != SessionState.CLOSED:
                 self._state(SessionState.ERROR)
         except (AudioError, LLMError, TTSError) as error:
+            terminal_error = error
             self._error = self._error or error.code.value
             if isinstance(error, TTSError):
                 log_event(get_logger("orchestrator"), logging.WARNING, "tts.pipeline_error", "TTS pipeline failed",
-                          error_type=error.code.value, stage="playback")
+                          error_type=error.code.value, stage="playback", turn_ref=self._ref(), exc_info=True)
             if self.state != SessionState.CLOSED:
                 self._state(SessionState.ERROR)
         except _Failure as error:
+            terminal_error = error
             self._error = self._error or str(error)
             if self.state != SessionState.CLOSED:
                 self._state(SessionState.ERROR)
-        except Exception:
+        except Exception as error:
+            terminal_error = error
             self._error = self._error or "pipeline_error"
             if self.state != SessionState.CLOSED:
                 self._state(SessionState.ERROR)
         finally:
+            cleanup_started = time.monotonic()
+            trace_event("request.cleanup", "START", started_at=cleanup_started,
+                        request_id=self._ref(), context=self.key, state_before=self.state.value)
             for child in (stt, monitor, boundary):
                 if child is None:
                     continue
@@ -398,4 +478,11 @@ class AIOrchestrator:
             if self._error:
                 log_event(get_logger("orchestrator"), logging.WARNING, "orchestrator.error", "Pipeline failed",
                           turn_ref=self._ref(), reason=self._error, state=self.state.value)
+            trace_event("request.cleanup", "END", started_at=cleanup_started,
+                        request_id=self._ref(), context=self.key, state_after=self.state.value)
+            request_outcome = ("CANCELLED" if self._error in ("cancelled", "aborted")
+                               else "ERROR" if self._error else "END")
+            trace_event("voice.request", request_outcome,
+                        started_at=self._started, request_id=self._ref(), context=self.key,
+                        status=self._error or "completed", error=terminal_error)
         return TurnOutcome(turn.turn_id, self.state, self._error, receipt, self._metrics)

@@ -29,7 +29,7 @@ class LocalChatRequest(BaseModel):
     stream: bool = False
     personalize: bool = False
     delegation: str | None = Field(default=None, min_length=1, max_length=4096, repr=False)
-    timezone: str = Field(default='Asia/Bangkok', max_length=100)
+    timezone: str = Field(default='Asia/Ho_Chi_Minh', max_length=100)
 
 
 def _authorize(request: Request) -> None:

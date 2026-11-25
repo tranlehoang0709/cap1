@@ -1,6 +1,9 @@
 """Authenticated read-only Backend adapter for PA-08 schedule.query."""
 from datetime import datetime, timezone
 import httpx
+import os
+import logging
+from app.core.logging import get_logger, log_event
 from app.personal_assistant.execution_contracts import ToolAvailability, BackendReceipt
 from app.personal_assistant.tool_boundary import BackendToolReply
 
@@ -58,6 +61,8 @@ class BackendScheduleAdapter:
             if end: params['to'] = end
         if tool_id not in ('schedule.query', 'assistant.query', 'report.query', 'plan.query'):
             params['scope'] = tool_id
+        if tool_id == 'event.query' and getattr(arguments, 'event_id', None):
+            params['event_id'] = arguments.event_id
         if tool_id == 'assistant.query':
             params['mode'] = getattr(arguments, 'mode', 'date')
 
@@ -75,19 +80,25 @@ class BackendScheduleAdapter:
                           '/internal/tool-execution/event-query')
                     response = await exchange(lambda: client.get(self.base_url + path, params=params, headers=headers))
                 elif tool_id == 'event.check_conflict':
-                    body = {key: arguments[key] for key in ('starts_at', 'ends_at')}
+                    body = {key: arguments[key] for key in ('starts_at', 'ends_at', 'event_id') if key in arguments}
                     response = await exchange(lambda: client.post(self.base_url + '/internal/tool-execution/event-check-conflict', params=params, json=body, headers=headers))
                 elif tool_id in ('event.create','event.update'):
                     body = {key: arguments[key] for key in ('title', 'starts_at', 'ends_at',
-                            'timezone', 'confirmed', 'idempotency_key', 'confirmation_proof') if key in arguments}
+                            'timezone', 'confirmed', 'idempotency_key', 'confirmation_proof',
+                            'expected_version', 'conflict_version') if key in arguments}
                     if tool_id == 'event.update': params['event_id'] = arguments['event_id']
                     path = '/internal/tool-execution/event-update' if tool_id == 'event.update' else '/internal/tool-execution/event-create'
                     response = await exchange(lambda: client.post(self.base_url + path, params=params, json=body, headers=headers))
                 else:
-                    body = {key: arguments[key] for key in ('event_id', 'idempotency_key', 'confirmed', 'confirmation_proof') if key in arguments}
+                    body = {key: arguments[key] for key in ('event_id', 'idempotency_key', 'confirmed', 'confirmation_proof', 'expected_version') if key in arguments}
                     response = await exchange(lambda: client.post(self.base_url + '/internal/tool-execution/event-delete', params=params, json=body, headers=headers))
             self.last_http_status = response.status_code
             self.http_trace.append((tool_id, response.status_code))
+            if os.getenv('PA01_TRACE_DEBUG', '').lower() == 'true':
+                log_event(get_logger('pa01_trace'), logging.INFO, 'pa01.trace.backend',
+                          f'tool={tool_id} status={response.status_code}',
+                          session_id=context.session_id, device_ref=context.device_id,
+                          http_status=response.status_code)
             self.last_error = response.text[:500] if response.status_code >= 400 else None
             if self.last_error: self.error_trace.append((tool_id, self.last_error))
             if response.status_code in (401, 403): return BackendToolReply('FORBIDDEN')

@@ -58,7 +58,9 @@ async def bootstrap(request: Request):
                         raise HTTPException(413, "BOOTSTRAP_BODY_TOO_LARGE")
             return JSONResponse({
                 "websocket": {"url": websocket_url, "version": 1},
-                "server_time": {"timestamp": int(time.time() * 1000), "timezone_offset": 0},
+                # Vietnam local time (UTC+07:00).  The ESP32 applies this offset
+                # to the UTC epoch before rendering its clock.
+            "server_time": {"timestamp": int(time.time() * 1000), "timezone_offset": 420},
             }, headers={"Cache-Control": "no-store"})
         except TimeoutError:
             raise HTTPException(408, "BOOTSTRAP_BODY_TIMEOUT") from None
@@ -95,7 +97,7 @@ async def bootstrap(request: Request):
         # code, firmware image/version, system key, or shared LAN token is issued.
         return JSONResponse({
             "websocket": {"url": websocket_url, "version": 1},
-            "server_time": {"timestamp": int(time.time() * 1000), "timezone_offset": 0},
+                "server_time": {"timestamp": int(time.time() * 1000), "timezone_offset": 420},
         }, headers={"Cache-Control": "no-store", "X-Request-ID": request_id})
     except TimeoutError:
         raise HTTPException(408, "BOOTSTRAP_BODY_TIMEOUT") from None

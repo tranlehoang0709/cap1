@@ -201,6 +201,109 @@ class Adapter:
         yield ProviderDone(self.complete, 'completed' if self.complete else 'token_limit')
 
 
+@pytest.mark.parametrize('answer,reason', [
+    ('  ', 'delete_empty_response'),
+    ('invalid model output', 'delete_json_decode'),
+    ('{}', 'delete_semantic_schema_validation'),
+    (json.dumps({'version': 2, 'intent': 'calendar.delete', 'action': {'text': 'delete'},
+                 'target_name': {'text': ' '}}), 'delete_semantic_schema_validation'),
+])
+def test_calendar_delete_analysis_errors_have_safe_reasons(answer, reason):
+    adapter = Adapter(answer)
+    with pytest.raises(UnderstandingError, match=f'^{reason}$') as caught:
+        asyncio.run(IntentUnderstanding(adapter).analyze_calendar_delete(
+            'delete meeting', key=ConversationKey('u', 's', 'pa')))
+    assert caught.value.__cause__ is None
+    assert len(adapter.requests) == 1
+
+
+@pytest.mark.parametrize('model_intent,roles,intent,field,reason_code', [
+    ('calendar.delete', [('action', 'delete')], 'calendar.delete', 'target_selector',
+     'delete_target_missing'),
+    ('calendar.delete', [('target_name', 'meeting')], 'unknown', 'intent',
+     'delete_action_not_established'),
+    ('calendar.delete', [('action', 'delete'), ('target_name', 'fabricated')], 'unknown',
+     'target_selector', 'ungrounded_delete_evidence'),
+    ('unknown', [('action', 'delete')], 'unknown', 'intent', 'delete_unsupported_intent'),
+])
+def test_calendar_delete_analysis_returns_grounded_clarification(
+        model_intent, roles, intent, field, reason_code, monkeypatch, caplog):
+    from app.core.logging import get_logger
+
+    monkeypatch.setenv('PA01_TRACE_DEBUG', 'true')
+    logger = get_logger('pa01_trace')
+    monkeypatch.setattr(logger, 'handlers', [caplog.handler])
+    monkeypatch.setattr(logger, 'propagate', False)
+    caplog.set_level('INFO', logger=logger.name)
+    content = 'delete meeting'
+    adapter = Adapter(json.dumps({'version': 2, 'intent': model_intent,
+                                  **{role: {'text': value} for role, value in roles}}))
+    proposal = asyncio.run(IntentUnderstanding(adapter).analyze_calendar_delete(
+        content, key=ConversationKey('u', 's', 'pa')))
+    assert proposal.intent == intent
+    assert not proposal.target_selector.model_dump(exclude_none=True)
+    assert [(item.field, item.evidence) for item in proposal.ambiguities] == [(field, content)]
+    trace = next(record for record in caplog.records
+                 if record.event == 'pa01.trace.gemma.calendar_delete.analysis.end')
+    assert trace.reason_code == reason_code
+    assert len(adapter.requests) == 1
+
+
+def test_calendar_delete_analysis_maps_title_and_source_date_without_a_clock(monkeypatch):
+    from app.personal_assistant import understanding
+
+    traces = {}
+    monkeypatch.setattr(understanding, 'trace_event',
+                        lambda stage, outcome, **fields: traces.update({stage: fields}))
+    adapter = Adapter(json.dumps({'version': 2, 'intent': 'calendar.delete', 'scope': 'single',
+                                  'object_type': 'activity', 'object_type_text': {'text': 'học tiếng Anh ngày mai'},
+                                  'action': {'text': 'Bỏ'}, 'target_name': {'text': 'học tiếng Anh'},
+                                  'date': {'text': 'ngày mai'}}))
+    proposal = asyncio.run(IntentUnderstanding(adapter).analyze_calendar_delete(
+        'Bỏ học tiếng Anh ngày mai đi', key=ConversationKey('u', 's', 'pa')))
+    assert proposal.target_selector.model_dump(exclude_none=True) == {
+        'title': 'học tiếng Anh', 'date_text': 'ngày mai'}
+    assert proposal.temporal_reference == 'ngày mai'
+    assert not proposal.ambiguities
+    assert len(adapter.requests) == 1
+    roles = traces['gemma.calendar_delete.roles']
+    mapping = traces['gemma.calendar_delete.mapping']
+    assert roles['role_counts'] == {'action': 1, 'object_type_text': 1, 'target_name': 1, 'date': 1}
+    assert mapping['selector_fields'] == ['date_text', 'title']
+    assert mapping['ambiguity_count'] == 0
+    assert mapping['has_temporal_reference'] is True
+    assert roles['request_id'] == mapping['request_id']
+    assert 'học tiếng Anh' not in repr(traces)
+
+
+def test_calendar_delete_clarification_is_plain_vietnamese_at_voice_boundary(monkeypatch):
+    from types import SimpleNamespace
+    from app.services import calendar_voice
+    from app.services.live_local import handle_local_voice_transcript
+
+    adapter = Adapter(json.dumps({'version': 2, 'intent': 'calendar.delete', 'action': {'text': 'Xóa'}}))
+    workflow = calendar_voice.CalendarVoiceWorkflow(delete_understanding=IntentUnderstanding(adapter))
+    session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+    trace = {}
+
+    def capture(stage, outcome, **fields):
+        if stage == 'calendar.delete.voice_reply':
+            trace.update(fields)
+
+    monkeypatch.setattr(calendar_voice, 'trace_event', capture)
+    # A plain object has no Backend tools. Any attempted lookup fails the test.
+    reply = asyncio.run(handle_local_voice_transcript(
+        session, 'Xóa lịch', None, object(), workflow, 'voice-session'))
+    assert reply == ('Chưa đủ thông tin để xác định lịch cần xóa. '
+                     'Bạn hãy nêu rõ tên hoạt động hoặc thời gian của lịch.')
+    assert type(reply) is str
+    assert trace['reply_type'] == 'text'
+    assert trace['reply_chars'] == len(reply)
+    assert trace['replacement_char_count'] == 0
+    assert reply not in repr(trace)
+    assert len(adapter.requests) == 1
+
+
 @pytest.mark.parametrize('answer,complete', [('not json', True), ('{}', True), (None, False)])
 def test_invalid_or_truncated_model_output_fails_closed(answer, complete):
     async def run():

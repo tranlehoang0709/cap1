@@ -1,0 +1,41 @@
+INFO:     Started server process [4764]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-11-24T14:53:38.155528+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-11-24T14:53:38.163122+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=4764 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
+{"timestamp":"2026-11-24T14:53:56.909340+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0","provider":"LOCAL"}
+INFO:     127.0.0.1:56816 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-11-24T14:53:57.683681+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"dc7cf4551ae50cba"}
+{"timestamp":"2026-11-24T15:05:05.816940+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","turn_ref":"331ea03c57b55891","state":"LISTENING"}
+{"timestamp":"2026-11-24T15:05:14.078092+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","turn_ref":"331ea03c57b55891","state":"PROCESSING"}
+{"timestamp":"2026-11-24T15:05:14.078917+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"331ea03c57b55891","stage":"stt"}
+{"timestamp":"2026-11-24T15:05:14.958683+00:00","level":"INFO","event":"stt.success","message":"STT completed","turn_ref":"331ea03c57b55891","stage":"stt","latency_ms":9139.870800000153}
+{"timestamp":"2026-11-24T15:05:14.959276+00:00","level":"INFO","event":"pa01.trace.stt","message":"Hãy subscribe cho kênh Ghi\u1ec1n Mì Gõ \u0110\u1ec3 không b\u1ecf l\u1ee1 nh\u1eefng video h\u1ea5p d\u1eabn","turn_ref":"331ea03c57b55891","device_ref":"4e07408562bedb8b","session_ref":"1edf8ebbd86bed7e"}
+{"timestamp":"2026-11-24T15:05:14.959729+00:00","level":"INFO","event":"pa01.trace.workflow","message":"{\"path\": \"query\", \"transcript\": \"Hãy subscribe cho kênh Ghi\u1ec1n Mì Gõ \u0110\u1ec3 không b\u1ecf l\u1ee1 nh\u1eefng video h\u1ea5p d\u1eabn\"}","turn_ref":"331ea03c57b55891","device_ref":"4e07408562bedb8b","session_ref":"1edf8ebbd86bed7e"}
+{"timestamp":"2026-11-24T15:05:14.961501+00:00","level":"INFO","event":"pa01.trace.workflow","message":"{\"path\": \"handle\", \"transcript\": \"Hãy subscribe cho kênh Ghi\u1ec1n Mì Gõ \u0110\u1ec3 không b\u1ecf l\u1ee1 nh\u1eefng video h\u1ea5p d\u1eabn\"}","turn_ref":"331ea03c57b55891","device_ref":"4e07408562bedb8b","session_ref":"1edf8ebbd86bed7e"}
+{"timestamp":"2026-11-24T15:05:14.962243+00:00","level":"INFO","event":"pa01.trace.confirm","message":"{\"matched\": false, \"pending\": false}","turn_ref":"331ea03c57b55891","device_ref":"4e07408562bedb8b","session_ref":"1edf8ebbd86bed7e"}
+{"timestamp":"2026-11-24T15:05:14.962638+00:00","level":"INFO","event":"pa01.trace.intent","message":"{\"intent\": null}","turn_ref":"331ea03c57b55891","device_ref":"4e07408562bedb8b","session_ref":"1edf8ebbd86bed7e"}
+{"timestamp":"2026-11-24T15:05:14.962951+00:00","level":"INFO","event":"pa01.trace.state","message":"{\"before\": \"IDLE\", \"after\": \"IDLE\", \"present\": [], \"missing\": []}","turn_ref":"331ea03c57b55891","device_ref":"4e07408562bedb8b","session_ref":"1edf8ebbd86bed7e"}
+{"timestamp":"2026-11-24T15:05:14.963262+00:00","level":"INFO","event":"pa01.trace.fallback","message":"Transcript handler returned no direct reply; using LLM","turn_ref":"331ea03c57b55891","session_ref":"1edf8ebbd86bed7e"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-11-24T15:05:15.648777+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","turn_ref":"331ea03c57b55891","stage":"llm","latency_ms":689.4993000000795}
+{"timestamp":"2026-11-24T15:05:21.753425+00:00","level":"WARNING","event":"history.assistant_persist_failed","message":"Assistant message persistence failed; continuing voice pipeline","stage":"history","http_status":400,"error_code":"backend_http_denied"}
+{"timestamp":"2026-11-24T15:05:21.760202+00:00","level":"WARNING","event":"tts.pipeline_error","message":"TTS pipeline failed","turn_ref":"331ea03c57b55891","stage":"playback","error_type":"unsafe_text","exception":"  File \"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\app\\services\\orchestrator.py\", line 359, in _run\n  File \"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\app\\services\\playback.py\", line 117, in play\n  File \"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\app\\services\\audio_context.py\", line 55, in run\n  File \"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\app\\services\\playback.py\", line 173, in _produce\nTTSError: [exception message redacted]"}
+{"timestamp":"2026-11-24T15:05:21.762385+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","turn_ref":"331ea03c57b55891","state":"ERROR"}
+{"timestamp":"2026-11-24T15:05:21.762764+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","turn_ref":"331ea03c57b55891","stage":"stt_ms","state":"ERROR","latency_ms":9139.870800000153}
+{"timestamp":"2026-11-24T15:05:21.763067+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","turn_ref":"331ea03c57b55891","stage":"llm_first_token_ms","state":"ERROR","latency_ms":689.4993000000795}
+{"timestamp":"2026-11-24T15:05:21.763361+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","turn_ref":"331ea03c57b55891","stage":"tts_first_audio_ms","state":"ERROR","latency_ms":null}
+{"timestamp":"2026-11-24T15:05:21.763649+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","turn_ref":"331ea03c57b55891","stage":"total_ms","state":"ERROR","latency_ms":15945.888700000069}
+{"timestamp":"2026-11-24T15:05:21.763929+00:00","level":"WARNING","event":"orchestrator.error","message":"Pipeline failed","turn_ref":"331ea03c57b55891","state":"ERROR","reason":"unsafe_text"}
+{"timestamp":"2026-11-24T15:05:22.524579+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","turn_ref":"699ab5384ef490c4","state":"LISTENING"}

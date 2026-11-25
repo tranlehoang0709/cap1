@@ -6,14 +6,19 @@ import json
 import hashlib
 import logging
 import re
+import sys
+import time
 import traceback
 import os
+from contextvars import ContextVar
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
 from datetime import datetime, timezone
 from typing import Any
 
 _LOGGER_NAME = "ai_server"
+voice_turn_ref = ContextVar("voice_turn_ref", default=None)
+pa01_diagnostic_session_ref = ContextVar("pa01_diagnostic_session_ref", default=None)
 _HANDLER_MARKER = "_ai_server_console_handler"
 _FILE_HANDLER_MARKER = "_ai_server_file_handler"
 _REDACTIONS = (
@@ -29,7 +34,11 @@ _SAFE_CONTEXT = {"connection_id", "session_ref", "device_ref", "close_code", "re
                  "turn_ref", "state", "stage", "latency_ms", "session_valid", "config_present",
                  "gemini_provider", "credential_present", "credential_reference", "system_prompt",
                  "model", "error_code", "http_status", "audio_bytes", "audio_frames", "frame_count",
-                 "provider", "status", "latency_ms", "ack_state"}
+                 "provider", "status", "latency_ms", "ack_state", "request_id", "outcome",
+                 "elapsed_ms", "candidate_count", "intent", "state_before", "state_after",
+                 "error_category", "stage_name", "pending_state", "transcript_chars", "reason_code",
+                 "role_counts", "selector_fields", "ambiguity_count", "has_temporal_reference",
+                 "reply_type", "reply_chars", "replacement_char_count"}
 _SECRET_KEY = re.compile(
     r"(?i)^(?:authorization|device[_ -]?token|access[_ -]?token|refresh[_ -]?token|"
     r"api[_ -]?key|secret|password)$"
@@ -128,6 +137,8 @@ def log_event(
     """Emit an allowlisted structured event; logging failures never escape."""
     try:
         safe_context = {}
+        if voice_turn_ref.get():
+            safe_context["turn_ref"] = voice_turn_ref.get()
         for key, value in context.items():
             if key == "session_id":
                 safe_context["session_ref"] = _reference(value)
@@ -145,3 +156,90 @@ def _reference(value: Any) -> str:
     """Hash opaque identifiers so accidentally supplied credentials are not logged."""
     digest = hashlib.sha256(str(value).encode("utf-8", errors="replace")).hexdigest()
     return digest[:16]
+
+
+def pa01_voice_session_ref(transport_session_id: str) -> str:
+    """Match the safe `robot.ws.session_opened` session reference."""
+    return _reference(transport_session_id)
+
+
+def pa01_delete_diagnostic(stage: str, *, session_ref: str | None = None,
+                           turn_ref: str | None = None, request_id: str | None = None,
+                           **payload: Any) -> None:
+    """Write opted-in raw diagnostic JSON directly to the selected test console."""
+    if os.getenv('PA01_DELETE_DIAG_ENABLE', '').lower() != 'true':
+        return
+    selector = os.getenv('PA01_DELETE_DIAG_SELECTOR')
+    session_ref = session_ref or pa01_diagnostic_session_ref.get()
+    turn_ref = turn_ref or voice_turn_ref.get()
+    if not selector or not session_ref or not turn_ref:
+        return
+    try:
+        with Path(selector).open('rb') as file:
+            selected = file.read(64).strip()
+            age = time.time() - os.fstat(file.fileno()).st_mtime
+        if not 0 <= age < 300 or not re.fullmatch(rb'[0-9a-f]{16}', selected):
+            return
+        if selected.decode('ascii') != session_ref:
+            return
+        console = sys.stderr
+        if not console or not console.isatty():
+            return
+        record = {'timestamp': datetime.now(timezone.utc).isoformat(), 'event': 'pa01.delete.diagnostic',
+                  'stage': stage, 'session_ref': session_ref, 'turn_ref': turn_ref,
+                  'request_id': turn_ref,
+                  'semantic_request_ref': _reference(request_id) if request_id else None, **payload}
+        line = json.dumps(record, ensure_ascii=False, separators=(',', ':'),
+                          default=lambda model: model.model_dump(mode='json'))
+        try:
+            console.write(line + '\n')
+        except UnicodeEncodeError:
+            console.write(json.dumps(record, ensure_ascii=True, separators=(',', ':'),
+                                     default=lambda model: model.model_dump(mode='json')) + '\n')
+        console.flush()
+    except Exception:
+        # This console diagnostic cannot affect STT, model inference, or calendar execution.
+        return
+
+
+def trace_event(stage: str, outcome: str, *, started_at: float | None = None,
+                request_id: str | None = None, context: Any = None,
+                error: BaseException | None = None, **fields: Any) -> None:
+    """Emit bounded opt-in PA runtime diagnostics without raw user data."""
+    if stage == 'gemma.calendar_delete.analysis' and 'reason_code' in fields:
+        pa01_delete_diagnostic('CP04.analysis_reason', request_id=request_id,
+                               outcome=outcome, reason_code=fields['reason_code'])
+    if os.getenv("PA01_TRACE_DEBUG", "").strip().lower() != "true":
+        return
+    if error is not None:
+        code = str(getattr(getattr(error, "code", None), "value", "")).lower()
+        if (isinstance(error, TimeoutError) or "timeout" in code or "deadline" in code
+                or "timeout" in type(error).__name__.lower()):
+            outcome = "TIMEOUT"
+    if not stage or outcome not in {"START", "END", "ERROR", "TIMEOUT", "CANCELLED", "CLOSED", "DISCONNECTED"}:
+        return
+    elapsed_ms = None
+    if started_at is not None:
+        import time
+        elapsed_ms = round(max(0.0, time.monotonic() - started_at) * 1000, 3)
+    safe = {"stage_name": stage, "outcome": outcome,
+            "request_id": _reference(request_id) if request_id else voice_turn_ref.get()}
+    if elapsed_ms is not None:
+        safe["elapsed_ms"] = elapsed_ms
+    if error is not None:
+        safe["error_type"] = type(error).__name__
+        code = getattr(getattr(error, "code", None), "value", None)
+        safe["error_category"] = ("timeout" if outcome == "TIMEOUT" else code or "exception")
+    allowed = {"candidate_count", "intent", "state_before", "state_after", "pending_state",
+               "status", "error_category", "close_code", "reason", "reason_code", "audio_frames", "ack_state",
+               "transcript_chars", "role_counts", "selector_fields", "ambiguity_count",
+               "has_temporal_reference", "reply_type", "reply_chars", "replacement_char_count"}
+    safe.update({key: redact_sensitive(value) for key, value in fields.items() if key in allowed})
+    try:
+        level = logging.ERROR if outcome in {"ERROR", "TIMEOUT"} else logging.INFO
+        log_event(get_logger("pa01_trace"), level,
+                  f"pa01.trace.{stage}.{outcome.lower()}", stage,
+                  session_id=getattr(context, "session_id", None), **safe)
+    except Exception:
+        # Diagnostics are observational and may never affect business execution.
+        return

@@ -1,0 +1,486 @@
+[Nest] 8888  - 11/24/2026, 12:28:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at sweep (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at PersonalAssistantService.onApplicationBootstrap (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:95:9)
+    at MapIterator.iteratee (E:\learn\AI_Project\cap1\BE\node_modules\@nestjs\core\hooks\on-app-bootstrap.hook.js:22:43)
+    at MapIterator.next (E:\learn\AI_Project\cap1\BE\node_modules\iterare\lib\map.js:13:39)
+    at IteratorWithOperators.next (E:\learn\AI_Project\cap1\BE\node_modules\iterare\lib\iterate.js:21:28)
+    at Array.from (<anonymous>)
+    at IteratorWithOperators.toArray (E:\learn\AI_Project\cap1\BE\node_modules\iterare\lib\iterate.js:180:22)
+    at callOperator (E:\learn\AI_Project\cap1\BE\node_modules\@nestjs\core\hooks\on-app-bootstrap.hook.js:23:10)
+    at callModuleBootstrapHook (E:\learn\AI_Project\cap1\BE\node_modules\@nestjs\core\hooks\on-app-bootstrap.hook.js:43:23)
+[Nest] 8888  - 11/24/2026, 12:29:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:30:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:31:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:32:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:33:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:34:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:35:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:36:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:37:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:38:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:39:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:40:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:41:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:42:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:43:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:44:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:45:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:46:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:47:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:48:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:49:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:50:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:51:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:52:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:53:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:54:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:55:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:56:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:57:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:58:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 12:59:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:00:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:01:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:02:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:03:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:04:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:05:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:06:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:07:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:08:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:09:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:10:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:11:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:12:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:13:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:14:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:15:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:16:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:17:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:18:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:19:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:20:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:21:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:22:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:23:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:24:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:25:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:26:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:27:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:28:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:29:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:30:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:31:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:32:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:33:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:34:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:35:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:36:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:37:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:38:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:39:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:40:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:41:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:42:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:43:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:44:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:45:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:46:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
+[Nest] 8888  - 11/24/2026, 1:47:21 PM   ERROR [PersonalAssistantService] Personal task alert sweep failed; will retry. Unknown column 'deleted_at' in 'where clause'
+Error: Unknown column 'deleted_at' in 'where clause'
+    at PersonalAssistantRepository.sweepTaskAlerts (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.repository.js:302:41)
+    at Timeout.sweep [as _onTimeout] (E:\learn\AI_Project\cap1\BE\dist\modules\personal-assistant\personal-assistant.service.js:88:42)
+    at listOnTimeout (node:internal/timers:605:17)
+    at process.processTimers (node:internal/timers:541:7)
