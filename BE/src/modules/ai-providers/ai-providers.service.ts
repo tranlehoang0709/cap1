@@ -223,7 +223,7 @@ export class AiProvidersService {
   async recordUserMessage(body: unknown) { return this.recordMessage(body, 'user'); }
   async recordAssistantMessage(body: unknown) { return this.recordMessage(body, 'assistant'); }
   private async recordMessage(body: unknown, role: 'user'|'assistant') {
-    const input=objectInput(body,['userId','sessionId','content']);
+    const input=objectInput(body,role==='assistant'?['userId','sessionId','content','providerId']:['userId','sessionId','content']);
     const userId=id(input.userId),sessionId=id(input.sessionId),content=text(input.content,role==='user'?16000:500,false,true) as string;
     const providerId=input.providerId==null?null:id(input.providerId);
     return this.database(async tx=>{

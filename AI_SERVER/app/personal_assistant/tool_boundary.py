@@ -7,7 +7,7 @@ import json
 import math
 import time
 from types import MappingProxyType
-from typing import Literal, Mapping, Protocol
+from typing import Callable, Literal, Mapping, Protocol
 
 import httpx
 from pydantic import BaseModel, Field, JsonValue, ValidationError, model_validator
@@ -20,6 +20,8 @@ from app.personal_assistant.execution_contracts import (BackendReceipt, Executio
 from app.personal_assistant.schema import Feature, StrictModel
 from app.personal_assistant.tool_registry import get_tool
 from app.personal_assistant.memory_contracts import MemoryAuthorization, query_digest
+from app.personal_assistant.tool_contracts import VoiceMemoryCreateAck
+from app.core.logging import trace_event
 
 ResultStatus = Literal['SUCCESS', 'VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND',
                        'FORBIDDEN', 'UNAVAILABLE', 'TIMEOUT']
@@ -59,6 +61,19 @@ class ToolResult(StrictModel):
         return self
 
 
+@dataclass
+class InitialMemoryCreateDispatch:
+    """A single use permission minted by the existing locked workflow attempt."""
+    call_key: str = field(repr=False)
+    used: bool = False
+
+    def consume(self, call_key):
+        if self.used or self.call_key != call_key:
+            return False
+        self.used = True
+        return True
+
+
 @dataclass(frozen=True)
 class TrustedToolContext:
     """Supplied by authenticated application code, never parsed from LLM JSON."""
@@ -75,6 +90,11 @@ class TrustedToolContext:
     dependency_record_ids: Mapping[str, str] = field(default_factory=dict, repr=False)
     memory_authorizations: Mapping[str, MemoryAuthorization] = field(default_factory=dict, repr=False)
     device_id: str | None = field(default=None, repr=False)
+    # Server-side bridge only; never serialized into model prompts or logs.
+    device_uid: str | None = field(default=None, repr=False)
+    device_credential: str | None = field(default=None, repr=False)
+    voice_memory_writer: Callable | None = field(default=None, repr=False)
+    initial_memory_create_dispatch: InitialMemoryCreateDispatch | None = field(default=None, repr=False)
 
     def __post_init__(self):
         if any(not isinstance(value, str) or not value.strip() or len(value) > 128
@@ -230,8 +250,14 @@ class ToolExecutionBoundary:
                                          'UNAVAILABLE': 'TEMPORARILY_UNAVAILABLE'}[available.status])
         if call.tool_id in ('memory.update', 'memory.delete') and not available.revision_verified:
             return result('FORBIDDEN', 'MEMORY_REVISION_NOT_VERIFIED')
+        first_create = None
         if call.tool_id in ('memory.create', 'memory.update', 'memory.delete') and not self.can_retry_write(call.tool_id):
-            return result('FORBIDDEN', 'MEMORY_IDEMPOTENCY_NOT_VERIFIED')
+            if (call.tool_id == 'memory.create' and call.arguments.get('voice_facts')
+                    and callable(context.voice_memory_writer) and context.device_id
+                    and context.device_uid and context.device_credential):
+                first_create = context.initial_memory_create_dispatch
+            if first_create is None:
+                return result('FORBIDDEN', 'MEMORY_IDEMPOTENCY_NOT_VERIFIED')
         if 'target_id' in call.arguments and context.resolved_targets.get(call.operation_id) != call.arguments['target_id']:
             return result('FORBIDDEN', 'TARGET_NOT_RESOLVED')
         required = set(tool.preconditions)
@@ -253,6 +279,7 @@ class ToolExecutionBoundary:
         request_context = request_context or AudioContext(deadline=time.monotonic() + self.timeout_seconds)
         key = context.call_key(call) if tool.access == 'WRITE' else None
         dispatched = False
+        dispatch_started = None
 
         def uncertain(status, code):
             unknown = dispatched and tool.access == 'WRITE'
@@ -264,12 +291,35 @@ class ToolExecutionBoundary:
             request_context.check()
 
             async def dispatch():
-                nonlocal dispatched
+                nonlocal dispatched, dispatch_started
+                dispatch_started = time.monotonic()
+                if first_create is not None and not first_create.consume(key):
+                    return BackendToolReply('FORBIDDEN')
                 dispatched = True
+                if call.tool_id == 'memory.create':
+                    trace_event('pa04.memory.tool_dispatch', 'START', started_at=dispatch_started,
+                                context=request_context, operation=call.tool_id, dispatch_count=1,
+                                confirmation='CONFIRMED')
                 return await self.adapter.execute(call.tool_id, arguments, context,
                     operation_id=call.operation_id, idempotency_key=key, request_context=request_context)
 
-            reply = await request_context.run(dispatch)
+            try:
+                reply = await request_context.run(dispatch)
+            except asyncio.CancelledError:
+                if call.tool_id == 'memory.create' and dispatched:
+                    trace_event('pa04.memory.tool_dispatch', 'CANCELLED', started_at=dispatch_started,
+                                context=request_context, operation=call.tool_id, dispatch_count=1)
+                raise
+            except Exception as error:
+                if call.tool_id == 'memory.create' and dispatched:
+                    trace_event('pa04.memory.tool_dispatch', 'ERROR', started_at=dispatch_started,
+                                context=request_context, operation=call.tool_id, dispatch_count=1,
+                                error=error)
+                raise
+            if call.tool_id == 'memory.create' and dispatched:
+                trace_event('pa04.memory.tool_dispatch', 'END', started_at=dispatch_started,
+                            context=request_context, operation=call.tool_id, dispatch_count=1,
+                            status=reply.status)
             if reply.status == 'SUCCESS':
                 if reply.backend_confirmed is not True or reply.data is None:
                     return uncertain('UNAVAILABLE', 'BACKEND_ACK_REQUIRED')
@@ -293,6 +343,19 @@ class ToolExecutionBoundary:
                                 (call.arguments.get('topic_group') and item.topic_group != call.arguments['topic_group'])):
                             return result('FORBIDDEN', 'MEMORY_NOT_PERMITTED_FOR_USE')
                 elif call.tool_id in ('memory.create', 'memory.update', 'memory.delete'):
+                    if call.tool_id == 'memory.create':
+                        output = output.root
+                    if isinstance(output, VoiceMemoryCreateAck):
+                        returned_items = {item.key: item.value for item in output.items}
+                        if (output.owner_user_id != context.user_id or
+                                output.proposal_revision != call.arguments['proposal_revision'] or
+                                len(returned_items) != len(output.items) or
+                                returned_items != call.arguments.get('voice_facts')):
+                            return uncertain('UNAVAILABLE', 'MEMORY_CREATE_READBACK_MISMATCH')
+                        return result('SUCCESS', 'BACKEND_CONFIRMED', executed=True,
+                                      data=output.model_dump(mode='json'), outcome='CONFIRMED', receipt=reply.receipt)
+                    if first_create is not None:
+                        return uncertain('UNAVAILABLE', 'MEMORY_CREATE_READBACK_REQUIRED')
                     scope_matches = (output.memory_id == call.arguments['memory_id']
                         if call.arguments.get('memory_id') else
                         output.topic_group == call.arguments.get('topic_group') and output.memory_id is None)

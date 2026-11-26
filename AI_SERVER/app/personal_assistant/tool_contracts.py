@@ -1,9 +1,11 @@
 """Proposed PA argument/result contracts, independent of HTTP endpoints."""
 from datetime import date
+import re
 from typing import Literal
+import unicodedata
 from zoneinfo import ZoneInfo
 
-from pydantic import ConfigDict, Field, field_validator, model_validator
+from pydantic import ConfigDict, Field, RootModel, field_validator, model_validator
 
 from app.personal_assistant.schema import StrictModel, Temporal
 
@@ -175,6 +177,18 @@ class MemoryProposalArgs(StrictModel):
 
 class MemoryCreateArgs(MemoryProposalArgs):
     proposal_revision: int = Field(ge=1)
+    voice_facts: dict[str, str] | None = Field(default=None, min_length=1, max_length=4, repr=False)
+
+    @field_validator('voice_facts')
+    @classmethod
+    def valid_voice_facts(cls, facts):
+        if facts is not None and any(
+                not re.fullmatch(r'profile\.(?:name|residence)|(?:preference|habit)\.item\.[0-9a-f]{16}', key)
+                or not value.strip() or len(value) > 120
+                or any(unicodedata.category(char) in ('Cc', 'Cf', 'Cs') for char in value)
+                for key, value in facts.items()):
+            raise ValueError('Invalid authenticated voice memory facts')
+        return facts
 
 
 class MemoryTarget(StrictModel):
@@ -206,6 +220,9 @@ class MemoryUpdateArgs(MemoryTarget):
     content: str = Field(min_length=1, max_length=4000, repr=False)
     update_mode: Literal['replace', 'append']
     proposal_revision: int = Field(ge=1)
+    expected_memory_type: str | None = Field(default=None, repr=False)
+    expected_content: str | None = Field(default=None, repr=False)
+    confirmation_proof: str | None = Field(default=None, repr=False)
 
     @field_validator('content')
     @classmethod
@@ -217,6 +234,9 @@ class MemoryUpdateArgs(MemoryTarget):
 
 class MemoryDeleteArgs(MemoryTarget):
     proposal_revision: int = Field(ge=1)
+    expected_memory_type: str | None = Field(default=None, repr=False)
+    expected_content: str | None = Field(default=None, repr=False)
+    confirmation_proof: str | None = Field(default=None, repr=False)
 
 
 class MemoryProposalOutput(StrictModel):
@@ -231,6 +251,23 @@ class MemoryMutationOutput(StrictModel):
     topic_group: str | None = Field(default=None, min_length=1, max_length=128)
     revision: int = Field(ge=1)
     proposal_revision: int = Field(ge=1)
+
+
+class VoiceMemoryCreateItem(StrictModel):
+    key: str
+    value: str = Field(repr=False)
+
+
+class VoiceMemoryCreateAck(StrictModel):
+    """Verified values from the existing device endpoint, which has no row ID."""
+    saved: Literal[True]
+    owner_user_id: str = Field(min_length=1, max_length=128, repr=False)
+    proposal_revision: int = Field(ge=1)
+    items: list[VoiceMemoryCreateItem] = Field(min_length=1, max_length=4, repr=False)
+
+
+class MemoryCreateOutput(RootModel[MemoryMutationOutput | VoiceMemoryCreateAck]):
+    pass
 
 
 class PriorityArgs(TargetArgs):

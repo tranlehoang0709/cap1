@@ -1,5 +1,6 @@
 """Session-scoped proposal dialogue; workflow planning only, never execution."""
 from datetime import datetime
+from dataclasses import replace
 import hashlib
 import json
 import re
@@ -16,6 +17,9 @@ from app.personal_assistant.schema import (Analysis, Entities, Interpretation, O
 from app.personal_assistant.tool_boundary import TrustedToolContext
 from app.personal_assistant.tool_planning import plan_tools
 from app.personal_assistant.understanding import UnderstandingError, guard
+from app.core.logging import trace_event
+from app.personal_assistant.confirmation import ConfirmationKind, classify_confirmation, confirmation_scope
+import time
 
 
 class DialogueTurn(StrictModel):
@@ -42,6 +46,8 @@ class DialogueState(StrictModel):
     workflow_status: str | None = None
     workflow_code: str | None = None
     memory_modes: dict[str, Literal['replace', 'append']] = Field(default_factory=dict)
+    voice_memory_facts: dict[str, str] | None = Field(default=None, exclude=True, repr=False)
+    voice_memory_device: str | None = Field(default=None, exclude=True, repr=False)
     uncertain: bool = False
 
 
@@ -117,9 +123,13 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
         return hashlib.sha256(json.dumps([key.user_id, key.session_id]).encode()).hexdigest()
 
     @staticmethod
-    def _context(state, key, ready=True):
+    def _context(state, key, ready=True, trusted=None):
         if state.owner_ref != DialogueManager._owner(key):
             raise PermissionError('Dialogue owner mismatch')
+        if trusted is not None:
+            if (trusted.user_id, trusted.session_id, trusted.device_id) != (key.user_id, key.session_id, key.device_id):
+                raise PermissionError('Trusted tool context does not match dialogue owner')
+            return replace(trusted, correlation_id=state.correlation_id, dialogue_ready=ready)
         return TrustedToolContext(key.user_id, key.session_id, state.correlation_id, delegation_token=getattr(state, 'delegation_token', None), dialogue_ready=ready, device_id=key.device_id)
 
     @staticmethod
@@ -223,15 +233,33 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                     op.missing_fields.append('valid_time_range')
                     op.questions.append('Giờ kết thúc phải sau giờ bắt đầu. Bạn muốn chỉnh giờ hoặc ngày nào?')
 
-    async def _sync(self, state, key):
-        context = self._context(state, key, ready=state.status in ('AWAITING_CONFIRMATION', 'READY_FOR_EXECUTION'))
+    async def _sync(self, state, key, trusted_context=None):
+        context = self._context(state, key, ready=state.status in ('AWAITING_CONFIRMATION', 'READY_FOR_EXECUTION'),
+                                trusted=trusted_context)
         if state.analysis.operations and all(op.feature == 'PA-04' and op.action in
                 ('create', 'propose', 'update', 'delete') for op in state.analysis.operations):
             wf = await self.orchestrator.sync_memory(state.analysis, context,
-                workflow_id=state.workflow_id, modes=state.memory_modes)
+                workflow_id=state.workflow_id, modes=state.memory_modes, voice_facts=state.voice_memory_facts)
             if state.status in ('AWAITING_CONFIRMATION', 'READY_FOR_EXECUTION'):
-                wf = await self.orchestrator.memory_readback(wf.id, context, revision=wf.revision)
-                if state.confirmation == 'CONFIRMED':
+                if state.voice_memory_facts and state.confirmation == 'CONFIRMED':
+                    if trusted_context is None or state.workflow_revision != wf.revision:
+                        raise ValueError('Stale or unauthenticated voice memory confirmation')
+                    confirm_started = time.monotonic()
+                    trace_event('pa04.memory.confirm_dispatch', 'START', started_at=confirm_started,
+                                operation='memory.create', confirmation='CONFIRMED')
+                    try:
+                        wf = await self.orchestrator.confirm(wf.id, context, revision=state.workflow_revision)
+                        wf = await self.orchestrator.run(wf.id, context)
+                    except Exception as error:
+                        trace_event('pa04.memory.confirm_dispatch', 'ERROR', started_at=confirm_started,
+                                    operation='memory.create', confirmation='CONFIRMED', error=error)
+                        raise
+                    trace_event('pa04.memory.confirm_dispatch', 'END', started_at=confirm_started,
+                                operation='memory.create', confirmation='CONFIRMED',
+                                workflow_state=wf.state, response_status=wf.code)
+                else:
+                    wf = await self.orchestrator.memory_readback(wf.id, context, revision=wf.revision)
+                if not state.voice_memory_facts and state.confirmation == 'CONFIRMED':
                     wf = await self.orchestrator.confirm(wf.id, context, revision=wf.revision)
             state.workflow_id, state.workflow_revision = wf.id, wf.revision
             state.workflow_status, state.workflow_code = wf.state, wf.code
@@ -270,24 +298,64 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
         state.workflow_id, state.workflow_revision = wf.id, wf.revision
         state.workflow_status, state.workflow_code = wf.state, wf.code
 
-    async def turn(self, content, *, key, timezone, context, pending=None):
+    async def turn(self, content, *, key, timezone, context, pending=None,
+                   trusted_context=None, voice_create=None, semantic_confirmation=None,
+                   classified_confirmation=None, resolved_confirmation_scope=None):
         if pending and pending.owner_ref != self._owner(key):
             raise PermissionError('Dialogue owner mismatch')
+        if pending and pending.voice_memory_facts and pending.voice_memory_device != key.device_id:
+            raise PermissionError('Voice memory dialogue device mismatch')
         if pending and pending.analysis.timezone != timezone:
             raise ValueError('DIALOGUE_TIMEZONE_MISMATCH')
         terminal = pending is not None and pending.status == 'CANCELLED'
         if pending and not terminal and pending.turns >= self.max_turns:
             from app.models.llm import LLMError, LLMErrorCode
             raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
-        turn = await self.resolve(content, pending, key, context) if pending and not terminal else None
+        turn = None
+        if pending and not terminal:
+            confirmation = (classified_confirmation if classified_confirmation is not None
+                            else classify_confirmation(content))
+            scope = (resolved_confirmation_scope if resolved_confirmation_scope is not None
+                     else confirmation_scope(content, classified=confirmation))
+            if (confirmation == ConfirmationKind.OTHER and semantic_confirmation is not None
+                    and semantic_confirmation.target_domain == 'memory'
+                    and semantic_confirmation.decision in {'CONFIRM', 'REJECT', 'CANCEL'}):
+                confirmation = ConfirmationKind(semantic_confirmation.decision)
+                scope = 'memory'
+            if confirmation != ConfirmationKind.OTHER and scope != 'calendar':
+                turn = DialogueTurn(kind=confirmation.value.casefold())
+                trace_event('pa04.memory.confirmation_received', 'END', context=context,
+                            operation='memory.create' if pending.voice_memory_facts else 'memory.workflow',
+                            confirmation=confirmation.value,
+                            pending_state=pending.status)
+            elif confirmation != ConfirmationKind.OTHER and scope == 'calendar':
+                trace_event('pa04.memory.confirmation_received', 'END', context=context,
+                            operation='memory.create' if pending.voice_memory_facts else 'memory.workflow',
+                            confirmation='OTHER', pending_state=pending.status)
+                if pending.voice_memory_facts and voice_create is None:
+                    return pending
+                turn = DialogueTurn(kind='new')
+            elif pending.voice_memory_facts:
+                trace_event('pa04.memory.confirmation_received', 'END', context=context,
+                            operation='memory.create', confirmation='OTHER', pending_state=pending.status)
+                if voice_create is None:
+                    return pending
+                turn = DialogueTurn(kind='new')
+            else:
+                turn = await self.resolve(content, pending, key, context)
         if pending is None or terminal or turn.kind == 'new':
-            analysis = await self.understanding.analyze(content, key=key, timezone=timezone,
-                context=context, supersedes_pending=pending is not None)
+            if voice_create is not None:
+                analysis, facts = voice_create
+            else:
+                facts = None
+                analysis = await self.understanding.analyze(content, key=key, timezone=timezone,
+                    context=context, supersedes_pending=pending is not None)
             if terminal and (not analysis.operations or all(op.state == 'unsupported' for op in analysis.operations)):
                 return pending
             if pending and not terminal and pending.workflow_id:
                 await self.orchestrator.cancel(pending.workflow_id, self._context(pending, key))
-            state = DialogueState(analysis=analysis, owner_ref=self._owner(key))
+            state = DialogueState(analysis=analysis, owner_ref=self._owner(key), voice_memory_facts=facts,
+                                  voice_memory_device=key.device_id if facts else None)
             for op in analysis.operations:
                 if op.feature == 'PA-04' and op.action == 'update':
                     mode = explicit_memory_mode(op.source_text)
@@ -334,7 +402,7 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                 state.uncertain = turn.uncertain
                 if not patch:
                     self._refresh(state)
-                    await self._sync(state, key)
+                    await self._sync(state, key, trusted_context)
                     return state
                 now = datetime.now(ZoneInfo(timezone))
                 grounded = guard(Interpretation(scope='pa', operations=[Operation(
@@ -381,7 +449,7 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                 return state
         self._validate_intervals(state.analysis)
         self._refresh(state)
-        await self._sync(state, key)
+        await self._sync(state, key, trusted_context)
         return state
 
     @staticmethod

@@ -69,7 +69,11 @@ def guard_memory(op):
     # Keep verbatim evidence; a free paraphrase is never treated as verified meaning.
     memory.summary = None
     if op.action in ('create', 'propose') and op.entities.content:
-        op.entities.content = op.source_text
+        # Keep a model-extracted memory value only when it is verbatim evidence
+        # in the current utterance. Otherwise retain the original user text;
+        # never accept a paraphrase as a stored fact.
+        if op.entities.content not in op.source_text:
+            op.entities.content = op.source_text
     text = _fold(op.source_text)
     categories = [category for category, pattern in _PROHIBITED.items() if re.search(pattern, text)]
     memory.prohibited_categories = list(dict.fromkeys(memory.prohibited_categories + categories))

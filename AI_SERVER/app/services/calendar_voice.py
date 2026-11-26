@@ -26,6 +26,10 @@ from app.personal_assistant.semantic_roles import (
     calendar_evidence_projection, calendar_named_title, extract_calendar_roles,
     grounded_calendar_title, normalize_utterance,
 )
+from app.personal_assistant.confirmation import (
+    ConfirmationKind, classify_confirmation, confirmation_scope,
+    has_explicit_question_or_conditional_form,
+)
 from app.personal_assistant.schema import CalendarDeleteProposal
 from app.personal_assistant.research_telemetry import record_research_event, research_enabled
 from app.personal_assistant.shadow_evaluation import ShadowEvaluationInput, evaluate_shadow
@@ -133,17 +137,18 @@ class CalendarVoiceWorkflow:
         source = cls.routing_source(transcript)
         text = cls._fold(source)
         command = cls._command(source)
+        question_utterance = has_explicit_question_or_conditional_form(source)
         if re.match(r'^(?:khong|dung|chua)\b', command):
             return None
         if re.match(r'^(?:hay |cho (?:toi|minh) |ban )?(?:cap nhat(?: lai)?|sua|doi(?: gio| ngay| ten)?|chuyen)\s+(?:lich|su kien)\b', command):
-            return 'update'
+            return None if question_utterance else 'update'
         explicit_delete = bool(re.search(r'\b(?:xoa|huy|bo)\b.{0,100}\b(?:lich|su kien)\b|\b(?:lich|su kien)\b.{0,100}\b(?:xoa|huy|bo)\b', command))
         # A deletion verb with a temporal/activity target is only a candidate
         # intent; _begin_saved still performs authorized lookup and confirmation.
         activity_delete = bool(re.search(r'\b(?:xoa|huy|bo)\b.{0,100}\b(?:di|nua|thoi)\b', command))
         activity_delete = activity_delete and bool(re.search(r'\b(?:hom nay|ngay mai|ngay kia|sang|trua|chieu|toi)\b', command))
         if (explicit_delete or activity_delete) and command not in ('huy lich nhap', 'xoa lich nhap', 'bo lich nhap'):
-            return 'delete'
+            return None if question_utterance else 'delete'
         schedule_noun = bool(re.search(r'\b(lich|lich trinh|su kien)\b', text))
         query = schedule_noun and any((
             re.search(r'\b(cho (toi|minh) xem|xem|kiem tra|liet ke|tim)\b.{0,50}\b(lich|su kien)\b', text),
@@ -165,7 +170,7 @@ class CalendarVoiceWorkflow:
             temporal_frame and personal_intent,
             re.search(r'\b(hom nay|mai|ngay mai|ngay\s+\d{1,2}|luc\s+\d{1,2})\b.{0,70}\b(hoc|hop|tap|lam|di)\b', text),
         ))
-        return 'create' if create else None
+        return 'create' if create and not question_utterance else None
 
     @classmethod
     def _command(cls, transcript):
@@ -633,8 +638,22 @@ class CalendarVoiceWorkflow:
             return summary + '. Khung giờ mới trùng lịch. Nếu vẫn muốn cập nhật, hãy nói “Xác nhận cập nhật dù trùng lịch”.'
         return summary + ', đúng không?'
 
-    async def _continue_saved(self, draft, transcript, low, context, adapter, request_context):
+    async def _continue_saved(self, draft, transcript, low, context, adapter, request_context, *,
+                             semantic_confirmation=None, classified_confirmation=None,
+                             resolved_confirmation_scope=None):
         state = draft['state']
+        confirmation = (classified_confirmation if classified_confirmation is not None
+                        else classify_confirmation(
+                            transcript, allow_bare_no=False,
+                            pending_operation=f"calendar.{draft.get('operation')}"
+                            if draft.get('operation') in {'update', 'delete', 'create'} else None))
+        confirmation_target = (resolved_confirmation_scope if resolved_confirmation_scope is not None
+                               else confirmation_scope(transcript, classified=confirmation))
+        if (confirmation == ConfirmationKind.OTHER and semantic_confirmation is not None
+                and semantic_confirmation.target_domain == 'calendar'
+                and semantic_confirmation.decision in {'CONFIRM', 'REJECT', 'CANCEL'}):
+            confirmation = ConfirmationKind(semantic_confirmation.decision)
+            confirmation_target = 'calendar'
         if draft.get('operation') == 'update':
             pa01_delete_diagnostic('UPDATE.confirm_input',
                                    state=state, transcript=transcript, normalized=low,
@@ -643,6 +662,14 @@ class CalendarVoiceWorkflow:
             return draft['failure_message']
         if state == 'EXECUTING':
             return 'Yêu cầu đang được xử lý.'
+        if confirmation_target != 'memory' and confirmation in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
+            self._drafts.pop(self._key(context), None)
+            return '\u0110\u00e3 h\u1ee7y y\u00eau c\u1ea7u l\u1ecbch \u0111ang ch\u1edd. L\u1ecbch \u0111\u00e3 l\u01b0u v\u1eabn gi\u1eef nguy\u00ean.'
+        if (confirmation_target != 'memory' and confirmation == ConfirmationKind.CONFIRM
+                and state != 'WAITING_CONFIRMATION'):
+            return ('B\u1ea1n h\u00e3y ch\u1ecdn r\u00f5 m\u1ed9t l\u1ecbch tr\u01b0\u1edbc khi x\u00e1c nh\u1eadn.'
+                    if state == 'SELECTING_EVENT'
+                    else 'L\u1ecbch ch\u01b0a s\u1eb5n s\u00e0ng \u0111\u1ec3 x\u00e1c nh\u1eadn.')
         if draft['operation'] == 'update' and state == 'CLARIFYING_UPDATE_TITLE':
             title = re.sub(r'^(?:ten lich (?:cu )?la|lich (?:cu )?la)\s+', '', self._command(transcript))
             selected = [row for row in draft['candidates'] if title
@@ -657,6 +684,8 @@ class CalendarVoiceWorkflow:
             candidates = draft['candidates']
             fuzzy = draft.get('selection') == 'fuzzy_candidate'
             choose_message = 'Bạn hãy chọn rõ một lịch theo số thứ tự, tên hoặc thời gian trước khi xác nhận.'
+            if low == 'xoa di':
+                return choose_message
             if fuzzy and re.match(r'^(?:dong y|xac nhan|dung(?: roi)?|ok|xoa di)\b', low):
                 return choose_message
             start, end, phrase = self._saved_range(low)
@@ -696,9 +725,7 @@ class CalendarVoiceWorkflow:
         if state != 'WAITING_CONFIRMATION':
             return 'Lịch chưa sẵn sàng để xác nhận.'
         operation = draft['operation']
-        specific = r'(?:cap nhat|sua)(?: lich)?(?: di)?' if operation == 'update' else r'(?:xoa|huy|bo)(?: di)?'
-        confirmed = re.fullmatch(rf'(?:dung(?: roi)?|dong y|xac nhan|ok)(?: {specific})?', low)
-        confirmed = confirmed or (operation == 'delete' and low == 'xoa di')
+        confirmed = confirmation == ConfirmationKind.CONFIRM
         override = operation == 'update' and low == 'xac nhan cap nhat du trung lich'
         if not confirmed and not override:
             return 'Chưa thay đổi lịch. Hãy xác nhận đúng thao tác đang chờ hoặc nói “Hủy lịch nháp”.'
@@ -913,6 +940,31 @@ class CalendarVoiceWorkflow:
         return f'{label or "Hôm nay"} bạn có lịch ' + '; '.join(rendered) + '.'
 
     def _key(self, context): return (context.user_id, context.device_id or 'web', context.session_id)
+    def pending_confirmation_context(self, context):
+        """Return minimal app-owned metadata for semantic confirmation of one draft."""
+        self.cleanup()
+        draft = self._drafts.get(self._key(context))
+        if not draft or draft.get('state') != 'WAITING_CONFIRMATION':
+            return None
+        operation = draft.get('operation')
+        if operation not in {'create', 'update', 'delete'}:
+            return None
+        fingerprint = json.dumps(
+            {name: draft.get(name) for name in (
+                'operation', 'state', 'pending_id', 'created', 'title', 'date',
+                'starts_at', 'ends_at', 'timezone',
+            )}, ensure_ascii=False, sort_keys=True, default=str)
+        return {
+            'domain': 'calendar',
+            'operation': f'calendar.{operation}',
+            'status': 'AWAITING_CONFIRMATION',
+            'revision': sha256(fingerprint.encode('utf-8')).hexdigest(),
+        }
+
+    def has_pending_confirmation(self, context):
+        """Expose only whether this authenticated session has a confirmable calendar draft."""
+        return self.pending_confirmation_context(context) is not None
+
     def cleanup(self):
         now = self._now()
         for key, value in list(self._drafts.items()):
@@ -1166,7 +1218,9 @@ class CalendarVoiceWorkflow:
         }
         return prompts[self._missing(draft)[0]]
 
-    async def handle(self, transcript, context, adapter, request_context):
+    async def handle(self, transcript, context, adapter, request_context, *,
+                     semantic_confirmation=None, classified_confirmation=None,
+                     resolved_confirmation_scope=None):
         self.cleanup()
         key = self._key(context)
         initial_draft = self._drafts.get(key, {})
@@ -1183,7 +1237,10 @@ class CalendarVoiceWorkflow:
         outcome = 'END'
         trace_error = None
         try:
-            return await self._handle(transcript, context, adapter, request_context)
+            return await self._handle(transcript, context, adapter, request_context,
+                                      semantic_confirmation=semantic_confirmation,
+                                      classified_confirmation=classified_confirmation,
+                                      resolved_confirmation_scope=resolved_confirmation_scope)
         except asyncio.CancelledError as error:
             outcome = 'CANCELLED'
             trace_error = error
@@ -1208,7 +1265,9 @@ class CalendarVoiceWorkflow:
                         state_before=before, state_after=after, pending_state=after,
                         error=trace_error)
 
-    async def _handle(self, transcript, context, adapter, request_context):
+    async def _handle(self, transcript, context, adapter, request_context, *,
+                      semantic_confirmation=None, classified_confirmation=None,
+                      resolved_confirmation_scope=None):
         _trace('workflow', context, path='handle', transcript=transcript)
         self.cleanup(); key = self._key(context)
         pending_started = time.monotonic()
@@ -1227,6 +1286,19 @@ class CalendarVoiceWorkflow:
         trace_event('intent.routing', 'END', started_at=intent_started, context=context,
                     intent=operation or 'unknown')
         saved_draft = draft and draft.get('operation') in ('update', 'delete')
+        pending_operation = (f"calendar.{draft['operation']}"
+                             if draft and draft.get('operation') in {'update', 'delete', 'create'}
+                             else None)
+        confirmation = (classified_confirmation if classified_confirmation is not None
+                        else classify_confirmation(transcript, allow_bare_no=False,
+                                                   pending_operation=pending_operation))
+        confirmation_target = (resolved_confirmation_scope if resolved_confirmation_scope is not None
+                               else confirmation_scope(transcript, classified=confirmation))
+        if (confirmation == ConfirmationKind.OTHER and semantic_confirmation is not None
+                and semantic_confirmation.target_domain == 'calendar'
+                and semantic_confirmation.decision in {'CONFIRM', 'REJECT', 'CANCEL'}):
+            confirmation = ConfirmationKind(semantic_confirmation.decision)
+            confirmation_target = 'calendar'
         routing_text = self._command(self.routing_source(transcript))
         removal = re.search(r'\b(?:xoa|huy|bo)\b', routing_text)
         delete_signal = bool(removal)
@@ -1237,33 +1309,38 @@ class CalendarVoiceWorkflow:
             if saved_draft and draft['operation'] == 'delete':
                 self._drafts.pop(key, None)
             return 'Yêu cầu xóa đã dừng. Lịch đã lưu vẫn giữ nguyên.'
+        if draft and has_explicit_question_or_conditional_form(transcript):
+            return 'Yêu cầu lịch vẫn đang chờ. Bạn hãy nói rõ muốn xác nhận hay hủy.'
         # An explicit deletion cue may correct an uncertain/query pre-route,
         # but it must not hijack a routed UPDATE or CREATE utterance.
         fresh_delete = operation == 'delete' or (delete_signal and operation in (None, 'query'))
+        if saved_draft and draft.get('state') == 'SELECTING_EVENT' and low == 'xoa di':
+            return await self._continue_saved(
+                draft, transcript, low, context, adapter, request_context,
+                semantic_confirmation=semantic_confirmation,
+                classified_confirmation=confirmation,
+                resolved_confirmation_scope=confirmation_target)
         # Resolve replies to an existing pending operation before a fresh semantic
         # inference. This keeps "đồng ý" and numbered selection bound to its draft.
-        if low in ('huy lich nhap', 'xoa lich nhap', 'bo lich nhap', 'thoi', 'khong dong y'):
-            if saved_draft:
-                self._drafts.pop(key, None)
-                return 'Đã hủy yêu cầu đang chờ. Lịch đã lưu vẫn giữ nguyên.'
-            return 'Hiện không có yêu cầu lịch nháp nào đang chờ.'
-        if draft and re.match(r'^(?:huy|thoi|khong tao|khong dong y|tu choi|dung tao)\b', low):
-            _trace('transition', context, state='CANCELLED', reason='user_rejected')
-            self._drafts.pop(key, None)
-            return 'Đã hủy lịch nháp, chưa lưu vào hệ thống.'
-        pending_ack = bool(re.fullmatch(
-            r'(?:dung(?: roi)?|xac nhan|ok|dong y)(?: (?:xoa|huy|bo)(?: di)?)?', low))
-        pending_delete_ack = saved_draft and draft.get('operation') == 'delete' and low == 'xoa di'
-        if saved_draft and operation is None and (not delete_signal or pending_ack or pending_delete_ack):
+        if saved_draft and confirmation != ConfirmationKind.OTHER and confirmation_target != 'memory':
             try:
-                return await self._continue_saved(draft, transcript, low, context, adapter, request_context)
+                return await self._continue_saved(
+                    draft, transcript, low, context, adapter, request_context,
+                    semantic_confirmation=semantic_confirmation,
+                    classified_confirmation=confirmation,
+                    resolved_confirmation_scope=confirmation_target)
             except (BackendError, HTTPError, TimeoutError) as error:
                 _trace('saved_error', context, error_type=type(error).__name__)
                 if self._drafts.get(key, {}).get('state') == 'EXECUTING':
                     self._drafts.pop(key, None)
-                return 'Chưa xác minh được thao tác lịch qua Backend. Hãy kiểm tra lịch trước khi thử lại.'
+                return '\u0043\u0068\u01b0\u0061 \u0078\u00e1\u0063 \u006d\u0069\u006e\u0068 \u0111\u01b0\u1ee3\u0063 \u0074\u0068\u0061\u006f \u0074\u00e1\u0063 \u006c\u1ecb\u0063\u0068 \u0071\u0075\u0061 \u0042\u0061\u0063\u006b\u0065\u006e\u0064. \u0048\u00e3\u0079 \u006b\u0069\u1ec3\u006d \u0074\u0072\u0061 \u006c\u1ecb\u0063\u0068 \u0074\u0072\u01b0\u1edb\u0063 \u006b\u0068\u0069 \u0074\u0068\u1eed \u006c\u1ea1\u0069.'
             except (KeyError, ValueError, TypeError, OverflowError):
-                return 'Thông tin lịch chưa rõ hoặc không đọc được. Hãy kiểm tra lại lịch trước khi thử lại.'
+                return '\u0054\u0068\u00f4\u006e\u0067 \u0074\u0069\u006e \u006c\u1ecb\u0063\u0068 \u0063\u0068\u01b0\u0061 \u0072\u00f5 \u0068\u006f\u1eb7\u0063 \u006b\u0068\u00f4\u006e\u0067 \u0111\u1ecdc \u0111\u01b0\u1ee3\u0063. \u0048\u00e3\u0079 \u006b\u0069\u1ec3\u006d \u0074\u0072\u0061 \u006c\u1ecb\u0063\u0068 \u0074\u0072\u01b0\u1edb\u0063 \u006b\u0068\u0069 \u0074\u0068\u1eed \u006c\u1ea1\u0069.'
+        if (draft and confirmation in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL)
+                and confirmation_target != 'memory' and not saved_draft):
+            _trace('transition', context, state='CANCELLED', reason='user_rejected')
+            self._drafts.pop(key, None)
+            return '\u0110\u00e3 h\u1ee7y l\u1ecbch nh\u00e1p, ch\u01b0a l\u01b0u v\u00e0o h\u1ec7 th\u1ed1ng.'
         # Routing is only a candidate. Shared Calendar roles must ground a
         # single DELETE selector before any authorized lookup.
         if fresh_delete:
@@ -1309,15 +1386,16 @@ class CalendarVoiceWorkflow:
             reply = await self._begin_delete(proposal, context, adapter, request_context)
             return _delete_voice_reply(reply, context)
         saved_draft = draft and draft.get('operation') in ('update', 'delete')
-        if low in ('huy lich nhap', 'xoa lich nhap', 'bo lich nhap', 'thoi', 'khong dong y') and saved_draft:
-            self._drafts.pop(key, None)
-            return 'Đã hủy yêu cầu đang chờ. Lịch đã lưu vẫn giữ nguyên.'
         if operation in ('update', 'delete') or (saved_draft and operation != 'create'):
             _trace('saved_routing', context, normalized=low, operation=operation or draft['operation'])
             try:
                 if operation in ('update', 'delete'):
                     return await self._begin_saved(transcript, operation, context, adapter, request_context)
-                return await self._continue_saved(draft, transcript, low, context, adapter, request_context)
+                return await self._continue_saved(
+                    draft, transcript, low, context, adapter, request_context,
+                    semantic_confirmation=semantic_confirmation,
+                    classified_confirmation=confirmation,
+                    resolved_confirmation_scope=confirmation_target)
             except (BackendError, HTTPError, TimeoutError) as error:
                 _trace('saved_error', context, error_type=type(error).__name__)
                 if self._drafts.get(key, {}).get('state') == 'EXECUTING':
@@ -1325,15 +1403,14 @@ class CalendarVoiceWorkflow:
                 return 'Chưa xác minh được thao tác lịch qua Backend. Hãy kiểm tra lịch trước khi thử lại.'
             except (KeyError, ValueError, TypeError, OverflowError):
                 return 'Thông tin lịch chưa rõ hoặc không đọc được. Hãy kiểm tra lại lịch trước khi thử lại.'
-        confirmation_text = re.fullmatch(
-            r'(?:dung(?: roi)?|xac nhan|ok|dong y)'
-            r'(?: (?:hay )?(?:tao|luu)(?: lich)?(?: cho (?:toi|tao|minh))?(?: di| day)?)?',
-            low)
-        _trace('confirm', context, matched=bool(confirmation_text), pending=bool(draft))
-        if draft and re.match(r'^(?:huy|thoi|khong tao|khong dong y|tu choi|dung tao)\b', low):
+        _trace('confirm', context, matched=confirmation == ConfirmationKind.CONFIRM,
+               confirmation=confirmation.value, pending=bool(draft))
+        if draft and confirmation_target == 'memory':
+            return 'Câu trả lời này xác nhận yêu cầu ghi nhớ; yêu cầu lịch vẫn đang chờ bạn xác nhận riêng.'
+        if draft and confirmation in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
             _trace('transition', context, state='CANCELLED', reason='user_rejected')
             self._drafts.pop(key, None); return 'Đã hủy lịch nháp, chưa lưu vào hệ thống.'
-        if draft and confirmation_text:
+        if draft and confirmation == ConfirmationKind.CONFIRM:
             if draft.get('state') == 'COLLECTING_INFO':
                 return self._ask_missing(draft)
             if draft.get('state') == 'FAILED':
@@ -1377,7 +1454,7 @@ class CalendarVoiceWorkflow:
             start = datetime.fromisoformat(draft['starts_at']).astimezone(ZoneInfo(self.timezone))
             end = datetime.fromisoformat(draft['ends_at']).astimezone(ZoneInfo(self.timezone))
             return f"Đã tạo lịch {draft['title']} {self._spoken_slot(start, end)}."
-        if not draft and confirmation_text:
+        if not draft and confirmation == ConfirmationKind.CONFIRM:
             return 'Hiện không có lịch nào đang chờ xác nhận.'
         revision = re.match(r'^(?:doi|chuyen|sua)(?: gio)?(?: sang| thanh)?\b', low)
         if draft and revision and draft.get('state') != 'COLLECTING_INFO':

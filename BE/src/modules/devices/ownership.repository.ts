@@ -36,6 +36,29 @@ export class OwnershipRepository {
       `SELECT d.id ${ownedFrom} WHERE a.user_id=? AND ${valid} LIMIT 1`,[userId]);
     return rows.length>0;
   }
+  async readVoicePersonalMemory(userId: string, expectedValues: Array<[string, string]> = []) {
+    const [rows] = await this.pool.execute<RowDataPacket[]>(
+      `SELECT user_id, memory_type, content, consented_at FROM personal_memories
+       WHERE user_id = ? AND (memory_type IN ('profile.name', 'profile.residence') OR memory_type LIKE 'preference.item.%' OR memory_type LIKE 'habit.item.%')
+         AND deleted_at IS NULL AND consent_revoked_at IS NULL AND consented_at IS NOT NULL
+         AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())
+       ORDER BY updated_at DESC, id DESC`, [userId]);
+    const items = rows.map(row => ({ key: String(row.memory_type), value: String(row.content) }));
+    const verified = expectedValues.every(([field, value]) => {
+      const type = field === 'name' || field === 'residence' ? `profile.${field}` : field;
+      return rows.some(row => String(row.user_id) === userId && row.memory_type === type &&
+        row.content === value && row.consented_at !== null && row.consented_at !== undefined);
+    });
+    if (expectedValues.length && !verified) {
+      throw new InternalServerErrorException('VOICE_MEMORY_READBACK_FAILED');
+    }
+    return {
+      saved: expectedValues.length > 0 && verified,
+      name: rows.find(row => row.memory_type === 'profile.name')?.content ?? null,
+      residence: rows.find(row => row.memory_type === 'profile.residence')?.content ?? null,
+      items,
+    };
+  }
   async withTransaction<T>(work:(tx:OwnershipTransaction)=>Promise<T>):Promise<T> {
     const connection=await this.pool.getConnection();
     try {
@@ -131,9 +154,11 @@ export class OwnershipTransaction {
   confirmReminderReceipt(userId: string, deviceId: string, reminderId: string, deliveryId: string) {
     return recordReminderReceipt(this.connection, userId, reminderId, deliveryId, deviceId);
   }
-  async voicePersonalMemory(userId: string, values: Array<[string, string]>) {
+  async voicePersonalMemory(userId: string, values: Array<[string, string]>): Promise<{insertedCount:number;updatedCount:number}> {
     // Device authorization holds the owner row lock through this transaction.
     const source = 'PA-04:robot-voice';
+    let insertedCount = 0;
+    let updatedCount = 0;
     for (const [field, value] of values) {
       const type = field === 'name' || field === 'residence' ? `profile.${field}` : field;
       const [existing] = await this.connection.execute<RowDataPacket[]>(
@@ -145,24 +170,15 @@ export class OwnershipTransaction {
         await this.connection.execute(
           `UPDATE personal_memories SET content = ?, consented_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP()
            WHERE id = ? AND user_id = ?`, [value, existing[0].id, userId]);
+        updatedCount += 1;
       } else {
         await this.connection.execute(
           `INSERT INTO personal_memories (user_id, memory_type, content, source, consented_at, created_at, updated_at)
            VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())`, [userId, type, value, source]);
+        insertedCount += 1;
       }
     }
-    const [rows] = await this.connection.execute<RowDataPacket[]>(
-      `SELECT memory_type, content FROM personal_memories
-       WHERE user_id = ? AND (memory_type IN ('profile.name', 'profile.residence') OR memory_type LIKE 'preference.item.%' OR memory_type LIKE 'habit.item.%')
-         AND deleted_at IS NULL AND consent_revoked_at IS NULL
-         AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())
-       ORDER BY updated_at DESC, id DESC`, [userId]);
-    return {
-      saved: values.length > 0,
-      name: rows.find(row => row.memory_type === 'profile.name')?.content ?? null,
-      residence: rows.find(row => row.memory_type === 'profile.residence')?.content ?? null,
-      items: rows.map(row => ({ key: row.memory_type, value: row.content })),
-    };
+    return {insertedCount, updatedCount};
   }
   readonly devices:PairingTransaction;
   constructor(pool:Pool,private readonly connection:PoolConnection) {

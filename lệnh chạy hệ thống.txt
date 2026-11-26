@@ -41,3 +41,7 @@ cd E:\learn\AI_Project\cap1\AI_SERVER
 -8002
 cd /d E:\learn\AI_Project\cap1\AI_SERVER
 .venv\Scripts\python.exe scripts\run_local.py
+
+e:
+cd E:\learn\AI_Project\cap1
+run.bat

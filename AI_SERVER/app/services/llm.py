@@ -128,7 +128,7 @@ class SentenceOutput:
         # On incomplete/capped generation no unfinished tail can reach TTS.
         if not complete and self._ending.search(tail.rstrip()) is None:
             return []
-        return [self._append(tail, self._ending.search(tail.rstrip()) is not None)]
+        return [self._append(tail, complete or self._ending.search(tail.rstrip()) is not None)]
 
     def _append(self, text: str, safe: bool) -> TextChunk:
         chunk = TextChunk(len(self.parts), text, safe)

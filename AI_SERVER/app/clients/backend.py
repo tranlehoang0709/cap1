@@ -6,6 +6,8 @@ from enum import StrEnum
 import ipaddress
 import json
 import math
+import re
+import time
 from urllib.parse import urlsplit
 
 import httpx
@@ -14,6 +16,7 @@ from pydantic import SecretStr, TypeAdapter, ValidationError
 from app.models import backend as dto
 from app.models.audio import AudioError, ErrorCode, positive_int
 from app.services.audio_context import AudioContext
+from app.core.logging import trace_event, voice_turn_ref, pa01_diagnostic_session_ref
 
 
 class BackendCode(StrEnum):
@@ -102,7 +105,7 @@ class BackendClient:
         self._closed = True
         await self._client.aclose()
 
-    async def _post(self, path, request, token, result_type, context):
+    async def _post(self, path, request, token, result_type, context, *, extra_headers=None):
         if self._closed:
             raise BackendError(BackendCode.CLOSED)
         try:
@@ -111,8 +114,10 @@ class BackendClient:
                 payload["credential"] = request.credential.get_secret_value()
             async def exchange():
                 async with self._slots:
-                    async with self._client.stream("POST", path, json=payload,
-                        headers={"Authorization": "Bearer " + token.get_secret_value(), "Accept": "application/json"}) as response:
+                    headers={"Authorization": "Bearer " + token.get_secret_value(), "Accept": "application/json"}
+                    if extra_headers:
+                        headers.update(extra_headers)
+                    async with self._client.stream("POST", path, json=payload, headers=headers) as response:
                         data = bytearray()
                         async for chunk in response.aiter_bytes():
                             if len(data) + len(chunk) > self._limits.max_response_bytes:
@@ -169,8 +174,40 @@ class BackendClient:
         return await self._post("/internal/devices/heartbeat", request, self._tokens.device, dto.HeartbeatResult, context)
 
     async def device_personal_memory(self, request: dto.DevicePersonalMemoryRequest, context: AudioContext):
-        return await self._post("/internal/devices/personal-memory", request,
-                                self._tokens.device, dto.DevicePersonalMemoryResult, context)
+        path = "/internal/devices/personal-memory"
+        headers = {}
+        request_id = voice_turn_ref.get()
+        session_ref = pa01_diagnostic_session_ref.get()
+        if request_id and re.fullmatch(r"[0-9a-f]{16}", request_id):
+            headers["X-Request-ID"] = request_id
+        if session_ref and re.fullmatch(r"[0-9a-f]{16}", session_ref):
+            headers["X-Session-Ref"] = session_ref
+        started = time.monotonic()
+        trace_event("pa04.memory.backend_request", "START", started_at=started,
+                    context=context, operation="memory.create", endpoint=path,
+                    expected_count=len(request.write or {}))
+        try:
+            result = await self._post(path, request, self._tokens.device,
+                                      dto.DevicePersonalMemoryResult, context,
+                                      extra_headers=headers)
+            trace_event("pa04.memory.backend_request", "END", started_at=started,
+                        context=context, operation="memory.create", endpoint=path,
+                        http_status=200, returned_count=len(result.items),
+                        readback_match=result.saved is True)
+            return result
+        except asyncio.CancelledError:
+            trace_event("pa04.memory.backend_request", "CANCELLED", started_at=started,
+                        context=context, operation="memory.create", endpoint=path)
+            raise
+        except BackendError as error:
+            trace_event("pa04.memory.backend_request", "ERROR", started_at=started,
+                        context=context, operation="memory.create", endpoint=path,
+                        http_status=error.status, error=error)
+            raise
+        except Exception as error:
+            trace_event("pa04.memory.backend_request", "ERROR", started_at=started,
+                        context=context, operation="memory.create", endpoint=path, error=error)
+            raise
 
     async def confirm_reminder_receipt(self, request: dto.DeviceReminderReceiptRequest, context: AudioContext):
         result = await self._post("/internal/devices/reminder-receipt", request,

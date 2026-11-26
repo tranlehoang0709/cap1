@@ -48,6 +48,9 @@ class ToolSpec:
                     revision_verified=self.tool_id in ('memory.update', 'memory.delete')),
                 backend_required=self.access != 'PROPOSAL',
                 execution_allowed=self.access != 'PROPOSAL')
+            if self.tool_id == 'memory.create':
+                value['security_context']['backend_requirements']['initial_authenticated_voice_create_only'] = (
+                    'A single confirmed dispatch may proceed without Backend idempotency; retries require verification.')
         return value
 
 
@@ -103,7 +106,7 @@ _specs = [
     _spec('reminder.delete', 'PA-02', c.TargetArgs, prerequisites=('target_resolved',)),
     _spec('reminder.acknowledge', 'PA-02', c.TargetArgs, prerequisites=('target_resolved',)),
     _spec('memory.create', 'PA-04', c.MemoryCreateArgs,
-          output=c.MemoryMutationOutput,
+          output=c.MemoryCreateOutput, status='AVAILABLE',
           prerequisites=('sensitive_data_checked', 'memory_consent', 'content_read_back')),
     _spec('memory.query', 'PA-04', MemoryQueryArgs, read=True, output=MemoryQueryOutput),
     _spec('memory.update', 'PA-04', c.MemoryUpdateArgs,

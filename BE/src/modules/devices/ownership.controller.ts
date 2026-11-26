@@ -38,7 +38,12 @@ export class InternalDevicesController {
   @Post('personal-memory')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  personalMemory(@Body() body: unknown) { return this.ownership.personalMemory(body); }
+  personalMemory(@Body() body: unknown, @Req() req: AuthenticatedRequest) {
+    const headers = req.headers as unknown as Record<string, string | string[] | undefined>;
+    const requestId = Array.isArray(headers['x-request-id']) ? headers['x-request-id'][0] : headers['x-request-id'];
+    const sessionRef = Array.isArray(headers['x-session-ref']) ? headers['x-session-ref'][0] : headers['x-session-ref'];
+    return this.ownership.personalMemory(body, { requestId, sessionRef });
+  }
 
   @Post('personal-memory/delete')
   deletePersonalMemory(@Body() body: unknown) { return this.ownership.selectiveMemoryDelete(body); }

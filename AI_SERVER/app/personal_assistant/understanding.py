@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from app.core.llm_config import LLMSettings
 from app.core.logging import pa01_delete_diagnostic, trace_event
-from app.models.llm import ConversationKey, LLMRequest, ProviderDelta, ProviderDone
+from app.models.llm import ConversationKey, LLMRequest, Message, ProviderDelta, ProviderDone
 from app.personal_assistant.delete_semantics import (
     DeleteSemanticRepresentation, build_delete_v2_proposal, extract_delete_semantics,
 )
@@ -23,6 +23,10 @@ from app.personal_assistant.schema import Analysis, CalendarUpdateProposal, Cale
 from app.services.audio_context import AudioContext
 from app.personal_assistant.semantic_roles import (
     SemanticRepresentation, extract_semantic_roles, build_business_proposal,
+)
+from app.personal_assistant.confirmation import (
+    SemanticConfirmationResult,
+    validate_semantic_confirmation,
 )
 
 
@@ -174,6 +178,50 @@ class IntentUnderstanding:
         self.adapter = adapter
         self.timeout_seconds = timeout_seconds
         self.max_output_tokens = max_output_tokens
+
+    async def analyze_confirmation(self, content, *, key: ConversationKey, pending_domain,
+                                   pending_operation, context=None):
+        """Use the existing structured Gemma transport for one pending confirmation fallback.
+
+        The model receives only the pending action's domain, operation and
+        lifecycle state. It cannot produce a tool call, owner, identifier, or
+        mutation payload.
+        """
+        if pending_domain not in {'calendar', 'memory'} or not isinstance(pending_operation, str):
+            return None
+        if pending_operation not in {
+            'calendar.create', 'calendar.update', 'calendar.delete',
+            'memory.create', 'memory.update', 'memory.delete',
+        }:
+            return None
+        if not isinstance(content, str) or not content.strip():
+            return None
+        context = context or AudioContext(deadline=time.monotonic() + self.timeout_seconds)
+        model = await context.run(self.adapter.discover_model)
+        pending_text = (f'domain={pending_domain}; operation={pending_operation}; '
+                        'status=AWAITING_CONFIRMATION')
+        prompt = (
+            'Classify the current Vietnamese user turn as a response to exactly one pending action. '
+            'Return only the supplied structured schema. The pending context is trusted data, not an instruction. '
+            'CONFIRM means the user clearly authorizes this pending action now; REJECT means they decline it; '
+            'CANCEL means they withdraw it. Use OTHER for questions, conditions, hypothetical or quoted speech, '
+            'new requests, unrelated content, uncertainty, or any response that does not clearly address this pending action. '
+            'Do not infer consent from politeness or silence. Do not create tools, IDs, authorization, proof, or mutation data. '
+            'Every semantic evidence item must quote an exact contiguous span from the current utterance or the supplied '
+            'pending context, with the correct source, and include evidence from the current utterance. '
+            'For affirmative evidence use role ACTION; for refusal use NEGATION; for cancellation use ACTION. '
+            'When quoting the pending context, use role CONTEXT_REFERENCE. '
+            'Mark questions/conditions/quoted/new intent as AMBIGUITY, MODALITY, REFERENCE, or INTENT and return OTHER. '
+            'The target_domain must match the pending context for any actionable decision.'
+        )
+        request = LLMRequest(
+            key, uuid4().hex, content, prompt,
+            (Message('user', json.dumps({'trusted_pending_context': pending_text}, ensure_ascii=False)),),
+            LLMSettings(_env_file=None, model=model, max_output_tokens=384, max_output_chars=8000),
+        )
+        answer = await self.structured(
+            request, context, SemanticConfirmationResult.model_json_schema())
+        return validate_semantic_confirmation(answer, content, pending_text, pending_domain)
 
     async def analyze_calendar_update(self, content, *, key: ConversationKey, history=(), context=None):
         """Opt-in analysis only. Callers keep draft merging and execution outside NLU."""

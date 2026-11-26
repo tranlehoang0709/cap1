@@ -6,6 +6,8 @@ the session blocked pending an explicitly approved recovery/drain policy.
 
 import asyncio
 import logging
+import re
+import unicodedata
 from collections import deque
 from collections.abc import AsyncIterator
 from uuid import uuid4
@@ -17,10 +19,25 @@ from app.models.tts import (
     TTSAudioChunk, TTSConfig, TTSError, TTSErrorCode, TTSRequest,
 )
 from app.core.logging import get_logger, log_event
+from app.clients.local.voice import normalize_text_for_speech
 
 logger = get_logger("playback")
 from app.services.tts import AudioOutput, TTSAdapter
 from app.services.turn_input import HalfDuplexTurn, TurnPhase
+
+_UNSPEAKABLE = re.compile(r'[{}\[\]]|```|<\s*/?\s*[\w|]|\|>')
+_SPEECH_FALLBACK = 'Xin lỗi, tôi chưa thể trả lời yêu cầu này. Bạn vui lòng nói lại.'
+
+
+def _speech_text(text, max_chars):
+    if any(char == '\ufffd' or (unicodedata.category(char) in ('Cc', 'Cf', 'Cs') and char not in '\t\r\n\u200d')
+           for char in text):
+        return None
+    normalized = normalize_text_for_speech(text)
+    if (not normalized or len(normalized) > max_chars or _UNSPEAKABLE.search(normalized)
+            or not any(char.isalnum() for char in normalized)):
+        return None
+    return normalized
 
 
 class AudioQueue:
@@ -102,12 +119,13 @@ class PlaybackScheduler:
             raise TTSError(TTSErrorCode.SESSION_BUSY)
         if len(self._attempted) >= self.limits.max_turns:
             raise TTSError(TTSErrorCode.LIMIT)
-        self._busy = True
-        self._attempted.add(turn.turn_id)
-        scope = self.scope = PlaybackScope(key, turn.turn_id, uuid4().hex)
-        queue = self.queue = AudioQueue(self.limits)
+        scope = PlaybackScope(key, turn.turn_id, uuid4().hex)
+        queue = AudioQueue(self.limits)
         context = turn.audio.context
         unsubscribe = context.on_cancel(queue.abort)
+        self._busy = True
+        self._attempted.add(turn.turn_id)
+        self.scope, self.queue = scope, queue
         tasks = []
         success = False
         try:
@@ -120,7 +138,6 @@ class PlaybackScheduler:
                 raise TTSError(TTSErrorCode.INVALID_PROOF)
             context.check()
             await turn.aclose()  # Close OLD turn; do not mutate it back to LISTENING.
-            self._busy = False
             success = True
             return PlaybackReceipt(scope, evidence, True)
         except TTSError:
@@ -132,29 +149,43 @@ class PlaybackScheduler:
                       error_type=type(error).__name__, stage="playback")
             raise TTSError(TTSErrorCode.PROVIDER_ERROR) from None
         finally:
-            queue.abort()
-            if not success:
-                turn.cancel()
-            for task in tasks:
-                if not task.done():
-                    task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
-            unsubscribe()
+            try:
+                queue.abort()
+                if not success:
+                    turn.cancel()
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+            finally:
+                try:
+                    try:
+                        unsubscribe()
+                    finally:
+                        await self._close_playback(texts, output, scope, success)
+                finally:
+                    self._busy = False
+
+    async def _close_playback(self, texts, output, scope, success):
+        try:
             try:
                 await texts.aclose()
             except Exception:
                 if success:
                     raise TTSError(TTSErrorCode.PROVIDER_ERROR) from None
+        finally:
             if not success:
                 try:
                     await output.abort(scope)
-                except Exception:
-                    raise TTSError(TTSErrorCode.OUTPUT_ERROR) from None
+                except (Exception, asyncio.CancelledError) as error:
+                    log_event(logger, logging.WARNING, 'playback.abort_error', 'Playback abort failed',
+                              error_type=type(error).__name__, stage='output')
 
     async def _produce(self, adapter, texts, scope, queue, config, context):
-        index = total_chars = 0
+        index = total_chars = spoken_segments = 0
         received = []
         final = False
+        unsafe = False
         async for text in texts:
             context.check()
             if final:
@@ -169,28 +200,39 @@ class PlaybackScheduler:
             if (not isinstance(text, TextChunk) or type(text.index) is not int or text.index != index
                 or not isinstance(text.text, str) or not text.text.strip()):
                 raise TTSError(TTSErrorCode.INVALID_INPUT)
-            if text.tts_safe is not True:
-                raise TTSError(TTSErrorCode.UNSAFE_TEXT)
             total_chars += len(text.text)
             if index >= self.limits.max_segments or total_chars > self.limits.max_text_chars:
                 raise TTSError(TTSErrorCode.LIMIT)
-            if not self.coalesce_segments:
-                await self._synthesize_segment(adapter, scope, queue, config, context, index, text.text)
+            if not unsafe:
+                spoken = _speech_text(text.text, self.limits.max_text_chars) if text.tts_safe is True else None
+                unsafe = spoken is None
+                if not self.coalesce_segments and spoken is not None:
+                    await self._synthesize_segment(adapter, scope, queue, config, context, index, spoken)
+                    spoken_segments += 1
             received.append(text.text)
             index += 1
         if not final:
-            raise TTSError(TTSErrorCode.INCOMPLETE_INPUT)
+            raise TTSError(TTSErrorCode.UNSAFE_TEXT if unsafe else TTSErrorCode.INCOMPLETE_INPUT)
         # Gemini TTS has a much tighter request-rate budget than text
         # generation. One provider request per sentence exhausts that budget
         # and can cut playback after the first sentence of a later turn.
         # Coalesce the already bounded, TTS-safe answer into one request.
-        if self.coalesce_segments:
-            await self._synthesize_segment(adapter, scope, queue, config, context, 0, "".join(received))
+        if self.coalesce_segments and not unsafe:
+            spoken = _speech_text(''.join(received), self.limits.max_text_chars)
+            unsafe = spoken is None
+            if spoken is not None:
+                await self._synthesize_segment(adapter, scope, queue, config, context, 0, spoken)
+        if unsafe:
+            if len(_SPEECH_FALLBACK) > self.limits.max_text_chars:
+                raise TTSError(TTSErrorCode.UNSAFE_TEXT)
+            await self._synthesize_segment(adapter, scope, queue, config, context,
+                                           0 if self.coalesce_segments else spoken_segments, _SPEECH_FALLBACK)
         queue.finish()
 
     async def _synthesize_segment(self, adapter, scope, queue, config, context, index, text):
         stream = adapter.synthesize(TTSRequest(scope, index, text, config), context)
         sequence = 0
+        failed = False
         try:
             async for audio in stream:
                 context.check()  # Drop late provider output from a cancelled turn.
@@ -201,8 +243,15 @@ class PlaybackScheduler:
                 sequence += 1
             if sequence == 0:
                 raise TTSError(TTSErrorCode.INVALID_AUDIO)
+        except BaseException:
+            failed = True
+            raise
         finally:
-            await stream.aclose()
+            try:
+                await stream.aclose()
+            except (Exception, asyncio.CancelledError):
+                if not failed:
+                    raise
 
     async def _consume(self, output, scope, queue, config, turn):
         context = turn.audio.context

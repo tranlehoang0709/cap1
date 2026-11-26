@@ -38,7 +38,10 @@ _SAFE_CONTEXT = {"connection_id", "session_ref", "device_ref", "close_code", "re
                  "elapsed_ms", "candidate_count", "intent", "state_before", "state_after",
                  "error_category", "stage_name", "pending_state", "transcript_chars", "reason_code",
                  "role_counts", "selector_fields", "ambiguity_count", "has_temporal_reference",
-                 "reply_type", "reply_chars", "replacement_char_count"}
+                 "reply_type", "reply_chars", "replacement_char_count", "operation", "endpoint",
+                 "http_status", "owner_bound", "owner_ref", "expected_count", "returned_count",
+                 "readback_match", "consent_valid", "inserted_count", "updated_count",
+                 "dispatch_count", "confirmation", "workflow_state", "response_status"}
 _SECRET_KEY = re.compile(
     r"(?i)^(?:authorization|device[_ -]?token|access[_ -]?token|refresh[_ -]?token|"
     r"api[_ -]?key|secret|password)$"
@@ -251,6 +254,9 @@ def trace_event(stage: str, outcome: str, *, started_at: float | None = None,
         elapsed_ms = round(max(0.0, time.monotonic() - started_at) * 1000, 3)
     safe = {"stage_name": stage, "outcome": outcome,
             "request_id": _reference(request_id) if request_id else voice_turn_ref.get()}
+    selected_session = pa01_diagnostic_session_ref.get()
+    if selected_session:
+        safe["session_ref"] = selected_session
     if elapsed_ms is not None:
         safe["elapsed_ms"] = elapsed_ms
     if error is not None:
@@ -260,7 +266,10 @@ def trace_event(stage: str, outcome: str, *, started_at: float | None = None,
     allowed = {"candidate_count", "intent", "state_before", "state_after", "pending_state",
                "status", "error_category", "close_code", "reason", "reason_code", "audio_frames", "ack_state",
                "transcript_chars", "role_counts", "selector_fields", "ambiguity_count",
-               "has_temporal_reference", "reply_type", "reply_chars", "replacement_char_count"}
+               "has_temporal_reference", "reply_type", "reply_chars", "replacement_char_count",
+               "operation", "endpoint", "http_status", "owner_bound", "owner_ref", "expected_count",
+               "returned_count", "readback_match", "consent_valid", "inserted_count", "updated_count",
+               "dispatch_count", "confirmation", "workflow_state", "response_status"}
     safe.update({key: redact_sensitive(value) for key, value in fields.items() if key in allowed})
     try:
         level = logging.ERROR if outcome in {"ERROR", "TIMEOUT"} else logging.INFO

@@ -112,7 +112,7 @@ export class OwnershipService {
     }), true);
   }
 
-  async personalMemory(body: unknown) {
+  async personalMemory(body: unknown, trace: {requestId?: unknown; sessionRef?: unknown} = {}) {
     if (this.config.get<string>('DEVICE_AUTH_CONTRACT_APPROVED') !== 'true') {
       throw new ForbiddenException('CONTRACT_NOT_APPROVED');
     }
@@ -133,12 +133,42 @@ export class OwnershipService {
       }
       if (!values.length) throw new BadRequestException('INVALID_INPUT');
     }
-    return this.database(() => this.repository.withTransaction(async tx => {
-      const authorized = await this.validateAuthorizedDevice(tx, proof.deviceUid, proof.credential);
-      // The session's prior owner is a binding check, never the storage principal.
-      if (authorized.ownerUserId !== expectedUserId) throw new ForbiddenException('DEVICE_ACCESS_DENIED');
-      return tx.voicePersonalMemory(authorized.ownerUserId, values);
-    }), true);
+    const traceId = typeof trace.requestId === 'string' && /^[0-9a-f]{16}$/.test(trace.requestId)
+      ? trace.requestId : undefined;
+    const sessionRef = typeof trace.sessionRef === 'string' && /^[0-9a-f]{16}$/.test(trace.sessionRef)
+      ? trace.sessionRef : undefined;
+    const traceEvent = (event: string, fields: Record<string, unknown> = {}) => {
+      try { this.logger.log(JSON.stringify({event, request_id: traceId, session_ref: sessionRef, ...fields})); }
+      catch { /* tracing is observational */ }
+    };
+    return this.database(async () => {
+      let writeCounts = {insertedCount: 0, updatedCount: 0};
+      try {
+      const ownerUserId = await this.repository.withTransaction(async tx => {
+        const authorized = await this.validateAuthorizedDevice(tx, proof.deviceUid, proof.credential);
+        // The session's prior owner is a binding check, never the storage principal.
+        if (authorized.ownerUserId !== expectedUserId) throw new ForbiddenException('DEVICE_ACCESS_DENIED');
+        traceEvent('memory.create.authenticated', {owner_bound: true,
+          owner_ref: createHash('sha256').update(authorized.ownerUserId).digest('hex').slice(0, 16),
+          expected_count: values.length});
+        writeCounts = await tx.voicePersonalMemory(authorized.ownerUserId, values);
+        return authorized.ownerUserId;
+      });
+      traceEvent('memory.create.transaction_committed', {...writeCounts, owner_bound: true});
+      // Verify persisted consented rows through the pool only after the owner
+      // transaction has committed. Never acknowledge from pending/write input.
+      const result = await this.repository.readVoicePersonalMemory(ownerUserId, values);
+      traceEvent('memory.create.readback', {owner_bound: true, consent_valid: result.saved,
+        expected_count: values.length, returned_count: result.items.length,
+        readback_match: result.saved === true});
+      return result;
+      } catch (error) {
+        traceEvent('memory.create.error', {
+          error_type: error instanceof Error ? error.constructor.name : 'UnknownError',
+          error_category: error instanceof HttpException ? 'request_rejected' : 'persistence_failure'});
+        throw error;
+      }
+    }, true);
   }
 
   async selectiveMemoryUpdate(body: unknown) {

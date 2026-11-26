@@ -190,10 +190,85 @@ def test_ack_wait_timeout_cancel_disconnect_cleanup(mode):
         with pytest.raises(TTSError, match="invalid_playback_proof"):
             output.confirm_complete(output.scope)
         next_turn = make_turn("next")
-        with pytest.raises(TTSError, match="session_busy"):
-            await play(scheduler, MockTTS(FIXTURES), MockAudioOutput(), next_turn)
-        await next_turn.aclose()
+        next_output = MockAudioOutput()
+        ack = asyncio.create_task(confirm_when_sent(next_output))
+        assert (await play(scheduler, MockTTS(FIXTURES), next_output, next_turn)).ready_for_next_turn
+        await ack
         assert not [task for task in asyncio.all_tasks() if task is not asyncio.current_task() and not task.done()]
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize('answer,expected', [
+    ('  Cha\u0300o   bạn  ', 'Chào bạn'),
+    ('{"tool":"memory.create"}', 'Xin lỗi, tôi chưa thể trả lời yêu cầu này. Bạn vui lòng nói lại.'),
+    ('<|assistant|> nội dung', 'Xin lỗi, tôi chưa thể trả lời yêu cầu này. Bạn vui lòng nói lại.'),
+    ('Câu\x00 trả lời', 'Xin lỗi, tôi chưa thể trả lời yêu cầu này. Bạn vui lòng nói lại.'),
+    ('Câu\ufffd trả lời', 'Xin lỗi, tôi chưa thể trả lời yêu cầu này. Bạn vui lòng nói lại.'),
+])
+def test_playback_normalizes_plain_response_and_speaks_one_safe_fallback(answer, expected):
+    async def scenario():
+        scheduler = PlaybackScheduler(KEY, LIMITS)
+        scheduler.coalesce_segments = True
+        source = texts((TextChunk(0, answer, True), LLMResult(answer, True, 'completed', None)))
+        provider, output = MockTTS(((b'ab',),)), MockAudioOutput()
+        ack = asyncio.create_task(confirm_when_sent(output))
+        assert (await play(scheduler, provider, output, make_turn(), source)).ready_for_next_turn
+        await ack
+        assert [request.text for request in provider.requests] == [expected]
+
+    asyncio.run(scenario())
+
+
+def test_local_robot_coalesces_more_than_eight_sentences(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.services import live_local
+
+    monkeypatch.setattr(live_local, "OpusCodec", lambda *_: None)
+
+    async def scenario():
+        provider, output = MockTTS(((b"ab",),)), MockAudioOutput()
+        provider.settings = SimpleNamespace(model=CONFIG.model)
+        state = SimpleNamespace(
+            robot_settings=SimpleNamespace(
+                max_turn_duration_ms=15000, min_silence_ms=700,
+                transcript_stability_ms=300, deadline_seconds=2,
+            ),
+            local_llm_settings=LLMSettings(_env_file=None, max_output_chars=400),
+            local_llm=None, local_stt=None, local_tts=provider,
+            live_usage_reporter=None, live_execution_slots=None,
+            backend_settings=SimpleNamespace(
+                url="http://unused.invalid", timeout_seconds=1, device_token=None,
+            ),
+        )
+        session = SimpleNamespace(
+            key=KEY, bind=lambda _: None, calendar_delegation=None,
+            config=SimpleNamespace(
+                provider=SimpleNamespace(code="LOCAL"),
+                profile=SimpleNamespace(systemPrompt="Test"),
+                model=SimpleNamespace(modelCode="test-model"),
+                userDisplayName="Test",
+            ),
+        )
+        orch, *_ = live_local.create_local_robot(state, None, session, "test-session", 1)
+        assert orch.playback.limits.max_segments == 400
+        sentences = tuple(f"Sentence {index}." for index in range(1, 11))
+        answer = " ".join(sentences)
+        chunks = tuple(
+            TextChunk(index, f" {sentence}" if index else sentence, True)
+            for index, sentence in enumerate(sentences)
+        )
+        source = texts((*chunks, LLMResult(answer, True, "completed", None)))
+        ack = asyncio.create_task(confirm_when_sent(output))
+        try:
+            evidence = await play(orch.playback, provider, output, make_turn(), source)
+            assert evidence.ready_for_next_turn
+            await ack
+        finally:
+            ack.cancel()
+            await asyncio.gather(ack, return_exceptions=True)
+        assert [request.text for request in provider.requests] == [answer]
+
     asyncio.run(scenario())
 
 

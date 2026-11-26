@@ -82,6 +82,11 @@ Mỗi PA-04 luôn có memory.interaction phân biệt ngữ nghĩa:
   đây chỉ là ứng viên có thể hỏi đề xuất, KHÔNG phải yêu cầu hay đồng ý lưu.
 - proposal: hỏi/đề xuất có nên ghi nhớ thông tin -> action propose.
 - save_request: yêu cầu rõ 'hãy lưu/ghi nhớ...' -> action create; vẫn cần đọc lại xác nhận.
+  Với yêu cầu lưu sở thích của chính người nói, chép nguyên văn chủ ngữ vào
+  memory.first_person_subject_evidence, kể cả khi nhận dạng giọng nói làm sai đại từ.
+  Chỉ điền khi ngữ cảnh xác định đó là đại từ ngôi thứ nhất. Bỏ trống nếu là tên riêng,
+  lời trích dẫn, người khác hoặc không rõ chủ ngữ. Giữ trọn giá trị sở thích trong content
+  dưới dạng nguyên văn, không sửa lỗi nhận dạng hay bỏ phủ định.
 - update_request: sửa trí nhớ hiện có -> action update, target_query chỉ mô tả mục cần tìm.
   entities.content phải chứa giá trị MỚI đã nói rõ, không bỏ qua để hỏi lại.
   Ví dụ 'Thay sở thích đồ uống từ cà phê thành trà' -> content='trà', target_query='sở thích đồ uống'.

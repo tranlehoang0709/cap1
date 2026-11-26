@@ -1,17 +1,19 @@
 """Authenticated read-only Backend adapter for PA-08 schedule.query."""
 from datetime import datetime, timezone
+import time
 import httpx
 import os
 import logging
-from app.core.logging import get_logger, log_event
+from app.core.logging import get_logger, log_event, trace_event
 from app.personal_assistant.execution_contracts import ToolAvailability, BackendReceipt
 from app.personal_assistant.tool_boundary import BackendToolReply
 
 class BackendScheduleAdapter:
     def __init__(self, base_url: str, service_token: str, *, timeout_seconds: float = 10,
-                 delegation_provider=None):
+                 delegation_provider=None, device_service_token: str | None = None):
         self.base_url = base_url.rstrip('/'); self.service_token = service_token; self.timeout_seconds = timeout_seconds
         self.delegation_provider = delegation_provider
+        self.device_service_token = device_service_token
         self.last_http_status = None
         self.last_error = None
         self.error_trace = []
@@ -20,7 +22,11 @@ class BackendScheduleAdapter:
         if self.delegation_provider is not None:
             return await self.delegation_provider(scope, request_context)
         return context.delegation_token
-    def supports(self, tool_id): return tool_id in {'schedule.query','assistant.query','report.query','plan.query','event.query','event.check_conflict','event.create','event.update','event.delete'} and bool(self.base_url and self.service_token)
+    def supports(self, tool_id):
+        if tool_id == 'memory.create':
+            # The trusted session's BackendClient supplies the device-service credentials.
+            return bool(self.base_url)
+        return tool_id in {'schedule.query','assistant.query','report.query','plan.query','event.query','event.check_conflict','event.create','event.update','event.delete','memory.update','memory.delete'} and bool(self.base_url and self.service_token)
     def supports_idempotency(self, tool_id): return False
     def availability(self, tool_id):
         ok = self.supports(tool_id)
@@ -46,6 +52,94 @@ class BackendScheduleAdapter:
         return response.json() if response.status_code < 300 else None
     async def execute(self, tool_id, arguments, context, *, operation_id, idempotency_key=None, request_context):
         if not self.supports(tool_id): return BackendToolReply('UNAVAILABLE')
+        if tool_id == 'memory.create':
+            writer = context.voice_memory_writer
+            facts = arguments.voice_facts
+            if not (callable(writer) and context.device_id and context.device_uid and context.device_credential
+                    and idempotency_key and facts):
+                return BackendToolReply('FORBIDDEN')
+            # BackendClient signs the established device request and binds expectedOwner.
+            # The local call key correlates the receipt only. The endpoint cannot deduplicate it.
+            write = {key.removeprefix('profile.'): value for key, value in facts.items()}
+            started = time.monotonic()
+            trace_event('pa04.memory.adapter', 'START', started_at=started,
+                        context=request_context, operation=tool_id,
+                        endpoint='/internal/devices/personal-memory', expected_count=len(write),
+                        owner_bound=True)
+            try:
+                result = await writer(request_context, write=write)
+            except Exception as error:
+                trace_event('pa04.memory.adapter', 'ERROR', started_at=started,
+                            context=request_context, operation=tool_id,
+                            endpoint='/internal/devices/personal-memory', owner_bound=True, error=error)
+                raise
+            if result.saved is not True:
+                trace_event('pa04.memory.adapter', 'END', started_at=started,
+                            context=request_context, operation=tool_id, status='UNVERIFIED',
+                            endpoint='/internal/devices/personal-memory', owner_bound=True,
+                            readback_match=False, returned_count=len(result.items))
+                return BackendToolReply('UNAVAILABLE')
+            acknowledged = {}
+            for row in result.items:
+                key = row.get('key')
+                if key in facts:
+                    if key in acknowledged:
+                        return BackendToolReply('UNAVAILABLE')
+                    acknowledged[key] = row.get('value')
+            if acknowledged != facts:
+                trace_event('pa04.memory.adapter', 'END', started_at=started,
+                            context=request_context, operation=tool_id, status='UNVERIFIED',
+                            endpoint='/internal/devices/personal-memory', owner_bound=True,
+                            readback_match=False, returned_count=len(acknowledged))
+                return BackendToolReply('UNAVAILABLE')
+            trace_event('pa04.memory.adapter', 'END', started_at=started,
+                        context=request_context, operation=tool_id, status='SAVED',
+                        endpoint='/internal/devices/personal-memory', owner_bound=True,
+                        readback_match=True, expected_count=len(facts), returned_count=len(acknowledged))
+            receipt = BackendReceipt(execution_id='device-memory-ack-' + idempotency_key, tool_id=tool_id,
+                operation_id=operation_id, user_id=context.user_id, session_id=context.session_id,
+                correlation_id=context.correlation_id, idempotency_key=idempotency_key)
+            return BackendToolReply('SUCCESS', dict(saved=True, owner_user_id=context.user_id,
+                proposal_revision=arguments.proposal_revision,
+                items=[{'key': key, 'value': value} for key, value in acknowledged.items()]), True, receipt)
+        # Memory mutation requires the server-side device proof bridge. Never
+        # substitute a delegation token or inferred identity for credentials.
+        if tool_id in ('memory.update', 'memory.delete'):
+            uid = getattr(context, 'device_uid', None)
+            credential = getattr(context, 'device_credential', None)
+            expected_type = getattr(arguments, 'expected_memory_type', None)
+            expected_content = getattr(arguments, 'expected_content', None)
+            proof = getattr(arguments, 'confirmation_proof', None)
+            if not all(isinstance(v, str) and v for v in (uid, credential, expected_type, expected_content, proof)):
+                return BackendToolReply('UNAVAILABLE')
+            token = context.delegation_token
+            if not token:
+                return BackendToolReply('UNAVAILABLE')
+            body = {'deviceUid': uid, 'credential': credential,
+                    'expectedOwner': context.user_id, 'memory_id': arguments.memory_id,
+                    'expected_memory_type': expected_type, 'expected_content': expected_content,
+                    'confirmation_proof': proof}
+            if tool_id == 'memory.update': body['new_content'] = arguments.content
+            try:
+                async with httpx.AsyncClient(timeout=self.timeout_seconds, trust_env=False) as client:
+                    response = await client.post(self.base_url +
+                        ('/internal/ai/memories/update' if tool_id == 'memory.update'
+                         else '/internal/devices/personal-memory/delete'),
+                        json=body, headers={'Authorization': 'Bearer ' + (self.device_service_token or ''),
+                                            'X-AI-Tool-Service': self.service_token})
+                self.last_http_status = response.status_code
+                self.http_trace.append((tool_id, response.status_code))
+                if response.status_code in (401, 403): return BackendToolReply('FORBIDDEN')
+                if response.status_code == 404: return BackendToolReply('NOT_FOUND')
+                if response.status_code == 409: return BackendToolReply('CONFLICT')
+                if response.status_code >= 400: return BackendToolReply('UNAVAILABLE')
+                data = response.json()
+                receipt = BackendReceipt(execution_id='memory-' + operation_id, tool_id=tool_id,
+                    operation_id=operation_id, user_id=context.user_id,
+                    session_id=context.session_id, correlation_id=context.correlation_id)
+                return BackendToolReply('SUCCESS', data, True, receipt)
+            except (httpx.HTTPError, ValueError, TypeError):
+                return BackendToolReply('UNAVAILABLE')
         token = await self._token('schedule.query' if tool_id in ('assistant.query','report.query','plan.query') else tool_id, context, request_context)
         if not token: return BackendToolReply('UNAVAILABLE')
         def bound(value, end=False):

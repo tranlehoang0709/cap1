@@ -50,6 +50,17 @@ describe('turn persistence requires committed real usage',()=>{
     return {tx,service:new AiProvidersService(repo as never,{} as never,new ConfigService())};
   }
   const body={userId:'7',sessionId:'12',requestId:'r'.repeat(16),content:'Hi',response:'Hello'};
+  it('accepts the provider ID only for assistant message persistence', async () => {
+    const {tx, service} = setup();
+    const message = {userId:'7', sessionId:'12', content:'Hello', providerId:'2'};
+    await expect(service.recordUserMessage(message)).rejects.toMatchObject({status:400});
+    expect(tx.rows).not.toHaveBeenCalled();
+    tx.rows.mockResolvedValueOnce([{conversationId:'11', status:'active', deviceId:null}])
+      .mockResolvedValueOnce([{save:1}]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    await expect(service.recordAssistantMessage(message)).resolves.toMatchObject({recorded:true});
+    expect(tx.rows.mock.calls.find(([sql]) => sql.startsWith('INSERT INTO messages'))?.[1])
+      .toEqual(['11', 'assistant', 'Hello', '2']);
+  });
   it('refuses messages before usage settlement',async()=>{
     const {tx,service}=setup();tx.rows.mockResolvedValueOnce([{conversationId:'11',status:'active',deviceId:null}]).mockResolvedValueOnce([]);
     await expect(service.completeTurn(body)).rejects.toThrow('USAGE_NOT_SETTLED');

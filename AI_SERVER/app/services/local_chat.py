@@ -39,6 +39,9 @@ class LocalChatSessions:
             key = (user_id, session_id)
             if key not in self._items or not self._items[key][2]:
                 raise RuntimeError('Pending state requires a claimed session')
+            if value is None:
+                self._pending.pop(key, None)
+                return
             if len(value.model_dump_json()) > self.max_history_chars:
                 raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
             self._pending[key] = deepcopy(value)

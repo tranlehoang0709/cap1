@@ -26,6 +26,47 @@ class SemanticRepresentation(StrictModel):
 def normalize_utterance(text):
     return unicodedata.normalize('NFC', text)
 
+
+def has_explicit_question_or_conditional_form(utterance):
+    """Structural safety veto for clear questions and conditional clauses."""
+    normalized = normalize_utterance(str(utterance)).strip()
+    if re.search(r'[?\uff1f]\s*$', normalized):
+        return True
+    folded = unicodedata.normalize('NFD', normalized.casefold())
+    folded = ''.join(char for char in folded if unicodedata.category(char) != 'Mn')
+    return re.search(r'\bneu\b[^\n]{1,180}\bthi\b', folded) is not None
+
+
+def evidence_is_quoted(utterance, evidence_text):
+    """Return true when grounded evidence occurs inside explicit quotation marks."""
+    source = normalize_utterance(str(utterance))
+    evidence = normalize_utterance(str(evidence_text))
+    evidence_spans = []
+    cursor = 0
+    while evidence:
+        left = source.find(evidence, cursor)
+        if left < 0:
+            break
+        evidence_spans.append((left, left + len(evidence)))
+        cursor = left + 1
+    quote_pairs = (("\"", "\""), ("'", "'"), ('\u201c', '\u201d'),
+                   ('\u00ab', '\u00bb'), ('\u2018', '\u2019'))
+    for opening, closing in quote_pairs:
+        start = 0
+        while True:
+            left = source.find(opening, start)
+            if left < 0:
+                break
+            right = source.find(closing, left + len(opening))
+            if right < 0:
+                break
+            quote_start, quote_end = left + len(opening), right
+            if any(span_start < quote_end and span_end > quote_start
+                   for span_start, span_end in evidence_spans):
+                return True
+            start = right + len(closing)
+    return False
+
 def extract_semantic_roles(raw):
     return SemanticRepresentation.model_validate_json(raw)
 

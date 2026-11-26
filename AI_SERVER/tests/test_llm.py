@@ -150,11 +150,11 @@ def test_unicode_and_sentence_limits_never_slice_grapheme():
     asyncio.run(scenario())
 
 
-def test_unpunctuated_completed_tail_is_not_tts_safe():
+def test_unpunctuated_completed_tail_can_reach_tts_validation():
     async def scenario():
         turn, conv = make_turn(), make_conversation()
         events = await collect(LLMRunner(CONFIG), MockLLMAdapter((ProviderDelta("Chào bạn"), ProviderDone(True, "completed"))), conv, turn)
-        assert events[0] == TextChunk(0, "Chào bạn", False)
+        assert events[0] == TextChunk(0, "Chào bạn", True)
         assert events[-1].complete
         await turn.aclose()
     asyncio.run(scenario())

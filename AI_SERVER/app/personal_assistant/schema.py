@@ -142,6 +142,7 @@ class MemoryUnderstanding(StrictModel):
     storage_policy: Literal['CONSENT_REQUIRED', 'PROHIBITED', 'CLARIFICATION_REQUIRED',
                             'READ_ONLY', 'DECLINED'] = 'CONSENT_REQUIRED'
     requires_clarification: bool = False
+    first_person_subject_evidence: str | None = Field(default=None, min_length=1, max_length=100)
 
 
 class Operation(StrictModel):

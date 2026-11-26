@@ -401,6 +401,26 @@ def test_deferred_stt_waits_for_explicit_boundary_and_drops_late_mic():
     asyncio.run(scenario())
 
 
+def test_deferred_turn_cancel_before_stt_allows_a_fresh_turn():
+    async def scenario():
+        orch, _, stt, _, _, output, _ = setup()
+        orch.defer_stt_until_input_complete = True
+        first = orch.start_turn('cancel-before-stt')
+        await asyncio.sleep(0)
+        first.cancel()
+        outcome = await first
+        assert outcome.error == 'cancelled' and not stt.frames
+        assert orch.recover_after_turn_error()
+        next_turn = orch.start_turn('fresh-after-cancel')
+        assert orch.microphone('fresh-after-cancel', AudioFrame(b'speech'))
+        assert orch.stop_input('fresh-after-cancel')
+        await asyncio.wait_for(output.finished.wait(), 1)
+        output.confirm_complete(output.scope)
+        assert (await next_turn).receipt
+
+    asyncio.run(scenario())
+
+
 @pytest.mark.parametrize('selector_kind,age,interactive,enabled,reason', [
     ('transport', 0, True, True, 'ready'),
     ('workflow', 0, True, True, 'selector_mismatch'),

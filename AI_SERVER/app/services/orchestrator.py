@@ -451,27 +451,44 @@ class AIOrchestrator:
             cleanup_started = time.monotonic()
             trace_event("request.cleanup", "START", started_at=cleanup_started,
                         request_id=self._ref(), context=self.key, state_before=self.state.value)
-            for child in (stt, monitor, boundary):
-                if child is None:
-                    continue
+            def cleanup_failure(error, code):
+                nonlocal terminal_error
+                if terminal_error is None:
+                    terminal_error = error
+                if self._error is None:
+                    self._error = code
+                    if self.state != SessionState.CLOSED:
+                        self._state(SessionState.ERROR)
+
+            children = [child for child in (stt, monitor, boundary) if child is not None]
+            for child in children:
                 if not child.done():
                     child.cancel()
-            await asyncio.gather(stt, monitor, boundary, return_exceptions=True)
-            await turn.aclose()
-            self.conversation.release(turn, interrupted=self._error == "aborted")
+            try:
+                await asyncio.gather(*children, return_exceptions=True)
+            except (Exception, asyncio.CancelledError) as error:
+                cleanup_failure(error, 'turn_cleanup_failed')
+            try:
+                await turn.aclose()
+            except (Exception, asyncio.CancelledError) as error:
+                cleanup_failure(error, 'turn_cleanup_failed')
+            try:
+                self.conversation.release(turn, interrupted=self._error == "aborted")
+            except Exception as error:
+                cleanup_failure(error, 'conversation_release_failed')
             finish_turn = getattr(self.llm, "finish_turn", None)
             if callable(finish_turn) and not turn_finalized:
                 try:
                     await finish_turn(turn.turn_id, played=False)
-                except Exception:
-                    self._error = "usage_settlement_failed"
+                except (Exception, asyncio.CancelledError) as error:
+                    cleanup_failure(error, 'usage_settlement_failed')
             settle_unused = getattr(self.llm, "settle_unused", None)
             if self._error and callable(settle_unused):
                 try:
                     await settle_unused(turn.turn_id)
-                except Exception:
+                except (Exception, asyncio.CancelledError) as error:
                     # Do not retry an ambiguous settlement or fabricate usage.
-                    self._error = "usage_settlement_failed"
+                    cleanup_failure(error, 'usage_settlement_failed')
             if self._error == "aborted":
                 self._state(SessionState.LISTENING)
             self._metrics.total_ms = (time.monotonic() - self._started) * 1000

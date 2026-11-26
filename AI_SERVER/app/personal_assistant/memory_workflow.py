@@ -3,6 +3,8 @@ from dataclasses import replace
 import asyncio
 import hashlib
 import json
+import re
+import unicodedata
 from typing import Literal
 from uuid import uuid4
 
@@ -12,7 +14,7 @@ from app.personal_assistant.schema import StrictModel, Operation, Entities
 from app.personal_assistant.memory_contracts import MemoryAuthorization, MemoryQueryOutput, MemoryRecord, query_digest
 from app.personal_assistant.tool_contracts import MemoryTarget
 from app.personal_assistant.memory_understanding import prepare_memory, guard_memory
-from app.personal_assistant.tool_boundary import ToolCall, ToolResult, argument_errors
+from app.personal_assistant.tool_boundary import InitialMemoryCreateDispatch, ToolCall, ToolResult, argument_errors
 from app.personal_assistant.tool_registry import get_tool
 
 
@@ -30,17 +32,29 @@ class MemoryOperation(StrictModel):
     lookup_operation_id: str | None = None
     write_operation_ids: list[str] = Field(default_factory=list)
     readback_revision: int | None = None
+    voice_facts: dict[str, str] | None = Field(default=None, repr=False)
 
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
+def _memory_type_for_update(current_type: str, content: str) -> str:
+    if current_type.startswith(('preference.item.', 'habit.item.')):
+        category = current_type.split('.', 1)[0]
+        normalized = re.sub(r'\s+', ' ', unicodedata.normalize('NFC', content).casefold().strip())
+        return category + '.item.' + hashlib.sha256(normalized.encode('utf-8')).hexdigest()[:16]
+    return current_type
+
 
 class MemoryWorkflowMixin:
-    async def sync_memory(self, analysis, context, *, workflow_id=None, modes=None):
+    async def sync_memory(self, analysis, context, *, workflow_id=None, modes=None, voice_facts=None):
         """Retain the same workflow across dialogue turns; never execute from sync."""
         from app.personal_assistant.workflow_schema import Workflow, topological
         operations = []
+        if voice_facts is not None and (len(analysis.operations) != 1 or analysis.operations[0].action != 'create'):
+            raise ValueError('Voice memory facts require one CREATE operation')
+        if voice_facts is not None and analysis.operations[0].entities.content != '; '.join(voice_facts.values()):
+            raise ValueError('Voice memory facts must match the consent readback')
         for original in analysis.operations:
             if original.feature != 'PA-04' or original.action not in ('create', 'propose', 'update', 'delete'):
                 raise ValueError('Memory workflow requires memory mutation proposals only')
@@ -57,7 +71,8 @@ class MemoryWorkflowMixin:
             prohibited = op.memory.storage_policy == 'PROHIBITED' and op.action != 'delete'
             item = MemoryOperation(operation_id=op.id, action=op.action, depends_on=op.depends_on,
                 content=None if prohibited else original.entities.content,
-                query=None if prohibited else original.entities.target_query, mode=(modes or {}).get(op.id))
+                query=None if prohibited else original.entities.target_query, mode=(modes or {}).get(op.id),
+                voice_facts=None if prohibited else voice_facts)
             item.stage = ('PROHIBITED' if prohibited else 'CLARIFICATION' if
                 any(issue != 'update_mode_unclear' for issue in op.memory.issues) else
                 'LOOKUP' if op.action in ('update', 'delete') else 'PROPOSED')
@@ -208,10 +223,28 @@ class MemoryWorkflowMixin:
                             if record.revision is None:
                                 raise ValueError('Verified memory revision required before mutation')
                             args.update(memory_id=record.id, expected_revision=record.revision)
+                            args.update(expected_memory_type=record.memory_type,
+                                        expected_content=record.content)
                             if op.action == 'update':
                                 args['update_mode'] = op.mode
+                            # Proof is issued only after the workflow has passed
+                            # readback and the caller explicitly confirmed.
+                            from app.services.memory_confirmation import MemoryConfirmationBinding, MemoryConfirmationIssuer
+                            if not context.device_id:
+                                raise ValueError('Trusted device context required')
+                            new_content = self._memory_after(op, record) if op.action == 'update' else None
+                            args['confirmation_proof'] = MemoryConfirmationIssuer().issue(
+                                MemoryConfirmationBinding(
+                                    operation='memory.' + op.action,
+                                    ownerId=context.user_id, deviceId=context.device_id,
+                                    memoryId=record.id, expectedType=record.memory_type,
+                                    expectedContent=record.content,
+                                    newType=_memory_type_for_update(record.memory_type, new_content) if op.action == 'update' else None,
+                                    newContent=new_content))
                         if op.action != 'delete':
                             args['content'] = op.content
+                            if op.voice_facts is not None:
+                                args['voice_facts'] = op.voice_facts
                             review = Operation(id=op.operation_id, intent='memory review', feature='PA-04',
                                 action='create', source_text=self._memory_after(op, record) if record else op.content,
                                 entities=Entities(content=self._memory_after(op, record) if record else op.content))
@@ -331,7 +364,11 @@ class MemoryWorkflowMixin:
                     break
                 op = next(o for o in wf.memory_operations if call.operation_id in o.write_operation_ids)
                 proofs = frozenset((call.operation_id, p) for p in ('sensitive_data_checked', 'memory_consent', 'content_read_back', 'target_resolved'))
+                initial_create = (InitialMemoryCreateDispatch(step.confirmed_key)
+                                  if call.tool_id == 'memory.create' and call.arguments.get('voice_facts')
+                                  and step.attempts == 0 and step.confirmed_key else None)
                 ctx = replace(context, dialogue_ready=True, completed_dependencies=frozenset(done),
+                    initial_memory_create_dispatch=initial_create,
                     confirmed_call_keys=frozenset({step.confirmed_key}), satisfied_preconditions=proofs,
                     memory_authorizations={call.operation_id: MemoryAuthorization(
                         owner_user_id=context.user_id, session_id=context.session_id,

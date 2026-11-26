@@ -84,3 +84,81 @@ Provide:
 - Final status: PASS / FAIL / BLOCKED
 
 Do not commit, merge or push automatically.
+# AIVA-IoT Reuse-First Development Policy
+
+## Core principle
+
+Always prioritize existing working functions, algorithms, services and workflows when features share the same processing logic.
+
+Follow this priority order:
+
+1. Reuse existing working implementations.
+2. Extend existing implementations while preserving compatibility.
+3. Extract common logic into shared components.
+4. Create new implementations only when technically necessary.
+
+Prefer implementations verified in actual runtime environments. Do not rewrite working functionality without justification.
+
+## Mandatory workflow
+
+Before implementing or fixing a feature:
+
+1. Inspect existing implementations and similar business workflows.
+2. Identify reusable components and processing logic.
+3. Compare working and failing execution flows.
+4. Fix the first proven failure using existing working logic whenever possible.
+5. Implement only missing or business-specific logic.
+6. Verify affected functionality and necessary regressions.
+
+## Shared processing logic
+
+Reuse common implementations for:
+
+- Intent recognition and semantic analysis.
+- CRUD operations and target resolution.
+- Confirmation, rejection and cancellation.
+- Pending actions and workflow dispatch.
+- Session management and reconnect.
+- Authentication and authorization.
+- Existing algorithms and utilities.
+- Backend execution and persistence verification.
+- Error handling, STT and TTS.
+
+Maintain one authoritative implementation for each shared logic.
+
+Preserve business-specific rules, validation and data models. Do not duplicate code or introduce unnecessary abstraction layers.
+
+## Product delivery priority
+
+- Prioritize implementation, defect resolution and working product delivery.
+- Group related features that share processing logic.
+- Preserve existing working functionality.
+- Reuse existing tests and fixtures.
+- Run mandatory acceptance tests and relevant regressions only.
+- Avoid redundant testing and unrelated research.
+- Do not impose arbitrary session time limits.
+- Do not stop at analysis when implementation remains possible.
+
+Never report successful business execution without actual execution evidence.
+
+## Agent responsibilities
+
+- Manager: Identify reusable components and provide clear implementation direction.
+- Coder: Reuse existing logic and implement only necessary changes.
+- Tester: Verify affected functionality and relevant regressions independently.
+
+## Final report
+
+Include:
+
+- Existing components reused or extended.
+- New implementations and technical justification.
+- Duplicate logic removed.
+- Runtime verification results.
+- Remaining risks and blockers.
+
+**REUSE FIRST. EXTEND SECOND. CREATE NEW ONLY WHEN NECESSARY.**
+
+**ONE SHARED LOGIC. ONE AUTHORITATIVE IMPLEMENTATION.**
+
+**PRODUCT DELIVERY FIRST.**

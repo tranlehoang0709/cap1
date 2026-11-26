@@ -20,11 +20,11 @@ const config={get:jest.fn((key:string)=>({ADMIN_ACCESS_JWT_SECRET:secret,ADMIN_A
   ADMIN_ACCESS_JWT_AUDIENCE:'user',AI_DEVICE_SERVICE_TOKEN:serviceToken,
   DEVICE_AUTH_CONTRACT_APPROVED:approved?'true':'false',HEARTBEAT_TIMEOUT_SECONDS:'60'} as Record<string,string>)[key])};
 const users={canLogin:jest.fn(),getUserRole:jest.fn()};
-const repo={getUserDevices:jest.fn(),canAccessDashboard:jest.fn(),withTransaction:jest.fn()};
+const repo={getUserDevices:jest.fn(),canAccessDashboard:jest.fn(),withTransaction:jest.fn(),readVoicePersonalMemory:jest.fn()};
 const tx={devices:{findDeviceById:jest.fn(),getActiveAssignment:jest.fn(),
   users:{findByIdForUpdate:jest.fn(),findUserRoles:jest.fn()}},findDeviceIdByUid:jest.fn(),
   verifyDeviceOwnership:jest.fn(),renameUserDevice:jest.fn(),validateDeviceCredential:jest.fn(),
-  now:jest.fn(),presence:jest.fn(),recordHeartbeat:jest.fn()};
+  now:jest.fn(),presence:jest.fn(),recordHeartbeat:jest.fn(),voicePersonalMemory:jest.fn()};
 const pairing={listPairingRequests:jest.fn()};
 @Module({controllers:[UserPairingController,UserDevicesController,DashboardAccessController,InternalDevicesController],
   providers:[OwnershipService,UserPairingGuard,InternalDeviceGuard,
@@ -88,6 +88,26 @@ describe('Ownership HTTP and service authorization',()=>{
     expect((await call('/user/devices/42')).status).toBe(404);
     tx.verifyDeviceOwnership.mockResolvedValue(null);
     expect((await call('/user/devices/42','PATCH',{displayName:'Name'})).status).toBe(409);
+  });
+  it('reads back a voice memory only after the authorized write transaction commits',async()=>{
+    approved=true;
+    const order:string[]=[];
+    const authorization=jest.spyOn(service,'validateAuthorizedDevice')
+      .mockResolvedValue({allowed:true,deviceId:'42',ownerUserId:'7'});
+    tx.voicePersonalMemory.mockImplementation(async()=>{order.push('write');});
+    repo.withTransaction.mockImplementation(async work=>{
+      const result=await work(tx);order.push('commit');return result;
+    });
+    repo.readVoicePersonalMemory.mockImplementation(async(owner,values)=>{
+      order.push('readback');
+      return {saved:true,name:null,residence:null,items:[{key:values[0][0],value:values[0][1]}]};
+    });
+    const result=await service.personalMemory({deviceUid:'robot',credential,expectedOwner:'7',
+      write:{'preference.item.0123456789abcdef':'uống cà phê'}});
+    authorization.mockRestore();
+    expect(order).toEqual(['write','commit','readback']);
+    expect(repo.readVoicePersonalMemory).toHaveBeenCalledWith('7', [['preference.item.0123456789abcdef','uống cà phê']]);
+    expect(result).toMatchObject({saved:true,items:[{key:'preference.item.0123456789abcdef',value:'uống cà phê'}]});
   });
   it.each([{displayName:''},{displayName:'  '},{displayName:'x'.repeat(121)},
     {displayName:'\nName'}, {displayName:123},{displayName:'Name',userId:'8'},{}])('rejects invalid rename %j',async body=>{
@@ -223,5 +243,16 @@ describe('OwnershipRepository scope, locks and credential predicates',()=>{
     await repository.withTransaction(async()=>true);expect(connection.commit).toHaveBeenCalled();
     await expect(repository.withTransaction(async()=>{throw new Error('audit');})).rejects.toThrow('audit');
     expect(connection.rollback).toHaveBeenCalled();expect(connection.release).toHaveBeenCalledTimes(2);
+  });
+  it('requires post-commit readback for each exact active, consented owner/type/content',async()=>{
+    execute.mockResolvedValueOnce([[{user_id:'7',memory_type:'preference.item.0123456789abcdef',content:'cà phê',consented_at:new Date()}]]);
+    await expect(repository.readVoicePersonalMemory('7', [['preference.item.0123456789abcdef','cà phê']]))
+      .resolves.toMatchObject({saved:true,items:[{key:'preference.item.0123456789abcdef',value:'cà phê'}]});
+    const [sql,values]=execute.mock.calls[0];
+    expect(values).toEqual(['7']);
+    for(const predicate of ['user_id = ?','deleted_at IS NULL','consent_revoked_at IS NULL','consented_at IS NOT NULL','expires_at IS NULL OR expires_at > UTC_TIMESTAMP()']) expect(sql).toContain(predicate);
+    execute.mockResolvedValueOnce([[{user_id:'7',memory_type:'preference.item.ffffffffffffffff',content:'unrelated',consented_at:new Date()}]]);
+    await expect(repository.readVoicePersonalMemory('7', [['preference.item.0123456789abcdef','cà phê']]))
+      .rejects.toMatchObject({status:500});
   });
 });
