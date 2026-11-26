@@ -413,6 +413,64 @@ export class CreatePlanDto {
   sessions?: CreatePlanSessionSeedDto[];
 }
 
+export class UpdatePlanDto {
+  @ApiPropertyOptional({ description: 'Explicit confirmation for a plan with supplied steps' })
+  @IsOptional()
+  @IsBoolean()
+  confirmed?: boolean;
+
+  @ApiPropertyOptional({ maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  title?: string;
+
+  @ApiPropertyOptional({ maxLength: 4000, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  description?: string | null;
+
+  @ApiPropertyOptional({ maxLength: 500, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  goal?: string | null;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 365 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  total_sessions?: number;
+
+  @ApiPropertyOptional({ enum: ALLOWED_PLAN_STATUSES })
+  @IsOptional()
+  @IsIn(ALLOWED_PLAN_STATUSES)
+  status?: PlanStatus;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  start_date?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  end_date?: string | null;
+
+  @ApiPropertyOptional({ type: [CreatePlanSessionSeedDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreatePlanSessionSeedDto)
+  sessions?: CreatePlanSessionSeedDto[];
+}
+
 export class ListEventsQueryDto {
   @ApiPropertyOptional({ default: 1 })
   @IsOptional()

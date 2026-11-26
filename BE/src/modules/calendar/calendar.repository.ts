@@ -82,13 +82,14 @@ export class CalendarRepository {
 
   async listAssistantPlanProgress(userId: string) {
     const [plans] = await this.pool.execute<RowDataPacket[]>(
-      `SELECT p.id,p.user_id,p.title,p.goal,p.description,p.status,p.start_at,p.target_end_at,
+      `SELECT p.id,p.user_id,p.title,p.goal,p.description,p.status,p.start_date,p.end_date,
+              p.total_sessions AS declared_total_sessions,
               COUNT(t.id) AS total_sessions,
               COALESCE(SUM(t.status = 'completed'),0) AS completed_sessions
-       FROM personal_plans p LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id
-       WHERE p.user_id=? GROUP BY p.id ORDER BY p.id DESC`, [userId]);
+       FROM personal_plans p LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id AND t.deleted_at IS NULL
+       WHERE p.user_id=? AND p.deleted_at IS NULL GROUP BY p.id ORDER BY p.id DESC`, [userId]);
     return plans.map(row => {
-      const total=Number(row.total_sessions??0), completed=Number(row.completed_sessions??0);
+      const total=Math.max(Number(row.total_sessions??0),Number(row.declared_total_sessions??0)), completed=Number(row.completed_sessions??0);
       return { ...row, id:String(row.id), user_id:String(row.user_id), total_sessions:total,
         completed_sessions:completed, remaining_sessions:Math.max(0,total-completed),
         progress_percent:total?Math.round(completed*100/total):0 };

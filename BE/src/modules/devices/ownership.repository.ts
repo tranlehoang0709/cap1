@@ -53,11 +53,81 @@ export class OwnershipRepository {
   }
 }
 
+const memorySchemaCache = new WeakMap<object, Promise<'v15' | 'consent'>>();
+
+function memoryCategoryForKey(key: string): string {
+  if (key.startsWith('profile.')) return 'personal_information';
+  if (key.startsWith('preference.')) return 'preference';
+  if (key.startsWith('habit.')) return 'habit';
+  return 'personal_information';
+}
+
 export class OwnershipTransaction {
+  private async memorySchema(): Promise<'v15' | 'consent'> {
+    if (!this.pool || typeof (this.pool as Pool).execute !== 'function') {
+      return 'consent';
+    }
+    let cached = memorySchemaCache.get(this.pool);
+    if (!cached) {
+      cached = this.pool
+        .execute<RowDataPacket[]>(
+          `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+           WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'personal_memories'
+             AND COLUMN_NAME IN ('memory_key', 'memory_type')`
+        )
+        .then(([rows]) => (rows.some((r) => r.COLUMN_NAME === 'memory_type') ? 'consent' : 'v15'))
+        .catch(() => 'consent');
+      memorySchemaCache.set(this.pool, cached);
+    }
+    return cached;
+  }
+
   async updateSelectiveMemory(binding: MemoryUpdateConfirmationBinding) {
     const { ownerId, memoryId, expectedType, expectedContent, newType, newContent } = binding;
     if (binding.operation !== 'memory.update' || !newType || newContent === undefined) {
       throw new ConflictException('MEMORY_UPDATE_INVALID_BINDING');
+    }
+    if ((await this.memorySchema()) === 'v15') {
+      const [currentRows] = await this.connection.execute<RowDataPacket[]>(
+        `SELECT memory_key AS memory_type, memory_value AS content FROM personal_memories
+         WHERE id = ? AND user_id = ? LIMIT 1 FOR UPDATE`, [memoryId, ownerId]);
+      const current = currentRows[0];
+      if (!current) throw new NotFoundException('MEMORY_NOT_FOUND');
+      if (current.memory_type !== expectedType || current.content !== expectedContent) {
+        throw new ConflictException('MEMORY_UPDATE_STALE');
+      }
+      if (newType === expectedType && newContent === expectedContent) {
+        throw new ConflictException('MEMORY_UPDATE_NO_CHANGE');
+      }
+      const [duplicates] = await this.connection.execute<RowDataPacket[]>(
+        `SELECT memory_value AS content FROM personal_memories
+         WHERE user_id = ? AND memory_key = ? AND id <> ? LIMIT 1 FOR UPDATE`,
+        [ownerId, newType, memoryId]);
+      if (duplicates[0]) {
+        throw new ConflictException(!newType.includes('.item.') ||
+          canonicalMemoryContent(duplicates[0].content) === canonicalMemoryContent(newContent)
+          ? 'MEMORY_UPDATE_DUPLICATE' : 'MEMORY_UPDATE_HASH_COLLISION');
+      }
+      let updated: ResultSetHeader;
+      try {
+        [updated] = await this.connection.execute<ResultSetHeader>(
+          `UPDATE personal_memories SET memory_key = ?, memory_value = ?, category = ?, updated_at = UTC_TIMESTAMP()
+           WHERE id = ? AND user_id = ?`, [newType, newContent, memoryCategoryForKey(newType), memoryId, ownerId]);
+      } catch (error) {
+        if ((error as { code?: string }).code === 'ER_DUP_ENTRY') {
+          throw new ConflictException('MEMORY_UPDATE_DUPLICATE');
+        }
+        throw error;
+      }
+      if (updated.affectedRows !== 1) throw new ConflictException('MEMORY_UPDATE_STALE');
+      const [savedRows] = await this.connection.execute<RowDataPacket[]>(
+        `SELECT CAST(id AS CHAR) AS id, memory_key AS memory_type, memory_value AS content FROM personal_memories
+         WHERE id = ? AND user_id = ? LIMIT 1`, [memoryId, ownerId]);
+      const saved = savedRows[0];
+      if (!saved || String(saved.id) !== memoryId || saved.memory_type !== newType || saved.content !== newContent) {
+        throw new InternalServerErrorException('MEMORY_UPDATE_READBACK_FAILED');
+      }
+      return { updated: true as const, memory_id: memoryId, memory_type: newType, content: newContent };
     }
     const live = `deleted_at IS NULL AND consent_revoked_at IS NULL
       AND consented_at IS NOT NULL AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())`;
@@ -108,6 +178,24 @@ export class OwnershipTransaction {
 
   async deleteSelectiveMemory(binding: MemoryUpdateConfirmationBinding) {
     const { ownerId, memoryId, expectedType, expectedContent } = binding;
+    if ((await this.memorySchema()) === 'v15') {
+      const [rows] = await this.connection.execute<RowDataPacket[]>(
+        `SELECT memory_key AS memory_type, memory_value AS content FROM personal_memories
+         WHERE id=? AND user_id=? LIMIT 1 FOR UPDATE`,
+        [memoryId, ownerId]);
+      const current = rows[0];
+      if (!current) throw new NotFoundException('MEMORY_NOT_FOUND');
+      if (current.memory_type !== expectedType || current.content !== expectedContent) {
+        throw new ConflictException('MEMORY_DELETE_STALE');
+      }
+      const [result] = await this.connection.execute<ResultSetHeader>(
+        `DELETE FROM personal_memories WHERE id=? AND user_id=?`, [memoryId, ownerId]);
+      if (result.affectedRows !== 1) throw new ConflictException('MEMORY_DELETE_STALE');
+      const [remaining] = await this.connection.execute<RowDataPacket[]>(
+        `SELECT id FROM personal_memories WHERE id=? AND user_id=? LIMIT 1`, [memoryId, ownerId]);
+      if (remaining[0]) throw new InternalServerErrorException('MEMORY_DELETE_READBACK_FAILED');
+      return { deleted: true as const, memory_id: memoryId };
+    }
     const live = `deleted_at IS NULL AND consent_revoked_at IS NULL
       AND consented_at IS NOT NULL AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())`;
     const [rows] = await this.connection.execute<RowDataPacket[]>(
@@ -132,6 +220,34 @@ export class OwnershipTransaction {
     return recordReminderReceipt(this.connection, userId, reminderId, deliveryId, deviceId);
   }
   async voicePersonalMemory(userId: string, values: Array<[string, string]>) {
+    if ((await this.memorySchema()) === 'v15') {
+      for (const [field, value] of values) {
+        const type = field === 'name' || field === 'residence' ? `profile.${field}` : field;
+        const category = memoryCategoryForKey(type);
+        const [existing] = await this.connection.execute<RowDataPacket[]>(
+          `SELECT id FROM personal_memories WHERE user_id = ? AND memory_key = ?
+           ORDER BY updated_at DESC, id DESC LIMIT 1 FOR UPDATE`, [userId, type]);
+        if (existing[0]) {
+          await this.connection.execute(
+            `UPDATE personal_memories SET memory_value = ?, category = ?, updated_at = UTC_TIMESTAMP()
+             WHERE id = ? AND user_id = ?`, [value, category, existing[0].id, userId]);
+        } else {
+          await this.connection.execute(
+            `INSERT INTO personal_memories (user_id, memory_key, memory_value, category, confidence, created_at, updated_at)
+             VALUES (?, ?, ?, ?, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())`, [userId, type, value, category]);
+        }
+      }
+      const [rows] = await this.connection.execute<RowDataPacket[]>(
+        `SELECT memory_key AS memory_type, memory_value AS content FROM personal_memories
+         WHERE user_id = ? AND (memory_key IN ('profile.name', 'profile.residence') OR memory_key LIKE 'preference.item.%' OR memory_key LIKE 'habit.item.%')
+         ORDER BY updated_at DESC, id DESC`, [userId]);
+      return {
+        saved: values.length > 0,
+        name: rows.find(row => row.memory_type === 'profile.name')?.content ?? null,
+        residence: rows.find(row => row.memory_type === 'profile.residence')?.content ?? null,
+        items: rows.map(row => ({ key: row.memory_type, value: row.content })),
+      };
+    }
     // Device authorization holds the owner row lock through this transaction.
     const source = 'PA-04:robot-voice';
     for (const [field, value] of values) {
@@ -165,7 +281,7 @@ export class OwnershipTransaction {
     };
   }
   readonly devices:PairingTransaction;
-  constructor(pool:Pool,private readonly connection:PoolConnection) {
+  constructor(private readonly pool:Pool,private readonly connection:PoolConnection) {
     // Reuse Prompt 2's parent-device, assignment and user locks on this connection.
     this.devices=new PairingTransaction(pool,connection);
   }

@@ -32,6 +32,7 @@ import {
   ResolveTaskReferenceDto,
   UpdateEventDto,
   UpdateMemoryDto,
+  UpdatePlanDto,
   UpdateReminderDto,
   UpdateTaskDto,
   UpdateTaskPriorityDto,
@@ -182,6 +183,17 @@ export class PersonalAssistantController {
     return this.pa.createPlan(user.id, dto);
   }
 
+  @Patch('user/plans/:id')
+  @Roles('USER')
+  @ApiOperation({ summary: 'Update an existing multi-session personal plan (PA-06, PA-12)' })
+  updatePlan(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Body() dto: UpdatePlanDto
+  ) {
+    return this.pa.updatePlan(user.id, id, dto);
+  }
+
   @Post('user/plans/:id/sessions/:sessionId/complete')
   @Roles('USER')
   @HttpCode(HttpStatus.OK)
@@ -208,24 +220,28 @@ export class PersonalAssistantController {
   // =========================================================================
 
   @Get('user/events')
+  @Roles('USER')
   @ApiOperation({ summary: 'List personal schedule events with conflict detection' })
   listEvents(@CurrentUser() user: AuthenticatedUser, @Query() query: ListEventsQueryDto) {
     return this.pa.listEvents(user.id, query);
   }
 
   @Get('user/events/:id')
+  @Roles('USER')
   @ApiOperation({ summary: 'Retrieve personal schedule event details' })
   getEvent(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.pa.getEvent(user.id, id);
   }
 
   @Post('user/events')
+  @Roles('USER')
   @ApiOperation({ summary: 'Create a new personal schedule event' })
   createEvent(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateEventDto) {
     return this.pa.createEvent(user.id, dto);
   }
 
   @Patch('user/events/:id')
+  @Roles('USER')
   @ApiOperation({ summary: 'Update an existing personal schedule event' })
   updateEvent(
     @CurrentUser() user: AuthenticatedUser,
@@ -236,6 +252,7 @@ export class PersonalAssistantController {
   }
 
   @Delete('user/events/:id')
+  @Roles('USER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a personal schedule event' })
   deleteEvent(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
@@ -247,24 +264,28 @@ export class PersonalAssistantController {
   // =========================================================================
 
   @Get('user/reminders')
+  @Roles('USER')
   @ApiOperation({ summary: 'List personal reminders and delivery tracking' })
   listReminders(@CurrentUser() user: AuthenticatedUser, @Query() query: ListRemindersQueryDto) {
     return this.pa.listReminders(user.id, query);
   }
 
   @Get('user/reminders/:id')
+  @Roles('USER')
   @ApiOperation({ summary: 'Retrieve personal reminder details and deliveries' })
   getReminder(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.pa.getReminder(user.id, id);
   }
 
   @Post('user/reminders')
+  @Roles('USER')
   @ApiOperation({ summary: 'Create a personal reminder' })
   createReminder(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateReminderDto) {
     return this.pa.createReminder(user.id, dto);
   }
 
   @Patch('user/reminders/:id')
+  @Roles('USER')
   @ApiOperation({ summary: 'Update a personal reminder' })
   updateReminder(
     @CurrentUser() user: AuthenticatedUser,
@@ -275,6 +296,7 @@ export class PersonalAssistantController {
   }
 
   @Post('user/reminders/:id/acknowledge')
+  @Roles('USER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Acknowledge a personal reminder and record delivery acknowledgment' })
   acknowledgeReminder(
@@ -286,6 +308,7 @@ export class PersonalAssistantController {
   }
 
   @Delete('user/reminders/:id')
+  @Roles('USER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a personal reminder and its delivery records' })
   deleteReminder(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
@@ -297,24 +320,28 @@ export class PersonalAssistantController {
   // =========================================================================
 
   @Get('user/memories')
+  @Roles('USER')
   @ApiOperation({ summary: 'List personal memories for the authenticated user' })
   listMemories(@CurrentUser() user: AuthenticatedUser, @Query() query: ListMemoriesQueryDto) {
     return this.pa.listMemories(user.id, query);
   }
 
   @Get('user/memories/:id')
+  @Roles('USER')
   @ApiOperation({ summary: 'Retrieve personal memory details' })
   getMemory(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.pa.getMemory(user.id, id);
   }
 
   @Post('user/memories')
+  @Roles('USER')
   @ApiOperation({ summary: 'Create or upsert a personal memory by memory_key' })
   createMemory(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateMemoryDto) {
     return this.pa.createMemory(user.id, dto);
   }
 
   @Patch('user/memories/:id')
+  @Roles('USER')
   @ApiOperation({ summary: 'Update an existing personal memory' })
   updateMemory(
     @CurrentUser() user: AuthenticatedUser,
@@ -325,6 +352,7 @@ export class PersonalAssistantController {
   }
 
   @Delete('user/memories/:id')
+  @Roles('USER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a personal memory' })
   deleteMemory(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {

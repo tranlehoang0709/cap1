@@ -11,6 +11,7 @@ import {
 import {
   AcknowledgeReminderDto,
   ALLOWED_EVENT_STATUSES,
+  ALLOWED_PLAN_STATUSES,
   ALLOWED_REMINDER_CHANNELS,
   ALLOWED_REMINDER_STATUSES,
   ALLOWED_TASK_PRIORITIES,
@@ -27,6 +28,7 @@ import {
   ListPlansQueryDto,
   ListRemindersQueryDto,
   ListTasksQueryDto,
+  PlanStatus,
   ReminderChannel,
   ReminderStatus,
   ReopenTaskDto,
@@ -34,6 +36,7 @@ import {
   TaskStatus,
   UpdateEventDto,
   UpdateMemoryDto,
+  UpdatePlanDto,
   UpdateReminderDto,
   UpdateTaskDto,
   UpdateTaskPriorityDto,
@@ -828,6 +831,144 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     });
   }
 
+  async updatePlan(
+    userId: string,
+    planId: string,
+    dto: UpdatePlanDto
+  ): Promise<PersonalPlanRecord> {
+    const id = assertBigintId(planId, 'plan id');
+    if (
+      dto.title === undefined &&
+      dto.description === undefined &&
+      dto.goal === undefined &&
+      dto.total_sessions === undefined &&
+      dto.status === undefined &&
+      dto.start_date === undefined &&
+      dto.end_date === undefined &&
+      dto.sessions === undefined
+    ) {
+      throw new BadRequestException('At least one plan field must be provided for update');
+    }
+
+    return this.repo.withTransaction(async (conn) => {
+      const current = await this.repo.findPlanByIdRaw(id, conn, true);
+      if (!current || current.deleted_at) {
+        throw new NotFoundException('Personal plan was not found');
+      }
+      if (String(current.user_id) !== userId) {
+        throw new ForbiddenException('Personal plan does not belong to the authenticated user');
+      }
+
+      const nextTitle = dto.title !== undefined ? dto.title.trim() : String(current.title);
+      if (!nextTitle) {
+        throw new BadRequestException('Plan title must not be empty');
+      }
+      const nextDescription =
+        dto.description !== undefined
+          ? dto.description?.trim()
+            ? dto.description.trim()
+            : null
+          : current.description === null || current.description === undefined
+            ? null
+            : String(current.description);
+      const nextGoal =
+        dto.goal !== undefined
+          ? dto.goal?.trim()
+            ? dto.goal.trim()
+            : null
+          : current.goal === null || current.goal === undefined
+            ? null
+            : String(current.goal);
+      const nextStatus: PlanStatus = (dto.status ?? current.status ?? 'active') as PlanStatus;
+      if (!ALLOWED_PLAN_STATUSES.includes(nextStatus)) {
+        throw new BadRequestException(
+          `Invalid plan status; allowed values are ${ALLOWED_PLAN_STATUSES.join(', ')}`
+        );
+      }
+      const currentStartStr = current.start_date
+        ? current.start_date instanceof Date
+          ? current.start_date.toISOString().slice(0, 10)
+          : String(current.start_date).slice(0, 10)
+        : null;
+      const currentEndStr = current.end_date
+        ? current.end_date instanceof Date
+          ? current.end_date.toISOString().slice(0, 10)
+          : String(current.end_date).slice(0, 10)
+        : null;
+      const nextStartDate =
+        dto.start_date !== undefined
+          ? parseOptionalDateOnly(dto.start_date, 'start_date')
+          : currentStartStr;
+      const nextEndDate =
+        dto.end_date !== undefined
+          ? parseOptionalDateOnly(dto.end_date, 'end_date')
+          : currentEndStr;
+      if (nextStartDate && nextEndDate && nextStartDate > nextEndDate) {
+        throw new BadRequestException('start_date must be less than or equal to end_date');
+      }
+
+      const nextTotalSessions =
+        dto.total_sessions !== undefined
+          ? Number(dto.total_sessions)
+          : Array.isArray(dto.sessions) && dto.sessions.length > 0
+            ? dto.sessions.length
+            : Number(current.total_sessions ?? 1);
+      if (!Number.isInteger(nextTotalSessions) || nextTotalSessions < 1 || nextTotalSessions > 365) {
+        throw new BadRequestException('total_sessions must be an integer between 1 and 365');
+      }
+
+      if (dto.sessions !== undefined) {
+        if (!Array.isArray(dto.sessions)) throw new BadRequestException('Plan steps must be an array');
+        if (dto.confirmed !== true) throw new BadRequestException('Confirm the plan before saving');
+        if (!dto.sessions.length || dto.sessions.length !== nextTotalSessions) {
+          throw new BadRequestException('Explicit steps must match total_sessions');
+        }
+        const numbers = new Set<number>();
+        for (const [index, step] of dto.sessions.entries()) {
+          const number = step.session_number ?? index + 1;
+          if (!step.title?.trim()) throw new BadRequestException('Plan step title must not be empty');
+          if (!Number.isInteger(number) || number < 1 || number > nextTotalSessions || numbers.has(number)) {
+            throw new BadRequestException('Invalid or duplicate plan step number');
+          }
+          if (step.priority !== undefined && !ALLOWED_TASK_PRIORITIES.includes(step.priority)) {
+            throw new BadRequestException('Invalid plan step priority');
+          }
+          parseOptionalDueAt(step.due_at);
+          numbers.add(number);
+        }
+      }
+
+      await this.repo.updatePlanFields(conn, id, userId, {
+        title: nextTitle,
+        description: nextDescription,
+        goal: nextGoal,
+        total_sessions: nextTotalSessions,
+        status: nextStatus,
+        start_date: nextStartDate,
+        end_date: nextEndDate,
+      });
+
+      if (Array.isArray(dto.sessions)) {
+        await this.repo.syncPlanSessions(
+          conn,
+          userId,
+          id,
+          dto.sessions.map((step, index) => ({
+            session_number: step.session_number ?? index + 1,
+            title: step.title.trim(),
+            description: step.description?.trim() ? step.description.trim() : null,
+            priority: step.priority ?? 'MEDIUM',
+            due_at: parseOptionalDueAt(step.due_at),
+          }))
+        );
+      }
+
+      const refreshed = await this.repo.findPlanByIdRaw(id, conn);
+      if (!refreshed) throw new Error('Updated plan could not be reloaded');
+      return this.repo.buildPlanRecord(refreshed, conn);
+    });
+  }
+
   async completePlanSession(
     userId: string,
     planId: string,
@@ -924,7 +1065,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     const id = assertBigintId(planId, 'plan id');
     return this.repo.withTransaction(async conn => {
       const row = await this.repo.findPlanByIdRaw(id, conn, true);
-      if (!row) throw new NotFoundException('Personal plan was not found');
+      if (!row || row.deleted_at) throw new NotFoundException('Personal plan was not found');
       if (String(row.user_id) !== userId) throw new ForbiddenException('Personal plan does not belong to the authenticated user');
       await this.repo.deletePlanWithTasks(conn, userId, id);
       return { success: true, id };

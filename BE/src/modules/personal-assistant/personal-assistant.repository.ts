@@ -156,9 +156,9 @@ function dateOnlyOrNull(value: unknown): string | null {
 }
 
 const TASK_SUBTASK_METRICS_SELECT = `
-  (SELECT COUNT(*) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id) AS subtask_count,
-  (SELECT COUNT(*) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.status <> 'cancelled') AS active_subtask_count,
-  (SELECT AVG(st.progress_percent) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.status <> 'cancelled') AS aggregated_progress_percent
+  (SELECT COUNT(*) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.deleted_at IS NULL) AS subtask_count,
+  (SELECT COUNT(*) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.deleted_at IS NULL AND st.status <> 'cancelled') AS active_subtask_count,
+  (SELECT AVG(st.progress_percent) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.deleted_at IS NULL AND st.status <> 'cancelled') AS aggregated_progress_percent
 `;
 
 function mapTaskRow(row: RowDataPacket): PersonalTaskRecord {
@@ -173,6 +173,10 @@ function mapTaskRow(row: RowDataPacket): PersonalTaskRecord {
       : Math.min(100, Math.max(0, Math.round(Number(rawAgg))));
   const effectiveProgressPercent =
     aggregatedProgressPercent !== null ? aggregatedProgressPercent : ownProgress;
+  const rawSessionNumber =
+    row.session_number !== null && row.session_number !== undefined
+      ? row.session_number
+      : row.step_order;
   return {
     id: String(row.id),
     user_id: String(row.user_id),
@@ -186,9 +190,9 @@ function mapTaskRow(row: RowDataPacket): PersonalTaskRecord {
         : String(row.parent_task_id),
     parent_task_title: row.parent_task_title ? String(row.parent_task_title) : null,
     session_number:
-      row.step_order === null || row.step_order === undefined
+      rawSessionNumber === null || rawSessionNumber === undefined
         ? null
-        : Number(row.step_order),
+        : Number(rawSessionNumber),
     title: String(row.title),
     description: row.description === null || row.description === undefined ? null : String(row.description),
     status,
@@ -255,7 +259,7 @@ export class PersonalAssistantRepository {
     if (!rows[0]) return null;
     return {
       ...mapTaskRow(rows[0]),
-      deleted_at: null,
+      deleted_at: isoOrNull(rows[0].deleted_at),
     };
   }
 
@@ -569,7 +573,7 @@ export class PersonalAssistantRepository {
       `SELECT t.*, p.title AS plan_title
        FROM personal_tasks t
        LEFT JOIN personal_plans p ON p.id = t.plan_id
-       WHERE t.plan_id = ? AND t.step_order = ?
+       WHERE t.plan_id = ? AND t.session_number = ? AND t.deleted_at IS NULL
        ORDER BY t.id ASC
        LIMIT 1${lockClause}`,
       [planId, sessionNumber]
@@ -596,11 +600,12 @@ export class PersonalAssistantRepository {
   ): Promise<PersonalTaskRecord> {
     const [res] = await conn.execute<ResultSetHeader>(
       `INSERT INTO personal_tasks
-        (user_id, plan_id, parent_task_id, step_order, title, description, status, priority, progress_percent, due_at, completed_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+        (user_id, plan_id, event_id, parent_task_id, session_number, title, description, status, priority, progress_percent, due_at, completed_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
       [
         input.user_id,
         input.plan_id,
+        input.event_id ?? null,
         input.parent_task_id ?? null,
         input.session_number,
         input.title,
@@ -762,7 +767,10 @@ export class PersonalAssistantRepository {
   }
 
   async deleteTaskPermanently(conn: PoolConnection, userId: string, taskId: string): Promise<void> {
-    await conn.execute('DELETE FROM personal_tasks WHERE id = ? AND user_id = ?', [taskId, userId]);
+    await conn.execute(
+      'UPDATE personal_tasks SET deleted_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE id = ? AND user_id = ? AND deleted_at IS NULL',
+      [taskId, userId]
+    );
   }
 
   async findTasksByTitleReference(
@@ -800,23 +808,32 @@ export class PersonalAssistantRepository {
       `SELECT *
        FROM personal_tasks
        WHERE plan_id = ? AND user_id = ?
-       ORDER BY COALESCE(step_order, 999999) ASC, id ASC`,
+       ORDER BY COALESCE(session_number, 2147483647) ASC, id ASC`,
       [planId, String(planRow.user_id)]
     );
-    const activeRows = taskRows;
-    const sessionKey = (row: RowDataPacket) => row.step_order === null || row.step_order === undefined
-      ? `task:${row.id}` : `session:${row.step_order}`;
-    const totalSessions = new Set(activeRows.map(sessionKey)).size;
+    const activeRows = taskRows.filter((row) => !row.deleted_at);
+    const deletedCount = taskRows.length - activeRows.length;
+    const rawSessionNum = (row: RowDataPacket) =>
+      row.session_number !== null && row.session_number !== undefined
+        ? Number(row.session_number)
+        : row.step_order !== null && row.step_order !== undefined
+          ? Number(row.step_order)
+          : null;
+    const sessionKey = (row: RowDataPacket) => {
+      const num = rawSessionNum(row);
+      return num === null ? `task:${row.id}` : `session:${num}`;
+    };
+    const activeSessionCount = new Set(activeRows.map(sessionKey)).size;
+    const declaredTotal = Math.max(0, Number(planRow.total_sessions ?? 0));
+    const totalSessions = Math.max(activeSessionCount, declaredTotal - deletedCount);
     const sessions: PersonalPlanSessionRecord[] = activeRows.map((r, idx) => {
       const status = String(r.status ?? 'pending') as TaskStatus;
       const completed = status === 'completed';
+      const num = rawSessionNum(r);
       return {
         id: String(r.id),
         task_id: String(r.id),
-        session_number:
-          r.step_order !== null && r.step_order !== undefined
-            ? Number(r.step_order)
-            : idx + 1,
+        session_number: num !== null ? num : idx + 1,
         title: String(r.title),
         description: r.description === null || r.description === undefined ? null : String(r.description),
         status,
@@ -855,8 +872,8 @@ export class PersonalAssistantRepository {
       completed_sessions: completedSessions,
       remaining_sessions: remainingSessions,
       progress_percent: progressPercent,
-      start_date: dateOnlyOrNull(planRow.start_at),
-      end_date: dateOnlyOrNull(planRow.target_end_at),
+      start_date: dateOnlyOrNull(planRow.start_date ?? planRow.start_at),
+      end_date: dateOnlyOrNull(planRow.end_date ?? planRow.target_end_at),
       created_at: isoOrNull(planRow.created_at) ?? new Date(0).toISOString(),
       updated_at: isoOrNull(planRow.updated_at) ?? new Date(0).toISOString(),
       sessions,
@@ -867,7 +884,7 @@ export class PersonalAssistantRepository {
     userId: string,
     filters: { page: number; limit: number; status?: string }
   ): Promise<{ items: PersonalPlanRecord[]; total: number }> {
-    const where: string[] = ['user_id = ?'];
+    const where: string[] = ['user_id = ?', 'deleted_at IS NULL'];
     const params: (string | number)[] = [userId];
     if (filters.status?.trim()) {
       where.push('status = ?');
@@ -912,13 +929,14 @@ export class PersonalAssistantRepository {
   ): Promise<string> {
     const [res] = await conn.execute<ResultSetHeader>(
       `INSERT INTO personal_plans
-        (user_id, title, description, goal, status, start_at, target_end_at, confirmed_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'active', ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+        (user_id, title, description, goal, total_sessions, status, start_date, end_date, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'active', ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
       [
         input.user_id,
         input.title,
         input.description,
         input.goal,
+        input.total_sessions,
         input.start_date,
         input.end_date,
       ]
@@ -926,9 +944,110 @@ export class PersonalAssistantRepository {
     return String(res.insertId);
   }
 
+  async updatePlanFields(
+    conn: PoolConnection,
+    planId: string,
+    userId: string,
+    fields: {
+      title: string;
+      description: string | null;
+      goal: string | null;
+      total_sessions: number;
+      status: string;
+      start_date: string | null;
+      end_date: string | null;
+    }
+  ): Promise<void> {
+    await conn.execute(
+      `UPDATE personal_plans
+       SET title = ?,
+           description = ?,
+           goal = ?,
+           total_sessions = ?,
+           status = ?,
+           start_date = ?,
+           end_date = ?,
+           updated_at = UTC_TIMESTAMP()
+       WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
+      [
+        fields.title,
+        fields.description,
+        fields.goal,
+        fields.total_sessions,
+        fields.status,
+        fields.start_date,
+        fields.end_date,
+        planId,
+        userId,
+      ]
+    );
+  }
+
+  async syncPlanSessions(
+    conn: PoolConnection,
+    userId: string,
+    planId: string,
+    seeds: {
+      session_number: number;
+      title: string;
+      description: string | null;
+      priority: TaskPriority;
+      due_at: Date | null;
+    }[]
+  ): Promise<void> {
+    const keptTaskIds: string[] = [];
+    for (const seed of seeds) {
+      const existing = await this.findSessionTaskByPlanAndNumber(
+        planId,
+        seed.session_number,
+        conn,
+        true
+      );
+      if (existing) {
+        await conn.execute(
+          `UPDATE personal_tasks
+           SET title = ?,
+               description = ?,
+               priority = ?,
+               due_at = ?,
+               updated_at = UTC_TIMESTAMP()
+           WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
+          [seed.title, seed.description, seed.priority, seed.due_at, existing.id, userId]
+        );
+        keptTaskIds.push(existing.id);
+      } else {
+        const created = await this.insertTask(conn, {
+          user_id: userId,
+          plan_id: planId,
+          session_number: seed.session_number,
+          title: seed.title,
+          description: seed.description,
+          status: 'pending',
+          priority: seed.priority,
+          progress_percent: 0,
+          due_at: seed.due_at,
+        });
+        keptTaskIds.push(created.id);
+      }
+    }
+    if (keptTaskIds.length > 0) {
+      const placeholders = keptTaskIds.map(() => '?').join(', ');
+      await conn.execute(
+        `DELETE FROM personal_tasks WHERE plan_id = ? AND user_id = ? AND id NOT IN (${placeholders})`,
+        [planId, userId, ...keptTaskIds]
+      );
+    }
+  }
+
   async deletePlanWithTasks(conn: PoolConnection, userId: string, planId: string): Promise<void> {
-    await conn.execute('DELETE FROM personal_tasks WHERE plan_id = ? AND user_id = ?', [planId, userId]);
-    await conn.execute('DELETE FROM personal_plans WHERE id = ? AND user_id = ?', [planId, userId]);
+    await conn.execute(
+      'UPDATE personal_tasks SET deleted_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE plan_id = ? AND user_id = ? AND deleted_at IS NULL',
+      [planId, userId]
+    );
+    await conn.execute(
+      "UPDATE personal_plans SET deleted_at = UTC_TIMESTAMP(), status = 'cancelled', updated_at = UTC_TIMESTAMP() WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
+      [planId, userId]
+    );
   }
 
   async syncPlanCompletionStatus(conn: PoolConnection, planId: string): Promise<void> {

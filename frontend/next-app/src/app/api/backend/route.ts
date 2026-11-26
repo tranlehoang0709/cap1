@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { authenticate, BackendError, checkOrigin, destroySession, errorResponse, readBody, upstream } from '@/lib/server/backend';
 import { resolveOperation } from '@/lib/operations';
-import { chatReply, object } from '@/lib/contracts';
+import { chatReply, object, rows } from '@/lib/contracts';
+import { providerForChat, requireSystemScope } from '@/lib/chat-policy';
 import { validateBody, sanitizeResponse, assertAcknowledged, filterSystemSettings } from '@/lib/validation';
 export const runtime = 'nodejs';
 export async function POST(req: Request) {
@@ -27,8 +28,35 @@ export async function POST(req: Request) {
         }
         if (input.operation === 'chat' || input.operation === 'chatReadiness') {
             try {
-                if (input.operation === 'chatReadiness')
-                    return Response.json({ configured: true, provider: { code: 'LOCAL', name: 'AIVA Local' } }, { headers: { 'Cache-Control': 'no-store' } });
+                if (input.operation === 'chatReadiness') {
+                    const catalogue = await upstream('/ai/providers', 'GET', undefined, session.access);
+                    let profile: Record<string, unknown> = {};
+                    try {
+                        profile = object(await upstream('/ai/profile', 'GET', undefined, session.access));
+                    }
+                    catch {
+                        profile = {};
+                    }
+                    const list = rows(catalogue);
+                    const envProviderId = process.env.AIVA_CHAT_PROVIDER_ID?.trim();
+                    const preferredProviderId = profile.preferred_provider_id !== undefined && profile.preferred_provider_id !== null
+                        ? String(profile.preferred_provider_id)
+                        : undefined;
+                    const localEnabled = list.find(p => p.is_enabled === true && String(p.code) === 'LOCAL');
+                    const selected = (envProviderId ? providerForChat(catalogue, envProviderId) : undefined)
+                        ?? (preferredProviderId ? list.find(p => String(p.id) === preferredProviderId && p.is_enabled === true) : undefined)
+                        ?? localEnabled
+                        ?? providerForChat(catalogue, undefined);
+                    requireSystemScope(selected, profile);
+                    return Response.json({
+                        configured: true,
+                        provider: {
+                            id: String(selected.id ?? ''),
+                            code: String(selected.code),
+                            name: String(selected.display_name ?? selected.name ?? selected.code),
+                        },
+                    }, { headers: { 'Cache-Control': 'no-store' } });
+                }
                 const rawConvId = body?.conversation_id;
                 const conversationId = rawConvId !== undefined && rawConvId !== null && String(rawConvId).trim() !== ''
                     ? z.string().regex(/^[1-9]\d{0,18}$/).parse(String(rawConvId).trim())

@@ -121,6 +121,17 @@ export const personalAssistantOperations: Record<string, Operation> = {
     path: '/user/plans',
     fields: ['title', 'description', 'goal', 'total_sessions', 'start_date', 'end_date', 'sessions', 'confirmed'],
   },
+  personalPlanUpdate: {
+    method: 'PATCH',
+    role: 'USER',
+    path: '/user/plans/:id',
+    fields: ['title', 'description', 'goal', 'total_sessions', 'start_date', 'end_date', 'status', 'sessions', 'confirmed'],
+  },
+  personalPlanDelete: {
+    method: 'DELETE',
+    role: 'USER',
+    path: '/user/plans/:id',
+  },
   personalPlanSessionComplete: {
     method: 'POST',
     role: 'USER',
@@ -277,6 +288,9 @@ export type PersonalPlanProgress = {
   id: string;
   title: string;
   description: string | null;
+  goal?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
   status: string;
   completed_sessions: number;
   total_sessions: number;
@@ -450,6 +464,38 @@ const createPlanSchema = z
     }
   });
 
+const updatePlanSchema = z
+  .object({
+    confirmed: z.boolean().optional(),
+    sessions: z.array(z.object({
+      session_number: z.number().int().min(1).max(365).optional(),
+      title: z.string().trim().min(1).max(500),
+      description: z.string().trim().max(4000).nullable().optional(),
+      due_at: isoDateTimeString.nullable().optional(),
+      priority: z.enum(['HIGH', 'MEDIUM', 'LOW']).optional(),
+    }).strict()).max(365).optional(),
+    title: z.string().trim().min(1, 'Tiêu đề kế hoạch không được để trống.').max(255).optional(),
+    description: z.string().trim().max(4000).nullable().optional(),
+    goal: z.string().trim().max(500).nullable().optional(),
+    total_sessions: z.number().int().min(1).max(365).optional(),
+    status: z.enum(['active', 'completed', 'paused', 'cancelled']).optional(),
+    start_date: z.string().trim().max(32).nullable().optional(),
+    end_date: z.string().trim().max(32).nullable().optional(),
+  })
+  .strict()
+  .refine(
+    (val) =>
+      val.title !== undefined ||
+      val.description !== undefined ||
+      val.goal !== undefined ||
+      val.total_sessions !== undefined ||
+      val.status !== undefined ||
+      val.start_date !== undefined ||
+      val.end_date !== undefined ||
+      val.sessions !== undefined,
+    { message: 'Cần ít nhất một thông tin cập nhật kế hoạch.' }
+  );
+
 const createEventSchema = z
   .object({
     title: z.string().trim().min(1, 'Tiêu đề sự kiện không được để trống.').max(255),
@@ -548,6 +594,9 @@ export function validatePersonalAssistantBody(
   }
   if (operation === 'personalPlanCreate') {
     return createPlanSchema.parse(body);
+  }
+  if (operation === 'personalPlanUpdate') {
+    return updatePlanSchema.parse(body);
   }
   if (operation === 'personalEventCreate') {
     return createEventSchema.parse(body);
@@ -952,6 +1001,9 @@ export function parsePersonalPlan(row: Row): PersonalPlanProgress {
   const id = String(row.id ?? row.plan_id ?? '');
   const title = strOrNull(row.title ?? row.name) ?? 'Kế hoạch cá nhân';
   const description = strOrNull(row.description ?? row.note);
+  const goal = strOrNull(row.goal);
+  const startDate = strOrNull(row.start_date ?? row.startDate);
+  const endDate = strOrNull(row.end_date ?? row.endDate);
   const status = strOrNull(row.status) ?? 'active';
 
   const rawSessions = Array.isArray(row.sessions)
@@ -1015,6 +1067,9 @@ export function parsePersonalPlan(row: Row): PersonalPlanProgress {
     id,
     title,
     description,
+    goal,
+    start_date: startDate,
+    end_date: endDate,
     status,
     completed_sessions: completedSessions,
     total_sessions: totalSessions,

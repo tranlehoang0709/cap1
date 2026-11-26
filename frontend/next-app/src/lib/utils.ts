@@ -6,4 +6,4 @@ export function display(value: unknown): string { if (value === null || value ==
     return value ? 'Có' : 'Không'; if (typeof value === 'object')
     return JSON.stringify(value); return String(value); }
 export function date(value: unknown) { if (!value)
-    return '—'; const d = new Date(String(value)); return Number.isNaN(d.getTime()) ? display(value) : new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(d); }
+    return '—'; const d = new Date(String(value)); return Number.isNaN(d.getTime()) ? display(value) : new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(d); }

@@ -82,8 +82,18 @@ function toDateTimeLocalValue(iso: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(d).map((p) => [p.type, p.value])
+  );
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 }
 
 export function PersonalAssistantWorkspace() {
@@ -203,6 +213,22 @@ export function PersonalAssistantWorkspaceView({
     planStartDateInput, planEndDateInput, planSteps,
   ]);
   const planConfirmed = confirmedPlanRevision === planRevision;
+
+  // Edit / Delete Plan modal state (PA-06 & PA-12)
+  const [editingPlan, setEditingPlan] = useState<PersonalPlanProgress | null>(null);
+  const [editPlanTitleInput, setEditPlanTitleInput] = useState('');
+  const [editPlanGoalInput, setEditPlanGoalInput] = useState('');
+  const [editPlanDescInput, setEditPlanDescInput] = useState('');
+  const [editPlanStartDateInput, setEditPlanStartDateInput] = useState('');
+  const [editPlanEndDateInput, setEditPlanEndDateInput] = useState('');
+  const [editPlanStatusInput, setEditPlanStatusInput] = useState<'active' | 'completed' | 'paused' | 'cancelled'>('active');
+  const [editPlanError, setEditPlanError] = useState('');
+  const [editPlanBusy, setEditPlanBusy] = useState(false);
+
+  const [deletingPlan, setDeletingPlan] = useState<PersonalPlanProgress | null>(null);
+  const [deletePlanConfirmed, setDeletePlanConfirmed] = useState(false);
+  const [deletePlanBusy, setDeletePlanBusy] = useState(false);
+  const [deletePlanError, setDeletePlanError] = useState('');
 
 
   let tasks: PersonalTask[] = [];
@@ -577,6 +603,74 @@ export function PersonalAssistantWorkspaceView({
     } finally {
       planSaving.current = false;
       setPlanFormBusy(false);
+    }
+  }
+
+  function openEditPlanDialog(plan: PersonalPlanProgress) {
+    setEditingPlan(plan);
+    setEditPlanTitleInput(plan.title);
+    setEditPlanGoalInput(plan.goal ?? '');
+    setEditPlanDescInput(plan.description ?? '');
+    setEditPlanStartDateInput(plan.start_date ?? '');
+    setEditPlanEndDateInput(plan.end_date ?? '');
+    const status = (['active', 'completed', 'paused', 'cancelled'].includes(plan.status)
+      ? plan.status
+      : 'active') as 'active' | 'completed' | 'paused' | 'cancelled';
+    setEditPlanStatusInput(status);
+    setEditPlanError('');
+  }
+
+  async function handleEditPlanSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingPlan || editPlanBusy) return;
+    setEditPlanError('');
+    setActionError('');
+    setActionSuccess('');
+    try {
+      const rawPayload: Record<string, unknown> = {
+        title: editPlanTitleInput,
+        description: editPlanDescInput.trim() ? editPlanDescInput.trim() : null,
+        goal: editPlanGoalInput.trim() ? editPlanGoalInput.trim() : null,
+        status: editPlanStatusInput,
+        start_date: editPlanStartDateInput.trim() ? editPlanStartDateInput.trim() : null,
+        end_date: editPlanEndDateInput.trim() ? editPlanEndDateInput.trim() : null,
+      };
+      const body = validatePersonalAssistantBody('personalPlanUpdate', rawPayload);
+      setEditPlanBusy(true);
+      await api('personalPlanUpdate', {
+        params: { id: editingPlan.id },
+        body,
+      });
+      setEditingPlan(null);
+      setActionSuccess(`Đã cập nhật kế hoạch "${editPlanTitleInput.trim()}".`);
+      reloadAll();
+    } catch (e) {
+      setEditPlanError((e as Error).message);
+    } finally {
+      setEditPlanBusy(false);
+    }
+  }
+
+  async function handleDeletePlanConfirm(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!deletingPlan || !deletePlanConfirmed || deletePlanBusy) return;
+    setDeletePlanError('');
+    setActionError('');
+    setActionSuccess('');
+    setDeletePlanBusy(true);
+    try {
+      await api('personalPlanDelete', {
+        params: { id: deletingPlan.id },
+      });
+      const deletedTitle = deletingPlan.title;
+      setDeletingPlan(null);
+      setDeletePlanConfirmed(false);
+      setActionSuccess(`Đã xóa kế hoạch "${deletedTitle}".`);
+      reloadAll();
+    } catch (e) {
+      setDeletePlanError((e as Error).message);
+    } finally {
+      setDeletePlanBusy(false);
     }
   }
 
@@ -1148,6 +1242,28 @@ export function PersonalAssistantWorkspaceView({
                         >
                           Xem công việc thuộc kế hoạch
                         </Button>
+                        <Button
+                          variant="outline"
+                          type="button"
+                          onClick={() => openEditPlanDialog(plan)}
+                          aria-label={`Chỉnh sửa kế hoạch ${plan.title}`}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
+                          Chỉnh sửa
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          type="button"
+                          onClick={() => {
+                            setDeletingPlan(plan);
+                            setDeletePlanConfirmed(false);
+                            setDeletePlanError('');
+                          }}
+                          aria-label={`Xóa kế hoạch ${plan.title}`}
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                          Xóa
+                        </Button>
                       </div>
                     </div>
 
@@ -1675,8 +1791,18 @@ export function PersonalAssistantWorkspaceView({
             />
           </label>
           <PlanDraftEditor
-            goal={planGoalInput} steps={planSteps} onChange={(steps) => { setPlanSteps(steps); if (steps.length) setPlanTotalSessionsInput(String(steps.length)); }}
-            disabled={planFormBusy} onBusyChange={setPlanDraftBusy}
+            goal={planGoalInput}
+            description={planDescInput}
+            totalSessions={planTotalSessionsInput}
+            startDate={planStartDateInput}
+            endDate={planEndDateInput}
+            steps={planSteps}
+            onChange={(steps) => {
+              setPlanSteps(steps);
+              if (steps.length) setPlanTotalSessionsInput(String(steps.length));
+            }}
+            disabled={planFormBusy}
+            onBusyChange={setPlanDraftBusy}
           />
           <label>
             <input type="checkbox" required checked={planConfirmed}
@@ -1696,6 +1822,145 @@ export function PersonalAssistantWorkspaceView({
             </Button>
             <Button type="submit" disabled={planFormBusy || planDraftBusy}>
               {planFormBusy ? 'Đang chờ Backend…' : 'Lưu kế hoạch'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* Dialog: Edit Multi-Session Plan (PA-06 & PA-12) */}
+      <Dialog
+        open={editingPlan !== null}
+        busy={editPlanBusy}
+        onOpenChange={(open) => {
+          if (!open && !editPlanBusy) setEditingPlan(null);
+        }}
+        title="Chỉnh sửa kế hoạch cá nhân"
+        description="Cập nhật tiêu đề, mục tiêu, mô tả, khung thời gian và trạng thái kế hoạch."
+      >
+        <form className="form-stack" onSubmit={handleEditPlanSubmit}>
+          <label>
+            Tiêu đề kế hoạch
+            <input
+              name="edit_plan_title"
+              type="text"
+              required
+              maxLength={255}
+              value={editPlanTitleInput}
+              onChange={(e) => setEditPlanTitleInput(e.target.value)}
+            />
+          </label>
+          <label>
+            Mục tiêu kế hoạch
+            <input
+              name="edit_plan_goal"
+              type="text"
+              maxLength={500}
+              value={editPlanGoalInput}
+              onChange={(e) => setEditPlanGoalInput(e.target.value)}
+            />
+          </label>
+          <label>
+            Mô tả kế hoạch
+            <textarea
+              name="edit_plan_description"
+              rows={3}
+              maxLength={4000}
+              value={editPlanDescInput}
+              onChange={(e) => setEditPlanDescInput(e.target.value)}
+            />
+          </label>
+          <label>
+            Trạng thái kế hoạch
+            <select
+              name="edit_plan_status"
+              value={editPlanStatusInput}
+              onChange={(e) =>
+                setEditPlanStatusInput(
+                  e.target.value as 'active' | 'completed' | 'paused' | 'cancelled'
+                )
+              }
+            >
+              <option value="active">Đang hoạt động (active)</option>
+              <option value="paused">Tạm dừng (paused)</option>
+              <option value="completed">Đã hoàn thành (completed)</option>
+              <option value="cancelled">Đã hủy (cancelled)</option>
+            </select>
+          </label>
+          <label>
+            Ngày bắt đầu (tùy chọn)
+            <input
+              name="edit_start_date"
+              type="date"
+              value={editPlanStartDateInput}
+              onChange={(e) => setEditPlanStartDateInput(e.target.value)}
+            />
+          </label>
+          <label>
+            Ngày kết thúc dự kiến (tùy chọn)
+            <input
+              name="edit_end_date"
+              type="date"
+              value={editPlanEndDateInput}
+              onChange={(e) => setEditPlanEndDateInput(e.target.value)}
+            />
+          </label>
+          <Notice error={editPlanError} />
+          <div className="form-actions">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={editPlanBusy}
+              onClick={() => setEditingPlan(null)}
+            >
+              Hủy
+            </Button>
+            <Button type="submit" disabled={editPlanBusy}>
+              {editPlanBusy ? 'Đang lưu…' : 'Cập nhật kế hoạch'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* Dialog: Delete Multi-Session Plan (PA-06 & PA-12) */}
+      <Dialog
+        open={deletingPlan !== null}
+        busy={deletePlanBusy}
+        onOpenChange={(open) => {
+          if (!open && !deletePlanBusy) setDeletingPlan(null);
+        }}
+        title="Xóa kế hoạch cá nhân"
+        description={
+          deletingPlan
+            ? `Thao tác này sẽ xóa kế hoạch "${deletingPlan.title}" và các buổi liên quan.`
+            : undefined
+        }
+      >
+        <form className="form-stack" onSubmit={handleDeletePlanConfirm}>
+          <Notice error={deletePlanError} />
+          <label className="check-label">
+            <input
+              type="checkbox"
+              required
+              checked={deletePlanConfirmed}
+              onChange={(e) => setDeletePlanConfirmed(e.target.checked)}
+            />
+            Tôi xác nhận xóa kế hoạch cá nhân này.
+          </label>
+          <div className="form-actions">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deletePlanBusy}
+              onClick={() => setDeletingPlan(null)}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="submit"
+              variant="destructive"
+              disabled={deletePlanBusy || !deletePlanConfirmed}
+            >
+              {deletePlanBusy ? 'Đang chờ Backend…' : 'Xác nhận xóa kế hoạch'}
             </Button>
           </div>
         </form>

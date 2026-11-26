@@ -189,8 +189,8 @@ export function UserUsageView({
           }
           setFilterError('');
           onApply({
-            from: new Date(fromValue + 'T00:00:00').toISOString(),
-            to: new Date(toValue + 'T23:59:59').toISOString(),
+            from: new Date(`${fromValue}T00:00:00+07:00`).toISOString(),
+            to: new Date(`${toValue}T23:59:59+07:00`).toISOString(),
           });
         }}
       >
