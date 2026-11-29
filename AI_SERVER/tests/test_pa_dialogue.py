@@ -329,7 +329,7 @@ def test_uncertain_important_data_requires_restatement_not_yes():
         text = 'Hình như tạo lịch học ngày mai'
         analysis = initial()
         analysis['operations'][0]['source_text'] = text
-        service = manager(analysis, dict(kind='confirm'), hours())
+        service = manager(analysis, hours())
         first = await turn(service, text)
         assert first.uncertain and first.status == 'AWAITING_CLARIFICATION'
         second = await turn(service, 'Đúng rồi', first)

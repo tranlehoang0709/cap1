@@ -175,6 +175,7 @@ class BackendClient:
 
     async def device_personal_memory(self, request: dto.DevicePersonalMemoryRequest, context: AudioContext):
         path = "/internal/devices/personal-memory"
+        operation = "memory.create" if request.write else "memory.read"
         headers = {}
         request_id = voice_turn_ref.get()
         session_ref = pa01_diagnostic_session_ref.get()
@@ -184,29 +185,29 @@ class BackendClient:
             headers["X-Session-Ref"] = session_ref
         started = time.monotonic()
         trace_event("pa04.memory.backend_request", "START", started_at=started,
-                    context=context, operation="memory.create", endpoint=path,
+                    context=context, operation=operation, endpoint=path,
                     expected_count=len(request.write or {}))
         try:
             result = await self._post(path, request, self._tokens.device,
                                       dto.DevicePersonalMemoryResult, context,
                                       extra_headers=headers)
             trace_event("pa04.memory.backend_request", "END", started_at=started,
-                        context=context, operation="memory.create", endpoint=path,
+                        context=context, operation=operation, endpoint=path,
                         http_status=200, returned_count=len(result.items),
                         readback_match=result.saved is True)
             return result
         except asyncio.CancelledError:
             trace_event("pa04.memory.backend_request", "CANCELLED", started_at=started,
-                        context=context, operation="memory.create", endpoint=path)
+                        context=context, operation=operation, endpoint=path)
             raise
         except BackendError as error:
             trace_event("pa04.memory.backend_request", "ERROR", started_at=started,
-                        context=context, operation="memory.create", endpoint=path,
+                        context=context, operation=operation, endpoint=path,
                         http_status=error.status, error=error)
             raise
         except Exception as error:
             trace_event("pa04.memory.backend_request", "ERROR", started_at=started,
-                        context=context, operation="memory.create", endpoint=path, error=error)
+                        context=context, operation=operation, endpoint=path, error=error)
             raise
 
     async def confirm_reminder_receipt(self, request: dto.DeviceReminderReceiptRequest, context: AudioContext):

@@ -67,6 +67,7 @@ class DeviceProof(ContractModel):
 class DevicePersonalMemoryRequest(DeviceProof):
     expectedOwner: str
     write: dict[str, str] | None = None
+    habitMetadata: dict[str, dict[str, str | None]] | None = None
 
 
 class DeviceReminderReceiptRequest(DeviceProof):
@@ -87,6 +88,7 @@ class DevicePersonalMemoryResult(ContractModel):
     name: str | None
     residence: str | None
     items: list[dict[str, str]] = Field(default_factory=list)
+    habitMetadata: dict[str, dict[str, str | None]] | None = None
 
 
 class SelectiveMemoryUpdateRequest(DeviceProof):

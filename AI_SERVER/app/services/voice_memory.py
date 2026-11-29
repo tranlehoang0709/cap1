@@ -43,8 +43,11 @@ def _extract_facts(text):
         if match and 0 < len(_n(match.group(1))) <= 120: facts.append(MemoryFact(key, _n(match.group(1))))
     for category, pattern in (("preference", _PREFERENCE), ("habit", _HABIT)):
         save = _REMEMBER.search(text)
-        match = (pattern.match(text[save.end():].lstrip())
-                 if save and category == "preference" else pattern.search(text))
+        candidate = text[save.end():].lstrip() if save and category in ("preference", "habit") else text
+        match = pattern.search(candidate)
+        if (match and category == "preference"
+                and candidate[:match.start()].casefold().endswith('bạn ')):
+            match = None
         if match and 0 < len(_n(match.group(1))) <= 120:
             value = _n(match.group(1))
             facts.append(MemoryFact(_item_key(category, value), value))
@@ -113,7 +116,7 @@ def is_unresolved_explicit_memory_create(text):
 def voice_memory_create_from_semantic_analysis(analysis):
     """Convert one grounded PA-04 CREATE interpretation to existing voice facts.
 
-    The helper is deliberately limited to preference/habit values supported by
+    The helper is limited to profile, preference and habit fields supported by
     the authenticated voice-facts writer. It carries no identity or authority.
     """
     operations = getattr(analysis, 'operations', ())
@@ -125,19 +128,40 @@ def voice_memory_create_from_semantic_analysis(analysis):
     category = getattr(getattr(operation, 'entities', None), 'category', None)
     source = getattr(operation, 'source_text', '')
     raw_input = getattr(analysis, 'raw_input', '')
-    speaker_pattern = {'preference': _PREFERENCE, 'habit': _HABIT}.get(category)
-    speaker_match = speaker_pattern.search(source) if speaker_pattern else None
-    speaker_value = _n(speaker_match.group(1)) if speaker_match else ''
-    if (operation.feature != 'PA-04' or operation.action != 'create'
+    if (operation.feature != 'PA-04' or operation.action not in ('create', 'propose')
             or memory is None or memory.interaction != 'save_request'
             or memory.storage_policy != 'CONSENT_REQUIRED'
             or memory.requires_clarification or memory.prohibited_categories
-            or operation.state in ('missing_information', 'unsupported', 'awaiting_selection')
-            or category not in ('preference', 'habit')
+            or operation.state in ('missing_information', 'unsupported', 'awaiting_selection')):
+        return None
+    profile_pattern = None
+    profile_key = None
+    if category in ('addressing', 'personal_information'):
+        name_match = _NAME.search(source)
+        residence_match = _RESIDENCE.search(source)
+        if name_match:
+            profile_pattern, profile_key = _NAME, 'profile.name'
+        elif residence_match:
+            profile_pattern, profile_key = _RESIDENCE, 'profile.residence'
+    speaker_pattern = {'preference': _PREFERENCE, 'habit': _HABIT}.get(category)
+    if profile_pattern is not None:
+        match = profile_pattern.search(source)
+        speaker_value = _n(match.group(1)) if match else ''
+        if (not match or not isinstance(content, str) or not content.strip()
+                or _n(content) not in speaker_value or len(content) > 120
+                ):
+            return None
+        fact = MemoryFact(profile_key, _n(content))
+        facts = {fact.key: fact.value}
+        operation.entities.content = '; '.join(facts.values())
+        return analysis, facts
+    speaker_match = speaker_pattern.search(source) if speaker_pattern else None
+    speaker_value = _n(speaker_match.group(1)) if speaker_match else ''
+    if (category not in ('preference', 'habit')
             or not isinstance(content, str) or not content.strip()
             or content == source or content not in source
             or len(content) > 120
-            or not is_unresolved_explicit_memory_create(raw_input)):
+            ):
         return None
     grounded_speaker = speaker_match and _n(content) in speaker_value
     if category == 'preference':
@@ -150,9 +174,10 @@ def voice_memory_create_from_semantic_analysis(analysis):
             clause = _n(source)[action.end():].lstrip().rstrip('.!')
             speaker, _, _ = clause.partition(' ')
             grounded_speaker = (
-                (speaker.casefold() in ('tôi', 'mình') or (
-                    subject == speaker and speaker.isalpha() and speaker.islower()))
-                and clause == f'{speaker} thích {_n(content)}'
+                not clause.casefold().startswith(('bạn ', 'anh ', 'chị ', 'họ '))
+                and (speaker.casefold() in ('tôi', 'mình') or
+                     subject == speaker and speaker.isalpha() and speaker.islower())
+                and _n(content) in clause
             )
     if not grounded_speaker:
         return None
@@ -170,11 +195,37 @@ async def handle_voice_memory(session, transcript, context):
         if _REMEMBER.search(transcript) and not _NEGATED.search(transcript): return "Bạn muốn tôi ghi nhớ thông tin nào?"
         if any(p.search(transcript) for p in (_NAME,_RESIDENCE,_PREFERENCE,_HABIT)): return 'Nếu muốn lưu, bạn hãy nói "Hãy nhớ" rồi nhắc lại thông tin.'
         return None
+    return await _read_voice_memory(session, queried, context)
+
+
+async def handle_semantic_memory_query(session, operation, context):
+    """Read only the supported recall fields selected for a validated PA-04 query."""
+    if (operation.feature != 'PA-04' or operation.action != 'query'
+            or operation.memory is None or operation.memory.storage_policy != 'READ_ONLY'):
+        return 'Chưa đủ thông tin để tra cứu trí nhớ.'
+    queried = [name for name, pattern in _QUERIES.items()
+               if pattern.search(_n(operation.source_text))]
+    category = operation.entities.category
+    if not queried and category in ('preference', 'habit'):
+        queried = [category]
+    if not queried:
+        return 'Bạn muốn hỏi tên, nơi sống, sở thích hay thói quen đã lưu?'
+    return await _read_voice_memory(session, queried, context)
+
+
+async def _read_voice_memory(session, queried, context):
     try: result = await session.personal_memory(context, write=None)
     except BackendError: return "Tôi chưa thể tra cứu thông tin đã lưu lúc này."
     values = {str(i["key"]):str(i["value"]) for i in getattr(result,"items",[])}
     if "summary" in queried: return ("Thông tin tôi đang có về bạn: " + "; ".join(f"{k}: {v}" for k,v in values.items()) + ".") if values else "Tôi chưa có thông tin nào đã lưu về bạn."
     answers = {"name":f"Bạn tên là {result.name}." if result.name else "Tôi chưa biết tên của bạn.","name_known":f"Bạn tên là {result.name}." if result.name else "Tôi chưa biết tên của bạn.","residence":f"Bạn sống ở {result.residence}." if result.residence else "Tôi chưa biết bạn sống ở đâu.","preference":"Sở thích của bạn: "+", ".join(v for k,v in values.items() if k.startswith("preference."))+"." if any(k.startswith("preference.") for k in values) else "Tôi chưa biết sở thích của bạn.","habit":"Thói quen của bạn: "+", ".join(v for k,v in values.items() if k.startswith("habit."))+"." if any(k.startswith("habit.") for k in values) else "Tôi chưa biết thói quen của bạn."}
+    metadata = getattr(result, 'habitMetadata', {}) or {}
+    if 'habit' in queried and metadata:
+        details = []
+        for item in metadata.values():
+            details.extend(f'{label}: {item[label]}' for label in ('period', 'time', 'frequency', 'recurrence') if item.get(label))
+        if details:
+            answers['habit'] += ' ' + '; '.join(details) + '.'
     return " ".join(answers[k] for k in queried)
 class VoiceMemoryContext:
     def __init__(self, client, user_id, device_id): dto.bigint(user_id, positive=True); dto.bigint(device_id, positive=True); self.client,self.user_id,self.device_id=client,user_id,device_id

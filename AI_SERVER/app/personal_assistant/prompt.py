@@ -167,7 +167,73 @@ Ví dụ chỉ hướng dẫn cấu trúc; không chép thời gian, nội dung 
 """
 
 
-def system_prompt(reference_time, timezone):
-    return (RULES + '\nDanh mục: ' + json.dumps(CATALOG, ensure_ascii=False)
-            + '\nJSON schema: ' + json.dumps(generation_schema(), ensure_ascii=False)
+def capability_catalog(features=None):
+    """Compact projection of authoritative contracts, never a second tool registry."""
+    from app.personal_assistant.tool_registry import TOOLS
+    selected = set(features) if features is not None else None
+    calendar_only = selected == {'PA-01'}
+    memory_only = selected == {'PA-04'}
+    result = []
+    for spec in TOOLS.values():
+        if calendar_only:
+            if spec.tool_id not in {'event.create', 'event.query', 'event.update',
+                                    'event.delete', 'event.check_conflict', 'schedule.query'}:
+                continue
+        if memory_only and spec.tool_id not in {'memory.create', 'memory.query'}:
+            continue
+        elif selected is not None and not calendar_only and not selected.intersection(spec.pa_codes):
+            continue
+        contract = spec.contract()
+        result.append({name: contract[name] for name in
+                       ('tool_id', 'pa_codes', 'purpose', 'access', 'status',
+                        'confirmation_required')})
+    return result
+
+
+def system_prompt(reference_time, timezone, *, features=None):
+    # The JSON grammar is supplied separately to structured(); duplicating the
+    # entire schema in the prompt wastes prefill without adding validation.
+    instructions = (_PROMPT_DIR / 'understanding.md').read_text(encoding='utf-8')
+    instructions += '''
+Chỉ trả Interpretation JSON tối giản; không xuất null hoặc trường không biết.
+scope=out_of_scope, operations=[] cho trò chuyện chung không yêu cầu nghiệp vụ.
+scope=ambiguous khi chưa xác định được ý định; không coi lỗi phân tích là trò chuyện.
+scope=pa cho nghiệp vụ, mixed cho nhiều miền; giữ phần ngoài nghiệp vụ trong unhandled.
+Operation gồm id op1, op2..., intent, feature, action, source_text nguyên văn và entities.
+depends_on chỉ tham chiếu operation trước, không phải ID Backend. Không bịa dữ liệu.
+Chỉ phân tích; catalog mô tả khả năng, không cấp quyền. Không báo đã lưu hoặc thực thi.
+Không suy luận ý định từ một từ khóa. Không biến câu hỏi thành yêu cầu ghi dữ liệu.
+Thời gian giữ raw nguyên văn; không tự gán giờ hoặc ngày không được nói rõ.
+'''
+    selected = set(features) if features is not None else None
+    if selected == {'PA-01'}:
+        instructions += '''
+Profile PA-01: chỉ phân tích lịch cá nhân, action create/query/update/delete.
+CREATE: title là hoạt động; start/end giữ raw nguyên văn, time chỉ giờ được nói rõ.
+QUERY: giữ khoảng thời gian và target_query nếu có; không tự tạo kết quả lịch.
+UPDATE: target_query mô tả lịch cũ; chỉ điền thuộc tính mới được yêu cầu sửa.
+DELETE: target_query mô tả lịch cần xóa; thiếu mục tiêu thì hỏi lại, không đoán.
+Không đổi UPDATE thành QUERY vì thiếu thông tin. Hủy pending không phải xóa lịch đã lưu.
+Không tính ngày tương đối hoặc giờ kết thúc từ thời lượng: server giải ngày, timezone,
+tính toán duration, kiểm tra xung đột và đọc lại dữ liệu. Không tự điền ngày/giờ mặc định.
+Không xuất date đã tính từ raw tương đối. Chỉ dùng ISO date nếu người dùng nêu ngày đầy đủ.
+Confirmation, ownership, quyền công cụ và kết quả lưu do workflow/Backend quyết định.
+'''
+    elif selected is None:
+        instructions += '\nPhân biệt một lịch có giờ cụ thể với yêu cầu xây dựng kế hoạch nhiều buổi.'
+    if selected is None or 'PA-04' in selected:
+        instructions += '''
+Nếu PA-04: phân biệt save_request, statement, query; category là personal_information,
+addressing, preference hoặc habit. Memory content giữ nội dung có bằng chứng.
+Không tự coi statement là đồng ý lưu; giữ memory.interaction và evidence theo schema.
+Habit tách hoạt động, period, time, frequency, recurrence; không gán giờ mặc định.
+'''
+    if selected is not None and 'PA-06' in selected:
+        instructions += '''
+PA-06 chỉ tạo draft: session_count là tổng số buổi, sessions_per_week là số buổi mỗi tuần.
+Không chuyển đổi hai thuộc tính này. preferred_period là buổi ưu tiên.
+Không suy ra reschedule_requested cho CREATE. Title có thể dùng goal đã grounding.
+'''
+    return (instructions + '\nCapabilities: ' + json.dumps(capability_catalog(features), ensure_ascii=False,
+                                                            separators=(',', ':'))
             + '\nreference_time=' + reference_time.isoformat() + '; timezone=' + timezone)

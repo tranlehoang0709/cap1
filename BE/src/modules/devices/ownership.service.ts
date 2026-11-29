@@ -117,7 +117,7 @@ export class OwnershipService {
       throw new ForbiddenException('CONTRACT_NOT_APPROVED');
     }
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadRequestException('INVALID_INPUT');
-    const { deviceUid, credential, expectedOwner, write, ...extra } = body as Record<string, unknown>;
+    const { deviceUid, credential, expectedOwner, write, habitMetadata, ...extra } = body as Record<string, unknown>;
     if (Object.keys(extra).length || typeof expectedOwner !== 'string') throw new BadRequestException('INVALID_INPUT');
     const proof = authorizationInput({ deviceUid, credential });
     const expectedUserId = deviceId(expectedOwner);
@@ -133,6 +133,9 @@ export class OwnershipService {
       }
       if (!values.length) throw new BadRequestException('INVALID_INPUT');
     }
+    if (habitMetadata !== undefined && (!habitMetadata || typeof habitMetadata !== 'object' || Array.isArray(habitMetadata))) {
+      throw new BadRequestException('INVALID_INPUT');
+    }
     const traceId = typeof trace.requestId === 'string' && /^[0-9a-f]{16}$/.test(trace.requestId)
       ? trace.requestId : undefined;
     const sessionRef = typeof trace.sessionRef === 'string' && /^[0-9a-f]{16}$/.test(trace.sessionRef)
@@ -141,6 +144,7 @@ export class OwnershipService {
       try { this.logger.log(JSON.stringify({event, request_id: traceId, session_ref: sessionRef, ...fields})); }
       catch { /* tracing is observational */ }
     };
+    const operation = values.length ? 'memory.create' : 'memory.read';
     return this.database(async () => {
       let writeCounts = {insertedCount: 0, updatedCount: 0};
       try {
@@ -148,22 +152,24 @@ export class OwnershipService {
         const authorized = await this.validateAuthorizedDevice(tx, proof.deviceUid, proof.credential);
         // The session's prior owner is a binding check, never the storage principal.
         if (authorized.ownerUserId !== expectedUserId) throw new ForbiddenException('DEVICE_ACCESS_DENIED');
-        traceEvent('memory.create.authenticated', {owner_bound: true,
+        traceEvent(`${operation}.authenticated`, {owner_bound: true,
           owner_ref: createHash('sha256').update(authorized.ownerUserId).digest('hex').slice(0, 16),
           expected_count: values.length});
-        writeCounts = await tx.voicePersonalMemory(authorized.ownerUserId, values);
+        const metadata = (body as Record<string, unknown>).habitMetadata;
+        writeCounts = await tx.voicePersonalMemory(authorized.ownerUserId, values,
+          metadata && typeof metadata === 'object' ? metadata as Record<string, Record<string, string | null>> : undefined);
         return authorized.ownerUserId;
       });
-      traceEvent('memory.create.transaction_committed', {...writeCounts, owner_bound: true});
+      traceEvent(`${operation}.transaction_committed`, {...writeCounts, owner_bound: true});
       // Verify persisted consented rows through the pool only after the owner
       // transaction has committed. Never acknowledge from pending/write input.
       const result = await this.repository.readVoicePersonalMemory(ownerUserId, values);
-      traceEvent('memory.create.readback', {owner_bound: true, consent_valid: result.saved,
+      traceEvent(`${operation}.readback`, {owner_bound: true, consent_valid: result.saved,
         expected_count: values.length, returned_count: result.items.length,
         readback_match: result.saved === true});
       return result;
       } catch (error) {
-        traceEvent('memory.create.error', {
+        traceEvent(`${operation}.error`, {
           error_type: error instanceof Error ? error.constructor.name : 'UnknownError',
           error_category: error instanceof HttpException ? 'request_rejected' : 'persistence_failure'});
         throw error;

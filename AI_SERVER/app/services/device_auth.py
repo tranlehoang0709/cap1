@@ -73,12 +73,13 @@ class AuthorizedSession:
             deviceUid=self._proof.deviceUid, credential=self._proof.credential,
             expectedOwner=self.authorization.ownerUserId, reminderId=reminder_id, deliveryId=delivery_id), context)
 
-    async def personal_memory(self, context, *, write=None):
+    async def personal_memory(self, context, *, write=None, habit_metadata=None):
         if not self.valid:
             raise BackendError(BackendCode.BINDING)
         return await self.client.device_personal_memory(dto.DevicePersonalMemoryRequest(
             deviceUid=self._proof.deviceUid, credential=self._proof.credential,
-            expectedOwner=self.authorization.ownerUserId, write=write), context)
+            expectedOwner=self.authorization.ownerUserId, write=write,
+            habitMetadata=habit_metadata), context)
 
     async def calendar_delegation(self, scope, context):
         if not self.valid:

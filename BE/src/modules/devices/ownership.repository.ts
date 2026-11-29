@@ -38,12 +38,20 @@ export class OwnershipRepository {
   }
   async readVoicePersonalMemory(userId: string, expectedValues: Array<[string, string]> = []) {
     const [rows] = await this.pool.execute<RowDataPacket[]>(
-      `SELECT user_id, memory_type, content, consented_at FROM personal_memories
+      `SELECT user_id, memory_type, content, habit_period, habit_time, habit_frequency, habit_recurrence, consented_at FROM personal_memories
        WHERE user_id = ? AND (memory_type IN ('profile.name', 'profile.residence') OR memory_type LIKE 'preference.item.%' OR memory_type LIKE 'habit.item.%')
          AND deleted_at IS NULL AND consent_revoked_at IS NULL AND consented_at IS NOT NULL
          AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())
        ORDER BY updated_at DESC, id DESC`, [userId]);
     const items = rows.map(row => ({ key: String(row.memory_type), value: String(row.content) }));
+    const habitMetadata = Object.fromEntries(rows
+      .filter(row => String(row.memory_type).startsWith('habit.item.'))
+      .map(row => [String(row.memory_type), {
+        period: row.habit_period == null ? null : String(row.habit_period),
+        time: row.habit_time == null ? null : String(row.habit_time),
+        frequency: row.habit_frequency == null ? null : String(row.habit_frequency),
+        recurrence: row.habit_recurrence == null ? null : String(row.habit_recurrence),
+      }]));
     const verified = expectedValues.every(([field, value]) => {
       const type = field === 'name' || field === 'residence' ? `profile.${field}` : field;
       return rows.some(row => String(row.user_id) === userId && row.memory_type === type &&
@@ -57,6 +65,7 @@ export class OwnershipRepository {
       name: rows.find(row => row.memory_type === 'profile.name')?.content ?? null,
       residence: rows.find(row => row.memory_type === 'profile.residence')?.content ?? null,
       items,
+      habitMetadata,
     };
   }
   async withTransaction<T>(work:(tx:OwnershipTransaction)=>Promise<T>):Promise<T> {
@@ -154,7 +163,7 @@ export class OwnershipTransaction {
   confirmReminderReceipt(userId: string, deviceId: string, reminderId: string, deliveryId: string) {
     return recordReminderReceipt(this.connection, userId, reminderId, deliveryId, deviceId);
   }
-  async voicePersonalMemory(userId: string, values: Array<[string, string]>): Promise<{insertedCount:number;updatedCount:number}> {
+  async voicePersonalMemory(userId: string, values: Array<[string, string]>, habitMetadata?: Record<string, Record<string, string | null>>): Promise<{insertedCount:number;updatedCount:number}> {
     // Device authorization holds the owner row lock through this transaction.
     const source = 'PA-04:robot-voice';
     let insertedCount = 0;
@@ -168,13 +177,15 @@ export class OwnershipTransaction {
          ORDER BY updated_at DESC, id DESC LIMIT 1 FOR UPDATE`, [userId, type]);
       if (existing[0]) {
         await this.connection.execute(
-          `UPDATE personal_memories SET content = ?, consented_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP()
-           WHERE id = ? AND user_id = ?`, [value, existing[0].id, userId]);
+          `UPDATE personal_memories SET content = ?, habit_period=?, habit_time=?, habit_frequency=?, habit_recurrence=?, consented_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP()
+           WHERE id = ? AND user_id = ?`, [value,
+            ...(type.startsWith('habit.item.') ? [habitMetadata?.[type]?.period ?? null, habitMetadata?.[type]?.time ?? null, habitMetadata?.[type]?.frequency ?? null, habitMetadata?.[type]?.recurrence ?? null] : [null, null, null, null]),
+            existing[0].id, userId]);
         updatedCount += 1;
       } else {
         await this.connection.execute(
-          `INSERT INTO personal_memories (user_id, memory_type, content, source, consented_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())`, [userId, type, value, source]);
+          `INSERT INTO personal_memories (user_id, memory_type, content, source, habit_period, habit_time, habit_frequency, habit_recurrence, consented_at, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())`, [userId, type, value, source, ...(type.startsWith('habit.item.') ? [habitMetadata?.[type]?.period ?? null, habitMetadata?.[type]?.time ?? null, habitMetadata?.[type]?.frequency ?? null, habitMetadata?.[type]?.recurrence ?? null] : [null, null, null, null])]);
         insertedCount += 1;
       }
     }

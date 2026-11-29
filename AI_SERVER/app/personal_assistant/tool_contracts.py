@@ -178,6 +178,7 @@ class MemoryProposalArgs(StrictModel):
 class MemoryCreateArgs(MemoryProposalArgs):
     proposal_revision: int = Field(ge=1)
     voice_facts: dict[str, str] | None = Field(default=None, min_length=1, max_length=4, repr=False)
+    habit_metadata: dict[str, dict[str, str | None]] | None = Field(default=None, max_length=4, repr=False)
 
     @field_validator('voice_facts')
     @classmethod
@@ -264,6 +265,7 @@ class VoiceMemoryCreateAck(StrictModel):
     owner_user_id: str = Field(min_length=1, max_length=128, repr=False)
     proposal_revision: int = Field(ge=1)
     items: list[VoiceMemoryCreateItem] = Field(min_length=1, max_length=4, repr=False)
+    habitMetadata: dict[str, dict[str, str | None]] | None = Field(default=None, repr=False)
 
 
 class MemoryCreateOutput(RootModel[MemoryMutationOutput | VoiceMemoryCreateAck]):

@@ -315,7 +315,7 @@ class CalendarVoiceWorkflow:
             return None
         return old, '' if is_rename else self._fold(suffix), suffix if is_rename else ''
 
-    async def _begin_saved(self, transcript, operation, context, adapter, request_context):
+    async def _begin_saved(self, transcript, operation, context, adapter, request_context, *, semantic_entities=None):
         key = self._key(context)
         self._drafts.pop(key, None)
         normalized = self._command(transcript)
@@ -326,6 +326,8 @@ class CalendarVoiceWorkflow:
         if split is None:
             return 'Tôi chưa phân biệt được lịch cũ và nội dung mới. Bạn hãy nói rõ tên, ngày cũ rồi nói phần muốn đổi.'
         old, change, new_title = split
+        if semantic_entities is not None and semantic_entities.target_query:
+            old = semantic_entities.target_query
         named = calendar_named_title(old)
         temporal_source = calendar_evidence_projection(old, (named[2],)) if named else old
         old_folded = self._command(temporal_source)
@@ -463,7 +465,9 @@ class CalendarVoiceWorkflow:
             return 'Tên lịch chưa khớp. Bạn hãy nói lại đúng tên lịch đã lưu cần sửa.'
         return await self._advance_saved(draft, context, adapter, request_context)
 
-    def _parse_delete_selector(self, text):
+    def _parse_delete_selector(self, text, semantic_entities=None):
+        if semantic_entities is not None and semantic_entities.target_query:
+            text = semantic_entities.target_query
         utterance = normalize_utterance(text)
         named = calendar_named_title(utterance, separate_temporal_tail=True)
         projection = calendar_evidence_projection(utterance, (named[2],)) if named else utterance
@@ -747,7 +751,7 @@ class CalendarVoiceWorkflow:
         self._drafts.pop(self._key(context), None)
         return result
 
-    async def query(self, transcript, context, adapter, request_context):
+    async def query(self, transcript, context, adapter, request_context, *, semantic_entities=None):
         _trace('workflow', context, path='query', transcript=transcript)
         original = normalize_utterance(transcript)
         named = calendar_named_title(original)
@@ -761,7 +765,7 @@ class CalendarVoiceWorkflow:
             r'\bngày\s+(\d{1,2})(?:\s+tháng\s+|/)(\d{1,2})(?:(?:\s+năm\s+|/)(\d{4}))?\b',
             transcript, re.I)
         asks_plan = bool(re.search(r'\b(kế hoạch|bao nhiêu buổi|còn bao nhiêu buổi)\b', transcript, re.I))
-        if asks_plan and re.search(r'\b(tiến độ|hoàn thành|còn|báo cáo)\b', transcript, re.I):
+        if semantic_entities is None and asks_plan and re.search(r'\b(tiến độ|hoàn thành|còn|báo cáo)\b', transcript, re.I):
             if not context.delegation_token:
                 return 'Phiên xác thực kế hoạch chưa sẵn sàng.'
             result = await adapter.execute('plan.query', SimpleNamespace(), context,
@@ -782,7 +786,7 @@ class CalendarVoiceWorkflow:
                     f"còn {remaining} buổi, tiến độ {progress}%.")
         asks_report = bool(re.search(r'\b(báo cáo|tổng kết|đã hoàn thành bao nhiêu)\b', transcript, re.I))
         asks_week_incomplete = bool(re.search(r'chưa hoàn thành.*tuần này', transcript, re.I))
-        if asks_report or asks_week_incomplete:
+        if semantic_entities is None and (asks_report or asks_week_incomplete):
             if not context.delegation_token:
                 return 'Phiên xác thực báo cáo chưa sẵn sàng.'
             start = self._local_now().replace(hour=0, minute=0, second=0, microsecond=0)
@@ -816,7 +820,7 @@ class CalendarVoiceWorkflow:
         asks_overdue = bool(re.search(r'\bquá hạn\b', transcript, re.I))
         asks_incomplete = bool(re.search(r'\b(chưa hoàn thành|còn công việc)\b', transcript, re.I))
         combined = bool(re.search(r'\bnhững gì cần làm\b', transcript, re.I))
-        if asks_tasks or asks_overdue or asks_incomplete:
+        if semantic_entities is None and (asks_tasks or asks_overdue or asks_incomplete):
             if not context.delegation_token:
                 return 'Phiên xác thực công việc chưa sẵn sàng.'
             start = self._local_now().replace(hour=0, minute=0, second=0, microsecond=0)
@@ -855,11 +859,12 @@ class CalendarVoiceWorkflow:
                 except (TypeError, ValueError): pass
                 parts.append(f"Công việc {item.get('title') or 'không tên'}{suffix}")
             return '. '.join(parts) + '.'
-        if self._calendar_intent(original) != 'query':
+        if semantic_entities is None and self._calendar_intent(original) != 'query':
             return None
         # A clear lookup supersedes an unfinished create only for this exact
         # authenticated user/device/session. Saved Backend events are untouched.
-        self._drafts.pop(self._key(context), None)
+        if semantic_entities is None:
+            self._drafts.pop(self._key(context), None)
         if not context.delegation_token:
             return 'Phiên xác thực lịch chưa sẵn sàng.'
         start = self._local_now().replace(hour=0, minute=0, second=0, microsecond=0)
@@ -908,6 +913,27 @@ class CalendarVoiceWorkflow:
         title_filter = grounded_calendar_title(representation, original)
         if any(role.role in ('AMBIGUITY', 'CONTEXT_REFERENCE', 'NEGATION') for role in representation.roles):
             return 'Bạn muốn xem lịch tên gì?'
+        if semantic_entities is not None:
+            title_filter = semantic_entities.title or title_filter
+            begins, ends = semantic_entities.start, semantic_entities.end
+            if begins and begins.date:
+                day = datetime.fromisoformat(begins.date).date()
+                shift = day - start.date()
+                start += shift
+                end += shift
+                if begins.time:
+                    hour, minute = map(int, begins.time.split(':'))
+                    start = start.replace(hour=hour, minute=minute)
+                label_date = True
+            else:
+                label_date = False
+            if ends and (ends.date or ends.time):
+                end = datetime.fromisoformat(f'{ends.date or start.date()}T{ends.time or "00:00"}').replace(
+                    tzinfo=ZoneInfo(self.timezone))
+                if not ends.time:
+                    end += timedelta(days=1)
+            if end <= start:
+                return 'Khoảng giờ cần xem chưa hợp lệ.'
         reply = await adapter.execute('schedule.query',
             SimpleNamespace(from_iso=start.isoformat(), to_iso=end.isoformat()), context,
             operation_id=self._operation_id(), request_context=request_context)
@@ -918,7 +944,7 @@ class CalendarVoiceWorkflow:
             items = [item for item in items if self._fold(item.get('title') or '') == self._fold(title_filter)]
         label = {'hom nay': 'Hôm nay', 'ngay mai': 'Ngày mai', 'ngay kia': 'Ngày kia',
                  'tuan nay': 'Tuần này'}.get(match)
-        if explicit:
+        if explicit or (semantic_entities is not None and label_date):
             label = f'Ngày {start.day} tháng {start.month}'
         if day_part:
             label = {'morning': 'Sáng mai', 'noon': 'Trưa mai',
@@ -964,6 +990,10 @@ class CalendarVoiceWorkflow:
     def has_pending_confirmation(self, context):
         """Expose only whether this authenticated session has a confirmable calendar draft."""
         return self.pending_confirmation_context(context) is not None
+
+    def retire_pending(self, context):
+        """Retire an unexecuted draft during a validated topic switch."""
+        self._drafts.pop(self._key(context), None)
 
     def cleanup(self):
         now = self._now()
@@ -1265,9 +1295,79 @@ class CalendarVoiceWorkflow:
                         state_before=before, state_after=after, pending_state=after,
                         error=trace_error)
 
+    async def handle_semantic(self, analysis, context, adapter, request_context):
+        """Dispatch the validated action and reuse the authorized Calendar workflow."""
+        if analysis.scope != 'pa' or len(analysis.operations) != 1:
+            return 'Bạn vui lòng nêu một yêu cầu lịch rõ ràng.'
+        op = analysis.operations[0]
+        if op.feature != 'PA-01' or op.state == 'unsupported':
+            return 'Yêu cầu lịch này chưa được hỗ trợ.'
+        if op.action == 'query':
+            return await self.query(op.source_text, context, adapter, request_context,
+                                    semantic_entities=op.entities)
+        if op.action == 'create':
+            return await self.handle_semantic_create(analysis, context, adapter, request_context)
+        if op.action == 'update':
+            return await self._begin_saved(op.source_text, 'update', context, adapter, request_context,
+                                           semantic_entities=op.entities)
+        if op.action == 'delete':
+            self._drafts.pop(self._key(context), None)
+            proposal = self._parse_delete_selector(op.source_text, semantic_entities=op.entities)
+            return await self._begin_delete(proposal, context, adapter, request_context)
+        return 'Yêu cầu lịch chưa sẵn sàng để thực hiện.'
+
+    async def handle_semantic_selection(self, transcript, context, adapter, request_context):
+        """Accept a selector only against an existing, authorized calendar choice set."""
+        self.cleanup()
+        draft = self._drafts.get(self._key(context))
+        if not draft or draft.get('state') not in {'SELECTING_EVENT', 'CLARIFYING_UPDATE_TITLE'}:
+            return None
+        low = self._command(transcript)
+        title = re.sub(r'^(?:ten lich (?:cu )?la|lich (?:cu )?la|chon(?: lich)?|lich)\s+', '', low)
+        exact_titles = [row for row in draft['candidates']
+                        if title and self._fold(row.get('title') or '') == title]
+        if exact_titles:
+            draft.update(state='SELECTING_EVENT', candidates=exact_titles)
+            return await self._advance_saved(draft, context, adapter, request_context)
+        if draft['state'] == 'CLARIFYING_UPDATE_TITLE':
+            return None
+        position = re.fullmatch(r'(?:chon )?(?:lich )?so \d+', low)
+        _, _, date_phrase = self._saved_range(low)
+        clock_phrase = re.fullmatch(rf'(?:luc )?{self._CLOCK}', low)
+        if not (position or (date_phrase and date_phrase == low) or clock_phrase):
+            return None
+        return await self._continue_saved(
+            draft, transcript, low, context, adapter, request_context,
+            classified_confirmation=ConfirmationKind.OTHER, resolved_confirmation_scope='calendar')
+
+    async def handle_semantic_create(self, analysis, context, adapter, request_context, *,
+                                     confirmation=ConfirmationKind.OTHER):
+        """Project a guarded CREATE into the existing confirmation/write workflow."""
+        if len(analysis.operations) != 1:
+            raise ValueError('Calendar requires one operation')
+        op = analysis.operations[0]
+        if op.feature != 'PA-01' or op.action != 'create' or op.state == 'unsupported':
+            raise ValueError('Unsupported calendar semantic operation')
+        entities = op.entities
+        def timestamp(value, fallback_date=None):
+            if value is None or not (value.date or fallback_date) or not value.time:
+                return None
+            return datetime.fromisoformat(f'{value.date or fallback_date}T{value.time}').replace(
+                tzinfo=ZoneInfo(self.timezone)).isoformat()
+        date = entities.start.date if entities.start else None
+        parsed = {'title': entities.title, 'date': date,
+                  'starts_at': timestamp(entities.start), 'ends_at': timestamp(entities.end, date),
+                  'timezone': self.timezone}
+        if parsed['starts_at'] and not parsed['ends_at'] and entities.duration_minutes:
+            parsed['ends_at'] = (datetime.fromisoformat(parsed['starts_at']) +
+                                timedelta(minutes=entities.duration_minutes)).isoformat()
+        return await self._handle('', context, adapter, request_context,
+                                  classified_confirmation=confirmation,
+                                  resolved_confirmation_scope='calendar', semantic_create=parsed)
+
     async def _handle(self, transcript, context, adapter, request_context, *,
                       semantic_confirmation=None, classified_confirmation=None,
-                      resolved_confirmation_scope=None):
+                      resolved_confirmation_scope=None, semantic_create=None):
         _trace('workflow', context, path='handle', transcript=transcript)
         self.cleanup(); key = self._key(context)
         pending_started = time.monotonic()
@@ -1280,7 +1380,7 @@ class CalendarVoiceWorkflow:
         low = ' '.join(low.split())
         intent_started = time.monotonic()
         trace_event('intent.routing', 'START', started_at=intent_started, context=context)
-        operation = self._calendar_intent(transcript)
+        operation = 'create' if semantic_create is not None else self._calendar_intent(transcript)
         pa01_delete_diagnostic('CREATE.routing', text=transcript, normalized=low,
                                intent=operation or 'unknown')
         trace_event('intent.routing', 'END', started_at=intent_started, context=context,
@@ -1444,7 +1544,13 @@ class CalendarVoiceWorkflow:
                 from_iso=draft['starts_at'], to_iso=draft['ends_at']), context,
                 operation_id=self._operation_id(), request_context=request_context)
             items = (verification.data or {}).get('items', []) if verification.status == 'SUCCESS' else []
-            verified = any(str(item.get('id')) == event_id for item in items)
+            expected_start = datetime.fromisoformat(draft['starts_at']).astimezone(ZoneInfo(self.timezone))
+            expected_end = datetime.fromisoformat(draft['ends_at']).astimezone(ZoneInfo(self.timezone))
+            verified = any(str(item.get('id')) == event_id
+                           and str(item.get('title') or '') == str(draft.get('title') or '')
+                           and self._event_time(item, 'starts_at') == expected_start
+                           and self._event_time(item, 'ends_at') == expected_end
+                           for item in items)
             _trace('result', context, event_id=event_id, verified=verified, status=verification.status)
             if not verified:
                 return self._fail(draft, 'Lịch chưa được xác nhận lưu trong MySQL; hệ thống sẽ không báo thành công.')
@@ -1485,7 +1591,7 @@ class CalendarVoiceWorkflow:
             draft['state'] = 'WAITING_CONFIRMATION'
             end = datetime.fromisoformat(draft['ends_at'])
             return f"Bạn muốn đổi lịch {draft['title']} sang {self._spoken_slot(start, end)}, đúng không?"
-        intent = self._calendar_intent(transcript)
+        intent = 'create' if semantic_create is not None else self._calendar_intent(transcript)
         _trace('intent', context, intent=intent)
         if draft and draft.get('state') == 'COLLECTING_INFO' and intent != 'create':
             if not low or re.match(r'^(?:khong|chua|dung|dong y|xac nhan|ok)\b', low) and not revision:
@@ -1543,7 +1649,7 @@ class CalendarVoiceWorkflow:
             return None
         else:
             self._drafts.pop(key, None)
-            parsed = self._parse(transcript, partial=True)
+            parsed = dict(semantic_create) if semantic_create is not None else self._parse(transcript, partial=True)
             parsed.update(created=self._now(), operation='create', state='COLLECTING_INFO')
         _trace('parse', context, result=parsed)
         if parsed is None: return 'Bạn muốn tạo lịch vào lúc mấy giờ?'

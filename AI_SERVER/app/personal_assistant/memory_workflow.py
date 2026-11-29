@@ -33,6 +33,7 @@ class MemoryOperation(StrictModel):
     write_operation_ids: list[str] = Field(default_factory=list)
     readback_revision: int | None = None
     voice_facts: dict[str, str] | None = Field(default=None, repr=False)
+    habit_metadata: dict[str, dict[str, str | None]] | None = Field(default=None, repr=False)
 
 
 def digest(value):
@@ -69,10 +70,30 @@ class MemoryWorkflowMixin:
                 if op.memory.prohibited_categories:
                     op.memory.storage_policy = 'PROHIBITED'
             prohibited = op.memory.storage_policy == 'PROHIBITED' and op.action != 'delete'
+            habit_metadata = None
+            if (original.entities.category == 'habit' and voice_facts):
+                habit_key = next((key for key in voice_facts if key.startswith('habit.item.')), None)
+                if habit_key:
+                    entity = original.entities
+                    period = entity.habit_period if entity.habit_period in {
+                        'MORNING', 'NOON', 'AFTERNOON', 'EVENING'} else None
+                    habit_time = entity.habit_time
+                    if habit_time and not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d', habit_time):
+                        habit_time = None
+                    habit_metadata = {habit_key: {
+                        # A temporal raw span is evidence text, not a named
+                        # period. Keep period empty unless semantic analysis
+                        # supplied an explicit period field.
+                        'period': period,
+                        'time': habit_time or (entity.start.time if entity.start else None),
+                        'frequency': entity.habit_frequency,
+                        'recurrence': entity.habit_recurrence or entity.recurrence,
+                    }}
             item = MemoryOperation(operation_id=op.id, action=op.action, depends_on=op.depends_on,
                 content=None if prohibited else original.entities.content,
                 query=None if prohibited else original.entities.target_query, mode=(modes or {}).get(op.id),
-                voice_facts=None if prohibited else voice_facts)
+                voice_facts=None if prohibited else voice_facts,
+                habit_metadata=None if prohibited else habit_metadata)
             item.stage = ('PROHIBITED' if prohibited else 'CLARIFICATION' if
                 any(issue != 'update_mode_unclear' for issue in op.memory.issues) else
                 'LOOKUP' if op.action in ('update', 'delete') else 'PROPOSED')
@@ -245,6 +266,8 @@ class MemoryWorkflowMixin:
                             args['content'] = op.content
                             if op.voice_facts is not None:
                                 args['voice_facts'] = op.voice_facts
+                            if op.habit_metadata is not None:
+                                args['habit_metadata'] = op.habit_metadata
                             review = Operation(id=op.operation_id, intent='memory review', feature='PA-04',
                                 action='create', source_text=self._memory_after(op, record) if record else op.content,
                                 entities=Entities(content=self._memory_after(op, record) if record else op.content))

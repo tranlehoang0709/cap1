@@ -20,6 +20,8 @@ export interface RuntimeConfiguration {
     adminPassword: string;
     adminDisplayName: string;
     adminSeedEnabled: boolean;
+    deviceServiceToken: string;
+    deviceAuthContractApproved: boolean;
   };
   crypto: { encryptionKey: string };
   toolExecution: {
@@ -178,6 +180,8 @@ export default function configuration(): RuntimeConfiguration {
       adminPassword: process.env.ADMIN_PASSWORD ?? '',
       adminDisplayName: process.env.ADMIN_DISPLAY_NAME ?? '',
       adminSeedEnabled: process.env.ADMIN_SEED_ENABLED === 'true',
+      deviceServiceToken: process.env.AI_DEVICE_SERVICE_TOKEN ?? '',
+      deviceAuthContractApproved: process.env.DEVICE_AUTH_CONTRACT_APPROVED === 'true',
     },
     crypto: { encryptionKey: process.env.APP_ENCRYPTION_KEY ?? '' },
     toolExecution: {

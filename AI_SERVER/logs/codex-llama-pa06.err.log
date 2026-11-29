@@ -1,0 +1,170 @@
+0.00.003.567 I srv  llama_server: initializing ...
+0.40.141.580 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.40.169.896 I srv    load_model: loading model 'ggml-org/gemma-4-e4b-it-GGUF:Q4_0'
+0.41.137.767 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.41.137.835 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.41.194.566 W load: '</s>' is a normal token here, removing it from EOG list
+0.46.083.284 I cmn          init: llama threadpool init, n_threads = 6
+0.48.965.229 W init_audio: audio input is in experimental stage and may have reduced quality:
+    https://github.com/ggml-org/llama.cpp/discussions/13759
+0.48.965.378 I srv    load_model: loaded multimodal model, 'C:\Users\troc\.cache\huggingface\hub\models--ggml-org--gemma-4-e4b-it-GGUF\snapshots\8903cb408c7df39cde2ed15fac397e6d7be92951\mmproj-gemma-4-E4B-it-Q8_0.gguf'
+0.49.386.098 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 131072, kv_unified = 'true'
+0.49.401.240 I srv  server_run_i: model loaded
+0.49.401.250 I srv  server_on_li: listening on http://127.0.0.1:8001
+1.53.816.753 W srv    operator(): unauthorized: Invalid API Key
+WARNING: JSON schema conversion was incomplete: pattern ^\d{4}-\d{2}-\d{2}$ is not supported (unsupported escape: \d), accepting any string; pattern ^([01]\d|2[0-3]):[0-5]\d$ is not supported (unsupported escape: \d), accepting any string
+2.11.114.104 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+2.11.118.920 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+2.48.055.154 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2048, progress = 0.42, t =  36.94 s / 55.45 tokens per second
+3.26.685.289 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4096, progress = 0.85, t =  75.57 s / 54.20 tokens per second
+3.31.190.703 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4315, progress = 0.89, t =  80.07 s / 53.89 tokens per second
+3.40.744.100 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4796, progress = 0.99, t =  89.62 s / 53.51 tokens per second
+3.41.706.933 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4827, progress = 1.00, t =  90.59 s / 53.29 tokens per second
+3.51.635.431 I slot print_timing: id  0 | task 0 | n_gen =    100, tg =  10.18 t/s, tg_3s =  10.28 t/s
+3.54.681.137 I slot print_timing: id  0 | task 0 | n_gen =    130, tg =  10.10 t/s, tg_3s =   9.85 t/s
+3.57.738.002 I slot print_timing: id  0 | task 0 | n_gen =    161, tg =  10.11 t/s, tg_3s =  10.14 t/s
+4.00.758.493 I slot print_timing: id  0 | task 0 | n_gen =    190, tg =  10.03 t/s, tg_3s =   9.60 t/s
+4.03.811.447 I slot print_timing: id  0 | task 0 | n_gen =    220, tg =  10.00 t/s, tg_3s =   9.83 t/s
+4.06.822.627 I slot print_timing: id  0 | task 0 | n_gen =    250, tg =   9.99 t/s, tg_3s =   9.96 t/s
+4.09.874.751 I slot print_timing: id  0 | task 0 | n_gen =    281, tg =  10.01 t/s, tg_3s =  10.16 t/s
+4.12.898.850 I slot print_timing: id  0 | task 0 | n_gen =    311, tg =  10.00 t/s, tg_3s =   9.92 t/s
+4.15.932.305 I slot print_timing: id  0 | task 0 | n_gen =    342, tg =  10.02 t/s, tg_3s =  10.22 t/s
+4.18.991.558 I slot print_timing: id  0 | task 0 | n_gen =    373, tg =  10.03 t/s, tg_3s =  10.13 t/s
+4.22.080.302 I slot print_timing: id  0 | task 0 | n_gen =    404, tg =  10.03 t/s, tg_3s =  10.04 t/s
+4.25.142.545 I slot print_timing: id  0 | task 0 | n_gen =    435, tg =  10.04 t/s, tg_3s =  10.12 t/s
+4.28.230.446 I slot print_timing: id  0 | task 0 | n_gen =    465, tg =  10.02 t/s, tg_3s =   9.72 t/s
+4.31.294.800 I slot print_timing: id  0 | task 0 | n_gen =    495, tg =  10.00 t/s, tg_3s =   9.79 t/s
+4.34.318.419 I slot print_timing: id  0 | task 0 | n_gen =    523, tg =   9.96 t/s, tg_3s =   9.26 t/s
+4.37.397.368 I slot print_timing: id  0 | task 0 | n_gen =    552, tg =   9.93 t/s, tg_3s =   9.42 t/s
+4.40.501.657 I slot print_timing: id  0 | task 0 | n_gen =    581, tg =   9.90 t/s, tg_3s =   9.34 t/s
+4.43.524.489 I slot print_timing: id  0 | task 0 | n_gen =    610, tg =   9.88 t/s, tg_3s =   9.59 t/s
+4.46.579.264 I slot print_timing: id  0 | task 0 | n_gen =    639, tg =   9.87 t/s, tg_3s =   9.49 t/s
+4.49.607.488 I slot print_timing: id  0 | task 0 | n_gen =    668, tg =   9.85 t/s, tg_3s =   9.58 t/s
+4.52.696.160 I slot print_timing: id  0 | task 0 | n_gen =    697, tg =   9.83 t/s, tg_3s =   9.39 t/s
+4.55.753.631 I slot print_timing: id  0 | task 0 | n_gen =    726, tg =   9.82 t/s, tg_3s =   9.48 t/s
+4.58.842.837 I slot print_timing: id  0 | task 0 | n_gen =    755, tg =   9.80 t/s, tg_3s =   9.39 t/s
+5.01.911.198 I slot print_timing: id  0 | task 0 | n_gen =    784, tg =   9.79 t/s, tg_3s =   9.45 t/s
+5.02.217.791 I slot print_timing: id  0 | task 0 | prompt eval time =   90787.01 ms /  4831 tokens (   18.79 ms per token,    53.21 tokens per second)
+5.02.217.797 I slot print_timing: id  0 | task 0 |        eval time =   80311.57 ms /   787 tokens (  102.18 ms per token,     9.79 tokens per second)
+5.02.217.799 I slot print_timing: id  0 | task 0 |       total time =  171098.58 ms /  5618 tokens
+5.02.217.799 I slot print_timing: id  0 | task 0 |    graphs reused =        783
+5.02.217.801 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+5.02.218.042 I slot      release: id  0 | task 0 | stop processing: n_tokens = 5617, truncated = 0
+WARNING: JSON schema conversion was incomplete: pattern ^\d{4}-\d{2}-\d{2}$ is not supported (unsupported escape: \d), accepting any string; pattern ^([01]\d|2[0-3]):[0-5]\d$ is not supported (unsupported escape: \d), accepting any string
+5.02.242.101 I slot get_availabl: id  1 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+5.02.244.671 I slot launch_slot_: id  1 | task 793 | processing task, is_child = 0
+5.08.643.267 I slot print_timing: id  1 | task 793 | prompt processing, n_tokens =    352, progress = 0.41, t =   6.38 s / 55.18 tokens per second
+5.11.950.360 I slot print_timing: id  1 | task 793 | prompt processing, n_tokens =    530, progress = 0.61, t =   9.69 s / 54.72 tokens per second
+5.18.105.967 I slot print_timing: id  1 | task 793 | prompt processing, n_tokens =    850, progress = 0.98, t =  15.84 s / 53.65 tokens per second
+5.18.471.483 I slot print_timing: id  1 | task 793 | prompt processing, n_tokens =    864, progress = 1.00, t =  16.21 s / 53.31 tokens per second
+5.23.663.068 W srv          stop: cancel task, id_task = 793
+5.23.750.556 I slot      release: id  1 | task 793 | stop processing: n_tokens = 928, truncated = 0
+WARNING: JSON schema conversion was incomplete: pattern ^\d{4}-\d{2}-\d{2}$ is not supported (unsupported escape: \d), accepting any string; pattern ^([01]\d|2[0-3]):[0-5]\d$ is not supported (unsupported escape: \d), accepting any string
+6.10.569.048 I slot get_availabl: id  2 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+6.10.589.307 I slot launch_slot_: id  2 | task 860 | processing task, is_child = 0
+6.21.288.349 I slot print_timing: id  2 | task 860 | prompt processing, n_tokens =    482, progress = 0.99, t =  10.69 s / 45.08 tokens per second
+6.22.365.780 I slot print_timing: id  2 | task 860 | prompt processing, n_tokens =    513, progress = 1.00, t =  11.77 s / 43.59 tokens per second
+6.32.388.928 I slot print_timing: id  2 | task 860 | n_gen =    100, tg =  10.11 t/s, tg_3s =  10.21 t/s
+6.35.419.626 I slot print_timing: id  2 | task 860 | n_gen =    125, tg =   9.67 t/s, tg_3s =   8.25 t/s
+6.38.522.069 I slot print_timing: id  2 | task 860 | n_gen =    154, tg =   9.61 t/s, tg_3s =   9.35 t/s
+6.41.595.832 I slot print_timing: id  2 | task 860 | n_gen =    185, tg =   9.68 t/s, tg_3s =  10.09 t/s
+6.44.669.101 I slot print_timing: id  2 | task 860 | n_gen =    216, tg =   9.74 t/s, tg_3s =  10.09 t/s
+6.47.718.645 I slot print_timing: id  2 | task 860 | n_gen =    246, tg =   9.75 t/s, tg_3s =   9.84 t/s
+6.50.721.995 I slot print_timing: id  2 | task 860 | n_gen =    276, tg =   9.78 t/s, tg_3s =   9.99 t/s
+6.53.757.099 I slot print_timing: id  2 | task 860 | n_gen =    304, tg =   9.72 t/s, tg_3s =   9.23 t/s
+6.56.776.051 I slot print_timing: id  2 | task 860 | n_gen =    334, tg =   9.74 t/s, tg_3s =   9.94 t/s
+6.59.822.713 I slot print_timing: id  2 | task 860 | n_gen =    364, tg =   9.75 t/s, tg_3s =   9.85 t/s
+7.02.928.476 I slot print_timing: id  2 | task 860 | n_gen =    393, tg =   9.72 t/s, tg_3s =   9.34 t/s
+7.05.988.557 I slot print_timing: id  2 | task 860 | n_gen =    420, tg =   9.66 t/s, tg_3s =   8.82 t/s
+7.09.042.461 I slot print_timing: id  2 | task 860 | n_gen =    448, tg =   9.62 t/s, tg_3s =   9.17 t/s
+7.12.133.037 I slot print_timing: id  2 | task 860 | n_gen =    475, tg =   9.57 t/s, tg_3s =   8.74 t/s
+7.15.172.958 I slot print_timing: id  2 | task 860 | n_gen =    502, tg =   9.53 t/s, tg_3s =   8.88 t/s
+7.18.221.305 I slot print_timing: id  2 | task 860 | n_gen =    531, tg =   9.53 t/s, tg_3s =   9.51 t/s
+7.21.346.717 I slot print_timing: id  2 | task 860 | n_gen =    557, tg =   9.46 t/s, tg_3s =   8.32 t/s
+7.24.392.539 I slot print_timing: id  2 | task 860 | n_gen =    586, tg =   9.47 t/s, tg_3s =   9.52 t/s
+7.27.508.021 I slot print_timing: id  2 | task 860 | n_gen =    614, tg =   9.44 t/s, tg_3s =   8.99 t/s
+7.30.543.633 I slot print_timing: id  2 | task 860 | n_gen =    637, tg =   9.36 t/s, tg_3s =   7.58 t/s
+7.33.633.034 I slot print_timing: id  2 | task 860 | n_gen =    665, tg =   9.35 t/s, tg_3s =   9.06 t/s
+7.36.738.540 I slot print_timing: id  2 | task 860 | n_gen =    693, tg =   9.33 t/s, tg_3s =   9.02 t/s
+7.39.776.619 I slot print_timing: id  2 | task 860 | n_gen =    720, tg =   9.32 t/s, tg_3s =   8.89 t/s
+7.41.805.685 I slot print_timing: id  2 | task 860 | prompt eval time =   11999.45 ms /   517 tokens (   23.21 ms per token,    43.09 tokens per second)
+7.41.805.690 I slot print_timing: id  2 | task 860 |        eval time =   79209.07 ms /   739 tokens (  107.33 ms per token,     9.32 tokens per second)
+7.41.805.691 I slot print_timing: id  2 | task 860 |       total time =   91208.52 ms /  1256 tokens
+7.41.805.692 I slot print_timing: id  2 | task 860 |    graphs reused =       1574
+7.41.805.693 I slot print_timing: id  2 | task 860 |   graph reallocs =          0    /     0        (same size) / (changed size)
+7.41.805.901 I slot      release: id  2 | task 860 | stop processing: n_tokens = 5569, truncated = 0
+WARNING: JSON schema conversion was incomplete: pattern ^\d{4}-\d{2}-\d{2}$ is not supported (unsupported escape: \d), accepting any string; pattern ^([01]\d|2[0-3]):[0-5]\d$ is not supported (unsupported escape: \d), accepting any string
+7.41.826.408 I slot get_availabl: id  3 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+7.41.836.090 I slot launch_slot_: id  3 | task 1603 | processing task, is_child = 0
+7.47.671.467 I slot print_timing: id  3 | task 1603 | prompt processing, n_tokens =    311, progress = 0.98, t =   5.81 s / 53.51 tokens per second
+7.48.038.885 I slot print_timing: id  3 | task 1603 | prompt processing, n_tokens =    325, progress = 1.00, t =   6.18 s / 52.60 tokens per second
+7.56.240.052 I slot print_timing: id  3 | task 1603 | n_gen =    100, tg =  12.33 t/s, tg_3s =  12.45 t/s
+7.57.004.590 I slot print_timing: id  3 | task 1603 | prompt eval time =    6351.05 ms /   329 tokens (   19.30 ms per token,    51.80 tokens per second)
+7.57.004.595 I slot print_timing: id  3 | task 1603 |        eval time =    8793.91 ms /   109 tokens (   81.43 ms per token,    12.28 tokens per second)
+7.57.004.596 I slot print_timing: id  3 | task 1603 |       total time =   15144.96 ms /   438 tokens
+7.57.004.598 I slot print_timing: id  3 | task 1603 |    graphs reused =       1681
+7.57.004.599 I slot print_timing: id  3 | task 1603 |   graph reallocs =          0    /     0        (same size) / (changed size)
+7.57.004.661 I slot      release: id  3 | task 1603 | stop processing: n_tokens = 966, truncated = 0
+WARNING: JSON schema conversion was incomplete: pattern ^\d{4}-\d{2}-\d{2}$ is not supported (unsupported escape: \d), accepting any string; pattern ^([01]\d|2[0-3]):[0-5]\d$ is not supported (unsupported escape: \d), accepting any string
+7.57.027.171 I slot get_availabl: id  3 | task -1 | selected slot by LCP similarity, f_sim_best = 0.566 (> 0.100 thold), f_keep = 0.568
+7.57.030.333 I slot launch_slot_: id  3 | task 1715 | processing task, is_child = 0
+8.04.087.597 I slot print_timing: id  3 | task 1715 | prompt processing, n_tokens =    402, progress = 0.98, t =   7.06 s / 56.96 tokens per second
+8.04.405.481 I slot print_timing: id  3 | task 1715 | prompt processing, n_tokens =    417, progress = 1.00, t =   7.37 s / 56.54 tokens per second
+8.07.900.777 I slot print_timing: id  3 | task 1715 | prompt eval time =    7525.39 ms /   421 tokens (   17.88 ms per token,    55.94 tokens per second)
+8.07.900.783 I slot print_timing: id  3 | task 1715 |        eval time =    3344.78 ms /    41 tokens (   83.62 ms per token,    11.96 tokens per second)
+8.07.900.784 I slot print_timing: id  3 | task 1715 |       total time =   10870.17 ms /   462 tokens
+8.07.900.784 I slot print_timing: id  3 | task 1715 |    graphs reused =       1720
+8.07.900.785 I slot print_timing: id  3 | task 1715 |   graph reallocs =          0    /     0        (same size) / (changed size)
+8.07.900.840 I slot      release: id  3 | task 1715 | stop processing: n_tokens = 1010, truncated = 0
+WARNING: JSON schema conversion was incomplete: pattern ^\d{4}-\d{2}-\d{2}$ is not supported (unsupported escape: \d), accepting any string; pattern ^([01]\d|2[0-3]):[0-5]\d$ is not supported (unsupported escape: \d), accepting any string
+8.07.919.791 I slot get_availabl: id  3 | task -1 | selected slot by LCP similarity, f_sim_best = 0.614 (> 0.100 thold), f_keep = 0.535
+8.07.922.622 I slot launch_slot_: id  3 | task 1759 | processing task, is_child = 0
+8.13.492.268 I slot print_timing: id  3 | task 1759 | prompt processing, n_tokens =    319, progress = 0.98, t =   5.57 s / 57.28 tokens per second
+8.13.831.655 I slot print_timing: id  3 | task 1759 | prompt processing, n_tokens =    336, progress = 1.00, t =   5.91 s / 56.86 tokens per second
+8.21.117.647 I slot print_timing: id  3 | task 1759 | prompt eval time =    6073.48 ms /   340 tokens (   17.86 ms per token,    55.98 tokens per second)
+8.21.117.652 I slot print_timing: id  3 | task 1759 |        eval time =    7121.27 ms /    85 tokens (   84.78 ms per token,    11.80 tokens per second)
+8.21.117.653 I slot print_timing: id  3 | task 1759 |       total time =   13194.75 ms /   425 tokens
+8.21.117.654 I slot print_timing: id  3 | task 1759 |    graphs reused =       1803
+8.21.117.655 I slot print_timing: id  3 | task 1759 |   graph reallocs =          0    /     0        (same size) / (changed size)
+8.21.117.740 I slot      release: id  3 | task 1759 | stop processing: n_tokens = 964, truncated = 0
+8.21.117.760 W srv          stop: cancel task, id_task = 1759
+WARNING: JSON schema conversion was incomplete: pattern ^\d{4}-\d{2}-\d{2}$ is not supported (unsupported escape: \d), accepting any string; pattern ^([01]\d|2[0-3]):[0-5]\d$ is not supported (unsupported escape: \d), accepting any string
+8.56.854.748 I slot get_availabl: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = 302214468
+8.56.873.603 I slot launch_slot_: id  0 | task 1848 | processing task, is_child = 0
+9.07.685.500 I slot print_timing: id  0 | task 1848 | prompt processing, n_tokens =    482, progress = 0.99, t =  10.80 s / 44.61 tokens per second
+9.08.711.662 I slot print_timing: id  0 | task 1848 | prompt processing, n_tokens =    513, progress = 1.00, t =  11.83 s / 43.37 tokens per second
+9.19.343.583 I slot print_timing: id  0 | task 1848 | n_gen =    100, tg =   9.50 t/s, tg_3s =   9.60 t/s
+9.22.393.133 I slot print_timing: id  0 | task 1848 | n_gen =    128, tg =   9.43 t/s, tg_3s =   9.18 t/s
+9.25.446.016 I slot print_timing: id  0 | task 1848 | n_gen =    155, tg =   9.32 t/s, tg_3s =   8.84 t/s
+9.28.467.977 I slot print_timing: id  0 | task 1848 | n_gen =    183, tg =   9.31 t/s, tg_3s =   9.27 t/s
+9.31.474.446 I slot print_timing: id  0 | task 1848 | n_gen =    212, tg =   9.36 t/s, tg_3s =   9.65 t/s
+9.34.558.162 I slot print_timing: id  0 | task 1848 | n_gen =    242, tg =   9.40 t/s, tg_3s =   9.73 t/s
+9.37.623.867 I slot print_timing: id  0 | task 1848 | n_gen =    273, tg =   9.48 t/s, tg_3s =  10.11 t/s
+9.40.674.473 I slot print_timing: id  0 | task 1848 | n_gen =    304, tg =   9.54 t/s, tg_3s =  10.16 t/s
+9.43.747.487 I slot print_timing: id  0 | task 1848 | n_gen =    335, tg =   9.59 t/s, tg_3s =  10.09 t/s
+9.46.830.688 I slot print_timing: id  0 | task 1848 | n_gen =    365, tg =   9.60 t/s, tg_3s =   9.73 t/s
+9.49.912.313 I slot print_timing: id  0 | task 1848 | n_gen =    395, tg =   9.61 t/s, tg_3s =   9.74 t/s
+9.53.002.242 I slot print_timing: id  0 | task 1848 | n_gen =    426, tg =   9.64 t/s, tg_3s =  10.03 t/s
+9.56.002.872 I slot print_timing: id  0 | task 1848 | n_gen =    455, tg =   9.64 t/s, tg_3s =   9.66 t/s
+9.59.046.074 I slot print_timing: id  0 | task 1848 | n_gen =    484, tg =   9.64 t/s, tg_3s =   9.53 t/s
+10.02.128.713 I slot print_timing: id  0 | task 1848 | n_gen =    512, tg =   9.60 t/s, tg_3s =   9.08 t/s
+10.05.218.139 I slot print_timing: id  0 | task 1848 | n_gen =    542, tg =   9.61 t/s, tg_3s =   9.71 t/s
+10.08.291.805 I slot print_timing: id  0 | task 1848 | n_gen =    572, tg =   9.62 t/s, tg_3s =   9.76 t/s
+10.11.375.909 I slot print_timing: id  0 | task 1848 | n_gen =    601, tg =   9.61 t/s, tg_3s =   9.40 t/s
+10.14.448.218 I slot print_timing: id  0 | task 1848 | n_gen =    630, tg =   9.60 t/s, tg_3s =   9.44 t/s
+10.17.548.135 I slot print_timing: id  0 | task 1848 | n_gen =    660, tg =   9.60 t/s, tg_3s =   9.68 t/s
+10.20.569.984 I slot print_timing: id  0 | task 1848 | n_gen =    689, tg =   9.60 t/s, tg_3s =   9.60 t/s
+10.23.593.753 I slot print_timing: id  0 | task 1848 | n_gen =    718, tg =   9.60 t/s, tg_3s =   9.59 t/s
+10.26.633.399 I slot print_timing: id  0 | task 1848 | n_gen =    747, tg =   9.60 t/s, tg_3s =   9.54 t/s
+10.29.685.845 I slot print_timing: id  0 | task 1848 | n_gen =    776, tg =   9.60 t/s, tg_3s =   9.50 t/s
+10.29.921.179 I slot print_timing: id  0 | task 1848 | prompt eval time =   12042.78 ms /   517 tokens (   23.29 ms per token,    42.93 tokens per second)
+10.29.921.185 I slot print_timing: id  0 | task 1848 |        eval time =   80996.49 ms /   778 tokens (  104.24 ms per token,     9.59 tokens per second)
+10.29.921.186 I slot print_timing: id  0 | task 1848 |       total time =   93039.27 ms /  1295 tokens
+10.29.921.188 I slot print_timing: id  0 | task 1848 |    graphs reused =       2573
+10.29.921.189 I slot print_timing: id  0 | task 1848 |   graph reallocs =          0    /     0        (same size) / (changed size)
+10.29.921.431 I slot      release: id  0 | task 1848 | stop processing: n_tokens = 5608, truncated = 0
+WARNING: JSON schema conversion was incomplete: pattern ^\d{4}-\d{2}-\d{2}$ is not supported (unsupported escape: \d), accepting any string; pattern ^([01]\d|2[0-3]):[0-5]\d$ is not supported (unsupported escape: \d), accepting any string
+10.29.947.361 I slot get_availabl: id  1 | task -1 | selected slot by LRU, n_tokens = 0, t_last = 323746984
+10.29.955.862 I slot launch_slot_: id  1 | task 2630 | processing task, is_child = 0
+10.35.370.948 I slot print_timing: id  1 | task 2630 | prompt processing, n_tokens =    287, progress = 0.98, t =   5.40 s / 53.16 tokens per second
+10.35.717.426 I slot print_timing: id  1 | task 2630 | prompt processing, n_tokens =    296, progress = 1.00, t =   5.74 s / 51.52 tokens per second

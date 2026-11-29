@@ -124,6 +124,12 @@ class Entities(StrictModel):
     recurrence: str | None = Field(default=None, max_length=500)
     category: str | None = Field(default=None, max_length=100)
     sessions_per_week: int | None = Field(default=None, ge=1, le=168, strict=True)
+    session_count: int | None = Field(default=None, ge=1, le=100000, strict=True)
+    preferred_period: str | None = Field(default=None, max_length=200)
+    habit_period: str | None = Field(default=None, max_length=100)
+    habit_time: str | None = Field(default=None, max_length=20)
+    habit_frequency: str | None = Field(default=None, max_length=100)
+    habit_recurrence: str | None = Field(default=None, max_length=200)
     status: Literal['not_started', 'in_progress', 'paused', 'completed', 'overdue',
                     'cancelled', 'not_completed', 'acknowledged'] | None = None
     target_query: str | None = Field(default=None, max_length=1000)
@@ -205,7 +211,7 @@ class Analysis(Interpretation):
         return self
 
 
-def generation_schema():
+def generation_schema(features=None):
     """Omit server-derived fields and nulls from Gemma's output grammar."""
     schema = Interpretation.model_json_schema()
     operation = schema['$defs']['Operation']
@@ -215,6 +221,35 @@ def generation_schema():
     memory = schema['$defs']['MemoryUnderstanding']['properties']
     for name in ('original_text', 'summary', 'storage_policy', 'requires_clarification'):
         memory.pop(name)
+    if features is not None:
+        selected = set(features)
+        known = set(operation['properties']['feature']['enum'])
+        if not selected or not selected <= known:
+            raise ValueError('Invalid semantic capability scope')
+        operation['properties']['feature']['enum'] = sorted(selected)
+        if selected == {'PA-01'}:
+            operation['properties']['action']['enum'] = ['create', 'query', 'update', 'delete']
+            calendar_fields = {'title', 'start', 'end', 'duration_minutes', 'target_query'}
+            properties = schema['$defs']['Entities']['properties']
+            for name in tuple(properties):
+                if name not in calendar_fields:
+                    properties.pop(name)
+        if selected == {'PA-04'}:
+            operation['properties']['action']['enum'] = ['create', 'propose', 'query']
+            properties = schema['$defs']['Entities']['properties']
+            memory_fields = {'content', 'category', 'recurrence', 'sessions_per_week',
+                             'session_count', 'preferred_period', 'target_query',
+                             'habit_period', 'habit_time', 'habit_frequency', 'habit_recurrence'}
+            for name in tuple(properties):
+                if name not in memory_fields:
+                    properties.pop(name)
+        if 'PA-04' not in selected:
+            operation['properties'].pop('memory', None)
+            schema['$defs'].pop('MemoryUnderstanding', None)
+        if 'PA-06' not in selected:
+            for name in ('goal', 'session_count', 'sessions_per_week', 'preferred_period',
+                         'reschedule_requested'):
+                schema['$defs']['Entities']['properties'].pop(name, None)
 
     def compact(value):
         if isinstance(value, list):

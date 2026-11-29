@@ -19,7 +19,7 @@ from app.personal_assistant.delete_semantics import (
 )
 from app.personal_assistant.prompt import system_prompt, update_analysis_prompt
 from app.personal_assistant.memory_understanding import guard_memory, prepare_memory
-from app.personal_assistant.schema import Analysis, CalendarUpdateProposal, CalendarDeleteProposal, Interpretation, generation_schema
+from app.personal_assistant.schema import Analysis, CalendarUpdateProposal, CalendarDeleteProposal, Interpretation, Temporal, generation_schema
 from app.services.audio_context import AudioContext
 from app.personal_assistant.semantic_roles import (
     SemanticRepresentation, extract_semantic_roles, build_business_proposal,
@@ -84,6 +84,49 @@ def guard(interpretation, raw_input, reference_time, timezone, model, *, resolve
         if op.source_text not in raw_input:
             raise UnderstandingError('ungrounded_source')
         prepare_memory(op)
+        if (op.feature == 'PA-06' and op.action == 'create' and e.title is None
+                and e.goal and e.goal in op.source_text):
+            e.title = e.goal
+        # Preserve grounded PA-06 scheduling fields when Gemma omits a
+        # normalized value: derive only from the quoted source span and the
+        # existing reference clock, never from an assumed default.
+        if op.feature == 'PA-06' and op.action == 'create':
+            source = op.source_text
+            grounded_source = raw_input if op.source_text not in raw_input else op.source_text
+            if grounded_source != op.source_text:
+                op.source_text = grounded_source
+                source = grounded_source
+            week_text = source.casefold()
+            week_shift = (1 if re.search(r'\btuần\s+(?:sau|tới)\b', week_text)
+                          else -1 if re.search(r'\btuần\s+trước\b', week_text) else 0)
+            if re.search(r'\btuần\s+(?:này|sau|tới|trước)\b', week_text):
+                week_match = re.search(r'\btuần\s+(?:này|sau|tới|trước)\b', source, re.I)
+                week_raw = week_match.group(0) if week_match else 'tuần này'
+                monday = reference_time.date() - timedelta(days=reference_time.weekday())
+                monday += timedelta(days=7 * week_shift)
+                sunday = monday + timedelta(days=6)
+                if e.start is None:
+                    e.start = Temporal(raw=week_raw, date=monday.isoformat())
+                elif e.start.date is None:
+                    e.start.date = monday.isoformat()
+                if e.end is None:
+                    e.end = Temporal(raw=week_raw, date=sunday.isoformat())
+                elif e.end.date is None:
+                    e.end.date = sunday.isoformat()
+            e.reschedule_requested = False
+            duration = re.search(
+                r'\b(?:trong|kéo\s+dài|thời\s+lượng|mỗi\s+buổi)\s+'
+                r'(\d+)\s*(phút|giờ)\b', source, re.I)
+            if e.duration_minutes is None and duration:
+                amount = int(duration.group(1))
+                e.duration_minutes = amount * (60 if duration.group(2).casefold() == 'giờ' else 1)
+            for temporal in (e.start, e.end):
+                if temporal and temporal.date is None:
+                    normalized_source = source.casefold()
+                    if 'ngày mai' in normalized_source:
+                        temporal.date = (reference_time.date() + timedelta(days=1)).isoformat()
+                    elif 'hôm nay' in normalized_source:
+                        temporal.date = reference_time.date().isoformat()
         for temporal in (e.start, e.end, e.deadline):
             if temporal is None:
                 continue
@@ -93,6 +136,9 @@ def guard(interpretation, raw_input, reference_time, timezone, model, *, resolve
             day = reference_time.date()
             normalized = temporal.raw.lower()
             explicit_date = absolute_date(normalized)
+            if temporal.date and explicit_date is None and not re.search(
+                    r'\b(?:ngày\s+(?:mai|hôm nay)|hôm nay|tuần\s+(?:này|sau|tới|trước)|thứ\s+)', normalized, re.I):
+                temporal.date = None
             if explicit_date is not None:
                 temporal.date = explicit_date
             elif 'ngày mai' in normalized:
@@ -131,11 +177,24 @@ def guard(interpretation, raw_input, reference_time, timezone, model, *, resolve
             if op.feature == 'PA-10':
                 require('deadline', e.deadline and e.deadline.date, 'Deadline của công việc là ngày nào?')
             if op.feature == 'PA-06':
+                periods = {'sáng': 'MORNING', 'trưa': 'NOON', 'chiều': 'AFTERNOON',
+                           'tối': 'EVENING', 'đêm': 'EVENING',
+                           'morning': 'MORNING', 'noon': 'NOON',
+                           'afternoon': 'AFTERNOON', 'evening': 'EVENING'}
+                if e.preferred_period:
+                    period = periods.get(e.preferred_period.casefold())
+                    evidence = op.source_text.casefold()
+                    if period is None or not any(token in evidence for token in periods
+                                                 if periods[token] == period):
+                        e.preferred_period = None
+                    else:
+                        e.preferred_period = period
                 for name, value, question in (
                     ('goal', e.goal, 'Mục tiêu kế hoạch là gì?'),
                     ('start.date', e.start and e.start.date, 'Kế hoạch bắt đầu ngày nào?'),
                     ('end.date', e.end and e.end.date, 'Kế hoạch kết thúc ngày nào?'),
-                    ('sessions_per_week', e.sessions_per_week, 'Bạn muốn bao nhiêu buổi mỗi tuần?'),
+                    ('sessions_per_week', e.sessions_per_week or e.session_count,
+                     'Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?'),
                     ('duration_minutes', e.duration_minutes, 'Mỗi buổi kéo dài bao lâu?')):
                     require(name, value, question)
         if op.feature != 'PA-05' and op.action in ('update', 'delete', 'cancel', 'set_status'):
@@ -153,6 +212,17 @@ def guard(interpretation, raw_input, reference_time, timezone, model, *, resolve
                 op.confirmation_prompt = 'Bạn có đồng ý với yêu cầu: ' + op.source_text.rstrip(' .?!') + '?'
         if op.feature == 'PA-06' and not e.reschedule_requested:
             op.constraints.append('preserve_existing_schedule')
+        # Recompute stale requirements after a grounded dialogue patch.
+        def resolved(field):
+            if field == 'sessions_per_week':
+                return e.sessions_per_week is not None or e.session_count is not None
+            value = e
+            for part in field.split('.'):
+                value = getattr(value, part, None) if value is not None else None
+            return bool(value)
+        missing = [field for field in missing
+                   if not (field in {'title', 'goal', 'sessions_per_week', 'duration_minutes',
+                                     'start.date', 'end.date'} and resolved(field))]
         if op.feature == 'PA-01':
             op.constraints.extend(['check_conflicts_in_backend', 'never_overwrite_existing_events'])
         if op.feature == 'PA-12':
@@ -174,6 +244,22 @@ def guard(interpretation, raw_input, reference_time, timezone, model, *, resolve
 
 
 class IntentUnderstanding:
+    @staticmethod
+    def routing_outcome(analysis):
+        """Classify a validated Analysis without another model invocation."""
+        if analysis.scope == 'out_of_scope' and not analysis.operations:
+            return 'general_chat'
+        if analysis.scope == 'ambiguous' or not analysis.operations:
+            return 'ambiguous_request'
+        if any(op.state == 'unsupported' for op in analysis.operations):
+            return 'unsupported_operation'
+        features = {op.feature for op in analysis.operations}
+        if len(features) != 1:
+            return 'ambiguous_request'
+        return {'PA-01': 'calendar', 'PA-04': 'memory',
+                'PA-06': 'planning', 'PA-10': 'task'}.get(
+                    next(iter(features)), 'unsupported_operation')
+
     def __init__(self, adapter, *, timeout_seconds=300, max_output_tokens=2048):
         self.adapter = adapter
         self.timeout_seconds = timeout_seconds
@@ -353,7 +439,7 @@ class IntentUnderstanding:
 
     async def analyze(self, content, *, key: ConversationKey, history=(),
                       timezone='Asia/Bangkok', reference_time=None, context=None,
-                      supersedes_pending=False):
+                      supersedes_pending=False, features=None):
         zone = ZoneInfo(timezone)
         now = reference_time or datetime.now(zone)
         if now.utcoffset() is None:
@@ -361,7 +447,7 @@ class IntentUnderstanding:
         now = now.astimezone(zone)
         context = context or AudioContext(deadline=time.monotonic() + self.timeout_seconds)
         model = await context.run(self.adapter.discover_model)
-        prompt = system_prompt(now, timezone)
+        prompt = system_prompt(now, timezone, features=features)
         if supersedes_pending:
             prompt += ('\nYêu cầu hội thoại trước đã đóng và chưa thực thi. Cụm bỏ/hủy yêu cầu trước '
                        'chỉ nói về proposal cũ, không phải hủy dữ liệu Backend. Chỉ trích xuất '
@@ -370,7 +456,7 @@ class IntentUnderstanding:
                              LLMSettings(_env_file=None, model=model,
                                          max_output_tokens=self.max_output_tokens,
                                          max_output_chars=32000))
-        answer = await self.structured(request, context, generation_schema())
+        answer = await self.structured(request, context, generation_schema(features))
         try:
             interpretation = Interpretation.model_validate_json(answer)
             return guard(interpretation, content, now, timezone, model)
@@ -380,8 +466,10 @@ class IntentUnderstanding:
     async def structured(self, request, context, schema):
         """Shared bounded Gemma JSON transport for understanding and dialogue turns."""
         started = time.monotonic()
+        schema_bytes = len(json.dumps(schema, ensure_ascii=False).encode('utf-8'))
         trace_event("gemma.structured", "START", started_at=started,
-                    request_id=getattr(request, "turn_id", None), context=getattr(request, "key", None))
+                    request_id=getattr(request, "turn_id", None), context=getattr(request, "key", None),
+                    schema_bytes=schema_bytes)
         answer = ''
         done = None
         try:
@@ -396,11 +484,13 @@ class IntentUnderstanding:
                 raise UnderstandingError('incomplete_output')
         except asyncio.CancelledError as error:
             trace_event("gemma.structured", "CANCELLED", started_at=started,
-                        request_id=getattr(request, "turn_id", None), error=error)
+                        request_id=getattr(request, "turn_id", None), error=error,
+                        schema_bytes=schema_bytes)
             raise
         except Exception as error:
             trace_event("gemma.structured", "ERROR", started_at=started,
-                        request_id=getattr(request, "turn_id", None), error=error)
+                        request_id=getattr(request, "turn_id", None), error=error,
+                        schema_bytes=schema_bytes, finish_reason=done.reason if done else None)
             raise
         finally:
             if schema.get('title') == 'DeleteSemanticRepresentation':
@@ -408,5 +498,8 @@ class IntentUnderstanding:
                                        text=answer[:32000], truncated=len(answer) > 32000,
                                        complete=bool(done and done.complete))
         trace_event("gemma.structured", "END", started_at=started,
-                    request_id=getattr(request, "turn_id", None), status="complete")
+                    request_id=getattr(request, "turn_id", None), status="complete",
+                    schema_bytes=schema_bytes, finish_reason=done.reason,
+                    input_tokens=done.usage.input_tokens if done.usage else None,
+                    output_tokens=done.usage.output_tokens if done.usage else None)
         return answer

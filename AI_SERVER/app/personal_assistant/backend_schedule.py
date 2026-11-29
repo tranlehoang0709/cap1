@@ -67,7 +67,8 @@ class BackendScheduleAdapter:
                         endpoint='/internal/devices/personal-memory', expected_count=len(write),
                         owner_bound=True)
             try:
-                result = await writer(request_context, write=write)
+                result = await writer(request_context, write=write,
+                                      habit_metadata=getattr(arguments, 'habit_metadata', None))
             except Exception as error:
                 trace_event('pa04.memory.adapter', 'ERROR', started_at=started,
                             context=request_context, operation=tool_id,
@@ -92,6 +93,9 @@ class BackendScheduleAdapter:
                             endpoint='/internal/devices/personal-memory', owner_bound=True,
                             readback_match=False, returned_count=len(acknowledged))
                 return BackendToolReply('UNAVAILABLE')
+            expected_metadata = getattr(arguments, 'habit_metadata', None)
+            if expected_metadata is not None and result.habitMetadata != expected_metadata:
+                return BackendToolReply('UNAVAILABLE')
             trace_event('pa04.memory.adapter', 'END', started_at=started,
                         context=request_context, operation=tool_id, status='SAVED',
                         endpoint='/internal/devices/personal-memory', owner_bound=True,
@@ -101,7 +105,8 @@ class BackendScheduleAdapter:
                 correlation_id=context.correlation_id, idempotency_key=idempotency_key)
             return BackendToolReply('SUCCESS', dict(saved=True, owner_user_id=context.user_id,
                 proposal_revision=arguments.proposal_revision,
-                items=[{'key': key, 'value': value} for key, value in acknowledged.items()]), True, receipt)
+                items=[{'key': key, 'value': value} for key, value in acknowledged.items()],
+                habitMetadata=result.habitMetadata), True, receipt)
         # Memory mutation requires the server-side device proof bridge. Never
         # substitute a delegation token or inferred identity for credentials.
         if tool_id in ('memory.update', 'memory.delete'):

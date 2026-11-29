@@ -269,7 +269,8 @@ def trace_event(stage: str, outcome: str, *, started_at: float | None = None,
                "has_temporal_reference", "reply_type", "reply_chars", "replacement_char_count",
                "operation", "endpoint", "http_status", "owner_bound", "owner_ref", "expected_count",
                "returned_count", "readback_match", "consent_valid", "inserted_count", "updated_count",
-               "dispatch_count", "confirmation", "workflow_state", "response_status"}
+               "dispatch_count", "confirmation", "workflow_state", "response_status",
+               "schema_bytes", "finish_reason", "input_tokens", "output_tokens"}
     safe.update({key: redact_sensitive(value) for key, value in fields.items() if key in allowed})
     try:
         level = logging.ERROR if outcome in {"ERROR", "TIMEOUT"} else logging.INFO
