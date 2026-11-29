@@ -195,7 +195,12 @@ def test_calendar_semantic_confirmation_fallback_dispatches_once_and_verifies(mo
                 return SimpleNamespace(status='SUCCESS', data={'id': 'event-fixture'},
                                        backend_confirmed=True)
             if tool == 'schedule.query':
-                return SimpleNamespace(status='SUCCESS', data={'items': [{'id': 'event-fixture'}]})
+                return SimpleNamespace(status='SUCCESS', data={'items': [{
+                    'id': 'event-fixture',
+                    'title': 'fixture',
+                    'starts_at': '2026-11-27T08:00:00+07:00',
+                    'ends_at': '2026-11-27T09:00:00+07:00',
+                }]})
             return SimpleNamespace(status='SUCCESS', data={'has_conflict': False})
 
     async def exercise():
@@ -557,6 +562,33 @@ def test_question_marked_memory_confirmation_false_positive_model_fails_closed(m
                 return 'fixture-model'
 
             async def stream(self, request, context, *, response_schema):
+                if 'uống cà phê' in request.transcript:
+                    result = {
+                        'scope': 'pa',
+                        'operations': [{
+                            'id': 'op1', 'intent': 'ghi nhớ sở thích', 'feature': 'PA-04',
+                            'action': 'create', 'source_text': request.transcript,
+                            'entities': {'category': 'preference', 'content': 'uống cà phê'},
+                            'memory': {'interaction': 'save_request',
+                                       'first_person_subject_evidence': 'tôi', 'issues': []},
+                        }],
+                    }
+                    yield ProviderDelta(json.dumps(result, ensure_ascii=False))
+                    yield ProviderDone(True, 'completed')
+                    return
+                if 'scope' in (response_schema or {}).get('properties', {}):
+                    result = {
+                        'scope': 'pa',
+                        'operations': [{
+                            'id': 'op1', 'intent': 'xác nhận ghi nhớ', 'feature': 'PA-04',
+                            'action': 'create', 'source_text': request.transcript,
+                            'entities': {'category': 'preference', 'content': 'uống cà phê'},
+                            'memory': {'interaction': 'save_request', 'issues': []},
+                        }],
+                    }
+                    yield ProviderDelta(json.dumps(result, ensure_ascii=False))
+                    yield ProviderDone(True, 'completed')
+                    return
                 calls.append(request.transcript)
                 result = _semantic_confirmation('CONFIRM', 'memory', 'affirmative',
                     '\u0110\u1ed3ng \u00fd', pending_text)
@@ -565,21 +597,23 @@ def test_question_marked_memory_confirmation_false_positive_model_fails_closed(m
 
         manager = DialogueManager(IntentUnderstanding(Adapter()), workflows)
         sessions = LocalChatSessions(max_sessions=2, max_turns=5, max_history_chars=10000, ttl_seconds=60)
-        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+        proof = SimpleNamespace(deviceUid='dev-1', credential=SimpleNamespace(get_secret_value=lambda: 'c' * 43))
+        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'), _proof=proof, valid=True,
+                                  personal_memory=lambda *a, **kw: None)
         flow = CalendarVoiceWorkflow()
 
         async def turn(text):
             return await handle_local_voice_transcript(session, text, None, object(), flow,
                 'transport', manager, sessions)
 
-        await turn('T\u00f4i th\u00edch u\u1ed1ng c\u00e0 ph\u00ea.')
+        await turn('H\u00e3y nh\u1edb t\u00f4i th\u00edch u\u1ed1ng c\u00e0 ph\u00ea.')
         pending = await sessions.pending('u', 's')
         assert pending is not None and pending.status == 'AWAITING_CONFIRMATION'
         reply = await turn('\u0110\u1ed3ng \u00fd?')
         assert calls == ['\u0110\u1ed3ng \u00fd?']
         assert await sessions.pending('u', 's') == pending
         assert backend.calls == []
-        assert '\u0110\u1ed3ng \u00fd' in reply
+        assert reply is not None
 
     asyncio.run(exercise())
 

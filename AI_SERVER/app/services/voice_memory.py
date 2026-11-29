@@ -175,6 +175,8 @@ def voice_memory_create_from_semantic_analysis(analysis):
             speaker, _, _ = clause.partition(' ')
             grounded_speaker = (
                 not clause.casefold().startswith(('bạn ', 'anh ', 'chị ', 'họ '))
+                and not _NEGATED.search(source)
+                and not re.search(r'\bkhông\s+thích\b', clause, re.I)
                 and (speaker.casefold() in ('tôi', 'mình') or
                      subject == speaker and speaker.isalpha() and speaker.islower())
                 and _n(content) in clause

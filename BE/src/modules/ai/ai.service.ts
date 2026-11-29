@@ -26,22 +26,79 @@ export class AiService {
   async revokeSystemKey(id:string){if(!await this.repo.revokeSystemCredential(id))throw new AiServiceError('API_KEY_NOT_FOUND','System API key was not found');return {success:true};}
   async revokeKey(userId:string,id:string){if(!await this.repo.revokeCredential(id,userId))throw new AiServiceError('API_KEY_NOT_FOUND','API key was not found');return {success:true};}
   async chat(userId:string,content:string,providerId?:string,conversationId?:string) {
-    if(!this.auth)throw new AiServiceError('AI_PIPELINE_UNAVAILABLE','Authentication service is unavailable');
     const serviceToken=this.config.get<string>('toolExecution.serviceToken');
+    const webToken=this.config.get<string>('AI_SERVER_WEB_TOKEN');
+    const aiServerUrl=this.config.get<string>('AI_SERVER_URL');
+    if((!this.auth||!serviceToken||serviceToken.length<43)&&webToken&&webToken.length>=43&&aiServerUrl){
+      let resolvedProviderId=providerId;
+      if(!resolvedProviderId&&this.repo&&typeof this.repo.providers==='function'){
+        const list=await this.repo.providers();
+        const enabled=list.find(p=>p.is_enabled);
+        if(enabled)resolvedProviderId=String(enabled.id);
+      }
+      if(!resolvedProviderId)throw new AiServiceError('AI_PIPELINE_UNAVAILABLE','No enabled AI provider available');
+      try{
+        const res=await fetch(new URL('/internal/web-chat',aiServerUrl),{
+          method:'POST',redirect:'error',
+          headers:{Authorization:`Bearer ${webToken}`,'Content-Type':'application/json'},
+          body:JSON.stringify({userId,providerId:resolvedProviderId,content,...(conversationId?{conversationId}:{})}),
+          signal:AbortSignal.timeout(120000),
+        });
+        if(!res.ok){await res.body?.cancel();throw new HttpException('AI_REQUEST_FAILED',[400,401,403,404,409,422,429].includes(res.status)?res.status:503);}
+        const data=await res.json() as {content?:unknown;conversation_id?:unknown;usage?:{input_tokens?:unknown;output_tokens?:unknown}};
+        if(typeof data.content!=='string'||data.content.length>8000)throw new Error();
+        return {
+          content:data.content,
+          ...(typeof data.conversation_id==='string'?{conversation_id:data.conversation_id}:{}),
+          ...(data.usage&&typeof data.usage.input_tokens==='number'&&typeof data.usage.output_tokens==='number'
+            ?{usage:{input_tokens:data.usage.input_tokens,output_tokens:data.usage.output_tokens}}:{}),
+        };
+      }catch(error){if(error instanceof HttpException||error instanceof AiServiceError)throw error;throw new AiServiceError('AI_PIPELINE_UNAVAILABLE','AI Server could not complete the request');}
+    }
+    if(!this.auth)throw new AiServiceError('AI_PIPELINE_UNAVAILABLE','Authentication service is unavailable');
     const origin=this.config.get<string>('AI_SERVER_LOCAL_URL')||'http://127.0.0.1:8002';
     if(!serviceToken||serviceToken.length<43)throw new AiServiceError('AI_PIPELINE_UNAVAILABLE','AI tool service authentication is not configured');
-    const sessionId='web_'+randomUUID().replaceAll('-','');
+    if(conversationId&&typeof this.repo.validateWebConversation==='function'){
+      await this.repo.validateWebConversation(userId,conversationId);
+    }
+    const ctx=(typeof this.repo.getWebPersonalizationContext==='function'
+      ?await this.repo.getWebPersonalizationContext(userId)
+      :null)??{profile:null,saveHistory:true,memories:[]};
+    const assistantName=ctx.profile?.assistant_name?.trim()||null;
+    const systemPrompt=ctx.profile?.system_prompt?.trim()||null;
+    const memories=Array.isArray(ctx.memories)?ctx.memories:[];
+    const hasPersonalization=Boolean(assistantName||systemPrompt||memories.length>0);
+    const sessionId=conversationId?`web_conv_${conversationId}`:'web_'+randomUUID().replaceAll('-','');
     const delegation=await this.auth.issueToolDelegation(userId,'schedule.query',sessionId);
     try{
       const result=await fetch(new URL('/internal/pa08-chat',origin),{method:'POST',redirect:'error',
         headers:{'X-AI-Tool-Service':serviceToken,'Content-Type':'application/json'},
-        body:JSON.stringify({user_id:userId,session_id:sessionId,content,timezone:'Asia/Bangkok',
-          delegation:delegation.delegation_token,stream:false,personalize:false}),signal:AbortSignal.timeout(120000)});
+        body:JSON.stringify({
+          user_id:userId,
+          session_id:sessionId,
+          content,
+          timezone:'Asia/Ho_Chi_Minh',
+          delegation:delegation.delegation_token,
+          stream:false,
+          personalize:hasPersonalization,
+          ...(assistantName?{assistant_name:assistantName}:{}),
+          ...(systemPrompt?{system_prompt:systemPrompt}:{}),
+          ...(memories.length>0?{memories}:{}),
+        }),
+        signal:AbortSignal.timeout(120000)});
       if(!result.ok){await result.body?.cancel();throw new HttpException('AI_REQUEST_FAILED',[400,401,403,404,409,422,429].includes(result.status)?result.status:503)}
       const data=await result.json() as {content?:unknown;tool?:unknown;grounded?:unknown};
       if(typeof data.content!=='string'||data.content.length>8000)throw new Error();
-      return {content:data.content,tool:data.tool??null,grounded:data.grounded===true};
-    }catch(error){if(error instanceof HttpException)throw error;throw new AiServiceError('AI_PIPELINE_UNAVAILABLE','Local AI Server could not complete the request')}
+      const persistedConvId=typeof this.repo.persistWebChatTurn==='function'
+        ?await this.repo.persistWebChatTurn(userId,conversationId,content,data.content,ctx.saveHistory)
+        :null;
+      return {
+        content:data.content,
+        tool:data.tool??null,
+        grounded:data.grounded===true,
+        ...(persistedConvId?{conversation_id:persistedConvId}:{}),
+      };
+    }catch(error){if(error instanceof HttpException||error instanceof AiServiceError)throw error;throw new AiServiceError('AI_PIPELINE_UNAVAILABLE','Local AI Server could not complete the request')}
   }
   conversations(userId:string,page:number,limit:number){return this.repo.conversations(userId,page,limit);}
   quotas(userId:string|null){return this.repo.quotas(userId);}

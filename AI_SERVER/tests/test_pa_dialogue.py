@@ -227,7 +227,7 @@ def test_endpoint_pending_state_no_backend_and_concurrent_requests(monkeypatch):
                 assert r.json()['executed'] is False
                 responses.append(r.json())
             assert responses[1]['dialogue']['workflow_id'] == responses[3]['dialogue']['workflow_id']
-            assert responses[3]['dialogue']['workflow_code'] == 'NOT_IMPLEMENTED'
+            assert responses[3]['dialogue']['workflow_code'] == 'UNAVAILABLE'
             stale = await c.post(path, headers=h, json={**body, 'content': 'Đúng rồi.', 'expected_revision': 1})
             assert stale.status_code == 409 and stale.json()['detail'] == 'STALE_DIALOGUE_REVISION'
             await app.state.pa_analysis_sessions.claim('u', 's')

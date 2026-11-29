@@ -211,6 +211,7 @@ async function schedule(state) {
   } finally { await page.unroute('**/api/backend', fault); }
   state.report.scheduleChecks = { day: true, week: true, range: true, realEmptyMySQL: true, networkFaultVisible: true, noFalseEmptyOnFailure: true };
 }
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 async function authDiagnostics(state) {
   const known = {
     INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',

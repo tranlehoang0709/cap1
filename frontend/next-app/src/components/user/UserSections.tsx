@@ -11,7 +11,6 @@ import { Spinner } from '../motion/VisibleMotion';
 import { RobotViewer } from '../robot-viewer';
 import { Button } from '../ui/button';
 import {
-  Blocked,
   cols,
   DataTable,
   formatCell,

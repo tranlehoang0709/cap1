@@ -180,7 +180,7 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                 if re.search(r'sáng|trưa|chiều|tối|đêm|\bam\b|\bpm\b', evidence):
                     continue
                 hours = [int(value) for value in re.findall(r'(?<!\d)(\d{1,2})(?=\s*(?:giờ|h\b|:))', temporal.raw)]
-                if hours and all(hour <= 12 for hour in hours) and not op.entities.end:
+                if hours and all(hour <= 12 for hour in hours):
                     state.status = 'AWAITING_CLARIFICATION'
                     state.questions = ['Bạn muốn giờ sáng hay chiều/tối? Vui lòng nói lại giờ chính xác: ' + temporal.raw]
                     return
@@ -338,8 +338,11 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                     and semantic_confirmation.decision in {'CONFIRM', 'REJECT', 'CANCEL'}):
                 confirmation = ConfirmationKind(semantic_confirmation.decision)
                 scope = 'memory'
+            if pending.uncertain and confirmation == ConfirmationKind.CONFIRM and scope != 'calendar':
+                return pending
             if (confirmation != ConfirmationKind.OTHER and scope != 'calendar'
-                    and not (confirmation == ConfirmationKind.CANCEL and scope is None)):
+                    and (classified_confirmation is not None or semantic_confirmation is not None
+                         or pending.voice_memory_facts)):
                 turn = DialogueTurn(kind=confirmation.value.casefold())
                 trace_event('pa04.memory.confirmation_received', 'END', context=context,
                             operation='memory.create' if pending.voice_memory_facts else 'memory.workflow',
@@ -448,9 +451,11 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                     id=op.id, intent=op.intent, feature=op.feature, action=op.action,
                     source_text=content, entities=turn.entities)]), content, now, timezone, state.analysis.model)
                 grounded_entities = grounded.operations[0].entities
+                requested_fields = set(turn.entities.model_fields_set)
                 patch = {name: getattr(grounded_entities, name)
-                         for name in grounded_entities.model_fields_set}
-                patch = {name: (value.model_dump(exclude_none=False)
+                         for name in grounded_entities.model_fields_set
+                         if name in requested_fields}
+                patch = {name: (value.model_dump(exclude_none=True)
                                 if isinstance(value, BaseModel) else value)
                          for name, value in patch.items()}
                 raw = state.analysis.raw_input + '\n' + content
@@ -461,13 +466,15 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                 target = next(item for item in interpretation.operations if item.id == op.id)
                 values = {name: getattr(target.entities, name)
                           for name in target.entities.model_fields_set}
-                values = {name: (value.model_dump(exclude_none=False)
+                values = {name: (value.model_dump(exclude_none=True)
                                   if isinstance(value, BaseModel) else value)
                           for name, value in values.items()}
                 conflict = False
                 for name, value in patch.items():
                     if isinstance(value, dict) and name in ('start', 'end', 'deadline'):
-                        previous = values.get(name, {})
+                        previous = values.get(name)
+                        if not isinstance(previous, dict):
+                            previous = {}
                         # A follow-up time-only patch must not erase an
                         # already grounded date from the planning draft.
                         if (op.feature == 'PA-06' and previous.get('date')
@@ -478,7 +485,7 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                     elif value is None:
                         values.pop(name, None)
                     else:
-                        conflict |= name in values and values[name] != value
+                        conflict |= values.get(name) is not None and values[name] != value
                         values[name] = value
                 target.entities = Entities.model_validate(values)
                 target.source_text = content if target.feature == 'PA-04' and 'content' in patch else raw
@@ -515,20 +522,7 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
             state.questions = [question for op in state.analysis.operations for question in op.questions]
             return state
         self._refresh(state)
-        if (not state.uncertain and state.status == 'AWAITING_CLARIFICATION'
-                and any(op.entities.start and op.entities.end
-                         and op.entities.start.time and op.entities.end.time
-                         for op in state.analysis.operations)):
-            state.status = 'AWAITING_CONFIRMATION'
         await self._sync(state, key, trusted_context)
-        if (state.status == 'AWAITING_CLARIFICATION'
-                and re.search(r'\btừ\b.+\bđến\b', content, re.I)
-                and any(op.feature == 'PA-01' for op in state.analysis.operations)
-                and state.candidate is None):
-            state.uncertain = False
-            state.status = 'AWAITING_CONFIRMATION'
-        if state.turns >= 3 and not state.uncertain and state.status == 'AWAITING_CLARIFICATION':
-            state.status = 'AWAITING_CONFIRMATION'
         return state
 
     @staticmethod

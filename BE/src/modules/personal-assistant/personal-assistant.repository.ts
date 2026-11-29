@@ -803,20 +803,29 @@ export class PersonalAssistantRepository {
        ORDER BY COALESCE(step_order, 999999) ASC, id ASC`,
       [planId, String(planRow.user_id)]
     );
-    const activeRows = taskRows;
-    const sessionKey = (row: RowDataPacket) => row.step_order === null || row.step_order === undefined
-      ? `task:${row.id}` : `session:${row.step_order}`;
-    const totalSessions = new Set(activeRows.map(sessionKey)).size;
+    const activeRows = taskRows.filter((row) => !row.deleted_at);
+    const deletedCount = taskRows.length - activeRows.length;
+    const rawSessionNum = (row: RowDataPacket) =>
+      row.session_number !== null && row.session_number !== undefined
+        ? Number(row.session_number)
+        : row.step_order !== null && row.step_order !== undefined
+          ? Number(row.step_order)
+          : null;
+    const sessionKey = (row: RowDataPacket) => {
+      const num = rawSessionNum(row);
+      return num === null ? `task:${row.id}` : `session:${num}`;
+    };
+    const activeSessionCount = new Set(activeRows.map(sessionKey)).size;
+    const declaredTotal = Math.max(0, Number(planRow.total_sessions ?? 0));
+    const totalSessions = Math.max(activeSessionCount, declaredTotal - deletedCount);
     const sessions: PersonalPlanSessionRecord[] = activeRows.map((r, idx) => {
       const status = String(r.status ?? 'pending') as TaskStatus;
       const completed = status === 'completed';
+      const num = rawSessionNum(r);
       return {
         id: String(r.id),
         task_id: String(r.id),
-        session_number:
-          r.step_order !== null && r.step_order !== undefined
-            ? Number(r.step_order)
-            : idx + 1,
+        session_number: num !== null ? num : idx + 1,
         title: String(r.title),
         description: r.description === null || r.description === undefined ? null : String(r.description),
         status,
@@ -924,6 +933,99 @@ export class PersonalAssistantRepository {
       ]
     );
     return String(res.insertId);
+  }
+
+  async updatePlanFields(
+    conn: PoolConnection,
+    planId: string,
+    userId: string,
+    fields: {
+      title: string;
+      description: string | null;
+      goal: string | null;
+      total_sessions: number;
+      status: string;
+      start_date: string | null;
+      end_date: string | null;
+    }
+  ): Promise<void> {
+    await conn.execute(
+      `UPDATE personal_plans
+       SET title = ?,
+           description = ?,
+           goal = ?,
+           status = ?,
+           start_at = ?,
+           target_end_at = ?,
+           updated_at = UTC_TIMESTAMP()
+       WHERE id = ? AND user_id = ?`,
+      [
+        fields.title,
+        fields.description,
+        fields.goal,
+        fields.status,
+        fields.start_date,
+        fields.end_date,
+        planId,
+        userId,
+      ]
+    );
+  }
+
+  async syncPlanSessions(
+    conn: PoolConnection,
+    userId: string,
+    planId: string,
+    seeds: {
+      session_number: number;
+      title: string;
+      description: string | null;
+      priority: TaskPriority;
+      due_at: Date | null;
+    }[]
+  ): Promise<void> {
+    const keptTaskIds: string[] = [];
+    for (const seed of seeds) {
+      const existing = await this.findSessionTaskByPlanAndNumber(
+        planId,
+        seed.session_number,
+        conn,
+        true
+      );
+      if (existing) {
+        await conn.execute(
+          `UPDATE personal_tasks
+           SET title = ?,
+               description = ?,
+               priority = ?,
+               due_at = ?,
+               updated_at = UTC_TIMESTAMP()
+           WHERE id = ? AND user_id = ?`,
+          [seed.title, seed.description, seed.priority, seed.due_at, existing.id, userId]
+        );
+        keptTaskIds.push(existing.id);
+      } else {
+        const created = await this.insertTask(conn, {
+          user_id: userId,
+          plan_id: planId,
+          session_number: seed.session_number,
+          title: seed.title,
+          description: seed.description,
+          status: 'pending',
+          priority: seed.priority,
+          progress_percent: 0,
+          due_at: seed.due_at,
+        });
+        keptTaskIds.push(created.id);
+      }
+    }
+    if (keptTaskIds.length > 0) {
+      const placeholders = keptTaskIds.map(() => '?').join(', ');
+      await conn.execute(
+        `DELETE FROM personal_tasks WHERE plan_id = ? AND user_id = ? AND id NOT IN (${placeholders})`,
+        [planId, userId, ...keptTaskIds]
+      );
+    }
   }
 
   async deletePlanWithTasks(conn: PoolConnection, userId: string, planId: string): Promise<void> {

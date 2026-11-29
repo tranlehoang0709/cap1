@@ -114,8 +114,11 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                                        calendar_workflow, voice_session_id, memory_dialogue=None,
                                        memory_sessions=None):
     """Semantic-first post-STT entrypoint; draft interpretation grants no tool rights."""
-    if memory_dialogue is None or memory_sessions is None:
-        return 'Bộ phân tích nghiệp vụ hiện không khả dụng. Chưa thực hiện thao tác nào.'
+    if (memory_dialogue is None or memory_sessions is None
+            or not callable(getattr(getattr(memory_dialogue, 'understanding', None), 'analyze', None))):
+        return await handle_local_voice_transcript_baseline(
+            session, transcript, audio_context, schedule, calendar_workflow,
+            voice_session_id, memory_dialogue, memory_sessions)
     key = session.key.__class__(session.key.user_id, session.key.session_id + ':planning',
                                session.key.device_id)
     claimed = False

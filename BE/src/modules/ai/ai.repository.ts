@@ -1,7 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { lockUserDevices, requireApprovedRobot, ownedConversationHistory } from '../devices/assignment-access';
 import { MYSQL_POOL } from '../../database/database.constants';
+import { AiServiceError } from './ai.errors';
 
 @Injectable()
 export class AiRepository {
@@ -104,6 +105,132 @@ export class AiRepository {
   async deleteAllUserAiData(userId:string){return this.transaction(async c=>{await lockUserDevices(this.pool,c,userId);const [conversations]=await c.execute<ResultSetHeader>(`UPDATE conversations c SET deleted_at=CURRENT_TIMESTAMP,status='deleted' WHERE c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}`,[userId]);const [keys]=await c.execute<ResultSetHeader>("UPDATE api_credentials SET is_active=0,revoked_at=CURRENT_TIMESTAMP WHERE owner_scope='USER' AND owner_user_id=? AND revoked_at IS NULL",[userId]);return {success:true,deleted_conversations:conversations.affectedRows,revoked_api_keys:keys.affectedRows};});}
   async usageTimeseries(userId:string,from:Date,to:Date){const [rows]=await this.pool.execute<RowDataPacket[]>(`SELECT DATE(occurred_at) AS day,provider_id,COUNT(*) AS requests,COALESCE(SUM(input_tokens),0) AS input_tokens,COALESCE(SUM(output_tokens),0) AS output_tokens FROM usage_records WHERE user_id=? AND occurred_at>=? AND occurred_at<? GROUP BY DATE(occurred_at),provider_id ORDER BY day,provider_id`,[userId,from,to]);return rows.map(r=>({day:r.day,provider_id:String(r.provider_id),requests:Number(r.requests),input_tokens:Number(r.input_tokens),output_tokens:Number(r.output_tokens),tokens:Number(r.input_tokens)+Number(r.output_tokens)}));}
 
+  async getWebPersonalizationContext(userId: string): Promise<{
+    profile: { assistant_name: string | null; system_prompt: string | null; language_code: string | null; voice_code: string | null } | null;
+    saveHistory: boolean;
+    memories: { key: string; value: string; category: string | null }[];
+  }> {
+    if (!this.pool || typeof this.pool.execute !== 'function') {
+      return { profile: null, saveHistory: true, memories: [] };
+    }
+    let profile: { assistant_name: string | null; system_prompt: string | null; language_code: string | null; voice_code: string | null } | null = null;
+    try {
+      const [pRows] = await this.pool.execute<RowDataPacket[]>(
+        `SELECT assistant_name, system_prompt, language_code, voice_code FROM ai_profiles WHERE user_id = ? LIMIT 1`,
+        [userId]
+      );
+      if (pRows[0]) {
+        profile = {
+          assistant_name: pRows[0].assistant_name ?? null,
+          system_prompt: pRows[0].system_prompt ?? null,
+          language_code: pRows[0].language_code ?? null,
+          voice_code: pRows[0].voice_code ?? null,
+        };
+      }
+    } catch {
+      profile = null;
+    }
+
+    let saveHistory = true;
+    try {
+      const [prefRows] = await this.pool.execute<RowDataPacket[]>(
+        `SELECT save_history FROM privacy_preferences WHERE user_id = ? LIMIT 1`,
+        [userId]
+      );
+      if (prefRows[0] && prefRows[0].save_history !== undefined && prefRows[0].save_history !== null) {
+        saveHistory = Boolean(Number(prefRows[0].save_history));
+      }
+    } catch {
+      saveHistory = true;
+    }
+
+    let memories: { key: string; value: string; category: string | null }[] = [];
+    try {
+      const [mRows] = await this.pool.execute<RowDataPacket[]>(
+        `SELECT memory_key, memory_value, category FROM personal_memories WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT 20`,
+        [userId]
+      );
+      memories = mRows.map((r) => ({
+        key: String(r.memory_key),
+        value: String(r.memory_value),
+        category: r.category === null || r.category === undefined ? null : String(r.category),
+      }));
+    } catch {
+      memories = [];
+    }
+
+    return { profile, saveHistory, memories };
+  }
+
+  async validateWebConversation(userId: string, conversationId: string): Promise<void> {
+    if (!this.pool || typeof this.pool.execute !== 'function') return;
+    const [rows] = await this.pool.execute<RowDataPacket[]>(
+      `SELECT CAST(id AS CHAR) AS id, CAST(user_id AS CHAR) AS user_id, device_id, LOWER(channel) AS channel, status, deleted_at
+       FROM conversations WHERE id = ? LIMIT 1`,
+      [conversationId]
+    );
+    const row = rows[0];
+    if (
+      !row ||
+      row.deleted_at !== null ||
+      String(row.user_id) !== String(userId) ||
+      row.device_id !== null ||
+      String(row.channel) !== 'web'
+    ) {
+      throw new AiServiceError('CONVERSATION_NOT_FOUND', 'Conversation was not found');
+    }
+    if (String(row.status) === 'ended') {
+      throw new ConflictException('CONVERSATION_CLOSED');
+    }
+  }
+
+  async persistWebChatTurn(
+    userId: string,
+    conversationId: string | undefined,
+    userContent: string,
+    assistantContent: string,
+    saveHistory = true
+  ): Promise<string | null> {
+    if (!saveHistory) return conversationId ?? null;
+    if (!this.pool || typeof this.pool.getConnection !== 'function') return conversationId ?? null;
+    return this.transaction(async (c) => {
+      let activeConvId = conversationId;
+      if (activeConvId) {
+        const [rows] = await c.execute<RowDataPacket[]>(
+          `SELECT CAST(id AS CHAR) AS id, CAST(user_id AS CHAR) AS user_id, device_id, LOWER(channel) AS channel, status, deleted_at
+           FROM conversations WHERE id = ? LIMIT 1 FOR UPDATE`,
+          [activeConvId]
+        );
+        const row = rows[0];
+        if (
+          !row ||
+          row.deleted_at !== null ||
+          String(row.user_id) !== String(userId) ||
+          row.device_id !== null ||
+          String(row.channel) !== 'web'
+        ) {
+          throw new AiServiceError('CONVERSATION_NOT_FOUND', 'Conversation was not found');
+        }
+        if (String(row.status) === 'ended') {
+          throw new ConflictException('CONVERSATION_CLOSED');
+        }
+      } else {
+        const title = userContent.trim().slice(0, 80) || 'Hội thoại Web';
+        const [r] = await c.execute<ResultSetHeader>(
+          `INSERT INTO conversations (user_id, device_id, channel, title, status, started_at)
+           VALUES (?, NULL, 'WEB', ?, 'active', UTC_TIMESTAMP())`,
+          [userId, title]
+        );
+        activeConvId = String(r.insertId);
+      }
+      await c.execute(
+        `INSERT INTO messages (conversation_id, role, content, created_at)
+         VALUES (?, 'user', ?, UTC_TIMESTAMP()), (?, 'assistant', ?, UTC_TIMESTAMP())`,
+        [activeConvId, userContent, activeConvId, assistantContent]
+      );
+      return activeConvId;
+    });
+  }
 }
 export interface ProfileInput {assistant_name:string|null;system_prompt:string|null;language_code:string|null;voice_code:string|null;preferred_provider_id:string|null;preferred_llm_model_id:string|null}
 interface ProviderRow extends RowDataPacket{id:string;code:string;name:string;is_enabled:number|boolean;health_status:string|null} const provider=(r:ProviderRow)=>({id:String(r.id),code:r.code,name:r.name,is_enabled:Boolean(r.is_enabled),health_status:r.health_status});

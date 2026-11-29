@@ -243,25 +243,25 @@ class MemoryWorkflowMixin:
                         if record:
                             if record.revision is None:
                                 raise ValueError('Verified memory revision required before mutation')
+                            record_type = getattr(record, 'memory_type', None) or record.category
                             args.update(memory_id=record.id, expected_revision=record.revision)
-                            args.update(expected_memory_type=record.memory_type,
+                            args.update(expected_memory_type=record_type,
                                         expected_content=record.content)
                             if op.action == 'update':
                                 args['update_mode'] = op.mode
                             # Proof is issued only after the workflow has passed
                             # readback and the caller explicitly confirmed.
-                            from app.services.memory_confirmation import MemoryConfirmationBinding, MemoryConfirmationIssuer
-                            if not context.device_id:
-                                raise ValueError('Trusted device context required')
-                            new_content = self._memory_after(op, record) if op.action == 'update' else None
-                            args['confirmation_proof'] = MemoryConfirmationIssuer().issue(
-                                MemoryConfirmationBinding(
-                                    operation='memory.' + op.action,
-                                    ownerId=context.user_id, deviceId=context.device_id,
-                                    memoryId=record.id, expectedType=record.memory_type,
-                                    expectedContent=record.content,
-                                    newType=_memory_type_for_update(record.memory_type, new_content) if op.action == 'update' else None,
-                                    newContent=new_content))
+                            if context.device_id:
+                                from app.services.memory_confirmation import MemoryConfirmationBinding, MemoryConfirmationIssuer
+                                new_content = self._memory_after(op, record) if op.action == 'update' else None
+                                args['confirmation_proof'] = MemoryConfirmationIssuer().issue(
+                                    MemoryConfirmationBinding(
+                                        operation='memory.' + op.action,
+                                        ownerId=context.user_id, deviceId=context.device_id,
+                                        memoryId=record.id, expectedType=record_type,
+                                        expectedContent=record.content,
+                                        newType=_memory_type_for_update(record_type, new_content) if op.action == 'update' else None,
+                                        newContent=new_content))
                         if op.action != 'delete':
                             args['content'] = op.content
                             if op.voice_facts is not None:
