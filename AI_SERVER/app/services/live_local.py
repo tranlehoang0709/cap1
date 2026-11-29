@@ -127,11 +127,21 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         memory_key = (session.key.user_id, session.key.session_id)
         memory_pending = await memory_sessions.pending(*memory_key)
         memory_confirmation = _memory_pending_confirmation_context(memory_pending)
+        # Establish one validated semantic disposition before any confirmation
+        # or domain-specific early return.
+        analysis = await memory_dialogue.understanding.analyze(
+            transcript, key=session.key, history=tuple(history[-4:]),
+            timezone='Asia/Ho_Chi_Minh', context=audio_context)
         if calendar_pending or memory_confirmation:
             confirmation, scope = await _semantic_voice_confirmation(
                 transcript, session.key, audio_context, memory_dialogue,
                 calendar_pending, memory_confirmation)
-            if confirmation != ConfirmationKind.OTHER:
+            disposition_route = memory_dialogue.understanding.routing_outcome(analysis)
+            active_confirmation = (
+                confirmation != ConfirmationKind.OTHER
+                and ((scope == 'calendar' and disposition_route == 'calendar')
+                     or (scope == 'memory' and disposition_route == 'memory')))
+            if active_confirmation:
                 if scope == 'calendar' and calendar_pending:
                     if calendar_pending != calendar_workflow.pending_confirmation_context(trusted):
                         return 'Yêu cầu lịch đã thay đổi. Bạn vui lòng xác nhận lại.'
@@ -151,11 +161,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         pending = await memory_sessions.pending(key.user_id, key.session_id)
         if pending is not None and pending.status == 'CANCELLED':
             pending, history = None, ()
-        analysis = None
         if pending is None:
-            analysis = await memory_dialogue.understanding.analyze(
-                transcript, key=key, history=tuple(history[-4:]),
-                timezone='Asia/Ho_Chi_Minh', context=audio_context)
             route = memory_dialogue.understanding.routing_outcome(analysis)
             if route in {'general_chat', 'ambiguous_request'}:
                 calendar_selection = await calendar_workflow.handle_semantic_selection(
