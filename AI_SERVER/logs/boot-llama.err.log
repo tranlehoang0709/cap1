@@ -1,0 +1,10 @@
+0.00.029.897 I srv  llama_server: initializing ...
+0.00.029.907 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.033.832 I srv    load_model: loading model 'C:\Users\troc\.cache\huggingface\hub\models--ggml-org--gemma-4-e4b-it-GGUF\snapshots\8903cb408c7df39cde2ed15fac397e6d7be92951\gemma-4-E4B-it-Q4_0.gguf'
+0.00.889.598 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.889.698 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.946.716 W load: '</s>' is a normal token here, removing it from EOG list
+0.02.356.605 I cmn          init: llama threadpool init, n_threads = 6
+0.02.914.953 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 131072, kv_unified = 'true'
+0.02.930.263 I srv  server_run_i: model loaded
+0.02.930.274 I srv  server_on_li: listening on http://127.0.0.1:8001

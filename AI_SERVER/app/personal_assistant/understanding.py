@@ -439,7 +439,7 @@ class IntentUnderstanding:
 
     async def analyze(self, content, *, key: ConversationKey, history=(),
                       timezone='Asia/Bangkok', reference_time=None, context=None,
-                      supersedes_pending=False, features=None):
+                      supersedes_pending=False):
         zone = ZoneInfo(timezone)
         now = reference_time or datetime.now(zone)
         if now.utcoffset() is None:
@@ -447,7 +447,11 @@ class IntentUnderstanding:
         now = now.astimezone(zone)
         context = context or AudioContext(deadline=time.monotonic() + self.timeout_seconds)
         model = await context.run(self.adapter.discover_model)
-        prompt = system_prompt(now, timezone, features=features)
+        prompt = system_prompt(now, timezone)
+        prompt += ('\nPA-06 contract: giữ riêng session_count (tổng số buổi) và sessions_per_week '
+                   '(tần suất mỗi tuần); preferred_period là khung thời gian ưu tiên. '
+                   'Không suy ra reschedule_requested cho CREATE. Nếu goal đã được trích xuất '
+                   'đúng từ transcript mà title bị thiếu, có thể dùng goal làm title grounded.')
         if supersedes_pending:
             prompt += ('\nYêu cầu hội thoại trước đã đóng và chưa thực thi. Cụm bỏ/hủy yêu cầu trước '
                        'chỉ nói về proposal cũ, không phải hủy dữ liệu Backend. Chỉ trích xuất '
@@ -456,7 +460,7 @@ class IntentUnderstanding:
                              LLMSettings(_env_file=None, model=model,
                                          max_output_tokens=self.max_output_tokens,
                                          max_output_chars=32000))
-        answer = await self.structured(request, context, generation_schema(features))
+        answer = await self.structured(request, context, generation_schema())
         try:
             interpretation = Interpretation.model_validate_json(answer)
             return guard(interpretation, content, now, timezone, model)

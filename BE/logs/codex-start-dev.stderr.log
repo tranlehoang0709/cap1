@@ -1,0 +1,60 @@
+ERROR: Access denied
+ERROR: Access denied
+node:child_process:1000
+    throw err;
+    ^
+
+Error: Command failed: taskkill /pid 19644 /T /F
+ERROR: Access denied
+
+    at genericNodeError (node:internal/errors:985:15)
+    at wrappedFn (node:internal/errors:539:14)
+    at checkExecSyncError (node:child_process:925:11)
+    at execSync (node:child_process:997:15)
+    at treeKillSync (E:\learn\AI_Project\cap1\BE\node_modules\@nestjs\cli\lib\utils\tree-kill.js:7:38)
+    at E:\learn\AI_Project\cap1\BE\node_modules\@nestjs\cli\actions\start.action.js:92:46
+    at Object.onWatchStatusChange (E:\learn\AI_Project\cap1\BE\node_modules\@nestjs\cli\lib\compiler\watch-compiler.js:82:17)
+    at E:\learn\AI_Project\cap1\BE\node_modules\typescript\lib\typescript.js:133916:30
+    at emitFilesAndReportErrors (E:\learn\AI_Project\cap1\BE\node_modules\typescript\lib\typescript.js:133737:5)
+    at result.afterProgramCreate (E:\learn\AI_Project\cap1\BE\node_modules\typescript\lib\typescript.js:133912:5) {
+  status: 1,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(23) [Uint8Array] [
+       69,  82,  82,  79,  82,  58, 32,
+       65,  99,  99, 101, 115, 115, 32,
+      100, 101, 110, 105, 101, 100, 13,
+       13,  10
+    ]
+  ],
+  pid: 3388,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(23) [Uint8Array] [
+     69,  82,  82,  79,  82,  58, 32,
+     65,  99,  99, 101, 115, 115, 32,
+    100, 101, 110, 105, 101, 100, 13,
+     13,  10
+  ]
+}
+
+Node.js v24.16.0
+[Nest] 20376  - 11/29/2026, 11:47:48 PM   ERROR [NestApplication] Error: listen EADDRINUSE: address already in use 0.0.0.0:3000 +11ms
+node:net:2008
+    const ex = new UVExceptionWithHostPort(err, 'listen', address, port);
+               ^
+
+Error: listen EADDRINUSE: address already in use 0.0.0.0:3000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at node:net:2274:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 3000
+}
+
+Node.js v24.16.0

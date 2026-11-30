@@ -1,0 +1,5 @@
+INFO:     127.0.0.1:64535 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64542 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57824 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51211 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51589 - "GET /ready HTTP/1.1" 200 OK

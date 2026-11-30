@@ -800,13 +800,18 @@ export class PersonalAssistantRepository {
       `SELECT *
        FROM personal_tasks
        WHERE plan_id = ? AND user_id = ?
-       ORDER BY COALESCE(step_order, 999999) ASC, id ASC`,
+       ORDER BY id ASC`,
       [planId, String(planRow.user_id)]
     );
-    const activeRows = taskRows;
-    const sessionKey = (row: RowDataPacket) => row.step_order === null || row.step_order === undefined
-      ? `task:${row.id}` : `session:${row.step_order}`;
-    const totalSessions = new Set(activeRows.map(sessionKey)).size;
+    const sessionNumber = (row: RowDataPacket) => row.step_order ?? row.session_number;
+    const activeRows = taskRows.filter(row => !row.deleted_at)
+      .sort((a, b) => Number(sessionNumber(a) ?? Infinity) - Number(sessionNumber(b) ?? Infinity));
+    const sessionKey = (row: RowDataPacket) => sessionNumber(row) == null
+      ? `task:${row.id}` : `session:${sessionNumber(row)}`;
+    const declared = Number(planRow.total_sessions ?? 0);
+    const allSessions = new Set(taskRows.map(sessionKey)).size;
+    const activeSessions = new Set(activeRows.map(sessionKey)).size;
+    const totalSessions = allSessions < declared ? declared : activeSessions;
     const sessions: PersonalPlanSessionRecord[] = activeRows.map((r, idx) => {
       const status = String(r.status ?? 'pending') as TaskStatus;
       const completed = status === 'completed';
@@ -814,8 +819,8 @@ export class PersonalAssistantRepository {
         id: String(r.id),
         task_id: String(r.id),
         session_number:
-          r.step_order !== null && r.step_order !== undefined
-            ? Number(r.step_order)
+          sessionNumber(r) != null
+            ? Number(sessionNumber(r))
             : idx + 1,
         title: String(r.title),
         description: r.description === null || r.description === undefined ? null : String(r.description),
@@ -855,8 +860,8 @@ export class PersonalAssistantRepository {
       completed_sessions: completedSessions,
       remaining_sessions: remainingSessions,
       progress_percent: progressPercent,
-      start_date: dateOnlyOrNull(planRow.start_at),
-      end_date: dateOnlyOrNull(planRow.target_end_at),
+      start_date: dateOnlyOrNull(planRow.start_at ?? planRow.start_date),
+      end_date: dateOnlyOrNull(planRow.target_end_at ?? planRow.end_date),
       created_at: isoOrNull(planRow.created_at) ?? new Date(0).toISOString(),
       updated_at: isoOrNull(planRow.updated_at) ?? new Date(0).toISOString(),
       sessions,

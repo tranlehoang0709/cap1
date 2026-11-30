@@ -1,0 +1,6 @@
+INFO:     127.0.0.1:57843 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57849 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57855 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64946 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62175 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63884 - "GET /ready HTTP/1.1" 200 OK

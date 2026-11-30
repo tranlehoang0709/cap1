@@ -400,6 +400,9 @@ class AIOrchestrator:
                         log_event(get_logger("pa01_trace"), logging.INFO, "pa01.trace.fallback",
                                   "Transcript handler returned no direct reply; using LLM",
                                   session_id=self.key.session_id)
+                        trace_event("chat.fallback", "START", request_id=self._ref(),
+                                    context=self.key, route_source="gemma_general_chat",
+                                    business_status="handler_returned_no_reply")
                 except Exception as error:
                     trace_event("intent.transcript_handler", "ERROR", started_at=handler_started,
                                 request_id=self._ref(), context=self.key, error=error)

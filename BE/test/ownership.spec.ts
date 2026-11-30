@@ -18,7 +18,8 @@ const serviceToken='s'.repeat(43);const credential='c'.repeat(43);
 let approved=false;
 const config={get:jest.fn((key:string)=>({ADMIN_ACCESS_JWT_SECRET:secret,ADMIN_ACCESS_JWT_ISSUER:'test',
   ADMIN_ACCESS_JWT_AUDIENCE:'user',AI_DEVICE_SERVICE_TOKEN:serviceToken,
-  DEVICE_AUTH_CONTRACT_APPROVED:approved?'true':'false',HEARTBEAT_TIMEOUT_SECONDS:'60'} as Record<string,string>)[key])};
+  DEVICE_AUTH_CONTRACT_APPROVED:approved?'true':'false',HEARTBEAT_TIMEOUT_SECONDS:'60',
+  'auth.deviceServiceToken':serviceToken,'auth.deviceAuthContractApproved':approved} as Record<string,string|boolean>)[key])};
 const users={canLogin:jest.fn(),getUserRole:jest.fn()};
 const repo={getUserDevices:jest.fn(),canAccessDashboard:jest.fn(),withTransaction:jest.fn(),readVoicePersonalMemory:jest.fn()};
 const tx={devices:{findDeviceById:jest.fn(),getActiveAssignment:jest.fn(),

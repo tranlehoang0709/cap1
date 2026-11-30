@@ -108,6 +108,36 @@ export class ToolExecutionController {
   }
 
   @Public()
+  @Get('planning-context')
+  async planningContext(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined,
+    @Query() query: ToolDelegationQueryDto) {
+    const { user } = await this.authorize(authorization, serviceToken, query.session_id,
+      query.device_id, 'schedule.query');
+    const from = query.from ? Date.parse(query.from) : NaN;
+    const to = query.to ? Date.parse(query.to) : NaN;
+    if (!Number.isFinite(from) || !Number.isFinite(to) || from >= to) {
+      throw new BadRequestException('A valid planning range is required');
+    }
+    if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
+    return this.repository.listPlanningContext(user.id, new Date(from), new Date(to));
+  }
+
+  @Public()
+  @Post('planning-commit')
+  async planningCommit(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined,
+    @Query() query: ToolDelegationQueryDto, @Body() body: unknown) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id,
+      query.device_id, 'planning.commit');
+    if (!payload.did || payload.did !== query.device_id) {
+      throw new ForbiddenException('A device-bound planning delegation is required');
+    }
+    if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
+    return this.repository.commitPlanningDraft(user.id, body);
+  }
+
+  @Public()
   @Get('assistant-plan-progress')
   async assistantPlanProgress(@Headers('authorization') authorization: string | undefined,
     @Headers('x-ai-tool-service') serviceToken: string | undefined,

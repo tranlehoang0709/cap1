@@ -139,6 +139,8 @@ class Entities(StrictModel):
 class MemoryUnderstanding(StrictModel):
     interaction: Literal['statement', 'proposal', 'save_request', 'update_request',
                          'query_request', 'delete_request', 'decline', 'confirmation']
+    query_fields: list[Literal['content', 'period', 'time', 'frequency', 'recurrence']] = Field(
+        default_factory=list, max_length=5)
     prohibited_categories: list[Literal['otp', 'password', 'payment', 'identity', 'medical',
                                        'business_secret', 'sensitive_other']] = Field(default_factory=list, max_length=7)
     issues: list[Literal['ambiguous', 'unusual', 'possible_stt_error',

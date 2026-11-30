@@ -26,7 +26,7 @@ class BackendScheduleAdapter:
         if tool_id == 'memory.create':
             # The trusted session's BackendClient supplies the device-service credentials.
             return bool(self.base_url)
-        return tool_id in {'schedule.query','assistant.query','report.query','plan.query','event.query','event.check_conflict','event.create','event.update','event.delete','memory.update','memory.delete'} and bool(self.base_url and self.service_token)
+        return tool_id in {'schedule.query','assistant.query','report.query','plan.query','planning.context','planning.commit','event.query','event.check_conflict','event.create','event.update','event.delete','memory.update','memory.delete'} and bool(self.base_url and self.service_token)
     def supports_idempotency(self, tool_id): return False
     def availability(self, tool_id):
         ok = self.supports(tool_id)
@@ -145,7 +145,7 @@ class BackendScheduleAdapter:
                 return BackendToolReply('SUCCESS', data, True, receipt)
             except (httpx.HTTPError, ValueError, TypeError):
                 return BackendToolReply('UNAVAILABLE')
-        token = await self._token('schedule.query' if tool_id in ('assistant.query','report.query','plan.query') else tool_id, context, request_context)
+        token = await self._token('schedule.query' if tool_id in ('assistant.query','report.query','plan.query','planning.context') else tool_id, context, request_context)
         if not token: return BackendToolReply('UNAVAILABLE')
         def bound(value, end=False):
             if value is None or not value.date: return None
@@ -153,12 +153,12 @@ class BackendScheduleAdapter:
             return datetime.fromisoformat(f'{value.date}T{clock}').replace(tzinfo=timezone.utc).isoformat()
         params = {'session_id': context.session_id}
         if context.device_id and context.device_id != 'web': params['device_id'] = context.device_id
-        if tool_id in ('schedule.query', 'assistant.query', 'report.query', 'event.query'):
+        if tool_id in ('schedule.query', 'assistant.query', 'report.query', 'event.query', 'planning.context'):
             start = getattr(arguments, 'from_iso', None) or bound(getattr(arguments, 'start', None))
             end = getattr(arguments, 'to_iso', None) or bound(getattr(arguments, 'end', None), True)
             if start: params['from'] = start
             if end: params['to'] = end
-        if tool_id not in ('schedule.query', 'assistant.query', 'report.query', 'plan.query'):
+        if tool_id not in ('schedule.query', 'assistant.query', 'report.query', 'plan.query', 'planning.context', 'planning.commit'):
             params['scope'] = tool_id
         if tool_id == 'event.query' and getattr(arguments, 'event_id', None):
             params['event_id'] = arguments.event_id
@@ -171,16 +171,21 @@ class BackendScheduleAdapter:
         try:
             async with httpx.AsyncClient(timeout=self.timeout_seconds, trust_env=False) as client:
                 headers={'Authorization': 'Bearer ' + token, 'X-AI-Tool-Service': self.service_token}
-                if tool_id in ('schedule.query','assistant.query','report.query','plan.query','event.query'):
+                if tool_id in ('schedule.query','assistant.query','report.query','plan.query','event.query','planning.context'):
                     path=('/internal/tool-execution/schedule' if tool_id == 'schedule.query' else
                           '/internal/tool-execution/assistant-summary' if tool_id == 'assistant.query' else
                           '/internal/tool-execution/assistant-report' if tool_id == 'report.query' else
                           '/internal/tool-execution/assistant-plan-progress' if tool_id == 'plan.query' else
+                          '/internal/tool-execution/planning-context' if tool_id == 'planning.context' else
                           '/internal/tool-execution/event-query')
                     response = await exchange(lambda: client.get(self.base_url + path, params=params, headers=headers))
                 elif tool_id == 'event.check_conflict':
                     body = {key: arguments[key] for key in ('starts_at', 'ends_at', 'event_id') if key in arguments}
                     response = await exchange(lambda: client.post(self.base_url + '/internal/tool-execution/event-check-conflict', params=params, json=body, headers=headers))
+                elif tool_id == 'planning.commit':
+                    response = await exchange(lambda: client.post(
+                        self.base_url + '/internal/tool-execution/planning-commit',
+                        params=params, json=arguments, headers=headers))
                 elif tool_id in ('event.create','event.update'):
                     body = {key: arguments[key] for key in ('title', 'starts_at', 'ends_at',
                             'timezone', 'confirmed', 'idempotency_key', 'confirmation_proof',
@@ -215,6 +220,14 @@ class BackendScheduleAdapter:
                 return BackendToolReply('UNAVAILABLE')
             if tool_id == 'plan.query' and (not isinstance(data, dict)
                     or not isinstance(data.get('plans'), list)):
+                return BackendToolReply('UNAVAILABLE')
+            if tool_id == 'planning.context' and (not isinstance(data, dict)
+                    or any(not isinstance(data.get(field), list)
+                           for field in ('events', 'tasks', 'plans', 'occurrences', 'blockers'))):
+                return BackendToolReply('UNAVAILABLE')
+            if tool_id == 'planning.commit' and (not isinstance(data, dict)
+                    or not isinstance(data.get('plan_id'), str) or not data['plan_id'].isdecimal()
+                    or type(data.get('replay')) is not bool):
                 return BackendToolReply('UNAVAILABLE')
             receipt = BackendReceipt(execution_id='schedule-' + operation_id, tool_id=tool_id, operation_id=operation_id,
                 user_id=context.user_id, session_id=context.session_id, correlation_id=context.correlation_id)

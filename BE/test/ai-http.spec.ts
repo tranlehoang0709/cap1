@@ -12,6 +12,7 @@ import { AiProfilesController,InternalAIConfigController } from '../src/modules/
 import { ApiKeysController,SystemApiKeysController } from '../src/modules/api-keys/api-keys.controller';
 import { AiProvidersService } from '../src/modules/ai-providers/ai-providers.service';
 import { UsersService } from '../src/modules/users/users.service';
+import { PersonalAssistantService } from '../src/modules/personal-assistant/personal-assistant.service';
 
 const jwtKey='test-only-ai-http-key-at-least-32-bytes';const internalToken='i'.repeat(43);
 const config=new ConfigService({ADMIN_ACCESS_JWT_SECRET:jwtKey,ADMIN_ACCESS_JWT_ISSUER:'test',ADMIN_ACCESS_JWT_AUDIENCE:'test',
@@ -21,14 +22,15 @@ const ai={listAvailableProviders:jest.fn(),updateProviderSettings:jest.fn(),getA
   listCredentialMetadata:jest.fn(),saveApiCredential:jest.fn(),revokeApiCredential:jest.fn(),resolveAIConfiguration:jest.fn()};
 @Module({controllers:[AiProvidersController,AdminProvidersController,AiProfilesController,InternalAIConfigController,ApiKeysController,SystemApiKeysController],
   providers:[AIActorGuard,InternalAIConfigGuard,AdminDeviceGuard,UserPairingGuard,
-    {provide:ConfigService,useValue:config},{provide:UsersService,useValue:users},{provide:AiProvidersService,useValue:ai}]})
+    {provide:ConfigService,useValue:config},{provide:UsersService,useValue:users},{provide:AiProvidersService,useValue:ai},
+    {provide:PersonalAssistantService,useValue:{}}]})
 class TestModule{}
 function token(sub:string){const h=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url');
   const p=Buffer.from(JSON.stringify({sub,exp:Math.floor(Date.now()/1000)+60,iss:'test',aud:'test'})).toString('base64url');
   return `${h}.${p}.${createHmac('sha256',jwtKey).update(`${h}.${p}`).digest('base64url')}`;}
 describe('AI routes role/current identity and internal boundary',()=>{
   let app:Awaited<ReturnType<typeof NestFactory.create>>;let base:string;
-  beforeAll(async()=>{app=await NestFactory.create(TestModule,{logger:false});await app.listen(0,'127.0.0.1');base=`http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;});
+  beforeAll(async()=>{app=await NestFactory.create(TestModule,{logger:false,abortOnError:false});await app.listen(0,'127.0.0.1');base=`http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;});
   afterAll(async()=>{await app.close();});
   beforeEach(()=>{config.set('AI_CONFIG_CONTRACT_APPROVED','false');
     ai.listAvailableProviders.mockResolvedValue({providers:[]});ai.updateProviderSettings.mockResolvedValue({id:'2',isEnabled:false});

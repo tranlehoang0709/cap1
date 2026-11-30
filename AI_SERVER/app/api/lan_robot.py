@@ -157,7 +157,7 @@ async def robot(ws: WebSocket):
                 # the user is thinking or pausing.  VAD/explicit listen.stop
                 # owns turn completion; the session idle timeout must not
                 # disconnect an authenticated robot in LISTENING.
-                if orch.state == SessionState.LISTENING:
+                if orch.turn is not None and orch.accepting_input:
                     last_received = time.monotonic()
                     continue
                 if time.monotonic()-last_received >= IDLE_TIMEOUT_SECONDS:
@@ -166,7 +166,7 @@ async def robot(ws: WebSocket):
             last_received = time.monotonic()
             if message["type"] == "websocket.disconnect":
                 log_event(logger, logging.INFO, "robot.ws.peer_disconnected", "ASGI disconnect received",
-                          session_id=session_id, turn_ref=orch._ref(),
+                          session_id=session_id, turn_ref=getattr(orch, "_ref", lambda: None)(),
                           close_code=message.get("code"), reason=message.get("reason"))
                 return
             text = message.get("text")
@@ -230,7 +230,7 @@ async def robot(ws: WebSocket):
                 raise ValueError("Unsupported control")
     except WebSocketDisconnect as error:
         log_event(logger, logging.INFO, "robot.ws.peer_disconnected", "WebSocket disconnected during I/O",
-                  session_id=session_id, turn_ref=orch._ref() if orch else None,
+                  session_id=session_id, turn_ref=getattr(orch, "_ref", lambda: None)(),
                   close_code=error.code, reason=error.reason, exc_info=True)
     except BackendError as error:
         log_event(logger, logging.WARNING, "robot.turn.backend_denied",
@@ -242,13 +242,13 @@ async def robot(ws: WebSocket):
         log_event(logger, logging.WARNING, "robot.turn.protocol_failed",
                   "Robot WebSocket protocol operation failed",
                   error_type=type(error).__name__, session_id=session_id,
-                  turn_ref=orch._ref() if orch else None, close_code=1008, exc_info=True)
+                  turn_ref=getattr(orch, "_ref", lambda: None)(), close_code=1008, exc_info=True)
         await ws.close(1008)
     except Exception as error:
         log_event(logger, logging.ERROR, "robot.turn.internal_failed",
                   "Robot WebSocket operation failed",
                   error_type=type(error).__name__, session_id=session_id,
-                  turn_ref=orch._ref() if orch else None, close_code=1011, exc_info=True)
+                  turn_ref=getattr(orch, "_ref", lambda: None)(), close_code=1011, exc_info=True)
         await ws.close(1011)
     finally:
         import anyio
