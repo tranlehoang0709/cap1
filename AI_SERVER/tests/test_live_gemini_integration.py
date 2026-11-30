@@ -41,6 +41,8 @@ class FixtureGemini(GeminiLLMAdapter):
 def setup():
     backend = SimpleNamespace(start_turn=AsyncMock(return_value=dto.TurnResult(conversationId='11',sessionId='12')),
         admit=AsyncMock(return_value=SimpleNamespace(allowed=True,executionAllowed=True,reservedTokens='1000',credentialId='9')),
+        record_user_message=AsyncMock(),
+        record_assistant_message=AsyncMock(),
         report_usage=AsyncMock(return_value=SimpleNamespace(budgetExceeded=False)),
         complete_turn=AsyncMock(return_value=dto.TurnSaved(conversationId='11',sessionId='12',saved=True)))
     session=SimpleNamespace(valid=True,config=config(),client=backend,key=ConversationKey('7','opaque-session','42'))
@@ -63,6 +65,7 @@ def test_live_adapter_admits_then_settles_then_persists_and_rejects_repeat():
         assert admission.sessionId=='12' and admission.conversationId=='11' and admission.deviceId=='42'
         report=backend.report_usage.call_args.args[0]
         assert (report.inputTokens,report.outputTokens,report.status)==(2,3,'success')
+        assert backend.record_user_message.await_count==1
         assert backend.complete_turn.call_args.args[0].requestId==admission.requestId
         with pytest.raises(BackendError):
             await anext(wrapper.stream(request,context()))
@@ -116,12 +119,17 @@ def test_internal_web_chat_requires_service_auth_and_settles_before_response(mon
     from app.services import live_gemini
     backend,_,_,_,_=setup()
     backend.aclose=AsyncMock()
-    backend.resolve_config=AsyncMock(return_value=config())
+    sys_cfg = config().model_copy(update={
+        'credentialScope': 'SYSTEM', 'credentialSource': 'ENV_SYSTEM',
+        'credentialReference': None, 'credential': None,
+    })
+    backend.resolve_config=AsyncMock(return_value=sys_cfg)
     # Admission echoes the actual computed reservation and identifiers.
     async def admit(request,context):
-        return SimpleNamespace(allowed=True,executionAllowed=True,reservedTokens=request.maxTotalTokens,credentialId='9')
+        return SimpleNamespace(allowed=True,executionAllowed=True,reservedTokens=request.maxTotalTokens,credentialId=None)
     backend.admit=AsyncMock(side_effect=admit)
     monkeypatch.setenv('AI_SERVER_BACKEND_MODE','integrated')
+    monkeypatch.setenv('GEMINI_API_KEY','fixture-provider-key-not-used')
     monkeypatch.setenv('AI_SERVER_LIVE_WEB_TOKEN','W'*43)
     for name,char in [('DEVICE','A'),('CONFIG','B'),('QUOTA','C')]:
         monkeypatch.setenv('AI_SERVER_BACKEND_'+name+'_TOKEN',char*43)

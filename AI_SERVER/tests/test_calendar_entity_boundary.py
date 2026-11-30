@@ -29,7 +29,10 @@ class RecordingSchedule:
         data = {'items': self.rows, 'has_conflict': False, 'conflict_version': 'conflict'}
         if tool == 'event.create':
             data = {'id': 'created'}
-            self.rows.append({'id': 'created', 'title': args['title']})
+            self.rows.append({
+                'id': 'created', 'title': args['title'],
+                'starts_at': args['starts_at'], 'ends_at': args['ends_at'],
+            })
         return SimpleNamespace(status='SUCCESS', backend_confirmed=True, data=data)
 
     async def prepare_confirmation(self, operation, payload, context, request_context):

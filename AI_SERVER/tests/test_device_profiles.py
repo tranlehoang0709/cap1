@@ -270,6 +270,6 @@ def test_device_profile_routes_are_additive_and_report_source_status():
             # Existing routes remain available without changing their contracts.
             health = await client.get("/health")
             assert health.status_code == 200
-            assert health.json() == {"status": "ok"}
+            assert health.json() == {"status": "ok", "runtime": "cloud"}
 
     asyncio.run(exercise())

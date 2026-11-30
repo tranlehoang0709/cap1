@@ -540,22 +540,24 @@ export class PersonalAssistantRepository {
           const due = new Date(task.due_at);
           const remaining = due.getTime() - now.getTime();
           const stage = remaining <= 0 ? 'overdue' : remaining <= 86400000 ? '1d' : '3d';
-          const message = `Task ${String(task.title).slice(0, 180)}: ${stage} [PA-22:${stage}:${due.toISOString()}]`;
-          await this.insertTaskAlertIfAbsent(conn, userId, String(task.id), message, now);
+          const tag = `[PA-22:${stage}:${due.toISOString()}]`;
+          const message = `Task ${String(task.title).slice(0, 180)}: ${stage} ${tag}`;
+          await this.insertTaskAlertIfAbsent(conn, userId, String(task.id), tag, message, now);
         }
         for (const missed of missedPlans) {
-          const message = `Plan ${missed.plan_id}: 3 consecutive sessions missed [PA-15:${missed.first_missed_task_id}]`;
-          await this.insertTaskAlertIfAbsent(conn, userId, missed.first_missed_task_id, message, now);
+          const tag = `[PA-15:${missed.first_missed_task_id}]`;
+          const message = `Plan ${missed.plan_id}: 3 consecutive sessions missed ${tag}`;
+          await this.insertTaskAlertIfAbsent(conn, userId, missed.first_missed_task_id, tag, message, now);
         }
       });
     }
   }
 
   private async insertTaskAlertIfAbsent(conn: PoolConnection, userId: string, taskId: string,
-    message: string, now: Date): Promise<void> {
+    tag: string, message: string, now: Date): Promise<void> {
     const [existing] = await conn.execute<RowDataPacket[]>(
-      `SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND message = ? LIMIT 1`,
-      [userId, taskId, message]
+      `SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND message LIKE ? LIMIT 1`,
+      [userId, taskId, `%${tag}`]
     );
     if (!existing[0]) await this.insertReminder(conn, {
       user_id: userId, task_id: taskId, event_id: null, remind_at: now,

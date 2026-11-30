@@ -10,7 +10,7 @@ from app.core.config import ConfigurationError, PROJECT_ROOT, Settings, get_sett
 def test_confirmed_defaults():
     settings = get_settings()
     assert (settings.host, settings.port, settings.log_level, settings.reload) == (
-        "127.0.0.1", 8000, "warning", True,
+        "127.0.0.1", 8000, "info", True,
     )
 
 

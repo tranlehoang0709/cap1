@@ -35,9 +35,13 @@ async def exercise(url, token, version):
             await ws.send(json.dumps(dict(type='hello',version=version,transport='websocket',features={'aiva_half_duplex_v1':True},audio_params=dict(format='opus',sample_rate=16000,channels=1,frame_duration=60))))
             session=json.loads(await receive(ws))['session_id']
             await ws.send(json.dumps(dict(type='listen',state='start',mode='auto',session_id=session)))
+            listening=json.loads(await receive(ws))
+            assert listening['type']=='status' and listening['state']=='listening'
             pcm=struct.pack('<960h',*(int(4000*math.sin(i*.15)) for i in range(960)))
             await ws.send(encode_audio_frame(AudioFrame(codec.encode(pcm),0),FramingConfig(version,4096)))
             await ws.send(json.dumps(dict(type='listen',state='stop',session_id=session)))
+            processing=json.loads(await receive(ws))
+            assert processing['type']=='status' and processing['state']=='processing'
             start=json.loads(await receive(ws))
             assert start['state']=='start'
             proof={k:start[k] for k in ('session_id','turn_id','playback_id')}
@@ -57,9 +61,13 @@ async def exercise(url, token, version):
             await ws.send(json.dumps(proof|dict(type='playback',state='complete',audio_chunks=count)))
             # Confirm server accepts next turn only after processing completion proof.
             await ws.send(json.dumps(dict(type='listen',state='start',mode='auto',session_id=session)))
+            next_listening=json.loads(await receive(ws))
+            assert next_listening['type']=='status' and next_listening['state']=='listening'
             pcm=struct.pack('<960h',*(int(4000*math.sin(i*.15)) for i in range(960)))
             await ws.send(encode_audio_frame(AudioFrame(codec.encode(pcm),0),FramingConfig(version,4096)))
             await ws.send(json.dumps(dict(type='listen',state='stop',session_id=session)))
+            next_processing=json.loads(await receive(ws))
+            assert next_processing['type']=='status' and next_processing['state']=='processing'
             next_start=json.loads(await receive(ws))
             assert next_start['state']=='start' and next_start['turn_id']!=start['turn_id']
             next_proof={k:next_start[k] for k in ('session_id','turn_id','playback_id')}

@@ -135,4 +135,8 @@ def test_multintent_risk_is_isolated_from_dates_and_dependencies():
 
 def test_generation_does_not_let_gemma_supply_verified_original_or_storage_permission():
     fields = generation_schema()['$defs']['MemoryUnderstanding']['properties']
-    assert set(fields) == {'interaction', 'prohibited_categories', 'issues'}
+    assert set(fields) == {
+        'interaction', 'prohibited_categories', 'issues',
+        'first_person_subject_evidence', 'query_fields',
+    }
+    assert 'verified_original' not in fields and 'consent_to_store' not in fields

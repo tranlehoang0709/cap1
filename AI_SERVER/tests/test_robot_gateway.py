@@ -29,14 +29,18 @@ def hello(ws, version=1):
 
 def mic(ws, session, version=1):
     ws.send_json(dict(type='listen', state='start', mode='auto', session_id=session))
+    listening=ws.receive_json()
+    assert listening['type']=='status' and listening['state']=='listening' and listening['session_id']==session
     codec=OpusCodec(16000,60)
     try:
         pcm=struct.pack('<960h', *(int(4000*math.sin(i*.15)) for i in range(960)))
         ws.send_bytes(encode_audio_frame(AudioFrame(codec.encode(pcm),0),FramingConfig(version,4096)))
     finally: codec.close()
     ws.send_json(dict(type='listen',state='stop',session_id=session))
+    processing=ws.receive_json()
+    assert processing['type']=='status' and processing['state']=='processing' and processing['turn_id']==listening['turn_id']
     start=ws.receive_json()
-    assert start['type']=='tts' and start['state']=='start'
+    assert start['type']=='tts' and start['state']=='start' and start['turn_id']==listening['turn_id']
     return start
 
 def drain(ws,start,version=1,complete=True):
@@ -56,7 +60,8 @@ def drain(ws,start,version=1,complete=True):
                 assert stop['state']=='stop' and stop['audio_chunks']==count==2
                 break
     finally: codec.close()
-    if complete: ws.send_json(proof | dict(type='playback',state='complete',audio_chunks=count))
+    if complete:
+        ws.send_json(proof | dict(type='playback',state='complete',audio_chunks=count))
     return proof
 
 @pytest.mark.parametrize('version',[1,2,3])
@@ -138,6 +143,8 @@ def test_bad_frame_closes_and_releases(monkeypatch,version):
         with client.websocket_connect('/ws/dev-robot',headers=headers(version)) as ws:
             session=hello(ws,version)
             ws.send_json(dict(type='listen',state='start',mode='auto',session_id=session))
+            admitted = ws.receive_json()
+            assert admitted['type'] == 'status' and admitted['state'] == 'listening'
             ws.send_bytes(b'\xff')
             message = ws.receive()
             if version == 1:
@@ -189,6 +196,8 @@ def test_overload_abort_and_wrong_identity(monkeypatch):
             with pytest.raises(WebSocketDisconnect):
                 with client.websocket_connect('/ws/dev-robot',headers=headers()): pass
             a.send_json(dict(type='listen',state='start',mode='auto',session_id=sa))
+            admitted = a.receive_json()
+            assert admitted['type'] == 'status' and admitted['state'] == 'listening'
             a.send_json(dict(type='abort',session_id=sa))
             assert a.receive()['type']=='websocket.close'
         with client.websocket_connect('/ws/dev-robot',headers=headers()) as b:

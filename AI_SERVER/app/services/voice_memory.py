@@ -24,7 +24,7 @@ _QUESTION = re.compile(r"^\s*(?:có phải|liệu|tại sao|vì sao)\b|\b(?:gì|
 _MANAGEMENT = re.compile(
     r"^\s*(?:(?:hãy|vui lòng|tôi muốn|mình muốn)\s+)?(?:xóa|xoá|sửa|cập nhật|thay(?: thế)?|bổ sung)\b"
     r".*\b(?:trí nhớ|ghi nhớ|sở thích|thói quen|thông tin|đã lưu)\b", re.I)
-_NAME = re.compile(r"\b(?:tên(?: của)? tôi|tôi tên|tô trinh)\s+(?:là\s+)?(.+?)(?=\s+(?:và|còn)\s+|[.!?,;]|$)", re.I)
+_NAME = re.compile(r"(?<!có\s)\b(?:tên(?: của)? tôi|tôi tên|tô trinh)\s+(?:là\s+)?(.+?)(?=\s+(?:và|còn)\s+|[.!?,;]|$)", re.I)
 _RESIDENCE = re.compile(r"\b(?:tôi\s+(?:sống|ở)|(?:và|còn)\s+sống)\s+(?:(?:ở|tại)\s+)?(.+?)(?=\s+(?:và|còn)\s+|[.!?,;]|$)", re.I)
 _PREFERENCE = re.compile(r"\b(?:tôi|mình)\s+thích\s+(.+?)(?:[.!?]|$)", re.I)
 _HABIT = re.compile(r"\b(?:tôi|mình)\s+(?:thường\s+|(?=(?:thức dậy|dậy|làm)\s))(.+?)(?:[.!?]|$)", re.I)

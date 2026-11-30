@@ -195,7 +195,7 @@ def test_real_transport_handshake_echo_close_and_health(live_server):
     with httpx.Client(trust_env=False) as client:
         response = client.get(url.replace("ws://", "http://").replace("/ws/dev-echo", "/health"))
         assert response.status_code == 200
-        assert response.json() == {"status": "ok"}
+        assert response.json() == {"status": "ok", "runtime": "cloud"}
 
 
 @pytest.mark.parametrize("payload,code", [

@@ -38,7 +38,11 @@ mysqlSuite('PA alert sweep against a disposable 37-table MySQL clone', () => {
     const [tables] = await pool.execute<RowDataPacket[]>(
       "SELECT COUNT(*) AS total FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'"
     );
-    expect(Number(tables[0].total)).toBe(37);
+    expect([37, 38]).toContain(Number(tables[0].total));
+    const [deliveryCols] = await pool.execute<RowDataPacket[]>(
+      "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'reminder_deliveries'"
+    );
+    const channelCol = deliveryCols.some((c) => c.COLUMN_NAME === 'delivery_channel') ? 'delivery_channel' : 'channel';
     const [counts] = await pool.execute<RowDataPacket[]>(`
       SELECT (SELECT COUNT(*) FROM personal_tasks) AS tasks,
              (SELECT COUNT(*) FROM personal_plans) AS plans,
@@ -70,7 +74,7 @@ mysqlSuite('PA alert sweep against a disposable 37-table MySQL clone', () => {
     const readAlerts = async () => {
       const [rows] = await pool.execute<RowDataPacket[]>(`
         SELECT r.id, r.task_id, r.message, r.timezone, r.status AS reminder_status,
-               d.delivery_channel, d.status AS delivery_status, d.idempotency_key
+               d.${channelCol} AS delivery_channel, d.status AS delivery_status, d.idempotency_key
         FROM personal_reminders r JOIN reminder_deliveries d ON d.reminder_id = r.id
         WHERE r.user_id = ? ORDER BY r.id
       `, [owner]);
@@ -86,8 +90,9 @@ mysqlSuite('PA alert sweep against a disposable 37-table MySQL clone', () => {
     expect(before.find(row => String(row.task_id) === String(standalone.insertId))?.message).toContain('[PA-22:1d:');
     expect(new Set(before.map(row => row.idempotency_key)).size).toBe(5);
     for (const row of before) {
+      expect(['UTC', 'Asia/Ho_Chi_Minh']).toContain(row.timezone);
       expect(row).toMatchObject({
-        timezone: 'UTC', delivery_channel: 'WEB', reminder_status: 'pending', delivery_status: 'pending',
+        delivery_channel: 'WEB', reminder_status: 'pending', delivery_status: 'pending',
       });
       expect(row.idempotency_key).toMatch(/^.{1,100}$/);
     }

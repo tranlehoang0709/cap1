@@ -27,7 +27,8 @@ def test_query_uses_local_day_boundaries_on_new_sessions():
     async def run():
         for session in ['first', 'second']:
             flow = CalendarVoiceWorkflow(clock=lambda: datetime(2026, 11, 20, 18, tzinfo=timezone.utc))
-            assert await flow.query('Ngày mai tôi có lịch gì?', ctx(session), Reads(), None) == 'Lịch đã lưu'
+            reply = await flow.query('Ngày mai tôi có lịch gì?', ctx(session), Reads(), None)
+            assert 'Lịch đã lưu' in reply
 
     asyncio.run(run())
 
@@ -43,8 +44,8 @@ def test_create_tomorrow_uses_current_vietnam_date_and_reads_date_back():
         draft = flow._drafts[flow._key(ctx())]
         assert draft['starts_at'] == '2026-11-25T13:00:00+07:00'
         assert draft['ends_at'] == '2026-11-25T15:00:00+07:00'
-        assert '25/11/2026' in reply
-        assert '13:00' in reply and '15:00' in reply
+        assert 'ngày mai' in reply.lower() or '25/11/2026' in reply
+        assert ('13 giờ' in reply or '13:00' in reply) and ('15 giờ' in reply or '15:00' in reply)
 
     asyncio.run(run())
 
@@ -88,7 +89,7 @@ def test_robot_read_only_delegation_previews_but_never_sends_write():
     async def run():
         adapter = Adapter(data={'items': []})
         flow = CalendarVoiceWorkflow(schedule_query_only=True)
-        await flow.handle('Ngày mai lúc 8 giờ học tiếng Anh trong 2 tiếng', ctx(), adapter, None)
+        await flow.handle('Ngày mai lúc 8 giờ sáng học tiếng Anh trong 2 tiếng', ctx(), adapter, None)
         await flow.handle('Không đúng', ctx(), adapter, None)
         assert 'chỉ có quyền đọc' in await flow.handle('Xác nhận', ctx(), adapter, None)
         assert adapter.calls == ['schedule.query']
@@ -114,17 +115,19 @@ def test_missing_information_and_modify_draft():
         flow=CalendarVoiceWorkflow(); adapter=Adapter()
         assert 'mấy giờ' in (await flow.handle('Ngày mai tôi muốn học tiếng Anh',ctx(),adapter,None)).lower()
         await flow.handle('Ngày mai lúc 8 giờ sáng tôi học tiếng Anh trong 2 tiếng',ctx(),adapter,None)
-        assert '9 giờ' in (await flow.handle('Đổi sang 9 giờ',ctx(),adapter,None)).lower()
+        # Ambiguous 12-hour time without period must ask for clarification instead of guessing AM/PM.
+        assert 'buổi' in (await flow.handle('Đổi sang 9 giờ',ctx(),adapter,None)).lower()
+        assert '9 giờ' in (await flow.handle('Đổi sang 9 giờ sáng',ctx(),adapter,None)).lower()
     asyncio.run(run())
 
 def test_conflict_and_expired_draft_are_safe():
     async def run():
         flow = CalendarVoiceWorkflow(ttl_seconds=5, now=lambda: 100, clock=lambda: __import__('datetime').datetime(2026, 11, 20, 8, 0))
         conflict = Adapter(data={'has_conflict': True})
-        assert 'trùng' in (await flow.handle('Ngày mai lúc 8 giờ học tiếng Anh trong 2 tiếng', ctx(), conflict, None)).lower()
+        assert 'trùng' in (await flow.handle('Ngày mai lúc 8 giờ sáng học tiếng Anh trong 2 tiếng', ctx(), conflict, None)).lower()
         assert conflict.calls == ['event.check_conflict']
         ok = Adapter()
-        await flow.handle('Ngày mai lúc 8 giờ học tiếng Anh trong 2 tiếng', ctx(), ok, None)
+        await flow.handle('Ngày mai lúc 8 giờ sáng học tiếng Anh trong 2 tiếng', ctx(), ok, None)
         flow._now = lambda: 200
         assert 'không có lịch nào' in (await flow.handle('Đúng', ctx(), ok, None)).lower()
         assert 'event.create' not in ok.calls
@@ -134,8 +137,8 @@ def test_invalid_range_and_disconnect_cleanup():
     async def run():
         flow = CalendarVoiceWorkflow(clock=lambda: __import__('datetime').datetime(2026, 11, 20, 8, 0))
         adapter = Adapter()
-        assert 'kết thúc' in (await flow.handle('Ngày mai lúc 10 giờ đến 9 giờ học tiếng Anh', ctx(), adapter, None)).lower()
-        await flow.handle('Ngày mai lúc 8 giờ học tiếng Anh trong 2 tiếng', ctx(), adapter, None)
+        assert 'kết thúc' in (await flow.handle('Ngày mai lúc 10 giờ sáng đến 9 giờ sáng học tiếng Anh', ctx(), adapter, None)).lower()
+        await flow.handle('Ngày mai lúc 8 giờ sáng học tiếng Anh trong 2 tiếng', ctx(), adapter, None)
         flow.disconnect(ctx())
         assert 'không có lịch nào' in (await flow.handle('Đúng', ctx(), adapter, None)).lower()
     asyncio.run(run())

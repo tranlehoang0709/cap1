@@ -64,7 +64,7 @@ def test_users_are_isolated_and_backend_failure_is_fail_closed():
         backend.fail = True
         failed = await VoiceMemoryContext(backend, "7", "42").enrich("Hãy nhớ tên tôi là An.", "base", context())
         assert "backend_state=save_failed" in failed
-        assert "never guess" in failed and "Say that a memory was saved only" in failed
+        assert "never guess" in failed and "verified_personal_memory_json={}" in failed
     asyncio.run(scenario())
 def test_accepts_observed_stt_name_variant_and_keeps_multiple_facts():
     text = "Tô Trinh là Hoàng, và sống ở Đà Nẵng, bạn nhớ điều đó."
@@ -91,9 +91,13 @@ def test_live_voice_requires_consent_and_an_acknowledged_backend_write():
         assert session.values == {}
         assert 'chưa biết tên' in await handle_voice_memory(session, 'Tôi tên là gì?', context())
         session.fail = True
-        assert 'chưa thể xác nhận' in await handle_voice_memory(session, 'Hãy nhớ tên tôi là Minh.', context())
+        assert 'chưa có thông tin nào được lưu' in (await handle_voice_memory(session, 'Hãy nhớ tên tôi là Minh.', context())).lower()
+        assert session.values == {}
         session.fail = False
-        assert 'đã ghi nhớ' in await handle_voice_memory(session, 'Hãy nhớ tên tôi là Minh.', context())
-        assert 'Minh' in await handle_voice_memory(Session(), 'Tôi tên là gì?', context())
+        # Single-turn handle_voice_memory refuses unconfirmed writes; confirmed writes go through VoiceMemoryCreateFlow.
+        assert 'chưa có thông tin nào được lưu' in (await handle_voice_memory(session, 'Hãy nhớ tên tôi là Minh.', context())).lower()
+        assert session.values == {}
+        session.values['name'] = 'Minh'
+        assert 'Minh' in await handle_voice_memory(session, 'Tôi tên là gì?', context())
 
     asyncio.run(scenario())

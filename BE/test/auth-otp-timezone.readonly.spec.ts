@@ -28,7 +28,7 @@ readOnlyMysql('OTP regression against real MySQL (SELECT only)', () => {
         const predicate = sql.slice(sql.indexOf('WHERE ') + 6);
         const [rows] = await connection.execute<RowDataPacket[]>(
           `SELECT COUNT(*) AS eligible FROM (SELECT 1 AS id, ? AS expires_at,
-            ? AS consumed_at, ? AS invalidated_at) AS auth_email_otps WHERE ${predicate}`,
+            ? AS consumed_at, ? AS invalidated_at, 0 AS attempts, 5 AS max_attempts) AS auth_email_otps WHERE ${predicate}`,
           [new Date(Date.now() + Number(seconds) * 1000), used ? new Date() : null,
             invalidated ? new Date() : null, ...params],
         );

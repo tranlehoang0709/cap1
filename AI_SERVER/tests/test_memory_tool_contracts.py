@@ -89,7 +89,7 @@ def test_only_exact_approved_proposal_promotes_to_create():
     plan = plan_tools(analysis(), approved_ctx)
     assert not plan.proposals and plan.calls[0] == candidate
     assert not plan.calls[0].validation_errors
-    assert execute(plan.calls[0], approved_ctx).code == 'NOT_IMPLEMENTED'
+    assert execute(plan.calls[0], approved_ctx).code == 'TEMPORARILY_UNAVAILABLE'
     wrong = replace(approved_ctx, memory_authorizations={'op1': grant(confirmed_call_key='0' * 64)})
     assert not plan_tools(analysis(), wrong).calls
 
@@ -105,7 +105,8 @@ def test_confirmation_without_exact_consent_is_deferred_not_a_write():
 def test_valid_memory_calls_remain_not_implemented_without_dispatch(tool):
     operation = call(tool)
     result = execute(operation, approved(operation))
-    assert result.code == 'NOT_IMPLEMENTED' and result.executed is False
+    expected = 'TEMPORARILY_UNAVAILABLE' if tool == 'memory.create' else 'NOT_IMPLEMENTED'
+    assert result.code == expected and result.executed is False
 
 
 @pytest.mark.parametrize('change,code', [

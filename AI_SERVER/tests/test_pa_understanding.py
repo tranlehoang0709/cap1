@@ -355,7 +355,10 @@ def test_endpoint_auth_isolation_cleanup_and_no_backend(monkeypatch):
                 assert response.headers['cache-control'] == 'no-store'
             payload['timezone'] = 'bad/zone'
             assert (await client.post(path, json=payload, headers=headers)).status_code == 400
+            # Changing timezone mid-pending-dialogue must fail closed with 409.
             payload['timezone'] = 'Asia/Bangkok'
+            assert (await client.post(path, json=payload, headers=headers)).status_code == 409
+            payload['timezone'] = 'Asia/Ho_Chi_Minh'
             adapter.answer = '{}'
             assert (await client.post(path, json=payload, headers=headers)).status_code == 502
             adapter.answer = json.dumps({'scope': 'out_of_scope'})

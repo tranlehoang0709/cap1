@@ -30,9 +30,13 @@ def test_authenticated_manual_audio_round_trip_settles_and_persists(monkeypatch)
     backend,_,_,_,_=setup()
     backend.aclose=AsyncMock()
     backend.authorize=AsyncMock(return_value=Authorization(allowed=True,deviceId='42',ownerUserId='7'))
-    backend.resolve_config=AsyncMock(return_value=config())
+    robot_cfg = config().model_copy(update={
+        'credentialScope': 'SYSTEM', 'credentialSource': 'ENV_SYSTEM',
+        'credentialReference': None, 'credential': None,
+    })
+    backend.resolve_config=AsyncMock(return_value=robot_cfg)
     async def admit(request,context):
-        return SimpleNamespace(allowed=True,executionAllowed=True,reservedTokens=request.maxTotalTokens,credentialId='9')
+        return SimpleNamespace(allowed=True,executionAllowed=True,reservedTokens=request.maxTotalTokens,credentialId=None)
     backend.admit=AsyncMock(side_effect=admit)
     async def transcribe(audio,context):
         frames=[]
@@ -45,6 +49,7 @@ def test_authenticated_manual_audio_round_trip_settles_and_persists(monkeypatch)
         for sequence in range(3):
             yield TTSAudioChunk(sequence,struct.pack('<480h',*([1000]*480)),GEMINI_PCM_FORMAT)
     monkeypatch.setenv('AI_SERVER_BACKEND_MODE','integrated')
+    monkeypatch.setenv('GEMINI_API_KEY','fixture-provider-key-not-used')
     monkeypatch.setenv('AI_SERVER_ROBOT_ENERGY_THRESHOLD','100')
     monkeypatch.setenv('AI_SERVER_LAN_PUBLIC_ORIGIN','https://testserver')
     for name,char in [('DEVICE','A'),('CONFIG','B'),('QUOTA','C')]:
@@ -56,7 +61,7 @@ def test_authenticated_manual_audio_round_trip_settles_and_persists(monkeypatch)
     with TestClient(create_app(), base_url='https://testserver') as client:
         with client.websocket_connect('wss://testserver/ws/robot',headers=PROOF) as ws:
             session=hello(ws)
-            assert backend.resolve_config.call_args.args[0].includeCredential is True
+            assert backend.resolve_config.call_args.args[0].includeCredential is None
             ws.send_json({'type':'listen','state':'start','mode':'manual','session_id':session})
             listening=ws.receive_json()
             assert listening['type']=='status' and listening['state']=='listening'
