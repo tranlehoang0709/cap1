@@ -251,3 +251,69 @@ def test_pa_task_tools_timeout_maps_to_timeout(monkeypatch):
     res = asyncio.run(boundary.execute(call, _ctx({'report.generate'})))
     assert res.status == 'TIMEOUT'
     assert res.executed is False
+
+
+def test_dialogue_and_workflow_orchestrator_route_pa15_pa18_pa22(monkeypatch):
+    """Verify PA-15, PA-18, PA-22 are planned and dispatched via DialogueManager + WorkflowOrchestrator."""
+    import json
+    from app.models.llm import ConversationKey, ProviderDelta, ProviderDone
+    from app.personal_assistant.dialogue import DialogueManager
+    from app.personal_assistant.understanding import IntentUnderstanding
+    from app.personal_assistant.workflow import WorkflowOrchestrator, WorkflowStore
+
+    def backend_handler(request: httpx.Request):
+        if request.url.path == '/internal/tool-execution/assistant-report':
+            return httpx.Response(200, json={
+                'items': [{'id': '11', 'status': 'completed'}],
+                'total_tasks': 1, 'completed_tasks': 1, 'incomplete_tasks': 0, 'completion_percent': 100,
+            })
+        return httpx.Response(200, json={
+            'events': [],
+            'tasks': [{'id': '9', 'title': 'Ôn tập chương 3', 'status': 'pending', 'priority': 'HIGH', 'due_at': '2026-12-02T09:00:00Z'}],
+        })
+
+    _mock_client(monkeypatch, backend_handler)
+
+    class MockUnderstandingAdapter:
+        async def discover_model(self):
+            return 'mock-llm'
+
+        async def stream(self, request, context, *, response_schema):
+            t = request.transcript
+            if 'báo cáo' in t.lower():
+                feat, act = 'PA-18', 'query'
+            elif 'hạn' in t.lower():
+                feat, act = 'PA-22', 'query'
+            else:
+                feat, act = 'PA-15', 'query'
+            payload = {
+                'scope': 'pa',
+                'operations': [{
+                    'id': 'op1', 'intent': t, 'feature': feat, 'action': act,
+                    'source_text': t, 'entities': {},
+                }],
+            }
+            yield ProviderDelta(json.dumps(payload, ensure_ascii=False))
+            yield ProviderDone(True, 'completed')
+
+    adapter = BackendScheduleAdapter('http://127.0.0.1:3002', 'svc-token')
+    workflows = WorkflowOrchestrator(ToolExecutionBoundary(adapter), WorkflowStore())
+    dialogue = DialogueManager(IntentUnderstanding(MockUnderstandingAdapter()), workflows)
+    key = ConversationKey('42', 'sess-pa-1', 'dev-1')
+    trusted = _ctx({'task.unfinished_query', 'report.generate', 'deadline.query'})
+
+    from dataclasses import replace
+    for utterance, expected_tool in (
+        ('Tôi còn công việc nào chưa làm?', 'task.unfinished_query'),
+        ('Báo cáo công việc hôm nay.', 'report.generate'),
+        ('Tôi có công việc nào quá hạn không?', 'deadline.query'),
+    ):
+        state = asyncio.run(dialogue.turn(
+            utterance, key=key, timezone='Asia/Ho_Chi_Minh', context=None, trusted_context=trusted,
+        ))
+        assert state.workflow_id is not None and state.workflow_status == 'READY', f'{utterance} -> {state}'
+        run_ctx = replace(trusted, correlation_id=state.correlation_id)
+        wf = asyncio.run(workflows.run(state.workflow_id, run_ctx))
+        assert wf.state == 'COMPLETED'
+        assert wf.steps[0].call.tool_id == expected_tool
+        assert wf.steps[0].result is not None and wf.steps[0].result.status == 'SUCCESS'

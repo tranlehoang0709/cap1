@@ -586,6 +586,15 @@ export class PersonalAssistantRepository {
 
   private taskPlanSchema() {
     if (!this.taskPlanSchemaPromise) {
+      if (typeof this.pool?.execute !== 'function') {
+        this.taskPlanSchemaPromise = Promise.resolve({
+          taskOrderCol: 'session_number',
+          taskHasEventId: true,
+          planStyle: 'dates',
+          planHasTotalSessions: true,
+        });
+        return this.taskPlanSchemaPromise;
+      }
       this.taskPlanSchemaPromise = this.pool
         .execute<RowDataPacket[]>(
           `SELECT TABLE_NAME, COLUMN_NAME

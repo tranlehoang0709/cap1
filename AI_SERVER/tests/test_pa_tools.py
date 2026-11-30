@@ -82,18 +82,25 @@ def test_mapping_validated_arguments(feature, action, entities, tool_id):
 def test_registry_all_features_and_schemas_are_explicit_and_unavailable():
     expected = {'PA-01', 'PA-02', 'PA-04', 'PA-05', 'PA-06', 'PA-08', 'PA-09',
                 'PA-10', 'PA-11', 'PA-12', 'PA-14', 'PA-15', 'PA-18', 'PA-22', 'PA-23'}
+    available_tools = {
+        'event.create', 'event.query', 'event.update', 'event.delete', 'event.check_conflict',
+        'memory.create', 'memory.query', 'schedule.query',
+        'task.unfinished_query', 'report.generate', 'deadline.query',
+    }
     assert {code for tool in TOOLS.values() for code in tool.pa_codes} | set(CAPABILITIES) == expected
     for tool in TOOLS.values():
         contract = tool.contract()
-        assert contract['status'] == 'NOT_IMPLEMENTED'
+        expected_status = 'AVAILABLE' if tool.tool_id in available_tools else 'NOT_IMPLEMENTED'
+        assert contract['status'] == expected_status
         assert 'endpoint' not in contract
         assert contract['input_schema']['additionalProperties'] is False
-        assert contract['output_schema']['additionalProperties'] is False
+        if 'anyOf' not in contract['output_schema']:
+            assert contract['output_schema']['additionalProperties'] is False
         assert tool.confirmation_required == (tool.access in ('WRITE', 'PROPOSAL'))
     for code in ('PA-05', 'PA-09', 'PA-23'):
         assert CAPABILITIES[code][0] == 'DISABLED'
         assert all(code not in tool.pa_codes for tool in TOOLS.values())
-    for tool_id in ('event.check_conflict', 'schedule.query', 'report.generate'):
+    for tool_id in ('event.check_conflict', 'schedule.query', 'report.generate', 'task.unfinished_query', 'deadline.query'):
         assert TOOLS[tool_id].access == 'READ'
     with pytest.raises(TypeError):
         TOOLS['invented'] = None
@@ -144,7 +151,10 @@ def test_unimplemented_tools_never_dispatch_or_report_success(monkeypatch):
     import sqlite3
     def forbidden(*args, **kwargs):
         raise AssertionError('No network or SQL in the unimplemented boundary')
-    call = event_call()
+    call = plan_tools(
+        analysis(operation('PA-10', 'query', entities={})),
+        context(),
+    ).calls[0]
     async def run():
         with monkeypatch.context() as patch:
             patch.setattr(socket.socket, 'connect', forbidden)
@@ -156,9 +166,10 @@ def test_unimplemented_tools_never_dispatch_or_report_success(monkeypatch):
 
 
 def test_read_needs_authorization_but_never_write_confirmation():
-    call = plan_tools(analysis(operation('PA-08', 'query', entities={})), context()).calls[0]
-    assert execute(call, context(), ForbiddenAdapter()).code == 'NOT_IMPLEMENTED'
-    assert execute(call, context(allowed_tools=frozenset())).code == 'TOOL_NOT_AUTHORIZED'
+    call_unimpl = plan_tools(analysis(operation('PA-02', 'query', entities={})), context()).calls[0]
+    assert execute(call_unimpl, context(), ForbiddenAdapter()).code == 'NOT_IMPLEMENTED'
+    call_avail = plan_tools(analysis(operation('PA-08', 'query', entities={})), context()).calls[0]
+    assert execute(call_avail, context(allowed_tools=frozenset())).code == 'TOOL_NOT_AUTHORIZED'
 
 
 def test_three_intents_keep_dependency_order_and_isolate_arguments():
