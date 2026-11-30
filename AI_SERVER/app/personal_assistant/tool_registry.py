@@ -134,10 +134,10 @@ _specs = [
     _spec('task.update_progress', 'PA-12', c.ProgressArgs,
           prerequisites=('target_resolved', 'explicit_user_status', 'derive_plan_progress_in_backend')),
     _spec('task.progress_query', 'PA-12', c.QueryArgs, read=True),
-    _spec('task.unfinished_query', 'PA-15', c.QueryArgs, read=True),
+    _spec('task.unfinished_query', 'PA-15', c.QueryArgs, read=True, output=c.TaskQueryOutput, status='AVAILABLE'),
     _spec('schedule.query', 'PA-08', c.QueryArgs, read=True, status='AVAILABLE'),
-    _spec('report.generate', 'PA-18', c.QueryArgs, read=True, output=c.ReportOutput),
-    _spec('deadline.query', 'PA-22', c.QueryArgs, read=True),
+    _spec('report.generate', 'PA-18', c.QueryArgs, read=True, output=c.ReportOutput, status='AVAILABLE'),
+    _spec('deadline.query', 'PA-22', c.QueryArgs, read=True, output=c.TaskQueryOutput, status='AVAILABLE'),
     _spec('deadline.acknowledge', 'PA-22', c.TargetArgs, prerequisites=('target_resolved',)),
     _spec('deadline.configure', 'PA-22', c.DeadlineConfigureArgs, prerequisites=('target_resolved',)),
 ]

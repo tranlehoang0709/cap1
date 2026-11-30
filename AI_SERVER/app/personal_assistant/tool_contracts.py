@@ -298,6 +298,18 @@ class QueryOutput(StrictModel):
     items: list[RecordOutput]
 
 
+class TaskRecordOutput(RecordOutput):
+    priority: str | None = Field(default=None, max_length=32)
+    due_at: str | None = Field(default=None, max_length=64)
+    progress_percent: int | None = Field(default=None, ge=0, le=100)
+    deadline_state: Literal['overdue', 'within_1_day', 'within_3_days', 'upcoming'] | None = None
+
+
+class TaskQueryOutput(StrictModel):
+    items: list[TaskRecordOutput]
+    summary: str | None = Field(default=None, max_length=4000)
+
+
 class ConflictRecord(RecordOutput):
     start: ScheduledTime
     end: ScheduledTime
@@ -319,3 +331,11 @@ class ConflictOutput(StrictModel):
 class ReportOutput(StrictModel):
     content: str
     source_ids: list[str]
+    period: str | None = Field(default=None, max_length=32)
+    timezone: str | None = Field(default=None, max_length=64)
+    start_at: str | None = Field(default=None, max_length=64)
+    end_at: str | None = Field(default=None, max_length=64)
+    total_tasks: int | None = Field(default=None, ge=0)
+    completed_tasks: int | None = Field(default=None, ge=0)
+    incomplete_tasks: int | None = Field(default=None, ge=0)
+    completion_percent: int | None = Field(default=None, ge=0, le=100)

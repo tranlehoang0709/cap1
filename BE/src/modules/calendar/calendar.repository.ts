@@ -53,7 +53,7 @@ export class CalendarRepository {
   }
 
   async listAssistantTasks(userId: string, mode: 'date'|'overdue'|'incomplete', from?: Date, to?: Date) {
-    const clauses = ['user_id = ?']; const values: unknown[] = [userId];
+    const clauses = ['user_id = ?', 'deleted_at IS NULL']; const values: unknown[] = [userId];
     if (mode === 'overdue') {
       clauses.push("status NOT IN ('completed','cancelled')", 'due_at IS NOT NULL', 'due_at < UTC_TIMESTAMP()');
     } else if (mode === 'incomplete') {
@@ -72,7 +72,7 @@ export class CalendarRepository {
   async getAssistantTaskReport(userId: string, from: Date, to: Date) {
     const [rows] = await this.pool.execute<RowDataPacket[]>(
       `SELECT id,user_id,title,priority,status,progress_percent,due_at,completed_at
-       FROM personal_tasks WHERE user_id = ? AND due_at >= ? AND due_at < ?
+       FROM personal_tasks WHERE user_id = ? AND deleted_at IS NULL AND due_at >= ? AND due_at < ?
        ORDER BY due_at,id`, [userId, from, to]);
     const items = rows.map(row => ({ ...row, id: String(row.id), user_id: String(row.user_id) }));
     const completed = rows.filter(row => String(row.status) === 'completed').length;
