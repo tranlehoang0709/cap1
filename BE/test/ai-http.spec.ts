@@ -30,7 +30,7 @@ function token(sub:string){const h=Buffer.from(JSON.stringify({alg:'HS256',typ:'
   return `${h}.${p}.${createHmac('sha256',jwtKey).update(`${h}.${p}`).digest('base64url')}`;}
 describe('AI routes role/current identity and internal boundary',()=>{
   let app:Awaited<ReturnType<typeof NestFactory.create>>;let base:string;
-  beforeAll(async()=>{app=await NestFactory.create(TestModule,{logger:false});await app.listen(0,'127.0.0.1');base=`http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;});
+  beforeAll(async()=>{app=await NestFactory.create(TestModule,{logger:false,abortOnError:false});await app.listen(0,'127.0.0.1');base=`http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;});
   afterAll(async()=>{await app.close();});
   beforeEach(()=>{config.set('AI_CONFIG_CONTRACT_APPROVED','false');
     ai.listAvailableProviders.mockResolvedValue({providers:[]});ai.updateProviderSettings.mockResolvedValue({id:'2',isEnabled:false});

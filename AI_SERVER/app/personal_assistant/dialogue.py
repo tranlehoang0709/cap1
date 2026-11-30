@@ -51,10 +51,10 @@ class DialogueState(StrictModel):
     uncertain: bool = False
 
 
-def turn_schema(features=None):
+def turn_schema():
     schema = DialogueTurn.model_json_schema()
     # Use the same compact entity grammar as PA-09 understanding.
-    schema['$defs'] = generation_schema(features)['$defs']
+    schema['$defs'] = generation_schema()['$defs']
     schema['properties']['operation_id'] = {'type': 'string', 'pattern': r'^op[1-9][0-9]*$'}
     return schema
 
@@ -99,9 +99,7 @@ entities.target_query giữ nguyên mô tả mục/chủ đề; không coi đó 
 uncertain=true nếu thông tin quan trọng chưa chắc chắn, có nhiều cách hiểu hoặc người dùng nói có thể nghe sai.
 Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng rồi' là confirm;
 'Hủy đi' là cancel yêu cầu pending, không phải xóa dữ liệu Backend.'''
-        features = {op.feature for op in pending.analysis.operations}
-        if 'PA-06' in features:
-            prompt += ('\nPA-06: giữ riêng session_count (tổng số buổi), sessions_per_week và '
+        prompt += ('\nPA-06: giữ riêng session_count (tổng số buổi), sessions_per_week và '
                     'preferred_period; chỉ cập nhật các trường có bằng chứng trong lượt mới. '
                     'preferred_period dùng MORNING, NOON, AFTERNOON hoặc EVENING. '
                     'Thay thời lượng mỗi buổi là correct duration_minutes, đổi tổng số buổi '
@@ -115,7 +113,7 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
         request = LLMRequest(key, uuid4().hex, content, prompt,
             (Message('user', json.dumps({'pending': snapshot}, ensure_ascii=False)),),
             LLMSettings(_env_file=None, model=model, max_output_tokens=1024, max_output_chars=12000))
-        answer = await self.understanding.structured(request, context, turn_schema(features or None))
+        answer = await self.understanding.structured(request, context, turn_schema())
         try:
             turn = DialogueTurn.model_validate_json(answer)
             # These exact answers select a pending mode, never a new business intent.
@@ -370,12 +368,7 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                 facts = None
                 analysis = analysis or await self.understanding.analyze(
                     content, key=key, timezone=timezone,
-                    context=context, supersedes_pending=(pending is not None and not terminal),
-                    features=(['PA-01'] if pending is not None and not terminal and turn is not None and turn.kind != 'new' and pending.analysis.operations
-                              and all(op.feature == 'PA-01' for op in pending.analysis.operations)
-                              else ['PA-04'] if pending is not None and not terminal and turn is not None and turn.kind != 'new' and pending.analysis.operations
-                              and all(op.feature == 'PA-04' for op in pending.analysis.operations)
-                              else None))
+                    context=context, supersedes_pending=(pending is not None and not terminal))
             if terminal and (not analysis.operations or all(op.state == 'unsupported' for op in analysis.operations)):
                 return pending
             if pending and not terminal and pending.workflow_id:
@@ -422,9 +415,8 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                     state.status = 'AWAITING_CLARIFICATION'
                     state.questions = ['Bạn muốn bổ sung hoặc sửa ý định nào?']
                     return state
-                # Preserve Pydantic field presence: omitted fields leave the
-                # grounded draft unchanged, while explicitly supplied null
-                # values are an intentional clear operation.
+                # Preserve field presence: omitted properties leave the
+                # existing proposal unchanged; an explicit null is a clear.
                 patch = {name: getattr(turn.entities, name)
                          for name in turn.entities.model_fields_set}
                 patch = {name: (value.model_dump(exclude_none=True)
@@ -467,7 +459,7 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                 values = {name: getattr(target.entities, name)
                           for name in target.entities.model_fields_set}
                 values = {name: (value.model_dump(exclude_none=True)
-                                  if isinstance(value, BaseModel) else value)
+                                 if isinstance(value, BaseModel) else value)
                           for name, value in values.items()}
                 conflict = False
                 for name, value in patch.items():

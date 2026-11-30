@@ -9,6 +9,6 @@ export class DeviceToolDelegationDto {
   session_id!: string;
   @IsString() @MinLength(16) @MaxLength(128)
   proof_nonce!: string;
-  @IsIn(['schedule.query', 'event.query', 'event.check_conflict', 'event.create', 'event.update', 'event.delete'])
-  scope!: 'schedule.query' | 'event.query' | 'event.check_conflict' | 'event.create' | 'event.update' | 'event.delete';
+  @IsIn(['schedule.query', 'event.query', 'event.check_conflict', 'event.create', 'event.update', 'event.delete', 'planning.commit'])
+  scope!: 'schedule.query' | 'event.query' | 'event.check_conflict' | 'event.create' | 'event.update' | 'event.delete' | 'planning.commit';
 }

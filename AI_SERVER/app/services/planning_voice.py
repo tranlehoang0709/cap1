@@ -1,0 +1,82 @@
+"""Voice dispatch for clearly activated PA-06 requests and scoped draft controls."""
+from datetime import datetime
+import re
+from zoneinfo import ZoneInfo
+
+from app.clients.backend import BackendError
+from app.clients.local.llama import LocalLLMError
+from app.personal_assistant.confirmation import ConfirmationKind, normalize_confirmation
+from app.personal_assistant.planning import format_draft, planning_control
+from app.personal_assistant.planning_context import PlanningCommitError
+from app.personal_assistant.understanding import UnderstandingError
+
+
+_ZONE = ZoneInfo('Asia/Ho_Chi_Minh')
+_ACTION = r'(?:lap|len|tao|xay dung|sap xep|thiet ke)'
+_EXPLICIT = re.compile(fr'\b{_ACTION}\s+(?:mot\s+)?(?:ban\s+)?ke hoach\b')
+_SESSION = re.compile(r'\b(\d+|hai|ba|bon|nam|sau|bay|tam|chin|muoi)\s+buoi\b')
+_OTHER_DOMAIN = re.compile(r'\b(ghi nho|nho giup|nho rang|kiem tra lich|xem lich|lich hien co)\b')
+_FOLLOWUP = re.compile(r'^(?:toi |tao )?(?:chi (?:ranh|hoc|tap|luyen|lam)|dung xep|khong (?:xep|hoc|tap|luyen|lam)|tranh |tang |giam |doi |chuyen |them |bo |moi buoi|tu ngay|den ngay|thuc day|day luc|di ngu|ngu luc)')
+_ORDINAL = re.compile(r'\bbuoi thu\s+(\d+|nhat|hai|ba|tu|nam|sau|bay|tam|chin|muoi)\b')
+_ORDINALS = ('nhat', 'hai', 'ba', 'tu', 'nam', 'sau', 'bay', 'tam', 'chin', 'muoi')
+_EXPLICIT_SAVE = re.compile(r'\bluu (?:ban du thao|ke hoach)\b')
+
+
+def activated_planning(normalized):
+    if _OTHER_DOMAIN.search(normalized) or re.search(r'\b(?:dung|khong)\s+' + _ACTION, normalized):
+        return False
+    return bool(_EXPLICIT.search(normalized) or
+                (re.search(r'\b(?:sap xep|len lich)\b', normalized) and _SESSION.search(normalized)))
+
+
+class PlanningVoiceFlow:
+    def __init__(self, engine, *, clock=lambda: datetime.now(_ZONE)):
+        self.engine = engine
+        self.clock = clock
+
+    async def handle(self, text, context, *, other_pending=False):
+        normalized = normalize_confirmation(text)
+        draft = self.engine.current
+        pending = draft is not None and draft.dialogue.confirmation != 'DECLINED'
+        new = activated_planning(normalized)
+        if not pending and not new and _EXPLICIT_SAVE.search(normalized) and (
+                planning_control(text) == ConfirmationKind.CONFIRM):
+            return 'Phiên này chưa có bản dự thảo kế hoạch để lưu.'
+        if not new and (not pending or other_pending or _OTHER_DOMAIN.search(normalized)):
+            return None
+        now = self.clock()
+        try:
+            if new:
+                analysis, schedule = await self.engine.analyze(
+                    text, activated=True, reference_time=now, request_context=context)
+                updated = await self.engine.propose(analysis, schedule, request_context=context,
+                    expected_revision=draft.revision if draft else None)
+                return format_draft(updated)
+            decision = planning_control(text)
+            if decision == ConfirmationKind.CONFIRM:
+                self.engine.confirm(draft.revision, text)
+                plan_id = await self.engine.save(draft.revision, reference_time=now, request_context=context)
+                return f'Đã lưu kế hoạch. Mã kế hoạch là {plan_id}.'
+            if decision in {ConfirmationKind.REJECT, ConfirmationKind.CANCEL}:
+                return format_draft(self.engine.decline(draft.revision, text))
+            if not _FOLLOWUP.search(normalized):
+                return None
+            ordinal = _ORDINAL.search(normalized)
+            if ordinal:
+                token = ordinal[1]
+                index = int(token) - 1 if token.isdecimal() else _ORDINALS.index(token)
+                if not 0 <= index < len(draft.allocation.slots):
+                    return 'Bạn muốn đổi buổi nào trong bản dự thảo hiện tại?'
+                updated = await self.engine.revise_from_text(
+                    draft.revision, draft.allocation.slots[index].activity.key, text,
+                    reference_time=now, request_context=context)
+            else:
+                updated = await self.engine.revise_plan_from_text(
+                    draft.revision, text, reference_time=now, request_context=context)
+            return format_draft(updated)
+        except PlanningCommitError as error:
+            if error.status == 'CONFLICT':
+                return 'Backend từ chối lưu vì dữ liệu lịch hoặc kế hoạch đã đổi. Bạn muốn chỉnh bản dự thảo thế nào?'
+            return 'Chưa nhận được xác nhận lưu từ Backend. Bạn có thể yêu cầu lưu lại bản dự thảo này.'
+        except (UnderstandingError, BackendError, LocalLLMError, PermissionError, ValueError):
+            return 'Tôi chưa thể xử lý lượt lập kế hoạch này. Bạn có thể nói rõ điều kiện hoặc phần cần sửa.'

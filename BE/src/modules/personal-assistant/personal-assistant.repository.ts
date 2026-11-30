@@ -800,17 +800,19 @@ export class PersonalAssistantRepository {
       `SELECT *
        FROM personal_tasks
        WHERE plan_id = ? AND user_id = ?
-       ORDER BY COALESCE(step_order, 999999) ASC, id ASC`,
+       ORDER BY id ASC`,
       [planId, String(planRow.user_id)]
     );
-    const activeRows = taskRows.filter((row) => !row.deleted_at);
-    const deletedCount = taskRows.length - activeRows.length;
     const rawSessionNum = (row: RowDataPacket) =>
       row.session_number !== null && row.session_number !== undefined
         ? Number(row.session_number)
         : row.step_order !== null && row.step_order !== undefined
           ? Number(row.step_order)
           : null;
+    const activeRows = taskRows
+      .filter((row) => !row.deleted_at)
+      .sort((a, b) => Number(rawSessionNum(a) ?? Infinity) - Number(rawSessionNum(b) ?? Infinity));
+    const deletedCount = taskRows.length - activeRows.length;
     const sessionKey = (row: RowDataPacket) => {
       const num = rawSessionNum(row);
       return num === null ? `task:${row.id}` : `session:${num}`;
@@ -864,8 +866,8 @@ export class PersonalAssistantRepository {
       completed_sessions: completedSessions,
       remaining_sessions: remainingSessions,
       progress_percent: progressPercent,
-      start_date: dateOnlyOrNull(planRow.start_at),
-      end_date: dateOnlyOrNull(planRow.target_end_at),
+      start_date: dateOnlyOrNull(planRow.start_at ?? planRow.start_date),
+      end_date: dateOnlyOrNull(planRow.target_end_at ?? planRow.end_date),
       created_at: isoOrNull(planRow.created_at) ?? new Date(0).toISOString(),
       updated_at: isoOrNull(planRow.updated_at) ?? new Date(0).toISOString(),
       sessions,

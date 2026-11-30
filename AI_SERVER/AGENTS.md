@@ -811,6 +811,7 @@ unchanged. Focused fixture tests do not prove live Backend availability.
 | Calendar workflow | scoped delegation | Per operation |
 | Calendar proposal | prepare endpoint | Bound payload |
 | Voice confirmation | confirm endpoint | HMAC proof |
+| Active Calendar draft | `CalendarVoiceWorkflow.handle` | COLLECTING_INFO / WAITING_CONFIRMATION |
 | Calendar mutation | Backend adapter | Commit ACK |
 | Create ACK | schedule.query | Read-after-write |
 | Voice create state | draft state | Fail is terminal |
@@ -820,6 +821,25 @@ unchanged. Focused fixture tests do not prove live Backend availability.
 The Local robot transcript handler reuses the authenticated PA-04 session,
 Backend client, WebSocket response and TTS path. Calendar writes remain disabled
 unless the process-local Calendar write flag and Backend write gate are both enabled.
+
+## PA-04 voice READ
+
+| From | Via | Note |
+|---|---|---|
+| STT transcript | `handle_local_voice_transcript` | Auth session |
+| Clear recall | `handle_voice_memory` | Parser first |
+| Recall candidate | `IntentUnderstanding.analyze` | Conditional only |
+| PA-04 query | `handle_semantic_memory_query` | READ_ONLY |
+| Voice memory | `DeviceSession.personal_memory` | Owner bound |
+| Backend API | `OwnershipService.personalMemory` | Proof + owner |
+| Memory repository | `readVoicePersonalMemory` | Consent/live rows |
+| READ result | response then TTS | Grounded only |
+
+Profile, Preference and Habit recall use the existing authenticated
+`POST /internal/devices/personal-memory` endpoint. Backend selects only the
+authorized owner's consented, unexpired, non-deleted rows. AI_SERVER applies
+validated semantic category, activity, period and requested-field selectors
+to that response; no memory query writes data.
 
 ### PA-01 calendar title boundaries
 

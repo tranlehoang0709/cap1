@@ -50,7 +50,9 @@ export class OwnershipRepository {
         period: row.habit_period == null ? null : String(row.habit_period),
         time: row.habit_time == null ? null : String(row.habit_time),
         frequency: row.habit_frequency == null ? null : String(row.habit_frequency),
-        recurrence: row.habit_recurrence == null ? null : String(row.habit_recurrence),
+        recurrence: row.habit_recurrence == null ? null :
+          typeof row.habit_recurrence === 'string' ? row.habit_recurrence :
+          JSON.stringify(row.habit_recurrence) ?? null,
       }]));
     const verified = expectedValues.every(([field, value]) => {
       const type = field === 'name' || field === 'residence' ? `profile.${field}` : field;

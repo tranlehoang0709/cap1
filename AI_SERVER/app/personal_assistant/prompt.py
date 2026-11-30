@@ -94,6 +94,12 @@ Mỗi PA-04 luôn có memory.interaction phân biệt ngữ nghĩa:
   Không bỏ target_query khi mục cần sửa đã nêu. Nếu đã nói rõ thay thế/bổ sung thì không
   gắn update_mode_unclear; thiếu Backend không đồng nghĩa người dùng chưa chọn cách sửa.
 - query_request: xem thông tin đã nhớ -> action query, không sinh thao tác lưu.
+  category xác định nhóm dữ liệu; query_fields liệt kê thuộc tính người dùng muốn xem
+  (content, period, time, frequency, recurrence). target_query xác định hoạt động/mục
+  cần tìm; dùng "all" chỉ khi người dùng yêu cầu tổng hợp toàn bộ.
+  Với Habit, habit_period/habit_time/habit_frequency/habit_recurrence chỉ là điều kiện lọc
+  khi người dùng nêu rõ giá trị. Không điền các giá trị đó để biểu thị thuộc tính được hỏi;
+  thuộc tính được hỏi chỉ được ghi trong query_fields. Không suy ra giá trị còn thiếu.
 - delete_request: quên/xóa trí nhớ hiện có -> action delete, cần chọn đúng mục và xác nhận.
 - decline: không lưu/từ chối đề xuất -> action cancel; confirmation: đồng ý đề xuất -> action confirm.
 Không tự coi câu kể hay yêu cầu lưu là đã xác nhận. Không nói đã lưu/sửa/xóa.

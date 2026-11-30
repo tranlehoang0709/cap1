@@ -2,6 +2,8 @@
 import asyncio
 import json
 import re
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import httpx
 
 from app.core.runtime_config import LocalLLMSettings
@@ -93,6 +95,19 @@ class LlamaServerAdapter:
                          "\nLuôn trả lời bằng tiếng Việt."}]
             messages.extend({"role": item.role, "content": item.text} for item in request.history)
             messages.append({"role": "user", "content": request.transcript})
+            if response_schema is None:
+                now = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
+                tomorrow = now + timedelta(days=1)
+                weekdays = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm",
+                            "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
+                messages[0]["content"] += (
+                    "\n\nThời điểm hiện tại của yêu cầu này là nguồn thời gian chính xác: "
+                    f"{now:%Y-%m-%d %H:%M:%S %z}, múi giờ Asia/Ho_Chi_Minh; "
+                    f"hôm nay {weekdays[now.weekday()]}; ngày mai {tomorrow:%Y-%m-%d} "
+                    f"({weekdays[tomorrow.weekday()]}). Dùng các giá trị này cho câu hỏi về ngày, thứ, "
+                    "giờ hiện tại và thời gian tương đối; trả lời đúng trọng tâm thay vì lời chúc chung chung. "
+                    "Thông tin này không cung cấp quyền truy cập tin tức trực tiếp khác."
+                )
             approximate_tokens = sum(len(item["content"]) for item in messages) // 4 + request.config.max_output_tokens
             if approximate_tokens > self.settings.max_context_tokens:
                 raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
