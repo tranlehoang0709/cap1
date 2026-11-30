@@ -700,18 +700,19 @@ def create_local_robot(state, ws, session, session_id, version):
                               if state.backend_settings.device_token else None))
     calendar_workflow = CalendarVoiceWorkflow(
         schedule_query_only=os.getenv('CALENDAR_VOICE_WRITES_ENABLED') != 'true')
+    local_llm_timeout = getattr(state.local_llm_settings, 'timeout_seconds', 15.0)
     planning_flow = PlanningVoiceFlow(PlanningEngine(
         session, PlanningContextReader(schedule, planning_context_api=True),
         PlanningSemantic(IntentUnderstanding(state.local_llm,
-            timeout_seconds=state.local_llm_settings.timeout_seconds))))
+            timeout_seconds=local_llm_timeout))))
     memory_dialogue = None
     memory_sessions = getattr(state, 'pa_analysis_sessions', None)
     if memory_sessions is not None and getattr(state, 'pa_workflows', None) is not None:
         memory_dialogue = DialogueManager(
             IntentUnderstanding(state.local_llm,
-                                timeout_seconds=state.local_llm_settings.timeout_seconds,
+                                timeout_seconds=local_llm_timeout,
                                 max_output_tokens=state.local_llm_settings.max_output_tokens),
-            state.pa_workflows, max_turns=state.local_llm_settings.max_turns)
+            state.pa_workflows, max_turns=getattr(state.local_llm_settings, 'max_turns', 8))
     diagnostic_session_ref = pa01_voice_session_ref(session_id)
     diagnostic_status = pa01_delete_diagnostic_status(diagnostic_session_ref)
     if diagnostic_status != 'disabled':

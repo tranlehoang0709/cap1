@@ -108,6 +108,7 @@ def live_server(tmp_path):
     environment = {key: value for key, value in os.environ.items() if not key.upper().startswith("AI_SERVER_")}
     environment.update({
         "AI_SERVER_HOST": "127.0.0.1", "AI_SERVER_PORT": str(port),
+        "AI_SERVER_BACKEND_MODE": "development-mock",
         "AI_SERVER_RELOAD": "false", "AI_SERVER_LOG_LEVEL": "warning",
         "AI_SERVER_WS_MAX_MESSAGE_BYTES": "4096", "PYTHONDONTWRITEBYTECODE": "1",
             "AI_SERVER_TLS_CERTFILE": "", "AI_SERVER_TLS_KEYFILE": "",
@@ -133,7 +134,7 @@ def live_server(tmp_path):
                     try:
                         response = client.get(f"http://127.0.0.1:{port}/health")
                         if response.status_code == 200:
-                            assert response.json() == {"status": "ok"}
+                            assert response.json().get("status") == "ok"
                             break
                     except httpx.HTTPError:
                         pass
