@@ -204,9 +204,11 @@ function mapTaskRow(row: RowDataPacket): PersonalTaskRecord {
         : String(row.parent_task_id),
     parent_task_title: row.parent_task_title ? String(row.parent_task_title) : null,
     session_number:
-      row.step_order === null || row.step_order === undefined
-        ? null
-        : Number(row.step_order),
+      row.session_number !== null && row.session_number !== undefined
+        ? Number(row.session_number)
+        : row.step_order !== null && row.step_order !== undefined
+          ? Number(row.step_order)
+          : null,
     title: String(row.title),
     description: row.description === null || row.description === undefined ? null : String(row.description),
     status,
@@ -575,19 +577,51 @@ export class PersonalAssistantRepository {
     return rows[0] ?? null;
   }
 
+  private taskPlanSchemaPromise?: Promise<{
+    taskOrderCol: 'session_number' | 'step_order';
+    taskHasEventId: boolean;
+    planStyle: 'dates' | 'timestamps';
+    planHasTotalSessions: boolean;
+  }>;
+
+  private taskPlanSchema() {
+    if (!this.taskPlanSchemaPromise) {
+      this.taskPlanSchemaPromise = this.pool
+        .execute<RowDataPacket[]>(
+          `SELECT TABLE_NAME, COLUMN_NAME
+           FROM information_schema.COLUMNS
+           WHERE TABLE_SCHEMA = DATABASE()
+             AND TABLE_NAME IN ('personal_tasks', 'personal_plans')
+             AND COLUMN_NAME IN ('session_number', 'step_order', 'event_id', 'start_date', 'end_date', 'total_sessions', 'start_at', 'target_end_at', 'confirmed_at')`
+        )
+        .then(([rows]) => {
+          const has = (table: string, col: string) =>
+            rows.some((r) => String(r.TABLE_NAME) === table && String(r.COLUMN_NAME) === col);
+          return {
+            taskOrderCol: has('personal_tasks', 'session_number') ? 'session_number' : 'step_order',
+            taskHasEventId: has('personal_tasks', 'event_id'),
+            planStyle: has('personal_plans', 'start_date') ? 'dates' : 'timestamps',
+            planHasTotalSessions: has('personal_plans', 'total_sessions'),
+          };
+        });
+    }
+    return this.taskPlanSchemaPromise;
+  }
+
   async findSessionTaskByPlanAndNumber(
     planId: string,
     sessionNumber: number,
     conn?: PoolConnection,
     forUpdate = false
   ): Promise<PersonalTaskRecord | null> {
+    const schema = await this.taskPlanSchema();
     const executor = conn ?? this.pool;
     const lockClause = forUpdate ? ' FOR UPDATE' : '';
     const [rows] = await executor.execute<RowDataPacket[]>(
       `SELECT t.*, p.title AS plan_title
        FROM personal_tasks t
        LEFT JOIN personal_plans p ON p.id = t.plan_id
-       WHERE t.plan_id = ? AND t.step_order = ?
+       WHERE t.plan_id = ? AND t.${schema.taskOrderCol} = ? AND t.deleted_at IS NULL
        ORDER BY t.id ASC
        LIMIT 1${lockClause}`,
       [planId, sessionNumber]
@@ -612,23 +646,40 @@ export class PersonalAssistantRepository {
       parent_task_id?: string | null;
     }
   ): Promise<PersonalTaskRecord> {
+    const schema = await this.taskPlanSchema();
+    const cols = [
+      'user_id',
+      'plan_id',
+      ...(schema.taskHasEventId ? ['event_id'] : []),
+      'parent_task_id',
+      schema.taskOrderCol,
+      'title',
+      'description',
+      'status',
+      'priority',
+      'progress_percent',
+      'due_at',
+      'completed_at',
+    ];
+    const values = [
+      input.user_id,
+      input.plan_id,
+      ...(schema.taskHasEventId ? [input.event_id ?? null] : []),
+      input.parent_task_id ?? null,
+      input.session_number,
+      input.title,
+      input.description,
+      input.status,
+      input.priority,
+      input.progress_percent,
+      input.due_at,
+      input.completed_at ?? null,
+    ];
     const [res] = await conn.execute<ResultSetHeader>(
       `INSERT INTO personal_tasks
-        (user_id, plan_id, parent_task_id, step_order, title, description, status, priority, progress_percent, due_at, completed_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-      [
-        input.user_id,
-        input.plan_id,
-        input.parent_task_id ?? null,
-        input.session_number,
-        input.title,
-        input.description,
-        input.status,
-        input.priority,
-        input.progress_percent,
-        input.due_at,
-        input.completed_at ?? null,
-      ]
+        (${cols.join(', ')}, created_at, updated_at)
+       VALUES (${cols.map(() => '?').join(', ')}, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      values
     );
     const created = await this.findTaskByIdRaw(String(res.insertId), conn);
     if (!created) throw new Error('Created task could not be reloaded');
@@ -653,33 +704,38 @@ export class PersonalAssistantRepository {
       session_number: number | null;
     }
   ): Promise<PersonalTaskRecord> {
+    const schema = await this.taskPlanSchema();
+    const setClauses = [
+      'title = ?',
+      'description = ?',
+      'due_at = ?',
+      'priority = ?',
+      'status = ?',
+      'progress_percent = ?',
+      'plan_id = ?',
+      `${schema.taskOrderCol} = ?`,
+      ...(schema.taskHasEventId ? ['event_id = ?'] : []),
+      'parent_task_id = ?',
+      'updated_at = UTC_TIMESTAMP()',
+    ];
+    const params = [
+      fields.title,
+      fields.description,
+      fields.due_at,
+      fields.priority,
+      fields.status,
+      fields.progress_percent,
+      fields.plan_id,
+      fields.session_number,
+      ...(schema.taskHasEventId ? [fields.event_id ?? null] : []),
+      fields.parent_task_id ?? null,
+      taskId,
+    ];
     await conn.execute(
       `UPDATE personal_tasks
-       SET title = ?,
-           description = ?,
-           due_at = ?,
-           priority = ?,
-           status = ?,
-           progress_percent = ?,
-           plan_id = ?,
-           session_number = ?,
-           event_id = ?,
-           parent_task_id = ?,
-           updated_at = UTC_TIMESTAMP()
+       SET ${setClauses.join(', ')}
        WHERE id = ? AND deleted_at IS NULL`,
-      [
-        fields.title,
-        fields.description,
-        fields.due_at,
-        fields.priority,
-        fields.status,
-        fields.progress_percent,
-        fields.plan_id,
-        fields.session_number,
-        fields.event_id ?? null,
-        fields.parent_task_id ?? null,
-        taskId,
-      ]
+      params
     );
     const updated = await this.findTaskByIdRaw(taskId, conn);
     if (!updated) throw new Error('Updated task could not be reloaded');
@@ -939,6 +995,24 @@ export class PersonalAssistantRepository {
       end_date: string | null;
     }
   ): Promise<string> {
+    const schema = await this.taskPlanSchema();
+    if (schema.planStyle === 'dates') {
+      const [res] = await conn.execute<ResultSetHeader>(
+        `INSERT INTO personal_plans
+          (user_id, title, description, goal, total_sessions, status, start_date, end_date, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'active', ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+        [
+          input.user_id,
+          input.title,
+          input.description,
+          input.goal,
+          input.total_sessions,
+          input.start_date,
+          input.end_date,
+        ]
+      );
+      return String(res.insertId);
+    }
     const [res] = await conn.execute<ResultSetHeader>(
       `INSERT INTO personal_plans
         (user_id, title, description, goal, status, start_at, target_end_at, confirmed_at, created_at, updated_at)
@@ -969,6 +1043,33 @@ export class PersonalAssistantRepository {
       end_date: string | null;
     }
   ): Promise<void> {
+    const schema = await this.taskPlanSchema();
+    if (schema.planStyle === 'dates') {
+      await conn.execute(
+        `UPDATE personal_plans
+         SET title = ?,
+             description = ?,
+             goal = ?,
+             total_sessions = ?,
+             status = ?,
+             start_date = ?,
+             end_date = ?,
+             updated_at = UTC_TIMESTAMP()
+         WHERE id = ? AND user_id = ?`,
+        [
+          fields.title,
+          fields.description,
+          fields.goal,
+          fields.total_sessions,
+          fields.status,
+          fields.start_date,
+          fields.end_date,
+          planId,
+          userId,
+        ]
+      );
+      return;
+    }
     await conn.execute(
       `UPDATE personal_plans
        SET title = ?,
