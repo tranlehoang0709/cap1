@@ -38,12 +38,15 @@ import {
   isTaskCompleted,
   normalizeDueAtInput,
   organizeTasksForDisplay,
+  parseMissedPlanWarnings,
   parsePersonalEvents,
   parsePersonalMemories,
   parsePersonalPlans,
   parsePersonalReminders,
   parsePersonalTasks,
+  parseTaskDeadlines,
   parseTaskListMeta,
+  parseTaskReport,
   validatePersonalAssistantBody,
   type PersonalEvent,
   type PersonalMemory,
@@ -51,6 +54,7 @@ import {
   type PersonalReminder,
   type PersonalTask,
   type RecurrenceRule,
+  type TaskDeadlineItem,
 } from '@/lib/personal-assistant';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -122,6 +126,7 @@ export function PersonalAssistantWorkspace() {
       />
       <ScheduleSummary />
       <PersonalAssistantExtensions />
+      <PersonalAssistantInsights />
     </>
   );
 }
@@ -2775,6 +2780,369 @@ export function PersonalAssistantExtensions() {
           <div className="form-actions">
             <Button type="button" variant="outline" disabled={memBusy} onClick={() => setMemDialogOpen(false)}>Hủy</Button>
             <Button type="submit" disabled={memBusy}>{memBusy ? 'Đang lưu…' : 'Lưu ghi nhớ'}</Button>
+          </div>
+        </form>
+      </Dialog>
+    </Panel>
+  );
+}
+
+export function PersonalAssistantInsights() {
+  const [tab, setTab] = useState<'incomplete' | 'report' | 'deadlines'>('incomplete');
+  const [incompletePage, setIncompletePage] = useState(1);
+  const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'HIGH' | 'MEDIUM' | 'LOW'>('ALL');
+  const [reportPeriod, setReportPeriod] = useState<'day' | 'week' | 'month'>('week');
+  const [reportDate, setReportDate] = useState(() => {
+    const vn = new Date(Date.now() + 7 * 3600_000);
+    return vn.toISOString().slice(0, 10);
+  });
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [deadlineTarget, setDeadlineTarget] = useState<TaskDeadlineItem | null>(null);
+  const [nextDueInput, setNextDueInput] = useState('');
+  const [deadlineBusy, setDeadlineBusy] = useState(false);
+
+  const incompleteState = useResource('personalTasksIncomplete', {
+    page: String(incompletePage),
+    limit: '20',
+  });
+  const reportState = useResource('personalTasksReport', {
+    period: reportPeriod,
+    date: reportDate,
+    timezone: 'Asia/Ho_Chi_Minh',
+  });
+  const deadlinesState = useResource('personalTasksDeadlines');
+
+  const incompleteTasks = (() => {
+    if (incompleteState.loading || incompleteState.error || incompleteState.data === undefined) return [];
+    try {
+      const items = parsePersonalTasks(incompleteState.data);
+      return priorityFilter === 'ALL' ? items : items.filter((t) => t.priority === priorityFilter);
+    } catch {
+      return [];
+    }
+  })();
+  const missedPlans =
+    !incompleteState.loading && !incompleteState.error
+      ? parseMissedPlanWarnings(incompleteState.data)
+      : [];
+  const reportSummary =
+    !reportState.loading && !reportState.error ? parseTaskReport(reportState.data) : null;
+  const deadlineItems =
+    !deadlinesState.loading && !deadlinesState.error ? parseTaskDeadlines(deadlinesState.data) : [];
+
+  function reloadAll() {
+    incompleteState.reload();
+    reportState.reload();
+    deadlinesState.reload();
+  }
+
+  async function handleCompleteTask(taskId: string) {
+    setBusyId(taskId);
+    setError('');
+    setNotice('');
+    try {
+      await api('personalTaskComplete', { params: { id: taskId }, body: {} });
+      setNotice('Đã đánh dấu hoàn thành công việc.');
+      reloadAll();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleUpdateDeadline(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!deadlineTarget) return;
+    setError('');
+    setNotice('');
+    try {
+      const iso = normalizeDueAtInput(nextDueInput);
+      if (!iso) throw new Error('Vui lòng chọn hạn chót hợp lệ.');
+      setDeadlineBusy(true);
+      await api('personalTaskUpdate', {
+        params: { id: deadlineTarget.id },
+        body: { due_at: iso },
+      });
+      setDeadlineTarget(null);
+      setNextDueInput('');
+      setNotice('Đã cập nhật hạn chót công việc (không tự động thay đổi nhắc nhở liên kết).');
+      reloadAll();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setDeadlineBusy(false);
+    }
+  }
+
+  const toVnLocal = (iso?: string | null) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const vn = new Date(d.getTime() + 7 * 3600_000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${vn.getUTCFullYear()}-${pad(vn.getUTCMonth() + 1)}-${pad(vn.getUTCDate())}T${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())}`;
+  };
+
+  return (
+    <Panel
+      className="ud-pa-insights"
+      title="Theo dõi Công việc chưa xong, Báo cáo & Hạn chót"
+      description="Tổng hợp trực tiếp từ MySQL: công việc chưa hoàn thành (PA-15), báo cáo tiến độ (PA-18) và hạn chót sắp tới/quá hạn (PA-22)."
+      actions={
+        <div className="ud-pa-header-actions">
+          <Button
+            type="button"
+            variant={tab === 'incomplete' ? 'default' : 'outline'}
+            onClick={() => setTab('incomplete')}
+          >
+            Chưa hoàn thành ({incompleteTasks.length})
+          </Button>
+          <Button
+            type="button"
+            variant={tab === 'report' ? 'default' : 'outline'}
+            onClick={() => setTab('report')}
+          >
+            Báo cáo tiến độ
+          </Button>
+          <Button
+            type="button"
+            variant={tab === 'deadlines' ? 'default' : 'outline'}
+            onClick={() => setTab('deadlines')}
+          >
+            Hạn chót ({deadlineItems.length})
+          </Button>
+        </div>
+      }
+    >
+      <Notice error={error} success={notice} />
+
+      {tab === 'incomplete' && (
+        <>
+          <div className="toolbar" style={{ marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+            <select
+              aria-label="Lọc ưu tiên công việc chưa hoàn thành"
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value as typeof priorityFilter)}
+            >
+              <option value="ALL">Tất cả mức độ ưu tiên</option>
+              <option value="HIGH">Cao (HIGH)</option>
+              <option value="MEDIUM">Trung bình (MEDIUM)</option>
+              <option value="LOW">Thấp (LOW)</option>
+            </select>
+            <Button variant="ghost" type="button" onClick={incompleteState.reload}>
+              <RefreshCw size={15} aria-hidden="true" /> Tải lại
+            </Button>
+          </div>
+          {missedPlans.length > 0 && (
+            <div className="muted" style={{ color: '#d97706', marginBottom: '10px' }}>
+              Cảnh báo bỏ lỡ kế hoạch:{' '}
+              {missedPlans
+                .map((m) => `Kế hoạch #${m.plan_id} (${m.consecutive_missed_sessions} buổi liên tiếp quá hạn)`)
+                .join(' · ')}
+            </div>
+          )}
+          <ResourceState state={incompleteState}>
+            {incompleteTasks.length === 0 ? (
+              <p className="muted">Không có công việc chưa hoàn thành.</p>
+            ) : (
+              <div className="table-scroll">
+                <table aria-label="Danh sách công việc chưa hoàn thành PA-15">
+                  <thead>
+                    <tr>
+                      <th>Công việc</th>
+                      <th>Ưu tiên</th>
+                      <th>Trạng thái</th>
+                      <th>Hạn chót</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {incompleteTasks.map((t) => (
+                      <tr key={t.id}>
+                        <td><strong>{t.title}</strong></td>
+                        <td>{t.priority}</td>
+                        <td><Status>{t.status}</Status></td>
+                        <td>{t.due_at ? date(t.due_at) : '—'}</td>
+                        <td>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={busyId === t.id}
+                            onClick={() => handleCompleteTask(t.id)}
+                          >
+                            <CheckCircle2 size={14} aria-hidden="true" /> Hoàn thành
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </ResourceState>
+          <Pagination data={incompleteState.data} page={incompletePage} setPage={setIncompletePage} />
+        </>
+      )}
+
+      {tab === 'report' && (
+        <>
+          <div className="toolbar" style={{ marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+            <select
+              aria-label="Kỳ báo cáo PA-18"
+              value={reportPeriod}
+              onChange={(e) => setReportPeriod(e.target.value as 'day' | 'week' | 'month')}
+            >
+              <option value="day">Theo ngày</option>
+              <option value="week">Theo tuần</option>
+              <option value="month">Theo tháng</option>
+            </select>
+            <input
+              type="date"
+              aria-label="Ngày mốc báo cáo"
+              value={reportDate}
+              onChange={(e) => setReportDate(e.target.value)}
+            />
+            <Button variant="ghost" type="button" onClick={reportState.reload}>
+              <RefreshCw size={15} aria-hidden="true" /> Cập nhật báo cáo
+            </Button>
+          </div>
+          <ResourceState state={reportState}>
+            {!reportSummary ? (
+              <p className="muted">Chưa có dữ liệu báo cáo trong khoảng thời gian đã chọn.</p>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
+                <div className="metric-card">
+                  <div className="muted">Tổng công việc</div>
+                  <strong>{reportSummary.total_tasks}</strong>
+                </div>
+                <div className="metric-card">
+                  <div className="muted">Đã hoàn thành</div>
+                  <strong>{reportSummary.completed_tasks}</strong>
+                </div>
+                <div className="metric-card">
+                  <div className="muted">Chưa hoàn thành</div>
+                  <strong>{reportSummary.incomplete_tasks}</strong>
+                </div>
+                <div className="metric-card">
+                  <div className="muted">Tỷ lệ hoàn thành</div>
+                  <strong>{reportSummary.completion_percent}%</strong>
+                </div>
+              </div>
+            )}
+          </ResourceState>
+        </>
+      )}
+
+      {tab === 'deadlines' && (
+        <>
+          <div className="toolbar" style={{ marginBottom: '12px' }}>
+            <Button variant="ghost" type="button" onClick={deadlinesState.reload}>
+              <RefreshCw size={15} aria-hidden="true" /> Tải lại
+            </Button>
+          </div>
+          <ResourceState state={deadlinesState}>
+            {deadlineItems.length === 0 ? (
+              <p className="muted">Không có công việc nào sắp đến hạn (trong 3 ngày tới) hoặc quá hạn.</p>
+            ) : (
+              <div className="table-scroll">
+                <table aria-label="Danh sách hạn chót công việc PA-22">
+                  <thead>
+                    <tr>
+                      <th>Công việc</th>
+                      <th>Ưu tiên</th>
+                      <th>Hạn chót</th>
+                      <th>Tình trạng hạn</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {deadlineItems.map((item) => (
+                      <tr key={item.id}>
+                        <td><strong>{item.title}</strong></td>
+                        <td>{item.priority}</td>
+                        <td>{item.due_at ? date(item.due_at) : '—'}</td>
+                        <td>
+                          <span
+                            style={{
+                              fontWeight: 600,
+                              color:
+                                item.deadline_state === 'overdue'
+                                  ? '#dc2626'
+                                  : item.deadline_state === 'within_1_day'
+                                    ? '#d97706'
+                                    : '#2563eb',
+                            }}
+                          >
+                            {item.deadline_state === 'overdue'
+                              ? 'Quá hạn'
+                              : item.deadline_state === 'within_1_day'
+                                ? 'Sắp đến hạn (< 24h)'
+                                : 'Trong 3 ngày tới'}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="row-actions">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                setDeadlineTarget(item);
+                                setNextDueInput(toVnLocal(item.due_at));
+                              }}
+                            >
+                              Đổi hạn chót
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={busyId === item.id}
+                              onClick={() => handleCompleteTask(item.id)}
+                            >
+                              <CheckCircle2 size={14} aria-hidden="true" /> Hoàn thành
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </ResourceState>
+        </>
+      )}
+
+      <Dialog
+        open={Boolean(deadlineTarget)}
+        busy={deadlineBusy}
+        onOpenChange={(o) => {
+          if (!o && !deadlineBusy) setDeadlineTarget(null);
+        }}
+        title="Cập nhật hạn chót công việc"
+      >
+        <form className="form-stack" onSubmit={handleUpdateDeadline}>
+          <p>
+            Công việc: <strong>{deadlineTarget?.title}</strong>
+          </p>
+          <label>
+            Hạn chót mới (Asia/Ho_Chi_Minh)
+            <input
+              type="datetime-local"
+              required
+              value={nextDueInput}
+              onChange={(e) => setNextDueInput(e.target.value)}
+            />
+          </label>
+          <div className="form-actions">
+            <Button type="button" variant="outline" disabled={deadlineBusy} onClick={() => setDeadlineTarget(null)}>
+              Hủy
+            </Button>
+            <Button type="submit" disabled={deadlineBusy}>
+              {deadlineBusy ? 'Đang lưu…' : 'Xác nhận đổi hạn chót'}
+            </Button>
           </div>
         </form>
       </Dialog>

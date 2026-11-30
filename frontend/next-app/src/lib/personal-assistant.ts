@@ -32,6 +32,23 @@ export const personalAssistantOperations: Record<string, Operation> = {
     path: '/user/tasks',
     query: ['page', 'limit', 'search', 'status', 'priority', 'sort_by', 'plan_id', 'parent_task_id'],
   },
+  personalTasksIncomplete: {
+    method: 'GET',
+    role: 'USER',
+    path: '/user/tasks/incomplete',
+    query: ['page', 'limit'],
+  },
+  personalTasksReport: {
+    method: 'GET',
+    role: 'USER',
+    path: '/user/tasks/report',
+    query: ['period', 'date', 'timezone'],
+  },
+  personalTasksDeadlines: {
+    method: 'GET',
+    role: 'USER',
+    path: '/user/tasks/deadlines',
+  },
   personalTaskDetail: {
     method: 'GET',
     role: 'USER',
@@ -1258,6 +1275,74 @@ export function parsePersonalReminders(data: unknown): PersonalReminder[] {
           }))
         : [],
     };
+  });
+}
+
+export type TaskReportSummary = {
+  period: 'day' | 'week' | 'month';
+  timezone: string;
+  start_at: string;
+  end_at: string;
+  total_tasks: number;
+  completed_tasks: number;
+  incomplete_tasks: number;
+  completion_percent: number;
+};
+
+export type TaskDeadlineItem = PersonalTask & {
+  deadline_state: 'overdue' | 'within_1_day' | 'within_3_days';
+};
+
+export type MissedPlanWarning = {
+  plan_id: string;
+  consecutive_missed_sessions: number;
+  first_missed_task_id: string;
+};
+
+export function parseMissedPlanWarnings(data: unknown): MissedPlanWarning[] {
+  if (!data || typeof data !== 'object') return [];
+  const raw = (data as Record<string, unknown>).missed_plans;
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item) => {
+    const r = item as Record<string, unknown>;
+    return {
+      plan_id: String(r.plan_id ?? ''),
+      consecutive_missed_sessions: Number(r.consecutive_missed_sessions ?? 0),
+      first_missed_task_id: String(r.first_missed_task_id ?? ''),
+    };
+  });
+}
+
+export function parseTaskReport(data: unknown): TaskReportSummary | null {
+  if (!data || typeof data !== 'object') return null;
+  const r = data as Record<string, unknown>;
+  if (typeof r.total_tasks !== 'number' && typeof r.total_tasks !== 'string') return null;
+  return {
+    period: (['day', 'week', 'month'].includes(String(r.period)) ? String(r.period) : 'week') as
+      | 'day'
+      | 'week'
+      | 'month',
+    timezone: String(r.timezone ?? 'Asia/Ho_Chi_Minh'),
+    start_at: String(r.start_at ?? ''),
+    end_at: String(r.end_at ?? ''),
+    total_tasks: Number(r.total_tasks ?? 0),
+    completed_tasks: Number(r.completed_tasks ?? 0),
+    incomplete_tasks: Number(r.incomplete_tasks ?? 0),
+    completion_percent: Number(r.completion_percent ?? 0),
+  };
+}
+
+export function parseTaskDeadlines(data: unknown): TaskDeadlineItem[] {
+  const rawRows = rows(data);
+  if (rawRows.length === 0) return [];
+  const parsed = parsePersonalTasks({ items: rawRows });
+  return parsed.map((task, idx) => {
+    const raw = rawRows[idx] as Record<string, unknown>;
+    const st = String(raw?.deadline_state ?? 'within_3_days');
+    const deadline_state = (
+      st === 'overdue' || st === 'within_1_day' || st === 'within_3_days' ? st : 'within_3_days'
+    ) as 'overdue' | 'within_1_day' | 'within_3_days';
+    return { ...task, deadline_state };
   });
 }
 
