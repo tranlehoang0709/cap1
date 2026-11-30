@@ -516,6 +516,51 @@ export class ListEventsQueryDto {
   to?: string;
 }
 
+export const ALLOWED_RECURRENCE_FREQS = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'] as const;
+export const ALLOWED_WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
+export const ALLOWED_EVENT_EDIT_SCOPES = ['single', 'series', 'future'] as const;
+export type EventEditScope = (typeof ALLOWED_EVENT_EDIT_SCOPES)[number];
+
+export class RecurrenceRuleDto {
+  @ApiProperty({ enum: ALLOWED_RECURRENCE_FREQS })
+  @IsIn(ALLOWED_RECURRENCE_FREQS)
+  freq!: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  interval?: number;
+
+  @ApiPropertyOptional({ type: [String], enum: ALLOWED_WEEKDAYS })
+  @IsOptional()
+  @IsArray()
+  @IsIn(ALLOWED_WEEKDAYS, { each: true })
+  byweekday?: Array<'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU'>;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  until?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  count?: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  timezone?: string;
+}
+
 export class CreateEventDto {
   @ApiProperty({ maxLength: 255 })
   @IsString()
@@ -551,6 +596,18 @@ export class CreateEventDto {
   @IsOptional()
   @Matches(/^[1-9]\d{0,18}$/)
   plan_id?: string | null;
+
+  @ApiPropertyOptional({ default: 'Asia/Ho_Chi_Minh' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  timezone?: string;
+
+  @ApiPropertyOptional({ type: RecurrenceRuleDto, nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RecurrenceRuleDto)
+  recurrence_rule?: RecurrenceRuleDto | null;
 }
 
 export class UpdateEventDto {
@@ -594,6 +651,35 @@ export class UpdateEventDto {
   @IsOptional()
   @Matches(/^[1-9]\d{0,18}$/)
   plan_id?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  timezone?: string;
+
+  @ApiPropertyOptional({ type: RecurrenceRuleDto, nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RecurrenceRuleDto)
+  recurrence_rule?: RecurrenceRuleDto | null;
+
+  @ApiPropertyOptional({ enum: ALLOWED_EVENT_EDIT_SCOPES, default: 'single' })
+  @IsOptional()
+  @IsIn(ALLOWED_EVENT_EDIT_SCOPES)
+  edit_scope?: EventEditScope;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  occurrence_index?: number;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  update_reminders?: boolean;
 }
 
 export class ListRemindersQueryDto {
@@ -631,6 +717,11 @@ export class ListRemindersQueryDto {
   @IsOptional()
   @Matches(/^[1-9]\d{0,18}$/)
   event_id?: string;
+
+  @ApiPropertyOptional({ enum: ['true', 'false'] })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  overdue?: 'true' | 'false';
 }
 
 export class CreateReminderDto {
@@ -640,11 +731,25 @@ export class CreateReminderDto {
   @MaxLength(500)
   message!: string;
 
-  @ApiProperty()
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsString()
-  @MinLength(1)
   @MaxLength(64)
-  remind_at!: string;
+  remind_at?: string;
+
+  @ApiPropertyOptional({ description: 'Minutes before linked event start_at' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(10080)
+  offset_minutes?: number;
+
+  @ApiPropertyOptional({ default: 'Asia/Ho_Chi_Minh' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  timezone?: string;
 
   @ApiPropertyOptional({ enum: ALLOWED_REMINDER_CHANNELS, default: 'VOICE' })
   @IsOptional()
@@ -680,6 +785,12 @@ export class UpdateReminderDto {
   @IsString()
   @MaxLength(64)
   remind_at?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  timezone?: string;
 
   @ApiPropertyOptional({ enum: ALLOWED_REMINDER_CHANNELS })
   @IsOptional()

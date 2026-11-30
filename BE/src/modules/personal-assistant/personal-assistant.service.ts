@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -8,6 +9,11 @@ import {
   OnApplicationBootstrap,
   OnApplicationShutdown,
 } from '@nestjs/common';
+import {
+  generateOccurrenceStartMs,
+  normalizeTimezone,
+  parseRecurrenceRule,
+} from './recurrence';
 import {
   AcknowledgeReminderDto,
   ALLOWED_EVENT_STATUSES,
@@ -1129,6 +1135,10 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     const description = dto.description?.trim() ? dto.description.trim() : null;
     const location = dto.location?.trim() ? dto.location.trim() : null;
     const planId = dto.plan_id ? assertBigintId(dto.plan_id, 'plan_id') : null;
+    const timezone = normalizeTimezone(dto.timezone ?? dto.recurrence_rule?.timezone);
+    const recurrenceRule = dto.recurrence_rule
+      ? parseRecurrenceRule({ ...dto.recurrence_rule, timezone })
+      : null;
 
     return this.repo.withTransaction(async (conn) => {
       if (planId) {
@@ -1148,6 +1158,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         location,
         start_at: startAt,
         end_at: endAt,
+        timezone,
+        recurrence_rule: recurrenceRule,
       });
     });
   }
@@ -1165,7 +1177,9 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       dto.start_at === undefined &&
       dto.end_at === undefined &&
       dto.status === undefined &&
-      dto.plan_id === undefined
+      dto.plan_id === undefined &&
+      dto.timezone === undefined &&
+      dto.recurrence_rule === undefined
     ) {
       throw new BadRequestException('At least one event field must be provided for update');
     }
@@ -1232,6 +1246,103 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         }
       }
 
+      const nextTimezone = normalizeTimezone(dto.timezone ?? current.timezone);
+      const nextRecurrenceRule =
+        dto.recurrence_rule !== undefined
+          ? dto.recurrence_rule
+            ? parseRecurrenceRule({ ...dto.recurrence_rule, timezone: nextTimezone })
+            : null
+          : current.recurrence_rule;
+
+      const scope = dto.edit_scope ?? 'single';
+      const occIndex = dto.occurrence_index ?? current.recurrence_index ?? 0;
+
+      // Default for recurring series: only modify this single occurrence via an exception row.
+      if (current.recurrence_rule && current.series_id && !current.recurrence_exception && scope === 'single') {
+        const existingException = await this.repo.findSeriesException(
+          conn,
+          current.series_id,
+          occIndex
+        );
+        if (existingException) {
+          return this.repo.updateEventFields(conn, String(existingException.id), {
+            title: nextTitle,
+            description: nextDescription,
+            location: nextLocation,
+            start_at: nextStartAt,
+            end_at: nextEndAt,
+            status: nextStatus,
+            plan_id: nextPlanId,
+            timezone: nextTimezone,
+            recurrence_rule: null,
+          });
+        }
+        return this.repo.insertEvent(conn, {
+          user_id: userId,
+          plan_id: nextPlanId,
+          title: nextTitle,
+          description: nextDescription,
+          location: nextLocation,
+          start_at: nextStartAt,
+          end_at: nextEndAt,
+          timezone: nextTimezone,
+          series_id: current.series_id,
+          recurrence_rule: null,
+          recurrence_index: occIndex,
+          recurrence_exception: true,
+          status: nextStatus,
+        });
+      }
+
+      if (
+        current.recurrence_rule &&
+        current.series_id &&
+        !current.recurrence_exception &&
+        scope === 'future' &&
+        occIndex > 0
+      ) {
+        const masterStartMs = new Date(current.start_at).getTime();
+        const occs = generateOccurrenceStartMs(
+          masterStartMs,
+          current.recurrence_rule,
+          masterStartMs + 366 * 86_400_000 * 5,
+          current.timezone
+        );
+        const targetOcc = occs.find((o) => o.index === occIndex);
+        const cutoffMs = targetOcc ? targetOcc.startMs - 1000 : nextStartAt.getTime() - 1000;
+        await this.repo.updateEventFields(conn, id, {
+          title: current.title,
+          description: current.description,
+          location: current.location,
+          start_at: new Date(current.start_at),
+          end_at: current.end_at ? new Date(current.end_at) : null,
+          status: current.status,
+          plan_id: current.plan_id,
+          timezone: current.timezone,
+          recurrence_rule: {
+            ...current.recurrence_rule,
+            count: null,
+            until: new Date(cutoffMs).toISOString(),
+          },
+        });
+        await this.repo.softDeleteFutureExceptions(conn, userId, current.series_id, occIndex);
+        return this.repo.insertEvent(conn, {
+          user_id: userId,
+          plan_id: nextPlanId,
+          title: nextTitle,
+          description: nextDescription,
+          location: nextLocation,
+          start_at: nextStartAt,
+          end_at: nextEndAt,
+          timezone: nextTimezone,
+          series_id: randomUUID(),
+          recurrence_rule: nextRecurrenceRule,
+          recurrence_index: 0,
+          recurrence_exception: false,
+          status: nextStatus,
+        });
+      }
+
       return this.repo.updateEventFields(conn, id, {
         title: nextTitle,
         description: nextDescription,
@@ -1240,11 +1351,18 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         end_at: nextEndAt,
         status: nextStatus,
         plan_id: nextPlanId,
+        timezone: nextTimezone,
+        recurrence_rule: nextRecurrenceRule,
       });
     });
   }
 
-  async deleteEvent(userId: string, eventId: string): Promise<{ success: true; id: string }> {
+  async deleteEvent(
+    userId: string,
+    eventId: string,
+    scope: 'single' | 'series' | 'future' = 'single',
+    occurrenceIndex?: number
+  ): Promise<{ success: true; id: string }> {
     const id = assertBigintId(eventId, 'event id');
     return this.repo.withTransaction(async (conn) => {
       const current = await this.repo.findEventByIdRaw(id, conn, true);
@@ -1254,6 +1372,71 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       if (current.user_id !== userId) {
         throw new ForbiddenException('Personal event does not belong to the authenticated user');
       }
+
+      if (current.series_id && current.recurrence_rule && !current.recurrence_exception) {
+        if (scope === 'series') {
+          await this.repo.softDeleteEventSeries(conn, userId, current.series_id);
+          return { success: true, id };
+        }
+        const occIndex = occurrenceIndex ?? current.recurrence_index ?? 0;
+        if (scope === 'future' && occIndex > 0) {
+          const masterStartMs = new Date(current.start_at).getTime();
+          const occs = generateOccurrenceStartMs(
+            masterStartMs,
+            current.recurrence_rule,
+            masterStartMs + 366 * 86_400_000 * 5,
+            current.timezone
+          );
+          const targetOcc = occs.find((o) => o.index === occIndex);
+          if (targetOcc) {
+            await this.repo.updateEventFields(conn, id, {
+              title: current.title,
+              description: current.description,
+              location: current.location,
+              start_at: new Date(current.start_at),
+              end_at: current.end_at ? new Date(current.end_at) : null,
+              status: current.status,
+              plan_id: current.plan_id,
+              timezone: current.timezone,
+              recurrence_rule: {
+                ...current.recurrence_rule,
+                count: null,
+                until: new Date(targetOcc.startMs - 1000).toISOString(),
+              },
+            });
+            await this.repo.softDeleteFutureExceptions(conn, userId, current.series_id, occIndex);
+            return { success: true, id };
+          }
+        }
+        // Default: cancel/delete only this single occurrence via a soft-deleted exception row.
+        const existingException = await this.repo.findSeriesException(
+          conn,
+          current.series_id,
+          occIndex
+        );
+        if (existingException) {
+          await this.repo.softDeleteEventById(conn, String(existingException.id));
+        } else {
+          const created = await this.repo.insertEvent(conn, {
+            user_id: userId,
+            plan_id: current.plan_id,
+            title: current.title,
+            description: current.description,
+            location: current.location,
+            start_at: new Date(current.start_at),
+            end_at: current.end_at ? new Date(current.end_at) : null,
+            timezone: current.timezone,
+            series_id: current.series_id,
+            recurrence_rule: null,
+            recurrence_index: occIndex,
+            recurrence_exception: true,
+            status: 'cancelled',
+          });
+          await this.repo.softDeleteEventById(conn, created.id);
+        }
+        return { success: true, id };
+      }
+
       await this.repo.deleteEventById(conn, id);
       return { success: true, id };
     });
@@ -1275,6 +1458,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       channel: query.channel,
       task_id: query.task_id,
       event_id: query.event_id,
+      overdue: query.overdue,
     });
     return {
       ...result,
@@ -1301,10 +1485,6 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     if (!message) {
       throw new BadRequestException('Reminder message must not be empty');
     }
-    const remindAt = parseOptionalDueAt(dto.remind_at);
-    if (!remindAt) {
-      throw new BadRequestException('remind_at is required and must be a valid datetime');
-    }
     const channel: ReminderChannel = dto.channel ?? 'VOICE';
     if (!ALLOWED_REMINDER_CHANNELS.includes(channel)) {
       throw new BadRequestException(
@@ -1314,6 +1494,15 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     const taskId = dto.task_id ? assertBigintId(dto.task_id, 'task_id') : null;
     const eventId = dto.event_id ? assertBigintId(dto.event_id, 'event_id') : null;
     const deviceId = dto.device_id ? assertBigintId(dto.device_id, 'device_id') : null;
+    const timezone = normalizeTimezone(dto.timezone);
+
+    if (dto.offset_minutes !== undefined && !eventId) {
+      throw new BadRequestException('event_id is required when offset_minutes is specified');
+    }
+    let remindAt = dto.remind_at ? parseOptionalDueAt(dto.remind_at) : null;
+    if (!remindAt && dto.offset_minutes === undefined) {
+      throw new BadRequestException('remind_at is required and must be a valid datetime');
+    }
 
     return this.repo.withTransaction(async (conn) => {
       if (taskId) {
@@ -1333,6 +1522,12 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         if (event.user_id !== userId) {
           throw new ForbiddenException('Personal event does not belong to the authenticated user');
         }
+        if (!remindAt && dto.offset_minutes !== undefined) {
+          remindAt = new Date(new Date(event.start_at).getTime() - dto.offset_minutes * 60_000);
+        }
+      }
+      if (!remindAt) {
+        throw new BadRequestException('remind_at is required and must be a valid datetime');
       }
       if (deviceId) {
         const owned = await this.repo.verifyUserDeviceOwnership(userId, deviceId, conn);
@@ -1340,14 +1535,31 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
           throw new ForbiddenException('Device does not belong to the authenticated user');
         }
       }
-      return this.repo.insertReminder(conn, {
+      const idempotencyKey = this.repo.buildReminderIdempotencyKey({
         user_id: userId,
         task_id: taskId,
         event_id: eventId,
         remind_at: remindAt,
         message,
         channel,
+      });
+      const duplicate = await this.repo.findDuplicateActiveReminder(conn, userId, idempotencyKey);
+      if (duplicate) {
+        throw new ConflictException({
+          code: 'REMINDER_DUPLICATE',
+          message: 'An equivalent active reminder already exists',
+        });
+      }
+      return this.repo.insertReminder(conn, {
+        user_id: userId,
+        task_id: taskId,
+        event_id: eventId,
+        remind_at: remindAt,
+        timezone,
+        message,
+        channel,
         device_id: deviceId,
+        idempotency_key: idempotencyKey,
       });
     });
   }
@@ -1361,6 +1573,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     if (
       dto.message === undefined &&
       dto.remind_at === undefined &&
+      dto.timezone === undefined &&
       dto.channel === undefined &&
       dto.status === undefined &&
       dto.task_id === undefined &&
@@ -1389,6 +1602,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       if (!nextRemindAt) {
         throw new BadRequestException('remind_at must be a valid datetime');
       }
+      const nextTimezone = normalizeTimezone(dto.timezone ?? current.timezone);
       const nextChannel: ReminderChannel = dto.channel ?? current.channel;
       if (!ALLOWED_REMINDER_CHANNELS.includes(nextChannel)) {
         throw new BadRequestException(
@@ -1433,13 +1647,37 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         }
       }
 
+      const remindAtChanged =
+        nextRemindAt.getTime() !== new Date(current.remind_at).getTime();
+      const channelChanged = nextChannel !== current.channel;
+      const resetDelivery =
+        nextStatus !== 'cancelled' &&
+        (remindAtChanged || channelChanged || dto.status === 'pending');
+
+      const nextEffectiveStatus: ReminderStatus =
+        remindAtChanged && dto.status === undefined && current.status !== 'cancelled'
+          ? 'pending'
+          : nextStatus;
+
+      const idempotencyKey = this.repo.buildReminderIdempotencyKey({
+        user_id: userId,
+        task_id: nextTaskId,
+        event_id: nextEventId,
+        remind_at: nextRemindAt,
+        message: nextMessage,
+        channel: nextChannel,
+      });
+
       return this.repo.updateReminderFields(conn, id, {
         message: nextMessage,
         remind_at: nextRemindAt,
+        timezone: nextTimezone,
         channel: nextChannel,
-        status: nextStatus,
+        status: nextEffectiveStatus,
         task_id: nextTaskId,
         event_id: nextEventId,
+        reset_delivery: resetDelivery,
+        idempotency_key: idempotencyKey,
       });
     });
   }

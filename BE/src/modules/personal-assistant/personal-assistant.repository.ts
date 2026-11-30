@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { MYSQL_POOL } from '../../database/database.constants';
@@ -11,6 +11,13 @@ import {
   TaskSortMode,
   TaskStatus,
 } from './dto/personal-assistant.dto';
+import {
+  EventSeriesRow,
+  RecurrenceRule,
+  expandRecurringEvents,
+  normalizeTimezone,
+  parseRecurrenceRule,
+} from './recurrence';
 
 export interface PersonalTaskRecord {
   id: string;
@@ -95,6 +102,13 @@ export interface PersonalEventRecord {
   start_at: string;
   end_at: string | null;
   status: EventStatus;
+  timezone: string;
+  series_id: string | null;
+  recurrence_rule: RecurrenceRule | null;
+  recurrence_index: number | null;
+  recurrence_exception: boolean;
+  occurrence_id?: string;
+  is_recurring?: boolean;
   has_conflict: boolean;
   conflicting_event_ids: string[];
   created_at: string;
@@ -107,6 +121,8 @@ export interface ReminderDeliveryRecord {
   device_id: string | null;
   channel: string;
   status: string;
+  attempt_count: number;
+  next_retry_at: string | null;
   delivered_at: string | null;
   acknowledged_at: string | null;
   error_message: string | null;
@@ -121,6 +137,8 @@ export interface PersonalReminderRecord {
   event_id: string | null;
   event_title: string | null;
   remind_at: string;
+  timezone: string;
+  is_overdue: boolean;
   message: string;
   channel: ReminderChannel;
   status: ReminderStatus;
@@ -1063,6 +1081,7 @@ export class PersonalAssistantRepository {
   // =========================================================================
 
   private mapEventRow(row: RowDataPacket, conflictingIds: string[] = []): PersonalEventRecord {
+    const rule = parseRecurrenceRule(row.recurrence_rule);
     return {
       id: String(row.id),
       user_id: String(row.user_id),
@@ -1076,6 +1095,15 @@ export class PersonalAssistantRepository {
       start_at: isoOrNull(row.start_at) ?? new Date(0).toISOString(),
       end_at: isoOrNull(row.end_at),
       status: String(row.status ?? 'scheduled') as EventStatus,
+      timezone: normalizeTimezone(row.timezone ? String(row.timezone) : null),
+      series_id: row.series_id ? String(row.series_id) : null,
+      recurrence_rule: rule,
+      recurrence_index:
+        row.recurrence_index === null || row.recurrence_index === undefined
+          ? null
+          : Number(row.recurrence_index),
+      recurrence_exception: Boolean(row.recurrence_exception),
+      is_recurring: Boolean(rule || row.series_id),
       has_conflict: conflictingIds.length > 0,
       conflicting_event_ids: conflictingIds,
       created_at: isoOrNull(row.created_at) ?? new Date(0).toISOString(),
@@ -1102,6 +1130,7 @@ export class PersonalAssistantRepository {
       `SELECT id
        FROM personal_events
        WHERE user_id = ?
+         AND deleted_at IS NULL
          AND status = 'scheduled'
          AND start_at < ?
          AND COALESCE(end_at, DATE_ADD(start_at, INTERVAL 1 HOUR)) > ?${excludeSql}
@@ -1122,7 +1151,7 @@ export class PersonalAssistantRepository {
       `SELECT e.*, p.title AS plan_title
        FROM personal_events e
        LEFT JOIN personal_plans p ON p.id = e.plan_id AND p.deleted_at IS NULL
-       WHERE e.id = ?
+       WHERE e.id = ? AND e.deleted_at IS NULL
        LIMIT 1${lockClause}`,
       [eventId]
     );
@@ -1154,7 +1183,7 @@ export class PersonalAssistantRepository {
       to?: Date | null;
     }
   ): Promise<{ items: PersonalEventRecord[]; total: number }> {
-    const where: string[] = ['e.user_id = ?'];
+    const where: string[] = ['e.user_id = ?', '(e.deleted_at IS NULL OR e.recurrence_exception = 1)'];
     const params: (string | number | Date)[] = [userId];
 
     if (filters.search?.trim()) {
@@ -1170,24 +1199,21 @@ export class PersonalAssistantRepository {
       where.push('e.plan_id = ?');
       params.push(filters.plan_id.trim());
     }
-    if (filters.from) {
-      where.push('e.start_at >= ?');
-      params.push(filters.from);
-    }
-    if (filters.to) {
-      where.push('e.start_at <= ?');
-      params.push(filters.to);
+    if (filters.from && filters.to) {
+      where.push('(e.recurrence_rule IS NOT NULL OR (e.start_at <= ? AND COALESCE(e.end_at, e.start_at) >= ?))');
+      params.push(filters.to, filters.from);
+    } else {
+      if (filters.from) {
+        where.push('(e.recurrence_rule IS NOT NULL OR e.start_at >= ?)');
+        params.push(filters.from);
+      }
+      if (filters.to) {
+        where.push('(e.recurrence_rule IS NOT NULL OR e.start_at <= ?)');
+        params.push(filters.to);
+      }
     }
 
     const whereSql = where.join(' AND ');
-    const offset = (filters.page - 1) * filters.limit;
-
-    const [countRows] = await this.pool.execute<RowDataPacket[]>(
-      `SELECT COUNT(*) AS total FROM personal_events e WHERE ${whereSql}`,
-      params
-    );
-    const total = Number(countRows[0]?.total ?? 0);
-
     const [rows] = await this.pool.execute<RowDataPacket[]>(
       `SELECT e.*, p.title AS plan_title
        FROM personal_events e
@@ -1196,21 +1222,85 @@ export class PersonalAssistantRepository {
        ORDER BY
          CASE e.status WHEN 'scheduled' THEN 1 WHEN 'completed' THEN 2 ELSE 3 END ASC,
          e.start_at ASC,
-         e.id DESC
-       LIMIT ? OFFSET ?`,
-      [...params, filters.limit, offset]
+         e.id DESC`,
+      params
     );
 
-    const items: PersonalEventRecord[] = [];
-    for (const row of rows) {
-      const startAt = new Date(row.start_at);
-      const endAt = row.end_at ? new Date(row.end_at) : null;
-      const conflicts =
-        String(row.status) === 'scheduled'
-          ? await this.findConflictingEventIds(userId, startAt, endAt, String(row.id))
-          : [];
-      items.push(this.mapEventRow(row, conflicts));
+    const hasRecurring = rows.some((r) => r.recurrence_rule !== null || r.recurrence_exception);
+    if (!hasRecurring) {
+      const total = rows.length;
+      const offset = (filters.page - 1) * filters.limit;
+      const paged = rows.slice(offset, offset + filters.limit);
+      const items: PersonalEventRecord[] = [];
+      for (const row of paged) {
+        const startAt = new Date(row.start_at);
+        const endAt = row.end_at ? new Date(row.end_at) : null;
+        const conflicts =
+          String(row.status) === 'scheduled'
+            ? await this.findConflictingEventIds(userId, startAt, endAt, String(row.id))
+            : [];
+        items.push(this.mapEventRow(row, conflicts));
+      }
+      return { items, total };
     }
+
+    const now = Date.now();
+    const rangeFrom = filters.from ?? new Date(now - 30 * 86_400_000);
+    const rangeTo = filters.to ?? new Date(now + 90 * 86_400_000);
+    const seriesRows: EventSeriesRow[] = rows.map((row) => ({
+      id: String(row.id),
+      user_id: String(row.user_id),
+      plan_id: row.plan_id === null || row.plan_id === undefined ? null : String(row.plan_id),
+      plan_title: row.plan_title ? String(row.plan_title) : null,
+      title: String(row.title),
+      description:
+        row.description === null || row.description === undefined ? null : String(row.description),
+      location:
+        row.location === null || row.location === undefined ? null : String(row.location),
+      start_at: isoOrNull(row.start_at) ?? new Date(0).toISOString(),
+      end_at: isoOrNull(row.end_at),
+      status: String(row.status ?? 'scheduled') as EventStatus,
+      timezone: normalizeTimezone(row.timezone ? String(row.timezone) : null),
+      series_id: row.series_id ? String(row.series_id) : null,
+      recurrence_rule: parseRecurrenceRule(row.recurrence_rule),
+      recurrence_index:
+        row.recurrence_index === null || row.recurrence_index === undefined
+          ? null
+          : Number(row.recurrence_index),
+      recurrence_exception: Boolean(row.recurrence_exception),
+      deleted_at: isoOrNull(row.deleted_at),
+      created_at: isoOrNull(row.created_at) ?? new Date(0).toISOString(),
+      updated_at: isoOrNull(row.updated_at) ?? new Date(0).toISOString(),
+    }));
+
+    const expanded = expandRecurringEvents(seriesRows, rangeFrom, rangeTo);
+    const total = expanded.length;
+    const offset = (filters.page - 1) * filters.limit;
+    const paged = expanded.slice(offset, offset + filters.limit);
+
+    const items: PersonalEventRecord[] = paged.map((occ) => ({
+      id: occ.id,
+      user_id: occ.user_id,
+      plan_id: occ.plan_id,
+      plan_title: occ.plan_title,
+      title: occ.title,
+      description: occ.description,
+      location: occ.location,
+      start_at: occ.start_at,
+      end_at: occ.end_at,
+      status: occ.status,
+      timezone: occ.timezone,
+      series_id: occ.series_id,
+      recurrence_rule: occ.recurrence_rule,
+      recurrence_index: occ.recurrence_index,
+      recurrence_exception: occ.recurrence_exception,
+      occurrence_id: occ.occurrence_id,
+      is_recurring: occ.is_recurring,
+      has_conflict: false,
+      conflicting_event_ids: [],
+      created_at: occ.created_at,
+      updated_at: occ.updated_at,
+    }));
 
     return { items, total };
   }
@@ -1225,12 +1315,26 @@ export class PersonalAssistantRepository {
       location: string | null;
       start_at: Date;
       end_at: Date | null;
+      timezone?: string;
+      series_id?: string | null;
+      recurrence_rule?: RecurrenceRule | null;
+      recurrence_index?: number | null;
+      recurrence_exception?: boolean;
+      status?: EventStatus;
     }
   ): Promise<PersonalEventRecord> {
+    const tz = normalizeTimezone(input.timezone);
+    const seriesId = input.series_id ?? (input.recurrence_rule ? randomUUID() : null);
+    const recurrenceIndex =
+      input.recurrence_index !== undefined
+        ? input.recurrence_index
+        : input.recurrence_rule
+          ? 0
+          : null;
     const [res] = await conn.execute<ResultSetHeader>(
       `INSERT INTO personal_events
-        (user_id, plan_id, title, description, location, start_at, end_at, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'scheduled', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+        (user_id, plan_id, title, description, location, start_at, end_at, status, timezone, series_id, recurrence_rule, recurrence_index, recurrence_exception, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
       [
         input.user_id,
         input.plan_id,
@@ -1239,11 +1343,29 @@ export class PersonalAssistantRepository {
         input.location,
         input.start_at,
         input.end_at,
+        input.status ?? 'scheduled',
+        tz,
+        seriesId,
+        input.recurrence_rule ? JSON.stringify(input.recurrence_rule) : null,
+        recurrenceIndex,
+        input.recurrence_exception ? 1 : 0,
       ]
     );
     const created = await this.findEventByIdRaw(String(res.insertId), conn);
     if (!created) throw new Error('Created event could not be reloaded');
     return created;
+  }
+
+  async findSeriesException(
+    conn: PoolConnection,
+    seriesId: string,
+    occurrenceIndex: number
+  ): Promise<RowDataPacket | null> {
+    const [rows] = await conn.execute<RowDataPacket[]>(
+      `SELECT * FROM personal_events WHERE series_id = ? AND recurrence_index = ? AND recurrence_exception = 1 LIMIT 1 FOR UPDATE`,
+      [seriesId, occurrenceIndex]
+    );
+    return rows[0] ?? null;
   }
 
   async updateEventFields(
@@ -1257,6 +1379,8 @@ export class PersonalAssistantRepository {
       end_at: Date | null;
       status: EventStatus;
       plan_id: string | null;
+      timezone?: string;
+      recurrence_rule?: RecurrenceRule | null;
     }
   ): Promise<PersonalEventRecord> {
     await conn.execute(
@@ -1268,6 +1392,8 @@ export class PersonalAssistantRepository {
            end_at = ?,
            status = ?,
            plan_id = ?,
+           timezone = COALESCE(?, timezone),
+           recurrence_rule = ?,
            updated_at = UTC_TIMESTAMP()
        WHERE id = ?`,
       [
@@ -1278,6 +1404,12 @@ export class PersonalAssistantRepository {
         fields.end_at,
         fields.status,
         fields.plan_id,
+        fields.timezone ? normalizeTimezone(fields.timezone) : null,
+        fields.recurrence_rule !== undefined
+          ? fields.recurrence_rule
+            ? JSON.stringify(fields.recurrence_rule)
+            : null
+          : null,
         eventId,
       ]
     );
@@ -1286,8 +1418,35 @@ export class PersonalAssistantRepository {
     return updated;
   }
 
+  async softDeleteEventById(conn: PoolConnection, eventId: string): Promise<void> {
+    await conn.execute(
+      `UPDATE personal_events SET deleted_at = UTC_TIMESTAMP(), status = 'cancelled', updated_at = UTC_TIMESTAMP() WHERE id = ?`,
+      [eventId]
+    );
+  }
+
+  async softDeleteEventSeries(conn: PoolConnection, userId: string, seriesId: string): Promise<void> {
+    await conn.execute(
+      `UPDATE personal_events SET deleted_at = UTC_TIMESTAMP(), status = 'cancelled', updated_at = UTC_TIMESTAMP() WHERE user_id = ? AND series_id = ?`,
+      [userId, seriesId]
+    );
+  }
+
+  async softDeleteFutureExceptions(
+    conn: PoolConnection,
+    userId: string,
+    seriesId: string,
+    fromIndex: number
+  ): Promise<void> {
+    await conn.execute(
+      `UPDATE personal_events SET deleted_at = UTC_TIMESTAMP(), status = 'cancelled', updated_at = UTC_TIMESTAMP()
+       WHERE user_id = ? AND series_id = ? AND recurrence_exception = 1 AND recurrence_index >= ?`,
+      [userId, seriesId, fromIndex]
+    );
+  }
+
   async deleteEventById(conn: PoolConnection, eventId: string): Promise<void> {
-    await conn.execute(`DELETE FROM personal_events WHERE id = ?`, [eventId]);
+    await this.softDeleteEventById(conn, eventId);
   }
 
   // =========================================================================
@@ -1301,6 +1460,8 @@ export class PersonalAssistantRepository {
       device_id: row.device_id === null || row.device_id === undefined ? null : String(row.device_id),
       channel: String(row.channel ?? 'VOICE'),
       status: String(row.status ?? 'pending'),
+      attempt_count: Number(row.attempt_count ?? 0),
+      next_retry_at: isoOrNull(row.next_retry_at),
       delivered_at: isoOrNull(row.delivered_at),
       acknowledged_at: isoOrNull(row.acknowledged_at),
       error_message:
@@ -1315,6 +1476,9 @@ export class PersonalAssistantRepository {
     row: RowDataPacket,
     deliveries: ReminderDeliveryRecord[] = []
   ): PersonalReminderRecord {
+    const remindAt = isoOrNull(row.remind_at) ?? new Date(0).toISOString();
+    const status = String(row.status ?? 'pending') as ReminderStatus;
+    const isOverdue = status === 'pending' && new Date(remindAt).getTime() < Date.now();
     return {
       id: String(row.id),
       user_id: String(row.user_id),
@@ -1322,10 +1486,12 @@ export class PersonalAssistantRepository {
       task_title: row.task_title ? String(row.task_title) : null,
       event_id: row.event_id === null || row.event_id === undefined ? null : String(row.event_id),
       event_title: row.event_title ? String(row.event_title) : null,
-      remind_at: isoOrNull(row.remind_at) ?? new Date(0).toISOString(),
+      remind_at: remindAt,
+      timezone: normalizeTimezone(row.timezone ? String(row.timezone) : null),
+      is_overdue: isOverdue,
       message: String(row.message),
       channel: String(row.channel ?? 'VOICE') as ReminderChannel,
-      status: String(row.status ?? 'pending') as ReminderStatus,
+      status,
       deliveries,
       created_at: isoOrNull(row.created_at) ?? new Date(0).toISOString(),
       updated_at: isoOrNull(row.updated_at) ?? new Date(0).toISOString(),
@@ -1355,7 +1521,7 @@ export class PersonalAssistantRepository {
       `SELECT r.*, t.title AS task_title, e.title AS event_title
        FROM personal_reminders r
        LEFT JOIN personal_tasks t ON t.id = r.task_id AND t.deleted_at IS NULL
-       LEFT JOIN personal_events e ON e.id = r.event_id
+       LEFT JOIN personal_events e ON e.id = r.event_id AND e.deleted_at IS NULL
        WHERE r.id = ?
        LIMIT 1${lockClause}`,
       [reminderId]
@@ -1374,6 +1540,7 @@ export class PersonalAssistantRepository {
       channel?: string;
       task_id?: string;
       event_id?: string;
+      overdue?: string;
     }
   ): Promise<{ items: PersonalReminderRecord[]; total: number }> {
     const where: string[] = ['r.user_id = ?'];
@@ -1395,6 +1562,11 @@ export class PersonalAssistantRepository {
       where.push('r.event_id = ?');
       params.push(filters.event_id.trim());
     }
+    if (filters.overdue === 'true') {
+      where.push(`r.status = 'pending' AND r.remind_at < UTC_TIMESTAMP()`);
+    } else if (filters.overdue === 'false') {
+      where.push(`NOT (r.status = 'pending' AND r.remind_at < UTC_TIMESTAMP())`);
+    }
 
     const whereSql = where.join(' AND ');
     const offset = (filters.page - 1) * filters.limit;
@@ -1409,7 +1581,7 @@ export class PersonalAssistantRepository {
       `SELECT r.*, t.title AS task_title, e.title AS event_title
        FROM personal_reminders r
        LEFT JOIN personal_tasks t ON t.id = r.task_id AND t.deleted_at IS NULL
-       LEFT JOIN personal_events e ON e.id = r.event_id
+       LEFT JOIN personal_events e ON e.id = r.event_id AND e.deleted_at IS NULL
        WHERE ${whereSql}
        ORDER BY
          CASE r.status WHEN 'pending' THEN 1 WHEN 'delivered' THEN 2 WHEN 'acknowledged' THEN 3 ELSE 4 END ASC,
@@ -1428,6 +1600,50 @@ export class PersonalAssistantRepository {
     return { items, total };
   }
 
+  buildReminderIdempotencyKey(input: {
+    user_id: string;
+    task_id: string | null;
+    event_id: string | null;
+    remind_at: Date;
+    message: string;
+    channel: ReminderChannel;
+  }): string {
+    const raw = [
+      input.user_id,
+      input.event_id ?? 'none',
+      input.task_id ?? 'none',
+      input.remind_at.toISOString(),
+      input.channel,
+      input.message.trim().normalize('NFC'),
+    ].join(':');
+    return createHash('sha256').update(raw).digest('hex');
+  }
+
+  async findDuplicateActiveReminder(
+    conn: PoolConnection,
+    userId: string,
+    idempotencyKey: string,
+    excludeReminderId?: string
+  ): Promise<boolean> {
+    const params: string[] = [userId, idempotencyKey];
+    let excludeSql = '';
+    if (excludeReminderId) {
+      excludeSql = ' AND r.id != ?';
+      params.push(excludeReminderId);
+    }
+    const [rows] = await conn.execute<RowDataPacket[]>(
+      `SELECT r.id
+       FROM personal_reminders r
+       JOIN reminder_deliveries d ON d.reminder_id = r.id
+       WHERE r.user_id = ?
+         AND r.status IN ('pending', 'delivered')
+         AND d.idempotency_key = ?${excludeSql}
+       LIMIT 1`,
+      params
+    );
+    return rows.length > 0;
+  }
+
   async insertReminder(
     conn: PoolConnection,
     input: {
@@ -1435,20 +1651,26 @@ export class PersonalAssistantRepository {
       task_id: string | null;
       event_id: string | null;
       remind_at: Date;
+      timezone?: string;
       message: string;
       channel: ReminderChannel;
       device_id?: string | null;
+      idempotency_key?: string;
     }
   ): Promise<PersonalReminderRecord> {
+    const tz = normalizeTimezone(input.timezone);
+    const idempotencyKey =
+      input.idempotency_key ?? this.buildReminderIdempotencyKey(input);
     const [res] = await conn.execute<ResultSetHeader>(
       `INSERT INTO personal_reminders
-        (user_id, task_id, event_id, remind_at, message, channel, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'pending', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+        (user_id, task_id, event_id, remind_at, timezone, message, channel, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
       [
         input.user_id,
         input.task_id,
         input.event_id,
         input.remind_at,
+        tz,
         input.message,
         input.channel,
       ]
@@ -1456,9 +1678,9 @@ export class PersonalAssistantRepository {
     const reminderId = String(res.insertId);
     await conn.execute(
       `INSERT INTO reminder_deliveries
-        (reminder_id, device_id, channel, status, created_at)
-       VALUES (?, ?, ?, 'pending', UTC_TIMESTAMP())`,
-      [reminderId, input.device_id ?? null, input.channel]
+        (reminder_id, device_id, channel, status, attempt_count, idempotency_key, created_at)
+       VALUES (?, ?, ?, 'pending', 0, ?, UTC_TIMESTAMP())`,
+      [reminderId, input.device_id ?? null, input.channel, idempotencyKey]
     );
     const created = await this.findReminderByIdRaw(reminderId, conn);
     if (!created) throw new Error('Created reminder could not be reloaded');
@@ -1471,16 +1693,20 @@ export class PersonalAssistantRepository {
     fields: {
       message: string;
       remind_at: Date;
+      timezone?: string;
       channel: ReminderChannel;
       status: ReminderStatus;
       task_id: string | null;
       event_id: string | null;
+      reset_delivery?: boolean;
+      idempotency_key?: string;
     }
   ): Promise<PersonalReminderRecord> {
     await conn.execute(
       `UPDATE personal_reminders
        SET message = ?,
            remind_at = ?,
+           timezone = COALESCE(?, timezone),
            channel = ?,
            status = ?,
            task_id = ?,
@@ -1490,6 +1716,7 @@ export class PersonalAssistantRepository {
       [
         fields.message,
         fields.remind_at,
+        fields.timezone ? normalizeTimezone(fields.timezone) : null,
         fields.channel,
         fields.status,
         fields.task_id,
@@ -1497,9 +1724,87 @@ export class PersonalAssistantRepository {
         reminderId,
       ]
     );
+    if (fields.status === 'cancelled') {
+      await conn.execute(
+        `UPDATE reminder_deliveries
+         SET status = 'cancelled', next_retry_at = NULL
+         WHERE reminder_id = ? AND status IN ('pending', 'failed', 'queued')`,
+        [reminderId]
+      );
+    } else if (fields.status === 'delivered' && !fields.reset_delivery) {
+      await conn.execute(
+        `UPDATE reminder_deliveries
+         SET status = 'delivered',
+             delivered_at = COALESCE(delivered_at, UTC_TIMESTAMP()),
+             attempt_count = GREATEST(attempt_count, 1),
+             error_message = NULL,
+             next_retry_at = NULL
+         WHERE reminder_id = ? AND status IN ('pending', 'failed', 'queued')`,
+        [reminderId]
+      );
+    } else if (fields.reset_delivery) {
+      await conn.execute(
+        `UPDATE reminder_deliveries
+         SET channel = ?,
+             status = 'pending',
+             attempt_count = 0,
+             delivered_at = NULL,
+             acknowledged_at = NULL,
+             error_message = NULL,
+             next_retry_at = NULL,
+             idempotency_key = COALESCE(?, idempotency_key)
+         WHERE reminder_id = ?`,
+        [fields.channel, fields.idempotency_key ?? null, reminderId]
+      );
+    }
     const updated = await this.findReminderByIdRaw(reminderId, conn);
     if (!updated) throw new Error('Updated reminder could not be reloaded');
     return updated;
+  }
+
+  async processDueWebReminders(
+    limit = 50
+  ): Promise<{ processed: number; delivered: number; retried: number }> {
+    // Do NOT mark WEB reminders as 'delivered' in the background before an active Web client
+    // has actually displayed the notification. Only reclaim stale 'failed' deliveries whose
+    // next_retry_at has elapsed so they become eligible for active Web/Voice delivery again.
+    const conn = await this.pool.getConnection();
+    let processed = 0;
+    let retried = 0;
+    try {
+      await conn.beginTransaction();
+      const [rows] = await conn.execute<RowDataPacket[]>(
+        `SELECT d.id AS delivery_id
+         FROM personal_reminders r
+         JOIN reminder_deliveries d ON d.reminder_id = r.id
+         WHERE r.status = 'pending'
+           AND r.remind_at <= UTC_TIMESTAMP()
+           AND d.status = 'failed'
+           AND d.next_retry_at IS NOT NULL
+           AND d.next_retry_at <= UTC_TIMESTAMP()
+           AND d.attempt_count < 3
+         ORDER BY r.remind_at ASC, r.id ASC
+         LIMIT ? FOR UPDATE`,
+        [Math.max(1, Math.min(100, limit))]
+      );
+      for (const row of rows) {
+        processed++;
+        await conn.execute(
+          `UPDATE reminder_deliveries
+           SET status = 'pending', next_retry_at = NULL
+           WHERE id = ? AND status = 'failed'`,
+          [row.delivery_id]
+        );
+        retried++;
+      }
+      await conn.commit();
+      return { processed, delivered: 0, retried };
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      conn.release();
+    }
   }
 
   async acknowledgeReminder(

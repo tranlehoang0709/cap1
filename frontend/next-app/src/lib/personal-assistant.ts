@@ -153,24 +153,38 @@ export const personalAssistantOperations: Record<string, Operation> = {
     method: 'POST',
     role: 'USER',
     path: '/user/events',
-    fields: ['title', 'description', 'location', 'start_at', 'end_at', 'plan_id'],
+    fields: ['title', 'description', 'location', 'start_at', 'end_at', 'plan_id', 'timezone', 'recurrence_rule'],
   },
   personalEventUpdate: {
     method: 'PATCH',
     role: 'USER',
     path: '/user/events/:id',
-    fields: ['title', 'description', 'location', 'start_at', 'end_at', 'status', 'plan_id'],
+    fields: [
+      'title',
+      'description',
+      'location',
+      'start_at',
+      'end_at',
+      'status',
+      'plan_id',
+      'timezone',
+      'recurrence_rule',
+      'edit_scope',
+      'occurrence_index',
+      'update_reminders',
+    ],
   },
   personalEventDelete: {
     method: 'DELETE',
     role: 'USER',
     path: '/user/events/:id',
+    query: ['scope', 'occurrence_index'],
   },
   personalReminders: {
     method: 'GET',
     role: 'USER',
     path: '/user/reminders',
-    query: ['page', 'limit', 'status', 'channel', 'task_id', 'event_id'],
+    query: ['page', 'limit', 'status', 'channel', 'task_id', 'event_id', 'overdue'],
   },
   personalReminderDetail: {
     method: 'GET',
@@ -181,13 +195,13 @@ export const personalAssistantOperations: Record<string, Operation> = {
     method: 'POST',
     role: 'USER',
     path: '/user/reminders',
-    fields: ['message', 'remind_at', 'channel', 'task_id', 'event_id', 'device_id'],
+    fields: ['message', 'remind_at', 'offset_minutes', 'timezone', 'channel', 'task_id', 'event_id', 'device_id'],
   },
   personalReminderUpdate: {
     method: 'PATCH',
     role: 'USER',
     path: '/user/reminders/:id',
-    fields: ['message', 'remind_at', 'channel', 'status', 'task_id', 'event_id'],
+    fields: ['message', 'remind_at', 'timezone', 'channel', 'status', 'task_id', 'event_id'],
   },
   personalReminderAcknowledge: {
     method: 'POST',
@@ -308,6 +322,15 @@ export type TaskProgressSummary = {
   completion_percent: number;
 };
 
+export type RecurrenceRule = {
+  freq: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+  interval: number;
+  byweekday?: Array<'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU'>;
+  until?: string | null;
+  count?: number | null;
+  timezone?: string;
+};
+
 export type PersonalEvent = {
   id: string;
   plan_id: string | null;
@@ -318,6 +341,13 @@ export type PersonalEvent = {
   start_at: string;
   end_at: string | null;
   status: string;
+  timezone: string;
+  series_id: string | null;
+  recurrence_rule: RecurrenceRule | null;
+  recurrence_index: number | null;
+  recurrence_exception: boolean;
+  occurrence_id?: string;
+  is_recurring: boolean;
   has_conflict: boolean;
   conflicting_event_ids: string[];
 };
@@ -340,6 +370,8 @@ export type PersonalReminder = {
   event_id: string | null;
   event_title: string | null;
   remind_at: string;
+  timezone: string;
+  is_overdue: boolean;
   message: string;
   channel: string;
   status: string;
@@ -496,6 +528,17 @@ const updatePlanSchema = z
     { message: 'Cần ít nhất một thông tin cập nhật kế hoạch.' }
   );
 
+const recurrenceRuleSchema = z
+  .object({
+    freq: z.enum(['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']),
+    interval: z.number().int().min(1).max(365).optional(),
+    byweekday: z.array(z.enum(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'])).optional(),
+    until: z.string().trim().max(64).nullable().optional(),
+    count: z.number().int().min(1).max(500).nullable().optional(),
+    timezone: z.string().trim().max(64).optional(),
+  })
+  .strict();
+
 const createEventSchema = z
   .object({
     title: z.string().trim().min(1, 'Tiêu đề sự kiện không được để trống.').max(255),
@@ -504,6 +547,8 @@ const createEventSchema = z
     start_at: isoDateTimeString,
     end_at: isoDateTimeString.nullable().optional(),
     plan_id: bigintId.nullable().optional(),
+    timezone: z.string().trim().max(64).optional(),
+    recurrence_rule: recurrenceRuleSchema.nullable().optional(),
   })
   .strict();
 
@@ -516,24 +561,35 @@ const updateEventSchema = z
     end_at: isoDateTimeString.nullable().optional(),
     status: z.enum(['scheduled', 'completed', 'cancelled']).optional(),
     plan_id: bigintId.nullable().optional(),
+    timezone: z.string().trim().max(64).optional(),
+    recurrence_rule: recurrenceRuleSchema.nullable().optional(),
+    edit_scope: z.enum(['single', 'series', 'future']).optional(),
+    occurrence_index: z.number().int().min(0).optional(),
+    update_reminders: z.boolean().optional(),
   })
   .strict();
 
 const createReminderSchema = z
   .object({
     message: z.string().trim().min(1, 'Nội dung nhắc việc không được để trống.').max(500),
-    remind_at: isoDateTimeString,
+    remind_at: isoDateTimeString.optional(),
+    offset_minutes: z.number().int().min(0).max(10080).optional(),
+    timezone: z.string().trim().max(64).optional(),
     channel: z.enum(['VOICE', 'WEB', 'BOTH']).optional(),
     task_id: bigintId.nullable().optional(),
     event_id: bigintId.nullable().optional(),
     device_id: bigintId.nullable().optional(),
   })
-  .strict();
+  .strict()
+  .refine((val) => Boolean(val.remind_at) || (val.offset_minutes !== undefined && Boolean(val.event_id)), {
+    message: 'Cần chọn thời điểm nhắc hoặc số phút nhắc trước sự kiện.',
+  });
 
 const updateReminderSchema = z
   .object({
     message: z.string().trim().min(1).max(500).optional(),
     remind_at: isoDateTimeString.optional(),
+    timezone: z.string().trim().max(64).optional(),
     channel: z.enum(['VOICE', 'WEB', 'BOTH']).optional(),
     status: z.enum(['pending', 'delivered', 'acknowledged', 'cancelled']).optional(),
     task_id: bigintId.nullable().optional(),
@@ -1150,6 +1206,17 @@ export function parsePersonalEvents(data: unknown): PersonalEvent[] {
     start_at: String(row.start_at ?? ''),
     end_at: typeof row.end_at === 'string' ? row.end_at : null,
     status: String(row.status ?? 'scheduled'),
+    timezone: typeof row.timezone === 'string' ? row.timezone : 'Asia/Ho_Chi_Minh',
+    series_id: typeof row.series_id === 'string' ? row.series_id : null,
+    recurrence_rule:
+      row.recurrence_rule && typeof row.recurrence_rule === 'object'
+        ? (row.recurrence_rule as RecurrenceRule)
+        : null,
+    recurrence_index:
+      typeof row.recurrence_index === 'number' ? row.recurrence_index : null,
+    recurrence_exception: Boolean(row.recurrence_exception),
+    occurrence_id: typeof row.occurrence_id === 'string' ? row.occurrence_id : undefined,
+    is_recurring: Boolean(row.is_recurring || row.recurrence_rule || row.series_id),
     has_conflict: Boolean(row.has_conflict),
     conflicting_event_ids: Array.isArray(row.conflicting_event_ids)
       ? row.conflicting_event_ids.map(String)
@@ -1159,29 +1226,39 @@ export function parsePersonalEvents(data: unknown): PersonalEvent[] {
 
 export function parsePersonalReminders(data: unknown): PersonalReminder[] {
   if (data === null || data === undefined) return [];
-  return rows(data).map((row) => ({
-    id: String(row.id),
-    task_id: row.task_id === null || row.task_id === undefined ? null : String(row.task_id),
-    task_title: typeof row.task_title === 'string' ? row.task_title : null,
-    event_id: row.event_id === null || row.event_id === undefined ? null : String(row.event_id),
-    event_title: typeof row.event_title === 'string' ? row.event_title : null,
-    remind_at: String(row.remind_at ?? ''),
-    message: String(row.message ?? ''),
-    channel: String(row.channel ?? 'VOICE'),
-    status: String(row.status ?? 'pending'),
-    deliveries: Array.isArray(row.deliveries)
-      ? (row.deliveries as Row[]).map((d) => ({
-          id: String(d.id),
-          reminder_id: String(d.reminder_id ?? row.id),
-          device_id: d.device_id === null || d.device_id === undefined ? null : String(d.device_id),
-          channel: String(d.channel ?? 'VOICE'),
-          status: String(d.status ?? 'pending'),
-          delivered_at: typeof d.delivered_at === 'string' ? d.delivered_at : null,
-          acknowledged_at: typeof d.acknowledged_at === 'string' ? d.acknowledged_at : null,
-          error_message: typeof d.error_message === 'string' ? d.error_message : null,
-        }))
-      : [],
-  }));
+  return rows(data).map((row) => {
+    const remindAt = String(row.remind_at ?? '');
+    const status = String(row.status ?? 'pending');
+    const isOverdue =
+      typeof row.is_overdue === 'boolean'
+        ? row.is_overdue
+        : status === 'pending' && Boolean(remindAt) && new Date(remindAt).getTime() < Date.now();
+    return {
+      id: String(row.id),
+      task_id: row.task_id === null || row.task_id === undefined ? null : String(row.task_id),
+      task_title: typeof row.task_title === 'string' ? row.task_title : null,
+      event_id: row.event_id === null || row.event_id === undefined ? null : String(row.event_id),
+      event_title: typeof row.event_title === 'string' ? row.event_title : null,
+      remind_at: remindAt,
+      timezone: typeof row.timezone === 'string' ? row.timezone : 'Asia/Ho_Chi_Minh',
+      is_overdue: isOverdue,
+      message: String(row.message ?? ''),
+      channel: String(row.channel ?? 'VOICE'),
+      status,
+      deliveries: Array.isArray(row.deliveries)
+        ? (row.deliveries as Row[]).map((d) => ({
+            id: String(d.id),
+            reminder_id: String(d.reminder_id ?? row.id),
+            device_id: d.device_id === null || d.device_id === undefined ? null : String(d.device_id),
+            channel: String(d.channel ?? 'VOICE'),
+            status: String(d.status ?? 'pending'),
+            delivered_at: typeof d.delivered_at === 'string' ? d.delivered_at : null,
+            acknowledged_at: typeof d.acknowledged_at === 'string' ? d.acknowledged_at : null,
+            error_message: typeof d.error_message === 'string' ? d.error_message : null,
+          }))
+        : [],
+    };
+  });
 }
 
 export function parsePersonalMemories(data: unknown): PersonalMemory[] {

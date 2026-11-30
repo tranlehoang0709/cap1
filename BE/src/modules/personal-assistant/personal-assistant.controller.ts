@@ -255,8 +255,18 @@ export class PersonalAssistantController {
   @Roles('USER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a personal schedule event' })
-  deleteEvent(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    return this.pa.deleteEvent(user.id, id);
+  deleteEvent(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Query('scope') scope?: 'single' | 'series' | 'future',
+    @Query('occurrence_index') occurrenceIndex?: string
+  ) {
+    return this.pa.deleteEvent(
+      user.id,
+      id,
+      scope,
+      occurrenceIndex !== undefined && /^\d+$/.test(occurrenceIndex) ? Number(occurrenceIndex) : undefined
+    );
   }
 
   // =========================================================================

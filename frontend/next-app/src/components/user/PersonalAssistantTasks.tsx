@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   Brain,
@@ -50,6 +50,7 @@ import {
   type PersonalPlanProgress,
   type PersonalReminder,
   type PersonalTask,
+  type RecurrenceRule,
 } from '@/lib/personal-assistant';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -1710,28 +1711,74 @@ export function PersonalAssistantExtensions() {
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const eventsState = useResource('personalEvents', { page: '1', limit: '20' });
-  const remindersState = useResource('personalReminders', { page: '1', limit: '20' });
+  const toLocalInput = (iso?: string | null) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const vn = new Date(d.getTime() + 7 * 3600_000);
+    return `${vn.getUTCFullYear()}-${pad(vn.getUTCMonth() + 1)}-${pad(vn.getUTCDate())}T${pad(vn.getUTCHours())}:${pad(vn.getUTCMinutes())}`;
+  };
+
+  const [calView, setCalView] = useState<'list' | 'day' | 'week' | 'month'>('list');
+  const [calAnchorDate, setCalAnchorDate] = useState(() => {
+    const vn = new Date(Date.now() + 7 * 3600_000);
+    return vn.toISOString().slice(0, 10);
+  });
+  const [remFilter, setRemFilter] = useState<'all' | 'pending' | 'overdue' | 'delivered' | 'acknowledged' | 'cancelled'>('all');
+
+  const eventsRange = (() => {
+    const base = new Date(`${calAnchorDate}T00:00:00+07:00`);
+    const from = new Date(base.getTime() - 35 * 86_400_000).toISOString();
+    const to = new Date(base.getTime() + 45 * 86_400_000).toISOString();
+    return { from, to };
+  })();
+
+  const eventsState = useResource('personalEvents', { page: '1', limit: '100', from: eventsRange.from, to: eventsRange.to });
+  const remindersState = useResource('personalReminders', {
+    page: '1',
+    limit: '50',
+    ...(remFilter === 'overdue' ? { overdue: 'true' } : remFilter !== 'all' ? { status: remFilter } : {}),
+  });
+  const tasksLookupState = useResource('personalTasks', { page: '1', limit: '50' });
   const [memoryPage, setMemoryPage] = useState(1);
   const [memorySearch, setMemorySearch] = useState('');
   const memoriesState = useResource('personalMemories', { page: String(memoryPage), limit: '20', search: memorySearch });
 
-  // Event modal
+  // Event modal (Create / Edit + Recurrence)
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<PersonalEvent | null>(null);
   const [evTitle, setEvTitle] = useState('');
   const [evLocation, setEvLocation] = useState('');
   const [evStart, setEvStart] = useState('');
   const [evEnd, setEvEnd] = useState('');
   const [evDesc, setEvDesc] = useState('');
+  const [evRecFreq, setEvRecFreq] = useState<'NONE' | 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'>('NONE');
+  const [evRecInterval, setEvRecInterval] = useState('1');
+  const [evRecWeekdays, setEvRecWeekdays] = useState<Array<'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU'>>([]);
+  const [evRecEndType, setEvRecEndType] = useState<'never' | 'until' | 'count'>('never');
+  const [evRecUntil, setEvRecUntil] = useState('');
+  const [evRecCount, setEvRecCount] = useState('5');
+  const [evEditScope, setEvEditScope] = useState<'single' | 'future' | 'series'>('single');
   const [evBusy, setEvBusy] = useState(false);
   const [evError, setEvError] = useState('');
-  // Reminder modal
+
+  // Recurring delete scope modal
+  const [deleteEventTarget, setDeleteEventTarget] = useState<PersonalEvent | null>(null);
+  const [deleteEventScope, setDeleteEventScope] = useState<'single' | 'future' | 'series'>('single');
+
+  // Reminder modal (Create / Edit + Task/Event link + Offset)
   const [remDialogOpen, setRemDialogOpen] = useState(false);
+  const [editingReminder, setEditingReminder] = useState<PersonalReminder | null>(null);
   const [remMessage, setRemMessage] = useState('');
   const [remAt, setRemAt] = useState('');
+  const [remOffsetMinutes, setRemOffsetMinutes] = useState('');
   const [remChannel, setRemChannel] = useState<'VOICE' | 'WEB' | 'BOTH'>('VOICE');
+  const [remEventId, setRemEventId] = useState('');
+  const [remTaskId, setRemTaskId] = useState('');
   const [remBusy, setRemBusy] = useState(false);
   const [remError, setRemError] = useState('');
+
   // Memory modal
   const [memDialogOpen, setMemDialogOpen] = useState(false);
   const [editingMemory, setEditingMemory] = useState<PersonalMemory | null>(null);
@@ -1750,12 +1797,68 @@ export function PersonalAssistantExtensions() {
   if (!remindersState.loading && !remindersState.error && remindersState.data !== undefined) {
     try { reminders = parsePersonalReminders(remindersState.data); } catch {}
   }
+  let tasksForLink: PersonalTask[] = [];
+  if (!tasksLookupState.loading && !tasksLookupState.error && tasksLookupState.data !== undefined) {
+    try { tasksForLink = parsePersonalTasks(tasksLookupState.data); } catch {}
+  }
   let memories: PersonalMemory[] = [];
   if (!memoriesState.loading && !memoriesState.error && memoriesState.data !== undefined) {
     try { memories = parsePersonalMemories(memoriesState.data); } catch {}
   }
 
-  async function handleCreateEvent(e: React.FormEvent<HTMLFormElement>) {
+  function openCreateEvent() {
+    setEditingEvent(null);
+    setEvTitle(''); setEvLocation(''); setEvStart(''); setEvEnd(''); setEvDesc('');
+    setEvRecFreq('NONE'); setEvRecInterval('1'); setEvRecWeekdays([]);
+    setEvRecEndType('never'); setEvRecUntil(''); setEvRecCount('5');
+    setEvEditScope('single'); setEvError('');
+    setEventDialogOpen(true);
+  }
+
+  function openEditEvent(ev: PersonalEvent) {
+    setEditingEvent(ev);
+    setEvTitle(ev.title);
+    setEvLocation(ev.location ?? '');
+    setEvStart(toLocalInput(ev.start_at));
+    setEvEnd(toLocalInput(ev.end_at));
+    setEvDesc(ev.description ?? '');
+    if (ev.recurrence_rule) {
+      setEvRecFreq(ev.recurrence_rule.freq);
+      setEvRecInterval(String(ev.recurrence_rule.interval ?? 1));
+      setEvRecWeekdays(ev.recurrence_rule.byweekday ?? []);
+      if (ev.recurrence_rule.until) {
+        setEvRecEndType('until');
+        setEvRecUntil(ev.recurrence_rule.until.slice(0, 10));
+      } else if (ev.recurrence_rule.count) {
+        setEvRecEndType('count');
+        setEvRecCount(String(ev.recurrence_rule.count));
+      } else {
+        setEvRecEndType('never');
+      }
+    } else {
+      setEvRecFreq('NONE'); setEvRecInterval('1'); setEvRecWeekdays([]);
+      setEvRecEndType('never'); setEvRecUntil(''); setEvRecCount('5');
+    }
+    setEvEditScope('single');
+    setEvError('');
+    setEventDialogOpen(true);
+  }
+
+  function buildRecurrenceRule(): RecurrenceRule | null {
+    if (evRecFreq === 'NONE') return null;
+    const interval = Math.max(1, Number(evRecInterval) || 1);
+    const rule: RecurrenceRule = {
+      freq: evRecFreq,
+      interval,
+      timezone: 'Asia/Ho_Chi_Minh',
+      ...(evRecFreq === 'WEEKLY' && evRecWeekdays.length > 0 ? { byweekday: evRecWeekdays } : {}),
+      ...(evRecEndType === 'until' && evRecUntil ? { until: `${evRecUntil}T23:59:59+07:00` } : {}),
+      ...(evRecEndType === 'count' && Number(evRecCount) >= 1 ? { count: Number(evRecCount) } : {}),
+    };
+    return rule;
+  }
+
+  async function handleSaveEvent(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setEvError('');
     setNotice('');
@@ -1763,18 +1866,35 @@ export function PersonalAssistantExtensions() {
       const startIso = normalizeDueAtInput(evStart);
       if (!startIso) throw new Error('Vui lòng chọn thời gian bắt đầu hợp lệ.');
       const endIso = normalizeDueAtInput(evEnd);
-      const body = validatePersonalAssistantBody('personalEventCreate', {
-        title: evTitle,
-        start_at: startIso,
-        ...(endIso ? { end_at: endIso } : {}),
-        ...(evLocation.trim() ? { location: evLocation.trim() } : {}),
-        ...(evDesc.trim() ? { description: evDesc.trim() } : {}),
-      });
+      const recurrence_rule = buildRecurrenceRule();
       setEvBusy(true);
-      await api('personalEventCreate', { body });
+      if (editingEvent) {
+        const body = validatePersonalAssistantBody('personalEventUpdate', {
+          title: evTitle,
+          start_at: startIso,
+          end_at: endIso ?? null,
+          location: evLocation.trim() ? evLocation.trim() : null,
+          description: evDesc.trim() ? evDesc.trim() : null,
+          timezone: 'Asia/Ho_Chi_Minh',
+          ...(editingEvent.is_recurring ? { edit_scope: evEditScope, occurrence_index: editingEvent.recurrence_index ?? 0 } : {}),
+          ...(evEditScope !== 'single' ? { recurrence_rule } : {}),
+        });
+        await api('personalEventUpdate', { params: { id: editingEvent.id }, body });
+        setNotice('Đã cập nhật sự kiện lịch biểu.');
+      } else {
+        const body = validatePersonalAssistantBody('personalEventCreate', {
+          title: evTitle,
+          start_at: startIso,
+          ...(endIso ? { end_at: endIso } : {}),
+          ...(evLocation.trim() ? { location: evLocation.trim() } : {}),
+          ...(evDesc.trim() ? { description: evDesc.trim() } : {}),
+          timezone: 'Asia/Ho_Chi_Minh',
+          ...(recurrence_rule ? { recurrence_rule } : {}),
+        });
+        await api('personalEventCreate', { body });
+        setNotice(recurrence_rule ? 'Đã tạo chuỗi sự kiện lặp.' : 'Đã tạo sự kiện lịch biểu mới.');
+      }
       setEventDialogOpen(false);
-      setEvTitle(''); setEvLocation(''); setEvStart(''); setEvEnd(''); setEvDesc('');
-      setNotice('Đã tạo sự kiện lịch biểu mới.');
       eventsState.reload();
     } catch (err) {
       setEvError((err as Error).message);
@@ -1783,11 +1903,17 @@ export function PersonalAssistantExtensions() {
     }
   }
 
-  async function handleDeleteEvent(id: string) {
-    setBusyId(`ev-${id}`); setError(''); setNotice('');
+  async function handleDeleteEvent(ev: PersonalEvent, scope: 'single' | 'future' | 'series' = 'single') {
+    setBusyId(`ev-${ev.occurrence_id ?? ev.id}`); setError(''); setNotice('');
     try {
-      await api('personalEventDelete', { params: { id } });
-      setNotice('Đã xóa sự kiện.');
+      await api('personalEventDelete', {
+        params: { id: ev.id },
+        query: ev.is_recurring
+          ? { scope, ...(ev.recurrence_index !== null ? { occurrence_index: String(ev.recurrence_index) } : {}) }
+          : undefined,
+      });
+      setDeleteEventTarget(null);
+      setNotice(scope === 'series' ? 'Đã xóa toàn bộ chuỗi sự kiện.' : 'Đã xóa sự kiện.');
       eventsState.reload();
     } catch (err) {
       setError((err as Error).message);
@@ -1796,22 +1922,65 @@ export function PersonalAssistantExtensions() {
     }
   }
 
-  async function handleCreateReminder(e: React.FormEvent<HTMLFormElement>) {
+  function openCreateReminder(presetEvent?: PersonalEvent) {
+    setEditingReminder(null);
+    setRemMessage(presetEvent ? `Nhắc sự kiện: ${presetEvent.title}` : '');
+    setRemAt('');
+    setRemOffsetMinutes(presetEvent ? '15' : '');
+    setRemChannel('VOICE');
+    setRemEventId(presetEvent ? presetEvent.id : '');
+    setRemTaskId('');
+    setRemError('');
+    setRemDialogOpen(true);
+  }
+
+  function openEditReminder(rem: PersonalReminder) {
+    setEditingReminder(rem);
+    setRemMessage(rem.message);
+    setRemAt(toLocalInput(rem.remind_at));
+    setRemOffsetMinutes('');
+    setRemChannel((['VOICE', 'WEB', 'BOTH'].includes(rem.channel) ? rem.channel : 'VOICE') as 'VOICE' | 'WEB' | 'BOTH');
+    setRemEventId(rem.event_id ?? '');
+    setRemTaskId(rem.task_id ?? '');
+    setRemError('');
+    setRemDialogOpen(true);
+  }
+
+  async function handleSaveReminder(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setRemError(''); setNotice('');
     try {
       const remindIso = normalizeDueAtInput(remAt);
-      if (!remindIso) throw new Error('Vui lòng chọn thời gian nhắc hợp lệ.');
-      const body = validatePersonalAssistantBody('personalReminderCreate', {
-        message: remMessage,
-        remind_at: remindIso,
-        channel: remChannel,
-      });
+      const offsetNum = remOffsetMinutes !== '' ? Number(remOffsetMinutes) : undefined;
+      if (!remindIso && !(remEventId && offsetNum !== undefined && !Number.isNaN(offsetNum))) {
+        throw new Error('Vui lòng chọn thời điểm nhắc hoặc số phút nhắc trước sự kiện.');
+      }
       setRemBusy(true);
-      await api('personalReminderCreate', { body });
+      if (editingReminder) {
+        const body = validatePersonalAssistantBody('personalReminderUpdate', {
+          message: remMessage,
+          ...(remindIso ? { remind_at: remindIso } : {}),
+          timezone: 'Asia/Ho_Chi_Minh',
+          channel: remChannel,
+          event_id: remEventId || null,
+          task_id: remTaskId || null,
+        });
+        await api('personalReminderUpdate', { params: { id: editingReminder.id }, body });
+        setNotice('Đã cập nhật lời nhắc.');
+      } else {
+        const body = validatePersonalAssistantBody('personalReminderCreate', {
+          message: remMessage,
+          ...(remindIso ? { remind_at: remindIso } : {}),
+          ...(offsetNum !== undefined && remEventId ? { offset_minutes: offsetNum } : {}),
+          timezone: 'Asia/Ho_Chi_Minh',
+          channel: remChannel,
+          ...(remEventId ? { event_id: remEventId } : {}),
+          ...(remTaskId ? { task_id: remTaskId } : {}),
+        });
+        await api('personalReminderCreate', { body });
+        setNotice('Đã tạo lời nhắc mới.');
+      }
       setRemDialogOpen(false);
-      setRemMessage(''); setRemAt('');
-      setNotice('\u0110\u00e3 t\u1ea1o l\u1eddi nh\u1eafc m\u1edbi.');
       remindersState.reload();
     } catch (err) {
       setRemError((err as Error).message);
@@ -1825,6 +1994,19 @@ export function PersonalAssistantExtensions() {
     try {
       await api('personalReminderAcknowledge', { params: { id }, body: {} });
       setNotice('Đã xác nhận hoàn tất lời nhắc.');
+      remindersState.reload();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleCancelReminder(id: string) {
+    setBusyId(`rem-${id}`); setError(''); setNotice('');
+    try {
+      await api('personalReminderUpdate', { params: { id }, body: { status: 'cancelled' } });
+      setNotice('Đã hủy lời nhắc.');
       remindersState.reload();
     } catch (err) {
       setError((err as Error).message);
@@ -1887,6 +2069,49 @@ export function PersonalAssistantExtensions() {
     }
   }
 
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const deliveredOnceRef = useRef<Set<string>>(new Set());
+  const dueWebReminders = reminders.filter(
+    (r) =>
+      (r.channel === 'WEB' || r.channel === 'BOTH') &&
+      (r.status === 'pending' || r.status === 'delivered') &&
+      Boolean(r.remind_at) &&
+      (r.is_overdue || new Date(r.remind_at).getTime() <= nowMs)
+  );
+
+  // Poll reminders every 20s while user is on the Web app so due WEB/BOTH reminders appear automatically.
+  const reloadRemindersRef = useRef(remindersState.reload);
+  useEffect(() => {
+    reloadRemindersRef.current = remindersState.reload;
+  }, [remindersState.reload]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+      reloadRemindersRef.current();
+    }, 20_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Mark WEB/BOTH reminders as 'delivered' ONLY after they are actually rendered in the Web notification banner.
+  useEffect(() => {
+    const pendingToDeliver = dueWebReminders.filter(
+      (r) => r.status === 'pending' && !deliveredOnceRef.current.has(r.id)
+    );
+    if (pendingToDeliver.length === 0) return;
+    for (const rem of pendingToDeliver) {
+      deliveredOnceRef.current.add(rem.id);
+      void api('personalReminderUpdate', {
+        params: { id: rem.id },
+        body: { status: 'delivered' },
+      })
+        .then(() => reloadRemindersRef.current())
+        .catch(() => {
+          deliveredOnceRef.current.delete(rem.id);
+        });
+    }
+  }, [dueWebReminders]);
+
   return (
     <Panel
       className="ud-pa-extensions"
@@ -1923,19 +2148,115 @@ export function PersonalAssistantExtensions() {
     >
       <Notice error={error} success={notice} />
 
-      {activeTab === 'events' && (
+      {dueWebReminders.length > 0 && (
+        <div
+          role="alert"
+          aria-live="polite"
+          style={{
+            border: '1px solid #f59e0b',
+            background: 'rgba(245, 158, 11, 0.12)',
+            borderRadius: '10px',
+            padding: '12px',
+            marginBottom: '12px',
+          }}
+        >
+          <div style={{ fontWeight: 600, marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <Bell size={16} aria-hidden="true" />
+            Thông báo nhắc việc đến hạn ({dueWebReminders.length})
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {dueWebReminders.map((rem) => (
+              <div
+                key={`due-${rem.id}`}
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}
+              >
+                <div>
+                  <strong>{rem.message}</strong>{' '}
+                  <span className="muted">({date(rem.remind_at)} · {rem.channel})</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="default"
+                  disabled={busyId === `rem-${rem.id}`}
+                  onClick={() => handleAckReminder(rem.id)}
+                >
+                  <CheckCircle2 size={14} aria-hidden="true" /> Xác nhận đã nhận
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'events' && (() => {
+        const vnDateKey = (iso: string) => {
+          const d = new Date(iso);
+          if (Number.isNaN(d.getTime())) return '';
+          return new Date(d.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
+        };
+        const anchorDateObj = new Date(`${calAnchorDate}T00:00:00Z`);
+        const anchorDow = (anchorDateObj.getUTCDay() + 6) % 7; // 0=Mon..6=Sun
+        const weekStartMs = anchorDateObj.getTime() - anchorDow * 86_400_000;
+        const weekEndMs = weekStartMs + 6 * 86_400_000;
+        const monthPrefix = calAnchorDate.slice(0, 7);
+
+        const filteredEvents = events.filter((ev) => {
+          const dk = vnDateKey(ev.start_at);
+          if (!dk) return calView === 'list';
+          if (calView === 'day') return dk === calAnchorDate;
+          if (calView === 'week') {
+            const ms = new Date(`${dk}T00:00:00Z`).getTime();
+            return ms >= weekStartMs && ms <= weekEndMs;
+          }
+          if (calView === 'month') return dk.startsWith(monthPrefix);
+          return true;
+        });
+
+        const describeRule = (r: RecurrenceRule | null) => {
+          if (!r) return null;
+          const labels: Record<string, string> = {
+            DAILY: 'Hằng ngày',
+            WEEKLY: 'Hằng tuần',
+            MONTHLY: 'Hằng tháng',
+            YEARLY: 'Hằng năm',
+          };
+          const base = labels[r.freq] ?? r.freq;
+          return r.interval > 1 ? `${base} (mỗi ${r.interval})` : base;
+        };
+
+        return (
         <>
-          <div className="toolbar" style={{ marginBottom: '12px' }}>
-            <Button type="button" onClick={() => { setEvError(''); setEventDialogOpen(true); }}>
+          <div className="toolbar" style={{ marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+            <Button type="button" onClick={openCreateEvent}>
               <Plus size={15} aria-hidden="true" /> Thêm sự kiện
             </Button>
             <Button variant="ghost" type="button" onClick={eventsState.reload}>
               <RefreshCw size={15} aria-hidden="true" /> Tải lại
             </Button>
+            <div style={{ display: 'flex', gap: '4px', marginLeft: 'auto', flexWrap: 'wrap', alignItems: 'center' }}>
+              {(['list', 'day', 'week', 'month'] as const).map((v) => (
+                <Button
+                  key={v}
+                  type="button"
+                  variant={calView === v ? 'default' : 'outline'}
+                  onClick={() => setCalView(v)}
+                >
+                  {v === 'list' ? 'Danh sách' : v === 'day' ? 'Ngày' : v === 'week' ? 'Tuần (T2–CN)' : 'Tháng'}
+                </Button>
+              ))}
+              {calView !== 'list' && (
+                <input
+                  type="date"
+                  aria-label="Chọn ngày xem lịch"
+                  value={calAnchorDate}
+                  onChange={(e) => setCalAnchorDate(e.target.value)}
+                />
+              )}
+            </div>
           </div>
           <ResourceState state={eventsState}>
-            {events.length === 0 ? (
-              <p className="muted">Chưa có sự kiện nào trong lịch biểu cá nhân.</p>
+            {filteredEvents.length === 0 ? (
+              <p className="muted">Không có sự kiện nào trong khoảng thời gian đã chọn.</p>
             ) : (
               <div className="table-scroll">
                 <table aria-label="Danh sách sự kiện cá nhân">
@@ -1944,13 +2265,14 @@ export function PersonalAssistantExtensions() {
                       <th>Sự kiện</th>
                       <th>Địa điểm</th>
                       <th>Bắt đầu</th>
+                      <th>Lặp lại</th>
                       <th>Trạng thái</th>
                       <th>Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {events.map((ev) => (
-                      <tr key={ev.id}>
+                    {filteredEvents.map((ev) => (
+                      <tr key={ev.occurrence_id ?? ev.id}>
                         <td>
                           <strong>{ev.title}</strong>
                           {ev.has_conflict && (
@@ -1960,17 +2282,51 @@ export function PersonalAssistantExtensions() {
                           )}
                         </td>
                         <td>{ev.location ?? '—'}</td>
-                        <td>{date(ev.start_at)}</td>
+                        <td>
+                          {date(ev.start_at)}
+                          {ev.end_at ? <div className="muted">đến {date(ev.end_at)}</div> : null}
+                        </td>
+                        <td>
+                          {ev.is_recurring ? (
+                            <span className="muted">
+                              {describeRule(ev.recurrence_rule) ?? 'Chuỗi lặp'}
+                              {ev.recurrence_exception ? ' (Ngoại lệ)' : ''}
+                            </span>
+                          ) : 'Không lặp'}
+                        </td>
                         <td><Status>{ev.status}</Status></td>
                         <td>
-                          <Button
-                            variant="destructive"
-                            type="button"
-                            disabled={busyId === `ev-${ev.id}`}
-                            onClick={() => handleDeleteEvent(ev.id)}
-                          >
-                            <Trash2 size={14} aria-hidden="true" /> Xóa
-                          </Button>
+                          <div className="row-actions">
+                            <Button
+                              variant="outline"
+                              type="button"
+                              onClick={() => openCreateReminder(ev)}
+                            >
+                              <Bell size={14} aria-hidden="true" /> Nhắc
+                            </Button>
+                            <Button
+                              variant="outline"
+                              type="button"
+                              onClick={() => openEditEvent(ev)}
+                            >
+                              Chỉnh sửa
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              type="button"
+                              disabled={busyId === `ev-${ev.occurrence_id ?? ev.id}`}
+                              onClick={() => {
+                                if (ev.is_recurring) {
+                                  setDeleteEventTarget(ev);
+                                  setDeleteEventScope('single');
+                                } else {
+                                  void handleDeleteEvent(ev, 'single');
+                                }
+                              }}
+                            >
+                              <Trash2 size={14} aria-hidden="true" /> Xóa
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1980,17 +2336,31 @@ export function PersonalAssistantExtensions() {
             )}
           </ResourceState>
         </>
-      )}
+        );
+      })()}
 
       {activeTab === 'reminders' && (
         <>
-          <div className="toolbar" style={{ marginBottom: '12px' }}>
-            <Button type="button" onClick={() => { setRemError(''); setRemDialogOpen(true); }}>
+          <div className="toolbar" style={{ marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+            <Button type="button" onClick={() => openCreateReminder()}>
               <Plus size={15} aria-hidden="true" /> Tạo nhắc việc
             </Button>
             <Button variant="ghost" type="button" onClick={remindersState.reload}>
               <RefreshCw size={15} aria-hidden="true" /> Tải lại
             </Button>
+            <select
+              aria-label="Lọc trạng thái nhắc việc"
+              value={remFilter}
+              onChange={(e) => setRemFilter(e.target.value as typeof remFilter)}
+              style={{ marginLeft: 'auto' }}
+            >
+              <option value="all">Tất cả trạng thái</option>
+              <option value="pending">Chờ nhắc (pending)</option>
+              <option value="overdue">Quá hạn (overdue)</option>
+              <option value="delivered">Đã gửi (delivered)</option>
+              <option value="acknowledged">Đã xác nhận (acknowledged)</option>
+              <option value="cancelled">Đã hủy (cancelled)</option>
+            </select>
           </div>
           <ResourceState state={remindersState}>
             {reminders.length === 0 ? (
@@ -2012,13 +2382,27 @@ export function PersonalAssistantExtensions() {
                       <tr key={rem.id}>
                         <td>
                           <strong>{rem.message}</strong>
+                          {(rem.event_title || rem.task_title) && (
+                            <div className="muted">
+                              {rem.event_title ? `Sự kiện: ${rem.event_title}` : ''}
+                              {rem.event_title && rem.task_title ? ' · ' : ''}
+                              {rem.task_title ? `Công việc: ${rem.task_title}` : ''}
+                            </div>
+                          )}
                           {rem.deliveries.length > 0 && (
                             <div className="muted">
                               Lịch sử gửi: {rem.deliveries[0].status} ({rem.deliveries[0].channel})
                             </div>
                           )}
                         </td>
-                        <td>{date(rem.remind_at)}</td>
+                        <td>
+                          {date(rem.remind_at)}
+                          {rem.is_overdue && (
+                            <div className="muted" style={{ color: '#dc2626', fontWeight: 600 }}>
+                              Quá hạn
+                            </div>
+                          )}
+                        </td>
                         <td>{rem.channel}</td>
                         <td><Status>{rem.status}</Status></td>
                         <td>
@@ -2031,6 +2415,25 @@ export function PersonalAssistantExtensions() {
                                 onClick={() => handleAckReminder(rem.id)}
                               >
                                 <CheckCircle2 size={14} aria-hidden="true" /> Đã nhận
+                              </Button>
+                            )}
+                            {rem.status !== 'cancelled' && (
+                              <Button
+                                variant="outline"
+                                type="button"
+                                onClick={() => openEditReminder(rem)}
+                              >
+                                Chỉnh sửa
+                              </Button>
+                            )}
+                            {rem.status === 'pending' && (
+                              <Button
+                                variant="outline"
+                                type="button"
+                                disabled={busyId === `rem-${rem.id}`}
+                                onClick={() => handleCancelReminder(rem.id)}
+                              >
+                                Hủy nhắc
                               </Button>
                             )}
                             <Button
@@ -2115,9 +2518,22 @@ export function PersonalAssistantExtensions() {
         open={eventDialogOpen}
         busy={evBusy}
         onOpenChange={(o) => { if (!o && !evBusy) setEventDialogOpen(false); }}
-        title='Thêm sự kiện lịch biểu'
+        title={editingEvent ? 'Chỉnh sửa sự kiện lịch biểu' : 'Thêm sự kiện lịch biểu'}
       >
-        <form className="form-stack" onSubmit={handleCreateEvent}>
+        <form className="form-stack" onSubmit={handleSaveEvent}>
+          {editingEvent?.is_recurring && (
+            <label>
+              Phạm vi chỉnh sửa chuỗi lặp
+              <select
+                value={evEditScope}
+                onChange={(e) => setEvEditScope(e.target.value as 'single' | 'future' | 'series')}
+              >
+                <option value="single">Chỉ lần xuất hiện này (Mặc định)</option>
+                <option value="future">Từ lần này trở đi</option>
+                <option value="series">Toàn bộ chuỗi sự kiện</option>
+              </select>
+            </label>
+          )}
           <label>
             Tiêu đề sự kiện
             <input required maxLength={255} value={evTitle} onChange={(e) => setEvTitle(e.target.value)} />
@@ -2134,6 +2550,93 @@ export function PersonalAssistantExtensions() {
             Thời gian kết thúc (tùy chọn)
             <input type="datetime-local" value={evEnd} onChange={(e) => setEvEnd(e.target.value)} />
           </label>
+          {(!editingEvent || evEditScope !== 'single') && (
+            <>
+              <label>
+                Lặp lại
+                <select
+                  value={evRecFreq}
+                  onChange={(e) => setEvRecFreq(e.target.value as typeof evRecFreq)}
+                >
+                  <option value="NONE">Không lặp</option>
+                  <option value="DAILY">Hằng ngày</option>
+                  <option value="WEEKLY">Hằng tuần</option>
+                  <option value="MONTHLY">Hằng tháng</option>
+                  <option value="YEARLY">Hằng năm</option>
+                </select>
+              </label>
+              {evRecFreq !== 'NONE' && (
+                <>
+                  <label>
+                    Khoảng lặp (mỗi N lần)
+                    <input
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={evRecInterval}
+                      onChange={(e) => setEvRecInterval(e.target.value)}
+                    />
+                  </label>
+                  {evRecFreq === 'WEEKLY' && (
+                    <div>
+                      <span className="muted" style={{ display: 'block', marginBottom: '4px' }}>
+                        Các ngày trong tuần (T2–CN)
+                      </span>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        {(['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const).map((d) => {
+                          const active = evRecWeekdays.includes(d);
+                          return (
+                            <Button
+                              key={d}
+                              type="button"
+                              variant={active ? 'default' : 'outline'}
+                              onClick={() =>
+                                setEvRecWeekdays((prev) =>
+                                  prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]
+                                )
+                              }
+                            >
+                              {d}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  <label>
+                    Kết thúc chuỗi lặp
+                    <select
+                      value={evRecEndType}
+                      onChange={(e) => setEvRecEndType(e.target.value as typeof evRecEndType)}
+                    >
+                      <option value="never">Không có ngày kết thúc</option>
+                      <option value="until">Theo ngày kết thúc</option>
+                      <option value="count">Theo số lần lặp</option>
+                    </select>
+                  </label>
+                  {evRecEndType === 'until' && (
+                    <label>
+                      Ngày kết thúc
+                      <input type="date" required value={evRecUntil} onChange={(e) => setEvRecUntil(e.target.value)} />
+                    </label>
+                  )}
+                  {evRecEndType === 'count' && (
+                    <label>
+                      Số lần lặp
+                      <input
+                        type="number"
+                        min={1}
+                        max={500}
+                        required
+                        value={evRecCount}
+                        onChange={(e) => setEvRecCount(e.target.value)}
+                      />
+                    </label>
+                  )}
+                </>
+              )}
+            </>
+          )}
           <label>
             Mô tả (tùy chọn)
             <textarea rows={2} maxLength={4000} value={evDesc} onChange={(e) => setEvDesc(e.target.value)} />
@@ -2147,19 +2650,90 @@ export function PersonalAssistantExtensions() {
       </Dialog>
 
       <Dialog
+        open={Boolean(deleteEventTarget)}
+        busy={Boolean(busyId)}
+        onOpenChange={(o) => { if (!o && !busyId) setDeleteEventTarget(null); }}
+        title="Xác nhận xóa sự kiện lặp"
+      >
+        <div className="form-stack">
+          <p>Chọn phạm vi xóa cho sự kiện <strong>{deleteEventTarget?.title}</strong>:</p>
+          <label>
+            Phạm vi xóa
+            <select
+              value={deleteEventScope}
+              onChange={(e) => setDeleteEventScope(e.target.value as 'single' | 'future' | 'series')}
+            >
+              <option value="single">Chỉ xóa lần xuất hiện này</option>
+              <option value="future">Xóa từ lần này trở đi</option>
+              <option value="series">Xóa toàn bộ chuỗi sự kiện</option>
+            </select>
+          </label>
+          <div className="form-actions">
+            <Button type="button" variant="outline" onClick={() => setDeleteEventTarget(null)}>Hủy</Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={!deleteEventTarget || Boolean(busyId)}
+              onClick={() => deleteEventTarget && handleDeleteEvent(deleteEventTarget, deleteEventScope)}
+            >
+              Xác nhận xóa
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      <Dialog
         open={remDialogOpen}
         busy={remBusy}
         onOpenChange={(o) => { if (!o && !remBusy) setRemDialogOpen(false); }}
-        title="Tạo lời nhắc mới"
+        title={editingReminder ? 'Chỉnh sửa lời nhắc' : 'Tạo lời nhắc mới'}
       >
-        <form className="form-stack" onSubmit={handleCreateReminder}>
+        <form className="form-stack" onSubmit={handleSaveReminder}>
           <label>
             Nội dung nhắc việc
             <input required maxLength={500} value={remMessage} onChange={(e) => setRemMessage(e.target.value)} />
           </label>
           <label>
-            Thời điểm nhắc
-            <input type="datetime-local" required value={remAt} onChange={(e) => setRemAt(e.target.value)} />
+            Liên kết sự kiện (tùy chọn)
+            <select value={remEventId} onChange={(e) => setRemEventId(e.target.value)}>
+              <option value="">-- Không liên kết sự kiện --</option>
+              {events.map((ev) => (
+                <option key={ev.occurrence_id ?? ev.id} value={ev.id}>
+                  {ev.title} ({date(ev.start_at)})
+                </option>
+              ))}
+            </select>
+          </label>
+          {!editingReminder && remEventId && (
+            <label>
+              Nhắc trước sự kiện (tùy chọn)
+              <select value={remOffsetMinutes} onChange={(e) => setRemOffsetMinutes(e.target.value)}>
+                <option value="">-- Chọn thời điểm thủ công --</option>
+                <option value="5">Trước 5 phút</option>
+                <option value="10">Trước 10 phút</option>
+                <option value="15">Trước 15 phút</option>
+                <option value="30">Trước 30 phút</option>
+                <option value="60">Trước 60 phút</option>
+              </select>
+            </label>
+          )}
+          <label>
+            Liên kết công việc (tùy chọn)
+            <select value={remTaskId} onChange={(e) => setRemTaskId(e.target.value)}>
+              <option value="">-- Không liên kết công việc --</option>
+              {tasksForLink.map((t) => (
+                <option key={t.id} value={t.id}>{t.title}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Thời điểm nhắc {remEventId && remOffsetMinutes && !editingReminder ? '(tùy chọn nếu đã chọn nhắc trước)' : ''}
+            <input
+              type="datetime-local"
+              required={Boolean(editingReminder || !(remEventId && remOffsetMinutes))}
+              value={remAt}
+              onChange={(e) => setRemAt(e.target.value)}
+            />
           </label>
           <label>
             Kênh gửi nhắc
