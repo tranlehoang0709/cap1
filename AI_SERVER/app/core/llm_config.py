@@ -15,6 +15,7 @@ class LLMSettings(BaseSettings):
     max_output_chars: int = Field(default=500, gt=0, strict=True)
     max_concurrent_requests: int = Field(default=5, gt=0, strict=True)
     response_language: Literal["vi"] = "vi"
+    voice_chat_streaming: bool = False
 
     @field_validator("max_output_tokens", "max_output_chars", "max_concurrent_requests", mode="before")
     @classmethod

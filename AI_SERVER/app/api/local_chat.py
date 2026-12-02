@@ -99,7 +99,7 @@ async def local_chat(request: Request):
         try:
             analysis = await understanding.analyze(data.content,
                 key=ConversationKey(data.user_id, data.session_id, 'pa08'),
-                timezone=data.timezone, context=context)
+                timezone=data.timezone, context=context, guidance_features=('PA-08',))
             op = next((item for item in analysis.operations
                        if item.feature == 'PA-08' and item.action == 'query'), None)
             if op is None:

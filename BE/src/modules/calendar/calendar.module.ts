@@ -8,6 +8,7 @@ import { CalendarConfirmationService } from './confirmation.service';
 import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../users/users.module';
 import { DevicesModule } from '../devices/devices.module';
+import { PersonalAssistantModule } from '../personal-assistant/personal-assistant.module';
 
-@Module({ imports: [DatabaseModule, AuthModule, UsersModule, DevicesModule], controllers: [CalendarController, ReminderController, InternalReminderController, ToolExecutionController], providers: [CalendarRepository, CalendarService, ReminderService, CalendarConfirmationService] })
+@Module({ imports: [DatabaseModule, AuthModule, UsersModule, DevicesModule, PersonalAssistantModule], controllers: [CalendarController, ReminderController, InternalReminderController, ToolExecutionController], providers: [CalendarRepository, CalendarService, ReminderService, CalendarConfirmationService] })
 export class CalendarModule {}

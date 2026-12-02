@@ -12,11 +12,15 @@ from zoneinfo import ZoneInfo
 from pydantic import Field
 
 from app.core.llm_config import LLMSettings
-from app.models.llm import LLMRequest
+from app.models.audio import AudioError
+from app.models.llm import LLMError, LLMRequest
+from app.personal_assistant.config import UnderstandingSettings
+from app.personal_assistant.confirmation import normalize_confirmation
 from app.personal_assistant.planning_engine import Activity, Interval, Period, Schedule
+from app.personal_assistant.prompt import domain_guidance
 from app.personal_assistant.schema import Entities, Interpretation, StrictModel, Temporal, generation_schema
 from app.personal_assistant.understanding import UnderstandingError, absolute_date, guard
-from app.services.voice_memory import _semantic_memory_match_indices
+from app.services.voice_memory import _contains_memory_phrase, _semantic_memory_match_indices
 
 
 PlanningType = Literal['daily', 'weekly', 'date_range', 'goal', 'deadline', 'free_time']
@@ -72,6 +76,19 @@ class _PlanPatch(StrictModel):
 
 _WEEKDAY = r'\b(thứ\s+(hai|ba|tư|năm|sáu|bảy)|chủ nhật)\b'
 _WEEKDAYS = ('hai', 'ba', 'tư', 'năm', 'sáu', 'bảy', None)
+
+_COMPACT_REVISION_RULE = ('\nChỉ xuất các trường thực sự thay đổi; giữ đủ mọi thay đổi được nêu. '
+                          'Bỏ trường không dùng, không sinh null hay chép bản nháp.')
+
+
+def _revision_output_profile(transcript, context):
+    # Multiple clauses or long evidence can need several populated patch fields.
+    if (getattr(context, 'response_started_at', None) is not None
+            and len(transcript.encode('utf-8')) <= 192
+            and not re.search(r'[,;\n]|\b(?:và|hoặc|rồi|đồng thời|ngoài ra|thêm nữa)\b',
+                              transcript, re.IGNORECASE)):
+        return 'planning_patch_compact'
+    return 'planning_patch'
 _NAMED_PERIOD = re.compile(r'\b(?:tuần|tháng)\s+(?:này|sau|tới)\b', re.I)
 _DEADLINE = re.compile(r'\btrước\s+(?P<day>' + _WEEKDAY.removesuffix(r'\b')
                        + r'(?:\s+tuần\s+(?:này|sau|tới))?\b)', re.I)
@@ -196,9 +213,25 @@ class PlanningSemantic:
         if reference_time.utcoffset() is None:
             raise ValueError('Planning reference must include timezone')
         now = reference_time.astimezone(ZoneInfo(timezone))
+        folded = normalize_confirmation(transcript)
+        compact_output = (
+            getattr(context, 'response_started_at', None) is not None
+            and len(transcript.encode('utf-8')) <= 320
+            and len(re.findall(r'[,;\n]', transcript)) < 2
+            and len(re.findall(r'\b(?:va|roi|ngoai ra|dong thoi|tru|tranh|bat buoc|neu|khong the)\b',
+                               folded)) < 2
+        )
+        context = context.for_inference('complex')
         model = await context.run(self.understanding.adapter.discover_model)
         schema = generation_schema({'PA-06'})
-        schema['$defs']['Operation']['properties']['action']['enum'] = ['create']
+        operation_schema = schema['$defs']['Operation']
+        operation_schema['properties']['action']['enum'] = ['create']
+        fixed_fields = {'id': 'op1', 'intent': 'plan.create', 'feature': 'PA-06',
+                        'action': 'create', 'source_text': transcript}
+        if compact_output:
+            for field in fixed_fields:
+                operation_schema['properties'].pop(field)
+                operation_schema['required'].remove(field)
         properties = schema['$defs']['Entities']['properties']
         fields = {'goal', 'title', 'start', 'end', 'deadline', 'duration_minutes',
                   'session_count', 'sessions_per_week', 'preferred_period'}
@@ -208,11 +241,16 @@ class PlanningSemantic:
         schema['$defs'].update(details_schema.pop('$defs'))
         schema['properties']['planning'] = details_schema
         schema['required'].append('planning')
+        operation_instruction = (
+            'Máy chủ điền id, intent, feature, action và source_text nguyên văn; bỏ các trường này.'
+            if compact_output else
+            'Đặt id=op1, intent=plan.create, feature=PA-06, action=create. '
+            'source_text chép nguyên văn câu người dùng.'
+        )
         prompt = f'''Ngày tham chiếu {now.date().isoformat()}, múi giờ {timezone}.
 Chỉ xuất JSON theo schema. Không thực thi, không suy đoán dữ liệu còn thiếu.
 Chỉ phân tích yêu cầu lập kế hoạch mới trong một operation PA-06 create.
-Đặt scope=pa, id=op1, intent=plan.create, feature=PA-06, action=create.
-source_text chép nguyên văn câu người dùng. entities.goal là hoạt động hoặc mục tiêu nguyên văn.
+Đặt scope=pa. {operation_instruction} entities.goal là hoạt động hoặc mục tiêu nguyên văn.
 Thêm planning.planning_type theo ý chính: daily, weekly, date_range, goal, deadline, free_time.
 free_time chỉ tìm giờ rảnh. Goal, title và mọi bằng chứng phải trích nguyên văn.
 entities.session_count = số buổi tổng cộng. Cụm “N buổi trong một khoảng ngày/tuần/tháng”
@@ -234,12 +272,27 @@ Nếu người dùng liệt kê hoạt động cụ thể, đưa tiêu đề tr�
 thêm optional_evidence khi có cụm như "nếu còn thời gian" kèm hoạt động.
 Không chuyển khung giờ bắt buộc sang preferred_period. Không tính giờ rảnh hoặc tạo ID Backend.
 '''
+        prompt += domain_guidance(('PA-06',), compact=context.is_business_inference)
+        if compact_output:
+            prompt += (
+                '\nGiữ đủ hoạt động, thời lượng, tần suất, '
+                'thói quen được nêu, khung giờ và mọi ràng buộc có bằng chứng. '
+                'Không chép lại ngữ cảnh hoặc sinh lịch đã phân bổ.'
+            )
         request = LLMRequest(key, uuid4().hex, transcript, prompt, (),
                              LLMSettings(_env_file=None, model=model,
-                                         max_output_tokens=self.understanding.max_output_tokens,
+                                         max_output_tokens=UnderstandingSettings.output_tokens(
+                                             'planning_compact' if compact_output else 'planning',
+                                             self.understanding.max_output_tokens),
                                          max_output_chars=32000))
         raw = json.loads(await self.understanding.structured(request, context, schema))
         details = _PlanningDetails.model_validate(raw.pop('planning'))
+        if compact_output and isinstance(raw.get('operations'), list):
+            for item in raw['operations']:
+                if isinstance(item, dict):
+                    for field, value in fixed_fields.items():
+                        if item.setdefault(field, value) != value:
+                            raise UnderstandingError('invalid_planning_operation_metadata')
         parsed = Interpretation.model_validate(raw)
         if parsed.scope != 'pa' or len(parsed.operations) != 1:
             raise UnderstandingError('planning_intent_requires_clarification')
@@ -329,9 +382,13 @@ Không chuyển khung giờ bắt buộc sang preferred_period. Không tính gi�
                   'Trường raw phải trích nguyên văn. Nếu không rõ ý định sửa, trả object rỗng. '
                   'Không thay mục tiêu, deadline hoặc ID. '
                   f'Ngày tham chiếu {now.date().isoformat()}.')
+        profile = _revision_output_profile(transcript, context)
+        if profile == 'planning_patch_compact':
+            prompt += _COMPACT_REVISION_RULE
         request = LLMRequest(key, uuid4().hex, transcript, prompt, (),
                              LLMSettings(_env_file=None, model=model,
-                                         max_output_tokens=512, max_output_chars=4096))
+                                         max_output_tokens=UnderstandingSettings.output_tokens(profile),
+                                         max_output_chars=4096))
         patch = _ActivityPatch.model_validate_json(await self.understanding.structured(
             request, context, _ActivityPatch.model_json_schema()))
         changes = {}
@@ -383,9 +440,13 @@ Với câu có cả thời lượng mỗi buổi và giờ rảnh, xuất đồn
 trong đó earliest_time trích cả từ “sau” hoặc “từ” và giờ tương ứng.
 Nếu chưa rõ, trả object rỗng. Bỏ các trường không được nhắc tới. Không tính lịch.
 '''
+        profile = _revision_output_profile(transcript, context)
+        if profile == 'planning_patch_compact':
+            prompt += _COMPACT_REVISION_RULE
         request = LLMRequest(key, uuid4().hex, transcript, prompt, (),
                              LLMSettings(_env_file=None, model=analysis.model,
-                                         max_output_tokens=512, max_output_chars=4096))
+                                         max_output_tokens=UnderstandingSettings.output_tokens(profile),
+                                         max_output_chars=4096))
         patch = _PlanPatch.model_validate_json(await self.understanding.structured(
             request, context, _PlanPatch.model_json_schema()))
         data = patch.model_dump(exclude_none=True)
@@ -455,11 +516,19 @@ Nếu chưa rõ, trả object rỗng. Bỏ các trường không được nhắc
         eligible = tuple(item for item in habits if item.period or item.time)
         if not eligible:
             return None
-        direct = next((item for item in eligible if goal.casefold() in item.content.casefold()), None)
+        direct = next((item for item in eligible if _contains_memory_phrase(goal, item.content)), None)
         if direct or len(eligible) > 32:
             return direct
+        if not context.can_run_followup_inference():
+            return None
         rows = [{'value': item.content} for item in eligible]
-        matches = await _semantic_memory_match_indices(
-            self.understanding, SimpleNamespace(key=key), SimpleNamespace(source_text=goal),
-            context, rows, model)
+        try:
+            matches = await _semantic_memory_match_indices(
+                self.understanding, SimpleNamespace(key=key), SimpleNamespace(source_text=goal),
+                context, rows, model)
+        except (AudioError, LLMError, UnderstandingError, ValueError):
+            context.check()
+            # Habit matching is optional. Allocation still checks all explicit
+            # constraints and verified calendar blockers before making a draft.
+            return None
         return eligible[min(matches)] if matches else None

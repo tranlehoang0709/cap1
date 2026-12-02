@@ -21,7 +21,7 @@ export interface RefreshTokenPayload {
 export interface ToolDelegationPayload {
   sub: string;
   typ: 'tool_delegation';
-  scope: 'schedule.query' | 'event.query' | 'event.check_conflict' | 'event.create' | 'event.update' | 'event.delete' | 'planning.commit';
+  scope: 'schedule.query' | 'event.query' | 'event.check_conflict' | 'event.create' | 'event.update' | 'event.delete' | 'planning.commit' | 'task.query' | 'task.create' | 'task.update';
   sid: string;
   aud: string;
   did?: string;

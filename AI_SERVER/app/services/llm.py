@@ -95,26 +95,34 @@ class SentenceOutput:
     _boundary = re.compile(r'[.!?…]+[”’"\)\]]*(?=\s)')
     _ending = re.compile(r'[.!?…]+[”’"\)\]]*$')
 
-    def __init__(self, limit: int):
+    def __init__(self, limit: int, *, complete_sentences_only=False):
         self.limit = limit
         self.pending = ""
         self.parts: list[str] = []
         self.length = 0
         self.limited = False
+        self.complete_sentences_only = complete_sentences_only
+        self.unfinished_tail = False
 
     def push(self, text: str) -> list[TextChunk]:
         if not isinstance(text, str):
             raise LLMError(LLMErrorCode.INVALID_STREAM)
         self.pending += text
         chunks = []
-        while (match := self._boundary.search(self.pending)) is not None:
+        search_from = 0
+        while (match := self._boundary.search(self.pending, search_from)) is not None:
             sentence = self.pending[:match.end()]
+            if self.complete_sentences_only and re.search(
+                    r'(?i)(?:\b(?:tp|ts|ths|gs|pgs|bs|vd)\.|^\s*\d+\.)$', sentence):
+                search_from = match.end()
+                continue
             if self.length + len(sentence) > self.limit:
                 self.limited = True
                 self.pending = ""
                 return chunks
             self.pending = self.pending[match.end():]
             chunks.append(self._append(sentence, True))
+            search_from = 0
         if self.length + len(self.pending) > self.limit:
             self.limited = True
             self.pending = ""
@@ -126,7 +134,8 @@ class SentenceOutput:
         if not tail.strip():
             return []
         # On incomplete/capped generation no unfinished tail can reach TTS.
-        if not complete and self._ending.search(tail.rstrip()) is None:
+        if (not complete or self.complete_sentences_only) and self._ending.search(tail.rstrip()) is None:
+            self.unfinished_tail = True
             return []
         return [self._append(tail, complete or self._ending.search(tail.rstrip()) is not None)]
 
@@ -164,7 +173,8 @@ class LLMRunner:
             trace_event("llm.slot_wait", "END", started_at=slot_started,
                         request_id=turn.turn_id, context=key, status="acquired")
             request = conversation.claim(key, turn, transcript, system_prompt, self.config)
-            output = SentenceOutput(self.config.max_output_chars)
+            output = SentenceOutput(self.config.max_output_chars,
+                                    complete_sentences_only=self.config.voice_chat_streaming)
             stream = adapter.stream(request, context)
             done = None
             while True:
@@ -190,6 +200,8 @@ class LLMRunner:
                 raise LLMError(LLMErrorCode.INVALID_STREAM)
             for chunk in output.finish(done.complete):
                 yield chunk
+            if done.complete and self.config.voice_chat_streaming and output.unfinished_tail:
+                done = ProviderDone(False, 'unfinished_tail', done.usage)
             text = "".join(output.parts)
             if done.complete and not text.strip():
                 raise LLMError(LLMErrorCode.EMPTY_RESPONSE)

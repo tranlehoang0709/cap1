@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -336,10 +336,19 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     });
   }
 
+  taskVersion(task: PersonalTaskRecord): string {
+    return createHash('sha256').update(JSON.stringify([
+      task.id, task.user_id, task.updated_at, task.title, task.description, task.due_at,
+      task.priority, task.status, task.progress_percent, task.plan_id, task.event_id,
+      task.parent_task_id, task.session_number, task.completed_at, task.cancelled_at, task.cancel_reason,
+    ])).digest('hex');
+  }
+
   async updateTask(
     userId: string,
     taskId: string,
-    dto: UpdateTaskDto
+    dto: UpdateTaskDto,
+    expectedVersion?: string,
   ): Promise<PersonalTaskRecord> {
     const id = assertBigintId(taskId, 'task id');
     if (
@@ -364,6 +373,9 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       }
       if (current.user_id !== userId) {
         throw new ForbiddenException('Task does not belong to the authenticated user');
+      }
+      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
+        throw new ConflictException('Task was modified after confirmation preparation');
       }
       if (current.status === 'cancelled') {
         throw new ConflictException('Cancelled task cannot be edited');
@@ -679,12 +691,12 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     });
   }
 
-  async resolveTaskReference(userId: string, reference: string): Promise<PersonalTaskRecord> {
+  async resolveTaskReference(userId: string, reference: string, titleOnly = false): Promise<PersonalTaskRecord> {
     const trimmed = (reference ?? '').trim();
     if (!trimmed) {
       throw new BadRequestException('Task reference must not be empty');
     }
-    if (/^[1-9]\d{0,18}$/.test(trimmed)) {
+    if (!titleOnly && /^[1-9]\d{0,18}$/.test(trimmed)) {
       return this.getTask(userId, trimmed);
     }
     const matches = await this.repo.findTasksByTitleReference(userId, trimmed);
@@ -707,6 +719,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
           status: t.status,
           priority: t.priority,
           due_at: t.due_at,
+          ...(titleOnly ? { parent_task_id: t.parent_task_id, parent_task_title: t.parent_task_title } : {}),
         })),
       });
     }

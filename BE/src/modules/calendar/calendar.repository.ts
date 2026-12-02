@@ -43,6 +43,13 @@ export class CalendarRepository {
     return {has_conflict: rows.length > 0, conflict_version: conflictVersion(rows)};
   }
 
+  async voiceCreateConflict(userId: string, start: Date, end: Date) {
+    const [rows] = await this.pool.execute<(RowDataPacket & {id:string; version:string})[]>(
+      'SELECT id,' + eventVersionSql + ' AS version FROM personal_events WHERE user_id=? AND deleted_at IS NULL AND start_at < ? AND COALESCE(end_at,start_at) > ? ORDER BY id',
+      [userId, end, start]);
+    return {has_conflict: rows.length > 0, conflict_version: conflictVersion(rows)};
+  }
+
   async listEvents(userId: string, from?: Date, to?: Date, voice = false): Promise<CalendarEventRow[]> {
     const clauses = ['user_id = ?']; const values: unknown[] = [userId];
     if (from) { clauses.push('(end_at > ? OR (end_at IS NULL AND start_at >= ?))'); values.push(from, from); }

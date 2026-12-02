@@ -392,7 +392,7 @@ export class AuthService {
     };
   }
 
-  async issueDeviceToolDelegation(input: { deviceUid: string; credential: string; sessionId: string; scope: ToolDelegationPayload['scope']; proofNonce: string }) {
+  async issueDeviceToolDelegation(input: { deviceUid: string; credential: string; sessionId: string; scope: ToolDelegationPayload['scope']; proofNonce: string; expectedOwner?: string }) {
     if (this.config.get<string>('DEVICE_AUTH_CONTRACT_APPROVED') !== 'true') {
       throw new UnauthorizedException('Device authorization contract is not approved');
     }
@@ -404,6 +404,9 @@ export class AuthService {
       if (!principal || principal.deviceUid !== input.deviceUid) throw new UnauthorizedException('Device proof invalid');
       const owner = await this.devices?.ownerForDevice(principal.deviceId);
       if (!owner) throw new UnauthorizedException('Device is not assigned');
+      if (['task.query', 'task.create', 'task.update'].includes(input.scope) && owner !== input.expectedOwner) {
+        throw new UnauthorizedException('Device owner does not match the active session');
+      }
       return await this.issueToolDelegation(owner, input.scope, input.sessionId, principal.deviceId);
     } catch (error) {
       this.consumedDeviceProofNonces.delete(input.proofNonce);

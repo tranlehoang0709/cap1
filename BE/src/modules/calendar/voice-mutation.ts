@@ -2,7 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { Pool } from 'mysql2/promise';
 
-export type VoiceMutation = { userId:string; deviceId:string; sessionId:string; operation:'create'|'update'|'delete'; operationId:string; eventId?:string; title?:string; startsAt?:string; endsAt?:string; timezone?:string };
+export type VoiceMutation = { userId:string; deviceId:string; sessionId:string; operation:'create'|'update'|'delete'; operationId:string; eventId?:string; title?:string; startsAt?:string; endsAt?:string; timezone?:string; conflictVersion?:string; allowConflict?:boolean };
 export type SavedVoiceMutation = VoiceMutation & { expectedVersion?: string; conflictVersion?: string };
 export const eventVersionSql = "SHA2(JSON_ARRAY(title,description,start_at,end_at,timezone,recurrence_rule,updated_at,deleted_at),256)";
 export const updateConflictSql = ' FROM personal_events WHERE user_id=? AND id<>? AND deleted_at IS NULL AND start_at < ? AND COALESCE(end_at,start_at) > ? ORDER BY id';
@@ -22,14 +22,25 @@ export async function executeVoiceMutation(pool:Pool,v:SavedVoiceMutation){
     await c.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[v.userId]);
     let id=v.eventId??null;
     if(v.operation==='create'){
+      const start = mysqlDate(v.startsAt), end = mysqlDate(v.endsAt);
+      if (!start || !end || start >= end) throw new BadRequestException('Invalid calendar range');
+      if (!/^[a-f0-9]{64}$/.test(v.conflictVersion ?? '') || typeof v.allowConflict !== 'boolean')
+        throw new BadRequestException('Calendar conflict proof is required');
       const k=createHash('sha256').update(`${v.userId}:${v.operationId}`).digest();
       const [old]=await c.execute<any[]>('SELECT id,voice_mutation_receipts FROM personal_events WHERE user_id=? AND voice_create_key=? FOR UPDATE',[v.userId,k]);
       if(old[0]){
         if(old[0].voice_mutation_receipts?.[receipt(v)]?.payload_hash!==hash)throw new ConflictException('Voice replay payload mismatch');
         await c.commit(); return{id:String(old[0].id),replay:true};
       }
-      const [overlap]=await c.execute<any[]>('SELECT id FROM personal_events WHERE user_id=? AND deleted_at IS NULL AND start_at < ? AND COALESCE(end_at,start_at) > ? LIMIT 1 FOR UPDATE',[v.userId,mysqlDate(v.endsAt),mysqlDate(v.startsAt)]);
-      if(overlap[0])throw new ConflictException('Calendar event conflicts with an existing event');
+      const [overlaps]=await c.execute<any[]>(
+        'SELECT id,' + eventVersionSql + ' AS version FROM personal_events WHERE user_id=? AND deleted_at IS NULL AND start_at < ? AND COALESCE(end_at,start_at) > ? ORDER BY id FOR UPDATE',
+        [v.userId,end,start]);
+      if (conflictVersion(overlaps) !== v.conflictVersion)
+        throw new ConflictException('Calendar conflicts changed; confirmation required again');
+      if ((overlaps.length > 0) !== v.allowConflict)
+        throw new ConflictException(overlaps.length
+          ? 'Calendar event conflicts with an existing event'
+          : 'Calendar conflict override no longer applies');
       const [r]=await c.query<any>("INSERT INTO personal_events(user_id,title,start_at,end_at,timezone,voice_create_key,voice_mutation_receipts,created_at,updated_at) VALUES(?,?,?,?,?,?,JSON_OBJECT(?,JSON_OBJECT('user_id',?,'device_id',?,'session_id',?,'operation',?,'payload_hash',?,'status','committed')),UTC_TIMESTAMP(),UTC_TIMESTAMP())",[v.userId,v.title,mysqlDate(v.startsAt),mysqlDate(v.endsAt),v.timezone??'UTC',k,receipt(v),v.userId,v.deviceId,v.sessionId,v.operation,hash]);
       id=String(r.insertId);
     } else {

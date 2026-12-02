@@ -25,7 +25,7 @@ from app.services.mock_tts import MockTTS
 from app.services.opus_codec import CodecError, OpusCodec
 from app.services.orchestrator import AIOrchestrator, Control, OrchestrationLimits, SessionState
 from app.services.robot_transport import WavOpusTTSAdapter, OPUS_FORMAT, PCM_FORMAT, OpusTTSAdapter, RobotAudioOutput
-from app.services.turn_detection import TextRules, TurnDetectionConfig
+from app.services.turn_detection import TextRules, TurnDetectionConfig, pcm_speech_active
 from app.services.audio_context import AudioContext
 from app.services.device_auth import authorize_device, validate_local_device_credential
 from app.clients.backend import BackendError
@@ -167,8 +167,7 @@ async def robot_endpoint(ws: WebSocket):
         output = RobotAudioOutput(ws, session_id, version)
         audio_frames = 0
         def energy(frame):
-            samples = struct.unpack("<960h", frame.payload)
-            return sum(v*v for v in samples) / len(samples) > settings.energy_threshold ** 2
+            return pcm_speech_active(frame, settings.energy_threshold)
         if settings.ai_mode == "gemini":
             if ws.app.state.backend_settings.mode != "development-mock":
                 raise ValueError("Gemini robot runtime requires explicit development-mock Backend mode")

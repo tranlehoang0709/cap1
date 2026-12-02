@@ -3,6 +3,7 @@ import { IsBoolean, IsDateString, IsISO8601, IsIn, IsOptional, IsString, Matches
 export class ToolDelegatedEventDto {
   @IsOptional() @Matches(/^[a-f0-9]{64}$/) expected_version?: string;
   @IsOptional() @Matches(/^[a-f0-9]{64}$/) conflict_version?: string;
+  @IsOptional() @IsBoolean() allow_conflict?: boolean;
   @IsString() @MinLength(1) @MaxLength(255) title!: string;
   @IsOptional() @IsString() @MaxLength(5000) description?: string;
   @IsDateString() starts_at!: string;
@@ -49,4 +50,40 @@ export class ToolAssistantQueryDto extends ToolDelegationQueryDto {
   include_events?: boolean;
   @IsOptional() @IsBoolean()
   include_tasks?: boolean;
+}
+
+export class ToolTaskReadQueryDto {
+  @IsString() @MinLength(1) @MaxLength(128)
+  session_id!: string;
+  @IsString() @MinLength(1) @MaxLength(128)
+  device_id!: string;
+}
+
+export class ToolTaskLookupQueryDto extends ToolTaskReadQueryDto {
+  @IsOptional() @IsString() @Matches(/^[1-9]\d{0,18}$/)
+  task_id?: string;
+}
+
+export class ToolTaskCreateDto {
+  @IsString() @MinLength(1) @MaxLength(500)
+  title!: string;
+  @IsISO8601({ strict: true }) @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+  due_at!: string;
+  @IsOptional() @IsString() @MaxLength(4000)
+  description?: string;
+  @IsOptional() @IsString() @Matches(/^[1-9]\d{0,18}$/)
+  parent_task_id?: string;
+}
+
+export class ToolTaskCommitDto {
+  @Matches(/^[0-9a-f-]{36}$/)
+  pending_id!: string;
+}
+
+export class ToolTaskUpdateDto {
+  @Matches(/^[1-9]\d{0,18}$/) task_id!: string;
+  @Matches(/^[0-9a-f]{64}$/) expected_version!: string;
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(500) title?: string;
+  @IsOptional() @IsString() @MaxLength(4000) description?: string;
+  @IsOptional() @IsISO8601({ strict: true }) @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/) due_at?: string;
 }

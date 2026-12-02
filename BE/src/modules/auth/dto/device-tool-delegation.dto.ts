@@ -1,4 +1,4 @@
-import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class DeviceToolDelegationDto {
   @IsString() @MinLength(1) @MaxLength(128)
@@ -9,6 +9,8 @@ export class DeviceToolDelegationDto {
   session_id!: string;
   @IsString() @MinLength(16) @MaxLength(128)
   proof_nonce!: string;
-  @IsIn(['schedule.query', 'event.query', 'event.check_conflict', 'event.create', 'event.update', 'event.delete', 'planning.commit'])
-  scope!: 'schedule.query' | 'event.query' | 'event.check_conflict' | 'event.create' | 'event.update' | 'event.delete' | 'planning.commit';
+  @IsIn(['schedule.query', 'event.query', 'event.check_conflict', 'event.create', 'event.update', 'event.delete', 'planning.commit', 'task.query', 'task.create', 'task.update'])
+  scope!: 'schedule.query' | 'event.query' | 'event.check_conflict' | 'event.create' | 'event.update' | 'event.delete' | 'planning.commit' | 'task.query' | 'task.create' | 'task.update';
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(128)
+  expected_owner?: string;
 }

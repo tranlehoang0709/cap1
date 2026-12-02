@@ -86,7 +86,7 @@ class LlamaServerAdapter:
         return (f"/models--{owner}--{repository}/" in path
                 and filename.endswith(".gguf") and variant in filename[:-5])
 
-    async def stream(self, request, context, *, response_schema=None, enable_thinking=None):
+    async def stream(self, request, context, *, response_schema=None, enable_thinking=False):
         response = None
         try:
             context.check()
@@ -112,28 +112,40 @@ class LlamaServerAdapter:
             if approximate_tokens > self.settings.max_context_tokens:
                 raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
             client = self._http()
+            # Keep the keyword accepted for existing callers. This Local
+            # adapter always disables thinking, even when the caller omits it.
             payload = {"model": model, "messages": messages, "stream": True,
                        "stream_options": {"include_usage": True},
+                       "chat_template_kwargs": {"enable_thinking": False},
+                       "temperature": (self.settings.structured_temperature if response_schema is not None
+                                       else self.settings.chat_temperature),
+                       "top_p": self.settings.top_p, "top_k": self.settings.top_k,
                        "max_tokens": min(request.config.max_output_tokens,
-                                         self.settings.max_output_tokens)}
-            if enable_thinking is not None:
-                payload['chat_template_kwargs'] = {'enable_thinking': enable_thinking}
+                                         self.settings.voice_chat_max_output_tokens
+                                         if request.config.voice_chat_streaming
+                                         else self.settings.max_output_tokens)}
             if response_schema is not None:
-                payload['chat_template_kwargs'] = {'enable_thinking': False}
-                payload['temperature'] = 0
                 payload["response_format"] = {"type": "json_schema", "json_schema": {
                     "name": "pa_interpretation", "schema": response_schema}}
                 payload["max_tokens"] = min(request.config.max_output_tokens, 4096)
             outgoing = client.build_request("POST", self.settings.base_url + "/chat/completions",
                                             headers=self._headers(), json=payload)
-            if response_schema is not None:
+            business = response_schema is not None and context.is_business_inference
+            if response_schema is not None and not business:
                 outgoing.extensions['timeout']['read'] = 300
-            for attempt in range(self.settings.max_retries + 1):
+            retries = 0 if business else self.settings.max_retries
+
+            async def send():
+                # Keep ownership even if cancellation wins as headers arrive.
+                nonlocal response
+                response = await client.send(outgoing, stream=True)
+
+            for attempt in range(retries + 1):
                 try:
-                    response = await context.run(lambda: client.send(outgoing, stream=True))
+                    await context.run(send)
                     break
                 except (httpx.ConnectError, httpx.ConnectTimeout):
-                    if attempt >= self.settings.max_retries:
+                    if attempt >= retries:
                         raise
                     await asyncio.sleep(.1 * (attempt + 1))
             response.raise_for_status()

@@ -27,6 +27,13 @@ class RobotSettings(BaseSettings):
     max_output_audio_bytes: int = Field(default=5_000_000, gt=0, le=5_000_000)
     max_total_audio_memory_bytes: int = Field(default=256_000_000, ge=15_000_000, le=2_000_000_000)
     deadline_seconds: float = Field(default=30, gt=1, le=120)
+    voice_chat_generation_seconds: float = Field(default=90, gt=1, le=180)
+    voice_chat_playback_seconds: float = Field(default=180, gt=1, le=300)
+    business_response_seconds: float = Field(default=20, gt=1, le=20)
+    business_inference_cutoff_seconds: float = Field(default=15, gt=0, le=15)
+    business_simple_seconds: float = Field(default=5, gt=0, le=5)
+    business_ambiguous_seconds: float = Field(default=8, gt=0, le=8)
+    business_complex_seconds: float = Field(default=12, gt=0, le=12)
 
     @field_validator("local_device_credentials")
     @classmethod

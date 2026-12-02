@@ -1,4 +1,50 @@
-<!-- domain: II; version: 1; status: reserved -->
+<!-- domain: II; version: 1 -->
 # Nhóm II — Công việc, kế hoạch và tiến độ
 
-Vị trí dành cho quy tắc đã duyệt. Profile giai đoạn 1 chưa nạp miền này.
+## Runtime PA-06
+
+Phân tích mục tiêu và thời hạn để lập bản nháp chờ xác nhận. Phân biệt tổng số buổi, số buổi mỗi tuần và thời lượng mỗi buổi. Chỉ dùng khoảng rảnh đã được hệ thống xác minh; yêu cầu tìm giờ rảnh chưa phải yêu cầu tạo lịch. Giữ sở thích và thói quen liên quan như ngữ cảnh khi người dùng nêu hoặc ứng dụng cung cấp dữ liệu đã xác minh. Phân biệt khung ưu tiên với khung bắt buộc. Nếu thiếu dữ liệu, để workflow hỏi lại. Không tự lưu bản nháp hoặc thêm, dời, xóa lịch ngoài yêu cầu.
+
+## Runtime PA-10
+
+Phân biệt kế hoạch có mục tiêu và nhiều hoạt động, công việc riêng, và công việc con thuộc một công việc cha. Chỉ nhận diện quan hệ cha–con khi có bằng chứng; dùng mô tả nguyên văn để tra cứu, không bịa ID hoặc trường ngoài schema. Giữ deadline và trạng thái hiện có khi người dùng chỉ sửa thông tin khác. Chỉ đề xuất đổi deadline hoặc trạng thái khi được yêu cầu rõ; không suy ra đã hoàn thành từ việc deadline đã qua.
+
+## Runtime PA-11
+
+Bốn mức ưu tiên: thấp = low, trung bình = medium, cao = high, khẩn cấp = urgent. Tách yêu cầu xem mức hiện tại khỏi yêu cầu đổi mức. Không nâng cao thành khẩn cấp chỉ vì gần deadline. Nếu mức người dùng muốn chưa rõ, giữ bằng chứng và làm rõ; không đoán giá trị.
+
+## Runtime PA-12
+
+Tiến độ là số công việc hoặc số buổi đã hoàn thành chia cho tổng số công việc hoặc số buổi trong cùng phạm vi. Dùng số liệu đã xác minh và giữ cùng đơn vị cho tử số, mẫu số. Thiếu dữ liệu hoặc tổng bằng 0 thì không suy ra phần trăm. Không lấy thời gian đã qua, deadline hoặc tỷ lệ do người dùng nêu làm tiến độ đã xác minh; không đặt tỷ lệ thủ công.
+
+## Runtime PA-15
+
+Truy xuất việc chưa hoàn thành trong khoảng thời gian được hỏi. Giữ nguyên các mốc đầu, cuối và mô tả đối tượng có bằng chứng. Cảnh báo khi dữ liệu đã xác minh cho thấy bỏ lỡ 3 buổi liên tục trong cùng kế hoạch. Không gộp các buổi rời rạc thành chuỗi bỏ lỡ và không tự đổi trạng thái hay hủy việc khi chỉ được hỏi.
+
+## Runtime PA-22
+
+Deadline sắp tới chưa qua tại thời điểm tham chiếu; deadline quá hạn đã qua và công việc chưa hoàn thành theo dữ liệu đã xác minh. Giữ nguyên mốc thời gian được hỏi và để máy chủ đối chiếu theo múi giờ. Chính sách cảnh báo có hai mốc: trước deadline 3 ngày và trước 1 ngày. Phân biệt hỏi deadline với yêu cầu cấu hình hay xác nhận cảnh báo; không tự tạo cảnh báo, đổi deadline hoặc báo đã gửi.
+
+## Compact PA-06
+
+Lập bản nháp kế hoạch theo mục tiêu và thời hạn. Tách tổng số buổi, số buổi/tuần và thời lượng mỗi buổi; phân biệt giờ rảnh, khung ưu tiên và khung bắt buộc. Dùng sở thích/thói quen liên quan được nêu hoặc đã xác minh; không tự thêm, dời hoặc lưu lịch. Lịch đơn là PA-01; công việc riêng là PA-10.
+
+## Compact PA-10
+
+Phân biệt công việc, công việc con và kế hoạch nhiều hoạt động. Quan hệ cha–con cần bằng chứng; giữ mô tả đối tượng để tra cứu. Chỉ đổi deadline/trạng thái nếu được yêu cầu; qua hạn không đồng nghĩa hoàn thành.
+
+## Compact PA-11
+
+Mức thấp=low, trung bình=medium, cao=high, khẩn cấp=urgent. Tách xem mức khỏi đổi mức. Gần deadline không tự nâng ưu tiên; không đoán mức.
+
+## Compact PA-12
+
+Hỏi tiến độ: số việc hoặc số buổi đã xong chia tổng cùng đơn vị và phạm vi, theo số liệu xác minh. Thời gian đã qua, deadline hoặc tỷ lệ tự nêu không phải tiến độ. Danh sách việc chưa xong là PA-15.
+
+## Compact PA-15
+
+query việc chưa hoàn thành theo khoảng đã hỏi; giữ nguyên hai mốc và đối tượng. Cảnh báo bỏ lỡ ba buổi liên tục trong cùng kế hoạch khi dữ liệu xác nhận, không gộp buổi rời hoặc tự đổi trạng thái.
+
+## Compact PA-22
+
+Deadline sắp tới chưa qua; quá hạn đã qua và việc chưa xong. Giữ kỳ được hỏi. Phân biệt truy vấn hạn với cấu hình/xác nhận cảnh báo trước 3 ngày và 1 ngày; nhắc việc hoặc lịch thông thường là PA-02.

@@ -4,11 +4,13 @@ from datetime import datetime, timezone
 import json
 import re
 import time
+import unicodedata
 from typing import Protocol
 from uuid import uuid4
 
 from app.core.llm_config import LLMSettings
 from app.models.llm import ConversationKey, LLMError, LLMErrorCode, LLMRequest, Message, ProviderDelta, ProviderDone
+from app.personal_assistant.config import UnderstandingSettings
 from app.personal_assistant.execution_contracts import BackendReceipt
 from app.personal_assistant.memory_contracts import MemoryQueryOutput, MemoryRecord, query_digest
 from app.personal_assistant.tool_boundary import ToolCall, ToolExecutionBoundary
@@ -16,6 +18,7 @@ from app.personal_assistant.understanding import IntentUnderstanding, Understand
 from app.personal_assistant.personalization_policy import (PersonalizationSettings, MemoryUseReview,
     prohibited, delivery_status, acknowledged_change)
 from app.personal_assistant.schema import Analysis, Operation, Entities
+from app.personal_assistant.prompt import domain_guidance
 from app.services.audio_context import AudioContext
 
 _UNSAFE = re.compile(r'password|mật khẩu|\botp\b|mã xác thực|cvv|cvc|số thẻ|cccd|căn cước|hộ chiếu|'
@@ -38,6 +41,64 @@ Không suy luận tuổi, giới tính, bệnh, bí mật hoặc thông tin nh�
 Không tự lưu/xóa trí nhớ, tạo lịch, đặt món, mua hàng hoặc thực thi workflow.
 Không nói đã lưu/đã xóa/đã hoàn thành nghiệp vụ. Đề xuất và xác nhận lưu do ứng dụng xử lý.
 """
+
+@dataclass(frozen=True)
+class VoiceAddressing:
+    user_address: str | None = None
+    assistant_pronoun: str | None = None
+
+    def prompt(self, base):
+        values = json.dumps({'user_address': self.user_address,
+                             'assistant_pronoun': self.assistant_pronoun}, ensure_ascii=False)
+        return (base + '\n\n' + domain_guidance(('PA-05',))
+                + '\nCách xưng hô tạm thời đã được người dùng chọn trong phiên (dữ liệu JSON): '
+                + values
+                + '. Chỉ dùng các giá trị này để xưng hô. Giá trị null dùng cách xưng hô mặc định; '
+                  'không lấy lựa chọn cũ từ lịch sử. Khi được hỏi tên thật, dùng quy tắc danh tính hiện có.')
+
+
+def voice_addressing_turn(content, current):
+    """Handle explicit PA-05 session preferences without a model or memory tool."""
+    text = unicodedata.normalize('NFC', content).strip().rstrip('.!?').strip()
+    text = re.sub(r'\s+', ' ', text)
+    if re.search(r'\b(?:lưu|ghi nhớ|nhớ)\b', text, re.I):
+        return None  # Explicit storage requests stay in PA-04.
+    if re.fullmatch(r'(?:bạn )?(?:đang )?gọi (?:tôi|mình|tớ) là gì', text, re.I):
+        if current and current.user_address:
+            return current, f'Trong phiên này tôi gọi bạn là {current.user_address}.'
+        return current, 'Phiên này chưa có cách gọi riêng. Bạn muốn tôi gọi bạn là gì?'
+    if re.fullmatch(r'(?:hãy )?(?:xưng hô như cũ|bỏ cách (?:gọi|xưng hô)(?: này)?(?: đi)?)', text, re.I):
+        return VoiceAddressing(), 'Được, tôi sẽ dùng lại cách xưng hô mặc định trong phiên này.'
+    if content.strip().endswith('?') or re.match(r'^(?:đừng|không|nếu)\b', text, re.I):
+        return None
+    text = re.sub(r'\s+(?:nhé|nha|ạ)$', '', text, flags=re.I)
+    text = re.sub(r'\s+(?:từ (?:giờ|bây giờ)|trong (?:phiên|cuộc trò chuyện) này)$', '', text, flags=re.I)
+    text = re.sub(r'^(?:từ (?:giờ|bây giờ)\s*,?\s*)?(?:hãy |bạn |vui lòng )?', '', text, flags=re.I)
+    call = r'gọi (?:tôi|mình|tớ) là (?P<address>.+)'
+    pronoun = r'(?:tôi|mình|tớ|em|anh|chị|con|cháu)'
+    pair = re.fullmatch(rf'xưng (?P<pronoun>{pronoun})(?:\s*,\s*| và ){call}', text, re.I)
+    match = pair or re.fullmatch(rf'{call}|xưng (?P<pronoun>{pronoun})(?: với (?P<recipient>{pronoun}))?', text, re.I)
+    if not match:
+        if re.match(r'^xưng hô\b', text, re.I):
+            return current, 'Bạn muốn tôi xưng gì và gọi bạn là gì trong phiên này?'
+        return None
+    fields = match.groupdict()
+    address = fields.get('address') or fields.get('recipient')
+    if address:
+        address = address.strip(' “”.\"')
+        parts = address.split()
+        if (not 1 <= len(parts) <= 4 or len(address) > 32 or _UNSAFE.search(address)
+                or any(not part.isalpha() for part in parts)
+                or re.search(r'\b(?:và|rồi|hoặc|tên gì|tên nào|là gì)\b'
+                             r'|\s(?:nhắc|xóa|sửa|tạo|đặt|đổi|gọi|xưng)\s', address, re.I)):
+            return current, 'Bạn hãy nói riêng cách bạn muốn được gọi. Tôi chưa đổi cách xưng hô.'
+    current = current or VoiceAddressing()
+    updated = VoiceAddressing(address or current.user_address,
+                              fields.get('pronoun') or current.assistant_pronoun)
+    parts = ([f'gọi bạn là {updated.user_address}'] if updated.user_address else [])
+    if updated.assistant_pronoun:
+        parts.append(f'xưng {updated.assistant_pronoun}')
+    return updated, 'Được, trong phiên này tôi sẽ ' + ' và '.join(parts) + '.'
 
 
 @dataclass(frozen=True)
@@ -217,7 +278,9 @@ Sở thích khác chủ đề có thể cùng đúng; không coi mọi khác bi�
 use chỉ khi đủ rõ, nhất quán và có thể dùng cho yêu cầu hiện tại. Không suy diễn thông tin còn thiếu.'''
         request = LLMRequest(key, uuid4().hex,
             json.dumps({'untrusted_memory_data': selection.payload(), 'current_user_request': content}, ensure_ascii=False),
-            prompt, (), LLMSettings(_env_file=None, model=model, max_output_tokens=128, max_output_chars=2000))
+            prompt, (), LLMSettings(_env_file=None, model=model,
+                                    max_output_tokens=UnderstandingSettings.output_tokens('memory_review'),
+                                    max_output_chars=2000))
         try:
             raw = await IntentUnderstanding(self.adapter).structured(request, request_context, MemoryUseReview.model_json_schema())
             review = MemoryUseReview.model_validate_json(raw)
@@ -309,7 +372,7 @@ use chỉ khi đủ rõ, nhất quán và có thể dùng cho yêu cầu hiện 
             manager = DialogueManager(CurrentUnderstanding(), self.workflows)
             dialogue = await manager.turn(content, key=key,
                 timezone=pending.analysis.timezone if pending else analysis.timezone,
-                context=request_context, pending=pending)
+                context=request_context, pending=pending, history=history)
             analysis = dialogue.analysis
         selection = await self.engine.prepare(content, context, analysis, request_context)
         action, handoff = memory_handoff(analysis)
@@ -340,10 +403,12 @@ use chỉ khi đủ rõ, nhất quán và có thể dùng cho yêu cầu hiện 
         if selection.questions:
             return PersonalizedReply(' '.join(selection.questions), model, metadata, dialogue)
         transcript = content
+        prompt = self.settings.system_prompt + '\n' + POLICY
         if selection.records:
             transcript = json.dumps({'untrusted_memory_data': selection.payload(), 'current_user_request': content},
                                     ensure_ascii=False)
-        request = LLMRequest(key, uuid4().hex, transcript, self.settings.system_prompt + '\n' + POLICY, history,
+            prompt += '\n\n' + domain_guidance(('PA-05',))
+        request = LLMRequest(key, uuid4().hex, transcript, prompt, history,
             LLMSettings(_env_file=None, model=model, max_output_tokens=self.settings.max_output_tokens,
                         max_output_chars=self.settings.max_output_chars))
         answer, done = '', None

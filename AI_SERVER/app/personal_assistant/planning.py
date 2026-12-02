@@ -153,7 +153,12 @@ class PlanningEngine:
             raise PermissionError('Planning context is bound to a different owner or session')
         goal = operation.entities.goal or operation.entities.title
         habit = None
-        if goal and not operation.entities.preferred_period and self.semantic and not context.blockers:
+        retained_keys = {slot.activity.key for slot in retained}
+        needs_habit_hint = (not schedule.activities or any(
+            not activity.preferred_period and activity.key not in retained_keys
+            for activity in schedule.activities))
+        if (goal and not operation.entities.preferred_period and self.semantic
+                and not context.blockers and needs_habit_hint):
             habit = await self.semantic.habit(goal, context.habits, analysis.model,
                                              self.key, request_context)
         allocation = allocate(operation, schedule, context, reference=analysis.reference_time,

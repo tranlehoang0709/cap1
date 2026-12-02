@@ -123,7 +123,8 @@ class DeviceToolDelegationRequest(ContractModel):
     credential: SecretStr = Field(repr=False)
     session_id: str
     proof_nonce: str
-    scope: Literal["schedule.query", "event.query", "event.check_conflict", "event.create", "event.update", "event.delete", "planning.commit"]
+    scope: Literal["schedule.query", "event.query", "event.check_conflict", "event.create", "event.update", "event.delete", "planning.commit", "task.query", "task.create", "task.update"]
+    expected_owner: str | None = Field(default=None, min_length=1, max_length=128)
 
     _credential = field_validator("credential")(validate_credential)
 
@@ -137,7 +138,7 @@ class ToolDelegation(ContractModel):
     delegation_token: SecretStr = Field(repr=False)
     token_type: Literal["Bearer"]
     expires_in: int = Field(gt=0, le=300)
-    scope: Literal["schedule.query", "event.query", "event.check_conflict", "event.create", "event.update", "event.delete", "planning.commit"]
+    scope: Literal["schedule.query", "event.query", "event.check_conflict", "event.create", "event.update", "event.delete", "planning.commit", "task.query", "task.create", "task.update"]
     session_id: str
     device_id: str
 

@@ -213,10 +213,13 @@ class Analysis(Interpretation):
         return self
 
 
-def generation_schema(features=None):
+def generation_schema(features=None, *, server_operation_ids=False):
     """Omit server-derived fields and nulls from Gemma's output grammar."""
     schema = Interpretation.model_json_schema()
     operation = schema['$defs']['Operation']
+    if server_operation_ids:
+        operation['properties'].pop('id')
+        operation['required'].remove('id')
     for name in ('missing_fields', 'questions', 'confirmation_required',
                  'confirmation_prompt', 'constraints'):
         operation['properties'].pop(name)

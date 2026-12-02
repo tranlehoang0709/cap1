@@ -38,6 +38,17 @@ class QueryArgs(ZonedArgs):
     end: Temporal | None = None
 
 
+class TaskQueryArgs(StrictModel):
+    reference: str | None = Field(default=None, min_length=1, max_length=500)
+    task_id: str | None = Field(default=None, pattern=r'^[1-9]\d{0,18}$')
+
+    @model_validator(mode='after')
+    def single_selector(self):
+        if self.reference is not None and self.task_id is not None:
+            raise ValueError('Task query accepts one selector')
+        return self
+
+
 class EventCreateArgs(ZonedArgs):
     title: str = Field(min_length=1, max_length=500)
     start: ScheduledTime
@@ -105,6 +116,8 @@ class TaskCreateArgs(ZonedArgs):
     deadline: Deadline
     content: str | None = Field(default=None, max_length=4000)
     priority: Literal['low', 'medium', 'high', 'urgent'] | None = None
+    parent_task_id: str | None = Field(default=None, pattern=r'^[1-9]\d{0,18}$')
+    pending_id: str | None = Field(default=None, pattern=r'^[0-9a-f-]{36}$')
 
 
 class TargetArgs(StrictModel):
@@ -148,6 +161,8 @@ class PlanUpdateArgs(UpdateArgs):
 
 class TaskUpdateArgs(UpdateArgs):
     changes: TaskChanges
+    expected_version: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
+    pending_id: str | None = Field(default=None, pattern=r'^[0-9a-f-]{36}$')
 
 
 class ReminderChanges(StrictModel):
@@ -308,6 +323,19 @@ class TaskRecordOutput(RecordOutput):
 class TaskQueryOutput(StrictModel):
     items: list[TaskRecordOutput]
     summary: str | None = Field(default=None, max_length=4000)
+
+class TaskReadRecord(RecordOutput):
+    id: str = Field(pattern=r'^[1-9]\d{0,18}$')
+    parent_task_id: str | None = None
+    parent_task_title: str | None = None
+    due_at: str | None = None
+    version: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
+    subtasks: list['TaskReadRecord'] = Field(default_factory=list)
+
+
+class TaskReadOutput(StrictModel):
+    items: list[TaskReadRecord]
+    total: int = Field(ge=0)
 
 
 class ConflictRecord(RecordOutput):

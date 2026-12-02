@@ -13,10 +13,10 @@ from app.core.logging import (
     get_logger, log_event, pa01_delete_diagnostic, pa01_diagnostic_session_ref, trace_event, voice_turn_ref,
 )
 import os
-from app.models.audio import AudioError, AudioFrame, AudioMetadata, TranscriptionResult, positive_int
+from app.models.audio import AudioError, AudioFrame, AudioMetadata, ErrorCode, TranscriptionResult, positive_int
 from app.models.llm import ConversationKey, LLMError, ProviderDelta, ProviderDone
 from app.models.tts import PlaybackLimits, PlaybackReceipt, TTSConfig, TTSError
-from app.services.audio_context import AudioContext
+from app.services.audio_context import AudioContext, VoiceDeadlines
 from app.services.audio_input import BoundedAudioInput
 from app.services.llm import Conversation, LLMRunner
 from app.services.playback import PlaybackScheduler
@@ -102,6 +102,11 @@ class AIOrchestrator:
                  prompt_enricher=None,
                  transcript_handler=None,
                  pa01_session_ref: str | None = None,
+                 voice_deadlines: VoiceDeadlines | None = None,
+                 chat_runner: LLMRunner | None = None,
+                 chat_generation_seconds: float = 90,
+                 chat_playback_seconds: float = 180,
+                 chat_segment_chars: int | None = None,
                  clock_ms: Callable[[], float] = lambda: time.monotonic() * 1000):
         self.key = key  # Must come from trusted auth, never wire session_id.
         self.stt, self.llm, self.tts, self.output = stt, llm, tts, output
@@ -112,6 +117,11 @@ class AIOrchestrator:
         self.prompt_enricher = prompt_enricher
         self.transcript_handler = transcript_handler
         self.pa01_session_ref = pa01_session_ref
+        self.voice_deadlines = voice_deadlines
+        self.chat_runner = chat_runner
+        self.chat_generation_seconds = chat_generation_seconds
+        self.chat_playback_seconds = chat_playback_seconds
+        self.chat_segment_chars = chat_segment_chars
         self.clock = clock_ms
         self.conversation = Conversation(key, max_turns=limits.history_turns, max_history_chars=limits.history_chars)
         self.playback = PlaybackScheduler(key, playback_limits)
@@ -144,7 +154,9 @@ class AIOrchestrator:
         self._started = time.monotonic()
         self._boundary = asyncio.Event()
         self._input_stopped = False
-        audio = BoundedAudioInput(self.metadata, AudioContext(deadline=self._started + self.limits.turn_deadline_seconds),
+        capture_deadline = (None if self.voice_deadlines else
+                            self._started + self.limits.turn_deadline_seconds)
+        audio = BoundedAudioInput(self.metadata, AudioContext(deadline=capture_deadline),
                                  max_frames=self.limits.input_frames, max_bytes=self.limits.input_bytes)
         turn = HalfDuplexTurn(turn_id, TurnDetector(self.turn_config, self.rules, started_at_ms=self.clock()),
                               audio, speech_activity=self.vad, emit=self._event)
@@ -167,8 +179,14 @@ class AIOrchestrator:
             return
         if isinstance(event, TurnTimedOut):
             self._error = "turn_timeout"
+            if self.voice_deadlines:
+                log_event(get_logger("orchestrator"), logging.INFO, "voice.deadline",
+                          "Voice deadline reached", turn_ref=self._ref(), stage="capture",
+                          reason="capture_limit")
             self._state(SessionState.ERROR)
         elif isinstance(event, TurnEnded) and not self._boundary.is_set():
+            if self.voice_deadlines:
+                self.turn.audio.context.begin_response(time.monotonic(), self.voice_deadlines)
             self._state(SessionState.PROCESSING)
             self._boundary.set()
 
@@ -263,7 +281,7 @@ class AIOrchestrator:
                     turn.transcription(TranscriptEvent(self.clock(), result))
                 if result.is_final:
                     final = result
-                    self._metrics.stt_ms = (time.monotonic() - self._started) * 1000
+                    self._metrics.stt_ms = (time.monotonic() - started) * 1000
         except asyncio.CancelledError as error:
             trace_event("stt", "CANCELLED", started_at=started, request_id=self._ref(), context=self.key, error=error)
             raise
@@ -289,6 +307,7 @@ class AIOrchestrator:
         receipt = None
         turn_finalized = False
         terminal_error = None
+        phase = "capture"
         try:
             pending = (boundary, monitor) if stt is None else (stt, boundary, monitor)
             done, _ = await turn.audio.context.run(lambda: asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED))
@@ -298,6 +317,7 @@ class AIOrchestrator:
             if stt is not None and stt in done:
                 stt.result()  # Surface Provider/empty errors immediately, not after timeout.
             await turn.audio.context.run(lambda: asyncio.shield(boundary))
+            phase = "stt"
             if stt is None:
                 if self.state != SessionState.PROCESSING:
                     raise _Failure("invalid_state")
@@ -307,20 +327,34 @@ class AIOrchestrator:
                 raise _Failure("invalid_state")
             llm_started = time.monotonic()
             owner = self
+            first_audio_sent = False
 
             class ObservedLLM:
                 async def stream(_, request, context):
                     inference_started = time.monotonic()
                     trace_event("gemma.inference", "START", started_at=inference_started,
                                 request_id=owner._ref(), context=owner.key)
-                    stream = owner.llm.stream(request, context)
+                    streaming = request.config.voice_chat_streaming
+                    inference_context = (AudioContext(deadline=min(
+                        context.deadline, inference_started + owner.chat_generation_seconds))
+                        if streaming else context)
+                    unsubscribe = context.on_cancel(inference_context.cancel) if streaming else None
+                    stream = owner.llm.stream(request, inference_context)
                     outcome = "END"
+                    provider_done = False
+                    generation_timed_out = False
                     try:
-                        async for event in stream:
+                        while True:
+                            try:
+                                event = (await inference_context.run(lambda: anext(stream))
+                                         if streaming else await anext(stream))
+                            except StopAsyncIteration:
+                                break
                             context.check()
                             if isinstance(event, ProviderDelta) and event.text and owner._metrics.llm_first_token_ms is None:
                                 owner._metrics.llm_first_token_ms = (time.monotonic() - llm_started) * 1000
                                 log_event(get_logger("orchestrator"), logging.INFO, "llm.first_token", "LLM first token received", turn_ref=owner._ref(), stage="llm", latency_ms=owner._metrics.llm_first_token_ms)
+                            provider_done = provider_done or isinstance(event, ProviderDone)
                             yield event
                     except asyncio.CancelledError as error:
                         outcome = "CANCELLED"
@@ -331,12 +365,20 @@ class AIOrchestrator:
                         outcome = "ERROR"
                         trace_event("gemma.inference", outcome, started_at=inference_started,
                                     request_id=owner._ref(), context=owner.key, error=error)
-                        raise
+                        if not (streaming and getattr(error, 'code', None) in (
+                                ErrorCode.DEADLINE_EXCEEDED, 'timeout')):
+                            raise
+                        context.check()
+                        generation_timed_out = True
                     finally:
+                        if unsubscribe is not None:
+                            unsubscribe()
                         await stream.aclose()
                         if outcome == "END":
                             trace_event("gemma.inference", outcome, started_at=inference_started,
                                         request_id=owner._ref(), context=owner.key)
+                    if generation_timed_out and not provider_done:
+                        yield ProviderDone(False, 'generation_timeout')
 
             class ObservedTTS:
                 async def synthesize(_, request, context):
@@ -373,7 +415,13 @@ class AIOrchestrator:
                     owner._state(SessionState.SPEAKING)
                     await owner.output.start(scope, audio_format, context)
                 async def write(_, audio, context):
+                    nonlocal first_audio_sent
                     await owner.output.write(audio, context)
+                    if not first_audio_sent and context.response_started_at is not None:
+                        first_audio_sent = True
+                        log_event(get_logger("orchestrator"), logging.INFO, "voice.first_audio_sent",
+                                  "First audio sent after end of input", turn_ref=owner._ref(),
+                                  latency_ms=(time.monotonic() - context.response_started_at) * 1000)
                 async def finish(_, scope, context):
                     await owner.output.finish(scope, context)
                 async def wait_playback_complete(_, scope, context):
@@ -386,13 +434,21 @@ class AIOrchestrator:
                 prompt = await self.prompt_enricher(final.text, prompt, turn.audio.context)
             direct = None
             if self.transcript_handler is not None:
+                phase = "router_or_backend"
                 token = voice_turn_ref.set(self._ref())
                 diagnostic_token = pa01_diagnostic_session_ref.set(self.pa01_session_ref)
                 handler_started = time.monotonic()
                 trace_event("intent.transcript_handler", "START", started_at=handler_started,
                             request_id=self._ref(), context=self.key, transcript_chars=len(final.text))
                 try:
-                    direct = await self.transcript_handler(final.text, turn.audio.context)
+                    if self.voice_deadlines:
+                        direct = await turn.audio.context.run(
+                            lambda: self.transcript_handler(final.text, turn.audio.context))
+                        log_event(get_logger("orchestrator"), logging.INFO, "voice.router",
+                                  "Voice router completed", turn_ref=self._ref(),
+                                  latency_ms=(time.monotonic() - handler_started) * 1000)
+                    else:
+                        direct = await self.transcript_handler(final.text, turn.audio.context)
                     trace_event("intent.transcript_handler", "END", started_at=handler_started,
                                 request_id=self._ref(), context=self.key,
                                 status="handled" if direct is not None else "fallback")
@@ -408,7 +464,7 @@ class AIOrchestrator:
                                 request_id=self._ref(), context=self.key, error=error)
                     log_event(get_logger("orchestrator"), logging.WARNING, "robot.transcript_handler_failed",
                               "Transcript handler raised", error_type=type(error).__name__,
-                              session_id=self.key.session_id, exc_info=True)
+                              turn_ref=self._ref())
                     raise
                 finally:
                     pa01_diagnostic_session_ref.reset(diagnostic_token)
@@ -420,8 +476,22 @@ class AIOrchestrator:
                         yield ProviderDone(True, 'completed')
                 texts = self.runner.stream(DirectLLM(), self.conversation, self.key, turn, final, prompt, turn.audio.context)
             else:
-                texts = self.runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt, turn.audio.context)
-            receipt = await self.playback.play(ObservedTTS(), ObservedOutput(), texts, key=self.key, turn=turn, config=self.tts_config)
+                if self.voice_deadlines:
+                    context = turn.audio.context
+                    context.deadline = context.response_started_at + (
+                        self.chat_playback_seconds if self.chat_runner else self.limits.turn_deadline_seconds)
+                runner = self.chat_runner or self.runner
+                texts = runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt, turn.audio.context)
+            phase = "playback" if direct is not None else "chat_playback"
+            receipt = await self.playback.play(
+                ObservedTTS(), ObservedOutput(), texts, key=self.key, turn=turn, config=self.tts_config,
+                stream_segments=direct is None and self.chat_runner is not None,
+                segment_chars=self.chat_segment_chars if direct is None else None)
+            ended_at = turn.audio.context.response_started_at
+            if ended_at is not None:
+                log_event(get_logger("orchestrator"), logging.INFO, "voice.playback_completed",
+                          "Device acknowledged playback completion", turn_ref=self._ref(),
+                          latency_ms=(time.monotonic() - ended_at) * 1000)
             finish_turn = getattr(self.llm, "finish_turn", None)
             if callable(finish_turn):
                 await finish_turn(turn.turn_id, played=True)
@@ -435,6 +505,10 @@ class AIOrchestrator:
         except (AudioError, LLMError, TTSError) as error:
             terminal_error = error
             self._error = self._error or error.code.value
+            if error.code in (ErrorCode.DEADLINE_EXCEEDED, 'timeout'):
+                log_event(get_logger("orchestrator"), logging.INFO, "voice.deadline",
+                          "Voice deadline reached", turn_ref=self._ref(), stage=phase,
+                          reason=error.code.value)
             if isinstance(error, TTSError):
                 log_event(get_logger("orchestrator"), logging.WARNING, "tts.pipeline_error", "TTS pipeline failed",
                           error_type=error.code.value, stage="playback", turn_ref=self._ref(), exc_info=True)

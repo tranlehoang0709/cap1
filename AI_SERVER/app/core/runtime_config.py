@@ -1,8 +1,11 @@
 """Runtime selection is process-local; local settings never read cloud .env."""
-from typing import Literal
+from typing import ClassVar, Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+from app.personal_assistant.prompt import foundation_chat_prompt
 
 
 class RuntimeSettings(BaseSettings):
@@ -11,6 +14,11 @@ class RuntimeSettings(BaseSettings):
 
 
 class LocalLLMSettings(BaseSettings):
+    chat_temperature: ClassVar[float] = 0.7
+    structured_temperature: ClassVar[float] = 0.0
+    top_p: ClassVar[float] = 0.95
+    top_k: ClassVar[int] = 64
+
     model_config = SettingsConfigDict(env_prefix="LOCAL_LLM_", extra="ignore",
                                      hide_input_in_errors=True)
     base_url: str = "http://127.0.0.1:8001/v1"
@@ -19,13 +27,15 @@ class LocalLLMSettings(BaseSettings):
     connect_timeout_seconds: float = Field(default=5, gt=0, le=30, allow_inf_nan=False)
     max_retries: int = Field(default=1, ge=0, le=2)
     max_output_tokens: int = Field(default=256, gt=0, le=4096)
+    voice_chat_max_output_tokens: int = Field(default=768, gt=0, le=2048)
+    voice_chat_max_output_chars: int = Field(default=2400, ge=500, le=6000)
     max_output_chars: int = Field(default=8000, gt=0, le=32000)
     max_context_tokens: int = Field(default=8192, ge=512, le=131072)
     max_sessions: int = Field(default=64, gt=0, le=1000)
     max_turns: int = Field(default=20, gt=0, le=100)
     session_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
     chat_token: SecretStr | None = Field(default=None, repr=False)
-    system_prompt: str = "Bạn là AIVA, một trợ lý hữu ích. Luôn trả lời tự nhiên bằng tiếng Việt."
+    system_prompt: str = Field(default_factory=foundation_chat_prompt)
 
     @field_validator("base_url")
     @classmethod

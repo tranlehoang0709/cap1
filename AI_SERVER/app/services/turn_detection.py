@@ -9,10 +9,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 import math
 import os
+import struct
 from typing import Mapping, Protocol
 import unicodedata
 
-from app.models.audio import TranscriptionResult, positive_int
+from app.models.audio import AudioFrame, TranscriptionResult, positive_int
 
 
 class Decision(StrEnum):
@@ -31,14 +32,17 @@ class LanguageEvidence(StrEnum):
 class TurnDetectionConfig:
     min_silence_ms: int
     transcript_stability_ms: int
-    max_turn_duration_ms: int
+    max_turn_duration_ms: int | None
+    end_on_silence: bool = False
 
     def __post_init__(self) -> None:
         if not all(positive_int(value) for value in (
-            self.min_silence_ms, self.transcript_stability_ms, self.max_turn_duration_ms
+            self.min_silence_ms, self.transcript_stability_ms
         )):
             raise ValueError("Turn thresholds must be positive integer milliseconds")
-        if self.max_turn_duration_ms <= max(self.min_silence_ms, self.transcript_stability_ms):
+        if self.max_turn_duration_ms is not None and (
+                not positive_int(self.max_turn_duration_ms)
+                or self.max_turn_duration_ms <= max(self.min_silence_ms, self.transcript_stability_ms)):
             raise ValueError("Turn timeout must exceed silence and stability thresholds")
 
     @classmethod
@@ -55,6 +59,11 @@ class TurnDetectionConfig:
 
 def normalized(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
+
+
+def pcm_speech_active(frame: AudioFrame, threshold: int) -> bool:
+    samples = struct.unpack("<960h", frame.payload)
+    return sum(value * value for value in samples) / len(samples) > threshold ** 2
 
 
 class LanguageRule(Protocol):
@@ -144,7 +153,8 @@ class TurnDetector:
         if at_ms < self._last_at:
             raise ValueError("Out-of-order turn event")
         self._last_at = at_ms
-        if not self.ended and at_ms - self.started_at_ms >= self.config.max_turn_duration_ms:
+        limit = self.config.max_turn_duration_ms
+        if not self.ended and limit is not None and at_ms - self.started_at_ms >= limit:
             self.timed_out = True
 
     def speech(self, event: SpeechActivity) -> Decision:
@@ -199,6 +209,9 @@ class TurnDetector:
             return Decision.WAIT
         if at_ms - self._silence_since < self.config.min_silence_ms:
             return Decision.WAIT
+        if self.config.end_on_silence:
+            self.ended = True
+            return Decision.END
         if not self._fresh_transcript or not self._text:
             return Decision.UNCERTAIN
         if self._stable_since is None or at_ms - self._stable_since < self.config.transcript_stability_ms:

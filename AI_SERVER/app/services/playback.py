@@ -7,6 +7,7 @@ the session blocked pending an explicitly approved recovery/drain policy.
 import asyncio
 import logging
 import re
+import time
 import unicodedata
 from collections import deque
 from collections.abc import AsyncIterator
@@ -26,6 +27,8 @@ from app.services.tts import AudioOutput, TTSAdapter
 from app.services.turn_input import HalfDuplexTurn, TurnPhase
 
 _UNSPEAKABLE = re.compile(r'[{}\[\]]|```|<\s*/?\s*[\w|]|\|>')
+_CHAT_MARKUP = re.compile(
+    r'`|\*{2,}|(?:^|\s)(?:>|[-+]\s|[*_]\w)|\w[*_](?=[\s.,!?;:]|$)|~~')
 _SPEECH_FALLBACK = 'Xin lỗi, tôi chưa thể trả lời yêu cầu này. Bạn vui lòng nói lại.'
 
 
@@ -112,7 +115,8 @@ class PlaybackScheduler:
 
     async def play(self, adapter: TTSAdapter, output: AudioOutput,
                    texts: AsyncIterator[TextChunk | LLMResult], *, key: ConversationKey,
-                   turn: HalfDuplexTurn, config: TTSConfig) -> PlaybackReceipt:
+                   turn: HalfDuplexTurn, config: TTSConfig, stream_segments=False,
+                   segment_chars=None) -> PlaybackReceipt:
         if key != self.key or not isinstance(config, TTSConfig):
             raise TTSError(TTSErrorCode.INVALID_INPUT)
         if self._busy or turn.turn_id in self._attempted or turn.phase != TurnPhase.PROCESSING:
@@ -130,8 +134,26 @@ class PlaybackScheduler:
         success = False
         try:
             context.check()
-            tasks = [asyncio.create_task(self._produce(adapter, texts, scope, queue, config, context)),
+            source = texts
+            if stream_segments:
+                text_queue = asyncio.Queue(maxsize=3)
+
+                async def queued_text():
+                    while (item := await text_queue.get()) is not None:
+                        yield item
+
+                async def prefetch():
+                    async for item in texts:
+                        await text_queue.put(item)
+                    await text_queue.put(None)
+
+                source = queued_text()
+            tasks = [asyncio.create_task(self._produce(
+                         adapter, source, scope, queue, config, context,
+                         stream_segments=stream_segments, segment_chars=segment_chars)),
                      asyncio.create_task(self._consume(output, scope, queue, config, turn))]
+            if stream_segments:
+                tasks.append(asyncio.create_task(prefetch()))
             evidence = (await context.run(lambda: asyncio.gather(*tasks)))[1]
             if (not isinstance(evidence, PlaybackEvidence) or evidence.scope != scope
                 or evidence.completed is not True or not isinstance(evidence.source, str) or not evidence.source.strip()):
@@ -181,19 +203,24 @@ class PlaybackScheduler:
                     log_event(logger, logging.WARNING, 'playback.abort_error', 'Playback abort failed',
                               error_type=type(error).__name__, stage='output')
 
-    async def _produce(self, adapter, texts, scope, queue, config, context):
+    async def _produce(self, adapter, texts, scope, queue, config, context, *,
+                       stream_segments=False, segment_chars=None):
         index = total_chars = spoken_segments = 0
         received = []
         final = False
         unsafe = False
+        capped = False
+        coalesce = self.coalesce_segments and not stream_segments
         async for text in texts:
             context.check()
             if final:
                 raise TTSError(TTSErrorCode.INVALID_INPUT)
             if isinstance(text, LLMResult):
-                if not text.complete:
+                capped = (stream_segments and not text.complete and
+                          text.reason in {'token_limit', 'output_limit', 'generation_timeout', 'unfinished_tail'})
+                if not text.complete and not capped:
                     raise TTSError(TTSErrorCode.INCOMPLETE_INPUT)
-                if text.text != "".join(received) or index == 0:
+                if text.text != "".join(received) or (index == 0 and not capped):
                     raise TTSError(TTSErrorCode.INVALID_INPUT)
                 final = True
                 continue
@@ -204,9 +231,16 @@ class PlaybackScheduler:
             if index >= self.limits.max_segments or total_chars > self.limits.max_text_chars:
                 raise TTSError(TTSErrorCode.LIMIT)
             if not unsafe:
-                spoken = _speech_text(text.text, self.limits.max_text_chars) if text.tts_safe is True else None
+                spoken = _speech_text(text.text, segment_chars or self.limits.max_text_chars
+                                      ) if text.tts_safe is True else None
+                if stream_segments and spoken and _CHAT_MARKUP.search(spoken):
+                    spoken = None
                 unsafe = spoken is None
-                if not self.coalesce_segments and spoken is not None:
+                if not coalesce and spoken is not None:
+                    if stream_segments and spoken_segments == 0 and context.response_started_at is not None:
+                        log_event(logger, logging.INFO, 'voice.first_text_segment',
+                                  'First speakable text segment ready', turn_ref=scope.turn_id,
+                                  latency_ms=(time.monotonic() - context.response_started_at) * 1000)
                     await self._synthesize_segment(adapter, scope, queue, config, context, index, spoken)
                     spoken_segments += 1
             received.append(text.text)
@@ -217,16 +251,18 @@ class PlaybackScheduler:
         # generation. One provider request per sentence exhausts that budget
         # and can cut playback after the first sentence of a later turn.
         # Coalesce the already bounded, TTS-safe answer into one request.
-        if self.coalesce_segments and not unsafe:
+        if coalesce and not unsafe:
             spoken = _speech_text(''.join(received), self.limits.max_text_chars)
             unsafe = spoken is None
             if spoken is not None:
                 await self._synthesize_segment(adapter, scope, queue, config, context, 0, spoken)
-        if unsafe:
+        if unsafe or capped:
             if len(_SPEECH_FALLBACK) > self.limits.max_text_chars:
                 raise TTSError(TTSErrorCode.UNSAFE_TEXT)
+            fallback = ('Bạn có muốn tôi nói tiếp không?' if capped and spoken_segments and not unsafe
+                        else _SPEECH_FALLBACK)
             await self._synthesize_segment(adapter, scope, queue, config, context,
-                                           0 if self.coalesce_segments else spoken_segments, _SPEECH_FALLBACK)
+                                           0 if coalesce else spoken_segments, fallback)
         queue.finish()
 
     async def _synthesize_segment(self, adapter, scope, queue, config, context, index, text):

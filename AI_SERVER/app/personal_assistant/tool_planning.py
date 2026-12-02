@@ -80,6 +80,17 @@ def plan_tools(analysis: Analysis, context: TrustedToolContext):
             args['timezone'] = analysis.timezone
         if 'query' in tool.input_model.model_fields:
             args['query'] = op.entities.target_query or op.source_text
+        if tool_id == 'task.query':
+            # Only an application-resolved target can select the ID path.
+            if op.id in context.resolved_targets:
+                args['task_id'] = context.resolved_targets[op.id]
+            elif op.entities.target_query:
+                reference = op.entities.target_query.strip()
+                if reference and reference.casefold() in op.source_text.casefold():
+                    args['reference'] = reference
+                else:
+                    plan.deferred_operations[op.id] = 'TASK_REFERENCE_REQUIRES_CLARIFICATION'
+                    continue
         if 'target_id' in tool.input_model.model_fields and op.id in context.resolved_targets:
             args['target_id'] = context.resolved_targets[op.id]
         if tool_id in ('memory.create', 'memory.update', 'memory.delete'):

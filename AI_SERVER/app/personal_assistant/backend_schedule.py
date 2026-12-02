@@ -1,13 +1,16 @@
 """Authenticated Backend adapter for PA read/write tools (PA-01, PA-04, PA-06, PA-08, PA-15, PA-18, PA-22)."""
+import asyncio
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import time
 import httpx
 import os
 import logging
+import re
 from app.core.logging import get_logger, log_event, trace_event
 from app.personal_assistant.execution_contracts import ToolAvailability, BackendReceipt
 from app.personal_assistant.tool_boundary import BackendToolReply
+from app.personal_assistant.tool_contracts import TaskCreateArgs, TaskQueryArgs, TaskReadOutput, TaskUpdateArgs
 
 _PA_TASK_READ_TOOLS = frozenset({'task.unfinished_query', 'report.generate', 'deadline.query'})
 
@@ -129,6 +132,8 @@ class BackendScheduleAdapter:
             return await self.delegation_provider(scope, request_context)
         return context.delegation_token
     def supports(self, tool_id):
+        if tool_id in ('task.query', 'task.create', 'task.update'):
+            return bool(self.base_url and self.service_token and self.delegation_provider)
         if tool_id == 'memory.create':
             # The trusted session's BackendClient supplies the device-service credentials.
             return bool(self.base_url)
@@ -157,7 +162,33 @@ class BackendScheduleAdapter:
         self.last_http_status=response.status_code; self.http_trace.append(('event-confirm', response.status_code))
         return response.json() if response.status_code < 300 else None
     async def execute(self, tool_id, arguments, context, *, operation_id, idempotency_key=None, request_context):
+        started = time.monotonic()
+        outcome = 'END'
+        try:
+            return await self._execute(tool_id, arguments, context, operation_id=operation_id,
+                                       idempotency_key=idempotency_key, request_context=request_context)
+        except asyncio.CancelledError:
+            outcome = 'CANCELLED'
+            raise
+        except Exception:
+            outcome = 'ERROR'
+            raise
+        finally:
+            trace_event('voice.backend_tool', outcome, started_at=started, context=request_context,
+                        operation=tool_id)
+            if getattr(request_context, 'response_started_at', None) is not None:
+                log_event(get_logger('orchestrator'), logging.INFO, 'voice.backend_tool',
+                          'Backend tool finished', operation=tool_id, status=outcome,
+                          latency_ms=(time.monotonic() - started) * 1000)
+
+    async def _execute(self, tool_id, arguments, context, *, operation_id, idempotency_key=None, request_context):
         if not self.supports(tool_id): return BackendToolReply('UNAVAILABLE')
+        if tool_id == 'task.query':
+            return await self._read_tasks(arguments, context, operation_id, request_context)
+        if tool_id == 'task.create':
+            return await self._create_task(arguments, context, operation_id, request_context)
+        if tool_id == 'task.update':
+            return await self._update_task(arguments, context, operation_id, request_context)
         if tool_id == 'memory.create':
             writer = context.voice_memory_writer
             facts = arguments.voice_facts
@@ -299,7 +330,7 @@ class BackendScheduleAdapter:
                 elif tool_id in ('event.create','event.update'):
                     body = {key: arguments[key] for key in ('title', 'starts_at', 'ends_at',
                             'timezone', 'confirmed', 'idempotency_key', 'confirmation_proof',
-                            'expected_version', 'conflict_version') if key in arguments}
+                            'expected_version', 'conflict_version', 'allow_conflict') if key in arguments}
                     if tool_id == 'event.update': params['event_id'] = arguments['event_id']
                     path = '/internal/tool-execution/event-update' if tool_id == 'event.update' else '/internal/tool-execution/event-create'
                     response = await exchange(lambda: client.post(self.base_url + path, params=params, json=body, headers=headers))
@@ -339,13 +370,193 @@ class BackendScheduleAdapter:
                     or not isinstance(data.get('plan_id'), str) or not data['plan_id'].isdecimal()
                     or type(data.get('replay')) is not bool):
                 return BackendToolReply('UNAVAILABLE')
+            if tool_id == 'event.check_conflict' and (not isinstance(data, dict)
+                    or type(data.get('has_conflict')) is not bool
+                    or not isinstance(data.get('conflict_version'), str)
+                    or not re.fullmatch(r'[a-f0-9]{64}', data['conflict_version'])):
+                return BackendToolReply('UNAVAILABLE')
             receipt = BackendReceipt(execution_id='schedule-' + operation_id, tool_id=tool_id, operation_id=operation_id,
                 user_id=context.user_id, session_id=context.session_id, correlation_id=context.correlation_id)
             return BackendToolReply('SUCCESS', data, True, receipt)
         except httpx.TimeoutException: return BackendToolReply('TIMEOUT')
         except (httpx.HTTPError, ValueError, TypeError): return BackendToolReply('UNAVAILABLE')
 
+    @staticmethod
+    def _task_due(args):
+        return datetime.fromisoformat(f'{args.deadline.date}T{args.deadline.time}').replace(
+            tzinfo=ZoneInfo(args.timezone))
+
+    async def _task_write_exchange(self, action, payload, context, request_context, *, scope='task.create'):
+        if (not self.supports(scope) or not context.dialogue_ready
+                or not context.device_id or context.device_id == 'web' or request_context is None):
+            return None
+        token = await self.delegation_provider(scope, request_context)
+        if not token:
+            return None
+        headers = {'Authorization': 'Bearer ' + token, 'X-AI-Tool-Service': self.service_token}
+        params = {'session_id': context.session_id, 'device_id': context.device_id}
+        async with httpx.AsyncClient(timeout=self.timeout_seconds, trust_env=False) as client:
+            response = await request_context.run(lambda: client.post(
+                self.base_url + '/internal/tool-execution/tasks/' + action,
+                params=params, headers=headers, json=payload))
+        if scope == 'task.update' and response.status_code == 409:
+            return {'conflict': True}
+        if response.status_code != 200:
+            return None
+        data = response.json()
+        return data if isinstance(data, dict) else None
+
+    async def prepare_task_creation(self, arguments, context, request_context):
+        args = TaskCreateArgs.model_validate(arguments)
+        if args.pending_id or args.priority is not None or not args.deadline.time:
+            return None
+        return await self._task_write_exchange('create-prepare', {
+            'title': args.title, 'due_at': self._task_due(args).isoformat(),
+            **({'description': args.content} if args.content else {}),
+            **({'parent_task_id': args.parent_task_id} if args.parent_task_id else {}),
+        }, context, request_context)
+
+    async def _create_task(self, arguments, context, operation_id, request_context):
+        try:
+            args = TaskCreateArgs.model_validate(arguments)
+            if not args.pending_id or args.priority is not None or not args.deadline.time:
+                return BackendToolReply('VALIDATION_ERROR')
+            row = await self._task_write_exchange('create-confirm', {
+                'pending_id': args.pending_id,
+            }, context, request_context)
+            if (not row or not re.fullmatch(r'[1-9]\d{0,18}', str(row.get('id', '')))
+                    or row.get('user_id') != context.user_id or row.get('title') != args.title
+                    or not isinstance(row.get('status'), str)
+                    or (row.get('parent_task_id') or None) != args.parent_task_id
+                    or datetime.fromisoformat(row['due_at'].replace('Z', '+00:00')) != self._task_due(args)):
+                return BackendToolReply('UNAVAILABLE')
+        except (ValueError, TypeError, KeyError, AttributeError, httpx.HTTPError):
+            return BackendToolReply('UNAVAILABLE')
+        receipt = BackendReceipt(execution_id='task-' + args.pending_id, tool_id='task.create',
+            operation_id=operation_id, user_id=context.user_id, session_id=context.session_id,
+            correlation_id=context.correlation_id)
+        return BackendToolReply('SUCCESS', {'id': row['id'], 'title': row['title'], 'status': row['status']},
+                                True, receipt)
+
+    @staticmethod
+    def _task_update_payload(args):
+        fields = args.changes.model_dump(exclude_none=True, exclude_defaults=True)
+        if not fields or fields.keys() - {'title', 'content', 'deadline'}:
+            raise ValueError('Unsupported task update')
+        result = {}
+        if 'title' in fields:
+            result['title'] = args.changes.title.strip()
+        if 'content' in fields:
+            result['description'] = args.changes.content.strip()
+        if 'deadline' in fields:
+            deadline = args.changes.deadline
+            if not deadline.time:
+                raise ValueError('Deadline requires a time')
+            result['due_at'] = datetime.fromisoformat(f'{deadline.date}T{deadline.time}').replace(
+                tzinfo=ZoneInfo(args.timezone)).isoformat()
+        return result
+
+    async def prepare_task_update(self, arguments, context, request_context):
+        args = TaskUpdateArgs.model_validate(arguments)
+        if args.pending_id or not args.expected_version:
+            return None
+        return await self._task_write_exchange('update-prepare', {
+            'task_id': args.target_id, 'expected_version': args.expected_version,
+            **self._task_update_payload(args),
+        }, context, request_context, scope='task.update')
+
+    async def _update_task(self, arguments, context, operation_id, request_context):
+        try:
+            args = TaskUpdateArgs.model_validate(arguments)
+            if not args.pending_id or not args.expected_version:
+                return BackendToolReply('VALIDATION_ERROR')
+            changes = self._task_update_payload(args)
+            row = await self._task_write_exchange('update-confirm', {'pending_id': args.pending_id},
+                                                  context, request_context, scope='task.update')
+            if row and row.get('conflict') is True:
+                return BackendToolReply('CONFLICT')
+            if (not row or row.get('id') != args.target_id or row.get('user_id') != context.user_id
+                    or not isinstance(row.get('title'), str) or not isinstance(row.get('status'), str)):
+                return BackendToolReply('UNAVAILABLE')
+            for field, value in changes.items():
+                if field == 'due_at':
+                    matches = (datetime.fromisoformat(row[field].replace('Z', '+00:00'))
+                               == datetime.fromisoformat(value))
+                else:
+                    matches = row.get(field) == (None if field == 'description' and not value else value)
+                if not matches:
+                    return BackendToolReply('UNAVAILABLE')
+        except (ValueError, TypeError, KeyError, AttributeError, httpx.HTTPError):
+            return BackendToolReply('UNAVAILABLE')
+        receipt = BackendReceipt(execution_id='task-' + args.pending_id, tool_id='task.update',
+            operation_id=operation_id, user_id=context.user_id, session_id=context.session_id,
+            correlation_id=context.correlation_id)
+        return BackendToolReply('SUCCESS', {k: row[k] for k in ('id', 'title', 'status')}, True, receipt)
+
+    async def _read_tasks(self, arguments, context, operation_id, request_context):
+        if (request_context is None or not context.dialogue_ready
+                or not context.device_id or context.device_id == 'web'):
+            return BackendToolReply('FORBIDDEN')
+        try:
+            args = TaskQueryArgs.model_validate(arguments)
+        except ValueError:
+            return BackendToolReply('VALIDATION_ERROR')
+        token = await self.delegation_provider('task.query', request_context)
+        if not token:
+            return BackendToolReply('FORBIDDEN')
+        headers = {'Authorization': 'Bearer ' + token, 'X-AI-Tool-Service': self.service_token}
+        params = {'session_id': context.session_id, 'device_id': context.device_id}
+        if args.task_id is not None:
+            params['task_id'] = args.task_id
+        url = self.base_url + '/internal/tool-execution/tasks'
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout_seconds, trust_env=False) as client:
+                if args.reference is None:
+                    response = await request_context.run(lambda: client.get(url, params=params, headers=headers))
+                else:
+                    response = await request_context.run(lambda: client.post(
+                        url + '/resolve', params=params, headers=headers, json={'reference': args.reference}))
+            if response.status_code in (401, 403):
+                return BackendToolReply('FORBIDDEN')
+            if response.status_code == 404:
+                return BackendToolReply('NOT_FOUND')
+            if response.status_code not in (200, 409):
+                return BackendToolReply('UNAVAILABLE')
+            payload = response.json()
+            ambiguous = response.status_code == 409
+            if ambiguous and payload.get('error') != 'AMBIGUOUS_TASK_REFERENCE':
+                return BackendToolReply('UNAVAILABLE')
+            rows = payload['candidates' if ambiguous else 'items']
+            def project(row):
+                if row.get('user_id', context.user_id) != context.user_id:
+                    raise ValueError('Task owner mismatch')
+                return {**{name: row[name] for name in (
+                    'id', 'title', 'status', 'parent_task_id', 'parent_task_title', 'due_at', 'version') if name in row},
+                    'subtasks': [project(child) for child in (row.get('subtasks') or [])]}
+            result = TaskReadOutput.model_validate({
+                'items': [project(row) for row in rows],
+                'total': len(rows) if ambiguous else payload['total'],
+            })
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+            return BackendToolReply('UNAVAILABLE')
+        if args.task_id is not None and [row.id for row in result.items] != [args.task_id]:
+            return BackendToolReply('UNAVAILABLE')
+        if args.reference is not None and (
+                (ambiguous and len(result.items) < 2) or (not ambiguous and len(result.items) != 1)):
+            return BackendToolReply('UNAVAILABLE')
+        data = result.model_dump()
+        if ambiguous:
+            return BackendToolReply('CONFLICT', data)
+        receipt = BackendReceipt(execution_id='task-' + operation_id, tool_id='task.query',
+            operation_id=operation_id, user_id=context.user_id, session_id=context.session_id,
+            correlation_id=context.correlation_id)
+        return BackendToolReply('SUCCESS', data, True, receipt)
+
     async def _execute_pa_task_read(self, tool_id, arguments, context, *, operation_id, request_context):
+        deadline_mode = getattr(arguments, 'deadline_mode', None) if tool_id == 'deadline.query' else None
+        if deadline_mode is not None and (not self.delegation_provider or not context.device_id
+                                          or context.device_id == 'web'):
+            return BackendToolReply('FORBIDDEN')
         token = await self._token('schedule.query', context, request_context)
         if not token:
             return BackendToolReply('UNAVAILABLE')
@@ -464,8 +675,15 @@ class BackendScheduleAdapter:
                     only_upcoming = ('sắp đến hạn' in query_text or 'ngày tới' in query_text or 'upcoming' in query_text) and not (
                         'quá hạn' in query_text or 'overdue' in query_text
                     )
+                    from_iso = to_iso = None
+                    if deadline_mode is not None:
+                        if deadline_mode not in {'upcoming', 'overdue', 'both'}:
+                            return BackendToolReply('INVALID')
+                        only_overdue = deadline_mode == 'overdue'
+                        only_upcoming = deadline_mode == 'upcoming'
+                        from_iso, to_iso = arguments.from_iso, arguments.to_iso
                     raw_tasks: list[dict] = []
-                    if not only_upcoming:
+                    if not only_upcoming and not from_iso:
                         p_over = {**base_params, 'mode': 'overdue', 'include_events': 'false', 'include_tasks': 'true'}
                         resp_over = await exchange(
                             lambda: client.get(self.base_url + '/internal/tool-execution/assistant-summary', params=p_over, headers=headers)
@@ -478,7 +696,7 @@ class BackendScheduleAdapter:
                             return BackendToolReply('UNAVAILABLE')
                         raw_tasks.extend(r for r in d_over['tasks'] if isinstance(r, dict))
 
-                    if not only_overdue:
+                    if not only_overdue or from_iso:
                         start_val = arguments.get('start') if isinstance(arguments, dict) else getattr(arguments, 'start', None)
                         end_val = arguments.get('end') if isinstance(arguments, dict) else getattr(arguments, 'end', None)
                         win_start = _temporal_to_utc(start_val, tz, end=False) or now_utc
@@ -486,8 +704,8 @@ class BackendScheduleAdapter:
                         p_up = {
                             **base_params,
                             'mode': 'date',
-                            'from': win_start.isoformat(),
-                            'to': win_end.isoformat(),
+                            'from': from_iso or win_start.isoformat(),
+                            'to': to_iso or win_end.isoformat(),
                             'include_events': 'false',
                             'include_tasks': 'true',
                         }
@@ -507,6 +725,10 @@ class BackendScheduleAdapter:
                     for row in raw_tasks:
                         norm = _normalize_task_record(row, now_utc=now_utc, with_deadline_state=True)
                         if norm is not None and norm['id'] not in seen and norm.get('due_at'):
+                            if deadline_mode is not None:
+                                past = norm.get('deadline_state') == 'overdue'
+                                if (only_upcoming and past) or (only_overdue and not past):
+                                    continue
                             seen.add(norm['id'])
                             items.append(norm)
                     overdue_cnt = sum(1 for it in items if it.get('deadline_state') == 'overdue')

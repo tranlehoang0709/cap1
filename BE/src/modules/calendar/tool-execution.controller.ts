@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Headers, Post, Query, ServiceUnavailableException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Headers, HttpCode, NotFoundException, Post, Query, ServiceUnavailableException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Public } from '../../common/decorators/public.decorator';
@@ -6,7 +6,10 @@ import { UsersService } from '../users/users.service';
 import { CalendarService } from './calendar.service';
 import { CalendarRepository } from './calendar.repository';
 import { verifyConfirmationProof } from './voice-mutation';
-import { ToolDelegatedEventDto, ToolDelegatedDeleteDto, ToolDelegatedEventQueryDto, ToolDelegationQueryDto, ToolAssistantQueryDto } from './tool-execution.dto';
+import { ToolDelegatedEventDto, ToolDelegatedDeleteDto, ToolDelegatedEventQueryDto, ToolDelegationQueryDto, ToolAssistantQueryDto, ToolTaskLookupQueryDto, ToolTaskReadQueryDto, ToolTaskCreateDto, ToolTaskCommitDto } from './tool-execution.dto';
+import { ListTasksQueryDto, ResolveTaskReferenceDto } from '../personal-assistant/dto/personal-assistant.dto';
+import { PersonalAssistantService } from '../personal-assistant/personal-assistant.service';
+import { ToolTaskUpdateDto } from './tool-execution.dto';
 import { DevicesService } from '../devices/devices.service';
 import { CalendarConfirmationService } from './confirmation.service';
 
@@ -15,7 +18,113 @@ export class ToolExecutionController {
   constructor(private readonly jwt: JwtService, private readonly config: ConfigService,
     private readonly users: UsersService, private readonly calendar: CalendarService,
     private readonly devices: DevicesService, private readonly repository?: CalendarRepository,
-    private readonly confirmations?: CalendarConfirmationService) {}
+    private readonly confirmations?: CalendarConfirmationService,
+    private readonly personalAssistant?: PersonalAssistantService) {}
+
+  @Public()
+  @Post('tasks/create-prepare')
+  @HttpCode(200)
+  async prepareTaskCreate(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolTaskCreateDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.create');
+    if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
+    if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Task creation unavailable');
+    if (!body.title.trim()) throw new BadRequestException('Task title is required');
+    if (!body.due_at || !Number.isFinite(Date.parse(body.due_at))) {
+      throw new BadRequestException('Task deadline is required');
+    }
+    if (body.parent_task_id) await this.personalAssistant.getTask(user.id, body.parent_task_id);
+    return this.confirmations.prepare({
+      userId: user.id, deviceId: payload.did, sessionId: query.session_id, operation: 'task.create',
+      payload: {title: body.title.trim(), due_at: body.due_at,
+        description: body.description, parent_task_id: body.parent_task_id},
+    });
+  }
+
+  @Public()
+  @Post('tasks/create-confirm')
+  @HttpCode(200)
+  async confirmTaskCreate(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolTaskCommitDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.create');
+    if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
+    if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Task creation unavailable');
+    const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id);
+    return this.personalAssistant.createTask(user.id, draft);
+  }
+
+  @Public()
+  @Get('tasks')
+  async readTasks(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskLookupQueryDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.query');
+    if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
+    if (!this.personalAssistant) throw new ServiceUnavailableException('Task reads unavailable');
+    if (!query.task_id) {
+      const page = new ListTasksQueryDto();
+      page.limit = 10;
+      return this.personalAssistant.listTasks(user.id, page);
+    }
+    try {
+      const task = await this.personalAssistant.getTask(user.id, query.task_id);
+      return { items: [{ ...task, version: this.personalAssistant.taskVersion(task) }], total: 1 };
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw new NotFoundException('Task was not found');
+      throw error;
+    }
+  }
+
+  @Public()
+  @Post('tasks/update-prepare')
+  @HttpCode(200)
+  async prepareTaskUpdate(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolTaskUpdateDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.update');
+    if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
+    if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Task updates unavailable');
+    const current = await this.personalAssistant.getTask(user.id, body.task_id);
+    if (this.personalAssistant.taskVersion(current) !== body.expected_version) {
+      throw new ConflictException('Task was modified before preparation');
+    }
+    const changes = {
+      ...(typeof body.title === 'string' ? { title: body.title.trim() } : {}),
+      ...(typeof body.description === 'string' ? { description: body.description.trim() } : {}),
+      ...(typeof body.due_at === 'string' ? { due_at: body.due_at } : {}),
+    };
+    if (!Object.keys(changes).length || changes.title === '') throw new BadRequestException('Valid task changes required');
+    return this.confirmations.prepare({userId: user.id, deviceId: payload.did, sessionId: query.session_id,
+      operation: 'task.update', payload: {task_id: current.id, expected_version: body.expected_version, changes}});
+  }
+
+  @Public()
+  @Post('tasks/update-confirm')
+  @HttpCode(200)
+  async confirmTaskUpdate(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolTaskCommitDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.update');
+    if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
+    if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Task updates unavailable');
+    const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id, 'task.update');
+    return this.personalAssistant.updateTask(user.id, draft.task_id, draft.changes, draft.expected_version);
+  }
+
+  @Public()
+  @Post('tasks/resolve')
+  @HttpCode(200)
+  async resolveTask(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ResolveTaskReferenceDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.query');
+    if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
+    if (!this.personalAssistant) throw new ServiceUnavailableException('Task reads unavailable');
+    const match = await this.personalAssistant.resolveTaskReference(user.id, body.reference, true);
+    const task = await this.personalAssistant.getTask(user.id, match.id);
+    return { items: [task], total: 1 };
+  }
 
   @Public()
   @Post('event-prepare')
@@ -24,6 +133,10 @@ export class ToolExecutionController {
     if (!this.confirmations || !query.device_id || !body.operation) throw new BadRequestException('Confirmation prepare data required');
     if (body.operation !== query.scope.slice('event.'.length) || !['event.create','event.update','event.delete'].includes(query.scope))
       throw new BadRequestException('Calendar confirmation scope mismatch');
+    if (body.operation === 'create' && (!body.payload
+        || typeof body.payload.allow_conflict !== 'boolean'
+        || !/^[a-f0-9]{64}$/.test(body.payload.conflict_version ?? '')))
+      throw new BadRequestException('Calendar conflict consent and snapshot are required');
     return this.confirmations.prepare({userId:owner.payload.sub,deviceId:query.device_id,sessionId:query.session_id,operation:body.operation,payload:body.payload});
   }
 
@@ -151,7 +264,13 @@ export class ToolExecutionController {
   @Post('event-check-conflict')
   async eventConflict(@Headers('authorization') authorization: string | undefined, @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolDelegatedEventQueryDto, @Body() body: Record<string, unknown>) {
     const { user } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'event.check_conflict');
-    return this.calendar.checkConflict(user, body);
+    const checked = await this.calendar.checkConflict(user, body);
+    if (typeof body.event_id === 'string') return checked;
+    if (!('starts_at' in checked) || !('ends_at' in checked))
+      throw new BadRequestException('Calendar conflict range is required');
+    if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
+    return { ...checked, ...await this.repository.voiceCreateConflict(
+      user.id, new Date(checked.starts_at), new Date(checked.ends_at)) };
   }
 
   @Public()
@@ -160,12 +279,15 @@ export class ToolExecutionController {
     const owner = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'event.create');
     if (body.confirmed !== true) throw new BadRequestException('Calendar confirmation required');
     if (!body.confirmation_proof) throw new BadRequestException('Calendar confirmation proof required');
+    if (typeof body.allow_conflict !== 'boolean' || !/^[a-f0-9]{64}$/.test(body.conflict_version ?? ''))
+      throw new BadRequestException('Calendar conflict consent and snapshot are required');
     await this.assertCalendarWriteAllowed('create', owner.payload.sub, query.device_id, body);
     const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
     if (!secret || !query.device_id) throw new ForbiddenException('Calendar voice write proof is not configured');
     const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id,
       operation: 'create' as const, operationId: body.idempotency_key, title: body.title,
-      startsAt: body.starts_at, endsAt: body.ends_at, timezone: body.timezone ?? 'UTC' };
+      startsAt: body.starts_at, endsAt: body.ends_at, timezone: body.timezone ?? 'UTC',
+      conflictVersion: body.conflict_version, allowConflict: body.allow_conflict };
     verifyConfirmationProof(body.confirmation_proof, operation, secret);
     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
     return this.repository.executeVoiceMutation(operation);

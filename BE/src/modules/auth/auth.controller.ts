@@ -104,7 +104,8 @@ export class AuthController {
     const bearer = authorization?.match(/^Bearer (.+)$/i)?.[1];
     if (!expected || (serviceToken !== expected && bearer !== expected)) throw new UnauthorizedException('Device service authentication required');
     return this.auth.issueDeviceToolDelegation({ deviceUid: dto.device_uid, credential: dto.credential,
-      sessionId: dto.session_id, proofNonce: dto.proof_nonce, scope: dto.scope });
+      sessionId: dto.session_id, proofNonce: dto.proof_nonce, scope: dto.scope,
+      ...(dto.expected_owner === undefined ? {} : { expectedOwner: dto.expected_owner }) });
   }
 
   @Patch('password')

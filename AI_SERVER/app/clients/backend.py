@@ -165,9 +165,9 @@ class BackendClient:
         return await self._post("/internal/devices/authorize", request, self._tokens.device, dto.Authorization, context)
 
     async def issue_device_delegation(self, request: dto.DeviceProof, session_id: str, nonce: str,
-                                      scope: str, context: AudioContext):
+                                      scope: str, context: AudioContext, *, expected_owner=None):
         delegation = dto.DeviceToolDelegationRequest(device_uid=request.deviceUid, credential=request.credential,
-            session_id=session_id, proof_nonce=nonce, scope=scope)
+            session_id=session_id, proof_nonce=nonce, scope=scope, expected_owner=expected_owner)
         return await self._post("/auth/tool-delegations/device", delegation, self._tokens.device, dto.ToolDelegation, context)
 
     async def heartbeat(self, request: dto.Heartbeat, context: AudioContext):

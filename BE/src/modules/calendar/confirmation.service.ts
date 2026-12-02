@@ -2,7 +2,8 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 
-export type PendingCalendarOperation = { id:string; userId:string; deviceId:string; sessionId:string; operation:'create'|'update'|'delete'; payload:any; payloadHash:string; expiresAt:number; used:boolean };
+type TaskConfirmationScope = 'task.create' | 'task.update';
+export type PendingCalendarOperation = { id:string; userId:string; deviceId:string; sessionId:string; operation:'create'|'update'|'delete'|TaskConfirmationScope; payload:any; payloadHash:string; expiresAt:number; used:boolean };
 
 @Injectable()
 export class CalendarConfirmationService {
@@ -10,16 +11,31 @@ export class CalendarConfirmationService {
   constructor(private readonly secretProvider: ConfigService) {}
   private hash(payload:any){ return createHash('sha256').update(JSON.stringify(payload,Object.keys(payload).sort())).digest('hex'); }
   prepare(input: Omit<PendingCalendarOperation,'id'|'payloadHash'|'expiresAt'|'used'> & {ttlMs?:number}) {
+    if (input.operation.startsWith('task.')) {
+      for (const [key, pending] of this.pending) {
+        if (pending.operation.startsWith('task.') && pending.expiresAt <= Date.now()) this.pending.delete(key);
+      }
+    }
     const payloadHash=this.hash(input.payload); const id=randomUUID();
     this.pending.set(id,{...input,id,payloadHash,expiresAt:Date.now()+(input.ttlMs??300000),used:false});
     return { pending_id:id, payload_hash:payloadHash, expires_at:new Date(Date.now()+(input.ttlMs??300000)).toISOString() };
+  }
+  consumeTask(id: string, userId: string, deviceId: string, sessionId: string, scope: TaskConfirmationScope = 'task.create') {
+    const pending = this.pending.get(id);
+    if (!pending || pending.operation !== scope || pending.used || pending.expiresAt <= Date.now()
+      || pending.userId !== userId || pending.deviceId !== deviceId || pending.sessionId !== sessionId) {
+      throw new ConflictException('Task confirmation expired or unavailable');
+    }
+    // Consume synchronously before invoking the asynchronous write.
+    pending.used = true;
+    return pending.payload;
   }
   confirm(id:string, userId:string, deviceId:string, sessionId:string, payload:any, scope?: string){
     const p=this.pending.get(id); if(!p || p.used || p.expiresAt<Date.now()) throw new ConflictException('Calendar confirmation expired or unavailable');
     if(p.userId!==userId || p.deviceId!==deviceId || p.sessionId!==sessionId || this.hash(payload)!==p.payloadHash) throw new ConflictException('Calendar confirmation binding mismatch');
     if (scope !== undefined && scope !== 'event.' + p.operation) throw new ConflictException('Calendar confirmation scope mismatch');
     p.used=true;
-    const body={userId,deviceId,sessionId,operation:p.operation,operationId:payload.idempotency_key,eventId:payload.event_id,title:payload.title,startsAt:payload.starts_at,endsAt:payload.ends_at,timezone:payload.timezone,expectedVersion:payload.expected_version,conflictVersion:payload.conflict_version};
+    const body={userId,deviceId,sessionId,operation:p.operation,operationId:payload.idempotency_key,eventId:payload.event_id,title:payload.title,startsAt:payload.starts_at,endsAt:payload.ends_at,timezone:payload.timezone,expectedVersion:payload.expected_version,conflictVersion:payload.conflict_version,allowConflict:payload.allow_conflict};
     return { confirmation_proof:createHmac('sha256',this.secretProvider.get<string>('toolExecution.voiceMutationSecret')??'').update(JSON.stringify(body,Object.keys(body).sort())).digest('base64url'), payload_hash:p.payloadHash };
   }
 }
