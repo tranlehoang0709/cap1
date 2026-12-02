@@ -289,3 +289,316 @@ def test_missing_ack_is_not_success_and_cannot_be_reexecuted(monkeypatch):
         again = await service.run(wf.id, ctx())
         assert again.code == 'RECONCILIATION_REQUIRED' and len(adapter.calls) == 1
     asyncio.run(run())
+
+def test_pa04_memory_update_all_five_categories_confirm_and_readback():
+    from types import SimpleNamespace
+    from app.personal_assistant.memory_workflow import MemoryUpdateCoordinator, _memory_type_for_update
+    from app.personal_assistant.schema import Entities, Operation
+    from app.services.memory_confirmation import MemoryConfirmationIssuer
+
+    rows = [
+        {'id': '1', 'owner_user_id': 'u1', 'category': 'addressing', 'memory_key': 'addressing.item.aaaaaaaaaaaaaaaa', 'content': 'gọi tôi là anh Nam', 'revision': 1, 'active': True, 'consent_to_store': True, 'consent_to_use': True},
+        {'id': '2', 'owner_user_id': 'u1', 'category': 'communication_style', 'memory_key': 'communication_style.item.bbbbbbbbbbbbbbbb', 'content': 'trả lời ngắn gọn', 'revision': 1, 'active': True, 'consent_to_store': True, 'consent_to_use': True},
+        {'id': '3', 'owner_user_id': 'u1', 'category': 'preference', 'memory_key': 'preference.item.cccccccccccccccc', 'content': 'uống cà phê đen', 'revision': 1, 'active': True, 'consent_to_store': True, 'consent_to_use': True},
+        {'id': '4', 'owner_user_id': 'u1', 'category': 'habit', 'memory_key': 'habit.item.dddddddddddddddd', 'content': 'chạy bộ lúc 6 giờ', 'revision': 1, 'active': True, 'consent_to_store': True, 'consent_to_use': True},
+        {'id': '5', 'owner_user_id': 'u1', 'category': 'personal_information', 'memory_key': 'personal_information.item.eeeeeeeeeeeeeeee', 'content': 'làm kỹ sư phần mềm', 'revision': 1, 'active': True, 'consent_to_store': True, 'consent_to_use': True},
+    ]
+    coord = MemoryUpdateCoordinator(confirmation_issuer=MemoryConfirmationIssuer('test-secret-1234567890'))
+    writes = []
+
+    async def fetch():
+        return [dict(r) for r in rows]
+
+    async def exec_upd(payload):
+        writes.append(payload)
+        for r in rows:
+            if r['id'] == payload['memory_id']:
+                r['content'] = payload['content']
+                r['memory_key'] = _memory_type_for_update(payload['expected_memory_type'], payload['content'])
+                r['revision'] += 1
+        return SimpleNamespace(status='SUCCESS', backend_confirmed=True, data={'updated': True, 'memory_id': payload['memory_id'], 'content': payload['content']})
+
+    updates = [
+        ('addressing', 'gọi tôi là anh Nam', 'gọi tôi là Hoàng'),
+        ('communication_style', 'trả lời ngắn gọn', 'trả lời chi tiết'),
+        ('preference', 'uống cà phê đen', 'uống trà xanh'),
+        ('habit', 'chạy bộ lúc 6 giờ', 'chạy bộ lúc 7 giờ'),
+        ('personal_information', 'làm kỹ sư phần mềm', 'làm kiến trúc sư hệ thống'),
+    ]
+    for cat, old_val, new_val in updates:
+        op = Operation(
+            id='op1', intent='update', feature='PA-04', action='update',
+            source_text=f'Chỉnh lại mục {cat}',
+            entities=Entities(category=cat, target_query=old_val, content=new_val),
+        )
+        prep = asyncio.run(coord.prepare_update(
+            owner_user_id='u1', device_id='d1', session_id='s1',
+            operation=op, fetch_records=fetch, consent_granted=True,
+        ))
+        assert prep['status'] == 'CONFIRM_REQUIRED'
+        assert prep['before'] == old_val and prep['after'] == new_val
+        res = asyncio.run(coord.confirm_update(
+            owner_user_id='u1', device_id='d1', session_id='s1',
+            pending_id=prep['pending_id'], execute_update=exec_upd, consent_granted=True,
+        ))
+        assert res['status'] == 'SUCCESS' and res['content'] == new_val
+    assert len(writes) == 5 and len(rows) == 5  # Updated in place, never created new rows
+
+
+def test_pa04_memory_update_edge_cases_security_and_readback_mismatch():
+    from types import SimpleNamespace
+    from app.personal_assistant.memory_workflow import MemoryUpdateCoordinator
+    from app.personal_assistant.schema import Entities, Operation
+    from app.services.memory_confirmation import MemoryConfirmationIssuer
+
+    now = {'t': 100.0}
+    rows = [
+        {'id': '10', 'owner_user_id': 'u1', 'category': 'preference', 'memory_key': 'preference.item.1111111111111111', 'content': 'uống cà phê đen', 'revision': 1, 'active': True, 'consent_to_store': True},
+        {'id': '11', 'owner_user_id': 'u1', 'category': 'preference', 'memory_key': 'preference.item.2222222222222222', 'content': 'uống cà phê sữa', 'revision': 1, 'active': True, 'consent_to_store': True},
+        {'id': '12', 'owner_user_id': 'u2', 'category': 'preference', 'memory_key': 'preference.item.3333333333333333', 'content': 'bí mật người khác', 'revision': 1, 'active': True, 'consent_to_store': True},
+        {'id': '13', 'owner_user_id': 'u1', 'category': 'habit', 'memory_key': 'habit.item.4444444444444444', 'content': 'đọc sách tối', 'deleted_at': '2026-12-01T00:00:00Z'},
+    ]
+    coord = MemoryUpdateCoordinator(
+        confirmation_issuer=MemoryConfirmationIssuer('test-secret-1234567890'),
+        ttl_seconds=60.0, clock=lambda: now['t'],
+    )
+
+    async def fetch():
+        return [dict(r) for r in rows]
+
+    # 1. Missing/revoked consent -> fail-closed
+    op_ok = Operation(id='op1', intent='update', feature='PA-04', action='update', source_text='Đổi',
+                            entities=Entities(category='preference', target_query='uống cà phê đen', content='uống trà'))
+    assert asyncio.run(coord.prepare_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_ok, fetch_records=fetch, consent_granted=None,
+    ))['status'] == 'CONSENT_REQUIRED'
+
+    # 2. Ambiguous -> disambiguate; not found; deleted; other user; missing/invalid/no-op content
+    op_amb = Operation(id='op1', intent='update', feature='PA-04', action='update', source_text='Đổi',
+                             entities=Entities(category='preference', target_query='uống cà phê', content='uống trà'))
+    assert asyncio.run(coord.prepare_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_amb, fetch_records=fetch, consent_granted=True,
+    ))['status'] == 'DISAMBIGUATE'
+
+    for target, content, expected in (
+        ('không tồn tại', 'mới', 'NOT_FOUND'),
+        ('đọc sách tối', 'mới', 'NOT_FOUND'),
+        ('bí mật người khác', 'mới', 'NOT_FOUND'),
+        ('uống cà phê đen', None, 'MISSING_CONTENT'),
+        ('uống cà phê đen', 'x' * 121, 'INVALID_CONTENT'),
+        ('uống cà phê đen', 'uống cà phê đen', 'NO_CHANGE'),
+    ):
+        op = Operation(id='op1', intent='update', feature='PA-04', action='update', source_text='Đổi',
+                             entities=Entities(target_query=target, content=content))
+        assert asyncio.run(coord.prepare_update(
+            owner_user_id='u1', device_id='d1', session_id='s1', operation=op, fetch_records=fetch, consent_granted=True,
+        ))['status'] == expected
+
+    # 3. Modify before confirm invalidates old pending; cross-session confirm rejected; cancel does not write
+    p1 = asyncio.run(coord.prepare_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_ok, fetch_records=fetch, consent_granted=True,
+    ))
+    op_rev = Operation(id='op1', intent='update', feature='PA-04', action='update', source_text='Đổi lại',
+                             entities=Entities(content='uống nước ép'))
+    p2 = asyncio.run(coord.prepare_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_rev, fetch_records=fetch, consent_granted=True,
+    ))
+    assert p2['status'] == 'CONFIRM_REQUIRED' and p2['pending_id'] != p1['pending_id'] and p2['after'] == 'uống nước ép'
+    assert asyncio.run(coord.confirm_update(
+        owner_user_id='u1', device_id='d1', session_id='s-other', pending_id=p2['pending_id'],
+        execute_update=lambda p: asyncio.sleep(0), consent_granted=True,
+    ))['status'] == 'NOT_FOUND'
+    assert coord.cancel_pending(owner_user_id='u1', device_id='d1', session_id='s1')['status'] == 'CANCELLED'
+
+    # 4. Expired pending, replay, conflict (stale revision), readback mismatch (UNVERIFIED)
+    p3 = asyncio.run(coord.prepare_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_ok, fetch_records=fetch, consent_granted=True,
+    ))
+    now['t'] += 120.0
+    assert asyncio.run(coord.confirm_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', pending_id=p3['pending_id'],
+        execute_update=lambda p: asyncio.sleep(0), consent_granted=True,
+    ))['status'] == 'EXPIRED'
+
+    p4 = asyncio.run(coord.prepare_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_ok, fetch_records=fetch, consent_granted=True,
+    ))
+    res_conf = asyncio.run(coord.confirm_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', pending_id=p4['pending_id'],
+        execute_update=lambda p: asyncio.sleep(0, result=SimpleNamespace(status='CONFLICT', backend_confirmed=False)),
+        consent_granted=True,
+    ))
+    assert res_conf['status'] == 'CONFLICT'
+    # Replay same pending_id -> rejected
+    assert asyncio.run(coord.confirm_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', pending_id=p4['pending_id'],
+        execute_update=lambda p: asyncio.sleep(0), consent_granted=True,
+    ))['status'] == 'NOT_FOUND'
+
+    p5 = asyncio.run(coord.prepare_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_ok, fetch_records=fetch, consent_granted=True,
+    ))
+    res_unv = asyncio.run(coord.confirm_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', pending_id=p5['pending_id'],
+        execute_update=lambda p: asyncio.sleep(0, result=SimpleNamespace(
+            status='UNAVAILABLE', backend_confirmed=False, data={'write_attempted': True, 'readback_verified': False},
+        )),
+        consent_granted=True,
+    ))
+    assert res_unv['status'] == 'UNVERIFIED'
+
+
+def test_pa04_memory_delete_all_five_categories_context_invalidation_and_revoked_consent():
+    from types import SimpleNamespace
+    from app.personal_assistant.memory_workflow import MemoryMutationCoordinator
+    from app.personal_assistant.schema import Entities, Operation
+    from app.services.memory_confirmation import MemoryConfirmationIssuer
+
+    rows = [
+        {'id': '201', 'owner_user_id': 'u1', 'category': 'addressing', 'memory_key': 'addressing.item.aaaaaaaaaaaaaaaa', 'content': 'gọi tôi là anh Nam', 'revision': 1, 'active': True, 'consent_to_store': True},
+        {'id': '202', 'owner_user_id': 'u1', 'category': 'communication_style', 'memory_key': 'communication_style.item.bbbbbbbbbbbbbbbb', 'content': 'trả lời ngắn gọn', 'revision': 1, 'active': True, 'consent_to_store': True},
+        {'id': '203', 'owner_user_id': 'u1', 'category': 'preference', 'memory_key': 'preference.item.cccccccccccccccc', 'content': 'uống cà phê đen', 'revision': 1, 'active': True, 'consent_to_store': True},
+        {'id': '204', 'owner_user_id': 'u1', 'category': 'habit', 'memory_key': 'habit.item.dddddddddddddddd', 'content': 'chạy bộ lúc 6 giờ', 'revision': 1, 'active': True, 'consent_to_store': True},
+        {'id': '205', 'owner_user_id': 'u1', 'category': 'personal_information', 'memory_key': 'personal_information.item.eeeeeeeeeeeeeeee', 'content': 'làm kỹ sư phần mềm', 'revision': 1, 'active': True, 'consent_to_store': True},
+        # Revoked consent record: user still retains right to delete their own data
+        {'id': '206', 'owner_user_id': 'u1', 'category': 'preference', 'memory_key': 'preference.item.ffffffffffffffff', 'content': 'thích nghe nhạc jazz', 'active': False, 'consent_revoked_at': '2026-12-01T00:00:00Z', 'consent_to_store': False},
+        # Untouched record belonging to u1
+        {'id': '207', 'owner_user_id': 'u1', 'category': 'preference', 'memory_key': 'preference.item.9999999999999999', 'content': 'thích đọc sách', 'active': True, 'consent_to_store': True},
+    ]
+    coord = MemoryMutationCoordinator(confirmation_issuer=MemoryConfirmationIssuer('test-secret-1234567890'))
+    deleted_ids = []
+    cache_cleared = []
+
+    async def fetch():
+        return [dict(r) for r in rows]
+
+    async def exec_del(payload):
+        deleted_ids.append(payload['memory_id'])
+        for r in rows:
+            if r['id'] == payload['memory_id']:
+                r['deleted_at'] = '2026-12-02T00:00:00Z'
+                r['active'] = False
+        return SimpleNamespace(status='SUCCESS', backend_confirmed=True, data={'deleted': True, 'memory_id': payload['memory_id']})
+
+    targets = [
+        ('addressing', 'gọi tôi là anh Nam', True),
+        ('communication_style', 'trả lời ngắn gọn', True),
+        ('preference', 'uống cà phê đen', True),
+        ('habit', 'chạy bộ lúc 6 giờ', True),
+        ('personal_information', 'làm kỹ sư phần mềm', True),
+        ('preference', 'thích nghe nhạc jazz', False),  # revoked consent
+    ]
+    for cat, val, consent_flag in targets:
+        op = Operation(
+            id='op1', intent='delete', feature='PA-04', action='delete',
+            source_text=f'Quên thông tin {val} giúp tôi',
+            entities=Entities(category=cat, target_query=val),
+        )
+        prep = asyncio.run(coord.prepare_delete(
+            owner_user_id='u1', device_id='d1', session_id='s1',
+            operation=op, fetch_records=fetch, consent_granted=consent_flag,
+        ))
+        assert prep['status'] == 'CONFIRM_REQUIRED' and prep['operation'] == 'memory.delete'
+        res = asyncio.run(coord.confirm_delete(
+            owner_user_id='u1', device_id='d1', session_id='s1',
+            pending_id=prep['pending_id'], execute_delete=exec_del,
+            on_deleted=lambda mid: cache_cleared.append(mid),
+        ))
+        assert res['status'] == 'SUCCESS'
+        # Deleted memory invalidated from selection store (never reused from cache)
+        entry = coord.selection_store.get('u1', 'd1', 's1')
+        assert entry is None or (entry.last_resolved is None or entry.last_resolved.memory_id != prep['memory_id'])
+
+    assert len(deleted_ids) == 6 and len(cache_cleared) == 6
+    # Unrelated memory 207 remains intact
+    assert any(r['id'] == '207' and not r.get('deleted_at') for r in rows)
+    # Deleting already-deleted record returns NOT_FOUND
+    op_again = Operation(id='op1', intent='delete', feature='PA-04', action='delete',
+                               source_text='Xóa lại', entities=Entities(category='preference', target_query='uống cà phê đen'))
+    assert asyncio.run(coord.prepare_delete(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_again, fetch_records=fetch,
+    ))['status'] == 'NOT_FOUND'
+
+
+def test_pa04_memory_delete_security_cross_operation_and_errors():
+    from types import SimpleNamespace
+    from app.personal_assistant.memory_workflow import MemoryMutationCoordinator
+    from app.personal_assistant.schema import Entities, Operation
+    from app.services.memory_confirmation import MemoryConfirmationIssuer
+
+    now = {'t': 200.0}
+    rows = [
+        {'id': '301', 'owner_user_id': 'u1', 'category': 'preference', 'memory_key': 'preference.item.1111111111111111', 'content': 'uống cà phê đen', 'active': True, 'consent_to_store': True},
+        {'id': '302', 'owner_user_id': 'u1', 'category': 'preference', 'memory_key': 'preference.item.2222222222222222', 'content': 'uống cà phê sữa', 'active': True, 'consent_to_store': True},
+        {'id': '303', 'owner_user_id': 'u2', 'category': 'preference', 'memory_key': 'preference.item.3333333333333333', 'content': 'của người khác', 'active': True, 'consent_to_store': True},
+    ]
+    coord = MemoryMutationCoordinator(
+        confirmation_issuer=MemoryConfirmationIssuer('test-secret-1234567890'),
+        ttl_seconds=60.0, clock=lambda: now['t'],
+    )
+
+    async def fetch():
+        return [dict(r) for r in rows]
+
+    # 1. Ambiguous -> disambiguate -> select #1 -> reject (no write)
+    op_amb = Operation(id='op1', intent='delete', feature='PA-04', action='delete', source_text='Xóa cà phê',
+                             entities=Entities(category='preference', target_query='uống cà phê'))
+    assert asyncio.run(coord.prepare_delete(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_amb, fetch_records=fetch,
+    ))['status'] == 'DISAMBIGUATE'
+    sel = asyncio.run(coord.select_and_prepare_delete(
+        owner_user_id='u1', device_id='d1', session_id='s1', index=1, fetch_records=fetch,
+    ))
+    assert sel['status'] == 'CONFIRM_REQUIRED'
+    assert coord.cancel_pending(owner_user_id='u1', device_id='d1', session_id='s1')['status'] == 'CANCELLED'
+
+    # 2. Cross-operation protection: UPDATE pending cannot be confirmed via confirm_delete & vice versa
+    op_upd = Operation(id='op1', intent='update', feature='PA-04', action='update', source_text='Đổi',
+                             entities=Entities(category='preference', target_query='uống cà phê đen', content='uống trà'))
+    p_upd = asyncio.run(coord.prepare_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_upd, fetch_records=fetch, consent_granted=True,
+    ))
+    assert asyncio.run(coord.confirm_delete(
+        owner_user_id='u1', device_id='d1', session_id='s1', pending_id=p_upd['pending_id'],
+        execute_delete=lambda p: asyncio.sleep(0),
+    ))['status'] == 'CONFLICT'
+
+    # 3. Switching target to DELETE invalidates old UPDATE pending; cross-session confirm rejected
+    op_del = Operation(id='op1', intent='delete', feature='PA-04', action='delete', source_text='Xóa',
+                             entities=Entities(category='preference', target_query='uống cà phê đen'))
+    p_del = asyncio.run(coord.prepare_delete(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_del, fetch_records=fetch,
+    ))
+    assert asyncio.run(coord.confirm_update(
+        owner_user_id='u1', device_id='d1', session_id='s1', pending_id=p_del['pending_id'],
+        execute_update=lambda p: asyncio.sleep(0), consent_granted=True,
+    ))['status'] == 'CONFLICT'
+    assert asyncio.run(coord.confirm_delete(
+        owner_user_id='u1', device_id='d1', session_id='s-other', pending_id=p_del['pending_id'],
+        execute_delete=lambda p: asyncio.sleep(0),
+    ))['status'] == 'NOT_FOUND'
+
+    # 4. Expired pending, stale conflict, unverified readback, wrong owner
+    now['t'] += 120.0
+    assert asyncio.run(coord.confirm_delete(
+        owner_user_id='u1', device_id='d1', session_id='s1', pending_id=p_del['pending_id'],
+        execute_delete=lambda p: asyncio.sleep(0),
+    ))['status'] == 'EXPIRED'
+
+    p_del2 = asyncio.run(coord.prepare_delete(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_del, fetch_records=fetch,
+    ))
+    assert asyncio.run(coord.confirm_delete(
+        owner_user_id='u1', device_id='d1', session_id='s1', pending_id=p_del2['pending_id'],
+        execute_delete=lambda p: asyncio.sleep(0, result=SimpleNamespace(
+            status='UNAVAILABLE', backend_confirmed=False, data={'write_attempted': True, 'readback_verified': False},
+        )),
+    ))['status'] == 'UNVERIFIED'
+
+    op_other = Operation(id='op1', intent='delete', feature='PA-04', action='delete', source_text='Xóa',
+                               entities=Entities(category='preference', target_query='của người khác'))
+    assert asyncio.run(coord.prepare_delete(
+        owner_user_id='u1', device_id='d1', session_id='s1', operation=op_other, fetch_records=fetch,
+    ))['status'] == 'NOT_FOUND'
+
+

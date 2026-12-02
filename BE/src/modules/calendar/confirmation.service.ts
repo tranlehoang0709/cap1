@@ -2,7 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 
-type TaskConfirmationScope = 'task.create' | 'task.update';
+type TaskConfirmationScope = 'task.create' | 'task.update' | 'task.cancel' | 'task.delete' | 'task.priority';
 export type PendingCalendarOperation = { id:string; userId:string; deviceId:string; sessionId:string; operation:'create'|'update'|'delete'|TaskConfirmationScope; payload:any; payloadHash:string; expiresAt:number; used:boolean };
 
 @Injectable()

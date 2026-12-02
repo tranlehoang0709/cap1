@@ -143,6 +143,8 @@ class PlanChanges(EventChanges):
 class TaskChanges(EventChanges):
     deadline: Deadline | None = None
     priority: Literal['low', 'medium', 'high', 'urgent'] | None = None
+    status: Literal['completed', 'pending'] | None = None
+    action: Literal['cancel', 'delete'] | None = None
 
 
 class UpdateArgs(TargetArgs, ZonedArgs):
@@ -326,6 +328,12 @@ class TaskQueryOutput(StrictModel):
 
 class TaskReadRecord(RecordOutput):
     id: str = Field(pattern=r'^[1-9]\d{0,18}$')
+    description: str | None = Field(default=None, max_length=4000)
+    priority: Literal['LOW', 'MEDIUM', 'HIGH', 'URGENT'] | None = None
+    progress_percent: int | None = Field(default=None, ge=0, le=100)
+    subtask_count: int | None = Field(default=None, ge=0)
+    active_subtask_count: int | None = Field(default=None, ge=0)
+    aggregated_progress_percent: float | None = Field(default=None, ge=0, le=100)
     parent_task_id: str | None = None
     parent_task_title: str | None = None
     due_at: str | None = None

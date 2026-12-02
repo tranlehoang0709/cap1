@@ -10,8 +10,16 @@ body{transition:none}
 .btn-primary:active:enabled{transform:translateY(1px)}
 .app-shell{position:relative;isolation:isolate;background:transparent}
 .app-shell .sidebar{background:var(--sidebar-surface);box-shadow:var(--shadow-soft);transition:background-color var(--motion-theme),border-color var(--motion-theme)}
+.app-shell .sidebar>.brand{margin-bottom:18px}
+.app-shell .sidebar nav{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--border) 80%,transparent) transparent;padding-right:4px}
+.app-shell .sidebar nav::-webkit-scrollbar{width:5px}
+.app-shell .sidebar nav::-webkit-scrollbar-track{background:transparent}
+.app-shell .sidebar nav::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--border) 85%,transparent);border-radius:999px}
+.app-shell .sidebar-bottom{padding-top:14px;margin-top:12px}
+.app-shell .account-info strong,.app-shell .account-info small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;overflow-wrap:normal}
+.app-shell .nav-group{margin:14px 13px 6px}
 .app-shell .workspace-label{background:var(--card);border-radius:var(--radius);padding:var(--space-3)}
-.app-shell .nav-item{min-height:44px;border-radius:var(--radius-sm)}
+.app-shell .nav-item{min-height:38px;padding:8px 12px;border-radius:var(--radius-sm)}
 .app-shell .nav-item.active{box-shadow:inset 2px 0 var(--primary);background:var(--tint)}
 .app-shell .nav-item:hover{background:var(--tint)}
 .app-shell .topbar{background:var(--glass);backdrop-filter:blur(10px);min-height:70px;height:auto;padding-top:var(--space-3);padding-bottom:var(--space-3)}
@@ -19,6 +27,8 @@ body{transition:none}
 .app-shell .panel,.app-shell .metric-card{border-radius:var(--radius-lg);box-shadow:var(--shadow-soft);background:var(--card);border-color:var(--border)}
 .app-shell .panel-heading{margin-bottom:var(--space-6)}
 .app-shell .welcome-band{background:linear-gradient(110deg,var(--tint),var(--card));border-radius:var(--radius-lg);box-shadow:var(--shadow-soft)}
+.app-shell .admin-overview-intro.welcome-band{padding:22px 26px}
+.app-shell .admin-overview-intro.welcome-band p{margin-bottom:0}
 .app-shell .heading-mark{color:var(--primary);background:var(--card)}
 .app-shell .role-pill{color:var(--primary);background:var(--tint);border-color:var(--border)}
 .app-shell .metric-card strong{font-variant-numeric:tabular-nums}

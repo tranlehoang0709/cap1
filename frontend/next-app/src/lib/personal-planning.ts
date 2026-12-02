@@ -5,7 +5,7 @@ import { object } from './contracts';
 export const planStepSchema = z.object({
   title: z.string().trim().min(1).max(500),
   description: z.string().trim().max(4000).nullable().optional(),
-  priority: z.enum(['HIGH', 'MEDIUM', 'LOW']),
+  priority: z.enum(['URGENT', 'HIGH', 'MEDIUM', 'LOW']),
   due_at: z.string().datetime({ offset: true }).nullable().optional(),
 }).strict();
 export type PlanStep = z.infer<typeof planStepSchema>;

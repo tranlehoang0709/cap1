@@ -89,6 +89,51 @@ export class ToolExecutionController {
     if (this.personalAssistant.taskVersion(current) !== body.expected_version) {
       throw new ConflictException('Task was modified before preparation');
     }
+    if (body.priority !== undefined) {
+      if (body.title !== undefined || body.description !== undefined || body.due_at !== undefined
+          || body.status !== undefined || body.action !== undefined) {
+        throw new BadRequestException('Priority change cannot be mixed with other fields');
+      }
+      if (current.status === 'cancelled') {
+        throw new ConflictException('Cannot change priority of a cancelled task');
+      }
+      if (current.priority === body.priority) {
+        throw new ConflictException('Task already has this priority');
+      }
+      return this.confirmations.prepare({userId: user.id, deviceId: payload.did, sessionId: query.session_id,
+        operation: 'task.priority', payload: {task_id: current.id, expected_version: body.expected_version, priority: body.priority}});
+    }
+    if (body.action !== undefined) {
+      if (body.title !== undefined || body.description !== undefined || body.due_at !== undefined || body.status !== undefined) {
+        throw new BadRequestException('Cancel/delete action cannot be mixed with other fields');
+      }
+      if (body.action === 'cancel') {
+        if (current.status === 'completed' || current.status === 'cancelled') {
+          throw new ConflictException(`Cannot cancel a ${current.status} task`);
+        }
+        return this.confirmations.prepare({userId: user.id, deviceId: payload.did, sessionId: query.session_id,
+          operation: 'task.cancel', payload: {task_id: current.id, expected_version: body.expected_version, action: 'cancel',
+            ...(body.reason?.trim() ? { reason: body.reason.trim() } : {})}});
+      }
+      return this.confirmations.prepare({userId: user.id, deviceId: payload.did, sessionId: query.session_id,
+        operation: 'task.delete', payload: {task_id: current.id, expected_version: body.expected_version, action: 'delete'}});
+    }
+    if (body.status !== undefined) {
+      if (body.title !== undefined || body.description !== undefined || body.due_at !== undefined) {
+        throw new BadRequestException('Status change cannot be mixed with field edits');
+      }
+      if (current.status === 'cancelled') {
+        throw new ConflictException('Cancelled task status cannot be changed');
+      }
+      if (body.status === 'completed' && current.status === 'completed') {
+        throw new ConflictException('Task is already completed');
+      }
+      if (body.status === 'pending' && current.status !== 'completed') {
+        throw new ConflictException('Task is not completed');
+      }
+      return this.confirmations.prepare({userId: user.id, deviceId: payload.did, sessionId: query.session_id,
+        operation: 'task.update', payload: {task_id: current.id, expected_version: body.expected_version, changes: { status: body.status }}});
+    }
     const changes = {
       ...(typeof body.title === 'string' ? { title: body.title.trim() } : {}),
       ...(typeof body.description === 'string' ? { description: body.description.trim() } : {}),
@@ -108,7 +153,30 @@ export class ToolExecutionController {
     const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.update');
     if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
     if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Task updates unavailable');
-    const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id, 'task.update');
+    const scope = body.action === 'cancel' ? 'task.cancel'
+      : body.action === 'delete' ? 'task.delete'
+      : body.action === 'priority' ? 'task.priority'
+      : 'task.update';
+    const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id, scope);
+    if (scope === 'task.priority') {
+      return this.personalAssistant.updateTaskPriority(
+        user.id, draft.task_id, { priority: draft.priority }, draft.expected_version,
+      );
+    }
+    if (scope === 'task.cancel') {
+      return this.personalAssistant.cancelTask(
+        user.id, draft.task_id, draft.reason ? { reason: draft.reason } : undefined, draft.expected_version,
+      );
+    }
+    if (scope === 'task.delete') {
+      return this.personalAssistant.softDeleteTask(user.id, draft.task_id, draft.expected_version);
+    }
+    if (draft.changes?.status === 'completed') {
+      return this.personalAssistant.completeTask(user.id, draft.task_id, undefined, draft.expected_version);
+    }
+    if (draft.changes?.status === 'pending') {
+      return this.personalAssistant.reopenTask(user.id, draft.task_id, undefined, draft.expected_version);
+    }
     return this.personalAssistant.updateTask(user.id, draft.task_id, draft.changes, draft.expected_version);
   }
 

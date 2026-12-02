@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { deviceId } from './device-query.dto';
 import { authorizationInput } from './ownership.dto';
 
-const memoryType = /^(?:profile\.(?:name|residence)|(?:preference|habit)\.item\.[0-9a-f]{16})$/;
+const memoryType = /^(?:profile\.(?:name|residence)|(?:preference|habit|addressing|communication_style|personal_information)(?:\.item\.[0-9a-f]{16})?)$/;
 const fields = new Set(['deviceUid', 'credential', 'expectedOwner', 'memory_id',
   'expected_memory_type', 'expected_content', 'new_content', 'confirmation_proof']);
 
@@ -34,7 +34,7 @@ export function memoryDeleteInput(body: unknown): MemoryDeleteInput {
     throw new BadRequestException('INVALID_INPUT');
   }
   const memoryId = deviceId(input.memory_id);
-  if (!/^(?:profile\.(?:name|residence)|(?:preference|habit)\.item\.[0-9a-f]{16})$/.test(input.expected_memory_type) ||
+  if (!memoryType.test(input.expected_memory_type) ||
       !input.expected_content.trim() || input.expected_content.length > 4000 ||
       !/^[A-Za-z0-9_.-]{32,512}$/.test(input.confirmation_proof)) throw new BadRequestException('INVALID_INPUT');
   return {deviceUid: input.deviceUid, credential: input.credential, expectedOwner: input.expectedOwner,

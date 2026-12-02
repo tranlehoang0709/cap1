@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import * as net from 'node:net';
@@ -15,6 +15,7 @@ interface SmtpSettings {
 
 @Injectable()
 export class SmtpMailerService {
+  private readonly logger = new Logger(SmtpMailerService.name);
   constructor(private readonly config: ConfigService) {}
 
   isConfigured(): boolean {
@@ -71,7 +72,7 @@ export class SmtpMailerService {
       ? tls.connect({ host: settings.host, port: settings.port, servername: settings.host })
       : net.createConnection({ host: settings.host, port: settings.port });
 
-    socket.setTimeout(10_000);
+    socket.setTimeout(15_000);
 
     try {
       await this.waitConnect(socket, settings.secure);
@@ -88,7 +89,7 @@ export class SmtpMailerService {
         socket.removeAllListeners('close');
 
         const upgraded = tls.connect({ socket, servername: settings.host });
-        upgraded.setTimeout(10_000);
+        upgraded.setTimeout(15_000);
         await this.waitConnect(upgraded, true);
         socket = upgraded;
         const tlsReader = this.createLineReader(socket);
@@ -101,6 +102,8 @@ export class SmtpMailerService {
       await this.authenticateIfNeeded(socket, reader, settings, ehlo);
       await this.transmitMessage(socket, reader, envelopeFrom, envelopeTo, settings.from, options);
     } catch (error) {
+      const reason = error instanceof Error ? error.message : 'unknown_error';
+      this.logger.error(`smtp_send outcome=failed host=${settings.host} port=${settings.port} reason=${reason}`);
       if (error instanceof ServiceUnavailableException) throw error;
       throw new ServiceUnavailableException('Không thể gửi email qua máy chủ SMTP.');
     } finally {
@@ -156,7 +159,8 @@ export class SmtpMailerService {
       .replace(/^\./gm, '..');
 
     await this.writeRaw(socket, `${rawMessage}\r\n.\r\n`);
-    await this.expectCode(reader, [250]);
+    const accepted = await this.expectCode(reader, [250]);
+    this.logger.log(`smtp_send outcome=accepted response=${accepted[0] ?? '250 OK'}`);
     await this.command(socket, reader, 'QUIT', [221]).catch(() => undefined);
   }
 

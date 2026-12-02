@@ -16,7 +16,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-export const ALLOWED_TASK_PRIORITIES = ['HIGH', 'MEDIUM', 'LOW'] as const;
+export const ALLOWED_TASK_PRIORITIES = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as const;
 export type TaskPriority = (typeof ALLOWED_TASK_PRIORITIES)[number];
 
 export const ALLOWED_TASK_SORT_MODES = ['default', 'priority_desc', 'priority_asc'] as const;

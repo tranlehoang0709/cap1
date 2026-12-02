@@ -24,7 +24,7 @@ function base() { const u = new URL(process.env.AIVA_BACKEND_URL || 'http://127.
 export async function upstream(path: string, method = 'GET', body?: unknown, access?: string, headers: Record<string, string> = {}) {
     let response: Response;
     try {
-        response = await fetch(new URL(path, base()), { method, redirect: 'error', cache: 'no-store', headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(access ? { Authorization: `Bearer ${access}` } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(path === '/web-chat/messages' ? 105000 : 15000) });
+        response = await fetch(new URL(path, base()), { method, redirect: 'error', cache: 'no-store', headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(access ? { Authorization: `Bearer ${access}` } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(path === '/web-chat/messages' ? 105000 : path.startsWith('/auth/') ? 20000 : 15000) });
     }
     catch {
         throw new BackendError(503, method === 'GET' ? 'Không kết nối được Backend.' : 'Chưa xác nhận kết quả từ Backend. Kiểm tra dữ liệu trước khi thử lại.');

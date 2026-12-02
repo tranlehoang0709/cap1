@@ -3,7 +3,7 @@
 Calendar writes remain protected by the Backend gate; this state only holds a
 short-lived proposal and never substitutes for Backend authorization.
 """
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import asyncio
 from hashlib import sha256
 from pathlib import Path
@@ -1376,29 +1376,43 @@ class CalendarVoiceWorkflow:
                 return 'Phiên này hỗ trợ sửa tên, mô tả và hạn công việc. Bạn muốn sửa trường nào?'
             changes = {key: value for key, value in (
                 ('title', entities.title), ('content', entities.content),
-                ('deadline', entities.deadline.raw if entities.deadline else None),
+                ('deadline', entities.deadline),
             ) if value is not None}
-            folded = self._fold(text)
-            requested = {key for key, label in (
-                ('title', r'ten'), ('content', r'mo ta|noi dung'), ('deadline', r'han|deadline'),
-            ) if re.search(rf'\b(?:doi|sua|cap nhat) (?:{label})\b', folded)}
-            if not requested or set(changes) != requested:
+            if not changes:
                 return 'Bạn hãy nói rõ từng trường cần sửa và giá trị mới tương ứng.'
-            if any(value and value.casefold() not in operation.source_text.casefold()
-                   for value in [reference, *changes.values()]):
-                return 'Bạn hãy nói rõ công việc cần sửa và giá trị mới.'
         if re.search(r'\b(?:doi cong viec cha|chuyen sang cong viec cha|doi ke hoach|doi trang thai|uu tien)\b',
                      self._fold(text)):
             return 'Phiên này hỗ trợ sửa tên, mô tả và hạn công việc. Bạn muốn sửa trường nào?'
-        if not reference or not changes or any(value == '' for key, value in changes.items() if key != 'content'):
-            return 'Bạn muốn sửa công việc nào và đổi tên, mô tả hoặc hạn thành gì?'
         if 'deadline' in changes:
-            deadline = self._task_deadline(changes['deadline'])
+            raw_deadline = changes['deadline']
+            if isinstance(raw_deadline, str):
+                deadline = self._task_deadline(raw_deadline)
+            else:
+                deadline = self._task_deadline(raw_deadline.raw) if raw_deadline.raw else None
+                if deadline is None and raw_deadline.date and raw_deadline.time:
+                    try:
+                        deadline = Deadline(
+                            raw=raw_deadline.raw or f'{raw_deadline.date} {raw_deadline.time}',
+                            date=raw_deadline.date, time=raw_deadline.time,
+                        )
+                    except ValueError:
+                        deadline = None
             if deadline is None:
                 return 'Bạn muốn đổi hạn sang ngày nào, lúc mấy giờ?'
             changes['deadline'] = deadline
         if self.has_task_draft(context):
+            existing = self._task_drafts[self._key(context)]
+            if ('update' in existing and existing.get('args') and existing.get('target_id')
+                    and changes and all(value != '' for key, value in changes.items() if key != 'content')
+                    and (not reference or reference.casefold() == (existing.get('title') or '').casefold())):
+                if not adapter.supports('task.update'):
+                    return 'Phiên thiết bị chưa có quyền cập nhật công việc.'
+                existing['update'] = {**existing['update'], **changes}
+                existing.pop('args', None)
+                return await self._prepare_task_update(existing, existing['target_id'], context, adapter, request_context)
             return 'Bạn hãy hoàn tất hoặc hủy bản nháp công việc đang chờ trước.'
+        if not reference or not changes or any(value == '' for key, value in changes.items() if key != 'content'):
+            return 'Bạn muốn sửa công việc nào và đổi tên, mô tả hoặc hạn thành gì?'
         if not adapter.supports('task.update'):
             return 'Phiên thiết bị chưa có quyền cập nhật công việc.'
         if operation is not None:
@@ -1424,10 +1438,611 @@ class CalendarVoiceWorkflow:
                 labels = '; '.join(f"{i}. {self._task_details(row, brief=True)}"
                                    for i, row in enumerate(rows, 1))
                 return f'Nhiều công việc phù hợp. {labels}. Bạn chọn số mấy?'
+            if result.status == 'NOT_FOUND':
+                return 'Không tìm thấy công việc phù hợp. Bạn hãy kiểm tra lại tên công việc.'
             if result.status != 'SUCCESS' or len(rows) != 1:
                 return 'Chưa xác minh được công việc cần sửa. Bạn hãy nêu rõ tên.'
             task_id = rows[0]['id']
         draft = {'created': self._now(), 'update': changes}
+        self._task_drafts[self._key(context)] = draft
+        return await self._prepare_task_update(draft, task_id, context, adapter, request_context)
+
+    async def start_task_status_change(self, transcript, context, adapter, request_context, *, operation=None):
+        if operation is None:
+            return None
+        entities = operation.entities
+        if entities.status == 'cancelled':
+            return 'Phiên này chưa hỗ trợ hủy công việc qua thao tác này.'
+        if entities.status == 'completed':
+            target_status = 'completed'
+        elif entities.status in ('not_started', 'in_progress', 'not_completed'):
+            target_status = 'pending'
+        else:
+            return 'Bạn muốn đánh dấu hoàn thành hay mở lại công việc nào?'
+        reference = entities.target_query
+        if not reference:
+            return 'Bạn muốn thay đổi trạng thái công việc nào?'
+        if self.has_task_draft(context):
+            return 'Bạn hãy hoàn tất hoặc hủy bản nháp công việc đang chờ trước.'
+        if not adapter.supports('task.update'):
+            return 'Phiên thiết bị chưa có quyền cập nhật công việc.'
+        reference = re.sub(r'^(?:công việc|cong viec)\s+', '', reference, flags=re.I).strip()
+        relation = self._command(reference)
+        if relation in ('do', 'nay', 'vua roi') or re.fullmatch(self._LIST_ORDINAL, relation):
+            _, item = self._recent_item(context, relation, 'task')
+            if item is None:
+                return 'Bạn muốn chọn công việc số mấy? Nếu danh sách đã hết hạn, hãy xem lại công việc.'
+            task_id = item['id']
+        else:
+            try:
+                selector = TaskQueryArgs(reference=reference)
+            except ValueError:
+                return 'Bạn hãy nói lại tên công việc.'
+            result = await self._read_task_tool(selector, context, adapter, request_context)
+            rows = (result.data or {}).get('items', [])
+            if result.status == 'CONFLICT' and rows:
+                self.remember_recent_query(context, 'task', rows, read_tool='task.query')
+                self._task_drafts[self._key(context)] = {
+                    'created': self._now(),
+                    'update': {'status': target_status},
+                    'selection': self._recent_queries[self._key(context)],
+                }
+                labels = '; '.join(f"{i}. {self._task_details(row, brief=True)}"
+                                   for i, row in enumerate(rows, 1))
+                return f'Nhiều công việc phù hợp. {labels}. Bạn chọn số mấy?'
+            if result.status == 'NOT_FOUND':
+                return 'Không tìm thấy công việc phù hợp. Bạn hãy kiểm tra lại tên công việc.'
+            if result.status != 'SUCCESS' or len(rows) != 1:
+                return 'Chưa xác minh được công việc cần cập nhật trạng thái. Bạn hãy nêu rõ tên.'
+            task_id = rows[0]['id']
+        draft = {'created': self._now(), 'update': {'status': target_status}}
+        self._task_drafts[self._key(context)] = draft
+        return await self._prepare_task_update(draft, task_id, context, adapter, request_context)
+
+    async def start_task_cancel_or_delete(self, transcript, context, adapter, request_context, *, operation=None):
+        if operation is None:
+            return None
+        if operation.action == 'cancel' or (operation.action == 'set_status' and operation.entities.status == 'cancelled'):
+            action = 'cancel'
+        elif operation.action == 'delete':
+            action = 'delete'
+        else:
+            return None
+        reference = operation.entities.target_query
+        if self.has_task_draft(context):
+            if action == 'cancel':
+                return 'Bạn đang có bản nháp công việc chưa hoàn tất. Bạn muốn hủy bản nháp đang chờ hay hủy công việc đã lưu?'
+            return 'Bạn hãy hoàn tất hoặc hủy bản nháp công việc đang chờ trước.'
+        if not reference:
+            label = 'hủy' if action == 'cancel' else 'xóa'
+            return f'Bạn muốn {label} công việc nào?'
+        if not adapter.supports('task.update'):
+            return 'Phiên thiết bị chưa có quyền cập nhật công việc.'
+        reference = re.sub(r'^(?:công việc|cong viec)\s+', '', reference, flags=re.I).strip()
+        relation = self._command(reference)
+        if relation in ('do', 'nay', 'vua roi') or re.fullmatch(self._LIST_ORDINAL, relation):
+            _, item = self._recent_item(context, relation, 'task')
+            if item is None:
+                return 'Bạn muốn chọn công việc số mấy? Nếu danh sách đã hết hạn, hãy xem lại công việc.'
+            task_id = item['id']
+        else:
+            try:
+                selector = TaskQueryArgs(reference=reference)
+            except ValueError:
+                return 'Bạn hãy nói lại tên công việc.'
+            result = await self._read_task_tool(selector, context, adapter, request_context)
+            rows = (result.data or {}).get('items', [])
+            if result.status == 'CONFLICT' and rows:
+                self.remember_recent_query(context, 'task', rows, read_tool='task.query')
+                self._task_drafts[self._key(context)] = {
+                    'created': self._now(),
+                    'update': {'action': action},
+                    'selection': self._recent_queries[self._key(context)],
+                }
+                labels = '; '.join(f"{i}. {self._task_details(row, brief=True)}"
+                                   for i, row in enumerate(rows, 1))
+                return f'Nhiều công việc phù hợp. {labels}. Bạn chọn số mấy?'
+            if result.status == 'NOT_FOUND':
+                return 'Không tìm thấy công việc phù hợp. Bạn hãy kiểm tra lại tên công việc.'
+            if result.status != 'SUCCESS' or len(rows) != 1:
+                label = 'hủy' if action == 'cancel' else 'xóa'
+                return f'Chưa xác minh được công việc cần {label}. Bạn hãy nêu rõ tên.'
+            task_id = rows[0]['id']
+        draft = {'created': self._now(), 'update': {'action': action}}
+        self._task_drafts[self._key(context)] = draft
+        return await self._prepare_task_update(draft, task_id, context, adapter, request_context)
+
+    _PRIORITY_LABELS = {
+        'LOW': 'thấp (LOW)',
+        'MEDIUM': 'trung bình (MEDIUM)',
+        'HIGH': 'cao (HIGH)',
+        'URGENT': 'khẩn cấp (URGENT)',
+    }
+    _PRIORITY_ORDER = {'URGENT': 0, 'HIGH': 1, 'MEDIUM': 2, 'LOW': 3}
+
+    def _parse_priority(self, raw):
+        if not raw:
+            return None
+        folded = self._fold(raw).strip(' "\u201c\u201d.,!?')
+        folded = re.sub(r'^(?:muc\s+)?(?:uu tien\s+)?', '', folded).strip()
+        return {
+            'low': 'low', 'thap': 'low',
+            'medium': 'medium', 'trung binh': 'medium', 'binh thuong': 'medium',
+            'high': 'high', 'cao': 'high',
+            'urgent': 'urgent', 'khan cap': 'urgent', 'gap': 'urgent', 'rat cao': 'urgent',
+        }.get(folded)
+
+    async def query_task_priority(self, transcript, context, adapter, request_context, *, operation=None):
+        if operation is None:
+            return None
+        target = operation.entities.target_query
+        if target:
+            target = re.sub(r'^(?:công việc|cong viec)\s+', '', target, flags=re.I).strip()
+        filter_level = None
+        if operation.entities.priority is not None:
+            filter_level = self._parse_priority(operation.entities.priority)
+            if filter_level is None:
+                return 'Mức ưu tiên không hợp lệ. Vui lòng chọn thấp (LOW), trung bình (MEDIUM), cao (HIGH) hoặc khẩn cấp (URGENT).'
+        if not adapter.supports('task.query'):
+            return 'Phiên thiết bị chưa có quyền xem công việc.'
+        if target:
+            try:
+                selector = TaskQueryArgs(reference=target)
+            except ValueError:
+                return 'Bạn hãy nói lại tên công việc.'
+            result = await self._read_task_tool(selector, context, adapter, request_context)
+            rows = (result.data or {}).get('items', [])
+            if result.status == 'CONFLICT' and rows:
+                self.remember_recent_query(context, 'task', rows, read_tool='task.query')
+                labels = '; '.join(f"{i}. {self._task_details(row, brief=True)}" for i, row in enumerate(rows, 1))
+                return f'Nhiều công việc phù hợp. {labels}. Bạn muốn xem mức ưu tiên của công việc số mấy?'
+            if result.status == 'NOT_FOUND':
+                return 'Không tìm thấy công việc phù hợp. Bạn hãy kiểm tra lại tên công việc.'
+            if result.status != 'SUCCESS' or len(rows) != 1:
+                return 'Chưa xác minh được công việc. Bạn hãy nêu rõ tên.'
+            row = rows[0]
+            prio = str(row.get('priority') or '').upper()
+            if prio not in self._PRIORITY_LABELS:
+                return f"Công việc {row['title']} hiện chưa có thông tin mức ưu tiên."
+            return f"Công việc {row['title']} có mức ưu tiên {self._PRIORITY_LABELS[prio]}."
+        result = await self._read_task_tool(TaskQueryArgs(), context, adapter, request_context)
+        if result.status != 'SUCCESS':
+            return 'Chưa tải được danh sách công việc từ hệ thống.'
+        rows = [r for r in (result.data or {}).get('items', []) if r.get('status') != 'cancelled']
+        if filter_level:
+            upper = filter_level.upper()
+            matched = [r for r in rows if str(r.get('priority') or '').upper() == upper]
+            if not matched:
+                return f'Hiện không có công việc nào ở mức ưu tiên {self._PRIORITY_LABELS[upper]}.'
+            self.remember_recent_query(context, 'task', matched, read_tool='task.query')
+            names = '; '.join(f"{i}. {r['title']}" for i, r in enumerate(matched[:5], 1))
+            return f'Các công việc mức ưu tiên {self._PRIORITY_LABELS[upper]}: {names}.'
+        active = [r for r in rows if r.get('status') != 'completed']
+        if not active:
+            return 'Hiện không có công việc đang mở nào cần ưu tiên.'
+        active.sort(key=lambda r: self._PRIORITY_ORDER.get(str(r.get('priority') or '').upper(), 9))
+        self.remember_recent_query(context, 'task', active, read_tool='task.query')
+        parts = [
+            f"{i}. {r['title']} ({self._PRIORITY_LABELS.get(str(r.get('priority') or '').upper(), 'chưa rõ')})"
+            for i, r in enumerate(active[:5], 1)
+        ]
+        return f"Các công việc theo mức ưu tiên: {'; '.join(parts)}."
+
+    @staticmethod
+    def _format_task_progress(row):
+        title = row.get('title') or 'Công việc'
+        status = row.get('status') or 'chưa rõ'
+        progress = row.get('progress_percent')
+        agg = row.get('aggregated_progress_percent')
+        active_sub = row.get('active_subtask_count')
+        subtasks = row.get('subtasks') or []
+        if agg is not None and (active_sub or subtasks):
+            pct = max(0, min(100, round(float(agg))))
+            sub_cnt = active_sub if active_sub is not None else len(subtasks)
+            return f"Công việc {title} (trạng thái: {status}): tiến độ tổng hợp từ {sub_cnt} công việc con là {pct}%."
+        if progress is None:
+            return f"Công việc {title} (trạng thái: {status}): hệ thống chưa có dữ liệu phần trăm tiến độ."
+        pct = max(0, min(100, int(progress)))
+        return f"Công việc {title} (trạng thái: {status}): tiến độ {pct}%."
+
+    @staticmethod
+    def _format_plan_progress(plan):
+        title = str(plan.get('title') or 'Kế hoạch')
+        plan_label = title if title.casefold().startswith('kế hoạch ') else f'Kế hoạch {title}'
+        status = str(plan.get('status') or 'active')
+        if plan.get('total_sessions') is None or plan.get('completed_sessions') is None:
+            return f"{plan_label} (trạng thái: {status}): chưa đủ dữ liệu để tính tiến độ."
+        total = max(0, int(plan['total_sessions']))
+        completed = min(total, max(0, int(plan['completed_sessions'])))
+        remaining = max(0, int(plan.get('remaining_sessions', total - completed)))
+        unit = 'buổi' if plan.get('has_sessions', True) else 'công việc'
+        if total == 0:
+            return f"{plan_label} (trạng thái: {status}): chưa có {unit} nào (0%)."
+        raw_pct = plan.get('progress_percent')
+        pct = max(0, min(100, int(raw_pct) if raw_pct is not None else round(completed * 100 / total)))
+        return (f"{plan_label} (trạng thái: {status}): đã hoàn thành {completed}/{total} {unit}, "
+                f"còn {remaining} {unit}, tiến độ {pct}%.")
+
+    async def query_progress(self, transcript, context, adapter, request_context, *, operation=None):
+        if operation is None:
+            return None
+        target = operation.entities.target_query
+        if target:
+            target = re.sub(r'^(?:công việc|cong viec|kế hoạch|ke hoach)\s+', '', target, flags=re.I).strip()
+
+        async def _load_plans():
+            if not adapter.supports('plan.query'):
+                return None, 'UNAVAILABLE'
+            try:
+                res = await adapter.execute('plan.query', SimpleNamespace(), context,
+                                            operation_id=self._operation_id(), request_context=request_context)
+            except (BackendError, HTTPError, TimeoutError):
+                return None, 'UNAVAILABLE'
+            if res.status != 'SUCCESS':
+                return None, res.status
+            items = [p for p in (res.data or {}).get('plans', []) if isinstance(p, dict) and p.get('title')]
+            return items, 'SUCCESS'
+
+        if target:
+            relation = self._command(target)
+            if relation in ('do', 'nay', 'vua roi') or re.fullmatch(self._LIST_ORDINAL, relation):
+                _, item = self._recent_item(context, relation, 'task')
+                if item is not None and adapter.supports('task.query'):
+                    detail = await self._read_task_tool(TaskQueryArgs(task_id=item['id']), context, adapter, request_context)
+                    if detail.status == 'FORBIDDEN':
+                        return 'Bạn không có quyền xem tiến độ công việc này.'
+                    if detail.status == 'SUCCESS' and len((detail.data or {}).get('items') or []) == 1:
+                        return self._format_task_progress(detail.data['items'][0])
+                _, p_item = self._recent_item(context, relation, 'plan')
+                if p_item is not None:
+                    return self._format_plan_progress(p_item)
+                return 'Bạn muốn xem tiến độ của mục số mấy? Nếu danh sách đã hết hạn, hãy nêu lại tên.'
+
+            task_status = 'UNAVAILABLE'
+            if adapter.supports('task.query'):
+                try:
+                    selector = TaskQueryArgs(reference=target)
+                except ValueError:
+                    return 'Bạn hãy nêu lại tên công việc hoặc kế hoạch ngắn gọn hơn.'
+                t_res = await self._read_task_tool(selector, context, adapter, request_context)
+                task_status = t_res.status
+                t_rows = (t_res.data or {}).get('items', [])
+                if t_res.status == 'FORBIDDEN':
+                    return 'Bạn không có quyền xem tiến độ công việc này.'
+                if t_res.status == 'CONFLICT' and t_rows:
+                    self.remember_recent_query(context, 'task', t_rows, read_tool='task.query')
+                    labels = '; '.join(f"{i}. {self._task_details(r, brief=True)}" for i, r in enumerate(t_rows, 1))
+                    return f'Nhiều công việc phù hợp. {labels}. Bạn muốn xem tiến độ của công việc số mấy?'
+                if t_res.status == 'SUCCESS' and len(t_rows) == 1:
+                    self.remember_recent_query(context, 'task', t_rows, read_tool='task.query')
+                    return self._format_task_progress(t_rows[0])
+
+            plans, plan_status = await _load_plans()
+            if plan_status == 'FORBIDDEN':
+                return 'Bạn không có quyền xem tiến độ kế hoạch này.'
+            if plans:
+                folded_target = self._fold(target)
+                exact = [p for p in plans if self._fold(p['title']) == folded_target]
+                matched = exact if exact else [p for p in plans if folded_target in self._fold(p['title'])]
+                if len(matched) == 1:
+                    self.remember_recent_query(context, 'plan', matched)
+                    return self._format_plan_progress(matched[0])
+                if len(matched) > 1:
+                    self.remember_recent_query(context, 'plan', matched)
+                    labels = '; '.join(f"{i}. {p['title']}" for i, p in enumerate(matched[:10], 1))
+                    return f'Nhiều kế hoạch phù hợp. {labels}. Bạn muốn xem tiến độ của kế hoạch số mấy?'
+            if task_status == 'NOT_FOUND' and plan_status == 'SUCCESS':
+                return 'Không tìm thấy công việc hoặc kế hoạch phù hợp để xem tiến độ.'
+            if task_status == 'UNAVAILABLE' and plan_status == 'UNAVAILABLE':
+                return 'Hiện không thể truy vấn tiến độ từ hệ thống.'
+            return 'Không tìm thấy công việc hoặc kế hoạch phù hợp để xem tiến độ.'
+
+        plans, plan_status = await _load_plans()
+        if plan_status == 'FORBIDDEN':
+            return 'Bạn không có quyền xem tiến độ kế hoạch.'
+        if plans:
+            self.remember_recent_query(context, 'plan', plans)
+            summaries = [self._format_plan_progress(p) for p in plans[:5]]
+            return ' '.join(summaries)
+        if adapter.supports('task.query'):
+            t_res = await self._read_task_tool(TaskQueryArgs(), context, adapter, request_context)
+            if t_res.status == 'FORBIDDEN':
+                return 'Bạn không có quyền xem tiến độ công việc.'
+            if t_res.status == 'SUCCESS':
+                rows = [r for r in (t_res.data or {}).get('items', []) if r.get('status') != 'cancelled']
+                if not rows:
+                    if plan_status == 'UNAVAILABLE':
+                        return 'Hiện không thể truy vấn tiến độ từ hệ thống.'
+                    return 'Hiện chưa có công việc hoặc kế hoạch nào để tính tiến độ.'
+                done = sum(1 for r in rows if r.get('status') == 'completed')
+                total = len(rows)
+                rem = total - done
+                pct = round(done * 100 / total)
+                return f'Tổng tiến độ công việc: đã hoàn thành {done}/{total} công việc, còn {rem} công việc ({pct}%).'
+        if plan_status == 'UNAVAILABLE':
+            return 'Hiện không thể truy vấn tiến độ từ hệ thống.'
+        return 'Hiện chưa có công việc hoặc kế hoạch nào để tính tiến độ.'
+
+    async def query_unfinished_tasks(self, transcript, context, adapter, request_context, *, operation=None):
+        """PA-15 read-only query consuming ParsedOperation + EntityBundle (0 Gemma calls, no regex intent routing)."""
+        if operation is None:
+            return None
+        if not adapter.supports('task.unfinished_query'):
+            return 'Phiên thiết bị chưa có quyền xem công việc chưa hoàn thành.'
+        entities = operation.entities
+        args = {'query': operation.source_text or transcript or 'incomplete', 'timezone': self.timezone}
+        if entities.start is not None:
+            args['start'] = entities.start
+        if entities.end is not None:
+            args['end'] = entities.end
+        try:
+            result = await adapter.execute(
+                'task.unfinished_query', args, context,
+                operation_id=self._operation_id(), request_context=request_context,
+            )
+        except (BackendError, HTTPError, TimeoutError):
+            return 'Hiện không thể truy vấn danh sách công việc chưa hoàn thành.'
+        if result.status == 'FORBIDDEN':
+            return 'Bạn không có quyền xem danh sách công việc này.'
+        if result.status == 'NOT_FOUND':
+            return 'Không tìm thấy công việc chưa hoàn thành phù hợp.'
+        if result.status != 'SUCCESS':
+            return 'Hiện không thể truy vấn danh sách công việc chưa hoàn thành từ hệ thống.'
+        items = list((result.data or {}).get('items') or [])
+        plan_filter = entities.target_query
+        if plan_filter:
+            plan_filter_clean = re.sub(r'^(?:kế hoạch|ke hoach)\s+', '', plan_filter, flags=re.I).strip()
+            folded_plan = self._fold(plan_filter_clean)
+            items = [
+                it for it in items
+                if folded_plan in self._fold(str(it.get('plan_title') or ''))
+                or folded_plan in self._fold(str(it.get('title') or ''))
+            ]
+        if entities.status == 'overdue':
+            items = [it for it in items if it.get('deadline_state') == 'overdue']
+        elif entities.status == 'in_progress':
+            items = [it for it in items if it.get('status') == 'in_progress']
+        if not items:
+            if entities.status == 'overdue':
+                return 'Hiện bạn không có công việc nào quá hạn chưa hoàn thành.'
+            if entities.status == 'in_progress':
+                return 'Hiện bạn không có công việc nào đang thực hiện.'
+            if plan_filter:
+                return f'Không tìm thấy công việc chưa hoàn thành nào thuộc "{plan_filter}".'
+            return 'Bạn không có công việc nào chưa hoàn thành.'
+        self.remember_recent_query(context, 'task', items, read_tool='task.unfinished_query')
+        parts = []
+        for idx, it in enumerate(items[:5], 1):
+            tag = 'quá hạn' if it.get('deadline_state') == 'overdue' else (
+                'đang thực hiện' if it.get('status') == 'in_progress' else 'chưa hoàn thành')
+            parts.append(f"{idx}. {it['title']} ({tag})")
+        extra = f' (và {len(items) - 5} công việc khác)' if len(items) > 5 else ''
+        return f"Bạn còn {len(items)} công việc chưa hoàn thành: {'; '.join(parts)}{extra}."
+
+    async def generate_combined_report(self, transcript, context, adapter, request_context, *, operation=None):
+        """PA-18 read-only Combined Report orchestrating report.generate, schedule, PA-12, and PA-15 (0 Gemma calls)."""
+        if operation is None:
+            return None
+        from app.personal_assistant.backend_schedule import _report_window
+        entities = operation.entities
+        now_utc = datetime.now(timezone.utc)
+        report_args = {'query': operation.source_text or transcript or '', 'timezone': self.timezone}
+        if entities.start is not None:
+            report_args['start'] = entities.start
+        if entities.end is not None:
+            report_args['end'] = entities.end
+        period, tz_name, start_utc, end_utc = _report_window(report_args, now_utc)
+        period_label = {'day': 'trong ngày', 'week': 'trong tuần', 'month': 'trong tháng'}.get(period, period)
+
+        async def _safe_call(tool_id, args):
+            if not adapter.supports(tool_id):
+                return None
+            try:
+                return await adapter.execute(
+                    tool_id, args, context,
+                    operation_id=self._operation_id(), request_context=request_context,
+                )
+            except (BackendError, HTTPError, TimeoutError):
+                return BackendToolReply('UNAVAILABLE')
+
+        sched_args = SimpleNamespace(
+            start=SimpleNamespace(date=start_utc.astimezone(ZoneInfo(tz_name)).strftime('%Y-%m-%d'), time='00:00'),
+            end=SimpleNamespace(date=(end_utc - timedelta(seconds=1)).astimezone(ZoneInfo(tz_name)).strftime('%Y-%m-%d'), time='23:59'),
+            timezone=tz_name, include_events=True, include_tasks=False,
+        )
+        rep_res, sched_res, unfin_res, plan_res = await asyncio.gather(
+            _safe_call('report.generate', report_args),
+            _safe_call('assistant.query', sched_args),
+            _safe_call('task.unfinished_query', {'query': 'incomplete', 'timezone': tz_name}),
+            _safe_call('plan.query', SimpleNamespace()),
+        )
+
+        results = [r for r in (rep_res, sched_res, unfin_res, plan_res) if r is not None]
+        if not results:
+            return 'Phiên thiết bị chưa có quyền tạo báo cáo tổng hợp.'
+        if all(r.status == 'FORBIDDEN' for r in results):
+            return 'Bạn không có quyền xem báo cáo này.'
+        if all(r.status != 'SUCCESS' for r in results):
+            return 'Hiện không thể tạo báo cáo tổng hợp do lỗi hệ thống.'
+
+        sections = []
+        unavailable = []
+
+        # 1. Schedule in period (past vs upcoming; never claim past events are completed)
+        if sched_res is not None:
+            if sched_res.status == 'SUCCESS':
+                events = [e for e in (sched_res.data or {}).get('events', []) if isinstance(e, dict) and e.get('status') != 'cancelled']
+                past_cnt = 0
+                upcoming_cnt = 0
+                for ev in events:
+                    st_raw = ev.get('start_at') or ev.get('starts_at')
+                    if st_raw:
+                        try:
+                            ev_dt = datetime.fromisoformat(str(st_raw).replace('Z', '+00:00'))
+                            if ev_dt.tzinfo is None:
+                                ev_dt = ev_dt.replace(tzinfo=timezone.utc)
+                            if ev_dt < now_utc:
+                                past_cnt += 1
+                            else:
+                                upcoming_cnt += 1
+                        except ValueError:
+                            upcoming_cnt += 1
+                sections.append(f'Lịch trình {period_label}: {len(events)} sự kiện ({past_cnt} đã qua, {upcoming_cnt} sắp diễn ra).')
+            elif sched_res.status != 'NOT_FOUND':
+                unavailable.append('lịch trình')
+
+        # 2. Tasks with deadline in period (from report.generate)
+        if rep_res is not None:
+            if rep_res.status == 'SUCCESS':
+                d = rep_res.data or {}
+                total = int(d.get('total_tasks', 0))
+                completed = int(d.get('completed_tasks', 0))
+                incomplete = int(d.get('incomplete_tasks', max(0, total - completed)))
+                pct = int(d.get('completion_percent', round(completed * 100 / total) if total else 0))
+                if total == 0:
+                    sections.append(f'Công việc có hạn {period_label}: 0 công việc.')
+                else:
+                    sections.append(
+                        f'Công việc có hạn {period_label}: {total} công việc '
+                        f'({completed} đã hoàn thành, {incomplete} chưa hoàn thành, {pct}%).'
+                    )
+            elif rep_res.status != 'NOT_FOUND':
+                unavailable.append('công việc trong kỳ')
+
+        # 3. Current backlog & overdue tasks (PA-15, distinguished from in-period deadline stats)
+        if unfin_res is not None:
+            if unfin_res.status == 'SUCCESS':
+                u_items = (unfin_res.data or {}).get('items') or []
+                overdue_cnt = sum(1 for it in u_items if it.get('deadline_state') == 'overdue')
+                in_prog_cnt = sum(1 for it in u_items if it.get('status') == 'in_progress')
+                sections.append(
+                    f'Tồn đọng hiện tại: {len(u_items)} công việc chưa hoàn thành '
+                    f'({in_prog_cnt} đang thực hiện, {overdue_cnt} quá hạn).'
+                )
+            elif unfin_res.status != 'NOT_FOUND':
+                unavailable.append('công việc tồn đọng')
+
+        # 4. Cumulative plan progress (PA-12, distinguished from in-period stats)
+        if plan_res is not None:
+            if plan_res.status == 'SUCCESS':
+                plans = [p for p in (plan_res.data or {}).get('plans', []) if isinstance(p, dict) and p.get('title')]
+                plan_filter = entities.target_query
+                if plan_filter:
+                    clean = re.sub(r'^(?:kế hoạch|ke hoach)\s+', '', plan_filter, flags=re.I).strip()
+                    folded_p = self._fold(clean)
+                    plans = [p for p in plans if folded_p in self._fold(p['title'])]
+                if plans:
+                    p_parts = [
+                        f"{p['title']}: {int(p.get('completed_sessions', 0))}/{int(p.get('total_sessions', 0))} "
+                        f"({int(p.get('progress_percent', 0))}%)"
+                        for p in plans[:3]
+                    ]
+                    sections.append(f"Tiến độ tích lũy kế hoạch: {'; '.join(p_parts)}.")
+            elif plan_res.status != 'NOT_FOUND':
+                unavailable.append('tiến độ kế hoạch')
+
+        if unavailable:
+            sections.append(f"Lưu ý: chưa truy xuất được dữ liệu {', '.join(unavailable)}.")
+        return ' '.join(sections) if sections else f'Không có dữ liệu báo cáo {period_label}.'
+
+    async def start_task_priority_update(self, transcript, context, adapter, request_context, *, operation=None):
+        if operation is None:
+            return None
+        proposing = operation.action == 'propose'
+        reference = operation.entities.target_query
+        raw_priority = operation.entities.priority
+        if reference:
+            reference = re.sub(r'^(?:công việc|cong viec)\s+', '', reference, flags=re.I).strip()
+        if self.has_task_draft(context):
+            return 'Bạn hãy hoàn tất hoặc hủy bản nháp công việc đang chờ trước.'
+        if not reference:
+            return 'Bạn muốn thay đổi mức ưu tiên cho công việc nào?'
+        priority = None
+        if not proposing:
+            if not raw_priority:
+                return 'Bạn muốn đặt mức ưu tiên là thấp (LOW), trung bình (MEDIUM), cao (HIGH) hay khẩn cấp (URGENT)?'
+            priority = self._parse_priority(raw_priority)
+            if priority is None:
+                return 'Mức ưu tiên không hợp lệ. Vui lòng chọn thấp (LOW), trung bình (MEDIUM), cao (HIGH) hoặc khẩn cấp (URGENT).'
+        if not adapter.supports('task.query') or (not proposing and not adapter.supports('task.update')):
+            return 'Phiên thiết bị chưa có quyền thao tác mức ưu tiên công việc.'
+        relation = self._command(reference)
+        if relation in ('do', 'nay', 'vua roi') or re.fullmatch(self._LIST_ORDINAL, relation):
+            _, item = self._recent_item(context, relation, 'task')
+            if item is None:
+                return 'Bạn muốn chọn công việc số mấy? Nếu danh sách đã hết hạn, hãy xem lại công việc.'
+            task_id = item['id']
+        else:
+            try:
+                selector = TaskQueryArgs(reference=reference)
+            except ValueError:
+                return 'Bạn hãy nói lại tên công việc.'
+            result = await self._read_task_tool(selector, context, adapter, request_context)
+            rows = (result.data or {}).get('items', [])
+            if result.status == 'CONFLICT' and rows:
+                self.remember_recent_query(context, 'task', rows, read_tool='task.query')
+                if not proposing:
+                    self._task_drafts[self._key(context)] = {
+                        'created': self._now(),
+                        'update': {'priority': priority},
+                        'selection': self._recent_queries[self._key(context)],
+                    }
+                labels = '; '.join(f"{i}. {self._task_details(row, brief=True)}" for i, row in enumerate(rows, 1))
+                return f'Nhiều công việc phù hợp. {labels}. Bạn chọn số mấy?'
+            if result.status == 'NOT_FOUND':
+                return 'Không tìm thấy công việc phù hợp. Bạn hãy kiểm tra lại tên công việc.'
+            if result.status != 'SUCCESS' or len(rows) != 1:
+                return 'Chưa xác minh được công việc. Bạn hãy nêu rõ tên.'
+            task_id = rows[0]['id']
+        if proposing:
+            detail = await self._read_task_tool(TaskQueryArgs(task_id=task_id), context, adapter, request_context)
+            rows = (detail.data or {}).get('items', [])
+            if detail.status != 'SUCCESS' or len(rows) != 1:
+                return 'Chưa tải được chi tiết công việc để đề xuất mức ưu tiên.'
+            row = rows[0]
+            current_p = str(row.get('priority') or '').upper()
+            current_label = self._PRIORITY_LABELS.get(current_p, 'chưa rõ')
+            if row.get('status') in ('completed', 'cancelled'):
+                return f"Công việc {row['title']} đang ở trạng thái {row['status']} (mức đang lưu: {current_label}), không đề xuất thay đổi."
+            suggested = 'medium'
+            reason = 'công việc chưa có hạn gấp'
+            if row.get('due_at'):
+                try:
+                    due_dt = datetime.fromisoformat(row['due_at'].replace('Z', '+00:00'))
+                    if due_dt.tzinfo is None:
+                        due_dt = due_dt.replace(tzinfo=timezone.utc)
+                    delta = (due_dt - datetime.now(timezone.utc)).total_seconds()
+                    if delta <= 86400:
+                        suggested, reason = 'urgent', 'hạn hoàn thành đã quá hoặc còn trong vòng 24 giờ'
+                    elif delta <= 3 * 86400:
+                        suggested, reason = 'high', 'hạn hoàn thành còn trong vòng 3 ngày'
+                except ValueError:
+                    pass
+            sug_upper = suggested.upper()
+            sug_label = self._PRIORITY_LABELS[sug_upper]
+            if sug_upper == current_p:
+                return f"Công việc {row['title']} đang lưu mức ưu tiên {current_label}, phù hợp với thực tế ({reason}). Chưa có thay đổi nào."
+            if adapter.supports('task.update') and row.get('version'):
+                draft = {'created': self._now(), 'update': {'priority': suggested}}
+                self._task_drafts[self._key(context)] = draft
+                args = TaskUpdateArgs(target_id=row['id'], timezone=self.timezone,
+                                      expected_version=row['version'], changes=draft['update'])
+                try:
+                    prepared = await adapter.prepare_task_update(args, context, request_context)
+                except (BackendError, HTTPError, TimeoutError, ValueError):
+                    prepared = None
+                if prepared and prepared.get('pending_id'):
+                    draft['args'] = TaskUpdateArgs.model_validate({
+                        **args.model_dump(), 'pending_id': prepared['pending_id'],
+                    })
+                    draft['target_id'] = row['id']
+                    draft['title'] = row['title']
+                    return (f"Đề xuất mức ưu tiên cho công việc {row['title']}: {sug_label} (vì {reason}; "
+                            f"mức đang lưu: {current_label}). Bạn có đồng ý áp dụng mức ưu tiên này không?")
+                self._task_drafts.pop(self._key(context), None)
+            return (f"Đề xuất mức ưu tiên cho công việc {row['title']}: {sug_label} (vì {reason}; "
+                    f"mức đang lưu: {current_label}). Chưa tự động cập nhật.")
+        draft = {'created': self._now(), 'update': {'priority': priority}}
         self._task_drafts[self._key(context)] = draft
         return await self._prepare_task_update(draft, task_id, context, adapter, request_context)
 
@@ -1437,6 +2052,33 @@ class CalendarVoiceWorkflow:
             rows = (result.data or {}).get('items', [])
             if result.status == 'SUCCESS' and len(rows) == 1 and rows[0].get('version'):
                 row = rows[0]
+                if 'priority' in draft['update']:
+                    target_p = draft['update']['priority'].upper()
+                    current_p = str(row.get('priority') or '').upper()
+                    if row.get('status') == 'cancelled':
+                        self._task_drafts.pop(self._key(context), None)
+                        return f"Công việc {row['title']} đã bị hủy, không thể đổi mức ưu tiên."
+                    if current_p == target_p:
+                        self._task_drafts.pop(self._key(context), None)
+                        return f"Công việc {row['title']} đã có mức ưu tiên {self._PRIORITY_LABELS[target_p]} rồi, không cần thay đổi."
+                if draft['update'].get('action') == 'cancel':
+                    if row.get('status') == 'cancelled':
+                        self._task_drafts.pop(self._key(context), None)
+                        return f"Công việc {row['title']} đã ở trạng thái hủy rồi."
+                    if row.get('status') == 'completed':
+                        self._task_drafts.pop(self._key(context), None)
+                        return f"Công việc {row['title']} đã hoàn thành, không thể hủy."
+                if 'status' in draft['update']:
+                    target_status = draft['update']['status']
+                    if row.get('status') == 'cancelled':
+                        self._task_drafts.pop(self._key(context), None)
+                        return f"Công việc {row['title']} đã bị hủy, không thể thay đổi trạng thái."
+                    if target_status == 'completed' and row.get('status') == 'completed':
+                        self._task_drafts.pop(self._key(context), None)
+                        return f"Công việc {row['title']} đã hoàn thành rồi."
+                    if target_status == 'pending' and row.get('status') != 'completed':
+                        self._task_drafts.pop(self._key(context), None)
+                        return f"Công việc {row['title']} hiện chưa hoàn thành, không cần mở lại."
                 args = TaskUpdateArgs(target_id=row['id'], timezone=self.timezone,
                                       expected_version=row['version'], changes=draft['update'])
                 prepared = await adapter.prepare_task_update(args, context, request_context)
@@ -1444,16 +2086,45 @@ class CalendarVoiceWorkflow:
                     draft['args'] = TaskUpdateArgs.model_validate({
                         **args.model_dump(), 'pending_id': prepared['pending_id'],
                     })
+                    draft['target_id'] = row['id']
                     draft['title'] = row['title']
                     changes = draft['update']
+                    if 'priority' in changes:
+                        old_p = self._PRIORITY_LABELS.get(str(row.get('priority') or '').upper(), 'chưa rõ')
+                        new_p = self._PRIORITY_LABELS[changes['priority'].upper()]
+                        return f"Đổi mức ưu tiên công việc {row['title']} từ {old_p} sang {new_p}. Bạn có đồng ý không?"
+                    if changes.get('action') == 'cancel':
+                        return (f"Hủy công việc {row['title']} (chuyển sang trạng thái đã hủy, vẫn giữ bản ghi). "
+                                'Bạn có đồng ý hủy công việc này không?')
+                    if changes.get('action') == 'delete':
+                        subtasks = row.get('subtasks') or []
+                        impact = f', gồm {len(subtasks)} công việc con sẽ được tách khỏi công việc cha' if subtasks else ''
+                        return (f"Xóa công việc {row['title']}{impact} (xóa mềm, bản ghi sẽ không còn trong danh sách đang hoạt động). "
+                                'Bạn có đồng ý xóa công việc này không?')
+                    if 'status' in changes:
+                        if changes['status'] == 'completed':
+                            return f"Đánh dấu hoàn thành công việc {row['title']} (trạng thái hiện tại: {row['status']}). Bạn có đồng ý không?"
+                        return f"Mở lại công việc {row['title']} về trạng thái chưa hoàn thành. Bạn có đồng ý không?"
                     spoken = []
                     if 'title' in changes:
-                        spoken.append(f"đổi tên thành {changes['title']}")
+                        spoken.append(f"đổi tên từ {row['title']} thành {changes['title']}")
                     if 'content' in changes:
-                        spoken.append(f"đổi mô tả thành {changes['content']}" if changes['content'] else 'xóa mô tả')
+                        old_desc = row.get('description') or 'chưa có mô tả'
+                        if changes['content']:
+                            spoken.append(f"đổi mô tả từ {old_desc} thành {changes['content']}")
+                        else:
+                            spoken.append(f"xóa mô tả (trước đây: {old_desc})")
                     if 'deadline' in changes:
                         due = changes['deadline']
-                        spoken.append(f'đổi hạn sang {due.date} lúc {due.time}')
+                        old_due = 'chưa có hạn'
+                        if row.get('due_at'):
+                            try:
+                                dt = datetime.fromisoformat(row['due_at'].replace('Z', '+00:00')).astimezone(
+                                    ZoneInfo(self.timezone))
+                                old_due = dt.strftime('%Y-%m-%d lúc %H:%M')
+                            except ValueError:
+                                old_due = row['due_at']
+                        spoken.append(f'đổi hạn từ {old_due} sang {due.date} lúc {due.time}')
                     return f"Cập nhật công việc {row['title']}: {', '.join(spoken)}. Bạn có đồng ý không?"
         except (BackendError, HTTPError, TimeoutError, ValueError):
             pass
@@ -1584,14 +2255,20 @@ class CalendarVoiceWorkflow:
         control = classify_confirmation(transcript)
         scope = confirmation_scope(transcript, classified=control)
         verb = 'cap nhat' if updating else 'tao'
+        if updating and draft['update'].get('action') == 'cancel':
+            verb = 'huy'
+        elif updating and draft['update'].get('action') == 'delete':
+            verb = 'xoa'
+        if folded == 'huy cong viec':
+            return 'Bạn muốn hủy bản nháp đang chờ hay hủy một công việc đã lưu? Hãy nói "hủy bản nháp" nếu muốn hủy thao tác này.'
         task_confirm = re.fullmatch(rf'(?:dong y|xac nhan) {verb} cong viec(?: nay)?', folded)
-        task_cancel = re.fullmatch(rf'(?:huy|khong {verb}) (?:ban nhap )?cong viec(?: nay)?', folded)
+        task_cancel = re.fullmatch(rf'(?:huy ban nhap(?: cong viec)?|khong {verb} cong viec(?: nay)?|huy {verb} cong viec(?: nay)?|huy cong viec nay)', folded)
         if has_explicit_question_or_conditional_form(transcript):
             return None
         if scope in ('calendar', 'memory') and not (task_confirm or task_cancel):
             return None
         neutral = (control == ConfirmationKind.CONFIRM or re.fullmatch(
-            r'(?:khong|khong dong y|huy|huy di|thoi|thoi bo di)', folded))
+            r'(?:khong|khong dong y|(?:khong[, ]+)?(?:huy|huy di|thoi|thoi bo di))', folded))
         if neutral and other_pending and not (task_confirm or task_cancel):
             return 'Bạn muốn xác nhận hoặc hủy bản nháp nào? Hãy nêu rõ công việc, lịch hoặc ghi nhớ.'
         if task_cancel or (neutral and control != ConfirmationKind.CONFIRM):
@@ -1607,10 +2284,26 @@ class CalendarVoiceWorkflow:
             except (BackendError, HTTPError, TimeoutError):
                 result = None
             if updating and result and result.status == 'CONFLICT':
-                return 'Bản nháp hết hiệu lực hoặc công việc đã thay đổi. Bạn hãy xem lại trước khi cập nhật.'
+                return 'Bản nháp hết hiệu lực hoặc công việc đã thay đổi. Bạn hãy xem lại trước khi thực hiện.'
             if not result or result.status != 'SUCCESS' or not result.backend_confirmed or not result.receipt:
-                action = 'cập nhật' if updating else 'tạo'
-                return f'Chưa xác minh được kết quả {action} công việc. Tôi sẽ không tự gửi lại yêu cầu.'
+                if updating and draft['update'].get('action') == 'cancel':
+                    action_label = 'hủy'
+                elif updating and draft['update'].get('action') == 'delete':
+                    action_label = 'xóa'
+                else:
+                    action_label = 'cập nhật' if updating else 'tạo'
+                return f'Chưa xác minh được kết quả {action_label} công việc. Tôi sẽ không tự gửi lại yêu cầu.'
+            if updating and 'priority' in draft['update']:
+                new_p = self._PRIORITY_LABELS.get(str(result.data.get('priority') or '').upper(), result.data.get('priority', ''))
+                return f"Đã đổi mức ưu tiên công việc {result.data['title']} sang {new_p}."
+            if updating and draft['update'].get('action') == 'cancel':
+                return f"Đã hủy công việc {result.data['title']}."
+            if updating and draft['update'].get('action') == 'delete':
+                return f"Đã xóa công việc {draft.get('title') or result.data['id']}."
+            if updating and 'status' in draft['update']:
+                if result.data.get('status') == 'completed':
+                    return f"Đã đánh dấu hoàn thành công việc {result.data['title']}."
+                return f"Đã mở lại công việc {result.data['title']}."
             action = 'cập nhật' if updating else 'tạo'
             return f"Đã {action} công việc {result.data['title']}."
         if draft.get('args'):

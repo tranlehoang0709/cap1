@@ -671,8 +671,8 @@ export function PersonalAssistantWorkspaceView({
               onChange={(e) => setSortFilter(e.target.value)}
             >
               <option value="">Mặc định</option>
-              <option value="priority_desc">Ưu tiên: Cao → Thấp (HIGH → LOW)</option>
-              <option value="priority_asc">Ưu tiên: Thấp → Cao (LOW → HIGH)</option>
+              <option value="priority_desc">Ưu tiên: Khẩn cấp → Thấp (URGENT → LOW)</option>
+              <option value="priority_asc">Ưu tiên: Thấp → Khẩn cấp (LOW → URGENT)</option>
             </select>
           </label>
           <label>
@@ -1280,9 +1280,9 @@ export function PersonalAssistantWorkspaceView({
                     }
                   }}
                 >
-                  <option value="pending">Đang chờ (pending)</option>
-                  <option value="in_progress">Đang thực hiện (in_progress)</option>
-                  <option value="partial">Hoàn thành một phần (partial)</option>
+                  <option value="pending">Đang chờ</option>
+                  <option value="in_progress">Đang thực hiện</option>
+                  <option value="partial">Hoàn thành một phần</option>
                 </select>
               </label>
               <label>
@@ -1684,7 +1684,7 @@ export function PersonalAssistantWorkspaceView({
             goal={planGoalInput} steps={planSteps} onChange={(steps) => { setPlanSteps(steps); if (steps.length) setPlanTotalSessionsInput(String(steps.length)); }}
             disabled={planFormBusy} onBusyChange={setPlanDraftBusy}
           />
-          <label>
+          <label className="check-label">
             <input type="checkbox" required checked={planConfirmed}
               disabled={planFormBusy || planDraftBusy}
               onChange={(e) => setConfirmedPlanRevision(e.target.checked ? planRevision : '')} />
@@ -1793,6 +1793,7 @@ export function PersonalAssistantExtensions() {
   const [memBusy, setMemBusy] = useState(false);
   const [memError, setMemError] = useState('');
   const [memConsent, setMemConsent] = useState(false);
+  const [deleteMemoryTarget, setDeleteMemoryTarget] = useState<PersonalMemory | null>(null);
 
   let events: PersonalEvent[] = [];
   if (!eventsState.loading && !eventsState.error && eventsState.data !== undefined) {
@@ -2060,11 +2061,13 @@ export function PersonalAssistantExtensions() {
     }
   }
 
-  async function handleDeleteMemory(id: string) {
-    if (!window.confirm('Xóa vĩnh viễn ghi nhớ này?')) return;
+  async function handleConfirmDeleteMemory() {
+    if (!deleteMemoryTarget) return;
+    const id = deleteMemoryTarget.id;
     setBusyId(`mem-${id}`); setError(''); setNotice('');
     try {
       await api('personalMemoryDelete', { params: { id } });
+      setDeleteMemoryTarget(null);
       setNotice('Đã xóa ghi nhớ cá nhân.');
       memoriesState.reload();
     } catch (err) {
@@ -2360,11 +2363,11 @@ export function PersonalAssistantExtensions() {
               style={{ marginLeft: 'auto' }}
             >
               <option value="all">Tất cả trạng thái</option>
-              <option value="pending">Chờ nhắc (pending)</option>
-              <option value="overdue">Quá hạn (overdue)</option>
-              <option value="delivered">Đã gửi (delivered)</option>
-              <option value="acknowledged">Đã xác nhận (acknowledged)</option>
-              <option value="cancelled">Đã hủy (cancelled)</option>
+              <option value="pending">Chờ nhắc</option>
+              <option value="overdue">Quá hạn</option>
+              <option value="delivered">Đã gửi</option>
+              <option value="acknowledged">Đã xác nhận</option>
+              <option value="cancelled">Đã hủy</option>
             </select>
           </div>
           <ResourceState state={remindersState}>
@@ -2403,7 +2406,7 @@ export function PersonalAssistantExtensions() {
                         <td>
                           {date(rem.remind_at)}
                           {rem.is_overdue && (
-                            <div className="muted" style={{ color: '#dc2626', fontWeight: 600 }}>
+                            <div className="muted" style={{ color: 'var(--danger)', fontWeight: 600 }}>
                               Quá hạn
                             </div>
                           )}
@@ -2495,18 +2498,20 @@ export function PersonalAssistantExtensions() {
                         <td>{mem.memory_value}</td>
                         <td>{mem.category ?? '—'}</td>
                         <td>
-                          <Button type="button" variant="outline" onClick={() => {
-                            setEditingMemory(mem); setMemKey(mem.memory_key); setMemValue(mem.memory_value);
-                            setMemCategory(mem.category ?? ''); setMemConsent(false); setMemError(''); setMemDialogOpen(true);
-                          }}>Chỉnh sửa</Button>
-                          <Button
-                            variant="destructive"
-                            type="button"
-                            disabled={busyId === `mem-${mem.id}`}
-                            onClick={() => handleDeleteMemory(mem.id)}
-                          >
-                            <Trash2 size={14} aria-hidden="true" /> Xóa
-                          </Button>
+                          <div className="row-actions">
+                            <Button type="button" variant="outline" onClick={() => {
+                              setEditingMemory(mem); setMemKey(mem.memory_key); setMemValue(mem.memory_value);
+                              setMemCategory(mem.category ?? ''); setMemConsent(false); setMemError(''); setMemDialogOpen(true);
+                            }}>Chỉnh sửa</Button>
+                            <Button
+                              variant="destructive"
+                              type="button"
+                              disabled={busyId === `mem-${mem.id}`}
+                              onClick={() => setDeleteMemoryTarget(mem)}
+                            >
+                              <Trash2 size={14} aria-hidden="true" /> Xóa
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -2764,7 +2769,7 @@ export function PersonalAssistantExtensions() {
       >
         <form className="form-stack" onSubmit={handleCreateMemory}>
           <label>
-            Khóa ghi nhớ (memory_key)
+            Khóa ghi nhớ
             <input required maxLength={120} placeholder="vd: preferred_study_time" value={memKey} onChange={(e) => setMemKey(e.target.value)} />
           </label>
           <label>
@@ -2776,12 +2781,46 @@ export function PersonalAssistantExtensions() {
             <input maxLength={60} placeholder="vd: habit, preference" value={memCategory} onChange={(e) => setMemCategory(e.target.value)} />
           </label>
           <Notice error={memError} />
-          <label><input type="checkbox" required checked={memConsent} onChange={(e) => setMemConsent(e.target.checked)} />Tôi đồng ý lưu thông tin này vào bộ nhớ cá nhân, kể cả thay thế thông tin cùng khóa.</label>
+          <label className="check-label"><input type="checkbox" required checked={memConsent} onChange={(e) => setMemConsent(e.target.checked)} />Tôi đồng ý lưu thông tin này vào bộ nhớ cá nhân, kể cả thay thế thông tin cùng khóa.</label>
           <div className="form-actions">
             <Button type="button" variant="outline" disabled={memBusy} onClick={() => setMemDialogOpen(false)}>Hủy</Button>
             <Button type="submit" disabled={memBusy}>{memBusy ? 'Đang lưu…' : 'Lưu ghi nhớ'}</Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog
+        open={deleteMemoryTarget !== null}
+        busy={Boolean(deleteMemoryTarget && busyId === `mem-${deleteMemoryTarget.id}`)}
+        onOpenChange={(o) => { if (!o && !(deleteMemoryTarget && busyId === `mem-${deleteMemoryTarget.id}`)) setDeleteMemoryTarget(null); }}
+        title="Xác nhận xóa ghi nhớ cá nhân"
+        description="Ghi nhớ này sẽ bị xóa vĩnh viễn khỏi bộ nhớ cá nhân của bạn."
+      >
+        {deleteMemoryTarget && (
+          <div className="form-stack">
+            <p>
+              Bạn có chắc muốn xóa ghi nhớ <strong>{deleteMemoryTarget.memory_key}</strong>?
+            </p>
+            <div className="form-actions">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busyId === `mem-${deleteMemoryTarget.id}`}
+                onClick={() => setDeleteMemoryTarget(null)}
+              >
+                Hủy
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={busyId === `mem-${deleteMemoryTarget.id}`}
+                onClick={() => void handleConfirmDeleteMemory()}
+              >
+                {busyId === `mem-${deleteMemoryTarget.id}` ? 'Đang xóa…' : 'Xóa ghi nhớ'}
+              </Button>
+            </div>
+          </div>
+        )}
       </Dialog>
     </Panel>
   );
@@ -2790,7 +2829,7 @@ export function PersonalAssistantExtensions() {
 export function PersonalAssistantInsights() {
   const [tab, setTab] = useState<'incomplete' | 'report' | 'deadlines'>('incomplete');
   const [incompletePage, setIncompletePage] = useState(1);
-  const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'HIGH' | 'MEDIUM' | 'LOW'>('ALL');
+  const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'URGENT' | 'HIGH' | 'MEDIUM' | 'LOW'>('ALL');
   const [reportPeriod, setReportPeriod] = useState<'day' | 'week' | 'month'>('week');
   const [reportDate, setReportDate] = useState(() => {
     const vn = new Date(Date.now() + 7 * 3600_000);
@@ -2928,6 +2967,7 @@ export function PersonalAssistantInsights() {
               onChange={(e) => setPriorityFilter(e.target.value as typeof priorityFilter)}
             >
               <option value="ALL">Tất cả mức độ ưu tiên</option>
+              <option value="URGENT">Khẩn cấp (URGENT)</option>
               <option value="HIGH">Cao (HIGH)</option>
               <option value="MEDIUM">Trung bình (MEDIUM)</option>
               <option value="LOW">Thấp (LOW)</option>
@@ -2937,11 +2977,13 @@ export function PersonalAssistantInsights() {
             </Button>
           </div>
           {missedPlans.length > 0 && (
-            <div className="muted" style={{ color: '#d97706', marginBottom: '10px' }}>
-              Cảnh báo bỏ lỡ kế hoạch:{' '}
-              {missedPlans
-                .map((m) => `Kế hoạch #${m.plan_id} (${m.consecutive_missed_sessions} buổi liên tiếp quá hạn)`)
-                .join(' · ')}
+            <div className="alert error" role="status">
+              <span>
+                <strong>Cảnh báo bỏ lỡ kế hoạch:</strong>{' '}
+                {missedPlans
+                  .map((m) => `Kế hoạch #${m.plan_id} (${m.consecutive_missed_sessions} buổi liên tiếp quá hạn)`)
+                  .join(' · ')}
+              </span>
             </div>
           )}
           <ResourceState state={incompleteState}>

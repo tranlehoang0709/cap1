@@ -40,7 +40,8 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 def _memory_type_for_update(current_type: str, content: str) -> str:
-    if current_type.startswith(('preference.item.', 'habit.item.')):
+    if current_type.startswith(('preference.item.', 'habit.item.', 'addressing.item.',
+                                'communication_style.item.', 'personal_information.item.')):
         category = current_type.split('.', 1)[0]
         normalized = re.sub(r'\s+', ' ', unicodedata.normalize('NFC', content).casefold().strip())
         return category + '.item.' + hashlib.sha256(normalized.encode('utf-8')).hexdigest()[:16]
@@ -445,3 +446,494 @@ class MemoryWorkflowMixin:
             if all(o.stage == 'ACKNOWLEDGED' for o in wf.memory_operations):
                 self._memory_refresh(wf)
         return await self.store.get(workflow_id, context)
+
+
+_CONTROL_CHAR_RE = re.compile(r'[\x00-\x1f\x7f-\x9f]')
+_MEMORY_UPDATE_MAX_LEN = 120
+
+
+def _validate_memory_update_content(content: str | None) -> str | None:
+    if not isinstance(content, str):
+        return None
+    cleaned = content.strip()
+    if not cleaned or len(cleaned) > _MEMORY_UPDATE_MAX_LEN or _CONTROL_CHAR_RE.search(cleaned):
+        return None
+    return cleaned
+
+
+class PendingMemoryUpdate(StrictModel):
+    pending_id: str
+    operation: Literal['memory.update', 'memory.delete'] = 'memory.update'
+    owner_user_id: str = Field(repr=False)
+    device_id: str
+    session_id: str
+    memory_id: str
+    category: str
+    expected_memory_type: str
+    expected_content: str = Field(repr=False)
+    new_content: str | None = Field(default=None, repr=False)
+    revision: int | None = None
+    version: str | None = None
+    created_at: float
+    used: bool = False
+
+
+class MemoryUpdateCoordinator:
+    """PA-04 Memory UPDATE coordinator reusing Prompt 13 identity resolution and confirmation proofs.
+
+    Consumes structured ParsedOperation/EntityBundle (no keyword/regex intent routing),
+    enforces session-isolated pending confirmation, optimistic concurrency, consent fail-closed,
+    and explicit readback verification.
+    """
+
+    def __init__(self, *, selection_store=None, confirmation_issuer=None,
+                 ttl_seconds: float = 300.0, clock=None):
+        import time
+        from app.personal_assistant.memory_target_resolver import MemorySelectionStore
+        from app.services.memory_confirmation import MemoryConfirmationIssuer
+        self.selection_store = selection_store or MemorySelectionStore(ttl_seconds=ttl_seconds)
+        self.confirmation_issuer = confirmation_issuer or MemoryConfirmationIssuer()
+        self._ttl = ttl_seconds
+        self._clock = clock or time.monotonic
+        self._pending: dict[tuple[str, str, str], PendingMemoryUpdate] = {}
+        self._pending_new_content: dict[tuple[str, str, str], str] = {}
+        self._pending_disambiguation_op: dict[tuple[str, str, str], Literal['memory.update', 'memory.delete']] = {}
+
+    def _key(self, owner_user_id: str, device_id: str, session_id: str) -> tuple[str, str, str]:
+        return (owner_user_id, device_id, session_id)
+
+    def _is_expired(self, pending: PendingMemoryUpdate) -> bool:
+        return (self._clock() - pending.created_at) > self._ttl
+
+    def get_pending(self, owner_user_id: str, device_id: str, session_id: str) -> PendingMemoryUpdate | None:
+        key = self._key(owner_user_id, device_id, session_id)
+        pending = self._pending.get(key)
+        if pending is not None and (pending.used or self._is_expired(pending)):
+            self._pending.pop(key, None)
+            return None
+        return pending
+
+    async def prepare_update(
+        self,
+        *,
+        owner_user_id: str,
+        device_id: str,
+        session_id: str,
+        operation,
+        fetch_records,
+        consent_granted: bool | None = None,
+        use_prior_context: bool = False,
+    ) -> dict:
+        from app.personal_assistant.memory_target_resolver import (
+            MemoryTargetStatus, resolve_memory_identity,
+        )
+        if not owner_user_id or not session_id:
+            return {'status': 'FORBIDDEN', 'message': 'Không có quyền cập nhật thông tin ghi nhớ.'}
+        if consent_granted is not True:
+            return {'status': 'CONSENT_REQUIRED', 'message': 'Cần sự đồng ý lưu trữ hợp lệ trước khi cập nhật trí nhớ.'}
+
+        entities = getattr(operation, 'entities', None)
+        raw_new_content = getattr(entities, 'content', None) if entities is not None else None
+        target_query = getattr(entities, 'target_query', None) if entities is not None else None
+        category = getattr(entities, 'category', None) if entities is not None else None
+
+        # Modify pending update before confirmation (invalidates old pending)
+        key = self._key(owner_user_id, device_id, session_id)
+        existing = self.get_pending(owner_user_id, device_id, session_id)
+        if existing is not None and not target_query and raw_new_content is not None:
+            cleaned = _validate_memory_update_content(raw_new_content)
+            if cleaned is None:
+                return {'status': 'INVALID_CONTENT', 'message': 'Nội dung mới không hợp lệ hoặc vượt quá 120 ký tự.'}
+            if cleaned == existing.expected_content:
+                return {'status': 'NO_CHANGE', 'message': 'Nội dung mới giống với nội dung đang lưu, không cần cập nhật.'}
+            existing.used = True
+            revised = PendingMemoryUpdate(
+                pending_id=str(uuid4()), owner_user_id=owner_user_id, device_id=device_id,
+                session_id=session_id, memory_id=existing.memory_id, category=existing.category,
+                expected_memory_type=existing.expected_memory_type,
+                expected_content=existing.expected_content, new_content=cleaned,
+                revision=existing.revision, version=existing.version, created_at=self._clock(),
+            )
+            self._pending[key] = revised
+            return {
+                'status': 'CONFIRM_REQUIRED',
+                'pending_id': revised.pending_id,
+                'memory_id': revised.memory_id,
+                'before': revised.expected_content,
+                'after': revised.new_content,
+                'message': f'Cập nhật ghi nhớ ({revised.category}) từ "{revised.expected_content}" thành "{revised.new_content}". Bạn có đồng ý không?',
+            }
+
+        resolution = await resolve_memory_identity(
+            owner_user_id=owner_user_id, device_id=device_id, session_id=session_id,
+            fetch_records=fetch_records, target=target_query, category=category,
+            consent_granted=consent_granted, purpose='management',
+            selection_store=self.selection_store, use_prior_context=use_prior_context,
+        )
+        if resolution.status is MemoryTargetStatus.FORBIDDEN:
+            return {'status': 'FORBIDDEN', 'message': 'Bạn không có quyền cập nhật thông tin ghi nhớ này.'}
+        if resolution.status is MemoryTargetStatus.CONSENT_REQUIRED:
+            return {'status': 'CONSENT_REQUIRED', 'message': 'Cần sự đồng ý lưu trữ hợp lệ trước khi cập nhật trí nhớ.'}
+        if resolution.status is MemoryTargetStatus.UNAVAILABLE:
+            return {'status': 'UNAVAILABLE', 'message': 'Hiện không thể truy vấn dữ liệu trí nhớ từ hệ thống.'}
+        if resolution.status is MemoryTargetStatus.NOT_FOUND:
+            return {'status': 'NOT_FOUND', 'message': 'Không tìm thấy bản ghi trí nhớ phù hợp. Không tự tạo bản ghi mới.'}
+        if resolution.status in (MemoryTargetStatus.MISSING_INFO, MemoryTargetStatus.INVALID):
+            return {'status': 'MISSING_INFO', 'message': 'Bạn muốn cập nhật thông tin ghi nhớ nào?'}
+        if resolution.status in (MemoryTargetStatus.AMBIGUOUS, MemoryTargetStatus.CANDIDATES):
+            self._pending_disambiguation_op[key] = 'memory.update'
+            if raw_new_content is not None:
+                cleaned = _validate_memory_update_content(raw_new_content)
+                if cleaned is not None:
+                    self._pending_new_content[key] = cleaned
+            return {
+                'status': 'DISAMBIGUATE',
+                'candidates': [c.identity for c in resolution.candidates if c.identity is not None],
+                'message': 'Có nhiều bản ghi trí nhớ phù hợp. Bạn muốn chọn mục số mấy?',
+            }
+
+        ident = resolution.identity
+        if ident is None:
+            return {'status': 'NOT_FOUND', 'message': 'Không tìm thấy bản ghi trí nhớ phù hợp.'}
+        if raw_new_content is None:
+            return {'status': 'MISSING_CONTENT', 'memory_id': ident.memory_id, 'message': 'Bạn muốn cập nhật nội dung mới thành gì?'}
+        cleaned = _validate_memory_update_content(raw_new_content)
+        if cleaned is None:
+            return {'status': 'INVALID_CONTENT', 'message': 'Nội dung mới không hợp lệ hoặc vượt quá 120 ký tự.'}
+        if cleaned == ident.content:
+            return {'status': 'NO_CHANGE', 'memory_id': ident.memory_id,
+                    'message': 'Nội dung mới giống với nội dung đang lưu, không cần cập nhật.'}
+        expected_type = ident.memory_key or ident.category
+        pending = PendingMemoryUpdate(
+            pending_id=str(uuid4()), owner_user_id=owner_user_id, device_id=device_id,
+            session_id=session_id, memory_id=ident.memory_id, category=ident.category,
+            expected_memory_type=expected_type, expected_content=ident.content,
+            new_content=cleaned, revision=ident.revision, version=ident.version,
+            created_at=self._clock(),
+        )
+        self._pending[key] = pending
+        return {
+            'status': 'CONFIRM_REQUIRED',
+            'pending_id': pending.pending_id,
+            'memory_id': pending.memory_id,
+            'before': pending.expected_content,
+            'after': pending.new_content,
+            'message': f'Cập nhật ghi nhớ ({pending.category}) từ "{pending.expected_content}" thành "{pending.new_content}". Bạn có đồng ý không?',
+        }
+
+    async def select_and_prepare(
+        self,
+        *,
+        owner_user_id: str,
+        device_id: str,
+        session_id: str,
+        index: int,
+        fetch_records,
+        new_content: str | None = None,
+        consent_granted: bool | None = None,
+    ) -> dict:
+        from app.personal_assistant.memory_target_resolver import (
+            MemoryTargetStatus, select_memory_candidate,
+        )
+        sel = await select_memory_candidate(
+            owner_user_id=owner_user_id, device_id=device_id, session_id=session_id,
+            index=index, selection_store=self.selection_store, fetch_records=fetch_records,
+            consent_granted=consent_granted, purpose='management',
+        )
+        if sel.status is not MemoryTargetStatus.EXACT_MATCH or sel.identity is None:
+            return {'status': sel.status.value, 'message': 'Không thể xác minh bản ghi trí nhớ đã chọn.'}
+        key = self._key(owner_user_id, device_id, session_id)
+        effective = new_content if new_content is not None else self._pending_new_content.pop(key, None)
+        cleaned = _validate_memory_update_content(effective)
+        if cleaned is None:
+            return {'status': 'MISSING_CONTENT' if effective is None else 'INVALID_CONTENT',
+                    'message': 'Bạn muốn cập nhật nội dung mới thành gì?' if effective is None else 'Nội dung mới không hợp lệ.'}
+        ident = sel.identity
+        if cleaned == ident.content:
+            return {'status': 'NO_CHANGE', 'memory_id': ident.memory_id,
+                    'message': 'Nội dung mới giống với nội dung đang lưu, không cần cập nhật.'}
+        pending = PendingMemoryUpdate(
+            pending_id=str(uuid4()), owner_user_id=owner_user_id, device_id=device_id,
+            session_id=session_id, memory_id=ident.memory_id, category=ident.category,
+            expected_memory_type=ident.memory_key or ident.category,
+            expected_content=ident.content, new_content=cleaned,
+            revision=ident.revision, version=ident.version, created_at=self._clock(),
+        )
+        self._pending[key] = pending
+        return {
+            'status': 'CONFIRM_REQUIRED',
+            'pending_id': pending.pending_id,
+            'memory_id': pending.memory_id,
+            'before': pending.expected_content,
+            'after': pending.new_content,
+            'message': f'Cập nhật ghi nhớ ({pending.category}) từ "{pending.expected_content}" thành "{pending.new_content}". Bạn có đồng ý không?',
+        }
+
+    def cancel_pending(self, *, owner_user_id: str, device_id: str, session_id: str) -> dict:
+        key = self._key(owner_user_id, device_id, session_id)
+        pending = self._pending.pop(key, None)
+        self._pending_new_content.pop(key, None)
+        self._pending_disambiguation_op.pop(key, None)
+        if pending is not None:
+            pending.used = True
+        return {'status': 'CANCELLED', 'message': 'Đã hủy yêu cầu thao tác trí nhớ. Không có dữ liệu nào bị thay đổi.'}
+
+    def pending_disambiguation_op(self, owner_user_id: str, device_id: str, session_id: str) -> str | None:
+        entry = self.selection_store.get(owner_user_id, device_id, session_id)
+        if entry is None or not entry.candidates:
+            self._pending_disambiguation_op.pop(self._key(owner_user_id, device_id, session_id), None)
+            return None
+        return self._pending_disambiguation_op.get(self._key(owner_user_id, device_id, session_id))
+
+    async def confirm_update(
+        self,
+        *,
+        owner_user_id: str,
+        device_id: str,
+        session_id: str,
+        pending_id: str,
+        execute_update,
+        consent_granted: bool | None = None,
+    ) -> dict:
+        from app.services.memory_confirmation import MemoryConfirmationBinding
+        if not owner_user_id or not session_id:
+            return {'status': 'FORBIDDEN', 'message': 'Không có quyền xác nhận cập nhật trí nhớ.'}
+        if consent_granted is not True:
+            return {'status': 'CONSENT_REQUIRED', 'message': 'Quyền đồng ý lưu trữ không còn hợp lệ.'}
+        key = self._key(owner_user_id, device_id, session_id)
+        pending = self._pending.get(key)
+        if pending is None or pending.pending_id != pending_id:
+            return {'status': 'NOT_FOUND', 'message': 'Không tìm thấy yêu cầu cập nhật đang chờ xác nhận.'}
+        if pending.operation != 'memory.update' or pending.new_content is None:
+            return {'status': 'CONFLICT', 'message': 'Loại xác nhận không khớp với thao tác cập nhật trí nhớ.'}
+        if pending.used:
+            return {'status': 'CONFLICT', 'message': 'Yêu cầu cập nhật này đã được thực thi hoặc đã bị hủy.'}
+        if self._is_expired(pending):
+            self._pending.pop(key, None)
+            pending.used = True
+            return {'status': 'EXPIRED', 'message': 'Yêu cầu cập nhật trí nhớ đã hết hạn. Bạn hãy thực hiện lại.'}
+        # Consume synchronously before async write to block replay/double-confirm
+        pending.used = True
+        self._pending.pop(key, None)
+        new_type = _memory_type_for_update(pending.expected_memory_type, pending.new_content)
+        binding = MemoryConfirmationBinding(
+            operation='memory.update',
+            ownerId=owner_user_id,
+            deviceId=device_id,
+            memoryId=pending.memory_id,
+            expectedType=pending.expected_memory_type,
+            expectedContent=pending.expected_content,
+            newType=new_type,
+            newContent=pending.new_content,
+        )
+        proof = self.confirmation_issuer.issue(binding)
+        reply = await execute_update({
+            'memory_id': pending.memory_id,
+            'expected_memory_type': pending.expected_memory_type,
+            'expected_content': pending.expected_content,
+            'content': pending.new_content,
+            'confirmation_proof': proof,
+        })
+        if reply.status == 'CONFLICT':
+            return {'status': 'CONFLICT', 'message': 'Bản ghi trí nhớ đã thay đổi hoặc trùng lặp trong lúc chờ xác nhận.'}
+        if reply.status == 'NOT_FOUND':
+            return {'status': 'NOT_FOUND', 'message': 'Bản ghi trí nhớ không còn tồn tại hoặc đã bị thu hồi quyền.'}
+        if reply.status == 'FORBIDDEN':
+            return {'status': 'FORBIDDEN', 'message': 'Không có quyền cập nhật bản ghi trí nhớ này.'}
+        if reply.status != 'SUCCESS' or not getattr(reply, 'backend_confirmed', False):
+            unverified = bool((getattr(reply, 'data', None) or {}).get('write_attempted'))
+            return {
+                'status': 'UNVERIFIED' if unverified else 'UNAVAILABLE',
+                'message': ('Đã gửi yêu cầu cập nhật nhưng chưa xác minh được dữ liệu đọc lại. Tôi sẽ không tự gửi lại.'
+                            if unverified else 'Chưa cập nhật được trí nhớ do lỗi hệ thống.'),
+            }
+        return {
+            'status': 'SUCCESS',
+            'memory_id': pending.memory_id,
+            'content': pending.new_content,
+            'message': f'Đã cập nhật ghi nhớ thành "{pending.new_content}".',
+        }
+
+    async def prepare_delete(
+        self,
+        *,
+        owner_user_id: str,
+        device_id: str,
+        session_id: str,
+        operation,
+        fetch_records,
+        consent_granted: bool | None = None,
+        use_prior_context: bool = False,
+    ) -> dict:
+        from app.personal_assistant.memory_target_resolver import (
+            MemoryTargetStatus, resolve_memory_identity,
+        )
+        if not owner_user_id or not session_id:
+            return {'status': 'FORBIDDEN', 'message': 'Không có quyền xóa thông tin ghi nhớ.'}
+
+        entities = getattr(operation, 'entities', None)
+        target_query = getattr(entities, 'target_query', None) or (getattr(entities, 'content', None) if entities is not None else None)
+        category = getattr(entities, 'category', None) if entities is not None else None
+
+        resolution = await resolve_memory_identity(
+            owner_user_id=owner_user_id, device_id=device_id, session_id=session_id,
+            fetch_records=fetch_records, target=target_query, category=category,
+            consent_granted=consent_granted, purpose='delete',
+            selection_store=self.selection_store, use_prior_context=use_prior_context,
+        )
+        if resolution.status is MemoryTargetStatus.FORBIDDEN:
+            return {'status': 'FORBIDDEN', 'message': 'Bạn không có quyền xóa thông tin ghi nhớ này.'}
+        if resolution.status is MemoryTargetStatus.UNAVAILABLE:
+            return {'status': 'UNAVAILABLE', 'message': 'Hiện không thể truy vấn dữ liệu trí nhớ từ hệ thống.'}
+        if resolution.status is MemoryTargetStatus.NOT_FOUND:
+            return {'status': 'NOT_FOUND', 'message': 'Không tìm thấy bản ghi trí nhớ phù hợp để xóa.'}
+        if resolution.status in (MemoryTargetStatus.MISSING_INFO, MemoryTargetStatus.INVALID):
+            return {'status': 'MISSING_INFO', 'message': 'Bạn muốn xóa thông tin ghi nhớ nào?'}
+        key = self._key(owner_user_id, device_id, session_id)
+        if resolution.status in (MemoryTargetStatus.AMBIGUOUS, MemoryTargetStatus.CANDIDATES):
+            self._pending_disambiguation_op[key] = 'memory.delete'
+            return {
+                'status': 'DISAMBIGUATE',
+                'candidates': [c.identity for c in resolution.candidates if c.identity is not None],
+                'message': 'Có nhiều bản ghi trí nhớ phù hợp. Bạn muốn xóa mục số mấy?',
+            }
+        ident = resolution.identity
+        if ident is None:
+            return {'status': 'NOT_FOUND', 'message': 'Không tìm thấy bản ghi trí nhớ phù hợp để xóa.'}
+        # Invalidate any prior pending mutation in this session before preparing delete
+        prev = self._pending.get(key)
+        if prev is not None:
+            prev.used = True
+        pending = PendingMemoryUpdate(
+            pending_id=str(uuid4()), operation='memory.delete',
+            owner_user_id=owner_user_id, device_id=device_id, session_id=session_id,
+            memory_id=ident.memory_id, category=ident.category,
+            expected_memory_type=ident.memory_key or ident.category,
+            expected_content=ident.content, new_content=None,
+            revision=ident.revision, version=ident.version, created_at=self._clock(),
+        )
+        self._pending[key] = pending
+        self._pending_disambiguation_op.pop(key, None)
+        return {
+            'status': 'CONFIRM_REQUIRED',
+            'operation': 'memory.delete',
+            'pending_id': pending.pending_id,
+            'memory_id': pending.memory_id,
+            'content': pending.expected_content,
+            'message': f'Xóa ghi nhớ ({pending.category}): "{pending.expected_content}". Bạn có đồng ý xóa không?',
+        }
+
+    async def select_and_prepare_delete(
+        self,
+        *,
+        owner_user_id: str,
+        device_id: str,
+        session_id: str,
+        index: int,
+        fetch_records,
+        consent_granted: bool | None = None,
+    ) -> dict:
+        from app.personal_assistant.memory_target_resolver import (
+            MemoryTargetStatus, select_memory_candidate,
+        )
+        sel = await select_memory_candidate(
+            owner_user_id=owner_user_id, device_id=device_id, session_id=session_id,
+            index=index, selection_store=self.selection_store, fetch_records=fetch_records,
+            consent_granted=consent_granted, purpose='delete',
+        )
+        if sel.status is not MemoryTargetStatus.EXACT_MATCH or sel.identity is None:
+            return {'status': sel.status.value, 'message': 'Không thể xác minh bản ghi trí nhớ đã chọn để xóa.'}
+        key = self._key(owner_user_id, device_id, session_id)
+        prev = self._pending.get(key)
+        if prev is not None:
+            prev.used = True
+        ident = sel.identity
+        pending = PendingMemoryUpdate(
+            pending_id=str(uuid4()), operation='memory.delete',
+            owner_user_id=owner_user_id, device_id=device_id, session_id=session_id,
+            memory_id=ident.memory_id, category=ident.category,
+            expected_memory_type=ident.memory_key or ident.category,
+            expected_content=ident.content, new_content=None,
+            revision=ident.revision, version=ident.version, created_at=self._clock(),
+        )
+        self._pending[key] = pending
+        self._pending_disambiguation_op.pop(key, None)
+        return {
+            'status': 'CONFIRM_REQUIRED',
+            'operation': 'memory.delete',
+            'pending_id': pending.pending_id,
+            'memory_id': pending.memory_id,
+            'content': pending.expected_content,
+            'message': f'Xóa ghi nhớ ({pending.category}): "{pending.expected_content}". Bạn có đồng ý xóa không?',
+        }
+
+    async def confirm_delete(
+        self,
+        *,
+        owner_user_id: str,
+        device_id: str,
+        session_id: str,
+        pending_id: str,
+        execute_delete,
+        on_deleted=None,
+    ) -> dict:
+        from app.services.memory_confirmation import MemoryConfirmationBinding
+        if not owner_user_id or not session_id:
+            return {'status': 'FORBIDDEN', 'message': 'Không có quyền xác nhận xóa trí nhớ.'}
+        key = self._key(owner_user_id, device_id, session_id)
+        pending = self._pending.get(key)
+        if pending is None or pending.pending_id != pending_id:
+            return {'status': 'NOT_FOUND', 'message': 'Không tìm thấy yêu cầu xóa trí nhớ đang chờ xác nhận.'}
+        if pending.operation != 'memory.delete':
+            return {'status': 'CONFLICT', 'message': 'Loại xác nhận không khớp với thao tác xóa trí nhớ.'}
+        if pending.used:
+            return {'status': 'CONFLICT', 'message': 'Yêu cầu xóa này đã được thực thi hoặc đã bị hủy.'}
+        if self._is_expired(pending):
+            self._pending.pop(key, None)
+            pending.used = True
+            return {'status': 'EXPIRED', 'message': 'Yêu cầu xóa trí nhớ đã hết hạn. Bạn hãy thực hiện lại.'}
+        # Consume synchronously before async write to block replay/double-confirm
+        pending.used = True
+        self._pending.pop(key, None)
+        binding = MemoryConfirmationBinding(
+            operation='memory.delete',
+            ownerId=owner_user_id,
+            deviceId=device_id,
+            memoryId=pending.memory_id,
+            expectedType=pending.expected_memory_type,
+            expectedContent=pending.expected_content,
+        )
+        proof = self.confirmation_issuer.issue(binding)
+        reply = await execute_delete({
+            'memory_id': pending.memory_id,
+            'expected_memory_type': pending.expected_memory_type,
+            'expected_content': pending.expected_content,
+            'confirmation_proof': proof,
+        })
+        if reply.status == 'CONFLICT':
+            return {'status': 'CONFLICT', 'message': 'Bản ghi trí nhớ đã thay đổi trong lúc chờ xác nhận xóa.'}
+        if reply.status == 'NOT_FOUND':
+            return {'status': 'NOT_FOUND', 'message': 'Bản ghi trí nhớ không còn tồn tại hoặc đã bị xóa trước đó.'}
+        if reply.status == 'FORBIDDEN':
+            return {'status': 'FORBIDDEN', 'message': 'Không có quyền xóa bản ghi trí nhớ này.'}
+        if reply.status != 'SUCCESS' or not getattr(reply, 'backend_confirmed', False):
+            unverified = bool((getattr(reply, 'data', None) or {}).get('write_attempted'))
+            return {
+                'status': 'UNVERIFIED' if unverified else 'UNAVAILABLE',
+                'message': ('Đã gửi yêu cầu xóa nhưng chưa xác minh được trạng thái đã xóa. Tôi sẽ không tự gửi lại.'
+                            if unverified else 'Chưa xóa được trí nhớ do lỗi hệ thống.'),
+            }
+        # Invalidate deleted memory from selection store & optional session context cache
+        self.selection_store.invalidate_memory(owner_user_id, device_id, session_id, pending.memory_id)
+        if callable(on_deleted):
+            on_deleted(pending.memory_id)
+        return {
+            'status': 'SUCCESS',
+            'memory_id': pending.memory_id,
+            'message': f'Đã xóa ghi nhớ "{pending.expected_content}".',
+        }
+
+
+MemoryMutationCoordinator = MemoryUpdateCoordinator
+
+

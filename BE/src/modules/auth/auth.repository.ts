@@ -157,7 +157,7 @@ export class AuthRepository {
     codeHash: string,
     expiresAt: Date,
     maxAttempts = 5,
-  ): Promise<void> {
+  ): Promise<string> {
     const connection = await this.pool.getConnection();
     try {
       await connection.beginTransaction();
@@ -167,18 +167,26 @@ export class AuthRepository {
          WHERE user_id = ? AND purpose = ? AND consumed_at IS NULL AND invalidated_at IS NULL`,
         [userId, purpose],
       );
-      await connection.execute(
+      const [inserted] = await connection.execute<ResultSetHeader>(
         `INSERT INTO auth_email_otps (user_id, purpose, code_hash, attempts, max_attempts, expires_at, created_at)
          VALUES (?, ?, ?, 0, ?, ?, CURRENT_TIMESTAMP)`,
         [userId, purpose, codeHash, maxAttempts, expiresAt],
       );
       await connection.commit();
+      return String(inserted.insertId);
     } catch (error) {
       await connection.rollback();
       throw error;
     } finally {
       connection.release();
     }
+  }
+
+  async deleteUnsentEmailOtp(otpId: string): Promise<void> {
+    await this.pool.execute(
+      'DELETE FROM auth_email_otps WHERE id = ? AND consumed_at IS NULL',
+      [otpId],
+    );
   }
 
   async findLatestPendingEmailOtp(userId: string, purpose: OtpPurpose): Promise<EmailOtpRecord | null> {

@@ -142,7 +142,7 @@ export function canonicalMemoryContent(content: string): string {
 }
 
 export function memoryTypeForUpdate(currentType: string, content: string): string {
-  const kind = /^(preference|habit)\.item\./.exec(currentType)?.[1];
+  const kind = /^(preference|habit|addressing|communication_style|personal_information)\.item\./.exec(currentType)?.[1];
   if (!kind) return currentType;
   const hash = createHash('sha256').update(canonicalMemoryContent(content), 'utf8').digest('hex');
   return `${kind}.item.${hash.slice(0, 16)}`;

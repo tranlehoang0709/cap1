@@ -57,7 +57,20 @@ def _report_window(arguments, now_utc: datetime) -> tuple[str, str, datetime, da
         period = 'day' if span_days <= 1.1 else ('week' if span_days <= 8 else 'month')
         return period, tz_name, start_utc, end_utc
 
-    if 'tháng' in query_text or 'month' in query_text:
+    explicit_period = arguments.get('period') if isinstance(arguments, dict) else getattr(arguments, 'period', None)
+    if explicit_period == 'yesterday':
+        y_start = local_today - timedelta(days=1)
+        return 'day', tz_name, y_start.astimezone(timezone.utc), local_today.astimezone(timezone.utc)
+    if explicit_period == 'last_week':
+        this_week = local_today - timedelta(days=local_today.weekday())
+        prev_week = this_week - timedelta(days=7)
+        return 'week', tz_name, prev_week.astimezone(timezone.utc), this_week.astimezone(timezone.utc)
+    if explicit_period == 'last_month':
+        this_month = local_today.replace(day=1)
+        prev_month = (this_month - timedelta(days=1)).replace(day=1)
+        return 'month', tz_name, prev_month.astimezone(timezone.utc), this_month.astimezone(timezone.utc)
+
+    if explicit_period == 'month' or 'tháng' in query_text or 'month' in query_text:
         month_start = local_today.replace(day=1)
         if month_start.month == 12:
             month_end = month_start.replace(year=month_start.year + 1, month=1)
@@ -65,7 +78,7 @@ def _report_window(arguments, now_utc: datetime) -> tuple[str, str, datetime, da
             month_end = month_start.replace(month=month_start.month + 1)
         return 'month', tz_name, month_start.astimezone(timezone.utc), month_end.astimezone(timezone.utc)
 
-    if 'tuần' in query_text or 'week' in query_text:
+    if explicit_period == 'week' or 'tuần' in query_text or 'week' in query_text:
         # Monday-start week (weekday(): Mon=0 .. Sun=6)
         week_start = local_today - timedelta(days=local_today.weekday())
         week_end = week_start + timedelta(days=7)
@@ -276,6 +289,51 @@ class BackendScheduleAdapter:
                 if response.status_code == 409: return BackendToolReply('CONFLICT')
                 if response.status_code >= 400: return BackendToolReply('UNAVAILABLE')
                 data = response.json()
+                if tool_id == 'memory.update':
+                    if (not isinstance(data, dict) or data.get('updated') is not True
+                            or str(data.get('memory_id') or '') != str(arguments.memory_id)
+                            or data.get('content') != arguments.content):
+                        return BackendToolReply('UNAVAILABLE', {'write_attempted': True, 'readback_verified': False})
+                    readback_reader = getattr(context, 'voice_memory_reader', None)
+                    if callable(readback_reader):
+                        try:
+                            persisted_rows = await readback_reader(request_context)
+                        except Exception:
+                            return BackendToolReply('UNAVAILABLE', {'write_attempted': True, 'readback_verified': False})
+                        matched = [
+                            r for r in (persisted_rows or [])
+                            if str(r.get('id', r.get('memory_id', ''))) == str(arguments.memory_id)
+                            and r.get('deleted_at') is None and r.get('consent_revoked_at') is None
+                            and r.get('active', True) is not False
+                            and str(r.get('owner_user_id', r.get('user_id', context.user_id))) == context.user_id
+                            and r.get('content', r.get('memory_value')) == arguments.content
+                            and (data.get('memory_type') is None
+                                 or r.get('memory_type', r.get('memory_key', data.get('memory_type'))) == data.get('memory_type'))
+                        ]
+                        if len(matched) != 1:
+                            return BackendToolReply('UNAVAILABLE', {'write_attempted': True, 'readback_verified': False})
+                if tool_id == 'memory.delete':
+                    if (not isinstance(data, dict) or data.get('deleted') is not True
+                            or str(data.get('memory_id') or '') != str(arguments.memory_id)):
+                        return BackendToolReply('UNAVAILABLE', {'write_attempted': True, 'readback_verified': False})
+                    readback_reader = getattr(context, 'voice_memory_reader', None)
+                    if callable(readback_reader):
+                        try:
+                            persisted_rows = await readback_reader(request_context)
+                        except PermissionError:
+                            return BackendToolReply('FORBIDDEN')
+                        except Exception as exc:
+                            if getattr(exc, 'status_code', None) in (401, 403):
+                                return BackendToolReply('FORBIDDEN')
+                            return BackendToolReply('UNAVAILABLE', {'write_attempted': True, 'readback_verified': False})
+                        still_live = [
+                            r for r in (persisted_rows or [])
+                            if str(r.get('id', r.get('memory_id', ''))) == str(arguments.memory_id)
+                            and r.get('deleted_at') is None
+                            and r.get('active', True) is not False
+                        ]
+                        if still_live:
+                            return BackendToolReply('UNAVAILABLE', {'write_attempted': True, 'readback_verified': False})
                 receipt = BackendReceipt(execution_id='memory-' + operation_id, tool_id=tool_id,
                     operation_id=operation_id, user_id=context.user_id,
                     session_id=context.session_id, correlation_id=context.correlation_id)
@@ -441,8 +499,20 @@ class BackendScheduleAdapter:
     @staticmethod
     def _task_update_payload(args):
         fields = args.changes.model_dump(exclude_none=True, exclude_defaults=True)
-        if not fields or fields.keys() - {'title', 'content', 'deadline'}:
+        if not fields or fields.keys() - {'title', 'content', 'deadline', 'status', 'action', 'priority'}:
             raise ValueError('Unsupported task update')
+        if 'priority' in fields:
+            if fields.keys() - {'priority'}:
+                raise ValueError('Priority update cannot be combined with other fields')
+            return {'priority': args.changes.priority.upper()}
+        if 'action' in fields:
+            if fields.keys() - {'action'}:
+                raise ValueError('Cancel/delete action cannot be combined with other fields')
+            return {'action': args.changes.action}
+        if 'status' in fields:
+            if fields.keys() - {'status'}:
+                raise ValueError('Status update cannot be combined with other fields')
+            return {'status': args.changes.status}
         result = {}
         if 'title' in fields:
             result['title'] = args.changes.title.strip()
@@ -471,10 +541,62 @@ class BackendScheduleAdapter:
             if not args.pending_id or not args.expected_version:
                 return BackendToolReply('VALIDATION_ERROR')
             changes = self._task_update_payload(args)
-            row = await self._task_write_exchange('update-confirm', {'pending_id': args.pending_id},
+            action = changes.get('action')
+            confirm_payload = {'pending_id': args.pending_id}
+            if action in ('cancel', 'delete'):
+                confirm_payload['action'] = action
+            elif 'priority' in changes:
+                confirm_payload['action'] = 'priority'
+            row = await self._task_write_exchange('update-confirm', confirm_payload,
                                                   context, request_context, scope='task.update')
             if row and row.get('conflict') is True:
                 return BackendToolReply('CONFLICT')
+            if 'priority' in changes:
+                if (not row or row.get('id') != args.target_id or row.get('user_id') != context.user_id
+                        or str(row.get('priority') or '').upper() != changes['priority']
+                        or not isinstance(row.get('title'), str)):
+                    return BackendToolReply('UNAVAILABLE')
+                if not self.supports('task.query'):
+                    return BackendToolReply('UNAVAILABLE')
+                readback = await self._read_tasks({'task_id': args.target_id}, context, operation_id, request_context)
+                items = (readback.data or {}).get('items') or []
+                if (readback.status != 'SUCCESS' or len(items) != 1
+                        or items[0].get('id') != args.target_id
+                        or str(items[0].get('priority') or '').upper() != changes['priority']):
+                    return BackendToolReply('UNAVAILABLE')
+                receipt = BackendReceipt(execution_id='task-' + args.pending_id, tool_id='task.update',
+                    operation_id=operation_id, user_id=context.user_id, session_id=context.session_id,
+                    correlation_id=context.correlation_id)
+                return BackendToolReply('SUCCESS', {
+                    'id': row['id'], 'title': row['title'], 'status': row['status'], 'priority': changes['priority'],
+                }, True, receipt)
+            if action == 'delete':
+                if not row or row.get('success') is not True or row.get('id') != args.target_id or row.get('deleted') is not True:
+                    return BackendToolReply('UNAVAILABLE')
+                if not self.supports('task.query'):
+                    return BackendToolReply('UNAVAILABLE')
+                readback = await self._read_tasks({'task_id': args.target_id}, context, operation_id, request_context)
+                if readback.status == 'FORBIDDEN':
+                    return BackendToolReply('FORBIDDEN')
+                if readback.status != 'NOT_FOUND':
+                    return BackendToolReply('UNAVAILABLE')
+                receipt = BackendReceipt(execution_id='task-' + args.pending_id, tool_id='task.update',
+                    operation_id=operation_id, user_id=context.user_id, session_id=context.session_id,
+                    correlation_id=context.correlation_id)
+                return BackendToolReply('SUCCESS', {'id': args.target_id, 'deleted': True}, True, receipt)
+            if action == 'cancel':
+                if (not row or row.get('id') != args.target_id or row.get('user_id') != context.user_id
+                        or row.get('status') != 'cancelled' or not isinstance(row.get('title'), str)):
+                    return BackendToolReply('UNAVAILABLE')
+                if self.supports('task.query'):
+                    readback = await self._read_tasks({'task_id': args.target_id}, context, operation_id, request_context)
+                    items = (readback.data or {}).get('items') or []
+                    if readback.status != 'SUCCESS' or len(items) != 1 or items[0].get('status') != 'cancelled':
+                        return BackendToolReply('UNAVAILABLE')
+                receipt = BackendReceipt(execution_id='task-' + args.pending_id, tool_id='task.update',
+                    operation_id=operation_id, user_id=context.user_id, session_id=context.session_id,
+                    correlation_id=context.correlation_id)
+                return BackendToolReply('SUCCESS', {'id': row['id'], 'title': row['title'], 'status': 'cancelled'}, True, receipt)
             if (not row or row.get('id') != args.target_id or row.get('user_id') != context.user_id
                     or not isinstance(row.get('title'), str) or not isinstance(row.get('status'), str)):
                 return BackendToolReply('UNAVAILABLE')
@@ -486,12 +608,39 @@ class BackendScheduleAdapter:
                     matches = row.get(field) == (None if field == 'description' and not value else value)
                 if not matches:
                     return BackendToolReply('UNAVAILABLE')
+            if self.supports('task.query'):
+                readback = await self._read_tasks({'task_id': args.target_id}, context, operation_id, request_context)
+                items = (readback.data or {}).get('items') or []
+                if readback.status != 'SUCCESS' or len(items) != 1:
+                    return BackendToolReply('UNAVAILABLE')
+                persisted = items[0]
+                if persisted.get('id') != args.target_id:
+                    return BackendToolReply('UNAVAILABLE')
+                for field, value in changes.items():
+                    if field == 'due_at':
+                        if not persisted.get('due_at'):
+                            return BackendToolReply('UNAVAILABLE')
+                        if (datetime.fromisoformat(persisted['due_at'].replace('Z', '+00:00'))
+                                != datetime.fromisoformat(value)):
+                            return BackendToolReply('UNAVAILABLE')
+                    elif field == 'title':
+                        if persisted.get('title') != value:
+                            return BackendToolReply('UNAVAILABLE')
+                    elif field == 'description' and 'description' in persisted:
+                        if persisted.get('description') != (None if not value else value):
+                            return BackendToolReply('UNAVAILABLE')
+                    elif field == 'status':
+                        if persisted.get('status') != value:
+                            return BackendToolReply('UNAVAILABLE')
         except (ValueError, TypeError, KeyError, AttributeError, httpx.HTTPError):
             return BackendToolReply('UNAVAILABLE')
         receipt = BackendReceipt(execution_id='task-' + args.pending_id, tool_id='task.update',
             operation_id=operation_id, user_id=context.user_id, session_id=context.session_id,
             correlation_id=context.correlation_id)
-        return BackendToolReply('SUCCESS', {k: row[k] for k in ('id', 'title', 'status')}, True, receipt)
+        data = {k: row[k] for k in ('id', 'title', 'status')}
+        if 'progress_percent' in row and row['progress_percent'] is not None:
+            data['progress_percent'] = row['progress_percent']
+        return BackendToolReply('SUCCESS', data, True, receipt)
 
     async def _read_tasks(self, arguments, context, operation_id, request_context):
         if (request_context is None or not context.dialogue_ready
@@ -530,9 +679,14 @@ class BackendScheduleAdapter:
             def project(row):
                 if row.get('user_id', context.user_id) != context.user_id:
                     raise ValueError('Task owner mismatch')
-                return {**{name: row[name] for name in (
-                    'id', 'title', 'status', 'parent_task_id', 'parent_task_title', 'due_at', 'version') if name in row},
+                projected = {**{name: row[name] for name in (
+                    'id', 'title', 'description', 'status', 'progress_percent',
+                    'subtask_count', 'active_subtask_count', 'aggregated_progress_percent',
+                    'parent_task_id', 'parent_task_title', 'due_at', 'version') if name in row},
                     'subtasks': [project(child) for child in (row.get('subtasks') or [])]}
+                if isinstance(row.get('priority'), str) and row['priority'].upper() in ('LOW', 'MEDIUM', 'HIGH', 'URGENT'):
+                    projected['priority'] = row['priority'].upper()
+                return projected
             result = TaskReadOutput.model_validate({
                 'items': [project(row) for row in rows],
                 'total': len(rows) if ambiguous else payload['total'],
@@ -621,8 +775,14 @@ class BackendScheduleAdapter:
                     items = []
                     for row in data['tasks']:
                         if isinstance(row, dict):
-                            norm = _normalize_task_record(row)
+                            if row.get('deleted_at') is not None:
+                                continue
+                            if row.get('user_id') is not None and str(row['user_id']) != context.user_id:
+                                continue
+                            norm = _normalize_task_record(row, with_deadline_state=True, now_utc=now_utc)
                             if norm is not None:
+                                if row.get('plan_title'):
+                                    norm['plan_title'] = str(row['plan_title'])
                                 items.append(norm)
                     if not items:
                         summary = 'Bạn không có công việc nào chưa hoàn thành.'

@@ -613,10 +613,23 @@ export function Chat() {
             <Link href="/user/conversations">Xem lịch sử đã lưu</Link>
           </p>
         )}
-        <label><input type="checkbox" checked={includeMemories} disabled={busy} onChange={(e) => setIncludeMemories(e.target.checked)} />Đính kèm ghi nhớ cá nhân đã lưu vào tin nhắn gửi AI</label>
-        {includeMemories && <label>Từ khóa ghi nhớ (để trống để dùng tất cả)
-          <input maxLength={200} value={memorySearch} disabled={busy} onChange={(e) => setMemorySearch(e.target.value)} />
-        </label>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+          <label className="check-label">
+            <input type="checkbox" checked={includeMemories} disabled={busy} onChange={(e) => setIncludeMemories(e.target.checked)} />
+            Đính kèm ghi nhớ cá nhân đã lưu vào tin nhắn gửi AI
+          </label>
+          {includeMemories && (
+            <input
+              aria-label="Từ khóa ghi nhớ (để trống để dùng tất cả)"
+              placeholder="Từ khóa ghi nhớ (để trống để dùng tất cả)…"
+              maxLength={200}
+              value={memorySearch}
+              disabled={busy}
+              onChange={(e) => setMemorySearch(e.target.value)}
+              style={{ maxWidth: '280px', padding: '7px 10px', fontSize: '12px' }}
+            />
+          )}
+        </div>
         <form onSubmit={send}>
           <label className="sr-only" htmlFor="chat-content">
             Nội dung tin nhắn

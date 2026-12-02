@@ -79,28 +79,57 @@ export class CalendarRepository {
   async getAssistantTaskReport(userId: string, from: Date, to: Date) {
     const [rows] = await this.pool.execute<RowDataPacket[]>(
       `SELECT id,user_id,title,priority,status,progress_percent,due_at,completed_at
-       FROM personal_tasks WHERE user_id = ? AND deleted_at IS NULL AND due_at >= ? AND due_at < ?
+       FROM personal_tasks
+       WHERE user_id = ? AND deleted_at IS NULL AND status <> 'cancelled' AND due_at >= ? AND due_at < ?
        ORDER BY due_at,id`, [userId, from, to]);
     const items = rows.map(row => ({ ...row, id: String(row.id), user_id: String(row.user_id) }));
     const completed = rows.filter(row => String(row.status) === 'completed').length;
+    const [completedPeriodRows] = await this.pool.execute<RowDataPacket[]>(
+      `SELECT COUNT(*) AS cnt FROM personal_tasks
+       WHERE user_id = ? AND deleted_at IS NULL AND status = 'completed'
+         AND completed_at >= ? AND completed_at < ?`, [userId, from, to]);
+    const completedInPeriod = Number(completedPeriodRows[0]?.cnt ?? 0);
+    const inProgress = rows.filter(row => String(row.status) === 'in_progress').length;
+    const pending = rows.filter(row => String(row.status) === 'pending').length;
+    const partial = rows.filter(row => String(row.status) === 'partial').length;
     const total = rows.length;
-    return { items, total_tasks: total, completed_tasks: completed,
+    return {
+      items,
+      total_tasks: total,
+      completed_tasks: completed,
+      completed_in_period_tasks: completedInPeriod,
+      in_progress_tasks: inProgress,
+      pending_tasks: pending,
+      partial_tasks: partial,
       incomplete_tasks: total - completed,
-      completion_percent: total ? Math.round(completed * 100 / total) : 0 };
+      completion_percent: total ? Math.round(completed * 100 / total) : 0,
+    };
   }
 
   async listAssistantPlanProgress(userId: string) {
     const [plans] = await this.pool.execute<RowDataPacket[]>(
       `SELECT p.id,p.user_id,p.title,p.goal,p.description,p.status,p.start_at,p.target_end_at,
-              COUNT(t.id) AS total_sessions,
-              COALESCE(SUM(t.status = 'completed'),0) AS completed_sessions
-       FROM personal_plans p LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id
-       WHERE p.user_id=? GROUP BY p.id ORDER BY p.id DESC`, [userId]);
+              p.total_sessions AS declared_total_sessions,
+              COUNT(DISTINCT CASE WHEN t.id IS NOT NULL THEN COALESCE(CONCAT('s:', t.session_number), CONCAT('t:', t.id)) END) AS active_session_count,
+              COUNT(DISTINCT CASE WHEN t.id IS NOT NULL AND t.status = 'completed' THEN COALESCE(CONCAT('s:', t.session_number), CONCAT('t:', t.id)) END) AS completed_sessions,
+              SUM(CASE WHEN t.id IS NOT NULL AND t.session_number IS NOT NULL THEN 1 ELSE 0 END) AS session_numbered_count
+       FROM personal_plans p
+       LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id AND t.deleted_at IS NULL
+       WHERE p.user_id=? AND p.deleted_at IS NULL
+       GROUP BY p.id ORDER BY p.id DESC`, [userId]);
     return plans.map(row => {
-      const total=Number(row.total_sessions??0), completed=Number(row.completed_sessions??0);
-      return { ...row, id:String(row.id), user_id:String(row.user_id), total_sessions:total,
-        completed_sessions:completed, remaining_sessions:Math.max(0,total-completed),
-        progress_percent:total?Math.round(completed*100/total):0 };
+      const activeCount = Math.max(0, Number(row.active_session_count ?? 0));
+      const declaredTotal = Math.max(0, Number(row.declared_total_sessions ?? 0));
+      const total = Math.max(activeCount, declaredTotal);
+      const completed = Math.min(total, Math.max(0, Number(row.completed_sessions ?? 0)));
+      const remaining = Math.max(0, total - completed);
+      const progress = total > 0 ? Math.min(100, Math.max(0, Math.round(completed * 100 / total))) : 0;
+      return {
+        ...row, id: String(row.id), user_id: String(row.user_id),
+        total_sessions: total, completed_sessions: completed,
+        remaining_sessions: remaining, progress_percent: progress,
+        has_sessions: Number(row.session_numbered_count ?? 0) > 0 || declaredTotal > 0,
+      };
     });
   }
 

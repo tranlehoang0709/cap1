@@ -500,7 +500,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
   async updateTaskPriority(
     userId: string,
     taskId: string,
-    dto: UpdateTaskPriorityDto
+    dto: UpdateTaskPriorityDto,
+    expectedVersion?: string,
   ): Promise<PersonalTaskRecord> {
     const id = assertBigintId(taskId, 'task id');
     if (!dto.priority || !ALLOWED_TASK_PRIORITIES.includes(dto.priority)) {
@@ -516,6 +517,9 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       }
       if (current.user_id !== userId) {
         throw new ForbiddenException('Task does not belong to the authenticated user');
+      }
+      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
+        throw new ConflictException('Task was modified after confirmation preparation');
       }
       if (current.status === 'cancelled') {
         throw new ConflictException('Cannot change priority of a cancelled task');
@@ -535,7 +539,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
   async completeTask(
     userId: string,
     taskId: string,
-    dto?: CompleteActionDto
+    dto?: CompleteActionDto,
+    expectedVersion?: string,
   ): Promise<PersonalTaskRecord> {
     const id = assertBigintId(taskId, 'task id');
 
@@ -546,6 +551,9 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       }
       if (current.user_id !== userId) {
         throw new ForbiddenException('Task does not belong to the authenticated user');
+      }
+      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
+        throw new ConflictException('Task was modified after confirmation preparation');
       }
       if (current.status === 'cancelled') {
         throw new ConflictException('Cannot complete a cancelled task');
@@ -582,7 +590,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
   async reopenTask(
     userId: string,
     taskId: string,
-    dto?: ReopenTaskDto
+    dto?: ReopenTaskDto,
+    expectedVersion?: string,
   ): Promise<PersonalTaskRecord> {
     const id = assertBigintId(taskId, 'task id');
     const nextStatus = dto?.status ?? 'pending';
@@ -601,6 +610,9 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       }
       if (current.user_id !== userId) {
         throw new ForbiddenException('Task does not belong to the authenticated user');
+      }
+      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
+        throw new ConflictException('Task was modified after confirmation preparation');
       }
       if (current.status === 'cancelled') {
         throw new ConflictException('Cannot reopen a cancelled task');
@@ -636,7 +648,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
   async cancelTask(
     userId: string,
     taskId: string,
-    dto?: CancelTaskDto
+    dto?: CancelTaskDto,
+    expectedVersion?: string,
   ): Promise<PersonalTaskRecord> {
     const id = assertBigintId(taskId, 'task id');
 
@@ -647,6 +660,9 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       }
       if (current.user_id !== userId) {
         throw new ForbiddenException('Task does not belong to the authenticated user');
+      }
+      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
+        throw new ConflictException('Task was modified after confirmation preparation');
       }
       if (current.status === 'completed' || current.status === 'cancelled') {
         throw new ConflictException(`Cannot cancel a ${current.status} task`);
@@ -667,6 +683,33 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         await this.repo.syncPlanCompletionStatus(conn, cancelled.plan_id);
       }
       return cancelled;
+    });
+  }
+
+  async softDeleteTask(
+    userId: string,
+    taskId: string,
+    expectedVersion?: string,
+  ): Promise<{ success: true; id: string; deleted: true }> {
+    const id = assertBigintId(taskId, 'task id');
+
+    return this.repo.withTransaction(async (conn) => {
+      const current = await this.repo.findTaskByIdRaw(id, conn, true);
+      if (!current || current.deleted_at) {
+        throw new NotFoundException('Task was not found');
+      }
+      if (current.user_id !== userId) {
+        throw new ForbiddenException('Task does not belong to the authenticated user');
+      }
+      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
+        throw new ConflictException('Task was modified after confirmation preparation');
+      }
+      await this.repo.detachSubtasksOnParentDelete(conn, userId, id);
+      await this.repo.softDeleteTask(conn, userId, id);
+      if (current.plan_id) {
+        await this.repo.syncPlanCompletionStatus(conn, current.plan_id);
+      }
+      return { success: true, id, deleted: true };
     });
   }
 

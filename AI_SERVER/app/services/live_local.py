@@ -26,6 +26,7 @@ from app.services.voice_memory import (
 )
 from app.services.reminder_voice import handle_reminder_receipt
 from app.personal_assistant.backend_schedule import BackendScheduleAdapter
+from app.personal_assistant.memory_workflow import MemoryMutationCoordinator
 from app.personal_assistant.tool_boundary import TrustedToolContext
 from app.personal_assistant.dialogue import DialogueManager
 from app.personal_assistant.confirmation import (
@@ -34,7 +35,11 @@ from app.personal_assistant.confirmation import (
 from app.personal_assistant.understanding import IntentUnderstanding
 from app.personal_assistant.prompt import advisory_features
 from app.personal_assistant.tool_registry import get_tool
-from app.personal_assistant.personalization import voice_addressing_turn
+from app.personal_assistant.personalization import (
+    build_personalization_prompt,
+    select_personalization_memories,
+    voice_addressing_turn,
+)
 from app.services.calendar_voice import CalendarVoiceWorkflow
 from app.services.planning_voice import activated_planning
 from app.core.logging import (
@@ -151,6 +156,9 @@ def local_voice_prompt(base_prompt: str, user_display_name: str | None) -> str:
         "- Không suy đoán tên và không dùng tên từ lịch sử của người dùng khác.").strip()
 
 
+_memory_mutations = MemoryMutationCoordinator()
+
+
 async def handle_local_voice_transcript(session, transcript, audio_context, schedule,
                                        calendar_workflow, voice_session_id, memory_dialogue=None,
                                        memory_sessions=None, planning_flow=None, *, understanding=None,
@@ -207,7 +215,31 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                     context=audio_context, operation='memory.create',
                     pending_state='PENDING' if pending is not None else 'EMPTY')
 
+    mem_uid, mem_did, mem_sid = session.key.user_id, session.key.device_id, session.key.session_id
+    mem_mut_pending = _memory_mutations.get_pending(mem_uid, mem_did, mem_sid)
+    mem_disambig = _memory_mutations.pending_disambiguation_op(mem_uid, mem_did, mem_sid)
+
+    async def _fetch_memory_rows():
+        reader = getattr(session, 'personal_memory', None)
+        if not callable(reader):
+            raise RuntimeError('MEMORY_READER_UNAVAILABLE')
+        res = await reader(audio_context, write=None)
+        return list(getattr(res, 'items', None) or [])
+
+    async def _exec_memory_mutation(tool_id, payload):
+        from dataclasses import replace
+        from types import SimpleNamespace
+        from uuid import uuid4
+        mut_ctx = replace(context, allowed_tools=frozenset({tool_id}))
+        setattr(mut_ctx, 'voice_memory_reader', lambda _rc=None: _fetch_memory_rows())
+        return await schedule.execute(
+            tool_id, SimpleNamespace(**payload), mut_ctx,
+            operation_id=uuid4().hex, request_context=audio_context,
+        )
+
     def other_pending():
+        if mem_mut_pending is not None:
+            return True
         if pending is not None and pending.status != 'CANCELLED':
             return True
         if planning_flow is None:
@@ -300,6 +332,57 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 transcript, context, schedule, audio_context, operation=op)
             remembered_read = calendar_workflow.recent_query_context(context) is not None
             return reply
+        if (analysis.scope == 'pa' and op.feature in ('PA-10', 'PA-12', 'PA-15')
+                and op.action == 'set_status' and op.state != 'unsupported'):
+            reply = await calendar_workflow.start_task_status_change(
+                transcript, context, schedule, audio_context, operation=op)
+            remembered_read = calendar_workflow.recent_query_context(context) is not None
+            return reply
+        if (analysis.scope == 'pa' and op.feature in ('PA-10', 'PA-15')
+                and op.action in ('cancel', 'delete') and op.state != 'unsupported'):
+            reply = await calendar_workflow.start_task_cancel_or_delete(
+                transcript, context, schedule, audio_context, operation=op)
+            remembered_read = calendar_workflow.recent_query_context(context) is not None
+            return reply
+        if analysis.scope == 'pa' and op.feature == 'PA-12' and op.state != 'unsupported':
+            if op.action == 'query':
+                reply = await calendar_workflow.query_progress(
+                    transcript, context, schedule, audio_context, operation=op)
+                remembered_read = calendar_workflow.recent_query_context(context) is not None
+                return reply
+            if op.action == 'update' and op.entities.status is not None:
+                reply = await calendar_workflow.start_task_status_change(
+                    transcript, context, schedule, audio_context, operation=op)
+                remembered_read = calendar_workflow.recent_query_context(context) is not None
+                return reply
+        if analysis.scope == 'pa' and op.feature == 'PA-04' and op.state != 'unsupported':
+            if op.action == 'update':
+                res = await _memory_mutations.prepare_update(
+                    owner_user_id=mem_uid, device_id=mem_did, session_id=mem_sid,
+                    operation=op, fetch_records=_fetch_memory_rows,
+                    consent_granted=bool(getattr(session, 'valid', False)),
+                    use_prior_context=mem_mut_pending is not None,
+                )
+                return res['message']
+            if op.action == 'delete':
+                res = await _memory_mutations.prepare_delete(
+                    owner_user_id=mem_uid, device_id=mem_did, session_id=mem_sid,
+                    operation=op, fetch_records=_fetch_memory_rows,
+                    consent_granted=bool(getattr(session, 'valid', False)),
+                    use_prior_context=mem_mut_pending is not None,
+                )
+                return res['message']
+        if analysis.scope == 'pa' and op.feature == 'PA-11' and op.state != 'unsupported':
+            if op.action == 'query':
+                reply = await calendar_workflow.query_task_priority(
+                    transcript, context, schedule, audio_context, operation=op)
+                remembered_read = calendar_workflow.recent_query_context(context) is not None
+                return reply
+            if op.action in ('update', 'propose'):
+                reply = await calendar_workflow.start_task_priority_update(
+                    transcript, context, schedule, audio_context, operation=op)
+                remembered_read = calendar_workflow.recent_query_context(context) is not None
+                return reply
         if op.questions:
             return op.questions[0]
         if op.state == 'unsupported':
@@ -314,9 +397,19 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             if op.feature == 'PA-08':
                 remembered_read = calendar_workflow.recent_query_context(context) is not None
             return reply
+        if op.feature == 'PA-15' and op.action == 'query' and op.state != 'unsupported':
+            reply = await calendar_workflow.query_unfinished_tasks(
+                transcript, context, schedule, audio_context, operation=op)
+            remembered_read = calendar_workflow.recent_query_context(context) is not None
+            return reply
         if op.feature == 'PA-22' and op.action == 'query':
             reply = await calendar_workflow.query_deadlines(
                 transcript, context, schedule, audio_context, validated=True)
+            remembered_read = calendar_workflow.recent_query_context(context) is not None
+            return reply
+        if op.feature == 'PA-18' and op.action == 'query' and op.state != 'unsupported':
+            reply = await calendar_workflow.generate_combined_report(
+                transcript, context, schedule, audio_context, operation=op)
             remembered_read = calendar_workflow.recent_query_context(context) is not None
             return reply
         if op.feature in read_features and op.action == 'query':
@@ -324,8 +417,6 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 return await handle_semantic_memory_query(
                     session, op, audio_context, understanding=analyzer, model=analysis.model,
                     on_rows=remember_memory)
-            if op.feature == 'PA-18':
-                return await calendar_workflow.scoped_read(op, transcript, context, schedule, audio_context)
         if op.feature in ('PA-11', 'PA-12', 'PA-15', 'PA-22'):
             return 'Yêu cầu này chưa có đường xử lý phù hợp trong phiên giọng nói. Chưa thực hiện thay đổi nào.'
         return 'Tôi nhận ra đây là yêu cầu nghiệp vụ nhưng chưa có đường xử lý phù hợp cho câu này. Bạn hãy nêu rõ thao tác và đối tượng.'
@@ -368,6 +459,45 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 or calendar_workflow.has_task_draft(context) or other_pending()):
             return handled('compound_request_pending', 'Bạn muốn tiếp tục yêu cầu đang chờ hay bắt đầu yêu cầu mới?')
         return handled('compound_request', await semantic_fallback(multi=True))
+
+    if (mem_mut_pending is not None or mem_disambig is not None) and not (
+            calendar_pending or calendar_workflow.active_draft_context(context)
+            or calendar_workflow.has_task_draft(context) or memory_active or planning_active):
+        if confirmation == ConfirmationKind.REJECT or re.fullmatch(
+                r'(?:huy|huy di|thoi|thoi bo di|khong|khong dong y)', normalized):
+            res = _memory_mutations.cancel_pending(owner_user_id=mem_uid, device_id=mem_did, session_id=mem_sid)
+            return handled('memory_workflow', res['message'])
+        if confirmation == ConfirmationKind.CONFIRM and mem_mut_pending is not None:
+            if mem_mut_pending.operation == 'memory.delete':
+                res = await _memory_mutations.confirm_delete(
+                    owner_user_id=mem_uid, device_id=mem_did, session_id=mem_sid,
+                    pending_id=mem_mut_pending.pending_id,
+                    execute_delete=lambda p: _exec_memory_mutation('memory.delete', p),
+                    on_deleted=lambda _mid: calendar_workflow.forget_recent_query(context),
+                )
+            else:
+                res = await _memory_mutations.confirm_update(
+                    owner_user_id=mem_uid, device_id=mem_did, session_id=mem_sid,
+                    pending_id=mem_mut_pending.pending_id,
+                    execute_update=lambda p: _exec_memory_mutation('memory.update', p),
+                    consent_granted=bool(getattr(session, 'valid', False)),
+                )
+            return handled('memory_workflow', res['message'])
+        if mem_disambig is not None and (m_ord := re.fullmatch(r'(?:so\s+|muc\s+)?([1-9]\d*)', normalized)):
+            idx = int(m_ord[1])
+            if mem_disambig == 'memory.delete':
+                res = await _memory_mutations.select_and_prepare_delete(
+                    owner_user_id=mem_uid, device_id=mem_did, session_id=mem_sid,
+                    index=idx, fetch_records=_fetch_memory_rows,
+                    consent_granted=bool(getattr(session, 'valid', False)),
+                )
+            else:
+                res = await _memory_mutations.select_and_prepare(
+                    owner_user_id=mem_uid, device_id=mem_did, session_id=mem_sid,
+                    index=idx, fetch_records=_fetch_memory_rows,
+                    consent_granted=bool(getattr(session, 'valid', False)),
+                )
+            return handled('memory_workflow', res['message'])
 
     if calendar_workflow.has_task_draft(context):
         task_reply = await calendar_workflow.continue_task_creation(
@@ -682,18 +812,14 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
     receipt = await handle_reminder_receipt(session, transcript, audio_context)
     if receipt is not None:
         return handled('reminder', receipt)
-    if features in (('PA-02',), ('PA-11',)) and confirmation == ConfirmationKind.OTHER:
+    if features == ('PA-02',) and confirmation == ConfirmationKind.OTHER:
         unavailable = _known_unavailable_voice_action(features, normalized)
         if unavailable == 'reminder.create':
             return handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ tạo nhắc nhở. Chưa có nhắc nhở nào được tạo.')
-        if unavailable == 'task.priority_query':
-            return handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ xem mức ưu tiên công việc.')
-        if unavailable == 'task.update_priority':
-            return handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ đổi mức ưu tiên. Công việc chưa thay đổi.')
         return handled('scoped_fallback', await semantic_fallback())
-    if confirmation == ConfirmationKind.OTHER and (
-            features == ('PA-22',)
-            or (features == ('PA-12',) and 'ke hoach' not in normalized)):
+    if features == ('PA-11',) and confirmation == ConfirmationKind.OTHER:
+        return handled('scoped_fallback', await semantic_fallback())
+    if confirmation == ConfirmationKind.OTHER and features in (('PA-22',), ('PA-12',), ('PA-15',)):
         return handled('scoped_fallback', await semantic_fallback())
     memory_reply = await handle_voice_memory(session, transcript, audio_context, on_rows=remember_memory)
     if memory_reply is not None:
@@ -739,6 +865,12 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         if calendar_draft:
             routing_context['calendar_pending'] = calendar_draft['operation']
             contextual_features += ('PA-01',)
+        if calendar_workflow.has_task_draft(context):
+            routing_context['task_pending'] = 'task.update'
+            contextual_features += ('PA-10',)
+        if mem_mut_pending is not None:
+            routing_context['memory_pending'] = mem_mut_pending.operation
+            contextual_features += ('PA-04',)
         if pending is not None and pending.status != 'CANCELLED':
             pending_features = tuple(dict.fromkeys(op.feature for op in pending.analysis.operations))
             routing_context['pending_features'] = pending_features
@@ -874,6 +1006,22 @@ def create_local_robot(state, ws, session, session_id, version):
                       "Business inference deadline reached", reason_code=audio_context.inference_timeout)
             if reply is None:
                 return 'Tôi cần thêm thời gian để hiểu yêu cầu. Bạn hãy chia nhỏ và nói từng phần nhé.'
+        if reply is None and session.valid and session.orchestrator is orch and session.key == orch.key:
+            base_chat_prompt = voice_addressing.prompt(prompt) if voice_addressing is not None else prompt
+            reader = getattr(session, 'personal_memory', None)
+            if callable(reader):
+                async def _fetch_p_rows():
+                    res = await reader(audio_context, write=None)
+                    return list(getattr(res, 'items', None) or [])
+                snap = await select_personalization_memories(
+                    owner_user_id=session.key.user_id,
+                    fetch_records=_fetch_p_rows,
+                    consent_granted=bool(session.valid),
+                    query=transcript,
+                    ai_profile_prompt=base_chat_prompt,
+                )
+                effective_prompt = build_personalization_prompt(base_chat_prompt, snap)
+                orch.prompt = llm.expected_system_prompt = effective_prompt
         return reply
     input_bytes = state.local_stt.settings.max_audio_bytes
     frames = max(1, input_bytes // 1920)

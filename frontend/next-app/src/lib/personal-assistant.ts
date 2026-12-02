@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { object, rows, type Row } from './contracts';
 import type { Operation } from './operations';
 
-export const DEFAULT_TASK_PRIORITIES = ['HIGH', 'MEDIUM', 'LOW'] as const;
+export const DEFAULT_TASK_PRIORITIES = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'] as const;
 export const ALLOWED_TASK_SORT_MODES = ['default', 'priority_desc', 'priority_asc'] as const;
 export type TaskSortMode = (typeof ALLOWED_TASK_SORT_MODES)[number];
 
@@ -490,7 +490,7 @@ const createPlanSchema = z
       title: z.string().trim().min(1).max(500),
       description: z.string().trim().max(4000).nullable().optional(),
       due_at: isoDateTimeString.nullable().optional(),
-      priority: z.enum(['HIGH', 'MEDIUM', 'LOW']).optional(),
+      priority: z.enum(['URGENT', 'HIGH', 'MEDIUM', 'LOW']).optional(),
     }).strict()).max(365).optional(),
     title: z.string().trim().min(1, 'Tiêu đề kế hoạch không được để trống.').max(255),
     description: z.string().trim().max(4000).optional(),
@@ -521,7 +521,7 @@ const updatePlanSchema = z
       title: z.string().trim().min(1).max(500),
       description: z.string().trim().max(4000).nullable().optional(),
       due_at: isoDateTimeString.nullable().optional(),
-      priority: z.enum(['HIGH', 'MEDIUM', 'LOW']).optional(),
+      priority: z.enum(['URGENT', 'HIGH', 'MEDIUM', 'LOW']).optional(),
     }).strict()).max(365).optional(),
     title: z.string().trim().min(1, 'Tiêu đề kế hoạch không được để trống.').max(255).optional(),
     description: z.string().trim().max(4000).nullable().optional(),

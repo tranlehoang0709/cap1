@@ -2,15 +2,23 @@
 
 const columns = {
   personal_events: {
+    timezone: "VARCHAR(64) NOT NULL DEFAULT 'UTC'",
+    deleted_at: 'DATETIME NULL',
     series_id: 'VARCHAR(36) NULL',
     recurrence_rule: 'JSON NULL',
     recurrence_index: 'INT NULL',
     recurrence_exception: 'TINYINT(1) NOT NULL DEFAULT 0',
   },
+  personal_reminders: {
+    timezone: "VARCHAR(64) NOT NULL DEFAULT 'UTC'",
+  },
   reminder_deliveries: {
     display_token: 'VARCHAR(64) NULL',
     display_client_id: 'VARCHAR(36) NULL',
     display_lease_until: 'DATETIME NULL',
+    attempt_count: 'INT NOT NULL DEFAULT 0',
+    next_retry_at: 'DATETIME NULL',
+    idempotency_key: 'VARCHAR(255) NULL',
   },
 };
 

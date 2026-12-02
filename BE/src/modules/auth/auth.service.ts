@@ -61,17 +61,23 @@ export class AuthService {
     if (this.mailer?.isConfigured()) {
       const otp = this.generateOtp();
       const otpHash = this.hashOtp('email_verification', user.id, normalizedEmail, otp);
-      await this.repository.createEmailOtp(
+      const otpId = await this.repository.createEmailOtp(
         user.id,
         'email_verification',
         otpHash,
         new Date(Date.now() + OTP_TTL_MS),
         OTP_MAX_ATTEMPTS,
       );
-      this.logOtp('stored', user.id);
-      await this.mailer.sendVerificationOtp(normalizedEmail, otp);
-      this.logOtp('sent', user.id);
-      verificationSent = true;
+      this.logOtp('stored', user.id, otpId);
+      try {
+        await this.mailer.sendVerificationOtp(normalizedEmail, otp);
+        this.logOtp('sent', user.id, otpId);
+        verificationSent = true;
+      } catch (error) {
+        await this.repository.deleteUnsentEmailOtp(otpId).catch(() => undefined);
+        this.logOtp('send_failed', user.id, otpId);
+        throw error;
+      }
     }
 
     return { id: user.id, email: user.email, display_name: user.display_name, verification_sent: verificationSent };
@@ -191,16 +197,22 @@ export class AuthService {
 
     const otp = this.generateOtp();
     const otpHash = this.hashOtp('email_verification', user.id, normalizedEmail, otp);
-    await this.repository.createEmailOtp(
+    const otpId = await this.repository.createEmailOtp(
       user.id,
       'email_verification',
       otpHash,
       new Date(Date.now() + OTP_TTL_MS),
       OTP_MAX_ATTEMPTS,
     );
-    this.logOtp('stored', user.id);
-    await this.mailer.sendVerificationOtp(normalizedEmail, otp);
-    this.logOtp('sent', user.id);
+    this.logOtp('stored', user.id, otpId);
+    try {
+      await this.mailer.sendVerificationOtp(normalizedEmail, otp);
+      this.logOtp('sent', user.id, otpId);
+    } catch (error) {
+      await this.repository.deleteUnsentEmailOtp(otpId).catch(() => undefined);
+      this.logOtp('send_failed', user.id, otpId);
+      throw error;
+    }
 
     return { success: true, message: 'Mã OTP xác minh mới đã được gửi đến email của bạn.' };
   }
@@ -228,14 +240,22 @@ export class AuthService {
 
     const otp = this.generateOtp();
     const otpHash = this.hashOtp('password_reset', user.id, normalizedEmail, otp);
-    await this.repository.createEmailOtp(
+    const otpId = await this.repository.createEmailOtp(
       user.id,
       'password_reset',
       otpHash,
       new Date(Date.now() + OTP_TTL_MS),
       OTP_MAX_ATTEMPTS,
     );
-    await this.mailer.sendPasswordResetOtp(normalizedEmail, otp);
+    this.logOtp('stored', user.id, otpId);
+    try {
+      await this.mailer.sendPasswordResetOtp(normalizedEmail, otp);
+      this.logOtp('sent', user.id, otpId);
+    } catch (error) {
+      await this.repository.deleteUnsentEmailOtp(otpId).catch(() => undefined);
+      this.logOtp('send_failed', user.id, otpId);
+      throw error;
+    }
 
     return { success: true, message: genericMessage };
   }

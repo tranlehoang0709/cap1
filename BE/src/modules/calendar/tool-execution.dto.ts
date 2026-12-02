@@ -78,6 +78,7 @@ export class ToolTaskCreateDto {
 export class ToolTaskCommitDto {
   @Matches(/^[0-9a-f-]{36}$/)
   pending_id!: string;
+  @IsOptional() @IsIn(['update', 'cancel', 'delete', 'priority']) action?: 'update' | 'cancel' | 'delete' | 'priority';
 }
 
 export class ToolTaskUpdateDto {
@@ -86,4 +87,8 @@ export class ToolTaskUpdateDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(500) title?: string;
   @IsOptional() @IsString() @MaxLength(4000) description?: string;
   @IsOptional() @IsISO8601({ strict: true }) @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/) due_at?: string;
+  @IsOptional() @IsIn(['completed', 'pending']) status?: 'completed' | 'pending';
+  @IsOptional() @IsIn(['URGENT', 'HIGH', 'MEDIUM', 'LOW']) priority?: 'URGENT' | 'HIGH' | 'MEDIUM' | 'LOW';
+  @IsOptional() @IsIn(['cancel', 'delete']) action?: 'cancel' | 'delete';
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
 }

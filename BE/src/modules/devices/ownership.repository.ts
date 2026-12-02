@@ -38,12 +38,26 @@ export class OwnershipRepository {
   }
   async readVoicePersonalMemory(userId: string, expectedValues: Array<[string, string]> = []) {
     const [rows] = await this.pool.execute<RowDataPacket[]>(
-      `SELECT user_id, memory_type, content, habit_period, habit_time, habit_frequency, habit_recurrence, consented_at FROM personal_memories
-       WHERE user_id = ? AND (memory_type IN ('profile.name', 'profile.residence') OR memory_type LIKE 'preference.item.%' OR memory_type LIKE 'habit.item.%')
+      `SELECT id, user_id, memory_type, content, habit_period, habit_time, habit_frequency, habit_recurrence, consented_at, updated_at FROM personal_memories
+       WHERE user_id = ? AND (
+         memory_type IN ('profile.name', 'profile.residence', 'addressing', 'communication_style', 'personal_information')
+         OR memory_type LIKE 'preference.item.%'
+         OR memory_type LIKE 'habit.item.%'
+         OR memory_type LIKE 'addressing.item.%'
+         OR memory_type LIKE 'communication_style.item.%'
+         OR memory_type LIKE 'personal_information.item.%'
+       )
          AND deleted_at IS NULL AND consent_revoked_at IS NULL AND consented_at IS NOT NULL
          AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())
        ORDER BY updated_at DESC, id DESC`, [userId]);
-    const items = rows.map(row => ({ key: String(row.memory_type), value: String(row.content) }));
+    const items = rows.map(row => ({
+      id: String(row.id),
+      owner_user_id: String(row.user_id),
+      key: String(row.memory_type),
+      value: String(row.content),
+      ...(row.consented_at ? { consented_at: new Date(row.consented_at).toISOString() } : {}),
+      ...(row.updated_at ? { updated_at: new Date(row.updated_at).toISOString() } : {}),
+    }));
     const habitMetadata = Object.fromEntries(rows
       .filter(row => String(row.memory_type).startsWith('habit.item.'))
       .map(row => [String(row.memory_type), {
@@ -142,10 +156,9 @@ export class OwnershipTransaction {
 
   async deleteSelectiveMemory(binding: MemoryUpdateConfirmationBinding) {
     const { ownerId, memoryId, expectedType, expectedContent } = binding;
-    const live = `deleted_at IS NULL AND consent_revoked_at IS NULL
-      AND consented_at IS NOT NULL AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())`;
+    const notDeleted = `deleted_at IS NULL`;
     const [rows] = await this.connection.execute<RowDataPacket[]>(
-      `SELECT memory_type, content FROM personal_memories WHERE id=? AND user_id=? AND ${live} LIMIT 1 FOR UPDATE`,
+      `SELECT memory_type, content FROM personal_memories WHERE id=? AND user_id=? AND ${notDeleted} LIMIT 1 FOR UPDATE`,
       [memoryId, ownerId]);
     const current = rows[0];
     if (!current) throw new NotFoundException('MEMORY_NOT_FOUND');
@@ -154,7 +167,7 @@ export class OwnershipTransaction {
     }
     const [result] = await this.connection.execute<ResultSetHeader>(
       `UPDATE personal_memories SET deleted_at=UTC_TIMESTAMP(), updated_at=UTC_TIMESTAMP()
-       WHERE id=? AND user_id=? AND ${live}`, [memoryId, ownerId]);
+       WHERE id=? AND user_id=? AND ${notDeleted}`, [memoryId, ownerId]);
     if (result.affectedRows !== 1) throw new ConflictException('MEMORY_DELETE_STALE');
     const [remaining] = await this.connection.execute<RowDataPacket[]>(
       `SELECT id FROM personal_memories WHERE id=? AND user_id=? AND deleted_at IS NULL LIMIT 1`, [memoryId, ownerId]);

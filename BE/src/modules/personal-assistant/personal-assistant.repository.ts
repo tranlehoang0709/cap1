@@ -295,7 +295,7 @@ export class PersonalAssistantRepository {
        WHERE t.parent_task_id = ? AND t.user_id = ? AND t.deleted_at IS NULL
        ORDER BY
          CASE t.status WHEN 'cancelled' THEN 3 WHEN 'completed' THEN 2 ELSE 1 END ASC,
-         CASE t.priority WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 WHEN 'LOW' THEN 3 ELSE 4 END ASC,
+         CASE t.priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 WHEN 'LOW' THEN 3 ELSE 4 END ASC,
          t.due_at IS NULL ASC,
          t.due_at ASC,
          t.id DESC`,
@@ -351,19 +351,19 @@ export class PersonalAssistantRepository {
 
     const orderBySql =
       filters.sort_by === 'priority_desc'
-        ? `CASE t.priority WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 WHEN 'LOW' THEN 3 ELSE 4 END ASC,
+        ? `CASE t.priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 WHEN 'LOW' THEN 3 ELSE 4 END ASC,
            CASE t.status WHEN 'cancelled' THEN 3 WHEN 'completed' THEN 2 ELSE 1 END ASC,
            t.due_at IS NULL ASC,
            t.due_at ASC,
            t.id DESC`
         : filters.sort_by === 'priority_asc'
-          ? `CASE t.priority WHEN 'LOW' THEN 1 WHEN 'MEDIUM' THEN 2 WHEN 'HIGH' THEN 3 ELSE 4 END ASC,
+          ? `CASE t.priority WHEN 'LOW' THEN 1 WHEN 'MEDIUM' THEN 2 WHEN 'HIGH' THEN 3 WHEN 'URGENT' THEN 4 ELSE 5 END ASC,
              CASE t.status WHEN 'cancelled' THEN 3 WHEN 'completed' THEN 2 ELSE 1 END ASC,
              t.due_at IS NULL ASC,
              t.due_at ASC,
              t.id DESC`
           : `CASE t.status WHEN 'cancelled' THEN 3 WHEN 'completed' THEN 2 ELSE 1 END ASC,
-             CASE t.priority WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 WHEN 'LOW' THEN 3 ELSE 4 END ASC,
+             CASE t.priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 WHEN 'LOW' THEN 3 ELSE 4 END ASC,
              t.due_at IS NULL ASC,
              t.due_at ASC,
              t.id DESC`;
@@ -446,24 +446,68 @@ export class PersonalAssistantRepository {
        FROM personal_tasks t
        JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.deleted_at IS NULL
        WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.session_number IS NOT NULL
-         AND t.due_at < ?
-       ORDER BY t.plan_id, t.session_number, t.id`, [userId, now]
+         AND t.due_at IS NOT NULL
+       ORDER BY t.plan_id, t.session_number, t.id`, [userId]
     );
-    const warnings: { plan_id: string; consecutive_missed_sessions: number; first_missed_task_id: string }[] = [];
-    let planId = '', streak = 0, lastSession = 0, firstTaskId = '';
-    const flush = () => {
-      if (streak >= 3) warnings.push({ plan_id: planId, consecutive_missed_sessions: streak, first_missed_task_id: firstTaskId });
-    };
+    // Group by (plan_id, session_number) so multiple tasks in the same session are never double-counted
+    // and sessions with any future-due active task are not prematurely marked missed.
+    const nowMs = now.getTime();
+    const byPlan = new Map<string, Map<number, { completed: boolean; missed: boolean; hasFutureDue: boolean; firstTaskId: string }>>();
     for (const row of rows) {
-      const currentPlan = String(row.plan_id);
-      if (currentPlan !== planId) { flush(); planId = currentPlan; streak = 0; lastSession = 0; }
-      const session = Number(row.session_number);
-      const missed = ['pending', 'in_progress', 'partial'].includes(String(row.status));
-      if (!missed || session !== lastSession + 1) { streak = 0; firstTaskId = ''; }
-      if (missed) { if (streak === 0) firstTaskId = String(row.id); streak += 1; }
-      lastSession = session;
+      const pid = String(row.plan_id);
+      const sess = Number(row.session_number);
+      const st = String(row.status);
+      const dueMs = new Date(row.due_at).getTime();
+      let planSessions = byPlan.get(pid);
+      if (!planSessions) { planSessions = new Map(); byPlan.set(pid, planSessions); }
+      let entry = planSessions.get(sess);
+      if (!entry) {
+        entry = { completed: false, missed: false, hasFutureDue: false, firstTaskId: String(row.id) };
+        planSessions.set(sess, entry);
+      }
+      if (st === 'completed') {
+        entry.completed = true;
+      } else if (['pending', 'in_progress', 'partial'].includes(st)) {
+        if (dueMs < nowMs) {
+          entry.missed = true;
+        } else {
+          entry.hasFutureDue = true;
+        }
+      }
     }
-    flush();
+    const warnings: { plan_id: string; consecutive_missed_sessions: number; first_missed_task_id: string; missed_sessions: number[] }[] = [];
+    for (const [pid, planSessions] of byPlan.entries()) {
+      const sortedNums = [...planSessions.keys()].sort((a, b) => a - b);
+      let streak = 0, lastSession = -1, firstTaskId = '';
+      let streakSessions: number[] = [];
+      const flush = () => {
+        if (streak >= 3) {
+          warnings.push({
+            plan_id: pid,
+            consecutive_missed_sessions: streak,
+            first_missed_task_id: firstTaskId,
+            missed_sessions: [...streakSessions],
+          });
+        }
+      };
+      for (const sess of sortedNums) {
+        const entry = planSessions.get(sess)!;
+        const isMissed = !entry.completed && !entry.hasFutureDue && entry.missed;
+        if (!isMissed || (streak > 0 && sess !== lastSession + 1)) {
+          flush();
+          streak = 0;
+          firstTaskId = '';
+          streakSessions = [];
+        }
+        if (isMissed) {
+          if (streak === 0) firstTaskId = entry.firstTaskId;
+          streak += 1;
+          streakSessions.push(sess);
+        }
+        lastSession = sess;
+      }
+      flush();
+    }
     return warnings;
   }
 
@@ -844,6 +888,16 @@ export class PersonalAssistantRepository {
     const { deleted_at: _deleted, ...publicTask } = updated;
     void _deleted;
     return publicTask;
+  }
+
+  async softDeleteTask(conn: PoolConnection, userId: string, taskId: string): Promise<void> {
+    await conn.execute(
+      `UPDATE personal_tasks
+       SET deleted_at = UTC_TIMESTAMP(),
+           updated_at = UTC_TIMESTAMP()
+       WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
+      [taskId, userId]
+    );
   }
 
   async deleteTaskPermanently(conn: PoolConnection, userId: string, taskId: string): Promise<void> {
