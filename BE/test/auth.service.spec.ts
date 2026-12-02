@@ -99,9 +99,11 @@ describe('AuthService', () => {
       for (const record of records) {
         if (!record.consumed_at && !record.invalidated_at) record.invalidated_at = new Date();
       }
-      records.push({ id: String(records.length + 1), user_id: userId, purpose, code_hash: hash,
+      const id = String(records.length + 1);
+      records.push({ id, user_id: userId, purpose, code_hash: hash,
         expires_at: expiresAt, attempts: 0, max_attempts: maxAttempts, created_at: new Date(),
         consumed_at: null, invalidated_at: null });
+      return id;
     });
     repository.findLatestPendingEmailOtp.mockImplementation(async () =>
       [...records].reverse().find(r => !r.consumed_at && !r.invalidated_at) ?? null);
