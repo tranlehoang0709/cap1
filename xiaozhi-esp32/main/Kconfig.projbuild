@@ -191,6 +191,9 @@ choice BOARD_TYPE
     config BOARD_TYPE_AIVA_IOT_S3_ST7789
         bool "AIVA-IoT ESP32-S3 ST7789 240x240"
         depends on IDF_TARGET_ESP32S3
+    config BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A
+        bool "ESP32-S3 N16R8 TFT ILI9341 INMP441 MAX98357A"
+        depends on IDF_TARGET_ESP32S3
     config BOARD_TYPE_ATK_DNESP32S3
         bool "Alientek ATK-DNESP32S3 Development Board (正点原子)"
         depends on IDF_TARGET_ESP32S3

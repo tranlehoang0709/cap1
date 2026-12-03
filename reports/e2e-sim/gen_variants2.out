@@ -1,0 +1,114 @@
+A2a 'Tạo lịch họp nhóm lúc 3 giờ chiều mai' 1.0 0.667 -> Tạo địch khọc nhóm đúc 3h chiều mai. 
+A2a 'Tạo lịch họp nhóm lúc 3 giờ chiều mai' 1.0 0.3 -> Tạo lịch khọc nhóm đúc 3 giờ chiều may. 
+A2a 'Tạo lịch họp nhóm lúc 3 giờ chiều mai' 1.2 0.667 -> Tạo lịch khọc nhóm đúc 3h chiều mai. 
+A2a 'Tạo lịch họp nhóm lúc 3 giờ chiều mai' 1.2 0.3 -> Tạo địch khọc nhóm đúc 3 giờ chiều mai. 
+A2a 'Tạo lịch họp nhóm lúc 3 giờ chiều mai' 1.4 0.667 -> Cạo địch hợp nhóm lúc 3 giờ chiều mai. 
+A2a 'Tạo lịch họp nhóm lúc 3 giờ chiều mai' 1.4 0.3 -> Tạo địch khọc nhóm đúc 3 giờ chiều mai. 
+A2a 'Tạo lịch họp nhóm lúc 3 giờ chiều mai' 1.6 0.667 -> Tạo địch khọc nhóm đúc 3 giờ chiều mai. 
+A2a 'Tạo lịch họp nhóm lúc 3 giờ chiều mai' 1.6 0.3 -> Tạo lịch khọc nhóm đúc 3 giờ chiều mai. 
+A2a 'Tạo lịch họp nhóm lúc ba giờ chiều ngày mai.' 1.0 0.667 -> Tạo lịch khọc nhóm lúc 3h chiều ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc ba giờ chiều ngày mai.' 1.0 0.3 -> Tạo lịch khọc nhóm lúc 3 giờ chiều ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc ba giờ chiều ngày mai.' 1.2 0.667 -> Tạo lịch học nhóm rút 3 giờ chiều ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc ba giờ chiều ngày mai.' 1.2 0.3 -> Tạo lịch khọc nhóm đúc 3 giờ chiều ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc ba giờ chiều ngày mai.' 1.4 0.667 -> Tạo lịch khọc nhóm núc 3 giờ chiều ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc ba giờ chiều ngày mai.' 1.4 0.3 -> Tạo lịch khọc nhóm đúc 3 giờ chiều ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc ba giờ chiều ngày mai.' 1.6 0.667 -> Tạo lịch khọc nhóm rút 3 giờ chiều ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc ba giờ chiều ngày mai.' 1.6 0.3 -> Tạo lịch Học Nhóm lúc 3 giờ chiều ngày mai. 
+A2a 'Tạo lịch họp lúc 3 giờ chiều ngày mai' 1.0 0.667 -> tạo địch khóc lúc 3h chừng ngày mai. 
+A2a 'Tạo lịch họp lúc 3 giờ chiều ngày mai' 1.0 0.3 -> Cạo lịch khóc lúc 3 giờ chiều ngày mai. 
+A2a 'Tạo lịch họp lúc 3 giờ chiều ngày mai' 1.2 0.667 -> Tạo lịch khọc lúc 3 giờ chiều ngày mai. 
+A2a 'Tạo lịch họp lúc 3 giờ chiều ngày mai' 1.2 0.3 -> Tạo lịch khóc lúc 3 giờ chiều ngày mai. 
+A2a 'Tạo lịch họp lúc 3 giờ chiều ngày mai' 1.4 0.667 -> Tạo lịch khắp lúc 3 giờ trường ngày mai. 
+A2a 'Tạo lịch họp lúc 3 giờ chiều ngày mai' 1.4 0.3 -> Tạo lịch khọc lúc 3 giờ chiều ngày mai. 
+A2a 'Tạo lịch họp lúc 3 giờ chiều ngày mai' 1.6 0.667 -> Tạo lịch khọc lúc 3 giờ chung ngày mai. 
+A2a 'Tạo lịch họp lúc 3 giờ chiều ngày mai' 1.6 0.3 -> Tạo lịch khọc lúc 3 giờ, chiều ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc 15 giờ ngày mai' 1.0 0.667 -> Cạo địch họp nhón đúc 15 giờ ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc 15 giờ ngày mai' 1.0 0.3 -> Cạo lịch họp nhóm lúc 15 giờ ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc 15 giờ ngày mai' 1.2 0.667 -> Cạo lịch khọc nhón lúc 15 giờ ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc 15 giờ ngày mai' 1.2 0.3 -> tạo địch khọc nhóm rút 15 giờ ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc 15 giờ ngày mai' 1.4 0.667 -> Tạo lịch thọc nhón lúc 15 giờ ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc 15 giờ ngày mai' 1.4 0.3 -> Tạo địch thọc nhóm lúc 15 giờ ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc 15 giờ ngày mai' 1.6 0.667 -> Tạo địch thọc nhóm lúc 15 giờ ngày mai. 
+A2a 'Tạo lịch họp nhóm lúc 15 giờ ngày mai' 1.6 0.3 -> Tạo lịch học nhóm rút 15 giờ ngày mai. 
+D1 'không đồng ý' 1.0 0.667 -> Không đồng ý MATCH
+D1 'không đồng ý' 1.0 0.3 -> Không đồng ý MATCH
+D1 'không đồng ý' 1.2 0.667 -> Không đồng ý. MATCH
+D1 'không đồng ý' 1.2 0.3 -> Không đồng ý MATCH
+D1 'không đồng ý' 1.4 0.667 -> Không đồng ý. MATCH
+D1 'không đồng ý' 1.4 0.3 -> Không đồng ý. MATCH
+D1 'không đồng ý' 1.6 0.667 -> Không đồng ý MATCH
+D1 'không đồng ý' 1.6 0.3 -> Con đồng ý 
+D1 'Không.' 1.0 0.667 -> Cơm. 
+D1 'Không.' 1.0 0.3 ->  
+D1 'Không.' 1.2 0.667 -> Hãy subscribe cho kênh Ghiền Mì Gõ Để không bỏ lỡ những video hấp dẫn 
+D1 'Không.' 1.2 0.3 -> Hãy subscribe cho kênh Ghiền Mì Gõ Để không bỏ lỡ những video hấp dẫn 
+D1 'Không.' 1.4 0.667 ->  
+D1 'Không.' 1.4 0.3 -> Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn 
+D1 'Không.' 1.6 0.667 -> Cơm! 
+D1 'Không.' 1.6 0.3 -> Cám ơn các bạn và hẹn gặp lại trong video này. 
+D1 'Không, không đồng ý' 1.0 0.667 -> Không, không đồng ý. MATCH
+D1 'Không, không đồng ý' 1.0 0.3 -> Không, không đồng ý. MATCH
+D1 'Không, không đồng ý' 1.2 0.667 -> Không, không đồng ý. MATCH
+D1 'Không, không đồng ý' 1.2 0.3 -> Không... không đồng ý MATCH
+D1 'Không, không đồng ý' 1.4 0.667 -> Không, không đồng ý. MATCH
+D1 'Không, không đồng ý' 1.4 0.3 -> Không, không đồng ý MATCH
+D1 'Không, không đồng ý' 1.6 0.667 -> Không, không đồng ý. MATCH
+D1 'Không, không đồng ý' 1.6 0.3 -> Không, không đồng ý. MATCH
+B3 'Chiều mai mình rảnh không' 1.0 0.667 -> Chiều mai bình sẵn không? 
+B3 'Chiều mai mình rảnh không' 1.0 0.3 -> Chiều mai mình sẵn không? 
+B3 'Chiều mai mình rảnh không' 1.2 0.667 -> Chiều mai bình sản không? 
+B3 'Chiều mai mình rảnh không' 1.2 0.3 -> Chiều mai mình sẵn không? 
+B3 'Chiều mai mình rảnh không' 1.4 0.667 -> Chiều mai mình sảnh không! 
+B3 'Chiều mai mình rảnh không' 1.4 0.3 -> Chiều mai mình sẵn không? 
+B3 'Chiều mai mình rảnh không' 1.6 0.667 -> Chiều mai bình sảnh không? 
+B3 'Chiều mai mình rảnh không' 1.6 0.3 -> Chiều mai mình sẵn không? 
+B3 'Chiều mai tôi có bận gì không' 1.0 0.667 -> Chỉu mai tôi có bận gì không? 
+B3 'Chiều mai tôi có bận gì không' 1.0 0.3 -> Chỉu mai tôi có bận gì không? 
+B3 'Chiều mai tôi có bận gì không' 1.2 0.667 -> Chỉu mai tôi có bận gì không? 
+B3 'Chiều mai tôi có bận gì không' 1.2 0.3 -> Chỉu mai tôi có bận gì không? 
+B3 'Chiều mai tôi có bận gì không' 1.4 0.667 -> Chỉu mai tôi có bận gì không? 
+B3 'Chiều mai tôi có bận gì không' 1.4 0.3 -> Chỉu mai tôi có bận gì không? 
+B3 'Chiều mai tôi có bận gì không' 1.6 0.667 -> Chỉu mai tôi có bận gì không? 
+B3 'Chiều mai tôi có bận gì không' 1.6 0.3 -> Chỉu mai tôi có bận gì không? 
+B3 'Mai chiều mình có rảnh không nhỉ' 1.0 0.667 -> Mai chiều mình có dành không gì 
+B3 'Mai chiều mình có rảnh không nhỉ' 1.0 0.3 -> Mai chiều mình có thành công gì? 
+B3 'Mai chiều mình có rảnh không nhỉ' 1.2 0.667 -> Mai trường mình có thành không gì? 
+B3 'Mai chiều mình có rảnh không nhỉ' 1.2 0.3 -> Mai chiều mình có sành không gì? 
+B3 'Mai chiều mình có rảnh không nhỉ' 1.4 0.667 -> Mai chiều mình có sành không gì. 
+B3 'Mai chiều mình có rảnh không nhỉ' 1.4 0.3 -> Mái chiều mình có sành không gì? 
+B3 'Mai chiều mình có rảnh không nhỉ' 1.6 0.667 -> Mai chiều mình có sành không gì. 
+B3 'Mai chiều mình có rảnh không nhỉ' 1.6 0.3 -> Mái chiều mình có sành không gì. 
+Q2 'Mình hay dậy sớm tập thể dục, nhớ giúp mình nhé' 1.0 0.667 -> Mình hay dạy sớm tập thể dục, nhớ giúp mình nhé! 
+Q2 'Mình hay dậy sớm tập thể dục, nhớ giúp mình nhé' 1.0 0.3 -> Mình hãy dạy sớm tập thể dục nhớ xuất mình nhé! 
+Q2 'Mình hay dậy sớm tập thể dục, nhớ giúp mình nhé' 1.2 0.667 -> Mình hay dạy sớm tập thể dục, nhớ xuất mình nhé! 
+Q2 'Mình hay dậy sớm tập thể dục, nhớ giúp mình nhé' 1.2 0.3 -> Mình hay dạy sớm tập thể dục, nhớ giúp mình nhé! 
+Q2 'Mình hay dậy sớm tập thể dục, nhớ giúp mình nhé' 1.4 0.667 -> Mình hay dạy sớm tập thể dục, nhớ suốt mình nhé! 
+Q2 'Mình hay dậy sớm tập thể dục, nhớ giúp mình nhé' 1.4 0.3 -> Mình hay dạy sớm tập thể dục, nhớ giúp mình nhé! 
+Q2 'Mình hay dậy sớm tập thể dục, nhớ giúp mình nhé' 1.6 0.667 -> Mình hay dạy sớm tập thể dục, nhớ suốt mình nhé. 
+Q2 'Mình hay dậy sớm tập thể dục, nhớ giúp mình nhé' 1.6 0.3 -> Mình hay dạy sớm tập thể dục, nhớ giúp mình nhé. 
+Q2 'Tôi hay dậy sớm tập thể dục, hãy nhớ giúp tôi' 1.0 0.667 -> Tôi hay dạy sớm tập thể dục hãi nhớ giúp tôi. 
+Q2 'Tôi hay dậy sớm tập thể dục, hãy nhớ giúp tôi' 1.0 0.3 -> Tôi hãy dạy sớm tập thể dục, hãy nhớ giúp tôi. 
+Q2 'Tôi hay dậy sớm tập thể dục, hãy nhớ giúp tôi' 1.2 0.667 -> Tôi hãy dạy sớm tập thể dục, hãy nhớ giúp tôi. 
+Q2 'Tôi hay dậy sớm tập thể dục, hãy nhớ giúp tôi' 1.2 0.3 -> Tôi hãy dạy sớm tập thể dục, hãy nhớ giúp tôi. 
+Q2 'Tôi hay dậy sớm tập thể dục, hãy nhớ giúp tôi' 1.4 0.667 -> Tôi hãy dạy sớm tập thể dục hãi nhớ giúp tôi. 
+Q2 'Tôi hay dậy sớm tập thể dục, hãy nhớ giúp tôi' 1.4 0.3 -> Tôi hãy dạy sớm tập thể dục hãi nhớ giúp tôi. 
+Q2 'Tôi hay dậy sớm tập thể dục, hãy nhớ giúp tôi' 1.6 0.667 -> Tôi hãy dạy sớm tập thể dục hãi ý nhớ giúp tôi. 
+Q2 'Tôi hay dậy sớm tập thể dục, hãy nhớ giúp tôi' 1.6 0.3 -> Tôi hãy dạy sớm tập thể dục hãi nhớ giúp tôi. 
+Q3 'Việc nộp báo cáo cuối tháng dời sang thứ sáu' 1.0 0.667 -> Vịch lục báo cáo cuối tháng sợi sang thứ 6 
+Q3 'Việc nộp báo cáo cuối tháng dời sang thứ sáu' 1.0 0.3 -> Vịt nột báo cáo cuối tháng rời sang thứ 6. 
+Q3 'Việc nộp báo cáo cuối tháng dời sang thứ sáu' 1.2 0.667 -> Giật nột báo cáo quý tháng sợi sang thứ sau. 
+Q3 'Việc nộp báo cáo cuối tháng dời sang thứ sáu' 1.2 0.3 -> Việc nột báo cáo cuối tháng rời sang thứ 6. 
+Q3 'Việc nộp báo cáo cuối tháng dời sang thứ sáu' 1.4 0.667 -> Việc nục báo cáo cuối tháng rời sang thứ 6 
+Q3 'Việc nộp báo cáo cuối tháng dời sang thứ sáu' 1.4 0.3 -> Vịt nuộc báo cáo cuối tháng rời sang thứ 6. 
+Q3 'Việc nộp báo cáo cuối tháng dời sang thứ sáu' 1.6 0.667 -> Vịt nột báo cáo cuối thám rời sang thứ 6. 
+Q3 'Việc nộp báo cáo cuối tháng dời sang thứ sáu' 1.6 0.3 -> Vịt nột báo cáo cuối tháng sợi sang thứ 6 
+Q3 'Dời việc nộp báo cáo sang thứ sáu nhé' 1.0 0.667 -> Giờ VN báo cáo sang thứ 6 nhé. 
+Q3 'Dời việc nộp báo cáo sang thứ sáu nhé' 1.0 0.3 -> Giề việc nuộc báo cáo sang thứ 6 nhé. 
+Q3 'Dời việc nộp báo cáo sang thứ sáu nhé' 1.2 0.667 -> Giày việt nộp báo cáo sang thứ 6 nhé. 
+Q3 'Dời việc nộp báo cáo sang thứ sáu nhé' 1.2 0.3 -> Giờ việc nục báo cáo sang thứ 6 nhé. 
+Q3 'Dời việc nộp báo cáo sang thứ sáu nhé' 1.4 0.667 -> Giờ Việt Nục báo cáo sang thứ 6 nhé. 
+Q3 'Dời việc nộp báo cáo sang thứ sáu nhé' 1.4 0.3 -> Giờ Việt nộp báo cáo sang thứ 6 nhé. 
+Q3 'Dời việc nộp báo cáo sang thứ sáu nhé' 1.6 0.667 -> Dời Việt nột báo cáo sang thứ 6 nhé. 
+Q3 'Dời việc nộp báo cáo sang thứ sáu nhé' 1.6 0.3 -> Giày việt nụp báo cáo sang thứ 6 nhé. 
+BEST {"D1": ["không đồng ý", 1.0, 0.667, "Không đồng ý"]}
+NO MATCH: ['A2a', 'B3', 'Q2', 'Q3']

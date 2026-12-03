@@ -1,0 +1,2723 @@
+
+
+ĐẠI HỌC DUY TÂN  •  TRƯỜNG QUỐC TẾ
+ĐỒ ÁN TỐT NGHIỆP — C1SE.40
+
+DATABASE DESIGN
+
+AI VOICE ASSISTANT PLATFORM FOR INTELLIGENT IOT DEVICES
+AIVA-IoT
+
+Nhóm thực hiện
+Trần Lê Hoàng
+Phạm Hoàng Long
+Đỗ Ngọc Thịnh
+Nguyễn Huỳnh Trí
+Phạm Đình Quang
+
+Giảng viên hướng dẫn: ThS. Nguyễn Thái Hoàng
+Đà Nẵng, 2026
+
+DOCUMENT NAME: DATABASE DESIGN
+Item
+Information
+Document Title
+AIVA-IoT Database Design
+Reporting Period
+September – December 2026
+Prepared by
+C1SE.40 – AI Voice Assistant Platform for Intelligent IoT Devices
+Date
+12 November 2026
+Filename
+AIVA_IoT_Database_Design_English.docx
+URL
+Not provided
+Access
+C1SE.40 Project Team / CMU Program
+
+REVISION HISTORY
+Status
+Date
+Change description
+Author
+Approval
+Current scope alignment
+12/11/2026
+Aligned with 79 functions, 31 core tables, and six Personal Assistant tables; no claim that migrations have run.
+C1SE.40
+Pending approval
+Documentation revision 2
+02/12/2026
+Added read-only schema verification protocol; design preserved.
+C1SE.40 (review copy)
+Pending
+
+This document covers 31 core tables and six Personal Assistant tables under the agreed design. Migration status must be verified in MySQL.
+DOCUMENT APPROVALS
+The following signatures are required for document approval.
+Name / Role
+Signature
+Date
+MSc Nguyen Thai HoangMentor
+
+
+Tran Le HoangTeam Leader | Student ID: 29211158794
+
+
+Pham Hoang LongScrum Master | Student ID: 29210254319
+
+
+Pham Dinh QuangTeam Member | Student ID: 29211330920
+
+
+Nguyen Huynh TriTeam Member | Student ID: 29211155138
+
+
+Do Ngoc ThinhTeam Member | Student ID: 29211152892
+
+
+
+Signature and date fields are intentionally blank for the approvers.
+TABLE OF CONTENTS
+1. Introduction5
+1.1. Purpose5
+1.2. Document objectives6
+1.3. Intended audience6
+1.4. Scope and methodology6
+1.5. System overview6
+1.6. Acronyms and abbreviations6
+2. Assumptions, constraints and dependencies6
+2.1. Assumptions6
+2.2. Constraints7
+2.3. Dependencies and scope alignment7
+3. System overview7
+3.1. Database management system configuration7
+3.2. Supporting software7
+4. Architecture7
+4.1. Hardware and software architecture7
+4.2. Datastores8
+4.3. Data flow8
+5. Database-wide design decisions8
+5.1. Main design rules8
+5.2. Performance and availability8
+5.3. Data security and privacy9
+5.4. Record lifecycle9
+6. Database administrative functions9
+6.1. Responsibilities9
+6.2. Applications and systems using the database9
+6.3. Entity Relationship Diagram9
+6.4. Physical design9
+6.4.1. users10
+6.4.2. roles10
+6.4.3. user_roles10
+6.4.4. auth_sessions10
+6.4.5. privacy_preferences10
+6.4.6. devices10
+6.4.7. device_credentials11
+6.4.8. device_pairing_codes11
+6.4.9. device_pairing_requests11
+6.4.10. device_assignments12
+6.4.11. device_assignment_history12
+6.4.12. device_unlink_operations12
+6.4.13. device_recovery_backups13
+6.4.14. device_reset_jobs13
+6.4.15. device_telemetry13
+6.4.16. ai_providers14
+6.4.17. ai_models14
+6.4.18. ai_profiles14
+6.4.19. api_credentials14
+6.4.20. quota_policies15
+6.4.21. conversations15
+6.4.22. ai_sessions15
+6.4.23. messages16
+6.4.24. usage_records16
+6.4.25. firmware_versions16
+6.4.26. ota_updates17
+6.4.27. ai_server_instances17
+6.4.28. resource_metrics17
+6.4.29. system_logs17
+6.4.30. audit_logs18
+6.4.31. system_settings18
+6.4.32. personal_plans18
+6.4.33. personal_events18
+6.4.34. personal_tasks19
+6.4.35. personal_reminders19
+6.4.36. reminder_deliveries20
+6.4.37. personal_memories20
+6.5. Table Relationship Diagrams20
+6.6. Feature-to-database traceability22
+6.7. Decisions and outstanding verification23
+7. References24
+Appendix A. Review checklist24
+LIST OF TABLES
+Table 1: System overview6
+Table 2: Acronyms and abbreviations6
+Table 3: Database responsibilities9
+Table 4: Applications using the database9
+Table 5: users10
+Table 6: roles10
+Table 7: user_roles10
+Table 8: auth_sessions10
+Table 9: privacy_preferences10
+Table 10: devices11
+Table 11: device_credentials11
+Table 12: device_pairing_codes11
+Table 13: device_pairing_requests11
+Table 14: device_assignments12
+Table 15: device_assignment_history12
+Table 16: device_unlink_operations12
+Table 17: device_recovery_backups13
+Table 18: device_reset_jobs13
+Table 19: device_telemetry13
+Table 20: ai_providers14
+Table 21: ai_models14
+Table 22: ai_profiles14
+Table 23: api_credentials14
+Table 24: quota_policies15
+Table 25: conversations15
+Table 26: ai_sessions15
+Table 27: messages16
+Table 28: usage_records16
+Table 29: firmware_versions16
+Table 30: ota_updates17
+Table 31: ai_server_instances17
+Table 32: resource_metrics17
+Table 33: system_logs17
+Table 34: audit_logs18
+Table 35: system_settings18
+Table 36: personal_plans18
+Table 37: personal_events18
+Table 38: personal_tasks19
+Table 39: personal_reminders19
+Table 40: reminder_deliveries20
+Table 41: personal_memories20
+Table 42: Mapping of 79 functions to database entities22
+Table 43: Decisions and items to verify23
+LIST OF FIGURES
+Figure 1: AIVA-IoT architecture and AI processing flow8
+Figure 2: Logical entity groups in the 31 core tables9
+Figure 3: Account, device and pairing relationships21
+Figure 4: Device unlink, backup and reset relationships21
+Figure 5: Provider, conversation and usage relationships21
+Figure 6: Firmware, monitoring and settings relationships21
+Figure 7: Relationships between the six Personal Assistant tables and core tables22
+1. Introduction
+1.1. Purpose
+This document describes the AIVA-IoT MySQL database, comprising 31 core tables and six Personal Assistant tables added to the design. All 79 functions are mapped to related database tables or runtime operations. The design of the new tables does not imply that migrations have been executed.
+1.2. Document objectives
+• Explain the database structure in understandable terms.
+• Accurately list fields, data types, keys, constraints, and nullability rules.
+• Show how the database supports the flows defined in the Proposal and Product Backlog.
+• Trace all 79 AIVA-IoT functions to stored data or runtime processing.
+• Distinguish rules enforced by MySQL, the Backend, and AI_SERVER.
+1.3. Intended audience
+This document is intended for the Mentor, the C1SE.40 team, reviewers, Backend/AI_SERVER developers, and testers.
+1.4. Scope and methodology
+The Proposal establishes the project objectives and overall architecture. The official Product Backlog defines 79 functions: 14 Admin, 13 User, 24 AI_SERVER, 13 Firmware, and 15 Personal Assistant. USR-06 (User selects Provider) and USR-07 (Personal API Key) are excluded. Only Admin manages System API Keys and Providers. The design comprises 31 core tables and six PA tables.
+The system uses a NestJS Backend, Next.js Admin/User portals, a realtime AI_SERVER, and Xiaozhi ESP32 firmware. MySQL is the database. Cloud AI is implemented first, followed by Local AI, without changing the robot connection protocol.
+1.5. System overview
+Table 1: System overview
+Component
+Role in the project
+Next.js Admin/User Portal
+Interfaces for accounts, robots, AI settings, conversations, and PA data.
+NestJS Backend
+Authentication, authorization, APIs, business rules, PA execution, and MySQL.
+Realtime AI Server
+Xiaozhi WebSocket, STT → LLM → TTS; calls Backend for business operations.
+Xiaozhi ESP32
+Handles Wi-Fi, microphone, speaker, device identity, and firmware.
+MySQL (37-table design)
+31 core tables and six PA tables in the design; migrations not verified.
+
+1.6. Acronyms and abbreviations
+Table 2: Acronyms and abbreviations
+Abbreviation
+Meaning
+DBML
+Database Markup Language
+ERD
+Entity Relationship Diagram
+PK
+Primary Key
+FK
+Foreign Key
+RBAC
+Role-Based Access Control
+OTA
+Over-the-Air firmware update
+STT
+Speech-to-Text
+LLM
+Large Language Model
+TTS
+Text-to-Speech
+API
+Application Programming Interface
+JWT
+JSON Web Token
+P0 / P1 / P2
+Core / extension / deferred priority in the Feature List
+
+2. Assumptions, constraints and dependencies
+2.1. Assumptions
+The system supports multiple users and robots. Each robot has at most one current owner; each calendar event, task, plan, reminder, and memory must be associated with the correct owner through user_id.
+2.2. Constraints
+The 31 core tables are based on the project DBML. The six PA tables are the target design. The running MySQL server version, host, migration status, and actual backup configuration have not been verified. Raw microphone audio files are not stored. API secrets are stored only in encrypted form.
+RAG and Internet Search are deferred P2 scope. PA-04 memories are stored in personal_memories only with user consent; not every conversation is automatically saved as a memory.
+2.3. Dependencies and scope alignment
+NestJS is responsible for authentication, authorization, robot ownership, Admin configuration, quotas, and Personal Assistant CRUD. AI_SERVER calls the Backend to perform business operations after interpreting speech. Firmware does not directly access MySQL.
+3. System overview
+3.1. Database management system configuration
+DBMS: MySQL. The physical inventory currently documents 31 core tables and six PA tables, totaling 37 tables in the design. The actual database name, MySQL version, and migration status must be checked before deployment.
+3.2. Supporting software
+The DBML and the tables in this document form the design basis. PA tables require migrations, foreign keys/indexes, and integration tests before implementation can be confirmed. No unverified benchmarks or API completion claims are made.
+4. Architecture
+4.1. Hardware and software architecture
+Next.js calls NestJS to manage accounts, robots, and personal data. Xiaozhi transmits audio via WebSocket to AI_SERVER for STT → LLM → TTS processing. When creating calendar events, tasks, reminders, or memories, AI_SERVER submits authorized requests to the Backend for execution in MySQL.
+Figure 1: AIVA-IoT architecture and AI processing flow
+
+4.2. Datastores
+MySQL stores accounts, robots, conversations, and assistant business data. Firmware URIs and encrypted backup URIs are only references to external files, not MySQL tables.
+4.3. Data flow
+• Web: Admin/User → Next.js → NestJS → MySQL. Only Admin manages Provider and System API Key settings.
+• Pairing: Admin issues a one-time code → User submits a request → Admin approves → the device is assigned. After unlinking, reset and acknowledgement are required before new pairing.
+• Voice: Xiaozhi → WebSocket → AI_SERVER → STT → LLM → TTS → Xiaozhi; business commands are processed through the Backend.
+• PA data: The Backend stores plans, events, tasks, reminders, separate deliveries to Xiaozhi/Website, and consent-based memories.
+• OTA: Admin manages firmware versions → the system offers applicable updates → OTA status is recorded.
+5. Database-wide design decisions
+5.1. Main design rules
+Current ownership is stored in device_assignments; assignment history is recorded in device_assignment_history. PA records must belong to the same user_id. PA-23 uses personal_plans and personal_tasks to store action steps, statuses, and results without a separate execution table.
+5.2. Performance and availability
+Core indexes support lookups by user, device, conversation, and time. PA indexes support user/time, status, and reminder deliveries. No verified performance measurements are available.
+5.3. Data security and privacy
+Passwords and refresh tokens are hashed. API Keys are encrypted and used only within SYSTEM scope; they are not provided to Users or firmware. Personal memories require explicit consent and must support consent withdrawal/deletion.
+5.4. Record lifecycle
+Unlink history, encrypted backups, and reset jobs are stored separately; backup retention is seven days. PA-02 tracks deliveries via both XIAOZHI and WEB in reminder_deliveries. Each delivery uses an idempotency key to prevent duplicates and a retry schedule when the device is offline.
+6. Database administrative functions
+6.1. Responsibilities
+Table 3: Database responsibilities
+Role
+Responsibility
+Project team / database developers
+Maintain the core schema, propose migrations for six PA tables, and verify data integrity.
+NestJS Backend
+Read/write authorized data; execute PA transactions, quota checks, and auditing.
+AI Server
+Run AI sessions and use Backend APIs for business commands.
+Admin (application role)
+Manage Users, robots, Providers, System API Keys, and authorized settings.
+Mentor / reviewer
+Review and approve the document or schema changes.
+
+The source documents do not specify MySQL administrator accounts or the host address; these must be confirmed from the running environment.
+6.2. Applications and systems using the database
+Table 4: Applications using the database
+System
+Database usage
+Direct DB access?
+NestJS Backend
+The sole service responsible for direct business-data writes to MySQL.
+Yes
+Next.js Admin/User Portal
+Calls Backend APIs to read/write authorized data.
+No
+Realtime AI Server
+Receives authorized identity/settings and invokes Backend for tools and usage processing.
+Not directly
+Xiaozhi ESP32 Firmware
+Exchanges data over network services; no direct MySQL access.
+No
+
+6.3. Entity Relationship Diagram
+The original diagram covers the 31 core tables. The six additional PA tables are described in sections 6.4.32–6.4.37 and shown in a separate relationship diagram in section 6.5.
+Figure 2: Logical entity groups in the 31 core tables
+
+6.4. Physical design
+Sections 6.4.1–6.4.31 preserve the core field/key structure and data types from the DBML. Sections 6.4.32–6.4.37 describe exactly the six agreed PA tables. Execution of migrations in MySQL has not been verified.
+6.4.1. users
+Stores Admin/User accounts, account statuses, and email verification.
+Table 5: users
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+email
+varchar(255)
+UNIQUE, NOT NULL
+No
+Account email address.
+password_hash
+varchar(255)
+NOT NULL
+No
+Hashed password.
+display_name
+varchar(150)
+NOT NULL
+No
+Name shown for the account.
+status
+varchar(24)
+NOT NULL, Default 'active'
+No
+Account state: active, suspended or disabled. Note: active, suspended, disabled.
+email_verified_at
+datetime
+-
+Yes
+Time when the email was verified.
+last_login_at
+datetime
+-
+Yes
+Most recent login time.
+created_at
+datetime
+NOT NULL
+No
+Record creation time.
+updated_at
+datetime
+NOT NULL
+No
+Most recent update time.
+
+6.4.2. roles
+Catalog of ADMIN and USER roles.
+Table 6: roles
+Field
+Type
+Constraint
+Nullable
+Description
+id
+int
+PK
+No
+Record identifier.
+code
+varchar(32)
+UNIQUE, NOT NULL
+No
+Unique code. Note: ADMIN, USER.
+name
+varchar(100)
+NOT NULL
+No
+Display name.
+
+6.4.3. user_roles
+Associates users with roles; one-role-per-user must be enforced by the Backend or a UNIQUE constraint.
+Table 7: user_roles
+Field
+Type
+Constraint
+Nullable
+Description
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Related user.
+role_id
+int
+FK -> roles.id, NOT NULL
+No
+Related role.
+
+Composite primary key (DBML): (user_id, role_id).
+Foreign-key references: user_id -> users.id, role_id -> roles.id.
+6.4.4. auth_sessions
+Stores hashed refresh tokens and session expiration/revocation.
+Table 8: auth_sessions
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Related user.
+refresh_token_hash
+varchar(255)
+UNIQUE, NOT NULL
+No
+Hashed refresh token.
+expires_at
+datetime
+NOT NULL
+No
+Expiry time.
+revoked_at
+datetime
+-
+Yes
+Time when access was revoked.
+created_at
+datetime
+NOT NULL
+No
+Record creation time.
+
+Indexes from DBML: (user_id, expires_at)
+Foreign-key references: user_id -> users.id.
+6.4.5. privacy_preferences
+Stores a User’s preference for saving conversation history.
+Table 9: privacy_preferences
+Field
+Type
+Constraint
+Nullable
+Description
+user_id
+bigint
+PK, FK -> users.id
+No
+Related user.
+save_history
+boolean
+NOT NULL, Default true
+No
+Whether conversation history is saved.
+updated_at
+datetime
+NOT NULL
+No
+Most recent update time.
+
+Foreign-key references: user_id -> users.id.
+6.4.6. devices
+Stores Xiaozhi identifiers, lifecycle and connection status, and current firmware.
+Table 10: devices
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+device_uid
+varchar(128)
+UNIQUE, NOT NULL
+No
+Unique hardware/device identifier.
+display_name
+varchar(120)
+-
+Yes
+Name shown for the account.
+hardware_model
+varchar(100)
+-
+Yes
+Hardware model.
+lifecycle_status
+varchar(32)
+NOT NULL, Default 'available'
+No
+Device state: available, pending_approval, assigned, reset_pending or maintenance. Note: available, pending_approval, assigned, reset_pending, maintenance.
+connection_status
+varchar(20)
+NOT NULL, Default 'offline'
+No
+Online or offline state.
+current_firmware_id
+bigint
+FK -> firmware_versions.id
+Yes
+Current firmware version.
+last_seen_at
+datetime
+-
+Yes
+Most recent device contact time.
+created_at
+datetime
+NOT NULL
+No
+Record creation time.
+updated_at
+datetime
+NOT NULL
+No
+Most recent update time.
+
+Foreign-key references: current_firmware_id -> firmware_versions.id.
+6.4.7. device_credentials
+Stores hashed robot authentication credentials, separate from pairing codes.
+Table 11: device_credentials
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+device_id
+bigint
+FK -> devices.id, NOT NULL
+No
+Related device.
+credential_hash
+varchar(255)
+UNIQUE, NOT NULL
+No
+Hashed device authentication credential.
+status
+varchar(20)
+NOT NULL, Default 'active'
+No
+Current state.
+expires_at
+datetime
+-
+Yes
+Expiry time.
+revoked_at
+datetime
+-
+Yes
+Time when access was revoked.
+created_at
+datetime
+NOT NULL
+No
+Record creation time.
+
+Indexes from DBML: (device_id, status)
+Table note: Device authentication credentials are separate from short-lived pairing codes.
+Foreign-key references: device_id -> devices.id.
+6.4.8. device_pairing_codes
+Stores expiring, one-time pairing codes.
+Table 12: device_pairing_codes
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+device_id
+bigint
+FK -> devices.id, NOT NULL
+No
+Related device.
+code_hash
+varchar(255)
+UNIQUE, NOT NULL
+No
+Hashed pairing code.
+expires_at
+datetime
+NOT NULL
+No
+Time when the pairing code becomes invalid.
+consumed_at
+datetime
+-
+Yes
+Time when a code was used.
+revoked_at
+datetime
+-
+Yes
+Time when access was revoked.
+created_at
+datetime
+NOT NULL
+No
+Record creation time.
+
+Indexes from DBML: (device_id, expires_at)
+Foreign-key references: device_id -> devices.id.
+6.4.9. device_pairing_requests
+Stores pairing requests and Admin review decisions.
+Table 13: device_pairing_requests
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+device_id
+bigint
+FK -> devices.id, NOT NULL
+No
+Related device.
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Related user.
+pairing_code_id
+bigint
+FK -> device_pairing_codes.id, NOT NULL
+No
+Related pairing code.
+status
+varchar(24)
+NOT NULL, Default 'pending'
+No
+Request state: pending, approved, rejected or cancelled. Note: pending, approved, rejected, cancelled.
+reviewed_by
+bigint
+FK -> users.id
+Yes
+Admin who reviewed the request.
+reviewed_at
+datetime
+-
+Yes
+Time of review.
+review_note
+varchar(500)
+-
+Yes
+Reason or notes from review.
+created_at
+datetime
+NOT NULL
+No
+Record creation time.
+
+Indexes from DBML: (device_id, status) (user_id, status)
+Foreign-key references: device_id -> devices.id, user_id -> users.id, pairing_code_id -> device_pairing_codes.id, reviewed_by -> users.id.
+6.4.10. device_assignments
+Stores the current owner; at most one owner per robot.
+Table 14: device_assignments
+Field
+Type
+Constraint
+Nullable
+Description
+device_id
+bigint
+PK, FK -> devices.id
+No
+Related device.
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Related user.
+pairing_request_id
+bigint
+FK -> device_pairing_requests.id, UNIQUE, NOT NULL
+No
+Approved pairing request.
+assigned_by
+bigint
+FK -> users.id, NOT NULL
+No
+Admin who assigned the device.
+assigned_at
+datetime
+NOT NULL
+No
+Time of device assignment.
+
+Indexes from DBML: user_id
+Table note: Exactly one CURRENT owner per device; create only after Admin approval.
+Foreign-key references: device_id -> devices.id, user_id -> users.id, pairing_request_id -> device_pairing_requests.id, assigned_by -> users.id.
+6.4.11. device_assignment_history
+Stores ownership assignment and unlink history.
+Table 15: device_assignment_history
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+device_id
+bigint
+FK -> devices.id, NOT NULL
+No
+Related device.
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Related user.
+pairing_request_id
+bigint
+FK -> device_pairing_requests.id
+Yes
+Approved pairing request.
+assigned_at
+datetime
+NOT NULL
+No
+Time of device assignment.
+unlinked_at
+datetime
+-
+Yes
+Time of unlink.
+unlinked_by
+bigint
+FK -> users.id
+Yes
+Admin who unlinked the device.
+unlink_reason
+varchar(500)
+-
+Yes
+Reason for unlink.
+
+Indexes from DBML: (device_id, assigned_at) (user_id, assigned_at)
+Foreign-key references: device_id -> devices.id, user_id -> users.id, pairing_request_id -> device_pairing_requests.id, unlinked_by -> users.id.
+6.4.12. device_unlink_operations
+Tracks each Admin-initiated unlink request.
+Table 16: device_unlink_operations
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+device_id
+bigint
+FK -> devices.id, NOT NULL
+No
+Related device.
+former_user_id
+bigint
+FK -> users.id, NOT NULL
+No
+User who previously owned the device.
+assignment_history_id
+bigint
+FK -> device_assignment_history.id, NOT NULL
+No
+Related past assignment.
+requested_by
+bigint
+FK -> users.id, NOT NULL
+No
+Admin who requested the action.
+status
+varchar(32)
+NOT NULL, Default 'requested'
+No
+Unlink state: requested, backed_up, revoked, reset_pending, completed or failed. Note: requested, backed_up, revoked, reset_pending, completed, failed.
+requested_at
+datetime
+NOT NULL
+No
+Time when the action was requested.
+revoked_at
+datetime
+-
+Yes
+Time when access was revoked.
+completed_at
+datetime
+-
+Yes
+Time when the action completed.
+failure_reason
+text
+-
+Yes
+Reason for failure.
+
+Indexes from DBML: (device_id, status) (former_user_id, requested_at)
+Foreign-key references: device_id -> devices.id, former_user_id -> users.id, assignment_history_id -> device_assignment_history.id, requested_by -> users.id.
+6.4.13. device_recovery_backups
+Stores references to encrypted backups with a seven-day expiration.
+Table 17: device_recovery_backups
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+unlink_operation_id
+bigint
+FK -> device_unlink_operations.id, UNIQUE, NOT NULL
+No
+Related unlink operation.
+encrypted_blob_uri
+varchar(1024)
+NOT NULL
+No
+Location of encrypted backup data. Note: Encrypted object storage reference; no plaintext sensitive data.
+checksum_sha256
+char(64)
+NOT NULL
+No
+SHA-256 integrity checksum.
+encryption_key_ref
+varchar(255)
+NOT NULL
+No
+Reference to backup encryption key.
+created_at
+datetime
+NOT NULL
+No
+Record creation time.
+expires_at
+datetime
+NOT NULL
+No
+Backup expires seven days after it was created. Note: created_at + 7 days.
+deleted_at
+datetime
+-
+Yes
+Time when the record/data was deleted.
+restored_at
+datetime
+-
+Yes
+Time when backup was restored.
+restored_by
+bigint
+FK -> users.id
+Yes
+Admin who restored the backup.
+
+Indexes from DBML: (expires_at, deleted_at)
+Table note: Back up before revocation; only Admin may restore within 7 days if the device has no new owner.
+Foreign-key references: unlink_operation_id -> device_unlink_operations.id, restored_by -> users.id.
+6.4.14. device_reset_jobs
+Tracks device reset commands and robot acknowledgments.
+Table 18: device_reset_jobs
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+unlink_operation_id
+bigint
+FK -> device_unlink_operations.id, NOT NULL
+No
+Related unlink operation.
+device_id
+bigint
+FK -> devices.id, NOT NULL
+No
+Related device.
+status
+varchar(24)
+NOT NULL, Default 'pending'
+No
+Reset state: pending, sent, acknowledged or failed. Note: pending, sent, acknowledged, failed.
+attempt_count
+int
+NOT NULL, Default 0
+No
+Number of send/retry attempts.
+requested_at
+datetime
+NOT NULL
+No
+Time when the action was requested.
+sent_at
+datetime
+-
+Yes
+Time when request was sent.
+acknowledged_at
+datetime
+-
+Yes
+Time when the device confirmed the action.
+last_error
+varchar(500)
+-
+Yes
+Most recent error.
+
+Indexes from DBML: (device_id, status)
+Table note: New pairing is prohibited before reset acknowledgment.
+Foreign-key references: unlink_operation_id -> device_unlink_operations.id, device_id -> devices.id.
+6.4.15. device_telemetry
+Stores heartbeats and robot telemetry.
+Table 19: device_telemetry
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+device_id
+bigint
+FK -> devices.id, NOT NULL
+No
+Related device.
+event_type
+varchar(60)
+NOT NULL
+No
+Kind of telemetry event.
+wifi_rssi
+int
+-
+Yes
+Wi-Fi signal strength.
+free_heap_bytes
+bigint
+-
+Yes
+Free device heap memory in bytes.
+battery_percent
+tinyint
+-
+Yes
+Battery level in percent.
+payload
+json
+-
+Yes
+Additional structured event data.
+recorded_at
+datetime
+NOT NULL
+No
+Time when metric/event was recorded.
+
+Indexes from DBML: (device_id, recorded_at)
+Foreign-key references: device_id -> devices.id.
+6.4.16. ai_providers
+Catalogs Providers such as LOCAL, OPENAI, and GEMINI.
+Table 20: ai_providers
+Field
+Type
+Constraint
+Nullable
+Description
+id
+int
+PK
+No
+Record identifier.
+code
+varchar(32)
+UNIQUE, NOT NULL
+No
+Provider code: LOCAL, OPENAI or GEMINI. Note: LOCAL, OPENAI, GEMINI.
+name
+varchar(100)
+NOT NULL
+No
+Display name.
+is_enabled
+boolean
+NOT NULL, Default true
+No
+Whether a provider/model is enabled.
+health_status
+varchar(24)
+-
+Yes
+Provider health state.
+
+6.4.17. ai_models
+Catalogs models and LLM/STT/TTS capabilities.
+Table 21: ai_models
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+provider_id
+int
+FK -> ai_providers.id, NOT NULL
+No
+Related AI provider.
+model_code
+varchar(120)
+NOT NULL
+No
+Model identifier.
+capability
+varchar(20)
+NOT NULL
+No
+Model capability: LLM, STT or TTS. Note: LLM, STT, TTS.
+is_enabled
+boolean
+NOT NULL, Default true
+No
+Whether a provider/model is enabled.
+
+Indexes from DBML: (provider_id, model_code, capability) [unique]
+Foreign-key references: provider_id -> ai_providers.id.
+6.4.18. ai_profiles
+Stores assistant name, prompt, language, and voice; legacy Provider/model selection columns must not let Users select the active Provider.
+Table 22: ai_profiles
+Field
+Type
+Constraint
+Nullable
+Description
+user_id
+bigint
+PK, FK -> users.id
+No
+Related user.
+assistant_name
+varchar(100)
+-
+Yes
+Name given to the assistant.
+system_prompt
+text
+-
+Yes
+Instructions for the assistant.
+language_code
+varchar(20)
+-
+Yes
+Preferred language code.
+voice_code
+varchar(100)
+-
+Yes
+Preferred TTS voice code.
+preferred_provider_id
+int
+FK -> ai_providers.id
+Yes
+Legacy preferred-provider field; users cannot select the active provider.
+preferred_llm_model_id
+bigint
+FK -> ai_models.id
+Yes
+Legacy preferred LLM field; Admin selects the active model.
+updated_at
+datetime
+NOT NULL
+No
+Most recent update time.
+
+Table note: The User AI Profile is shared across owned robots; only Admin selects the Provider.
+Foreign-key references: user_id -> users.id, preferred_provider_id -> ai_providers.id, preferred_llm_model_id -> ai_models.id.
+6.4.19. api_credentials
+Stores encrypted API Keys; the application supports SYSTEM scope only, not Personal API Keys.
+Table 23: api_credentials
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+provider_id
+int
+FK -> ai_providers.id, NOT NULL
+No
+Related AI provider.
+owner_scope
+varchar(20)
+NOT NULL
+No
+Legacy schema column retained; current business rules accept SYSTEM only, not USER.
+owner_user_id
+bigint
+FK -> users.id
+Yes
+Legacy user-owned credential reference; unused under current business rules.
+label
+varchar(100)
+NOT NULL
+No
+Credential label.
+secret_ciphertext
+text
+NOT NULL
+No
+Encrypted API secret.
+secret_hint
+varchar(16)
+-
+Yes
+Partial credential-identification hint, never the full secret.
+is_active
+boolean
+NOT NULL, Default true
+No
+Whether record is active.
+created_at
+datetime
+NOT NULL
+No
+Record creation time.
+revoked_at
+datetime
+-
+Yes
+Time when access was revoked.
+
+Indexes from DBML: (owner_scope, owner_user_id, provider_id)
+Table note: API Keys are system-managed; User Personal API Keys are not supported.
+Foreign-key references: provider_id -> ai_providers.id, owner_user_id -> users.id.
+6.4.20. quota_policies
+Stores quota policies by User/Provider: default 12 requests per sliding 60 seconds; Admin may configure internal limits.
+Table 24: quota_policies
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+user_id
+bigint
+FK -> users.id
+Yes
+User to whom the policy applies; NULL for a system-wide policy.
+provider_id
+int
+FK -> ai_providers.id
+Yes
+Related AI provider.
+requests_per_minute
+int
+-
+Yes
+Requests-per-minute limit (business default: 12 requests per sliding 60-second window).
+requests_per_day
+int
+-
+Yes
+Requests-per-day limit.
+tokens_per_month
+bigint
+-
+Yes
+Monthly token limit.
+is_active
+boolean
+NOT NULL, Default true
+No
+Whether record is active.
+created_at
+datetime
+NOT NULL
+No
+Record creation time.
+updated_at
+datetime
+NOT NULL
+No
+Most recent update time.
+
+Indexes from DBML: (user_id, provider_id)
+Foreign-key references: user_id -> users.id, provider_id -> ai_providers.id.
+6.4.21. conversations
+Stores conversations originating from robots or the Website.
+Table 25: conversations
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Related user.
+device_id
+bigint
+FK -> devices.id
+Yes
+Related device. Note: NULL for WEB chat.
+channel
+varchar(20)
+NOT NULL
+No
+Source: DEVICE or WEB.
+title
+varchar(255)
+-
+Yes
+Conversation title.
+status
+varchar(20)
+NOT NULL, Default 'active'
+No
+Current state.
+started_at
+datetime
+NOT NULL
+No
+Session/conversation start time.
+ended_at
+datetime
+-
+Yes
+Session/conversation end time.
+deleted_at
+datetime
+-
+Yes
+Time when the record/data was deleted.
+
+Indexes from DBML: (user_id, started_at) (device_id, started_at)
+Foreign-key references: user_id -> users.id, device_id -> devices.id.
+6.4.22. ai_sessions
+Stores AI processing sessions and handling server instances.
+Table 26: ai_sessions
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+conversation_id
+bigint
+FK -> conversations.id, NOT NULL
+No
+Related conversation.
+device_id
+bigint
+FK -> devices.id
+Yes
+Related device.
+ai_server_instance_id
+bigint
+FK -> ai_server_instances.id
+Yes
+Related AI Server instance.
+status
+varchar(24)
+NOT NULL, Default 'active'
+No
+Current state.
+started_at
+datetime
+NOT NULL
+No
+Session/conversation start time.
+ended_at
+datetime
+-
+Yes
+Session/conversation end time.
+error_code
+varchar(80)
+-
+Yes
+Error identifier.
+
+Indexes from DBML: (conversation_id, started_at)
+Foreign-key references: conversation_id -> conversations.id, device_id -> devices.id, ai_server_instance_id -> ai_server_instances.id.
+6.4.23. messages
+Stores conversation text according to privacy settings; raw audio is not stored.
+Table 27: messages
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+conversation_id
+bigint
+FK -> conversations.id, NOT NULL
+No
+Related conversation.
+role
+varchar(20)
+NOT NULL
+No
+Message role: user, assistant, system or tool. Note: user, assistant, system, tool.
+content
+text
+-
+Yes
+Message text.
+provider_id
+int
+FK -> ai_providers.id
+Yes
+Related AI provider.
+created_at
+datetime
+NOT NULL
+No
+Record creation time.
+
+Indexes from DBML: (conversation_id, created_at)
+Foreign-key references: conversation_id -> conversations.id, provider_id -> ai_providers.id.
+6.4.24. usage_records
+Records STT/LLM/TTS usage, tokens, provider, model, duration, and results.
+Table 28: usage_records
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Related user.
+conversation_id
+bigint
+FK -> conversations.id
+Yes
+Related conversation.
+ai_session_id
+bigint
+FK -> ai_sessions.id
+Yes
+Related AI session.
+provider_id
+int
+FK -> ai_providers.id, NOT NULL
+No
+Related AI provider.
+model_id
+bigint
+FK -> ai_models.id
+Yes
+Related AI model.
+credential_id
+bigint
+FK -> api_credentials.id
+Yes
+API credential used for the request, if applicable.
+request_kind
+varchar(20)
+NOT NULL
+No
+Kind of AI request: LLM, STT or TTS. Note: LLM, STT, TTS.
+input_tokens
+int
+-
+Yes
+Count of input tokens.
+output_tokens
+int
+-
+Yes
+Count of output tokens.
+duration_ms
+int
+-
+Yes
+Request duration in milliseconds.
+status
+varchar(24)
+NOT NULL
+No
+Current state.
+occurred_at
+datetime
+NOT NULL
+No
+Time of event/action.
+
+Indexes from DBML: (user_id, occurred_at) (provider_id, occurred_at)
+Foreign-key references: user_id -> users.id, conversation_id -> conversations.id, ai_session_id -> ai_sessions.id, provider_id -> ai_providers.id, model_id -> ai_models.id, credential_id -> api_credentials.id.
+6.4.25. firmware_versions
+Stores firmware packages and checksums.
+Table 29: firmware_versions
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+hardware_model
+varchar(100)
+NOT NULL
+No
+Hardware model.
+version
+varchar(80)
+NOT NULL
+No
+Firmware version.
+file_uri
+varchar(1024)
+NOT NULL
+No
+Location of firmware file.
+checksum_sha256
+char(64)
+NOT NULL
+No
+SHA-256 integrity checksum.
+uploaded_by
+bigint
+FK -> users.id, NOT NULL
+No
+User/Admin who uploaded the file.
+released_at
+datetime
+-
+Yes
+Firmware release time.
+created_at
+datetime
+NOT NULL
+No
+Record creation time.
+
+Indexes from DBML: (hardware_model, version) [unique]
+Foreign-key references: uploaded_by -> users.id.
+6.4.26. ota_updates
+Tracks OTA firmware updates.
+Table 30: ota_updates
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+device_id
+bigint
+FK -> devices.id, NOT NULL
+No
+Related device.
+firmware_version_id
+bigint
+FK -> firmware_versions.id, NOT NULL
+No
+Related firmware version.
+status
+varchar(24)
+NOT NULL, Default 'pending'
+No
+Current state.
+requested_at
+datetime
+NOT NULL
+No
+Time when the action was requested.
+completed_at
+datetime
+-
+Yes
+Time when the action completed.
+error_message
+text
+-
+Yes
+Error details.
+
+Indexes from DBML: (device_id, requested_at)
+Foreign-key references: device_id -> devices.id, firmware_version_id -> firmware_versions.id.
+6.4.27. ai_server_instances
+Stores AI_SERVER status and health information.
+Table 31: ai_server_instances
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+instance_code
+varchar(100)
+UNIQUE, NOT NULL
+No
+Unique AI Server instance code.
+status
+varchar(24)
+NOT NULL
+No
+Current state.
+last_healthcheck_at
+datetime
+-
+Yes
+Most recent health check.
+started_at
+datetime
+-
+Yes
+Session/conversation start time.
+
+6.4.28. resource_metrics
+Stores CPU, RAM, GPU usage, and active session counts.
+Table 32: resource_metrics
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+instance_id
+bigint
+FK -> ai_server_instances.id, NOT NULL
+No
+Related AI Server instance.
+cpu_percent
+decimal(5,2)
+-
+Yes
+CPU use in percent.
+memory_percent
+decimal(5,2)
+-
+Yes
+Memory use in percent.
+gpu_percent
+decimal(5,2)
+-
+Yes
+GPU use in percent.
+gpu_memory_percent
+decimal(5,2)
+-
+Yes
+GPU memory use in percent.
+active_sessions
+int
+-
+Yes
+Number of active sessions.
+recorded_at
+datetime
+NOT NULL
+No
+Time when metric/event was recorded.
+
+Indexes from DBML: (instance_id, recorded_at)
+Foreign-key references: instance_id -> ai_server_instances.id.
+6.4.29. system_logs
+Stores operational logs by device/server instance.
+Table 33: system_logs
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+instance_id
+bigint
+FK -> ai_server_instances.id
+Yes
+Related AI Server instance.
+device_id
+bigint
+FK -> devices.id
+Yes
+Related device.
+severity
+varchar(20)
+NOT NULL
+No
+Log severity.
+component
+varchar(100)
+NOT NULL
+No
+Component that logged the event.
+event_code
+varchar(100)
+-
+Yes
+Event type/code.
+message
+text
+-
+Yes
+Log text.
+occurred_at
+datetime
+NOT NULL
+No
+Time of event/action.
+
+Indexes from DBML: (severity, occurred_at)
+Foreign-key references: instance_id -> ai_server_instances.id, device_id -> devices.id.
+6.4.30. audit_logs
+Records auditable actions for traceability.
+Table 34: audit_logs
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK
+No
+Record identifier.
+actor_user_id
+bigint
+FK -> users.id
+Yes
+User/Admin who performed an action.
+action
+varchar(100)
+NOT NULL
+No
+Recorded action.
+entity_type
+varchar(80)
+NOT NULL
+No
+Affected entity type.
+entity_id
+varchar(100)
+-
+Yes
+Affected entity identifier.
+metadata
+json
+-
+Yes
+Additional structured audit data.
+occurred_at
+datetime
+NOT NULL
+No
+Time of event/action.
+
+Indexes from DBML: (actor_user_id, occurred_at)
+Foreign-key references: actor_user_id -> users.id.
+6.4.31. system_settings
+Stores system configuration in JSON; plaintext API keys are prohibited.
+Table 35: system_settings
+Field
+Type
+Constraint
+Nullable
+Description
+setting_key
+varchar(120)
+PK
+No
+Unique setting name.
+setting_value
+json
+NOT NULL
+No
+JSON setting value.
+updated_by
+bigint
+FK -> users.id
+Yes
+Admin/user who updated the setting.
+updated_at
+datetime
+NOT NULL
+No
+Most recent update time.
+
+Table note: Do not store plaintext API secrets.
+Foreign-key references: updated_by -> users.id.
+6.4.32. personal_plans
+Stores personal plans and goals; PA-23 links action steps through personal_tasks.
+Table 36: personal_plans
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK, AUTO_INCREMENT
+No
+Plan identifier.
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Plan owner.
+title
+varchar(200)
+NOT NULL
+No
+Plan title.
+goal
+text
+-
+Yes
+Goal to achieve.
+description
+text
+-
+Yes
+Detailed description.
+start_at
+datetime
+-
+Yes
+Start date/time.
+target_end_at
+datetime
+-
+Yes
+Target completion date/time.
+status
+varchar(24)
+NOT NULL, Default 'draft'
+No
+draft, pending_confirmation, active, paused, completed, cancelled.
+confirmed_at
+datetime
+-
+Yes
+Time of user confirmation.
+request_idempotency_key
+varchar(100)
+UNIQUE
+Yes
+Idempotency key preventing duplicate plan creation.
+created_at
+datetime
+NOT NULL
+No
+Creation time.
+updated_at
+datetime
+NOT NULL
+No
+Last update time.
+FK: user_id -> users.id. Index: (user_id, status); UNIQUE(request_idempotency_key).
+6.4.33. personal_events
+Stores single or recurring events and per-occurrence conflict confirmations.
+Table 37: personal_events
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK, AUTO_INCREMENT
+No
+Event identifier.
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Event owner.
+title
+varchar(200)
+NOT NULL
+No
+Event title.
+description
+text
+-
+Yes
+Description.
+category
+varchar(30)
+-
+Yes
+personal, study, work, family.
+start_at
+datetime
+NOT NULL
+No
+Start time (stored in UTC).
+end_at
+datetime
+-
+Yes
+End time (stored in UTC).
+duration_minutes
+int
+-
+Yes
+Estimated duration when the end time is not yet known.
+end_at_is_estimated
+boolean
+NOT NULL, Default false
+No
+Indicates that the end time is an estimate.
+timezone
+varchar(64)
+NOT NULL
+No
+IANA time zone.
+recurrence_rule
+varchar(500)
+-
+Yes
+Daily, weekly or monthly recurrence rule.
+recurrence_exceptions
+json
+-
+Yes
+Exceptions and confirmations for individual recurring occurrences.
+conflict_status
+varchar(30)
+NOT NULL, Default 'none'
+No
+none, pending_confirmation, confirmed_override.
+conflict_confirmed_at
+datetime
+-
+Yes
+Time when a user accepts a conflict for a one-time event.
+location
+varchar(255)
+-
+Yes
+Location.
+status
+varchar(20)
+NOT NULL, Default 'scheduled'
+No
+scheduled, completed, cancelled.
+created_at
+datetime
+NOT NULL
+No
+Creation time.
+updated_at
+datetime
+NOT NULL
+No
+Last update time.
+deleted_at
+datetime
+-
+Yes
+Soft-deletion time.
+FK: user_id -> users.id. Indexes: (user_id, start_at), (user_id, status). CHECK(end_at IS NULL OR end_at > start_at). Conflicting recurring occurrences require separate user confirmation.
+6.4.34. personal_tasks
+Stores tasks, progress, priority, and the order of PA-23 steps within the six-table design.
+Table 38: personal_tasks
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK, AUTO_INCREMENT
+No
+Task identifier.
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Owner.
+plan_id
+bigint
+FK -> personal_plans.id
+Yes
+Related plan.
+parent_task_id
+bigint
+FK -> personal_tasks.id
+Yes
+Parent task, if any.
+title
+varchar(200)
+NOT NULL
+No
+Task title.
+description
+text
+-
+Yes
+Description.
+priority
+varchar(20)
+NOT NULL, Default 'medium'
+No
+Priority.
+status
+varchar(20)
+NOT NULL, Default 'pending'
+No
+pending, in_progress, completed, cancelled, overdue.
+progress_percent
+tinyint unsigned
+NOT NULL, Default 0
+No
+Completion progress from 0 to 100%.
+due_at
+datetime
+-
+Yes
+Task deadline.
+completed_at
+datetime
+-
+Yes
+Time when the task was completed.
+step_order
+int
+-
+Yes
+Step order within an action sequence.
+execution_status
+varchar(24)
+-
+Yes
+pending, waiting_confirmation, running, success, failed, skipped.
+requires_confirmation
+boolean
+NOT NULL, Default false
+No
+Whether user confirmation is required before execution.
+confirmed_at
+datetime
+-
+Yes
+Time of user confirmation.
+execution_started_at
+datetime
+-
+Yes
+Execution start time.
+execution_completed_at
+datetime
+-
+Yes
+Execution completion time.
+execution_key
+varchar(100)
+UNIQUE
+Yes
+Idempotency key preventing duplicate execution.
+result
+json
+-
+Yes
+Execution-step result.
+error_message
+text
+-
+Yes
+Error details, if any.
+created_at
+datetime
+NOT NULL
+No
+Creation time.
+updated_at
+datetime
+NOT NULL
+No
+Last update time.
+FKs: user_id -> users.id, plan_id -> personal_plans.id, parent_task_id -> personal_tasks.id. Indexes: (user_id,status,due_at), (plan_id,status), (parent_task_id). CHECK(progress_percent <= 100). The Backend must enforce matching ownership and prevent parent_task_id cycles.
+6.4.35. personal_reminders
+Manages standalone alarms, pre-event reminders, and task reminders, including response and repetition rules.
+Table 39: personal_reminders
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK, AUTO_INCREMENT
+No
+Reminder identifier.
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Owner.
+event_id
+bigint
+FK -> personal_events.id
+Yes
+Linked event, may be NULL.
+task_id
+bigint
+FK -> personal_tasks.id
+Yes
+Linked task, may be NULL.
+title
+varchar(200)
+NOT NULL
+No
+Reminder content.
+remind_at
+datetime
+NOT NULL
+No
+Reminder time (UTC).
+advance_minutes
+int
+-
+Yes
+Minutes before the linked event.
+timezone
+varchar(64)
+NOT NULL
+No
+User time zone.
+response_behavior
+varchar(30)
+NOT NULL, Default 'notify_only'
+No
+notify_only, wait_for_ack, ask_completion.
+repeat_policy
+varchar(30)
+NOT NULL, Default 'none'
+No
+none, until_acknowledged, until_task_completed.
+repeat_interval_minutes
+int
+-
+Yes
+Interval between reminder repetitions.
+status
+varchar(20)
+NOT NULL, Default 'scheduled'
+No
+scheduled, sent, snoozed, completed, cancelled.
+snoozed_until
+datetime
+-
+Yes
+Time until which the reminder is snoozed.
+completed_at
+datetime
+-
+Yes
+Reminder completion time.
+created_at
+datetime
+NOT NULL
+No
+Creation time.
+updated_at
+datetime
+NOT NULL
+No
+Last update time.
+FKs: user_id -> users.id; event_id -> personal_events.id; task_id -> personal_tasks.id. CHECK(event_id IS NULL OR task_id IS NULL); both may be NULL for standalone alarms. Index: (user_id, remind_at, status).
+6.4.36. reminder_deliveries
+Tracks separate Xiaozhi and Website deliveries, prevents duplicates, and handles offline devices.
+Table 40: reminder_deliveries
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK, AUTO_INCREMENT
+No
+Delivery identifier.
+reminder_id
+bigint
+FK -> personal_reminders.id, NOT NULL
+No
+Related reminder.
+device_id
+bigint
+FK -> devices.id
+Yes
+Xiaozhi device; NULL for WEB.
+delivery_channel
+varchar(20)
+NOT NULL
+No
+XIAOZHI or WEB.
+status
+varchar(24)
+NOT NULL, Default 'pending'
+No
+pending, sending, sent, delivered, acknowledged, failed, cancelled.
+attempt_count
+int unsigned
+NOT NULL, Default 0
+No
+Number of delivery attempts.
+idempotency_key
+varchar(100)
+UNIQUE, NOT NULL
+No
+Key preventing duplicate delivery for a channel/occurrence.
+sent_at
+datetime
+-
+Yes
+Send time.
+delivered_at
+datetime
+-
+Yes
+Time delivery reached the destination channel.
+acknowledged_at
+datetime
+-
+Yes
+Acknowledgment time.
+next_retry_at
+datetime
+-
+Yes
+Next retry time after failure.
+last_error
+text
+-
+Yes
+Most recent error.
+created_at
+datetime
+NOT NULL
+No
+Creation time.
+FKs: reminder_id -> personal_reminders.id, device_id -> devices.id. Indexes: (reminder_id,status), (device_id,status), (status,next_retry_at). CHECK((delivery_channel = XIAOZHI AND device_id IS NOT NULL) OR (delivery_channel = WEB AND device_id IS NULL)).
+6.4.37. personal_memories
+Stores personal information, preferences, and habits only after user consent.
+Table 41: personal_memories
+Field
+Type
+Constraint
+Nullable
+Description
+id
+bigint
+PK, AUTO_INCREMENT
+No
+Memory identifier.
+user_id
+bigint
+FK -> users.id, NOT NULL
+No
+Owner.
+memory_type
+varchar(50)
+NOT NULL
+No
+personal_info, preference, habit, communication_style, routine, other.
+content
+text
+NOT NULL
+No
+Stored memory content.
+source
+varchar(100)
+-
+Yes
+Information source.
+importance
+tinyint
+-
+Yes
+Importance level.
+consented_at
+datetime
+NOT NULL
+No
+Time when the user consented to storage.
+consent_revoked_at
+datetime
+-
+Yes
+Time when the user withdrew consent.
+expires_at
+datetime
+-
+Yes
+Memory expiration time.
+deleted_at
+datetime
+-
+Yes
+Soft-deletion time.
+created_at
+datetime
+NOT NULL
+No
+Creation time.
+updated_at
+datetime
+NOT NULL
+No
+Last update time.
+FK: user_id -> users.id. Indexes: (user_id,memory_type), (user_id,expires_at). Stop using data after revocation, expiration, or deletion, and enforce the privacy deletion policy.
+6.5. Table Relationship Diagrams
+The core diagrams retain the 31 original table relationships. Figure 7 adds the logical relationships of the six PA tables with users, devices, and each other. All foreign keys, CHECK constraints, and indexes must be compared against the actual DDL.
+Figure 3: Account, device and pairing relationships
+
+Figure 4: Device unlink, backup and reset relationships
+53875551989860575295523901805416715239414055477552578100-187400591670017605554124660
+Figure 5: Provider, conversation and usage relationships
+751377587304954953000498030547680555156775
+Figure 6: Firmware, monitoring and settings relationships
+49890356034155
+Figure 7: Relationships between the six Personal Assistant tables and core tables
+49667757110915
+6.6. Feature-to-database traceability
+The traceability table maps exactly 79 Product Backlog codes: 64 retained codes and 15 PA codes. USR-06/USR-07 are removed from the function list. A mapping does not imply that AI_SERVER or firmware directly accesses MySQL.
+Table 42: Mapping of 79 functions to database entities
+Feature ID
+Feature name
+Priority
+Related tables / runtime processing
+ADM-01
+Admin Authentication
+P0
+users, roles, user_roles, auth_sessions
+ADM-02
+Administration Dashboard
+P1
+users, devices, ai_server_instances, system_logs
+ADM-03
+User Management
+P0
+users, auth_sessions, device_assignments
+ADM-04
+Roles & Permissions
+P0
+roles, user_roles, users
+ADM-05
+Device Management and Pairing Approval
+P0
+devices, device_pairing_requests, device_assignments, device_unlink_operations, device_recovery_backups, device_reset_jobs
+ADM-06
+Device Monitoring
+P0
+devices, device_telemetry, device_assignments
+ADM-07
+AI Server/Provider Monitoring
+P0
+ai_server_instances, ai_providers, system_logs
+ADM-08
+Resource Monitoring
+P1
+resource_metrics, ai_server_instances
+ADM-09
+Logs, Audit & Monitoring
+P0
+audit_logs, system_logs
+ADM-10
+System Settings
+P1
+system_settings
+ADM-11
+System API Key Management
+P0
+api_credentials (SYSTEM only), ai_providers
+ADM-12
+Quota and Rate Limiting
+P0
+quota_policies, usage_records (12 requests/60 seconds, Admin configurable)
+ADM-13
+Firmware OTA
+P0
+firmware_versions, ota_updates, devices
+ADM-14
+AI Provider Management
+P0
+ai_providers, ai_models, system_settings (Admin selection only)
+USR-01
+User Account
+P0
+users, auth_sessions, device_assignments
+USR-02
+Xiaozhi Management
+P0
+devices, device_pairing_codes, device_pairing_requests, device_assignments
+USR-03
+Assistant Personalization
+P0
+ai_profiles (personalization; no User provider selection)
+USR-04
+Language
+P1
+ai_profiles, ai_models
+USR-05
+TTS Voice
+P0/P1
+ai_profiles, ai_models
+USR-08
+Conversation History
+P0/P1
+conversations, messages
+USR-09
+Long-term Memory
+P2
+Broader P2 scope deferred; PA-04 uses consent-based personal_memories
+USR-10
+Direct Internet Search
+P2 – deferred
+P2 deferred; no dedicated table
+USR-11
+Knowledge Base / RAG
+P2
+P2 deferred; no dedicated table
+USR-12
+Privacy Settings
+P0
+privacy_preferences, conversations, messages
+USR-13
+Usage Statistics
+P1
+usage_records
+USR-14
+Web AI Chat
+P0
+conversations, ai_sessions, messages, ai_providers
+USR-15
+Web Chat Session
+P0
+conversations, ai_sessions
+AI-01
+Device Authentication
+P0
+devices, device_credentials, device_assignments
+AI-02
+Realtime WebSocket
+P0
+ai_sessions, devices (runtime WebSocket)
+AI-03
+Speech-to-Text (STT)
+P0
+ai_models, usage_records (STT runtime)
+AI-04
+Local LLM
+P0
+ai_providers, ai_models, usage_records (Local runtime)
+AI-05
+Text-to-Speech (TTS)
+P0
+ai_models, usage_records (TTS runtime)
+AI-06
+AI Orchestration
+P0
+ai_sessions, ai_models (orchestration runtime)
+AI-07
+Apply AI Profile
+P0
+ai_profiles
+AI-08
+AI Provider Routing
+P0
+ai_providers, ai_models, system_settings (Admin controlled)
+AI-09
+API Key Handling
+P0
+api_credentials (System API Key only), ai_providers
+AI-10
+Internet Search Tool
+P2 – deferred
+P2 deferred; no dedicated table
+AI-11
+Short-term Context
+P0
+conversations, messages, ai_sessions
+AI-12
+Long-term Memory
+P2
+Broader P2 scope deferred; PA-04 uses consent-based personal_memories
+AI-13
+RAG Processing
+P2
+P2 deferred; no dedicated table
+AI-14
+Conversation History
+P0
+conversations, messages
+AI-15
+Session Management
+P0
+ai_sessions, conversations
+AI-16
+Error Handling
+P0
+ai_sessions, system_logs
+AI-17
+Load & Concurrency
+P0
+resource_metrics, ai_sessions, usage_records
+AI-18
+AI Monitoring & Logging
+P0/P1
+system_logs, usage_records, resource_metrics
+AI-19
+Local AI Health Check
+P0
+ai_server_instances, ai_providers (Local health runtime)
+AI-20
+Quota Enforcement
+P0
+quota_policies, usage_records (per-user/provider quota)
+AI-21
+Heartbeat & Telemetry
+P0
+devices, device_telemetry
+AI-22
+Runtime Configuration
+P0
+system_settings, ai_providers
+AI-23
+Web Text Chat Processing
+P0
+conversations, messages, ai_sessions
+AI-24
+Internet Search Result Processing
+P2 – deferred
+P2 deferred; no dedicated table
+DEV-01
+Wi-Fi Management
+P0
+devices (Wi-Fi handled by firmware)
+DEV-02
+Device Pairing
+P0
+devices, device_pairing_codes, device_pairing_requests
+DEV-03
+Secure Device Authentication
+P0
+device_credentials, devices
+DEV-04
+Microphone Audio Capture
+P0
+ai_sessions (audio handled in firmware/AI Server)
+DEV-05
+Speaker Audio Playback
+P0
+ai_sessions (playback handled in firmware)
+DEV-06
+Duplex Communication
+P0
+ai_sessions (WebSocket handled at runtime)
+DEV-07
+Device Status Display
+P0 conditional
+devices (display handled by firmware)
+DEV-08
+Automatic Reconnection
+P0
+devices (reconnect handled by firmware)
+DEV-09
+Configuration Sync & Reset
+P0
+device_reset_jobs, devices
+DEV-10
+OTA Firmware Update
+P0
+firmware_versions, ota_updates
+DEV-11
+Wake Word / Button
+P0
+ai_sessions (trigger handled by firmware)
+DEV-12
+Heartbeat & Telemetry
+P0
+device_telemetry, devices
+DEV-13
+Device Controls
+P0 conditional
+devices (controls handled by firmware)
+PA-01
+Personal Calendar Management
+P0
+personal_events
+PA-02
+Intelligent Reminders
+P0
+personal_reminders, reminder_deliveries, devices
+PA-04
+Long-term Personal Memory
+P1
+personal_memories (with User consent)
+PA-05
+Personalized Assistant Behavior
+P1
+ai_profiles, privacy_preferences, personal_memories
+PA-06
+Personal Planning
+P1
+personal_plans, personal_tasks, personal_events
+PA-08
+Schedule Summarization
+P0
+personal_events, personal_tasks (aggregated queries)
+PA-09
+Conversational Business Operations
+P0
+Backend/AI_SERVER; personal_events, personal_tasks, personal_reminders, audit_logs
+PA-10
+Personal Task Management
+P0
+personal_tasks
+PA-11
+Task Priority Management
+P1
+personal_tasks
+PA-12
+Task Progress Tracking
+P1
+personal_tasks, personal_plans
+PA-14
+Schedule Conflict Detection
+P0
+personal_events; separate confirmation per recurring occurrence
+PA-15
+Incomplete Task Tracking
+P0
+personal_tasks, personal_reminders
+PA-18
+Periodic Task Reports
+P1
+personal_tasks, personal_plans (aggregation)
+PA-22
+Task Deadline Tracking
+P0
+personal_tasks, personal_reminders
+PA-23
+Multi-step Action Execution
+P1
+personal_plans, personal_tasks (step_order, execution_status, execution_key)
+
+6.7. Decisions and outstanding verification
+The Proposal provides the project objectives and architecture; the current 79-code Product Backlog defines the business scope. The following table identifies items requiring verification and does not claim that migrations or hardware integration tests have been completed.
+Table 43: Decisions and items to verify
+Topic
+Current comparison / decision
+Verification required
+Cloud / Local AI
+Proposal: Cloud AI first, followed by Local AI; Admin settings route between the two options.
+Verify integration status and measured benchmarks.
+Pairing and recovery
+One-time code, Admin approval, one owner per robot, and reset ACK required before new pairing.
+Verify MySQL transactions, row locking, and actual hardware behavior.
+System API Key
+USR-07 and USR-06 removed; only Admin manages Provider and API Keys.
+Retain legacy columns for compatibility; review any structural migration separately.
+Quota
+Default: 12 requests per sliding 60 seconds per User; Admin can set limited or internally unlimited quotas.
+Verify sliding windows, concurrent requests, and external Provider limits.
+Personal Assistant
+15 new functions use six PA tables plus core data; PA-23 adds no new execution tables.
+Verify migrations, FKs, indexes, 15-function tests, and per-user authorization.
+Calendar and conflicts
+One-time/recurring events, JSON exceptions, and separate confirmation for each conflicting occurrence.
+Test consistency, time zones, and recurring event processing.
+Two-channel reminders
+A reminder can have multiple XIAOZHI/WEB delivery records with retries, ACK, and idempotency.
+Verify delivery online/offline and Website notifications.
+Personal memory
+Store only consented personal_info, preference, habit, routine, and communication-style data.
+Test consent withdrawal/deletion; revoked memories must not be reused.
+MySQL runtime
+31 core tables; migration of six proposed PA tables has not been verified.
+Record the real database name, SHOW CREATE TABLE output, and migration evidence.
+Performance
+Connectivity and AI processing targets must be measured.
+Do not claim PASS or measured latency without live-environment evidence.
+
+7. References
+[1] AIVA-IoT Project Proposal – scope, architecture, timeline, and objectives.
+[2] AIVA-IoT Product Backlog – official list of 79 functions.
+[3] AIVA-IoT Database DBML – the 31 core tables, fields, keys, and indexes.
+[4] AIVA-IoT User Stories – Personal Assistant requirements and acceptance criteria.
+[5] AIVA-IoT Product Backlog – priorities and mapping across the five modules.
+[6] AIVA-IoT Project Plan – capstone schedule and milestones.
+[7] FastFix Database Design sample – layout and formatting reference only.
+Appendix A. Review checklist
+☐ Preserve the 31 DBML core table structures and compare them against the running MySQL database.
+☐ Add exactly the six agreed PA tables; do not introduce a seventh or eighth table.
+☐ Physical table definitions correctly state fields, types, keys, nullability, and relevant statuses.
+☐ Exclude USR-06/USR-07; only Admin manages Provider and System API Keys.
+☐ Include all 79 unique function codes in the traceability table.
+☐ PA-02 delivers via XIAOZHI and WEB with retry, acknowledgment, and duplicate prevention.
+☐ PA-04 stores only consented memories and supports consent withdrawal.
+☐ PA-23 manages steps through personal_plans/personal_tasks.
+☐ Do not presume migrations, benchmarks, or hardware integration have passed.
+Ghi chú đồng bộ thiết kế
+Thiết kế hiện tại gồm 31 bảng lõi và 6 bảng PA. Đây là baseline thiết kế, chưa xác minh schema MySQL đang chạy hoặc lịch sử migration. Quy định đóng băng schema áp dụng đối với các thay đổi ngoài baseline thiết kế này và cần được phê duyệt. P2/RAG/Internet Search chưa được xác nhận triển khai chỉ từ kế hoạch Sprint. Không có kết luận về migration, backup/restore hoặc hiệu năng khi chưa có bằng chứng.
+Runtime schema verification checklist
+Record the release commit and MySQL version. In an authorized read-only session inspect INFORMATION_SCHEMA.TABLES, COLUMNS, KEY_COLUMN_USAGE, REFERENTIAL_CONSTRAINTS and STATISTICS for the selected application schema. Compare each of the 37 designed tables, fields, keys and indexes; record differences and migration identifiers. Do not execute migrations or query personal records for this review. AI-04/AI-19 and OTA are planned P0 Sprint 4; runtime and hardware acceptance are unverified.

@@ -1,0 +1,1352 @@
+
+
+ĐẠI HỌC DUY TÂN  •  TRƯỜNG QUỐC TẾ
+ĐỒ ÁN TỐT NGHIỆP — C1SE.40
+
+PROJECT PLAN
+KẾ HOẠCH DỰ ÁN
+
+AI VOICE ASSISTANT PLATFORM FOR INTELLIGENT IOT DEVICES
+AIVA-IoT
+
+Nhóm thực hiện
+Trần Lê Hoàng
+Phạm Hoàng Long
+Đỗ Ngọc Thịnh
+Nguyễn Huỳnh Trí
+Phạm Đình Quang
+
+Giảng viên hướng dẫn: ThS. Nguyễn Thái Hoàng
+Đà Nẵng, 2026
+
+PROJECT INFORMATION
+Thông tin
+Nội dung
+Project acronym
+AIVA-IoT
+Project title
+AI Voice Assistant Platform for Intelligent IoT Devices
+Institution
+International School — Duy Tan University
+Project period
+06/09/2026 – 05/12/2026
+Project Leader
+Trần Lê Hoàng
+Scrum Master
+Phạm Hoàng Long
+Project Mentor
+ThS. Nguyễn Thái Hoàng
+Development method
+Agile Scrum — 4 Sprint
+Modules
+Admin Portal, User Portal, AI_SERVER, Xiaozhi Firmware, Personal Assistant
+Product scope
+79 chức năng thuộc 5 nhóm: Admin 14, User 13, AI_SERVER 24, Firmware 13, Personal Assistant 15. Chức năng được phân loại P0/P1/P2; P1/P2 có thể chuyển sang phiên bản tiếp theo nếu chưa đủ môi trường tích hợp.
+Cost baseline
+1.350 người-giờ; 4.550 USD dự toán tổng
+
+TEAM INFORMATION
+Thành viên
+Vai trò
+Chuyên môn chính
+Trần Lê Hoàng
+Trưởng nhóm
+AI_SERVER, pipeline giọng nói, tích hợp
+Phạm Hoàng Long
+Scrum Master
+Backend, MySQL, xác thực, lịch và nhắc việc
+Đỗ Ngọc Thịnh
+Thành viên
+Frontend, quản lý công việc
+Nguyễn Huỳnh Trí
+Thành viên
+Frontend, bộ nhớ và kế hoạch
+Phạm Đình Quang
+Thành viên
+Firmware, backend theo dõi deadline
+
+
+DOCUMENT APPROVALS
+Các ô chữ ký và ngày phê duyệt được để trống để nhóm và giảng viên xác nhận.
+Họ tên / Chức vụ
+Chữ ký
+Ngày
+ThS. Nguyễn Thái Hoàng — Mentor
+
+
+Trần Lê Hoàng — Trưởng nhóm
+
+
+Phạm Hoàng Long — Scrum Master
+
+
+Đỗ Ngọc Thịnh — Thành viên
+
+
+Nguyễn Huỳnh Trí — Thành viên
+
+
+Phạm Đình Quang — Thành viên
+
+
+
+DOCUMENT INFORMATION
+Hạng mục
+Thông tin
+Document title
+AIVA-IoT Project Plan
+Prepared by
+C1SE.40
+Period
+Tháng 9 – tháng 12/2026
+Status
+Kế hoạch chuẩn của dự án; trạng thái từng chức năng phải ghi rõ Implemented, Partial, Tested, Blocked, Deferred hoặc Not Implemented.
+Document filename
+AIVA_IoT_Project_Plan_Hoan_Chinh.docx
+
+
+TABLE OF CONTENTS
+1. Introduction
+  1.1 Purpose
+  1.2 Project Overview
+  1.3 Deliverables
+2. Team Organization
+  2.1 Team Roles
+  2.2 Communication and Reporting
+3. Development Process
+4. Schedule and Cost
+  4.1 Detailed Schedule — 4 Sprints
+  4.2 Workload and Cost
+5. Project Risks
+6. Deliverables and Acceptance
+Appendix — Feature Coverage
+Ghi chú: nội dung được đánh số theo cấu trúc tài liệu mẫu; số trang có thể thay đổi khi mở bằng Microsoft Word.
+
+1. INTRODUCTION
+1.1 Purpose
+Tài liệu xác định phạm vi, đội ngũ, quy trình Scrum, kế hoạch triển khai bốn Sprint, công việc thiết kế/lập trình/kiểm thử/sửa lỗi, nguồn lực, chi phí và rủi ro của dự án AIVA-IoT. Các đầu việc trong bảng WBS được chia thành gói 4–12 người-giờ, kéo dài không quá ba ngày; các hoạt động Design, Testing và Fix Bugs được phân bổ qua nhiều ngày của từng Sprint.
+1.2 Project Overview
+AIVA-IoT gồm firmware Xiaozhi ESP32, AI_SERVER thời gian thực, Backend NestJS, MySQL và cổng Admin/User. Thiết bị giao tiếp bằng WebSocket, gửi âm thanh để xử lý STT → LLM → TTS và nhận lại âm thanh trả lời. Ngoài các chức năng nền tảng, phạm vi sản phẩm có trợ lý cá nhân quản lý lịch, công việc, nhắc nhở, ghi nhớ và thực hiện hành động bằng hội thoại.
+AI Provider và System API Key chỉ do Admin quản lý; User không chọn Provider và không nhập khóa API riêng. Khóa phải được giữ an toàn tại server, không nhúng trong firmware hoặc mã nguồn công khai.
+1.3 Deliverables
+• Hệ thống Admin/User Portal, Backend, AI_SERVER và firmware Xiaozhi tích hợp.
+• Luồng đăng nhập, pairing/approval, quản lý thiết bị, voice chat, quota và logging.
+• Module Personal Assistant gồm lịch, nhắc việc, công việc, tiến độ, cá nhân hóa và thực thi hội thoại.
+• Tài liệu requirements, architecture, database, API contract, test plan/test cases và báo cáo nghiệm thu.
+• Mã nguồn, tài liệu cài đặt, kiểm thử phần cứng và bản demo trước 05/12/2026.
+2. TEAM ORGANIZATION
+2.1 Team Roles
+Vai trò
+Trách nhiệm
+Phụ trách
+Project Leader
+Điều phối kỹ thuật, tích hợp liên module và bàn giao
+Hoàng
+Scrum Master
+Sprint Planning, theo dõi blockers, Review/Retrospective
+Long
+Backend / Database
+Auth, API, MySQL, lịch, quota, nhắc việc
+Long; Quang hỗ trợ
+Frontend
+Admin/User Portal, công việc, kế hoạch, bộ nhớ
+Thịnh, Trí
+AI_SERVER
+WebSocket, STT/LLM/TTS, tool-calling, cấu hình Provider
+Hoàng
+Firmware
+Xiaozhi, kết nối, reset, OTA, audio
+Quang; Hoàng hỗ trợ
+Testing
+Unit, integration, end-to-end, thiết bị thật
+Cả nhóm
+
+2.2 Communication and Reporting
+Hoạt động
+Tần suất
+Kênh / Kết quả
+Trao đổi kỹ thuật
+Hằng ngày
+GitHub, Zalo; ghi issue và pull request
+Sprint Planning
+Đầu mỗi Sprint
+Sprint Goal, Backlog, phân công và ước lượng
+Review/Retro
+Cuối mỗi Sprint
+Demo, lỗi tồn, bài học và hành động cải tiến
+Mentor review
+Hằng tuần hoặc theo lịch
+Họp và tài liệu nghiệm thu
+Test report
+Theo đợt kiểm thử
+Test cases, PASS/FAIL/BLOCKED và log sự cố
+
+3. DEVELOPMENT PROCESS
+Nhóm áp dụng Agile Scrum với bốn Sprint, tiến độ giữ trong giai đoạn phát triển 20/09–03/12/2026. Design được triển khai thành nhiều đợt và cập nhật khi có phản hồi; Coding được chia theo nhóm nghiệp vụ, không tách mã chức năng trong bảng WBS; Testing và Fix Bugs diễn ra nhiều ngày, chồng lấn một phần với Coding để phát hiện lỗi sớm. Cuối Sprint có Review và Retrospective.
+4. SCHEDULE AND COST
+4.1 Detailed Schedule — Work Breakdown Structure
+Đơn vị giờ trong bảng là người-giờ (person-hours), không phải số giờ liên tục của toàn nhóm. Nhiều đầu việc có thể thực hiện song song bởi các thành viên khác nhau. Ngày và giờ dưới đây là kế hoạch ước lượng, không phải chứng nhận hoàn thành.
+4.1.1 Sprint 1 — Foundation, Security & Firmware
+WBS
+Work package
+Start
+Finish
+Effort
+Owner
+3.1
+SPRINT 1: Foundation, Security & Firmware
+20/09
+08/10
+250 hrs
+Entire team
+3.1.1.1
+Sprint Planning Meeting
+20/09
+20/09
+8 hrs
+Long / Entire team
+3.1.1.2
+Sprint Backlog and Acceptance Checklist
+20/09
+21/09
+8 hrs
+Hoang, Long
+3.1.2
+Design - Staged Design Activities
+20/09
+27/09
+42 hrs
+As assigned
+3.1.2.1
+Design JWT/RBAC Authorization and Login Flow
+20/09
+21/09
+9 hrs
+Hoang
+3.1.2.2
+Design Device Pairing API Contract
+21/09
+21/09
+9 hrs
+Long
+3.1.2.3
+Design WebSocket Handshake and Security
+23/09
+23/09
+8 hrs
+Thinh
+3.1.2.4
+Design Microphone/Speaker I2S Flow
+24/09
+24/09
+8 hrs
+Tri
+3.1.2.5
+Design Wi-Fi, Reconnect and Wake-word Flow
+26/09
+27/09
+8 hrs
+Quang
+3.1.3
+Coding - Business Capability Implementation
+23/09
+05/10
+130 hrs
+As assigned
+3.1.3.1
+Initialize NestJS, MySQL and Migrations
+23/09
+24/09
+10 hrs
+Long
+3.1.3.2
+Implement Admin/User Authentication and RBAC
+23/09
+23/09
+10 hrs
+Thinh
+3.1.3.3
+Implement Account and Session Management
+24/09
+24/09
+10 hrs
+Tri
+3.1.3.4
+Implement Robot Authentication and Basic Pairing
+25/09
+26/09
+10 hrs
+Quang
+3.1.3.5
+Implement Robot WebSocket Connection
+26/09
+26/09
+10 hrs
+Hoang
+3.1.3.6
+Integrate Microphone/Speaker and Audio Codec
+27/09
+27/09
+10 hrs
+Long
+3.1.3.7
+Implement Wi-Fi, Reconnect and Wake-word
+28/09
+29/09
+10 hrs
+Thinh
+3.1.3.8
+Integrate Heartbeat, Telemetry and Session Management
+29/09
+29/09
+10 hrs
+Tri
+3.1.3.9
+Synchronize Configuration and Test on Available Devices [Partial/Blocked if No Hardware]
+30/09
+30/09
+10 hrs
+Quang
+3.1.3.10
+Database Migration Verification and Baseline Reconciliation [Testing]
+01/10
+02/10
+10 hrs
+Hoang
+3.1.3.11
+Authentication/RBAC Integration and Regression Test [Testing]
+02/10
+02/10
+10 hrs
+Long
+3.1.3.12
+Account/Session Security Regression Test [Testing]
+03/10
+03/10
+10 hrs
+Thinh
+3.1.3.13
+Robot Authentication and Pairing Contract Test [Testing]
+04/10
+05/10
+10 hrs
+Tri
+3.1.4
+Testing - Staged Testing Activities
+26/09
+06/10
+35 hrs
+As assigned
+3.1.4.1
+Test JWT, RBAC and Device Permissions
+26/09
+26/09
+9 hrs
+Thinh
+3.1.4.2
+Test Handshake, Audio and Network Loss
+29/09
+29/09
+9 hrs
+Tri
+3.1.4.3
+Test Pairing and Reconnect on Robot
+02/10
+02/10
+9 hrs
+Quang
+3.1.4.4
+BE-AI_SERVER-Firmware Contract Smoke Test [Blocked for Real Hardware if No ESP32]
+06/10
+06/10
+8 hrs
+Hoang
+3.1.5
+Bug Fixing - Fixes and Regression
+29/09
+07/10
+19 hrs
+As assigned
+3.1.5.1
+Fix Robot Authentication and Session Issues
+29/09
+29/09
+10 hrs
+Tri
+3.1.5.2
+Fix Audio and Handshake Issues
+07/10
+07/10
+9 hrs
+Quang
+3.1.6.1
+Sprint Review and Demonstration
+08/10
+08/10
+4 hrs
+Entire team
+3.1.6.2
+Sprint Retrospective and Action Items
+08/10
+08/10
+4 hrs
+Long / Entire team
+
+4.1.2 Sprint 2 — AI Runtime, Backend & Portal
+WBS
+Work package
+Start
+Finish
+Effort
+Owner
+3.2
+SPRINT 2: AI Runtime, Backend & Portal
+09/10
+27/10
+285 hrs
+Entire team
+3.2.1.1
+Sprint Planning Meeting
+09/10
+09/10
+8 hrs
+Long / Entire team
+3.2.1.2
+Sprint Backlog and Acceptance Checklist
+09/10
+10/10
+8 hrs
+Hoang, Long
+3.2.2
+Design - Staged Design Activities
+09/10
+15/10
+50 hrs
+As assigned
+3.2.2.1
+Design STT-LLM-TTS Pipeline and Half-duplex Flow
+09/10
+10/10
+9 hrs
+Hoang
+3.2.2.2
+Design Provider Configuration and System Keys
+10/10
+10/10
+9 hrs
+Long
+3.2.2.3
+Design Per-user and System-wide Quotas
+11/10
+11/10
+8 hrs
+Thinh
+3.2.2.4
+Design Robot Approval and Device Administration Flow
+12/10
+12/10
+8 hrs
+Tri
+3.2.2.5
+Design AI Profile and History Interface
+13/10
+14/10
+8 hrs
+Quang
+3.2.2.6
+Design Logging, Monitoring and API Security
+15/10
+15/10
+8 hrs
+Hoang
+3.2.3
+Coding - Business Capability Implementation
+12/10
+23/10
+150 hrs
+As assigned
+3.2.3.1
+Integrate Cloud STT, LLM and TTS Runtime
+12/10
+13/10
+10 hrs
+Long
+3.2.3.2
+Implement Turn Orchestration and Timeout
+12/10
+12/10
+10 hrs
+Thinh
+3.2.3.3
+Implement Admin-controlled Provider Routing
+13/10
+13/10
+10 hrs
+Tri
+3.2.3.4
+Integrate System API Keys and Usage Limits
+14/10
+15/10
+10 hrs
+Quang
+3.2.3.5
+Complete Pairing, Approval and Ownership
+15/10
+15/10
+10 hrs
+Hoang
+3.2.3.6
+Implement Device Administration and Status Page
+15/10
+15/10
+10 hrs
+Long
+3.2.3.7
+Implement AI Profile, Language and Voice Interface
+16/10
+17/10
+10 hrs
+Thinh
+3.2.3.8
+Integrate Conversation History and Web Chat Sessions
+17/10
+17/10
+10 hrs
+Tri
+3.2.3.9
+Implement Monitoring, Logs and Telemetry
+18/10
+18/10
+10 hrs
+Quang
+3.2.3.10
+Optimize Queueing and Voice-session Concurrency
+19/10
+20/10
+10 hrs
+Hoang
+3.2.3.11
+STT-LLM-TTS Integration Regression Test [Testing]
+19/10
+19/10
+10 hrs
+Long
+3.2.3.12
+Conversation Timeout and Reconnect Regression Test [Testing]
+20/10
+20/10
+10 hrs
+Thinh
+3.2.3.13
+Provider Routing Fallback Test [Testing]
+21/10
+22/10
+10 hrs
+Tri
+3.2.3.14
+System API Key and Quota Authorization Test [Testing]
+22/10
+22/10
+10 hrs
+Quang
+3.2.3.15
+Pairing, Approval and Ownership Contract Test [Testing]
+23/10
+23/10
+10 hrs
+Hoang
+3.2.4
+Testing - Staged Testing Activities
+15/10
+25/10
+40 hrs
+As assigned
+3.2.4.1
+Voice Flow Smoke Test; Real-device E2E [Blocked without ESP32/provider]
+15/10
+15/10
+8 hrs
+Thinh
+3.2.4.2
+Test Quota, Keys and Provider Permissions
+17/10
+17/10
+8 hrs
+Tri
+3.2.4.3
+Test Admin/User Portal with Real Backend
+20/10
+20/10
+8 hrs
+Quang
+3.2.4.4
+Test Load, Response Time and Interruption Handling
+22/10
+22/10
+8 hrs
+Hoang
+3.2.4.5
+Test Data and History Protection
+25/10
+25/10
+8 hrs
+Long
+3.2.5
+Bug Fixing - Fixes and Regression
+18/10
+26/10
+21 hrs
+As assigned
+3.2.5.1
+Fix Timeout and Session Lifecycle Issues
+18/10
+18/10
+7 hrs
+Tri
+3.2.5.2
+Fix Quota/Provider and Data Synchronization Issues
+22/10
+22/10
+7 hrs
+Quang
+3.2.5.3
+Fix UI, Authorization and Regression Issues
+26/10
+26/10
+7 hrs
+Hoang
+3.2.6.1
+Sprint Review and Demonstration
+27/10
+27/10
+4 hrs
+Entire team
+3.2.6.2
+Sprint Retrospective and Action Items
+27/10
+27/10
+4 hrs
+Long / Entire team
+
+4.1.3 Sprint 3 — Portal, Data & Assistant Foundation
+WBS
+Work package
+Start
+Finish
+Effort
+Owner
+3.3
+SPRINT 3: Portal, Data & Assistant Foundation
+28/10
+15/11
+305 hrs
+Entire team
+3.3.1.1
+Sprint Planning Meeting
+28/10
+28/10
+8 hrs
+Long / Entire team
+3.3.1.2
+Sprint Backlog and Acceptance Checklist
+28/10
+29/10
+8 hrs
+Hoang, Long
+3.3.2
+Design - Staged Design Activities
+28/10
+03/11
+55 hrs
+As assigned
+3.3.2.1
+Design Calendar, Task and Reminder Tables
+28/10
+29/10
+8 hrs
+Hoang
+3.3.2.2
+Design Reminder Scheduling, Offline/Retry/ACK
+29/10
+29/10
+8 hrs
+Long
+3.3.2.3
+Design Calendar and Task Interface
+30/10
+30/10
+8 hrs
+Thinh
+3.3.2.4
+Design Personal Memory and Privacy Controls
+31/10
+31/10
+8 hrs
+Tri
+3.3.2.5
+Design AI_SERVER-Backend Tool Contract
+01/11
+02/11
+8 hrs
+Quang
+3.3.2.6
+Design Priority and Progress System
+02/11
+02/11
+8 hrs
+Hoang
+3.3.2.7
+Design Dashboard, Statistics and Reports
+03/11
+03/11
+7 hrs
+Long
+3.3.3
+Coding - Business Capability Implementation
+31/10
+12/11
+160 hrs
+As assigned
+3.3.3.1
+Build Personal Assistant MySQL Schema
+31/10
+01/11
+10 hrs
+Long
+3.3.3.2
+Build Calendar and Recurring-event API
+31/10
+31/10
+10 hrs
+Thinh
+3.3.3.3
+Implement Reminder Scheduler and Delivery
+01/11
+01/11
+10 hrs
+Tri
+3.3.3.4
+Task, Subtask and Priority API Design/Prototype [Partial]
+02/11
+03/11
+10 hrs
+Quang
+3.3.3.5
+Implement Calendar Conflict Detection
+02/11
+02/11
+10 hrs
+Hoang
+3.3.3.6
+Implement Calendar, Task and Progress Interface
+03/11
+03/11
+10 hrs
+Long
+3.3.3.7
+Long-term Memory and Privacy Contract [Deferred until Schema Is Approved]
+04/11
+05/11
+10 hrs
+Thinh
+3.3.3.8
+Integrate AI Profile Personalization
+05/11
+05/11
+10 hrs
+Tri
+3.3.3.9
+Build Calendar Summary from Available Data [Partial]
+05/11
+05/11
+10 hrs
+Quang
+3.3.3.10
+Voice Business Control and Confirmation Contract [Deferred]
+06/11
+07/11
+10 hrs
+Hoang
+3.3.3.11
+Dashboard and Resource Monitoring Integration [Partial]
+07/11
+07/11
+10 hrs
+Long
+3.3.3.12
+MySQL Schema Review and Migration Verification [Design/Testing]
+08/11
+08/11
+10 hrs
+Thinh
+3.3.3.13
+Calendar API Integration Test
+08/11
+09/11
+10 hrs
+Tri
+3.3.3.14
+Reminder Scheduler Retry/ACK Integration Test
+09/11
+09/11
+10 hrs
+Quang
+3.3.3.15
+Task API Contract Validation [Deferred if Schema Is Unavailable]
+10/11
+10/11
+10 hrs
+Hoang
+3.3.3.16
+Conflict Detection Design Review [Deferred if Task Schema Is Unavailable]
+11/11
+12/11
+10 hrs
+Long
+3.3.4
+Testing - Staged Testing Activities
+03/11
+13/11
+45 hrs
+As assigned
+3.3.4.1
+Test Calendar CRUD, Time Zones and Recurrence
+03/11
+03/11
+8 hrs
+Thinh
+3.3.4.2
+Test Offline/Retry/ACK Reminders
+05/11
+05/11
+8 hrs
+Tri
+3.3.4.3
+Test Task/Priority/Progress/Conflict [Blocked until Task Schema/API Exists]
+07/11
+07/11
+8 hrs
+Quang
+3.3.4.4
+Test User-level Privacy and Security
+09/11
+09/11
+7 hrs
+Hoang
+3.3.4.5
+Test Voice API with Real MySQL Data [Blocked until AI Contract Is Complete]
+11/11
+11/11
+7 hrs
+Long
+3.3.4.6
+Calendar CRUD and Time-zone Regression Test
+13/11
+13/11
+7 hrs
+Thinh
+3.3.5
+Bug Fixing - Fixes and Regression
+06/11
+14/11
+21 hrs
+As assigned
+3.3.5.1
+Fix Scheduler and Timing Accuracy Issues
+06/11
+06/11
+7 hrs
+Tri
+3.3.5.2
+Fix API/Frontend and Task Synchronization Issues
+10/11
+10/11
+7 hrs
+Quang
+3.3.5.3
+Fix Voice-tool, Privacy and Regression Issues
+14/11
+14/11
+7 hrs
+Hoang
+3.3.6.1
+Sprint Review and Demonstration
+15/11
+15/11
+4 hrs
+Entire team
+3.3.6.2
+Sprint Retrospective and Action Items
+15/11
+15/11
+4 hrs
+Long / Entire team
+
+4.1.4 Sprint 4 — Personal Assistant, OTA & Release
+WBS
+Work package
+Start
+Finish
+Effort
+Owner
+3.4
+SPRINT 4: Personal Assistant, OTA & Release
+16/11
+03/12
+330 hrs
+Entire team
+3.4.1.1
+Sprint Planning Meeting
+16/11
+16/11
+8 hrs
+Long / Entire team
+3.4.1.2
+Sprint Backlog and Acceptance Checklist
+16/11
+17/11
+8 hrs
+Hoang, Long
+3.4.2
+Design - Staged Design Activities
+16/11
+22/11
+62 hrs
+As assigned
+3.4.2.1
+Design Goal-based Personal Planning and Action Chains
+16/11
+17/11
+8 hrs
+Hoang
+3.4.2.2
+Design Deadlines, Overdue Tracking and Follow-up
+16/11
+16/11
+8 hrs
+Long
+3.4.2.3
+Design Progress Reports and Voice Workflow
+17/11
+17/11
+8 hrs
+Thinh
+3.4.2.4
+Design Reset, OTA and Recovery Protocol
+18/11
+18/11
+8 hrs
+Tri
+3.4.2.5
+Design End-to-end Test Cases and Benchmark
+19/11
+20/11
+8 hrs
+Quang
+3.4.2.6
+Design Local AI and Extended RAG Fallback [P1/P2; Conditional]
+20/11
+20/11
+8 hrs
+Hoang
+3.4.2.7
+Design Security Acceptance and Handover
+21/11
+21/11
+7 hrs
+Long
+3.4.2.8
+Review Personal Assistant Scope and Acceptance Criteria [Planning]
+22/11
+22/11
+7 hrs
+Thinh
+3.4.3
+Coding - Business Capability Implementation
+19/11
+29/11
+176 hrs
+As assigned
+3.4.3.1
+Complete Goal-based Personal Planning [P1; Deferred Unless Schema/API Is Ready]
+19/11
+20/11
+10 hrs
+Long
+3.4.3.2
+Integrate Incomplete-task Reminders [P1; Partial]
+19/11
+19/11
+10 hrs
+Thinh
+3.4.3.3
+Implement Deadline and Overdue Tracking [P1; Deferred]
+20/11
+20/11
+10 hrs
+Tri
+3.4.3.4
+Implement Periodic Work Reports [P1; Deferred]
+20/11
+21/11
+10 hrs
+Quang
+3.4.3.5
+Integrate Confirmed Action-chain Execution [P1/P2; Deferred]
+21/11
+21/11
+10 hrs
+Hoang
+3.4.3.6
+Integrate Voice for Calendar, Task and Reminder [P1; Blocked until AI Contract Is Ready]
+21/11
+21/11
+10 hrs
+Long
+3.4.3.7
+Complete Firmware OTA, Reset and Rollback [Partial; Hardware Verification Required]
+22/11
+23/11
+10 hrs
+Thinh
+3.4.3.8
+Complete Portal and OTA Administration Integration [Partial]
+23/11
+23/11
+10 hrs
+Tri
+3.4.3.9
+Integrate Local LLM Runtime [P1/P2; Deferred until Runtime Is Configured]
+23/11
+23/11
+10 hrs
+Quang
+3.4.3.10
+Complete RAG/Internet Tool [P1/P2; Deferred until Contract/Provider Is Ready]
+24/11
+25/11
+10 hrs
+Hoang
+3.4.3.11
+Optimize Reconnect, Resilience, Telemetry and Logs
+24/11
+24/11
+10 hrs
+Long
+3.4.3.12
+Prepare Release Package and Deployment Guide
+25/11
+25/11
+10 hrs
+Thinh
+3.4.3.13
+Personal Planning Integration Regression Test [Testing/Deferred]
+26/11
+27/11
+10 hrs
+Tri
+3.4.3.14
+Incomplete-task Reminder Regression Test [Testing]
+26/11
+26/11
+10 hrs
+Quang
+3.4.3.15
+Deadline and Overdue Regression Test [Testing/Deferred]
+27/11
+27/11
+9 hrs
+Hoang
+3.4.3.16
+Periodic Report Regression Test [Testing/Deferred]
+27/11
+28/11
+9 hrs
+Long
+3.4.3.17
+Action-chain Authorization Test [Testing/Deferred]
+28/11
+28/11
+9 hrs
+Thinh
+3.4.3.18
+Voice Calendar/Task/Reminder Contract Test [Testing/Blocked]
+29/11
+29/11
+9 hrs
+Tri
+3.4.4
+Testing - Staged Testing Activities
+21/11
+01/12
+48 hrs
+As assigned
+3.4.4.1
+Voice Calendar/Reminder Smoke Test [Blocked without ESP32/provider]
+21/11
+21/11
+8 hrs
+Thinh
+3.4.4.2
+Test OTA, Reset, Security and Reconnect APIs [Hardware OTA Blocked without Device]
+23/11
+23/11
+8 hrs
+Tri
+3.4.4.3
+Test Provider Fallback, Quota and Load
+25/11
+25/11
+8 hrs
+Quang
+3.4.4.4
+Test Sensitive Data, User Permissions and Logs
+27/11
+27/11
+8 hrs
+Hoang
+3.4.4.5
+Full-system Regression and Acceptance Test
+29/11
+29/11
+8 hrs
+Long
+3.4.4.6
+Full-system Release Regression Test
+01/12
+01/12
+8 hrs
+Thinh
+3.4.5
+Bug Fixing - Fixes and Regression
+25/11
+02/12
+20 hrs
+As assigned
+3.4.5.1
+Fix Device E2E and Reminder Issues [Conditional on Hardware]
+25/11
+25/11
+10 hrs
+Tri
+3.4.5.2
+Fix OTA, Reconnect and Security Issues
+02/12
+02/12
+10 hrs
+Quang
+3.4.6.1
+Sprint Review and Demonstration
+03/12
+03/12
+4 hrs
+Entire team
+3.4.6.2
+Sprint Retrospective and Action Items
+03/12
+03/12
+4 hrs
+Long / Entire team
+
+4.1.5 Preparation and Final Release
+WBS
+Work package
+Start
+Finish
+Effort
+Owner
+1
+Initial Requirements and Proposal
+06/09
+12/09
+56 hrs
+Entire team
+1.1
+Requirements Collection, Analysis and Scope Agreement
+06/09
+07/09
+18 hrs
+Hoang, Long
+1.2
+Proposal Preparation and Review
+08/09
+12/09
+38 hrs
+Entire team
+2
+Project Start-up and Documentation
+13/09
+19/09
+86 hrs
+Entire team
+2.1
+Project Kick-off with Technical Alignment and Toolchain Setup
+13/09
+13/09
+10 hrs
+Entire team
+2.2
+User Stories, Product Backlog, Design and Project Plan
+14/09
+19/09
+76 hrs
+Entire team
+3
+Development Sprints 1-4
+20/09
+03/12
+1,170 hrs
+Entire team
+4
+Project Retrospective and Final Integration
+04/12
+04/12
+22 hrs
+Entire team
+5
+Final Release, Demonstration and Handover
+05/12
+05/12
+16 hrs
+Entire team
+
+4.2 Workload and Cost
+Phase
+Calendar period
+Effort
+Design
+Coding
+Testing
+Bug Fixing
+Sprint 1
+20/09–08/10
+250
+42
+130
+35
+19
+Sprint 2
+09/10–27/10
+285
+50
+150
+40
+21
+Sprint 3
+28/10–15/11
+305
+55
+160
+45
+21
+Sprint 4
+16/11–03/12
+330
+62
+176
+48
+20
+
+Effort calculation
+Sprint 1–4: 250 + 285 + 305 + 330 = 1,170 person-hours
+Preparation and start-up: 56 + 86 = 142 person-hours
+Final integration and release: 22 + 16 = 38 person-hours
+Total project effort: 1,170 + 142 + 38 = 1,350 person-hours
+Cost item
+Calculation
+Cost (USD)
+Labour
+1,350 person-hours × 3 USD/hour
+4,050
+Other costs
+5 members × 100 USD
+500
+Total estimated cost
+Labour + other costs
+4,550
+
+Lưu ý: Đây là ước lượng kế hoạch 4 Sprint tương ứng ngân sách giờ công Proposal; không phải timesheet thực tế và cần nhóm/mentor rà soát. Việc chia 4 Sprint là thay đổi lịch nội bộ trong giai đoạn phát triển, giữ nguyên mốc phát hành.
+5. PROJECT RISKS
+Risk
+Impact
+Likelihood
+Mitigation strategy
+Xiaozhi device, TLS or WebSocket handshake failure
+High
+High
+Test the contract early; verify CA, SAN, certificates and WebSocket handshake.
+Cloud STT/LLM/TTS latency and shared quota limits
+High
+High
+Measure each pipeline stage; use timeout, retry and per-user/system-wide quota controls.
+Contract mismatch between FE, BE, AI_SERVER and Firmware
+High
+High
+Freeze and version the API contract; run weekly cross-system integration tests.
+Reminder scheduler failure, offline delivery or ACK loss
+High
+Medium
+Use idempotency, retry, delivery status and offline test cases.
+Scope of 79 features exceeds the available schedule
+High
+High
+Prioritize P0 features; move P1/P2 features to Deferred or Version 2.
+Local LLM, RAG or Internet Tool instability
+Medium
+High
+Treat these as conditional P1/P2 features; test only after runtime and provider configuration is ready.
+System API key or sensitive data leakage
+High
+Medium
+Store keys server-side; apply masking, access control, audit logs and rotation procedures.
+Missing physical ESP32 hardware
+High
+High
+Run contract and smoke tests first; mark real-device voice, OTA and audio tests as Blocked.
+
+6. DELIVERABLES AND ACCEPTANCE
+Deliverable
+Acceptance evidence
+Admin and User Portal
+UI and API work with correct permissions. Provider configuration is controlled by Admin.
+AI_SERVER and Xiaozhi
+WebSocket authentication, configuration and voice contract pass smoke/integration tests. Real-device voice and OTA tests require ESP32 and a real provider.
+Backend and MySQL
+Implemented APIs have working migrations, authorization, quota handling, history and automated/integration tests.
+Personal Assistant
+Calendar and reminder features are accepted when API, migration and tests pass. Task, memory, report and action features require approved schema and API contract.
+OTA and Reliability
+Reconnect, reset, OTA status and API behavior are tested. Hardware OTA is marked Blocked when no physical device is available.
+Documents and Demo
+User stories, product backlog, architecture, project plan, test cases and test evidence are updated.
+
+APPENDIX — FEATURE COVERAGE
+Đối chiếu phạm vi chức năng theo 5 module. Trong phần Coding WBS chỉ ghi đầu việc tổng hợp; các mã dưới đây dùng để kiểm tra độ phủ phạm vi, không đồng nghĩa mỗi mã có một chu kỳ Design–Code–Test–Fix riêng.
+Module
+Count
+Feature codes
+Admin Portal
+14
+ADM-01, ADM-02, ADM-03, ADM-04, ADM-05, ADM-06, ADM-07, ADM-08, ADM-09, ADM-10, ADM-11, ADM-12, ADM-13, ADM-14
+User Portal
+13
+USR-01, USR-02, USR-03, USR-04, USR-05, USR-08, USR-09, USR-10, USR-11, USR-12, USR-13, USR-14, USR-15
+AI_SERVER
+24
+AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, AI-10, AI-11, AI-12, AI-13, AI-14, AI-15, AI-16, AI-17, AI-18, AI-19, AI-20, AI-21, AI-22, AI-23, AI-24
+Xiaozhi Firmware
+13
+DEV-01, DEV-02, DEV-03, DEV-04, DEV-05, DEV-06, DEV-07, DEV-08, DEV-09, DEV-10, DEV-11, DEV-12, DEV-13
+Personal Assistant
+15
+PA-01, PA-02, PA-04, PA-05, PA-06, PA-08, PA-09, PA-10, PA-11, PA-12, PA-14, PA-15, PA-18, PA-22, PA-23
+
+Nguyên tắc phạm vi: USR-06 và USR-07 đã loại bỏ. API key hệ thống và lựa chọn Provider do Admin kiểm soát. Các module nâng cao triển khai theo mức độ ưu tiên và khả năng nghiệm thu thực tế.
+WBS và phạm vi đối chiếu / WBS cross-reference
+Project Plan WBS is the management-level identifier. The Sprint Backlog has 200 separately identified SB tasks. See the WBS Reconciliation sheet in AIVA_IoT_Sprint_Backlog.xlsx for phase-group links, candidate leaf WBS, planned owners and discrepancies. No leaf-level allocation is silently overridden. Test workbooks are outside revision 2. 1,350 person-hours is a planned effort, not an actual timesheet.
+Giải thích khối lượng kế hoạch
+Product Backlog: 401 giờ ước lượng tính năng (79 chức năng), không phải toàn bộ thời gian dự án. Project Plan: 1.170 giờ cho bốn Sprint (250 + 285 + 305 + 330), cộng 142 giờ chuẩn bị và 38 giờ tích hợp/bàn giao = 1.350 giờ. Chênh lệch 949 giờ = 769 giờ còn lại trong Sprint + 180 giờ ngoài Sprint; đây là phép đối chiếu số học, không phải timesheet hoặc phân bổ đã kiểm chứng theo từng tính năng. Không cộng 401 giờ thêm vào 1.350 giờ.
+Phạm vi và vai trò
+AI-04/AI-19 là P0 dự kiến Sprint 4, nghiệm thu phụ thuộc runtime; ADM-13/DEV-10 là P0 OTA Sprint 4, phụ thuộc kiểm tra thiết bị. Các nhãn Partial/Deferred/Blocked trong kế hoạch là điều kiện lập kế hoạch, không phải trạng thái thực hiện cuối kỳ. Vai trò nhóm theo bảng Team Information: Hoàng trưởng nhóm, Long Scrum Master; phân công chi tiết giữ nguyên nguồn, chờ đối chiếu xác nhận trong sheet WBS Reconciliation.
+Document revision / Lịch sử cập nhật
+02/12/2026 | Documentation revision 2 | Added planned-effort reconciliation, scope and detailed mapping reference; original owners preserved. | Review pending; no approval asserted.

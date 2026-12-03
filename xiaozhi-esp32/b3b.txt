@@ -1,0 +1,1427 @@
+﻿Executing action: reconfigure
+Running cmake in directory F:\codecapstone\tichhopv5\xiaozhi-esp32\build
+Executing "cmake -G Ninja -B F:\codecapstone\tichhopv5\xiaozhi-esp32\build -DPYTHON_DEPS_CHECKED=1 -DPYTHON=F:\ngonnguvisual\Espressif\python_env\idf6.0_py3.14_env\Scripts\python.exe -DESP_PLATFORM=1 -DIDF_TARGET=esp32s3 -DSDKCONFIG_DEFAULTS=sdkconfig.defaults;build/xiaozhi-build.sdkconfig.defaults -DBOARD_NAME=esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3 -DCCACHE_ENABLE=True F:\codecapstone\tichhopv5\xiaozhi-esp32"...
+-- Component directory F:/ngonnguvisual/v6.0.2/esp-idf/components/mqtt does not contain a CMakeLists.txt file. No component will be added
+-- Minimal build - ON
+-- ccache will be used for faster recompilation
+-- Building ESP-IDF components for target esp32s3
+NOTE: Skipping optional dependency: espressif/esp_ipa
+
+NOTE: Skipping optional dependency: espressif/esp_sccb_intf
+
+NOTE: Skipping optional dependency: espressif/esp_lcd_jd9365
+
+NOTE: Skipping optional dependency: waveshare/esp_lcd_hx8394
+
+NOTE: Skipping optional dependency: waveshare/esp_lcd_st7703
+
+NOTE: Skipping optional dependency: espressif/esp_lcd_ili9881c
+
+NOTE: Skipping optional dependency: espressif/esp_lcd_ek79007
+
+NOTE: Skipping optional dependency: espressif/esp_hosted
+
+NOTE: Skipping optional dependency: espressif/esp_wifi_remote
+
+NOTE: Skipping optional dependency: espfriends/servo_dog_ctrl
+
+NOTE: Skipping optional dependency: espressif/touch_slider_sensor
+
+NOTE: Skipping optional dependency: espressif/touch_button_sensor
+
+NOTE: Skipping optional dependency: kevincoooool/esp_lcd_st7102
+
+NOTE: Using component placed at F:\codecapstone\tichhopv5\xiaozhi-esp32\aiva-components\esp-wifi-connect for dependency "78/esp-wifi-connect", specified in F:\codecapstone\tichhopv5\xiaozhi-esp32\main\idf_component.yml
+
+NOTE: Skipping optional dependency: espressif/esp_h264
+
+NOTE: Processing 74 dependencies:
+
+NOTE: [1/74] 78/esp-ml307 (3.6.7)
+
+NOTE: [2/74] 78/esp-wifi-connect (3.2.2) (F:\codecapstone\tichhopv5\xiaozhi-esp32\aiva-components\esp-wifi-connect)
+
+NOTE: [3/74] 78/esp_lcd_nv3023 (1.0.1)
+
+NOTE: [4/74] 78/uart-eth-modem (0.6.0)
+
+NOTE: [5/74] 78/uart-uhci (0.3.3)
+
+NOTE: [6/74] 78/xiaozhi-fonts (2.0.0)
+
+NOTE: [7/74] cube32esp/xpowerslib (0.3.3)
+
+NOTE: [8/74] esphome/esp-hub75 (0.3.6)
+
+NOTE: [9/74] espressif/adc_battery_estimation (0.2.2)
+
+NOTE: [10/74] espressif/bmi270_sensor (0.1.2)
+
+NOTE: [11/74] espressif/bq27220 (0.2.0)
+
+NOTE: [12/74] espressif/button (4.2.3)
+
+NOTE: [13/74] espressif/cjson (1.7.19~2)
+
+NOTE: [14/74] espressif/cmake_utilities (0.5.0)
+
+NOTE: [15/74] espressif/dl_fft (0.8.0)
+
+NOTE: [16/74] espressif/esp-dsp (1.8.0)
+
+NOTE: [17/74] espressif/esp-sr (2.4.7)
+
+NOTE: [18/74] espressif/esp32-camera (2.2.0)
+
+NOTE: [19/74] espressif/esp_audio_codec (2.5.0)
+
+NOTE: [20/74] espressif/esp_audio_effects (1.3.0~1)
+
+NOTE: [21/74] espressif/esp_cam_sensor (2.7.0)
+
+NOTE: [22/74] espressif/esp_codec_dev (1.5.11)
+
+NOTE: [23/74] espressif/esp_image_effects (1.2.0)
+
+NOTE: [24/74] espressif/esp_io_expander (1.2.1)
+
+NOTE: [25/74] espressif/esp_io_expander_tca9554 (2.0.3)
+
+NOTE: [26/74] espressif/esp_io_expander_tca95xx_16bit (2.0.2)
+
+NOTE: [27/74] espressif/esp_jpeg (1.3.2)
+
+NOTE: [28/74] espressif/esp_lcd_axs15231b (2.1.1~1)
+
+NOTE: [29/74] espressif/esp_lcd_co5300 (2.2.0)
+
+NOTE: [30/74] espressif/esp_lcd_gc9a01 (2.0.4)
+
+NOTE: [31/74] espressif/esp_lcd_ili9341 (2.1.0)
+
+NOTE: [32/74] espressif/esp_lcd_panel_io_additions (1.0.1~1)
+
+NOTE: [33/74] espressif/esp_lcd_spd2010 (2.0.0~1)
+
+NOTE: [34/74] espressif/esp_lcd_st7701 (2.0.3)
+
+NOTE: [35/74] espressif/esp_lcd_st77916 (2.0.2)
+
+NOTE: [36/74] espressif/esp_lcd_st77922 (2.1.1)
+
+NOTE: [37/74] espressif/esp_lcd_st7796 (1.3.5)
+
+NOTE: [38/74] espressif/esp_lcd_touch (1.2.1)
+
+NOTE: [39/74] espressif/esp_lcd_touch_cst816s (1.1.2)
+
+NOTE: [40/74] espressif/esp_lcd_touch_ft5x06 (1.1.1)
+
+NOTE: [41/74] espressif/esp_lcd_touch_gt1151 (1.1.1)
+
+NOTE: [42/74] espressif/esp_lcd_touch_gt911 (1.2.2)
+
+NOTE: [43/74] espressif/esp_lcd_touch_st7123 (1.0.2)
+
+NOTE: [44/74] espressif/esp_lvgl_port (2.8.0~1)
+
+NOTE: [45/74] espressif/esp_mmap_assets (1.4.0)
+
+NOTE: [46/74] espressif/esp_new_jpeg (1.0.2)
+
+NOTE: [47/74] espressif/esp_sccb_intf (1.0.0)
+
+NOTE: [48/74] espressif/esp_video (2.6.0)
+
+NOTE: [49/74] espressif/freetype (2.15.0)
+
+NOTE: [50/74] espressif/gmf_fft (1.0.0)
+
+NOTE: [51/74] espressif/i2c_bus (1.5.2)
+
+NOTE: [52/74] espressif/iot_eth (0.1.0)
+
+NOTE: [53/74] espressif/iot_usbh_cdc (3.1.1)
+
+NOTE: [54/74] espressif/iot_usbh_rndis (0.3.1)
+
+NOTE: [55/74] espressif/knob (1.1.0)
+
+NOTE: [56/74] espressif/led_strip (3.0.3)
+
+NOTE: [57/74] espressif/mqtt (1.1.0)
+
+NOTE: [58/74] espressif/usb (1.6.1)
+
+NOTE: [59/74] espressif/usb_host_uvc (2.6.1)
+
+NOTE: [60/74] espressif2022/esp_emote_assets (0.1.2)
+
+NOTE: [61/74] espressif2022/esp_emote_expression (1.0.2)
+
+NOTE: [62/74] espressif2022/esp_emote_gfx (3.0.5)
+
+NOTE: [63/74] espressif2022/image_player (1.1.1)
+
+NOTE: [64/74] laride/heatshrink (0.4.1)
+
+NOTE: [65/74] lvgl/lvgl (9.5.0)
+
+NOTE: [66/74] m5stack/m5ioe1 (1.0.9)
+
+NOTE: [67/74] m5stack/m5pm1 (1.0.7)
+
+NOTE: [68/74] tny-robotics/sh1106-esp-idf (1.0.2)
+
+NOTE: [69/74] txp666/otto-emoji-gif-component (1.4.0)
+
+NOTE: [70/74] waveshare/custom_io_expander_ch32v003 (2.0.0)
+
+NOTE: [71/74] waveshare/esp_lcd_sh8601 (1.0.2)
+
+NOTE: [72/74] waveshare/esp_lcd_touch_cst9217 (1.0.4)
+
+NOTE: [73/74] wvirgil123/sscma_client (1.0.3)
+
+NOTE: [74/74] idf (6.0.2)
+
+python : CMake Warning at F:/ngonnguvisual/v6.0.2/esp-idf/tools/cmake/build.cmake:695 (message):
+At line:1 char:502
++ ... ozhi-esp32; python scripts/build.py custom/esp32-s3-n16r8 -c config.d ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (CMake Warning a...:695 (message)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Call Stack (most recent call first):
+  F:/ngonnguvisual/v6.0.2/esp-idf/tools/cmake/project.cmake:773 (idf_build_process)
+  CMakeLists.txt:13 (project)
+
+
+-- CONFIG_ESP32P4_SELECTS_REV_LESS_V3 is 
+-- IDF_VERSION_MAJOR is 6
+-- IDF_VERSION_MINOR is 0
+-- IDF_VERSION_PATCH is 2
+-- TARGET_LIB_PATH is set to: esp32s3
+-- ESP-TEE is currently supported only on the esp32c6;esp32h2;esp32c5;esp32c61 SoCs
+NOTE: Skipping optional dependency: espressif/esp_lcd_jd9365
+
+NOTE: Skipping optional dependency: waveshare/esp_lcd_hx8394
+
+NOTE: Skipping optional dependency: waveshare/esp_lcd_st7703
+
+NOTE: Skipping optional dependency: espressif/esp_lcd_ili9881c
+
+NOTE: Skipping optional dependency: espressif/esp_lcd_ek79007
+
+NOTE: Skipping optional dependency: espressif/esp_hosted
+
+NOTE: Skipping optional dependency: espressif/esp_wifi_remote
+
+NOTE: Skipping optional dependency: espfriends/servo_dog_ctrl
+
+NOTE: Skipping optional dependency: espressif/touch_slider_sensor
+
+NOTE: Skipping optional dependency: espressif/touch_button_sensor
+
+NOTE: Skipping optional dependency: kevincoooool/esp_lcd_st7102
+
+NOTE: Skipping optional dependency: espressif/esp_ipa
+
+NOTE: Skipping optional dependency: espressif/esp_sccb_intf
+
+-- KCONFIG_REPORT_VERBOSITY not set, using default
+-- Project sdkconfig file F:/codecapstone/tichhopv5/xiaozhi-esp32/sdkconfig
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:58: 
+SR_WN_WN9S_HILEXIN: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:62: 
+SR_WN_WN9S_HIESP: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:66: 
+SR_WN_WN9S_NIHAOXIAOZHI: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:70: 
+SR_WN_WN9S_HIJASON: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:79: 
+SR_WN_WN9_HILEXIN: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:83: 
+SR_WN_WN9_HIESP: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:87: 
+SR_WN_WN9L_JA_KONNICHIHAESP_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:91: 
+SR_WN_WN9L_FR_BONJOURESP_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:95: 
+SR_WN_WN9_NIHAOMIAOBAN_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:99: 
+SR_WN_WN9_XIAOAITONGXUE: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:103: 
+SR_WN_WN9L_XIAOAITONGXUE: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:107: 
+SR_WN_WN9_NIHAOXIAOZHI_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:111: 
+SR_WN_WN9L_NIHAOXIAOZHI_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:115: 
+SR_WN_WN9_ALEXA: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:119: 
+SR_WN_WN9_JARVIS_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:123: 
+SR_WN_WN9_COMPUTER_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:127: 
+SR_WN_WN9_HEYWILLOW_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:131: 
+SR_WN_WN9_HIMFIVE: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:135: 
+SR_WN_WN9_SOPHIA_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:139: 
+SR_WN_WN9_HEYWANDA_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:143: 
+SR_WN_WN9_HIJOLLY_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:147: 
+SR_WN_WN9_HIFAIRY_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:151: 
+SR_WN_WN9_HEYPRINTER_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:155: 
+SR_WN_WN9_MYCROFT_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:159: 
+SR_WN_WN9_HIJOY_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:163: 
+SR_WN_WN9_HIJASON_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:167: 
+SR_WN_WN9_ASTROLABE_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:171: 
+SR_WN_WN9_HEYILY_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:175: 
+SR_WN_WN9_BLUECHIP_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:179: 
+SR_WN_WN9_HIANDY_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:183: 
+SR_WN_WN9_HEYIVY_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:187: 
+SR_WN_WN9L_HISTACKCHAN_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:191: 
+SR_WN_WN9_HEYKIRA_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:195: 
+SR_WN_WN9L_HEYGIGI_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:199: 
+SR_WN_WN9_XIAOLONGXIAOLONG_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:203: 
+SR_WN_WN9_HIMIAOMIAO_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:207: 
+SR_WN_WN9_MIAOMIAOTONGXUE_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:211: 
+SR_WN_WN9_NIHAOXIAOXIN_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:215: 
+SR_WN_WN9_XIAOMEITONGXUE_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:219: 
+SR_WN_WN9_HILILI_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:223: 
+SR_WN_WN9_HITELLY_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:227: 
+SR_WN_WN9_XIAOBINXIAOBIN_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:231: 
+SR_WN_WN9_HAIXIAOWU_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:235: 
+SR_WN_WN9_XIAOYAXIAOYA_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:239: 
+SR_WN_WN9_LINAIBAN_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:243: 
+SR_WN_WN9_XIAOSUROU_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:247: 
+SR_WN_WN9_XIAOYUTONGXUE_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:251: 
+SR_WN_WN9_XIAOMINGTONGXUE_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:255: 
+SR_WN_WN9_XIAOKANGTONGXUE_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:259: 
+SR_WN_WN9_XIAOJIANXIAOJIAN_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:263: 
+SR_WN_WN9_XIAOTEXIAOTE_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:267: 
+SR_WN_WN9_NIHAOXIAOYI_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:271: 
+SR_WN_WN9_NIHAOBAIYING_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:275: 
+SR_WN_WN9_NIHAODONGDONG_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:279: 
+SR_WN_WN9_HIWALLE_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:283: 
+SR_WN_WN9_XIAOLUXIAOLU_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:287: 
+SR_WN_WN9_NIHAOXIAOAN_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:291: 
+SR_WN_WN9_NI3HAO3XIAO3MAI4_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:295: 
+SR_WN_WN9_NI3HAO3XIAO3RUI4_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:299: 
+SR_WN_WN9_HAI1XIAO3OU1_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:303: 
+SR_WN_WN9_XIAO3JIA1XIAO3JIA1_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:307: 
+SR_WN_WN9_XIAO3FENG1XIAO3FENG1_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value 
+is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:311: 
+SR_WN_WN9_HAI1XIAO3XIANG4_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:315: 
+SR_WN_WN9L_NI3HAO3XING1BAO3_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/host/nimble/Kconfig.in:1421: BT_NIMBLE_MESH_PROVISIONER: 'default 
+0' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/fatfs/Kconfig:230: FATFS_PRINT_LLI: 'default 0' is not a valid bool 
+value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/fatfs/Kconfig:235: FATFS_PRINT_FLOAT: 'default 0' is not a valid bool 
+value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/Kconfig.projbuild:385: Deprecation notice: hex literal '0' 
+without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/Kconfig.projbuild:425: Deprecation notice: hex literal '0' 
+without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/common/Kconfig.in:131: Deprecation notice: hex literal '0' without 
+'0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/host/nimble/Kconfig.in:1016: Deprecation notice: hex literal '0' 
+without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/controller/esp32c3/Kconfig.in:643: Deprecation notice: hex literal 
+'0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: 
+F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support\./lowpower/port/esp32p4/Kconfig.p4_rev3_mspi_workaround:6: 
+Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be 
+required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_mm/Kconfig:20: Deprecation notice: hex literal '0' without '0x' 
+prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system\./port/soc/esp32s3/Kconfig.memory:21: Deprecation notice: 
+hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' 
+prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/sdkconfig.rename.esp32s3:4: duplicate rename mapping for 
+CONFIG_BT_NIMBLE_COEX_PHY_CODED_TX_RX_TLIM_EN: previous target CONFIG_BT_LE_COEX_PHY_CODED_TX_RX_TLIM_EN, new target 
+CONFIG_BT_CTRL_COEX_PHY_CODED_TX_RX_TLIM_EN - last mapping is used
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/sdkconfig.rename.esp32s3:5: duplicate rename mapping for 
+CONFIG_BT_NIMBLE_COEX_PHY_CODED_TX_RX_TLIM_DIS: previous target CONFIG_BT_LE_COEX_PHY_CODED_TX_RX_TLIM_DIS, new target 
+CONFIG_BT_CTRL_COEX_PHY_CODED_TX_RX_TLIM_DIS - last mapping is used
+
+Loading defaults file F:/codecapstone/tichhopv5/xiaozhi-esp32/sdkconfig.defaults...
+
+NOTE: C:\Users\thmze\AppData\Local\Temp\kconfgen_tmp9prxmw9l:34: CONFIG_NEWLIB_NANO_FORMAT was replaced with 
+CONFIG_LIBC_NEWLIB_NANO_FORMAT
+
+Loading defaults file F:/codecapstone/tichhopv5/xiaozhi-esp32/sdkconfig.defaults.esp32s3...
+
+Loading defaults file F:/codecapstone/tichhopv5/xiaozhi-esp32/build/xiaozhi-build.sdkconfig.defaults...
+
+NOTE: Kconfig parser version: 1
+
+NOTE: Kconfig defaults policy: use sdkconfig
+
+NOTE: Status: Finished with notifications
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_libc/Kconfig:106: LIBC_NEWLIB_NANO_FORMAT has user-set value y 
+from C:\Users\thmze\AppData\Local\Temp\kconfgen_tmp9prxmw9l but is not visible (disabled dependency)
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/lvgl__lvgl/Kconfig:1229: LV_USE_CALENDAR_HEADER_ARROW 
+has user-set value n from C:\Users\thmze\AppData\Local\Temp\kconfgen_tmp9prxmw9l but is not visible (disabled 
+dependency)
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/lvgl__lvgl/Kconfig:1233: 
+LV_USE_CALENDAR_HEADER_DROPDOWN has user-set value n from C:\Users\thmze\AppData\Local\Temp\kconfgen_tmp9prxmw9l but 
+is not visible (disabled dependency)
+
+CMake Warning at F:/ngonnguvisual/v6.0.2/esp-idf/tools/cmake/project.cmake:786 (message):
+  Missing kconfig option.  Re-run the build process...
+Call Stack (most recent call first):
+  CMakeLists.txt:13 (project)
+
+
+NOTE: Skipping optional dependency: espressif/esp_h264
+
+NOTE: Skipping optional dependency: espressif/esp_ipa
+
+NOTE: Skipping optional dependency: espressif/esp_sccb_intf
+
+NOTE: Skipping optional dependency: espressif/esp_lcd_jd9365
+
+NOTE: Skipping optional dependency: waveshare/esp_lcd_hx8394
+
+NOTE: Skipping optional dependency: waveshare/esp_lcd_st7703
+
+NOTE: Skipping optional dependency: espressif/esp_lcd_ili9881c
+
+NOTE: Skipping optional dependency: espressif/esp_lcd_ek79007
+
+NOTE: Skipping optional dependency: espressif/esp_hosted
+
+NOTE: Skipping optional dependency: espressif/esp_wifi_remote
+
+NOTE: Skipping optional dependency: espfriends/servo_dog_ctrl
+
+NOTE: Skipping optional dependency: espressif/touch_slider_sensor
+
+NOTE: Skipping optional dependency: espressif/touch_button_sensor
+
+NOTE: Skipping optional dependency: kevincoooool/esp_lcd_st7102
+
+NOTE: Using component placed at F:\codecapstone\tichhopv5\xiaozhi-esp32\aiva-components\esp-wifi-connect for dependency "78/esp-wifi-connect", specified in F:\codecapstone\tichhopv5\xiaozhi-esp32\main\idf_component.yml
+
+NOTE: Skipping optional dependency: espressif/freetype
+
+NOTE: Skipping optional dependency: espressif/libjpeg-turbo
+
+NOTE: Skipping optional dependency: espressif/libpng
+
+NOTE: Skipping optional dependency: espressif/lz4
+
+NOTE: Processing 74 dependencies:
+
+NOTE: [1/74] 78/esp-ml307 (3.6.7)
+
+NOTE: [2/74] 78/esp-wifi-connect (3.2.2) (F:\codecapstone\tichhopv5\xiaozhi-esp32\aiva-components\esp-wifi-connect)
+
+NOTE: [3/74] 78/esp_lcd_nv3023 (1.0.1)
+
+NOTE: [4/74] 78/uart-eth-modem (0.6.0)
+
+NOTE: [5/74] 78/uart-uhci (0.3.3)
+
+NOTE: [6/74] 78/xiaozhi-fonts (2.0.0)
+
+NOTE: [7/74] cube32esp/xpowerslib (0.3.3)
+
+NOTE: [8/74] esphome/esp-hub75 (0.3.6)
+
+NOTE: [9/74] espressif/adc_battery_estimation (0.2.2)
+
+NOTE: [10/74] espressif/bmi270_sensor (0.1.2)
+
+NOTE: [11/74] espressif/bq27220 (0.2.0)
+
+NOTE: [12/74] espressif/button (4.2.3)
+
+NOTE: [13/74] espressif/cjson (1.7.19~2)
+
+NOTE: [14/74] espressif/cmake_utilities (0.5.0)
+
+NOTE: [15/74] espressif/dl_fft (0.8.0)
+
+NOTE: [16/74] espressif/esp-dsp (1.8.0)
+
+NOTE: [17/74] espressif/esp-sr (2.4.7)
+
+NOTE: [18/74] espressif/esp32-camera (2.2.0)
+
+NOTE: [19/74] espressif/esp_audio_codec (2.5.0)
+
+NOTE: [20/74] espressif/esp_audio_effects (1.3.0~1)
+
+NOTE: [21/74] espressif/esp_cam_sensor (2.7.0)
+
+NOTE: [22/74] espressif/esp_codec_dev (1.5.11)
+
+NOTE: [23/74] espressif/esp_image_effects (1.2.0)
+
+NOTE: [24/74] espressif/esp_io_expander (1.2.1)
+
+NOTE: [25/74] espressif/esp_io_expander_tca9554 (2.0.3)
+
+NOTE: [26/74] espressif/esp_io_expander_tca95xx_16bit (2.0.2)
+
+NOTE: [27/74] espressif/esp_jpeg (1.3.2)
+
+NOTE: [28/74] espressif/esp_lcd_axs15231b (2.1.1~1)
+
+NOTE: [29/74] espressif/esp_lcd_co5300 (2.2.0)
+
+NOTE: [30/74] espressif/esp_lcd_gc9a01 (2.0.4)
+
+NOTE: [31/74] espressif/esp_lcd_ili9341 (2.1.0)
+
+NOTE: [32/74] espressif/esp_lcd_panel_io_additions (1.0.1~1)
+
+NOTE: [33/74] espressif/esp_lcd_spd2010 (2.0.0~1)
+
+NOTE: [34/74] espressif/esp_lcd_st7701 (2.0.3)
+
+NOTE: [35/74] espressif/esp_lcd_st77916 (2.0.2)
+
+NOTE: [36/74] espressif/esp_lcd_st77922 (2.1.1)
+
+NOTE: [37/74] espressif/esp_lcd_st7796 (1.3.5)
+
+NOTE: [38/74] espressif/esp_lcd_touch (1.2.1)
+
+NOTE: [39/74] espressif/esp_lcd_touch_cst816s (1.1.2)
+
+NOTE: [40/74] espressif/esp_lcd_touch_ft5x06 (1.1.1)
+
+NOTE: [41/74] espressif/esp_lcd_touch_gt1151 (1.1.1)
+
+NOTE: [42/74] espressif/esp_lcd_touch_gt911 (1.2.2)
+
+NOTE: [43/74] espressif/esp_lcd_touch_st7123 (1.0.2)
+
+NOTE: [44/74] espressif/esp_lvgl_port (2.8.0~1)
+
+NOTE: [45/74] espressif/esp_mmap_assets (1.4.0)
+
+NOTE: [46/74] espressif/esp_new_jpeg (1.0.2)
+
+NOTE: [47/74] espressif/esp_sccb_intf (1.0.0)
+
+NOTE: [48/74] espressif/esp_video (2.6.0)
+
+NOTE: [49/74] espressif/freetype (2.15.0)
+
+NOTE: [50/74] espressif/gmf_fft (1.0.0)
+
+NOTE: [51/74] espressif/i2c_bus (1.5.2)
+
+NOTE: [52/74] espressif/iot_eth (0.1.0)
+
+NOTE: [53/74] espressif/iot_usbh_cdc (3.1.1)
+
+NOTE: [54/74] espressif/iot_usbh_rndis (0.3.1)
+
+NOTE: [55/74] espressif/knob (1.1.0)
+
+NOTE: [56/74] espressif/led_strip (3.0.3)
+
+NOTE: [57/74] espressif/mqtt (1.1.0)
+
+NOTE: [58/74] espressif/usb (1.6.1)
+
+NOTE: [59/74] espressif/usb_host_uvc (2.6.1)
+
+NOTE: [60/74] espressif2022/esp_emote_assets (0.1.2)
+
+NOTE: [61/74] espressif2022/esp_emote_expression (1.0.2)
+
+NOTE: [62/74] espressif2022/esp_emote_gfx (3.0.5)
+
+NOTE: [63/74] espressif2022/image_player (1.1.1)
+
+NOTE: [64/74] laride/heatshrink (0.4.1)
+
+NOTE: [65/74] lvgl/lvgl (9.5.0)
+
+NOTE: [66/74] m5stack/m5ioe1 (1.0.9)
+
+NOTE: [67/74] m5stack/m5pm1 (1.0.7)
+
+NOTE: [68/74] tny-robotics/sh1106-esp-idf (1.0.2)
+
+NOTE: [69/74] txp666/otto-emoji-gif-component (1.4.0)
+
+NOTE: [70/74] waveshare/custom_io_expander_ch32v003 (2.0.0)
+
+NOTE: [71/74] waveshare/esp_lcd_sh8601 (1.0.2)
+
+NOTE: [72/74] waveshare/esp_lcd_touch_cst9217 (1.0.4)
+
+NOTE: [73/74] wvirgil123/sscma_client (1.0.3)
+
+NOTE: [74/74] idf (6.0.2)
+
+-- CONFIG_ESP32P4_SELECTS_REV_LESS_V3 is 
+-- IDF_VERSION_MAJOR is 6
+-- IDF_VERSION_MINOR is 0
+-- IDF_VERSION_PATCH is 2
+-- TARGET_LIB_PATH is set to: esp32s3
+-- ESP-TEE is currently supported only on the esp32c6;esp32h2;esp32c5;esp32c61 SoCs
+NOTE: Skipping optional dependency: espressif/esp_lcd_jd9365
+
+NOTE: Skipping optional dependency: waveshare/esp_lcd_hx8394
+
+NOTE: Skipping optional dependency: waveshare/esp_lcd_st7703
+
+NOTE: Skipping optional dependency: espressif/esp_lcd_ili9881c
+
+NOTE: Skipping optional dependency: espressif/esp_lcd_ek79007
+
+NOTE: Skipping optional dependency: espressif/esp_hosted
+
+NOTE: Skipping optional dependency: espressif/esp_wifi_remote
+
+NOTE: Skipping optional dependency: espfriends/servo_dog_ctrl
+
+NOTE: Skipping optional dependency: espressif/touch_slider_sensor
+
+NOTE: Skipping optional dependency: espressif/touch_button_sensor
+
+NOTE: Skipping optional dependency: kevincoooool/esp_lcd_st7102
+
+NOTE: Skipping optional dependency: espressif/esp_h264
+
+NOTE: Skipping optional dependency: espressif/esp_ipa
+
+NOTE: Skipping optional dependency: espressif/esp_sccb_intf
+
+-- KCONFIG_REPORT_VERBOSITY not set, using default
+-- Project sdkconfig file F:/codecapstone/tichhopv5/xiaozhi-esp32/sdkconfig
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:58: 
+SR_WN_WN9S_HILEXIN: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:62: 
+SR_WN_WN9S_HIESP: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:66: 
+SR_WN_WN9S_NIHAOXIAOZHI: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:70: 
+SR_WN_WN9S_HIJASON: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:79: 
+SR_WN_WN9_HILEXIN: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:83: 
+SR_WN_WN9_HIESP: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:87: 
+SR_WN_WN9L_JA_KONNICHIHAESP_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:91: 
+SR_WN_WN9L_FR_BONJOURESP_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:95: 
+SR_WN_WN9_NIHAOMIAOBAN_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:99: 
+SR_WN_WN9_XIAOAITONGXUE: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:103: 
+SR_WN_WN9L_XIAOAITONGXUE: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:107: 
+SR_WN_WN9_NIHAOXIAOZHI_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:111: 
+SR_WN_WN9L_NIHAOXIAOZHI_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:115: 
+SR_WN_WN9_ALEXA: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:119: 
+SR_WN_WN9_JARVIS_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:123: 
+SR_WN_WN9_COMPUTER_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:127: 
+SR_WN_WN9_HEYWILLOW_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:131: 
+SR_WN_WN9_HIMFIVE: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:135: 
+SR_WN_WN9_SOPHIA_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:139: 
+SR_WN_WN9_HEYWANDA_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:143: 
+SR_WN_WN9_HIJOLLY_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:147: 
+SR_WN_WN9_HIFAIRY_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:151: 
+SR_WN_WN9_HEYPRINTER_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:155: 
+SR_WN_WN9_MYCROFT_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:159: 
+SR_WN_WN9_HIJOY_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:163: 
+SR_WN_WN9_HIJASON_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:167: 
+SR_WN_WN9_ASTROLABE_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:171: 
+SR_WN_WN9_HEYILY_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:175: 
+SR_WN_WN9_BLUECHIP_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:179: 
+SR_WN_WN9_HIANDY_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:183: 
+SR_WN_WN9_HEYIVY_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:187: 
+SR_WN_WN9L_HISTACKCHAN_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:191: 
+SR_WN_WN9_HEYKIRA_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:195: 
+SR_WN_WN9L_HEYGIGI_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:199: 
+SR_WN_WN9_XIAOLONGXIAOLONG_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:203: 
+SR_WN_WN9_HIMIAOMIAO_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:207: 
+SR_WN_WN9_MIAOMIAOTONGXUE_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:211: 
+SR_WN_WN9_NIHAOXIAOXIN_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:215: 
+SR_WN_WN9_XIAOMEITONGXUE_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:219: 
+SR_WN_WN9_HILILI_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:223: 
+SR_WN_WN9_HITELLY_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:227: 
+SR_WN_WN9_XIAOBINXIAOBIN_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:231: 
+SR_WN_WN9_HAIXIAOWU_TTS: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:235: 
+SR_WN_WN9_XIAOYAXIAOYA_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:239: 
+SR_WN_WN9_LINAIBAN_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:243: 
+SR_WN_WN9_XIAOSUROU_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:247: 
+SR_WN_WN9_XIAOYUTONGXUE_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:251: 
+SR_WN_WN9_XIAOMINGTONGXUE_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:255: 
+SR_WN_WN9_XIAOKANGTONGXUE_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:259: 
+SR_WN_WN9_XIAOJIANXIAOJIAN_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:263: 
+SR_WN_WN9_XIAOTEXIAOTE_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:267: 
+SR_WN_WN9_NIHAOXIAOYI_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:271: 
+SR_WN_WN9_NIHAOBAIYING_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:275: 
+SR_WN_WN9_NIHAODONGDONG_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:279: 
+SR_WN_WN9_HIWALLE_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 
+'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:283: 
+SR_WN_WN9_XIAOLUXIAOLU_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:287: 
+SR_WN_WN9_NIHAOXIAOAN_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated 
+as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:291: 
+SR_WN_WN9_NI3HAO3XIAO3MAI4_TTS2: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:295: 
+SR_WN_WN9_NI3HAO3XIAO3RUI4_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:299: 
+SR_WN_WN9_HAI1XIAO3OU1_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:303: 
+SR_WN_WN9_XIAO3JIA1XIAO3JIA1_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:307: 
+SR_WN_WN9_XIAO3FENG1XIAO3FENG1_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value 
+is treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:311: 
+SR_WN_WN9_HAI1XIAO3XIANG4_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr/Kconfig.projbuild:315: 
+SR_WN_WN9L_NI3HAO3XING1BAO3_TTS3: 'default False' is not a valid bool value (only 'y' and 'n' are allowed). Value is 
+treated as 'n'.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/host/nimble/Kconfig.in:1421: BT_NIMBLE_MESH_PROVISIONER: 'default 
+0' is not a valid bool value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/fatfs/Kconfig:230: FATFS_PRINT_LLI: 'default 0' is not a valid bool 
+value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/fatfs/Kconfig:235: FATFS_PRINT_FLOAT: 'default 0' is not a valid bool 
+value (only 'y' and 'n' are allowed). Value is treated as 'n'.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/Kconfig.projbuild:385: Deprecation notice: hex literal '0' 
+without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/Kconfig.projbuild:425: Deprecation notice: hex literal '0' 
+without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/common/Kconfig.in:131: Deprecation notice: hex literal '0' without 
+'0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/host/nimble/Kconfig.in:1016: Deprecation notice: hex literal '0' 
+without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/controller/esp32c3/Kconfig.in:643: Deprecation notice: hex literal 
+'0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: 
+F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support\./lowpower/port/esp32p4/Kconfig.p4_rev3_mspi_workaround:6: 
+Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be 
+required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_mm/Kconfig:20: Deprecation notice: hex literal '0' without '0x' 
+prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system\./port/soc/esp32s3/Kconfig.memory:21: Deprecation notice: 
+hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' 
+prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/sdkconfig.rename.esp32s3:4: duplicate rename mapping for 
+CONFIG_BT_NIMBLE_COEX_PHY_CODED_TX_RX_TLIM_EN: previous target CONFIG_BT_LE_COEX_PHY_CODED_TX_RX_TLIM_EN, new target 
+CONFIG_BT_CTRL_COEX_PHY_CODED_TX_RX_TLIM_EN - last mapping is used
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bt/sdkconfig.rename.esp32s3:5: duplicate rename mapping for 
+CONFIG_BT_NIMBLE_COEX_PHY_CODED_TX_RX_TLIM_DIS: previous target CONFIG_BT_LE_COEX_PHY_CODED_TX_RX_TLIM_DIS, new target 
+CONFIG_BT_CTRL_COEX_PHY_CODED_TX_RX_TLIM_DIS - last mapping is used
+
+Loading defaults file F:/codecapstone/tichhopv5/xiaozhi-esp32/sdkconfig.defaults...
+
+NOTE: C:\Users\thmze\AppData\Local\Temp\kconfgen_tmpwe65mrj6:34: CONFIG_NEWLIB_NANO_FORMAT was replaced with 
+CONFIG_LIBC_NEWLIB_NANO_FORMAT
+
+Loading defaults file F:/codecapstone/tichhopv5/xiaozhi-esp32/sdkconfig.defaults.esp32s3...
+
+Loading defaults file F:/codecapstone/tichhopv5/xiaozhi-esp32/build/xiaozhi-build.sdkconfig.defaults...
+
+NOTE: Kconfig parser version: 1
+
+NOTE: Kconfig defaults policy: use sdkconfig
+
+NOTE: Status: Finished with notifications
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_libc/Kconfig:106: LIBC_NEWLIB_NANO_FORMAT has user-set value y 
+from C:\Users\thmze\AppData\Local\Temp\kconfgen_tmpwe65mrj6 but is not visible (disabled dependency)
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/lvgl__lvgl/Kconfig:1229: LV_USE_CALENDAR_HEADER_ARROW 
+has user-set value n from C:\Users\thmze\AppData\Local\Temp\kconfgen_tmpwe65mrj6 but is not visible (disabled 
+dependency)
+
+NOTE: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/lvgl__lvgl/Kconfig:1233: 
+LV_USE_CALENDAR_HEADER_DROPDOWN has user-set value n from C:\Users\thmze\AppData\Local\Temp\kconfgen_tmpwe65mrj6 but 
+is not visible (disabled dependency)
+
+-- Compiler supported targets: xtensa-esp-elf
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- App "xiaozhi" version: 2.4.2
+-- Setting up mbedtls configuration
+-- Linkage type is PUBLIC
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_wdt/esp32s3/rom.wdt.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system/ld/esp32s3/memory.ld.in
+--   -> Preprocessing .in script: F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system/ld/esp32s3/memory.ld.in
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system/ld/esp32s3/sections.ld.in
+--   -> Preprocessing .in script: F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system/ld/esp32s3/sections.ld.in
+--   -> Applying ldgen processing: F:/codecapstone/tichhopv5/xiaozhi-esp32/build/esp-idf/esp_system/ld/sections.ld.in
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.api.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.bt_funcs.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.libgcc.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.version.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.ble_master.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.ble_50.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.ble_smp.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.ble_dtm.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.ble_test.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.ble_scan.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.libc.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/soc/esp32s3/ld/esp32s3.peripherals.ld
+-- I2C_BUS: 1.5.2
+78/esp_wifi_connect: IDF_VERSION_MAJOR is 6
+78/esp_wifi_connect: idf_component_register for v6 used
+-- ESP_LCD_NV3023: 1.0.1
+-- IOT_ETH: 0.1.0
+-- ADC_BATTERY_ESTIMATION: 0.2.2
+-- BUTTON: 4.2.3
+-- CONFIG_ESP32P4_SELECTS_REV_LESS_V3 is 
+-- IDF_VERSION_MAJOR is 6
+-- IDF_VERSION_MINOR is 0
+-- IDF_VERSION_PATCH is 2
+-- TARGET_LIB_PATH is set to: esp32s3
+-- ESP_LCD_AXS15231B: 2.1.1
+-- ESP_LCD_CO5300: 2.2.0
+-- ESP_LCD_GC9A01: 2.0.4
+-- ESP_LCD_ILI9341: 2.1.0
+-- ESP_LCD_PANEL_IO_ADDITIONS: 1.0.1
+-- ESP_LCD_SPD2010: 2.0.0
+-- ESP_LCD_ST7701: 2.0.3
+-- ESP_LCD_ST77916: 2.0.2
+-- ESP_LCD_ST77922: 2.1.1
+-- ESP_LCD_ST7796: 1.3.5
+-- ESP_LCD_TOUCH_ST7123: 1.0.2
+-- LVGL version: 9.5.0
+-- ESP_MMAP_ASSETS: 1.4.0
+-- ESP_CAM_SENSOR: 2.7.0
+-- ESP_VIDEO: 2.6.0
+-- IOT_USBH_CDC: 3.1.1
+-- IOT_USBH_RNDIS: 0.3.1
+-- KNOB: 1.1.0
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+-- Could NOT find ZLIB (missing: ZLIB_LIBRARY ZLIB_INCLUDE_DIR) 
+-- Could NOT find PNG (missing: PNG_LIBRARY PNG_PNG_INCLUDE_DIR) 
+-- Could NOT find ZLIB (missing: ZLIB_LIBRARY ZLIB_INCLUDE_DIR) 
+-- ESP_EMOTE_EXPRESSION: 1.0.2
+-- Otto Emoji GIF Component: gifs only at F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/txp666__otto-emoji-gif-component/gifs
+-- ESP_LCD_SH8601: 1.0.2
+-- Default assets build configured: F:/codecapstone/tichhopv5/xiaozhi-esp32/build/generated_assets.bin
+-- Generated default assets flash configured: F:/codecapstone/tichhopv5/xiaozhi-esp32/build/generated_assets.bin -> assets partition
+-- Component idf::espressif2022__esp_emote_expression will be linked with -Wl,--whole-archive
+-- Component idf::main will be linked with -Wl,--whole-archive
+-- Components: 78__esp-ml307 78__esp_lcd_nv3023 78__uart-eth-modem 78__uart-uhci 78__xiaozhi-fonts app_update bootloader bootloader_support bt console cube32esp__xpowerslib cxx driver efuse esp-tls esp-wifi-connect esp_adc esp_app_format esp_blockdev esp_bootloader_format esp_coex esp_common esp_driver_bitscrambler esp_driver_cam esp_driver_dma esp_driver_gpio esp_driver_i2c esp_driver_i2s esp_driver_isp esp_driver_jpeg esp_driver_ledc esp_driver_parlio esp_driver_ppa esp_driver_rmt esp_driver_sd_intf esp_driver_sdmmc esp_driver_sdspi esp_driver_spi esp_driver_tsens esp_driver_uart esp_driver_usb_serial_jtag esp_eth esp_event esp_gdbstub esp_hal_ana_conv esp_hal_cam esp_hal_clock esp_hal_dma esp_hal_gpio esp_hal_gpspi esp_hal_i2c esp_hal_i2s esp_hal_jpeg esp_hal_lcd esp_hal_ledc esp_hal_mspi esp_hal_parlio esp_hal_pmu esp_hal_ppa esp_hal_rmt esp_hal_rtc_timer esp_hal_sd esp_hal_security esp_hal_timg esp_hal_touch_sens esp_hal_twai esp_hal_uart esp_hal_usb esp_hal_wdt esp_http_client esp_http_server esp_hw_support esp_lcd esp_libc esp_mm esp_netif esp_netif_stack esp_partition esp_phy esp_pm esp_psram esp_ringbuf esp_rom esp_security esp_stdio esp_system esp_timer esp_usb_cdc_rom_console esp_wifi esphome__esp-hub75 espressif2022__esp_emote_assets espressif2022__esp_emote_expression espressif2022__esp_emote_gfx espressif2022__image_player espressif__adc_battery_estimation espressif__bmi270_sensor espressif__bq27220 espressif__button espressif__cjson espressif__cmake_utilities espressif__dl_fft espressif__esp-dsp espressif__esp-sr espressif__esp32-camera espressif__esp_audio_codec espressif__esp_audio_effects espressif__esp_cam_sensor espressif__esp_codec_dev espressif__esp_image_effects espressif__esp_io_expander espressif__esp_io_expander_tca9554 espressif__esp_io_expander_tca95xx_16bit espressif__esp_jpeg espressif__esp_lcd_axs15231b espressif__esp_lcd_co5300 espressif__esp_lcd_gc9a01 espressif__esp_lcd_ili9341 espressif__esp_lcd_panel_io_additions espressif__esp_lcd_spd2010 espressif__esp_lcd_st7701 espressif__esp_lcd_st77916 espressif__esp_lcd_st77922 espressif__esp_lcd_st7796 espressif__esp_lcd_touch espressif__esp_lcd_touch_cst816s espressif__esp_lcd_touch_ft5x06 espressif__esp_lcd_touch_gt1151 espressif__esp_lcd_touch_gt911 espressif__esp_lcd_touch_st7123 espressif__esp_lvgl_port espressif__esp_mmap_assets espressif__esp_new_jpeg espressif__esp_sccb_intf espressif__esp_video espressif__freetype espressif__gmf_fft espressif__i2c_bus espressif__iot_eth espressif__iot_usbh_cdc espressif__iot_usbh_rndis espressif__knob espressif__led_strip espressif__mqtt espressif__usb espressif__usb_host_uvc esptool_py fatfs freertos hal heap http_parser laride__heatshrink log lvgl__lvgl lwip m5stack__m5ioe1 m5stack__m5pm1 main mbedtls nvs_flash nvs_sec_provider partition_table pthread sdmmc soc spi_flash spiffs tcp_transport tny-robotics__sh1106-esp-idf txp666__otto-emoji-gif-component vfs waveshare__custom_io_expander_ch32v003 waveshare__esp_lcd_sh8601 waveshare__esp_lcd_touch_cst9217 wear_levelling wpa_supplicant wvirgil123__sscma_client xtensa
+-- Component paths: F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/78__esp-ml307 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/78__esp_lcd_nv3023 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/78__uart-eth-modem F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/78__uart-uhci F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/78__xiaozhi-fonts F:/ngonnguvisual/v6.0.2/esp-idf/components/app_update F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader_support F:/ngonnguvisual/v6.0.2/esp-idf/components/bt F:/ngonnguvisual/v6.0.2/esp-idf/components/console F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/cube32esp__xpowerslib F:/ngonnguvisual/v6.0.2/esp-idf/components/cxx F:/ngonnguvisual/v6.0.2/esp-idf/components/driver F:/ngonnguvisual/v6.0.2/esp-idf/components/efuse F:/ngonnguvisual/v6.0.2/esp-idf/components/esp-tls F:/codecapstone/tichhopv5/xiaozhi-esp32/aiva-components/esp-wifi-connect F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_adc F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_app_format F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_blockdev F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_bootloader_format F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_coex F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_common F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_bitscrambler F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_cam F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_dma F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_gpio F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_i2c F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_i2s F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_isp F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_jpeg F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_ledc F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_parlio F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_ppa F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_rmt F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_sd_intf F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_sdmmc F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_sdspi F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_spi F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_tsens F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_uart F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_usb_serial_jtag F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_eth F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_event F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_gdbstub F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_ana_conv F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_cam F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_clock F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_dma F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpio F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpspi F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_i2c F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_i2s F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_jpeg F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_lcd F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_ledc F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_mspi F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_parlio F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_pmu F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_ppa F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_rmt F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_rtc_timer F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_sd F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_security F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_timg F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_touch_sens F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_twai F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_uart F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_usb F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_wdt F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_http_client F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_http_server F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_lcd F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_libc F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_mm F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_netif F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_netif_stack F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_partition F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_phy F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_pm F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_psram F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_ringbuf F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_security F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_stdio F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_timer F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_usb_cdc_rom_console F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_wifi F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/esphome__esp-hub75 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif2022__esp_emote_assets F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif2022__esp_emote_expression F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif2022__esp_emote_gfx F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif2022__image_player F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__adc_battery_estimation F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__bmi270_sensor F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__bq27220 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__button F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__cjson F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__cmake_utilities F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__dl_fft F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-dsp F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp-sr F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp32-camera F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_audio_codec F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_audio_effects F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_cam_sensor F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_codec_dev F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_image_effects F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_io_expander F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_io_expander_tca9554 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_io_expander_tca95xx_16bit F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_jpeg F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_axs15231b F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_co5300 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_gc9a01 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_ili9341 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_panel_io_additions F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_spd2010 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_st7701 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_st77916 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_st77922 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_st7796 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_touch F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_touch_cst816s F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_touch_ft5x06 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_touch_gt1151 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_touch_gt911 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lcd_touch_st7123 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_lvgl_port F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_mmap_assets F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_new_jpeg F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_sccb_intf F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_video F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__freetype F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__gmf_fft F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__i2c_bus F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__iot_eth F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__iot_usbh_cdc F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__iot_usbh_rndis F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__knob F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__led_strip F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__mqtt F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__usb F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__usb_host_uvc F:/ngonnguvisual/v6.0.2/esp-idf/components/esptool_py F:/ngonnguvisual/v6.0.2/esp-idf/components/fatfs F:/ngonnguvisual/v6.0.2/esp-idf/components/freertos F:/ngonnguvisual/v6.0.2/esp-idf/components/hal F:/ngonnguvisual/v6.0.2/esp-idf/components/heap F:/ngonnguvisual/v6.0.2/esp-idf/components/http_parser F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/laride__heatshrink F:/ngonnguvisual/v6.0.2/esp-idf/components/log F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/lvgl__lvgl F:/ngonnguvisual/v6.0.2/esp-idf/components/lwip F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/m5stack__m5ioe1 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/m5stack__m5pm1 F:/codecapstone/tichhopv5/xiaozhi-esp32/main F:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls F:/ngonnguvisual/v6.0.2/esp-idf/components/nvs_flash F:/ngonnguvisual/v6.0.2/esp-idf/components/nvs_sec_provider F:/ngonnguvisual/v6.0.2/esp-idf/components/partition_table F:/ngonnguvisual/v6.0.2/esp-idf/components/pthread F:/ngonnguvisual/v6.0.2/esp-idf/components/sdmmc F:/ngonnguvisual/v6.0.2/esp-idf/components/soc F:/ngonnguvisual/v6.0.2/esp-idf/components/spi_flash F:/ngonnguvisual/v6.0.2/esp-idf/components/spiffs F:/ngonnguvisual/v6.0.2/esp-idf/components/tcp_transport F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/tny-robotics__sh1106-esp-idf F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/txp666__otto-emoji-gif-component F:/ngonnguvisual/v6.0.2/esp-idf/components/vfs F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/waveshare__custom_io_expander_ch32v003 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/waveshare__esp_lcd_sh8601 F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/waveshare__esp_lcd_touch_cst9217 F:/ngonnguvisual/v6.0.2/esp-idf/components/wear_levelling F:/ngonnguvisual/v6.0.2/esp-idf/components/wpa_supplicant F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client F:/ngonnguvisual/v6.0.2/esp-idf/components/xtensa
+-- Configuring done (59.1s)
+-- Generating done (2.5s)
+-- Build files have been written to: F:/codecapstone/tichhopv5/xiaozhi-esp32/build
+Executing action: all (aliases: build)
+Running ninja in directory F:\codecapstone\tichhopv5\xiaozhi-esp32\build
+Executing "ninja all"...
+[0/2] Re-checking globbed directories...
+
+[1/138] Linking C static library esp-idf\cube32esp__xpowerslib\libcube32esp__xpowerslib.a
+
+[2/138] Linking C static library esp-idf\esphome__esp-hub75\libesphome__esp-hub75.a
+
+[3/138] Linking C static library esp-idf\espressif__adc_battery_estimation\libespressif__adc_battery_estimation.a
+
+[4/138] Linking C static library esp-idf\espressif__esp-sr\libespressif__esp-sr.a
+
+[5/138] Linking C static library esp-idf\espressif__esp_audio_codec\libespressif__esp_audio_codec.a
+
+[6/138] Linking C static library esp-idf\espressif__esp_codec_dev\libespressif__esp_codec_dev.a
+
+[7/138] Linking C static library esp-idf\espressif__gmf_fft\libespressif__gmf_fft.a
+
+[8/138] Linking C static library esp-idf\espressif__esp_io_expander_tca95xx_16bit\libespressif__esp_io_expander_tca95xx_16bit.a
+
+[9/138] Linking C static library esp-idf\espressif__esp_io_expander_tca9554\libespressif__esp_io_expander_tca9554.a
+
+[10/138] Linking C static library esp-idf\espressif__esp_lcd_axs15231b\libespressif__esp_lcd_axs15231b.a
+
+[11/138] Linking C static library esp-idf\espressif__esp32-camera\libespressif__esp32-camera.a
+
+[12/138] Linking C static library esp-idf\espressif__esp_lcd_co5300\libespressif__esp_lcd_co5300.a
+
+[13/138] Linking C static library esp-idf\espressif__esp_lcd_gc9a01\libespressif__esp_lcd_gc9a01.a
+
+[14/138] Linking C static library esp-idf\espressif__esp_lcd_ili9341\libespressif__esp_lcd_ili9341.a
+
+[15/138] Linking C static library esp-idf\espressif__esp_lcd_panel_io_additions\libespressif__esp_lcd_panel_io_additions.a
+
+[16/138] Linking C static library esp-idf\espressif__esp_lcd_spd2010\libespressif__esp_lcd_spd2010.a
+
+[17/138] Linking C static library esp-idf\espressif__esp_lcd_touch_cst816s\libespressif__esp_lcd_touch_cst816s.a
+
+[18/138] Linking C static library esp-idf\espressif__esp_lcd_st77916\libespressif__esp_lcd_st77916.a
+
+[19/138] Linking C static library esp-idf\espressif__esp_lcd_st77922\libespressif__esp_lcd_st77922.a
+
+[20/138] Linking C static library esp-idf\espressif__esp_lcd_st7701\libespressif__esp_lcd_st7701.a
+
+[21/138] Linking C static library esp-idf\espressif__esp_lcd_touch_gt1151\libespressif__esp_lcd_touch_gt1151.a
+
+[22/138] Linking C static library esp-idf\espressif__esp_lcd_touch_ft5x06\libespressif__esp_lcd_touch_ft5x06.a
+
+[23/138] Linking C static library esp-idf\espressif__esp_lcd_st7796\libespressif__esp_lcd_st7796.a
+
+[24/138] Linking C static library esp-idf\espressif__esp_lcd_touch_gt911\libespressif__esp_lcd_touch_gt911.a
+
+[25/138] Linking C static library esp-idf\espressif__esp_lcd_touch_st7123\libespressif__esp_lcd_touch_st7123.a
+
+[26/138] Linking CXX static library esp-idf\espressif__esp_lvgl_port\liblvgl_port_lib.a
+
+[27/138] Building C object esp-idf/wvirgil123__sscma_client/CMakeFiles/__idf_wvirgil123__sscma_client.dir/src/sscma_client_io_uart.c.obj
+
+FAILED: esp-idf/wvirgil123__sscma_client/CMakeFiles/__idf_wvirgil123__sscma_client.dir/src/sscma_client_io_uart.c.obj 
+
+ccache F:\ngonnguvisual\Espressif\tools\xtensa-esp-elf\esp-15.2.0_20251204\xtensa-esp-elf\bin\xtensa-esp32s3-elf-gcc.exe -DCJSON_CIRCULAR_LIMIT=10000 -DCJSON_NESTING_LIMIT=1000 -DESP_PLATFORM -DESP_PSA_ITS_AVAILABLE -DIDF_VER=\"v6.0.2\" -DMBEDTLS_CONFIG_FILE=\"mbedtls/esp_config.h\" -DMBEDTLS_MAJOR_VERSION=4 -DSOC_MMU_PAGE_SIZE=CONFIG_MMU_PAGE_SIZE -DSOC_XTAL_FREQ_MHZ=CONFIG_XTAL_FREQ -DTF_PSA_CRYPTO_USER_CONFIG_FILE=\"mbedtls/esp_config.h\" -D_GLIBCXX_HAVE_POSIX_SEMAPHORE -D_GLIBCXX_USE_POSIX_SEMAPHORE -D_GNU_SOURCE -D_POSIX_READER_WRITER_LOCKS -D__STDC_WANT_LIB_EXT1__=0 -IF:/codecapstone/tichhopv5/xiaozhi-esp32/build/config -IF:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/include -IF:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/interface -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_libc/platform_include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/config/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/config/include/freertos -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/config/xtensa/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/FreeRTOS-Kernel/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/include/freertos -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/esp_additions/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/include/soc -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/ldo/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/debug_probe/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/etm/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/mspi_timing_tuning/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/mspi_timing_tuning/tuning_scheme_impl/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/power_supply/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/modem/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/include/soc/esp32s3 -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/port/esp32s3/. -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/port/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/mspi_timing_tuning/port/esp32s3/. -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/mspi_timing_tuning/port/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/heap/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/heap/tlsf -IF:/ngonnguvisual/v6.0.2/esp-idf/components/log/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/soc/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/soc/esp32s3 -IF:/ngonnguvisual/v6.0.2/esp-idf/components/soc/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/soc/esp32s3/register -IF:/ngonnguvisual/v6.0.2/esp-idf/components/hal/platform_port/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/hal/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/hal/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/include/esp32s3 -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3 -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_common/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system/port/soc -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system/port/include/private -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_stdio/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/xtensa/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/xtensa/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/xtensa/deprecated_include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpio/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpio/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_usb/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_usb/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_pmu/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_pmu/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_ana_conv/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_ana_conv/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_dma/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_dma/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_timer/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/include/apps -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/lwip/src/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/port/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/port/freertos/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/port/esp32xx/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/port/esp32xx/include/arch -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/port/esp32xx/include/sys -IF:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__cjson/cJSON -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/port/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/library -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/core -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/drivers/builtin/src -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/extras -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/esp_crt_bundle/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/port/psa_driver/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_security/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_security/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_security/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/drivers/builtin/include -IF:/codecapstone/tichhopv5/xiaozhi-esp32/build/esp-idf/mbedtls/mbedtls/tf-psa-crypto/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/drivers/everest/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/drivers/p256-m/p256-m -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/drivers/pqcp/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/driver/i2c/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/driver/touch_sensor/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/driver/twai/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/driver/touch_sensor/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_i2c/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_i2c/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_twai/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_twai/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_touch_sens/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_touch_sens/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_gpio/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_i2c/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_spi/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_pm/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpspi/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpspi/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_dma/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_uart/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_uart/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_uart/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/vfs/include -IF:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_io_expander/include @"F:/codecapstone/tichhopv5/xiaozhi-esp32/build/toolchain/cflags" -fdiagnostics-color=always -Wno-missing-field-initializers -fdiagnostics-color=always -ffunction-sections -fdata-sections -Wall -Werror -Wno-error=unused-function -Wno-error=unused-variable -Wno-error=unused-but-set-variable -Wno-error=deprecated-declarations -Wextra -Wno-error=extra -Wno-unused-parameter -Wno-sign-compare -Wno-enum-conversion -gdwarf-4 -ggdb -Os -freorder-blocks -mno-target-align -fmacro-prefix-map=F:/codecapstone/tichhopv5/xiaozhi-esp32=. -fmacro-prefix-map=F:/ngonnguvisual/v6.0.2/esp-idf=/IDF -fstrict-volatile-bitfields -fno-jump-tables -fno-tree-switch-conversion -std=gnu23 -Wno-old-style-declaration -fzero-init-padding-bits=all -fno-malloc-dce -MD -MT esp-idf/wvirgil123__sscma_client/CMakeFiles/__idf_wvirgil123__sscma_client.dir/src/sscma_client_io_uart.c.obj -MF esp-idf\wvirgil123__sscma_client\CMakeFiles\__idf_wvirgil123__sscma_client.dir\src\sscma_client_io_uart.c.obj.d -o esp-idf/wvirgil123__sscma_client/CMakeFiles/__idf_wvirgil123__sscma_client.dir/src/sscma_client_io_uart.c.obj -c F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/src/sscma_client_io_uart.c
+In file included from F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_common/include/esp_check.h:9,
+                 from F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_uart/include/driver/uart.h:14,
+                 from F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/src/sscma_client_io_uart.c:11:
+F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/src/sscma_client_io_uart.c: In function 'client_io_uart_del':
+F:/ngonnguvisual/v6.0.2/esp-idf/components/log/include/esp_log.h:222:65: error: pointer 'uart_client_io' used after 'free' [-Werror=use-after-free]
+  222 |         else if (ESP_LOG_GET_LEVEL(configs)==ESP_LOG_DEBUG)   { esp_log(ESP_LOG_CONFIG_INIT(ESP_LOG_DEBUG),   tag, LOG_FORMAT(D, format), esp_log_timestamp(), tag, ##__VA_ARGS__); } \
+      |                                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+F:/ngonnguvisual/v6.0.2/esp-idf/components/log/include/esp_log.h:165:94: note: in expansion of macro 'ESP_LOG_LEVEL'
+  165 | #define ESP_LOG_LEVEL_LOCAL(configs, tag, format, ...) do { if (_ESP_LOG_ENABLED(configs)) { ESP_LOG_LEVEL(configs, tag, format, ##__VA_ARGS__); } } while(0)
+      |                                                                                              ^~~~~~~~~~~~~
+F:/ngonnguvisual/v6.0.2/esp-idf/components/log/include/esp_log.h:129:41: note: in expansion of macro 'ESP_LOG_LEVEL_LOCAL'
+  129 | #define ESP_LOGD(tag, format, ...) do { ESP_LOG_LEVEL_LOCAL(ESP_LOG_DEBUG, tag, format, ##__VA_ARGS__); } while(0)
+      |                                         ^~~~~~~~~~~~~~~~~~~
+F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/src/sscma_client_io_uart.c:85:5: note: in expansion of macro 'ESP_LOGD'
+   85 |     ESP_LOGD(TAG, "del uart sscma client io @%p", uart_client_io);
+      |     ^~~~~~~~
+F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/src/sscma_client_io_uart.c:83:5: note: call to 'free' here
+
+   83 |     free(uart_client_io);
+
+      |     ^~~~~~~~~~~~~~~~~~~~
+
+cc1.exe: all warnings being treated as errors
+
+[28/138] Linking C static library esp-idf\espressif__iot_usbh_rndis\libespressif__iot_usbh_rndis.a
+
+[29/138] Linking C static library esp-idf\espressif__esp_video\libespressif__esp_video.a
+
+[30/138] Linking C static library esp-idf\espressif__led_strip\libespressif__led_strip.a
+
+[31/138] Building C object esp-idf/wvirgil123__sscma_client/CMakeFiles/__idf_wvirgil123__sscma_client.dir/src/sscma_client_io_i2c.c.obj
+
+FAILED: esp-idf/wvirgil123__sscma_client/CMakeFiles/__idf_wvirgil123__sscma_client.dir/src/sscma_client_io_i2c.c.obj 
+
+ccache F:\ngonnguvisual\Espressif\tools\xtensa-esp-elf\esp-15.2.0_20251204\xtensa-esp-elf\bin\xtensa-esp32s3-elf-gcc.exe -DCJSON_CIRCULAR_LIMIT=10000 -DCJSON_NESTING_LIMIT=1000 -DESP_PLATFORM -DESP_PSA_ITS_AVAILABLE -DIDF_VER=\"v6.0.2\" -DMBEDTLS_CONFIG_FILE=\"mbedtls/esp_config.h\" -DMBEDTLS_MAJOR_VERSION=4 -DSOC_MMU_PAGE_SIZE=CONFIG_MMU_PAGE_SIZE -DSOC_XTAL_FREQ_MHZ=CONFIG_XTAL_FREQ -DTF_PSA_CRYPTO_USER_CONFIG_FILE=\"mbedtls/esp_config.h\" -D_GLIBCXX_HAVE_POSIX_SEMAPHORE -D_GLIBCXX_USE_POSIX_SEMAPHORE -D_GNU_SOURCE -D_POSIX_READER_WRITER_LOCKS -D__STDC_WANT_LIB_EXT1__=0 -IF:/codecapstone/tichhopv5/xiaozhi-esp32/build/config -IF:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/include -IF:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/interface -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_libc/platform_include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/config/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/config/include/freertos -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/config/xtensa/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/FreeRTOS-Kernel/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/include/freertos -IF:/ngonnguvisual/v6.0.2/esp-idf/components/freertos/esp_additions/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/include/soc -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/ldo/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/debug_probe/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/etm/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/mspi_timing_tuning/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/mspi_timing_tuning/tuning_scheme_impl/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/power_supply/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/modem/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/include/soc/esp32s3 -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/port/esp32s3/. -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/port/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/mspi_timing_tuning/port/esp32s3/. -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support/mspi_timing_tuning/port/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/heap/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/heap/tlsf -IF:/ngonnguvisual/v6.0.2/esp-idf/components/log/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/soc/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/soc/esp32s3 -IF:/ngonnguvisual/v6.0.2/esp-idf/components/soc/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/soc/esp32s3/register -IF:/ngonnguvisual/v6.0.2/esp-idf/components/hal/platform_port/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/hal/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/hal/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/include/esp32s3 -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3 -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_common/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system/port/soc -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system/port/include/private -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_stdio/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/xtensa/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/xtensa/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/xtensa/deprecated_include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpio/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpio/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_usb/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_usb/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_pmu/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_pmu/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_ana_conv/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_ana_conv/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_dma/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_dma/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_timer/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/include/apps -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/lwip/src/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/port/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/port/freertos/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/port/esp32xx/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/port/esp32xx/include/arch -IF:/ngonnguvisual/v6.0.2/esp-idf/components/lwip/port/esp32xx/include/sys -IF:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__cjson/cJSON -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/port/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/library -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/core -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/drivers/builtin/src -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/extras -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/esp_crt_bundle/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/port/psa_driver/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_security/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_security/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_security/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/drivers/builtin/include -IF:/codecapstone/tichhopv5/xiaozhi-esp32/build/esp-idf/mbedtls/mbedtls/tf-psa-crypto/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/drivers/everest/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/drivers/p256-m/p256-m -IF:/ngonnguvisual/v6.0.2/esp-idf/components/mbedtls/mbedtls/tf-psa-crypto/drivers/pqcp/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/driver/i2c/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/driver/touch_sensor/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/driver/twai/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/driver/touch_sensor/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_i2c/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_i2c/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_twai/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_twai/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_touch_sens/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_touch_sens/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_gpio/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_i2c/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_spi/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_pm/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpspi/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpspi/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_dma/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_driver_uart/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_uart/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_uart/esp32s3/include -IF:/ngonnguvisual/v6.0.2/esp-idf/components/vfs/include -IF:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/espressif__esp_io_expander/include @"F:/codecapstone/tichhopv5/xiaozhi-esp32/build/toolchain/cflags" -fdiagnostics-color=always -Wno-missing-field-initializers -fdiagnostics-color=always -ffunction-sections -fdata-sections -Wall -Werror -Wno-error=unused-function -Wno-error=unused-variable -Wno-error=unused-but-set-variable -Wno-error=deprecated-declarations -Wextra -Wno-error=extra -Wno-unused-parameter -Wno-sign-compare -Wno-enum-conversion -gdwarf-4 -ggdb -Os -freorder-blocks -mno-target-align -fmacro-prefix-map=F:/codecapstone/tichhopv5/xiaozhi-esp32=. -fmacro-prefix-map=F:/ngonnguvisual/v6.0.2/esp-idf=/IDF -fstrict-volatile-bitfields -fno-jump-tables -fno-tree-switch-conversion -std=gnu23 -Wno-old-style-declaration -fzero-init-padding-bits=all -fno-malloc-dce -MD -MT esp-idf/wvirgil123__sscma_client/CMakeFiles/__idf_wvirgil123__sscma_client.dir/src/sscma_client_io_i2c.c.obj -MF esp-idf\wvirgil123__sscma_client\CMakeFiles\__idf_wvirgil123__sscma_client.dir\src\sscma_client_io_i2c.c.obj.d -o esp-idf/wvirgil123__sscma_client/CMakeFiles/__idf_wvirgil123__sscma_client.dir/src/sscma_client_io_i2c.c.obj -c F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/src/sscma_client_io_i2c.c
+In file included from F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/src/sscma_client_io_i2c.c:14:
+F:/ngonnguvisual/v6.0.2/esp-idf/components/driver/i2c/include/driver/i2c.h:13:9: note: '#pragma message: 
+================================ CRITICAL WARNING ================================
+This legacy I2C driver (driver/i2c.h) is officially END-OF-LIFE (EOL) as of ESP-IDF v6.0.
+
+1. NO SUPPORT: ESP-IDF will not provide updates, bug fixes, or security patches timely.
+2. PLANNED REMOVAL: This driver WILL BE REMOVED in ESP-IDF v7.0 (next major release).
+3. ACTION REQUIRED: Migrate to 'driver/i2c_master.h' or 'driver/i2c_slave.h' immediately.
+   - If you are a library maintainer, please update your code.
+   - If you are using 3rd-party libraries, contact the authors for updates.
+
+4. SUPPRESS WARNING: Set Kconfig 'CONFIG_I2C_SUPPRESS_DEPRECATE_WARN=y' to silent
+   this warning. However, by doing so, YOU ASSUME ALL RISKS including potential
+   security vulnerabilities, system instability, and future incompatibility.
+
+For API reference of the new I2C driver, see: https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/i2c.html
+For other items about migration, see: https://docs.espressif.com/projects/esp-idf/en/latest/esp32/migration-guides/index.html
+==================================================================================
+   '
+   13 | #pragma message("\n" \
+      |         ^~~~~~~
+In file included from F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/src/sscma_client_io_i2c.c:16:
+F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/src/sscma_client_io_i2c.c: In function 'client_io_i2c_del':
+F:/ngonnguvisual/v6.0.2/esp-idf/components/log/include/esp_log.h:222:65: error: pointer 'i2c_client_io' used after 'free' [-Werror=use-after-free]
+  222 |         else if (ESP_LOG_GET_LEVEL(configs)==ESP_LOG_DEBUG)   { esp_log(ESP_LOG_CONFIG_INIT(ESP_LOG_DEBUG),   tag, LOG_FORMAT(D, format), esp_log_timestamp(), tag, ##__VA_ARGS__); } \
+      |                                                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+F:/ngonnguvisual/v6.0.2/esp-idf/components/log/include/esp_log.h:165:94: note: in expansion of macro 'ESP_LOG_LEVEL'
+  165 | #define ESP_LOG_LEVEL_LOCAL(configs, tag, format, ...) do { if (_ESP_LOG_ENABLED(configs)) { ESP_LOG_LEVEL(configs, tag, format, ##__VA_ARGS__); } } while(0)
+      |                                                                                              ^~~~~~~~~~~~~
+F:/ngonnguvisual/v6.0.2/esp-idf/components/log/include/esp_log.h:129:41: note: in expansion of macro 'ESP_LOG_LEVEL_LOCAL'
+  129 | #define ESP_LOGD(tag, format, ...) do { ESP_LOG_LEVEL_LOCAL(ESP_LOG_DEBUG, tag, format, ##__VA_ARGS__); } while(0)
+      |                                         ^~~~~~~~~~~~~~~~~~~
+F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/src/sscma_client_io_i2c.c:102:5: note: in expansion of macro 'ESP_LOGD'
+
+  102 |     ESP_LOGD(TAG, "del i2c sscma client io @%p", i2c_client_io);
+
+      |     ^~~~~~~~
+
+F:/codecapstone/tichhopv5/xiaozhi-esp32/managed_components/wvirgil123__sscma_client/src/sscma_client_io_i2c.c:101:5: note: call to 'free' here
+
+  101 |     free(i2c_client_io);
+
+      |     ^~~~~~~~~~~~~~~~~~~
+
+cc1.exe: all warnings being treated as errors
+
+[32/138] Linking C static library esp-idf\espressif2022__esp_emote_expression\libespressif2022__esp_emote_expression.a
+
+[33/138] Linking C static library esp-idf\m5stack__m5ioe1\libm5stack__m5ioe1.a
+
+[34/138] Linking C static library esp-idf\espressif2022__image_player\libespressif2022__image_player.a
+
+[35/138] Linking C static library esp-idf\waveshare__custom_io_expander_ch32v003\libwaveshare__custom_io_expander_ch32v003.a
+
+[36/138] Linking C static library esp-idf\m5stack__m5pm1\libm5stack__m5pm1.a
+
+[37/138] Linking C static library esp-idf\tny-robotics__sh1106-esp-idf\libtny-robotics__sh1106-esp-idf.a
+
+[38/138] Linking C static library esp-idf\waveshare__esp_lcd_sh8601\libwaveshare__esp_lcd_sh8601.a
+
+[39/138] Linking C static library esp-idf\waveshare__esp_lcd_touch_cst9217\libwaveshare__esp_lcd_touch_cst9217.a
+
+[40/138] Performing build step for 'bootloader'
+
+[0/1] Re-running CMake...
+
+-- Component directory F:/ngonnguvisual/v6.0.2/esp-idf/components/mqtt does not contain a CMakeLists.txt file. No component will be added
+-- Minimal build - OFF
+-- Building ESP-IDF components for target esp32s3
+-- ESP-TEE is currently supported only on the esp32c6;esp32h2;esp32c5;esp32c61 SoCs
+-- KCONFIG_REPORT_VERBOSITY not set, using default
+-- Project sdkconfig file F:/codecapstone/tichhopv5/xiaozhi-esp32/sdkconfig
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/Kconfig.projbuild:385: Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/Kconfig.projbuild:425: Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support\./lowpower/port/esp32p4/Kconfig.p4_rev3_mspi_workaround:6: Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system\./port/soc/esp32s3/Kconfig.memory:21: Deprecation notice: hex literal '0' without '0x' prefix detected. In the next major version, hex literals will be required to have a '0x' prefix.
+
+NOTE: Kconfig parser version: 1
+
+NOTE: Kconfig defaults policy: use sdkconfig
+
+NOTE: Status: Finished successfully
+
+-- Compiler supported targets: xtensa-esp-elf
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/soc/esp32s3/ld/esp32s3.peripherals.ld
+-- Bootloader project name: "bootloader" version: 1
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_wdt/esp32s3/rom.wdt.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.api.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.bt_funcs.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.libgcc.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.version.ld
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom/esp32s3/ld/esp32s3.rom.libc.ld
+-- Components: bootloader bootloader_support efuse esp_app_format esp_blockdev esp_bootloader_format esp_common esp_hal_ana_conv esp_hal_clock esp_hal_dma esp_hal_gpio esp_hal_gpspi esp_hal_mspi esp_hal_pmu esp_hal_rtc_timer esp_hal_security esp_hal_timg esp_hal_uart esp_hal_usb esp_hal_wdt esp_hw_support esp_libc esp_rom esp_security esp_stdio esp_system esptool_py freertos hal log main micro-ecc partition_table soc spi_flash xtensa
+-- Component paths: F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader_support F:/ngonnguvisual/v6.0.2/esp-idf/components/efuse F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_app_format F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_blockdev F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_bootloader_format F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_common F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_ana_conv F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_clock F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_dma F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpio F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_gpspi F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_mspi F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_pmu F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_rtc_timer F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_security F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_timg F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_uart F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_usb F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hal_wdt F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_hw_support F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_libc F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_rom F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_security F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_stdio F:/ngonnguvisual/v6.0.2/esp-idf/components/esp_system F:/ngonnguvisual/v6.0.2/esp-idf/components/esptool_py F:/ngonnguvisual/v6.0.2/esp-idf/components/freertos F:/ngonnguvisual/v6.0.2/esp-idf/components/hal F:/ngonnguvisual/v6.0.2/esp-idf/components/log F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/subproject/main F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/subproject/components/micro-ecc F:/ngonnguvisual/v6.0.2/esp-idf/components/partition_table F:/ngonnguvisual/v6.0.2/esp-idf/components/soc F:/ngonnguvisual/v6.0.2/esp-idf/components/spi_flash F:/ngonnguvisual/v6.0.2/esp-idf/components/xtensa
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/subproject/main/ld/esp32s3/bootloader.memory.ld.in
+--   -> Preprocessing .in script: F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/subproject/main/ld/esp32s3/bootloader.memory.ld.in
+-- Adding linker script F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/subproject/main/ld/esp32s3/bootloader.sections.ld.in
+--   -> Preprocessing .in script: F:/ngonnguvisual/v6.0.2/esp-idf/components/bootloader/subproject/main/ld/esp32s3/bootloader.sections.ld.in
+-- Configuring done (7.6s)
+-- Generating done (0.2s)
+-- Build files have been written to: F:/codecapstone/tichhopv5/xiaozhi-esp32/build/bootloader
+[1/2] C:\WINDOWS\system32\cmd.exe /C "cd /D F:\codecapstone\tichhopv5\xiaozhi-esp32\build\bootloader && F:\ngonnguvisual\Espressif\python_env\idf6.0_py3.14_env\Scripts\python.exe F:/ngonnguvisual/v6.0.2/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x0 F:/codecapstone/tichhopv5/xiaozhi-esp32/build/bootloader/bootloader.bin"
+
+
+Bootloader binary size 0x4120 bytes. 0x3ee0 bytes (49%) free.
+
+
+
+ninja: build stopped: subcommand failed.
+
+[0;33mHINT: The warning(s) '-Werror=use-after-free' may appear after compiler update above GCC-12
+To suppress these warnings use 'idf.py menuconfig' to enable configure option 'Compiler options' -> 'Disable new 
+warnings introduced in GCC 12'
+Please note that this is not a permanent solution, and this option will be removed in a future update of the ESP-IDF.
+It is strongly recommended to fix all warnings, as they may indicate potential issues![0m
+ninja failed with exit code 1, output of the command is in the 
+F:\codecapstone\tichhopv5\xiaozhi-esp32\build\log\idf_py_stderr_output_18140 and 
+F:\codecapstone\tichhopv5\xiaozhi-esp32\build\log\idf_py_stdout_output_18140
+F:\ngonnguvisual\Espressif\python_env\idf6.0_py3.14_env\Scripts\python.exe 
+F:\ngonnguvisual\v6.0.2\esp-idf\tools\idf.py build failed
+Project Version: 2.4.2 (main\boards\custom\esp32-s3-n16r8\config.diag3.json)
+[INFO] Board config explicitly set in config.json: CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A, skip auto-select.
+--------------------------------------------------------------------------------
+name: custom-esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3
+reported_name: esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3
+reported_type: esp32-s3-n16r8-tft-inmp441-max98357a
+target: esp32s3
+manufacturer: custom
+sdkconfig_append: CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A=y
+sdkconfig_append: CONFIG_AIVA_DEV_VOICE=y
+sdkconfig_append: CONFIG_AIVA_I2S_TX_DRAIN_PROOF=y
+sdkconfig_append: CONFIG_I2S_ISR_IRAM_SAFE=y
+sdkconfig_append: CONFIG_MBEDTLS_DEBUG=y
+sdkconfig_append: CONFIG_MBEDTLS_DEBUG_LEVEL_DEBUG=y
+sdkconfig_append: CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y
+sdkconfig_append: CONFIG_USE_CUSTOM_WAKE_WORD=y
+sdkconfig_append: CONFIG_CUSTOM_WAKE_WORD="hello"
+sdkconfig_append: CONFIG_CUSTOM_WAKE_WORD_DISPLAY="hello"
+sdkconfig_append: CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8=y
+sdkconfig_append: CONFIG_LANGUAGE_VI_VN=y
+sdkconfig_append: CONFIG_LANGUAGE_ZH_CN=n
+[INFO] Reusing target esp32s3.

@@ -1,0 +1,2435 @@
+DUY TAN UNIVERSITY
+International School  |  Capstone Project 1
+USER STORIES DOCUMENT
+AIVA-IoT
+AI Voice Assistant Platform for Intelligent IoT Devices
+Working draft   |  31 October 2026
+88 User Stories based on 79 features
+Prepared for project team review  |  C1SE.40
+Status: DRAFT - Not an approved scope change
+
+DOCUMENT NAME: USER STORIES
+Document Title
+User Stories Document – AIVA-IoT
+Reporting Period
+September–December 2026
+Author(s) & project
+C1SE.40 – AIVA-IoT
+Date
+31 October 2026
+Filename
+AIVA-IoT_User_Stories.docx
+URL
+Not provided
+Access
+C1SE.40 Project Team / CMU Program
+REVISION HISTORY
+Version
+Date
+Comments
+Author
+Approval
+1.0
+04/09/2026
+Initial legacy User Story release
+C1SE.40
+—
+1.1
+06/09/2026
+Legacy User Story revised based on mentor feedback
+C1SE.40
+—
+1.5 (Draft)
+31/10/2026
+Detailed FastFix-style draft; 88 stories mapped to 79 features
+C1SE.40
+Pending
+Documentation revision 2
+02/12/2026
+Recorded documentation review revision; 79 features / 88 stories retained.
+C1SE.40 (review copy)
+Pending
+DOCUMENT APPROVALS
+The following signatures are required for approval of this document.
+MSc Hoang, Nguyen ThaiMentor
+Signature
+Date
+Hoang, Tran LeStudent ID: 29211158794Team Leader
+Signature
+Date
+Long, Pham HoangStudent ID: 29210254319Scrum Master
+Signature
+Date
+Quang, Pham DinhStudent ID: 29211330920Team Member
+Signature
+Date
+Thinh, Do NgocStudent ID: 29211152892Team Member
+Signature
+Date
+Tri, Nguyen HuynhStudent ID: 29211155138Team Member
+Signature
+Date
+
+LIST OF CONTENTS
+1. INTRODUCTION?
+1.1. Overview Document?
+1.2. Project Background?
+1.2.1. Business Value?
+1.2.2. Solution?
+1.3. Acceptance and Feature Mapping?
+1.4. Feature Summary?
+2. USER STORIES?
+2.1. ADMIN PORTAL?
+2.1.1. Administrator Sign In and Secure Access?
+2.1.2. View Administrative Dashboard?
+2.1.3. Manage User Accounts?
+2.1.4. Lock and Unlock User Accounts?
+2.1.5. Enforce Role-Based Permissions?
+2.1.6. Approve or Reject Device Pairing?
+2.1.7. Revoke a Selected Device Link and Reset?
+2.1.8. Restore a Revoked Device Link?
+2.1.9. Monitor Xiaozhi Device Status?
+2.1.10. Monitor AI Server and Providers?
+2.1.11. Inspect Runtime Resource Metrics?
+2.1.12. Review System and Audit Logs?
+2.1.13. Manage Permitted System Settings?
+2.1.14. Manage System Cloud API Keys?
+2.1.15. Configure Provider Quotas and Rate Limits?
+2.1.16. Publish Firmware and Track OTA Updates?
+2.1.17. Manage AI Provider Availability and Default?
+2.2. USER PORTAL?
+2.2.1. Register and Verify User Email?
+2.2.2. Sign In and Sign Out?
+2.2.3. Manage User Profile and Password?
+2.2.4. Access Dashboard After Device Approval?
+2.2.5. Request Pairing of a Xiaozhi Device?
+2.2.6. View and Rename My Approved Devices?
+2.2.7. Personalize My AI Assistant?
+2.2.8. Choose a Supported Conversation Language?
+2.2.9. Choose the AI Voice?
+2.2.10. Adjust Speech Speed When Supported?
+2.2.13. View and Delete Conversation History?
+2.2.14. Search or Continue a Previous Conversation?
+2.2.15. Manage Long-Term Assistant Memory?
+2.2.16. Request Internet Search Results?
+2.2.17. Manage Knowledge Base for RAG?
+2.2.18. Manage Conversation Privacy?
+2.2.19. View AI Usage Statistics?
+2.2.20. Chat with AI from the Website?
+2.2.21. Create and End a Web Chat Session?
+2.3. REALTIME AI SERVER?
+2.3.1. Validate Device Authorization for AI Sessions?
+2.3.2. Establish Bidirectional Device WebSocket?
+2.3.3. Transcribe Spoken Requests?
+2.3.4. Use a Local LLM for AI Responses?
+2.3.5. Synthesize a Spoken AI Answer?
+2.3.6. Orchestrate STT to LLM to TTS?
+2.3.7. Apply Personal AI Profile to a Session?
+2.3.8. Route Requests to an Allowed Provider?
+2.3.9. Enforce API Key Ownership and Secrecy?
+2.3.10. Use an Internet Search Tool?
+2.3.11. Maintain Short-Term Conversation Context?
+2.3.12. Store and Retrieve Long-Term AI Memory?
+2.3.13. Add RAG Context to AI Requests?
+2.3.14. Record Permitted Conversation History?
+2.3.15. Manage Device and Web Chat Sessions?
+2.3.16. Return Safe Errors for AI and Transport Failures?
+2.3.17. Limit Concurrent AI Processing and Benchmark Load?
+2.3.18. Observe AI Request Metrics and Logs?
+2.3.19. Check Local Model Runtime Health?
+2.3.20. Enforce AI Usage Policies?
+2.3.21. Synchronize Device Heartbeats and Telemetry?
+2.3.22. Apply Backend-Managed Runtime Configuration?
+2.3.23. Process Authorized Website Text Chat?
+2.3.24. Normalize Internet Search Sources?
+2.4. XIAOZHI FIRMWARE?
+2.4.1. Connect and Recover Wi-Fi?
+2.4.2. Identify the Device for Approved Pairing?
+2.4.3. Authenticate the Robot Securely?
+2.4.4. Capture Microphone Audio?
+2.4.5. Play Returned Voice Audio?
+2.4.6. Maintain Duplex AI Server Communication?
+2.4.7. Show Device and Pairing Status?
+2.4.8. Reconnect After Communication Loss?
+2.4.9. Apply Configuration and Acknowledge Reset?
+2.4.10. Receive Managed OTA Firmware Updates?
+2.4.11. Activate the Assistant by Wake Word or Button?
+2.4.12. Publish Heartbeat and Device Telemetry?
+2.4.13. Control Audio and Recording Safely?
+2.5. PERSONAL ASSISTANT
+2.5.1. Manage Personal Calendar
+2.5.2. Receive Smart Reminders
+2.5.3. Manage Long-Term Personal Memory
+2.5.4. Personalize Assistant Behavior
+2.5.5. Build a Personal Plan
+2.5.6. Summarize My Schedule
+2.5.7. Manage Tasks by Voice
+2.5.8. Manage Personal Tasks
+2.5.9. Prioritize Tasks
+2.5.10. Track Task Progress
+2.5.11. Detect Calendar Conflicts
+2.5.12. Follow Up on Incomplete Tasks
+2.5.13. Receive Periodic Work Reports
+2.5.14. Monitor Task Deadlines
+2.5.15. Execute Multi-Step Actions
+3. FEATURE MAPPING?
+3.1. All 79 Feature IDs?
+3.2. Comparison with User Story ?
+3.3. Items for Team / Mentor Review?
+4. REFERENCES?
+
+SOURCE DOCUMENTS AND SCOPE
+1. Proposal  sets the approved goals, technology and Cloud-first plan.
+2. Feature List  lists 79 functions, priorities and newer project decisions.
+3. Database  has a 31-table core baseline plus six Personal Assistant tables in the current design. This document does not change them.
+4. User Story  and Product Backlog  provide earlier requirements. FastFix is only a document format example.
+5. Priorities come from Feature List . The team still needs to estimate each Story.
+6. P2 features are kept for reference. They are not required for the core release.
+SCOPE POINTS TO CONFIRM
+Proposal  plans Cloud AI in Version 1 and Local AI in Version 2. The team now wants to finish Cloud AI first and Local AI afterward, both during the current Capstone. This change needs formal approval because it differs from the Proposal.
+Other  details to confirm with the Proposal are Admin approval for pairing, 7-day device-link backup, system-managed API keys, Web Chat and Dashboard access after device approval.
+HOW TO READ THIS DOCUMENT
+Each Story follows the FastFix table layout: As a / I want / so that; name; actor; priority; estimate; description and Acceptance Criteria. The line below each table shows related Feature IDs and database tables. These references do not change the database.
+Cloud AI is done first, Local AI later. P2 means not included in the core release. P0 conditional applies only if the hardware supports the feature.
+
+1. INTRODUCTION
+1.1. Overview Document
+This document lists User Stories for the Admin Portal, User Portal, AI Server, Xiaozhi firmware and Personal Assistant. The 79 functions are split into 88 Stories that can be tested. Feature codes and priorities stay the same.
+1.2. Project Background
+1.2.1. Business Value
+AIVA-IoT is a voice assistant system for multiple users and Xiaozhi robots. It includes user accounts, voice conversations, AI settings, device management and Admin controls.
+1.2.2. Solution
+The system includes Xiaozhi firmware, an AI Server, NestJS Backend, Admin/User websites and MySQL. The robot sends audio by WebSocket. The AI Server runs STT → LLM → TTS. The Proposal puts Cloud AI first and Local AI in Version 2. The team wants both within this Capstone, which needs scope approval.
+1.3. Acceptance and Feature Mapping
+• Each Acceptance Criterion states something the system must do or an error it must handle.
+• One function can have more than one Story. All 79 Feature IDs are included.
+• P2 Stories are listed for reference but are not required in the core release.
+• Database references use existing tables only. Backend and AI Server must check rules not enforced by the database.
+• Cloud-first and Local-later describe when each AI option is built. The robot always connects to the project AI Server.
+1.4. Feature Summary
+Admin Portal
+14 features / 17 stories
+User Portal
+13 features / 19 stories
+AI Server
+24 features / 24 stories
+Xiaozhi Firmware
+13 features / 13 stories
+Personal Assistant
+15 features / 15 stories
+Total
+79 features / 88 stories
+
+2. USER STORIES
+2.1. ADMIN PORTAL
+14  features / 17 separate stories.
+2.1.1. Administrator Sign In and Secure Access
+Table 1: Administrator Sign In and Secure Access
+As an Administrator
+I want to sign in and sign out of the Admin Portal
+so that I can securely perform authorized management tasks
+Administrator Sign In and Secure Access
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to sign in and sign out of the Admin Portal to securely perform authorized management tasks.
+Acceptance Criteria:
+1. A registered ADMIN can authenticate through the supported sign-in flow.
+2. A valid session/JWT is required to open protected Admin pages and APIs.
+3. A USER role or an invalid/expired session is denied administrative access.
+4. Sign-out invalidates the current session under the authentication policy.
+
+Trace: ADM-01  |  Feature priority: P0  |  DB : users, roles, user_roles, auth_sessions  |  Scope: Proposal baseline / detailed in 
+
+2.1.2. View Administrative Dashboard
+Table 2: View Administrative Dashboard
+As an Administrator
+I want to see the current operating status of the platform
+so that I can quickly identify device and service issues
+View Administrative Dashboard
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P1
+Estimate: Not yet estimated
+Story:
+The administrator needs to see the current status of the platform to quickly identify device and service issues.
+Acceptance Criteria:
+1. Dashboard presents available counts of users, devices and online/offline devices.
+2. AI Server health, important alerts and summary data are displayed.
+3. Unavailable metrics are clearly identified rather than shown as made-up values.
+4. Only an authorized ADMIN can view the dashboard.
+
+Trace: ADM-02  |  Feature priority: P1  |  DB : users, devices, ai_server_instances, device_telemetry, system_logs  |  Scope: Proposal baseline / detailed in 
+
+2.1.3. Manage User Accounts
+Table 3: Manage User Accounts
+As an Administrator
+I want to view and update user account information
+so that I can administer authorized platform access
+Manage User Accounts
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to view and update user account information to administer authorized platform access.
+Acceptance Criteria:
+1. ADMIN can list or inspect users and allowed account attributes.
+2. Allowed changes are validated and saved without affecting other accounts.
+3. Account status and linked-device counts remain consistent with stored data.
+4. A regular USER cannot modify other users through administrative endpoints.
+
+Trace: ADM-03  |  Feature priority: P0  |  DB : users, device_assignments, audit_logs  |  Scope: Proposal baseline / detailed in 
+
+2.1.4. Lock and Unlock User Accounts
+Table 4: Lock and Unlock User Accounts
+As an Administrator
+I want to suspend and reactivate an account
+so that I can protect the platform from unauthorized use
+Lock and Unlock User Accounts
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to suspend and reactivate an account to protect the platform from unauthorized use.
+Acceptance Criteria:
+1. ADMIN can lock and unlock an eligible account.
+2. Locking immediately revokes existing authenticated sessions for that account.
+3. Locked/disabled accounts are prevented from accessing protected features.
+4. The state change is recorded in the audit trail.
+5. Locking a user does not automatically delete that user or other device records.
+
+Trace: ADM-03  |  Feature priority: P0  |  DB : users, auth_sessions, audit_logs  |  Scope: Proposal baseline / detailed in 
+
+2.1.5. Enforce Role-Based Permissions
+Table 5: Enforce Role-Based Permissions
+As an Administrator
+I want to restrict protected functions to authorized roles
+so that users cannot access functions outside their permissions
+Enforce Role-Based Permissions
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to restrict protected functions to authorized roles so that users cannot access functions outside their permissions.
+Acceptance Criteria:
+1. The available application roles are ADMIN and USER.
+2. An account is assigned one effective role under the V1.5 business rule.
+3. Backend checks authorization for protected endpoints, not only the frontend.
+4. Cross-role access attempts are rejected and are not saved.
+
+Trace: ADM-04  |  Feature priority: P0  |  DB : users, roles, user_roles  |  Scope: Proposal baseline / detailed in 
+
+2.1.6. Approve or Reject Device Pairing
+Table 6: Approve or Reject Device Pairing
+As an Administrator
+I want to review requests to attach a Xiaozhi device to a user
+so that only approved devices are granted an owner
+Approve or Reject Device Pairing
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to review requests to attach a Xiaozhi device to a user so that only approved devices are granted an owner.
+Acceptance Criteria:
+1. ADMIN can see pending pairing requests and their requesting accounts/devices.
+2. Approval requires a valid pairing request and a device with no conflicting current owner.
+3. Approval creates the current device assignment for the requesting user.
+4. Rejection preserves the reason/status and does not assign ownership.
+5. A device may have at most one current owner at any time.
+
+Trace: ADM-05  |  Feature priority: P0  |  DB : device_pairing_requests, device_assignments, devices, audit_logs  |  Scope:  detailed rule; confirm against Proposal
+
+2.1.7. Revoke a Selected Device Link and Reset
+Table 7: Revoke a Selected Device Link and Reset
+As an Administrator
+I want to revoke one selected Xiaozhi pairing
+so that I can release a device without deleting the user account
+Revoke a Selected Device Link and Reset
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to revoke one selected Xiaozhi pairing to release a device without deleting the user account.
+Acceptance Criteria:
+1. ADMIN selects one linked device; unrelated device links remain unaffected.
+2. A recovery backup is created before old credentials/link rights are revoked.
+3. The unlink operation and device reset job have trackable status.
+4. A new user cannot pair the device until reset acknowledgement is recorded.
+5. A failed reset remains visible for retry or investigation rather than silently allowing new pairing.
+
+Trace: ADM-05  |  Feature priority: P0  |  DB : device_assignments, device_assignment_history, device_unlink_operations, device_recovery_backups, device_reset_jobs  |  Scope:  detailed rule; confirm against Proposal
+
+2.1.8. Restore a Revoked Device Link
+Table 8: Restore a Revoked Device Link
+As an Administrator
+I want to restore an eligible prior device assignment
+so that a mistaken revocation can be reversed safely
+Restore a Revoked Device Link
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to restore an eligible prior device assignment so that a mistaken revocation can be reversed safely.
+Acceptance Criteria:
+1. ADMIN can request restoration from the related encrypted recovery backup.
+2. Restoration is allowed only within the seven-day retention window.
+3. Restoration is rejected if the device has a new owner or the backup is expired/deleted.
+4. Restoration outcome is recorded for audit and the current owner is consistent.
+
+Trace: ADM-05  |  Feature priority: P0  |  DB : device_recovery_backups, device_unlink_operations, device_assignments, audit_logs  |  Scope:  detailed rule; confirm against Proposal
+
+2.1.9. Monitor Xiaozhi Device Status
+Table 9: Monitor Xiaozhi Device Status
+As an Administrator
+I want to monitor device connectivity and lifecycle
+so that I can identify unavailable or revoked devices
+Monitor Xiaozhi Device Status
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to monitor device connectivity and lifecycle to identify unavailable or revoked devices.
+Acceptance Criteria:
+1. ADMIN sees the current connection state and last contact where available.
+2. Heartbeat/telemetry and firmware details refer to the correct device.
+3. Owner, pending reset and revocation states are represented consistently.
+4. Devices awaiting reset cannot be represented as ready for a new pairing.
+
+Trace: ADM-06  |  Feature priority: P0  |  DB : devices, device_telemetry, device_assignments, device_reset_jobs  |  Scope: Proposal baseline / detailed in 
+
+2.1.10. Monitor AI Server and Providers
+Table 10: Monitor AI Server and Providers
+As an Administrator
+I want to inspect AI service availability
+so that I can detect failures in conversational services
+Monitor AI Server and Providers
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to inspect AI service availability to detect failures in conversational services.
+Acceptance Criteria:
+1. The current AI Server health status is visible.
+2. Health is shown for configured Cloud providers and for Local AI when installed.
+3. Unavailable/disabled providers are identifiable and not reported as healthy.
+4. A failed health check can be investigated using available logs and status.
+
+Trace: ADM-07  |  Feature priority: P0  |  DB : ai_server_instances, ai_providers, system_logs  |  Scope: Proposal baseline / detailed in 
+
+2.1.11. Inspect Runtime Resource Metrics
+Table 11: Inspect Runtime Resource Metrics
+As an Administrator
+I want to see CPU, memory and available GPU resource indicators
+so that I can monitor available AI infrastructure capacity
+Inspect Runtime Resource Metrics
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P1
+Estimate: Not yet estimated
+Story:
+The administrator needs to see CPU, memory and available GPU resource indicators to monitor available AI infrastructure capacity.
+Acceptance Criteria:
+1. Resource metrics are linked to a server instance and observation time.
+2. CPU/memory metrics are visible when collected.
+3. GPU/VRAM metrics are displayed only when hardware supports them.
+4. The interface clearly shows missing measurements.
+
+Trace: ADM-08  |  Feature priority: P1  |  DB : ai_server_instances, resource_metrics  |  Scope: Proposal baseline / detailed in 
+
+2.1.12. Review System and Audit Logs
+Table 12: Review System and Audit Logs
+As an Administrator
+I want to review operational and security events
+so that I can investigate device and administration actions
+Review System and Audit Logs
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to review operational and security events to investigate device and administration actions.
+Acceptance Criteria:
+1. Authorized ADMIN can inspect system and audit events.
+2. Pairing approvals, unlink/reset/recovery actions are auditable.
+3. Log records preserve action, entity, available actor and occurrence time.
+4. Secrets and plaintext API keys are not written into logs.
+
+Trace: ADM-09  |  Feature priority: P0  |  DB : audit_logs, system_logs, device_unlink_operations, device_reset_jobs  |  Scope: Proposal baseline / detailed in 
+
+2.1.13. Manage Permitted System Settings
+Table 13: Manage Permitted System Settings
+As an Administrator
+I want to change allowed operational settings
+so that I can adjust system behavior within approved policies
+Manage Permitted System Settings
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P1
+Estimate: Not yet estimated
+Story:
+The administrator needs to change allowed operational settings to adjust system behavior within approved policies.
+Acceptance Criteria:
+1. Only ADMIN can view or update protected runtime settings.
+2. Values such as timeout/connection limits are validated before activation.
+3. The current configuration can be viewed after a successful update.
+4. Plaintext API secrets are never stored in system settings.
+
+Trace: ADM-10  |  Feature priority: P1  |  DB : system_settings, audit_logs  |  Scope: Proposal baseline / detailed in 
+
+2.1.14. Manage System Cloud API Keys
+Table 14: Manage System Cloud API Keys
+As an Administrator
+I want to register, deactivate and revoke system-owned Cloud API keys
+so that Cloud services can be accessed securely
+Manage System Cloud API Keys
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to register, deactivate and revoke system-owned Cloud API keys so that Cloud services can be accessed securely.
+Acceptance Criteria:
+1. Only ADMIN can manage SYSTEM-scoped credentials for supported Cloud providers.
+2. Credential secrets are stored protected and are not exposed in plaintext lists or logs.
+3. Revoked/disabled credentials are not used for new requests.
+4. SYSTEM keys do not silently replace a USER-owned key.
+
+Trace: ADM-11  |  Feature priority: P0  |  DB : api_credentials, ai_providers, audit_logs  |  Scope: Proposal baseline / detailed in 
+
+2.1.15. Configure Provider Quotas and Rate Limits
+Table 15: Configure Provider Quotas and Rate Limits
+As an Administrator
+I want to set allowed usage limits per provider or account
+so that I can control service costs and protect shared capacity
+Configure Provider Quotas and Rate Limits
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to set allowed usage limits per provider or account to control service costs and protect shared capacity.
+Acceptance Criteria:
+1. ADMIN can configure supported per-user or system-wide usage limits.
+2. Limits are linked to the suitable provider when applicable.
+3. Requests beyond an active limit are handled by the service policy.
+4. Usage records provide data for evaluating quota enforcement.
+
+Trace: ADM-12  |  Feature priority: P0  |  DB : quota_policies, usage_records, ai_providers  |  Scope: Proposal baseline / detailed in 
+
+2.1.16. Publish Firmware and Track OTA Updates
+Table 16: Publish Firmware and Track OTA Updates
+As an Administrator
+I want to manage firmware releases and eligible OTA updates
+so that deployed Xiaozhi devices can receive managed firmware
+Publish Firmware and Track OTA Updates
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to manage firmware releases and eligible OTA updates so that deployed Xiaozhi devices can receive managed firmware.
+Acceptance Criteria:
+1. ADMIN can register a release for a supported hardware model and version.
+2. Release metadata includes file location and checksum.
+3. An OTA update can be requested and tracked for an eligible device.
+4. Completed and failed update outcomes remain visible.
+
+Trace: ADM-13  |  Feature priority: P0  |  DB : firmware_versions, ota_updates, devices  |  Scope: Proposal baseline / detailed in 
+
+2.1.17. Manage AI Provider Availability and Default
+Table 17: Manage AI Provider Availability and Default
+As an Administrator
+I want to enable and configure supported AI providers
+so that users can access providers that are authorized and ready
+Manage AI Provider Availability and Default
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to enable and configure supported AI providers so that users can access providers that are authorized and ready.
+Acceptance Criteria:
+1. Cloud providers can be configured first for the first stage.
+2. Local AI is enabled when its runtime is deployed and passes readiness checks.
+3. Only authorized/configured providers can be selected for processing.
+4. Provider changes do not require rewriting ESP32 communication logic.
+
+Trace: ADM-14  |  Feature priority: P0  |  DB : ai_providers, ai_models, system_settings  |  Scope: Team decision differs from Proposal ; review required
+
+
+2.2. USER PORTAL
+13 features / 19 independently testable stories.
+2.2.1. Register and Verify User Email
+Table 18: Register and Verify User Email
+As a Guest User
+I want to register an account using email and password
+so that I can start using AIVA-IoT securely
+Register and Verify User Email
+Project: AIVA-IoT
+Actor: Guest User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The new user needs to register an account using email and password to start using AIVA-IoT securely.
+Acceptance Criteria:
+1. Registration validates mandatory identity data and email format.
+2. Duplicate registered email addresses are rejected.
+3. The email verification step is required before normal sign-in access.
+4. The user receives an suitable confirmation or failure response.
+
+Trace: USR-01  |  Feature priority: P0  |  DB : users, auth_sessions  |  Scope:  detailed rule; confirm against Proposal
+
+2.2.2. Sign In and Sign Out
+Table 19: Sign In and Sign Out
+As a Registered User
+I want to authenticate and end my session
+so that I can access and leave my account securely
+Sign In and Sign Out
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to authenticate and end their session to access and leave their account securely.
+Acceptance Criteria:
+1. Verified, eligible users can sign in with valid credentials.
+2. Invalid credentials or suspended/disabled account status deny sign-in.
+3. Sign-out revokes the active session under authentication rules.
+4. A newly registered user cannot open the Dashboard until at least one device link is approved.
+
+Trace: USR-01  |  Feature priority: P0  |  DB : users, auth_sessions, device_assignments  |  Scope:  detailed rule; confirm against Proposal
+
+2.2.3. Manage User Profile and Password
+Table 20: Manage User Profile and Password
+As a Registered User
+I want to update permitted profile information and change my password
+so that I can keep my account information secure and current
+Manage User Profile and Password
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to update allowed profile information and change my password to keep their account information secure and current.
+Acceptance Criteria:
+1. User can inspect/update fields allowed for their own account.
+2. Password changes require the applicable security and validation checks.
+3. A user cannot change another account by altering a request identifier.
+4. Successful changes are saved and reported; invalid inputs are rejected.
+
+Trace: USR-01  |  Feature priority: P0  |  DB : users, auth_sessions  |  Scope: Proposal baseline / detailed in 
+
+2.2.4. Access Dashboard After Device Approval
+Table 21: Access Dashboard After Device Approval
+As a Registered User
+I want to open my User Dashboard after a device is approved
+so that I can manage my authorized devices
+Access Dashboard After Device Approval
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to open my User Dashboard after a device is approved to manage my authorized devices.
+Acceptance Criteria:
+1. An authenticated user with at least one approved current device assignment can access the Dashboard.
+2. A user with no approved current device remains in the registration/pairing flow.
+3. A pending/rejected pairing request does not grant Dashboard access.
+4. Access is checked by the Backend, not only by a frontend redirect.
+
+Trace: USR-01  |  Feature priority: P0  |  DB : users, device_assignments, device_pairing_requests  |  Scope:  detailed rule; confirm against Proposal
+
+2.2.5. Request Pairing of a Xiaozhi Device
+Table 22: Request Pairing of a Xiaozhi Device
+As a Registered User
+I want to submit a valid device code for pairing
+so that I can request ownership of my Xiaozhi
+Request Pairing of a Xiaozhi Device
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to submit a valid device code for pairing to request ownership of my Xiaozhi.
+Acceptance Criteria:
+1. The user enters a pairing code for an identifiable device.
+2. The code must be valid and not expired, consumed or revoked.
+3. Conflicting current ownership prevents assignment to a second user.
+4. A valid request is marked pending until an ADMIN approves it.
+5. The requesting user can see their pairing request outcome.
+
+Trace: USR-02  |  Feature priority: P0  |  DB : devices, device_pairing_codes, device_pairing_requests, device_assignments  |  Scope:  detailed rule; confirm against Proposal
+
+2.2.6. View and Rename My Approved Devices
+Table 23: View and Rename My Approved Devices
+As a Registered User
+I want to see and update permitted details of my Xiaozhi devices
+so that I can distinguish and manage multiple owned devices
+View and Rename My Approved Devices
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to see and update allowed details of their Xiaozhi devices to distinguish and manage multiple owned devices.
+Acceptance Criteria:
+1. Only devices assigned to the signed-in user are shown.
+2. The list includes available name, device ID, connection state and firmware version.
+3. User can change allowed device display names only for owned devices.
+4. Ownership transfers and forced unpairing are performed through authorized Admin flows.
+
+Trace: USR-02  |  Feature priority: P0  |  DB : devices, device_assignments, firmware_versions  |  Scope:  detailed rule; confirm against Proposal
+
+2.2.7. Personalize My AI Assistant
+Table 24: Personalize My AI Assistant
+As a Registered User
+I want to set an assistant name and system prompt
+so that I can tailor the AI interaction to my account
+Personalize My AI Assistant
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to set an assistant name and system prompt to tailor the AI interaction to my account.
+Acceptance Criteria:
+1. User can view and update their supported AI Profile settings.
+2. Assistant name and prompt are linked to the correct user account.
+3. The profile applies consistently to the user’s approved devices.
+4. Only supported profile fields are saved under the frozen schema.
+
+Trace: USR-03  |  Feature priority: P0  |  DB : ai_profiles, users  |  Scope:  detailed rule; confirm against Proposal
+
+2.2.8. Choose a Supported Conversation Language
+Table 25: Choose a Supported Conversation Language
+As a Registered User
+I want to select the conversation language
+so that I can use a language supported by the configured speech services
+Choose a Supported Conversation Language
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P1
+Estimate: Not yet estimated
+Story:
+The registered user needs to select the conversation language to use a language supported by the configured speech services.
+Acceptance Criteria:
+1. The interface shows languages supported by the current STT/TTS configuration.
+2. A supported selection is saved as the user’s language setting.
+3. Unsupported selections are blocked or clearly reported.
+4. Vietnamese remains the primary language target in acceptance testing.
+
+Trace: USR-04  |  Feature priority: P1  |  DB : ai_profiles, ai_models  |  Scope: Proposal baseline / detailed in 
+
+2.2.9. Choose the AI Voice
+Table 26: Choose the AI Voice
+As a Registered User
+I want to select an available TTS voice
+so that I can hear responses in the chosen voice
+Choose the AI Voice
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0/P1
+Estimate: Not yet estimated
+Story:
+The registered user needs to select an available TTS voice to hear responses in the chosen voice.
+Acceptance Criteria:
+1. Available voice options match the configured TTS capability.
+2. A valid voice selection is saved to the user profile.
+3. The active TTS pipeline uses that supported voice for subsequent responses.
+4. An unavailable voice returns a clear configuration error.
+
+Trace: USR-05  |  Feature priority: P0/P1  |  DB : ai_profiles, ai_models  |  Scope: Proposal baseline / detailed in 
+
+2.2.10. Adjust Speech Speed When Supported
+Table 27: Adjust Speech Speed When Supported
+As a Registered User
+I want to change TTS playback speed when available
+so that I can choose a comfortable speaking pace
+Adjust Speech Speed When Supported
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0/P1
+Estimate: Not yet estimated
+Story:
+The registered user needs to change TTS playback speed when available to choose a comfortable speaking pace.
+Delivery order: P1 extension, after the P0 core.
+Acceptance Criteria:
+1. Speech-speed controls appear only for a provider/runtime that supports them.
+2. An allowed speed value affects subsequent generated responses.
+3. Unsupported speed control is not presented as a mandatory P0 feature.
+
+Trace: USR-05  |  Feature priority: P0/P1  |  DB : ai_profiles, system_settings  |  Scope:  detailed rule; confirm against Proposal
+
+
+
+2.2.13. View and Delete Conversation History
+Table 30: View and Delete Conversation History
+As a Registered User
+I want to review and delete eligible AI conversation records
+so that I can manage my own interaction history
+View and Delete Conversation History
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0/P1
+Estimate: Not yet estimated
+Story:
+The registered user needs to review and delete eligible AI conversation records to manage their own interaction history.
+Acceptance Criteria:
+1. User sees only conversation records belonging to their account.
+2. The system displays stored conversation messages and available time/channel information.
+3. Delete hides/removes the selected history under the configured privacy policy.
+4. History access and deletion cannot target another user’s conversation.
+
+Trace: USR-08  |  Feature priority: P0/P1  |  DB : conversations, messages, privacy_preferences  |  Scope: Proposal baseline / detailed in 
+
+2.2.14. Search or Continue a Previous Conversation
+Table 31: Search or Continue a Previous Conversation
+As a Registered User
+I want to find and continue an eligible conversation
+so that I can return to earlier context when supported
+Search or Continue a Previous Conversation
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0/P1
+Estimate: Not yet estimated
+Story:
+The registered user needs to find and continue an eligible conversation to return to earlier context when supported.
+Delivery order: P1 extension, after the P0 core.
+Acceptance Criteria:
+1. Search or filtering operates only on the requester’s allowed history.
+2. Selecting an eligible existing conversation restores the relevant short-term context.
+3. Deleted or inaccessible conversations cannot be resumed.
+
+Trace: USR-08  |  Feature priority: P0/P1  |  DB : conversations, messages, ai_sessions  |  Scope: Proposal baseline / detailed in 
+
+2.2.15. Manage Long-Term Assistant Memory
+Table 32: Manage Long-Term Assistant Memory
+As a Registered User
+I want to review and manage stored long-term memory
+so that I can control persistent personalization when implemented
+Manage Long-Term Assistant Memory
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P2
+Estimate: Not yet estimated
+Story:
+The registered user needs to review and manage stored long-term memory to control persistent personalization when available.
+Delivery status: P2 / deferred (not part of the core release).
+Acceptance Criteria:
+1. This capability is explicitly marked P2/deferred, outside the current core release.
+2. No claim of persistent long-term memory is made for the P0/P1 release.
+3. Implementation would require an approved scope/database feasibility review before use.
+
+Trace: USR-09  |  Feature priority: P2  |  DB : No dedicated long-term memory table in   |  Scope: P2 / outside current core scope
+
+2.2.16. Request Internet Search Results
+Table 33: Request Internet Search Results
+As a Registered User
+I want to search live internet sources from the assistant
+so that I can get up-to-date external information when enabled
+Request Internet Search Results
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P2 – hoãn
+Estimate: Not yet estimated
+Story:
+The registered user needs to search live internet sources from the assistant to get up-to-date external information when enabled.
+Delivery status: P2 / deferred (not part of the core release).
+Acceptance Criteria:
+1. Direct Internet Search is documented as P2/deferred.
+2. P0/P1 interfaces do not promise automatic real-time web search.
+3. Requests for unsupported live-search capability receive a clear availability response.
+
+Trace: USR-10  |  Feature priority: P2 – hoãn  |  DB : No web-search-specific table in   |  Scope: P2 / outside current core scope
+
+2.2.17. Manage Knowledge Base for RAG
+Table 34: Manage Knowledge Base for RAG
+As a Registered User
+I want to provide personal documents for retrieval-augmented answers
+so that the assistant can use my approved reference material when implemented
+Manage Knowledge Base for RAG
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P2
+Estimate: Not yet estimated
+Story:
+The registered user needs to provide personal documents for retrieval-augmented answers so that the assistant can use my approved reference material when available.
+Delivery status: P2 / deferred (not part of the core release).
+Acceptance Criteria:
+1. Personal Knowledge Base/RAG is recorded as a P2 future capability.
+2. The current core release does not include document ingestion or retrieval is available.
+3. Any implementation is contingent on approved scope and data design.
+
+Trace: USR-11  |  Feature priority: P2  |  DB : No dedicated knowledge-base table in   |  Scope: P2 / outside current core scope
+
+2.2.18. Manage Conversation Privacy
+Table 35: Manage Conversation Privacy
+As a Registered User
+I want to control storage and deletion of my conversational data
+so that I can manage my privacy preferences
+Manage Conversation Privacy
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to control storage and deletion of my conversational data to manage my privacy preferences.
+Acceptance Criteria:
+1. User can inspect and change supported conversation-history storage preferences.
+2. The system honors history-saving choices for new eligible interactions.
+3. Raw audio is not saved by default.
+4. The user can request deletion of their own supported conversation history.
+
+Trace: USR-12  |  Feature priority: P0  |  DB : privacy_preferences, conversations, messages  |  Scope: Proposal baseline / detailed in 
+
+2.2.19. View AI Usage Statistics
+Table 36: View AI Usage Statistics
+As a Registered User
+I want to see summary usage information by provider
+so that I can monitor my service consumption
+View AI Usage Statistics
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P1
+Estimate: Not yet estimated
+Story:
+The registered user needs to see summary usage information by provider to monitor their service consumption.
+Acceptance Criteria:
+1. Statistics use stored usage records for the signed-in user only.
+2. Available counts/timing/provider data are shown without estimating unknown values.
+3. A user cannot see other users’ usage records.
+
+Trace: USR-13  |  Feature priority: P1  |  DB : usage_records, ai_providers  |  Scope: Proposal baseline / detailed in 
+
+2.2.20. Chat with AI from the Website
+Table 37: Chat with AI from the Website
+As a Registered User
+I want to send text messages to the configured AI provider
+so that I can use the assistant without speaking through a robot
+Chat with AI from the Website
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to send text messages to the configured AI provider to use the assistant without speaking through a robot.
+Acceptance Criteria:
+1. Authorized users can send a text prompt via the User Portal.
+2. The request reaches the AI Server through the approved Backend flow.
+3. Cloud AI is integrated first; Local AI is added as a selectable provider later in this Capstone.
+4. Results appear in the correct user conversation, without requiring web-search tooling.
+
+Trace: USR-14  |  Feature priority: P0  |  DB : conversations, messages, ai_sessions, ai_profiles  |  Scope:  detailed rule; confirm against Proposal
+
+2.2.21. Create and End a Web Chat Session
+Table 38: Create and End a Web Chat Session
+As a Registered User
+I want to start, continue and end web chat sessions
+so that I can manage separate conversations and their context
+Create and End a Web Chat Session
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to start, continue and end web chat sessions to manage separate conversations and their context.
+Acceptance Criteria:
+1. Starting a new chat creates a conversation linked to the authenticated user.
+2. Messages within the active session maintain allowed short-term context.
+3. Ending a session marks it ended and prevents unintended reuse.
+4. Sessions from separate users remain isolated.
+
+Trace: USR-15  |  Feature priority: P0  |  DB : conversations, ai_sessions, messages  |  Scope:  detailed rule; confirm against Proposal
+
+
+2.3. REALTIME AI SERVER
+24  features / 24 independently testable stories.
+2.3.1. Validate Device Authorization for AI Sessions
+Table 39: Validate Device Authorization for AI Sessions
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+
+Trace: AI-01  |  Feature priority: P0  |  DB : device_credentials, devices, device_assignments, device_pairing_requests  |  Scope: Proposal baseline / detailed in 
+
+2.3.2. Establish Bidirectional Device WebSocket
+Table 40: Establish Bidirectional Device WebSocket
+As a Registered User
+I want to communicate over a realtime device connection
+so that audio and AI responses can be delivered with low latency
+Establish Bidirectional Device WebSocket
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to communicate over a realtime device connection so that audio and AI responses can be delivered with low latency.
+Acceptance Criteria:
+1. An authorized Xiaozhi device can establish a WebSocket session.
+2. Device and server exchange the supported data/audio messages in both directions.
+3. The session is linked to the correct authorized device.
+4. Connection closure and transport errors are handled without leaving connections open.
+
+Trace: AI-02  |  Feature priority: P0  |  DB : ai_sessions, devices, system_logs  |  Scope: Proposal baseline / detailed in 
+
+2.3.3. Transcribe Spoken Requests
+Table 41: Transcribe Spoken Requests
+As a Registered User
+I want to have speech converted into text
+so that the assistant can understand my spoken question
+Transcribe Spoken Requests
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to have speech converted into text so that the assistant can understand their spoken question.
+Acceptance Criteria:
+1. Audio from an authenticated device is accepted for speech recognition.
+2. In the first Cloud AI stage, the configured Cloud STT provider performs transcription.
+3. The resulting recognized text is passed to the AI processing pipeline.
+4. Vietnamese recognition is included in functional acceptance cases.
+5. Recognition and provider errors have explicit failure responses.
+
+Trace: AI-03  |  Feature priority: P0  |  DB : ai_models, ai_providers, usage_records  |  Scope: Proposal baseline / detailed in 
+
+2.3.4. Use a Local LLM for AI Responses
+Table 42: Use a Local LLM for AI Responses
+As a Registered User
+I want to receive responses from a locally hosted LLM
+so that the platform can serve AI without relying only on a Cloud LLM
+Use a Local LLM for AI Responses
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to receive responses from a locally hosted LLM so that the platform can serve AI without relying only on a Cloud LLM.
+Delivery order: after the Cloud AI pipeline, within the current Capstone (scope change pending approval).
+Acceptance Criteria:
+1. An authorized AI request can be routed to an enabled self-hosted Local LLM.
+2. The Local runtime returns a response usable by the existing conversation pipeline.
+3. Local readiness, model availability and errors are checked before using the provider.
+4. Concurrency and latency are measured under a documented benchmark scenario.
+5. The target of about 20 robots and approximately one second is a goal to benchmark, not a guaranteed result.
+
+Trace: AI-04  |  Feature priority: P0  |  DB : ai_providers, ai_models, ai_server_instances, resource_metrics, usage_records  |  Scope: Team decision differs from Proposal ; review required
+
+2.3.5. Synthesize a Spoken AI Answer
+Table 43: Synthesize a Spoken AI Answer
+As a Registered User
+I want to hear AI responses via the robot speaker
+so that I can complete the interaction entirely by voice
+Synthesize a Spoken AI Answer
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to hear AI responses via the robot speaker to complete the interaction entirely by voice.
+Acceptance Criteria:
+1. The AI response text is provided to an enabled TTS service.
+2. Cloud TTS is used first; other enabled TTS implementations can be supported later.
+3. Returned audio is delivered to the correct authorized robot session.
+4. Speech generation failures return a meaningful error rather than stale audio.
+
+Trace: AI-05  |  Feature priority: P0  |  DB : ai_models, ai_providers, ai_sessions, usage_records  |  Scope: Proposal baseline / detailed in 
+
+2.3.6. Orchestrate STT to LLM to TTS
+Table 44: Orchestrate STT to LLM to TTS
+As a Registered User
+I want to receive a completed spoken answer after asking a question
+so that the voice interaction works as one coherent experience
+Orchestrate STT to LLM to TTS
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to receive a completed spoken answer after asking a question so that the voice interaction works as one coherent experience.
+Acceptance Criteria:
+1. The service coordinates the supported STT -> LLM -> TTS stages.
+2. Outputs and errors from each stage are linked to the same user/device session.
+3. The initial end-to-end pipeline uses configured Cloud providers.
+4. The architecture permits an enabled Local LLM to replace the Cloud LLM without changing device transport.
+
+Trace: AI-06  |  Feature priority: P0  |  DB : ai_sessions, ai_models, usage_records  |  Scope: Proposal baseline / detailed in 
+
+2.3.7. Apply Personal AI Profile to a Session
+Table 45: Apply Personal AI Profile to a Session
+As a Registered User
+I want to use my configured assistant identity and prompt
+so that answers reflect my selected preferences
+Apply Personal AI Profile to a Session
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to use my configured assistant identity and prompt so that answers reflect my selected preferences.
+Acceptance Criteria:
+1. The system loads the authenticated user’s supported AI profile.
+2. Assistant name, system prompt and available language/voice preferences apply to the session.
+3. A user profile is not applied to a different user’s session.
+4. Missing or invalid settings use documented defaults or a clear error.
+
+Trace: AI-07  |  Feature priority: P0  |  DB : ai_profiles, users, ai_sessions  |  Scope: Proposal baseline / detailed in 
+
+2.3.8. Route Requests to an Allowed Provider
+Table 46: Route Requests to an Allowed Provider
+As a Registered User
+I want to have requests processed by my authorized AI provider
+so that Cloud and Local AI can coexist in the system
+Route Requests to an Allowed Provider
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to have requests processed by my authorized AI provider so that Cloud and Local AI can coexist in the system.
+Acceptance Criteria:
+1. Requests are routed only to providers/models enabled by the system.
+2. Cloud routing is operational first; Local routing becomes available when installed.
+3. A requested unsupported, disabled or unhealthy provider is not used silently.
+4. Routing decisions respect user configuration and associated permission/key policy.
+
+Trace: AI-08  |  Feature priority: P0  |  DB : ai_providers, ai_models, ai_profiles, system_settings  |  Scope: Team decision differs from Proposal ; review required
+
+2.3.9. Enforce API Key Ownership and Secrecy
+Table 47: Enforce API Key Ownership and Secrecy
+As a System Operator
+I want to use provider credentials with correct ownership scope
+so that one user’s secrets cannot be used by another
+Enforce API Key Ownership and Secrecy
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to use provider credentials with correct ownership scope so that one user’s secrets cannot be used by another.
+Acceptance Criteria:
+1. Only active credentials authorized for the request/provider are selected.
+2. USER-scoped keys are isolated by owner user ID.
+3. SYSTEM-scoped keys do not automatically replace a missing/invalid personal key.
+4. Plaintext credentials are excluded from messages, telemetry and logs.
+5. Missing/invalid/revoked keys produce a controlled failure.
+
+Trace: AI-09  |  Feature priority: P0  |  DB : api_credentials, users, usage_records, system_logs  |  Scope: Proposal baseline / detailed in 
+
+2.3.10. Use an Internet Search Tool
+Table 48: Use an Internet Search Tool
+As a Registered User
+I want to retrieve live web search data in a future assistant feature
+so that I can access up-to-date information when the tool is approved
+Use an Internet Search Tool
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P2 – hoãn
+Estimate: Not yet estimated
+Story:
+The registered user needs to retrieve live web search data in a future assistant feature to access up-to-date information when the tool is approved.
+Delivery status: P2 / deferred (not part of the core release).
+Acceptance Criteria:
+1. Direct internet search is P2/deferred and is not a required core feature.
+2. The initial voice and text-chat pipelines work without a search tool.
+3. The system does not pretend that a model response is verified live web data.
+
+Trace: AI-10  |  Feature priority: P2 – hoãn  |  DB : No dedicated internet-search table in   |  Scope: P2 / outside current core scope
+
+2.3.11. Maintain Short-Term Conversation Context
+Table 49: Maintain Short-Term Conversation Context
+As a Registered User
+I want to ask follow-up questions in the same session
+so that the assistant can respond with relevant context
+Maintain Short-Term Conversation Context
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to ask follow-up questions in the same session so that the assistant can respond with relevant context.
+Acceptance Criteria:
+1. Eligible previous messages are available in the current conversation context.
+2. Context follows model/provider capacity limits.
+3. A conversation cannot read context owned by another user.
+4. The context is cleared/closed under the session lifecycle.
+
+Trace: AI-11  |  Feature priority: P0  |  DB : conversations, messages, ai_sessions  |  Scope: Proposal baseline / detailed in 
+
+2.3.12. Store and Retrieve Long-Term AI Memory
+Table 50: Store and Retrieve Long-Term AI Memory
+As a Registered User
+I want to reuse persistent assistant memory between sessions
+so that future conversations can be personalized
+Store and Retrieve Long-Term AI Memory
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P2
+Estimate: Not yet estimated
+Story:
+The registered user needs to reuse persistent assistant memory between sessions so that future conversations can be personalized.
+Delivery status: P2 / deferred (not part of the core release).
+Acceptance Criteria:
+1. Long-term memory is P2 and not part of mandatory P0/P1 delivery.
+2. The released core service does not promise persistent extracted user memory.
+3. Any rollout needs separately approved storage/retention rules and supporting data design.
+
+Trace: AI-12  |  Feature priority: P2  |  DB : No dedicated long-term memory table in   |  Scope: P2 / outside current core scope
+
+2.3.13. Add RAG Context to AI Requests
+Table 51: Add RAG Context to AI Requests
+As a Registered User
+I want to have AI consult an authorized knowledge base
+so that responses can use my reference material when RAG is approved
+Add RAG Context to AI Requests
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P2
+Estimate: Not yet estimated
+Story:
+The registered user needs to have AI consult an authorized knowledge base so that responses can use my reference material when RAG is approved.
+Delivery status: P2 / deferred (not part of the core release).
+Acceptance Criteria:
+1. RAG processing is recorded as P2/deferred.
+2. P0/P1 behavior is not dependent on knowledge-base ingestion or vector retrieval.
+3. Any later RAG integration must enforce user isolation and approved data handling.
+
+Trace: AI-13  |  Feature priority: P2  |  DB : No dedicated RAG tables in   |  Scope: P2 / outside current core scope
+
+2.3.14. Record Permitted Conversation History
+Table 52: Record Permitted Conversation History
+As a Registered User
+I want to retain eligible conversation transcripts
+so that I can revisit my earlier interactions
+Record Permitted Conversation History
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to retain eligible conversation transcripts to revisit my earlier interactions.
+Acceptance Criteria:
+1. Stored interactions are linked to the suitable user and conversation.
+2. Device and Web channels are distinguished, with device ID where applicable.
+3. History-saving preferences are checked before retaining content.
+4. Raw audio is not retained by default.
+
+Trace: AI-14  |  Feature priority: P0  |  DB : conversations, messages, privacy_preferences, ai_sessions  |  Scope: Proposal baseline / detailed in 
+
+2.3.15. Manage Device and Web Chat Sessions
+Table 53: Manage Device and Web Chat Sessions
+As a System Operator
+I want to start, track and close active conversation sessions
+so that the service can release resources and isolate users
+Manage Device and Web Chat Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to start, track and close active conversation sessions so that the service can release resources and isolate users.
+Acceptance Criteria:
+1. Sessions have a known user/conversation and device where applicable.
+2. Session creation, normal closure and unexpected disconnection update suitable states.
+3. Resources are cleaned up when sessions end.
+4. Device sessions lose authorization when the linked device is revoked.
+
+Trace: AI-15  |  Feature priority: P0  |  DB : ai_sessions, conversations, devices  |  Scope: Proposal baseline / detailed in 
+
+2.3.16. Return Safe Errors for AI and Transport Failures
+Table 54: Return Safe Errors for AI and Transport Failures
+As a Registered User
+I want to receive clear feedback when a request cannot be processed
+so that I know when to retry rather than receiving a false answer
+Return Safe Errors for AI and Transport Failures
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to receive clear feedback when a request cannot be processed to know when to retry rather than receiving a false answer.
+Acceptance Criteria:
+1. Timeout, transport disconnect, provider outage and overload errors are handled.
+2. STT, LLM, TTS and invalid-key failures produce distinguishable safe statuses.
+3. Failed requests do not return prior conversation output as a new result.
+4. Errors are logged without revealing API secrets or another user’s data.
+
+Trace: AI-16  |  Feature priority: P0  |  DB : ai_sessions, usage_records, system_logs  |  Scope: Proposal baseline / detailed in 
+
+2.3.17. Limit Concurrent AI Processing and Benchmark Load
+Table 55: Limit Concurrent AI Processing and Benchmark Load
+As a System Operator
+I want to measure and bound concurrent AI requests
+so that the service remains observable under multiple robot sessions
+Limit Concurrent AI Processing and Benchmark Load
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to measure and bound concurrent AI requests so that the service remains observable under multiple robot sessions.
+Acceptance Criteria:
+1. A configured concurrency/connection bound prevents uncontrolled overload.
+2. The system records successful requests, failures and response time under test.
+3. A benchmark plan specifies hardware, provider and measurement method.
+4. Approximately 20 robots / one-second response is tested as a target, not stated as achieved.
+
+Trace: AI-17  |  Feature priority: P0  |  DB : ai_server_instances, resource_metrics, usage_records, system_settings  |  Scope: Team decision differs from Proposal ; review required
+
+2.3.18. Observe AI Request Metrics and Logs
+Table 56: Observe AI Request Metrics and Logs
+As an Administrator
+I want to inspect request counts, timing and errors
+so that I can diagnose AI service quality
+Observe AI Request Metrics and Logs
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0/P1
+Estimate: Not yet estimated
+Story:
+The administrator needs to inspect request counts, timing and errors to find the cause of AI service quality.
+Acceptance Criteria:
+1. Supported request status, latency and provider are recorded with occurrence time.
+2. Runtime errors appear in logs with enough context for investigation.
+3. Sensitive tokens, credentials and raw audio are not placed into public logs.
+4. Advanced performance dashboards remain optional P1 extensions.
+
+Trace: AI-18  |  Feature priority: P0/P1  |  DB : usage_records, system_logs, resource_metrics  |  Scope: Proposal baseline / detailed in 
+
+2.3.19. Check Local Model Runtime Health
+Table 57: Check Local Model Runtime Health
+As an Administrator
+I want to verify Local AI model availability
+so that I can enable Local processing only when ready
+Check Local Model Runtime Health
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to verify Local AI model availability to enable Local processing only when ready.
+Delivery order: after the Cloud AI pipeline, within the current Capstone (scope change pending approval).
+Acceptance Criteria:
+1. The Local runtime/model availability can be checked after it is installed.
+2. Unavailable or failed Local runtime is reported as unhealthy.
+3. Provider selection does not route requests to Local when the readiness check fails.
+4. This capability is delivered in the later Local phase of the current Capstone.
+
+Trace: AI-19  |  Feature priority: P0  |  DB : ai_providers, ai_models, ai_server_instances, system_logs  |  Scope: Team decision differs from Proposal ; review required
+
+2.3.20. Enforce AI Usage Policies
+Table 58: Enforce AI Usage Policies
+As a System Operator
+I want to validate quota and rate limits for incoming AI requests
+so that Cloud resource costs and abuse can be controlled
+Enforce AI Usage Policies
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to validate quota and rate limits for incoming AI requests so that Cloud resource costs and abuse can be controlled.
+Acceptance Criteria:
+1. Requests are checked against applicable active quotas/rate limits.
+2. Provider and user scopes are evaluated as configured.
+3. Exceeded limits generate a controlled refusal or policy response.
+4. Relevant usage is recorded for later inspection.
+
+Trace: AI-20  |  Feature priority: P0  |  DB : quota_policies, usage_records, ai_providers  |  Scope: Proposal baseline / detailed in 
+
+2.3.21. Synchronize Device Heartbeats and Telemetry
+Table 59: Synchronize Device Heartbeats and Telemetry
+As an Administrator
+I want to receive device health signals through the AI service
+so that device presence and errors remain visible
+Synchronize Device Heartbeats and Telemetry
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to receive device health signals through the AI service so that device presence and errors remain visible.
+Acceptance Criteria:
+1. Heartbeat/telemetry messages from authorized devices are accepted.
+2. Each signal is linked to the originating device.
+3. The Backend’s device status is synchronized using the supported exchange.
+4. Stale or absent heartbeats may lead to offline state under configured rules.
+
+Trace: AI-21  |  Feature priority: P0  |  DB : devices, device_telemetry  |  Scope: Proposal baseline / detailed in 
+
+2.3.22. Apply Backend-Managed Runtime Configuration
+Table 60: Apply Backend-Managed Runtime Configuration
+As an Administrator
+I want to push permitted AI configuration to the runtime
+so that provider policies can be changed without reflashing devices
+Apply Backend-Managed Runtime Configuration
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to push allowed AI configuration to the runtime so that provider policies can be changed without reflashing devices.
+Acceptance Criteria:
+1. AI Server receives supported configuration from authorized Backend services.
+2. Enabled providers/models and relevant timeout limits apply to subsequent requests.
+3. Invalid configuration does not silently override a valid active configuration.
+4. Secret material is handled through the protected credential mechanism.
+
+Trace: AI-22  |  Feature priority: P0  |  DB : system_settings, ai_providers, ai_models, api_credentials  |  Scope: Proposal baseline / detailed in 
+
+2.3.23. Process Authorized Website Text Chat
+Table 61: Process Authorized Website Text Chat
+As a Registered User
+I want to receive a model response to a web text message
+so that I can interact with the same AI platform from the portal
+Process Authorized Website Text Chat
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The registered user needs to receive a model response to a web text message to interact with the same AI platform from the portal.
+Acceptance Criteria:
+1. A text request from the authorized website flow is accepted.
+2. The request uses the configured allowed provider and model.
+3. The AI response and session are linked to the correct web conversation.
+4. Unauthorized requests and provider failures receive controlled errors.
+
+Trace: AI-23  |  Feature priority: P0  |  DB : conversations, messages, ai_sessions, ai_profiles  |  Scope:  detailed rule; confirm against Proposal
+
+2.3.24. Normalize Internet Search Sources
+Table 62: Normalize Internet Search Sources
+As a Registered User
+I want to see source attribution for future search-powered answers
+so that I can inspect supporting links when internet search is implemented
+Normalize Internet Search Sources
+Project: AIVA-IoT
+Actor: Registered User
+Priority: P2 – hoãn
+Estimate: Not yet estimated
+Story:
+The registered user needs to see source attribution for future search-powered answers to inspect supporting links when internet search is implemented.
+Delivery status: P2 / deferred (not part of the core release).
+Acceptance Criteria:
+1. Search-result normalization/citation is P2/deferred.
+2. The current core release does not provide live search citations.
+3. Any later capability is contingent on approved search integration and source handling.
+
+Trace: AI-24  |  Feature priority: P2 – hoãn  |  DB : No dedicated internet-search table in   |  Scope: P2 / outside current core scope
+
+
+2.4. XIAOZHI FIRMWARE
+13  features / 13 independently testable stories.
+2.4.1. Connect and Recover Wi-Fi
+Table 63: Connect and Recover Wi-Fi
+As a Device Owner
+I want to configure and maintain robot network connectivity
+so that my Xiaozhi can reach its authorized server
+Connect and Recover Wi-Fi
+Project: AIVA-IoT
+Actor: Device Owner
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The device owner needs to configure and maintain robot network connectivity so that their Xiaozhi can reach its authorized server.
+Acceptance Criteria:
+1. The firmware can use supported Wi-Fi configuration to connect to a network.
+2. A lost connection is detectable and does not cause an uncontrolled crash.
+3. The device reports or displays supported connection status.
+4. Reconnect attempts follow a controlled retry policy.
+
+Trace: DEV-01  |  Feature priority: P0  |  DB : devices, device_telemetry  |  Scope: Proposal baseline / detailed in 
+
+2.4.2. Identify the Device for Approved Pairing
+Table 64: Identify the Device for Approved Pairing
+As a Device Owner
+I want to provide the robot identity needed for pairing
+so that I can request linking the correct robot
+Identify the Device for Approved Pairing
+Project: AIVA-IoT
+Actor: Device Owner
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The device owner needs to provide the robot identity needed for pairing to request linking the correct robot.
+Acceptance Criteria:
+1. The device exposes/communicates its unique identity under the supported pairing flow.
+2. A pairing request does not grant account ownership until Admin approval.
+3. The device can return to an eligible pairing state after an authorized reset.
+4. Expired or revoked codes do not grant new ownership.
+
+Trace: DEV-02  |  Feature priority: P0  |  DB : devices, device_pairing_codes, device_pairing_requests, device_assignments  |  Scope:  detailed rule; confirm against Proposal
+
+2.4.3. Authenticate the Robot Securely
+Table 65: Authenticate the Robot Securely
+As a Device Owner
+I want to have my Xiaozhi authenticate with the AI Server
+so that unauthorized devices cannot use my assistant
+Authenticate the Robot Securely
+Project: AIVA-IoT
+Actor: Device Owner
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The device owner needs to have their Xiaozhi authenticate with the AI Server so that unauthorized devices cannot use my assistant.
+Acceptance Criteria:
+1. The firmware presents its authorized device credential during connection.
+2. An invalid, expired or revoked credential cannot open an AI session.
+3. Revocation of ownership prevents use of the old linkage/credential.
+4. Secrets are not unnecessarily printed in exposed logs.
+
+Trace: DEV-03  |  Feature priority: P0  |  DB : devices, device_credentials, device_assignments  |  Scope: Proposal baseline / detailed in 
+
+2.4.4. Capture Microphone Audio
+Table 66: Capture Microphone Audio
+As a Device Owner
+I want to speak into the Xiaozhi microphone
+so that the AI Server can receive my question
+Capture Microphone Audio
+Project: AIVA-IoT
+Actor: Device Owner
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The device owner needs to speak into the Xiaozhi microphone so that the AI Server can receive their question.
+Acceptance Criteria:
+1. The configured activation mechanism starts supported microphone capture.
+2. The firmware obtains audio frames through the hardware audio interface.
+3. Frames are encoded/packaged for the supported streaming transport.
+4. Microphone errors or capture interruption are reported suitablely.
+
+Trace: DEV-04  |  Feature priority: P0  |  DB : ai_sessions, device_telemetry  |  Scope: Proposal baseline / detailed in 
+
+2.4.5. Play Returned Voice Audio
+Table 67: Play Returned Voice Audio
+As a Device Owner
+I want to hear synthesized AI audio through the robot speaker
+so that the assistant responds audibly
+Play Returned Voice Audio
+Project: AIVA-IoT
+Actor: Device Owner
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The device owner needs to hear generated AI audio through the robot speaker so that the assistant responds audibly.
+Acceptance Criteria:
+1. The device accepts response audio for the current authorized session.
+2. Audio is delivered to the I2S speaker output under supported configuration.
+3. Playback can stop at the supported end-of-stream or cancellation event.
+4. Invalid/missing audio is handled without replaying stale content.
+
+Trace: DEV-05  |  Feature priority: P0  |  DB : ai_sessions, device_telemetry  |  Scope: Proposal baseline / detailed in 
+
+2.4.6. Maintain Duplex AI Server Communication
+Table 68: Maintain Duplex AI Server Communication
+As a Device Owner
+I want to send microphone audio and receive responses over one service connection
+so that the conversation behaves responsively
+Maintain Duplex AI Server Communication
+Project: AIVA-IoT
+Actor: Device Owner
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The device owner needs to send microphone audio and receive responses over one service connection so that the conversation behaves responsively.
+Acceptance Criteria:
+1. An authenticated connection supports the documented client/server message exchange.
+2. Outbound microphone data and inbound response audio reach the correct session.
+3. The firmware handles normal disconnect and transport failures safely.
+4. The transport remains independent of the chosen Cloud or Local AI provider.
+
+Trace: DEV-06  |  Feature priority: P0  |  DB : devices, ai_sessions  |  Scope: Proposal baseline / detailed in 
+
+2.4.7. Show Device and Pairing Status
+Table 69: Show Device and Pairing Status
+As a Device Owner
+I want to see connection and assistant status on the device display
+so that I understand what the robot is doing
+Show Device and Pairing Status
+Project: AIVA-IoT
+Actor: Device Owner
+Priority: P0 điều kiện
+Estimate: Not yet estimated
+Story:
+The device owner needs to see connection and assistant status on the device display to understand what the robot is doing.
+Delivery condition: only where the target hardware supports it.
+Acceptance Criteria:
+1. When a supported display is present, Wi-Fi and server connection states are shown.
+2. Pairing/AI processing status is presented where supported.
+3. Errors are distinguishable from normal ready/working states.
+4. This is conditional on the actual ESP32 display hardware.
+
+Trace: DEV-07  |  Feature priority: P0 điều kiện  |  DB : devices, device_telemetry  |  Scope: Proposal baseline / detailed in 
+
+2.4.8. Reconnect After Communication Loss
+Table 70: Reconnect After Communication Loss
+As a Device Owner
+I want to have my Xiaozhi reconnect automatically
+so that temporary network outages do not require full device setup
+Reconnect After Communication Loss
+Project: AIVA-IoT
+Actor: Device Owner
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The device owner needs to have their Xiaozhi reconnect automatically so that temporary network outages do not require full device setup.
+Acceptance Criteria:
+1. Wi-Fi or WebSocket loss triggers a controlled reconnection attempt.
+2. Reconnection repeats authorization checks rather than bypassing them.
+3. Invalidated/revoked device rights are not restored by a reconnect.
+4. The device can resume an eligible ready state after successful reconnection.
+
+Trace: DEV-08  |  Feature priority: P0  |  DB : devices, device_credentials, ai_sessions  |  Scope: Proposal baseline / detailed in 
+
+2.4.9. Apply Configuration and Acknowledge Reset
+Table 71: Apply Configuration and Acknowledge Reset
+As an Administrator
+I want to send an authorized reset/configuration command to the robot
+so that revoked links are fully cleared before reassignment
+Apply Configuration and Acknowledge Reset
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to send an authorized reset/configuration command to the robot so that revoked links are fully cleared before reassignment.
+Acceptance Criteria:
+1. The device accepts configuration/reset commands only from the authenticated authorized system flow.
+2. A reset removes old user-linked settings or credentials designated for revocation.
+3. The device acknowledges successful reset to the management system.
+4. The Backend does not enable new pairing until reset acknowledgement exists.
+
+Trace: DEV-09  |  Feature priority: P0  |  DB : device_unlink_operations, device_reset_jobs, device_credentials, devices  |  Scope:  detailed rule; confirm against Proposal
+
+2.4.10. Receive Managed OTA Firmware Updates
+Table 72: Receive Managed OTA Firmware Updates
+As a Device Owner
+I want to update the Xiaozhi firmware remotely
+so that my device can receive compatible fixes
+Receive Managed OTA Firmware Updates
+Project: AIVA-IoT
+Actor: Device Owner
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The device owner needs to update the Xiaozhi firmware remotely so that their device can receive compatible fixes.
+Acceptance Criteria:
+1. An authorized update identifies the compatible hardware model and release version.
+2. Firmware download data is validated against the provided integrity checksum.
+3. Successful or failed update status is returned to the management service.
+4. Invalid/incompatible update packages are rejected safely.
+
+Trace: DEV-10  |  Feature priority: P0  |  DB : firmware_versions, ota_updates, devices  |  Scope: Proposal baseline / detailed in 
+
+2.4.11. Activate the Assistant by Wake Word or Button
+Table 73: Activate the Assistant by Wake Word or Button
+As a Device Owner
+I want to start a voice interaction with the supported trigger
+so that I can use the robot without typing
+Activate the Assistant by Wake Word or Button
+Project: AIVA-IoT
+Actor: Device Owner
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The device owner needs to start a voice interaction with the supported trigger to use the robot without typing.
+Acceptance Criteria:
+1. The device supports the implemented trigger mechanism (wake word and/or button).
+2. Audio capture starts only after an allowed interaction trigger.
+3. A supported button provides a fallback when wake-word recognition is unavailable.
+4. Trigger behavior is tested against the actual firmware/hardware configuration.
+
+Trace: DEV-11  |  Feature priority: P0  |  DB : ai_sessions, device_telemetry  |  Scope: Proposal baseline / detailed in 
+
+2.4.12. Publish Heartbeat and Device Telemetry
+Table 74: Publish Heartbeat and Device Telemetry
+As an Administrator
+I want to receive periodic status from the robot
+so that I can monitor connectivity and hardware health
+Publish Heartbeat and Device Telemetry
+Project: AIVA-IoT
+Actor: Administrator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The administrator needs to receive periodic status from the robot to monitor connectivity and hardware health.
+Acceptance Criteria:
+1. The firmware sends configured heartbeat messages during eligible connection states.
+2. Available telemetry fields such as signal quality/free heap are linked to the device.
+3. Missing optional sensors are not reported as measured values.
+4. Server-visible last-contact state can update based on accepted messages.
+
+Trace: DEV-12  |  Feature priority: P0  |  DB : devices, device_telemetry  |  Scope: Proposal baseline / detailed in 
+
+2.4.13. Control Audio and Recording Safely
+Table 75: Control Audio and Recording Safely
+As a Device Owner
+I want to adjust volume, stop playback and control microphone use
+so that I can control the robot’s audio behavior
+Control Audio and Recording Safely
+Project: AIVA-IoT
+Actor: Device Owner
+Priority: P0 điều kiện
+Estimate: Not yet estimated
+Story:
+The device owner needs to adjust volume, stop playback and control microphone use to control the robot’s audio behavior.
+Delivery condition: only where the target hardware supports it.
+Acceptance Criteria:
+1. Supported volume changes affect playback within safe device capability.
+2. The user can stop active playback and disable capture through supported controls.
+3. Unsupported hardware controls are not represented as guaranteed functions.
+4. This story is P0 conditional on available board controls and implementation.
+
+Trace: DEV-13  |  Feature priority: P0 điều kiện  |  DB : device_telemetry, system_settings  |  Scope: Proposal baseline / detailed in 
+
+
+2.5. PERSONAL ASSISTANT
+Personal Assistant: 15 features / 15 stories. Total: 79 features / 88 stories.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.1. Manage Personal Calendar
+Table 74: Manage Personal Calendar
+
+Trace: PA-01  |  Feature priority: P0  |  DB: personal_events
+
+User Story: As a User, I want to create, update, and review personal events so that my schedule is accurate.
+
+Acceptance Criteria: Events are stored per user; time zones and recurring events are handled; changes are confirmed.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.2. Receive Smart Reminders
+Table 75: Receive Smart Reminders
+
+Trace: PA-02  |  Feature priority: P0  |  DB: personal_reminders, reminder_deliveries
+
+User Story: As a User, I want to receive scheduled reminders through Xiaozhi so that I do not miss important activities.
+
+Acceptance Criteria: Reminders have due times; offline delivery is retried; delivery and acknowledgment are recorded.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.3. Manage Long-Term Personal Memory
+Table 76: Manage Long-Term Personal Memory
+
+Trace: PA-04  |  Feature priority: P1  |  DB: personal_memories
+
+User Story: As a User, I want to save, review, correct, and delete personal memories so that the assistant can personalize future responses.
+
+Acceptance Criteria: Only permitted memories are saved; ownership and deletion are enforced.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.4. Personalize Assistant Behavior
+Table 77: Personalize Assistant Behavior
+
+Trace: PA-05  |  Feature priority: P1  |  DB: ai_profiles, privacy_preferences
+
+User Story: As a User, I want to set my assistant preferences so that responses fit my preferences.
+
+Acceptance Criteria: Existing AI profiles and privacy settings are reused; changes apply to subsequent sessions.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.5. Build a Personal Plan
+Table 78: Build a Personal Plan
+
+Trace: PA-06  |  Feature priority: P1  |  DB: personal_plans, personal_tasks
+
+User Story: As a User, I want to turn a goal into a structured plan so that I can work toward the goal step by step.
+
+Acceptance Criteria: A proposed plan is shown before saving; approved steps are stored.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.6. Summarize My Schedule
+Table 79: Summarize My Schedule
+
+Trace: PA-08  |  Feature priority: P0  |  DB: personal_events
+
+User Story: As a User, I want to hear a summary of today's or this week's schedule so that I can prepare for upcoming events.
+
+Acceptance Criteria: Summaries use actual authorized calendar data and correctly handle empty schedules.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.7. Manage Tasks by Voice
+Table 80: Manage Tasks by Voice
+
+Trace: PA-09  |  Feature priority: P0  |  DB: personal_events, personal_tasks
+
+User Story: As a User, I want to create or update calendar and task records by voice so that I can operate hands-free.
+
+Acceptance Criteria: Intent and parameters are validated; ambiguous commands are clarified; sensitive changes require confirmation; success follows Backend confirmation.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.8. Manage Personal Tasks
+Table 81: Manage Personal Tasks
+
+Trace: PA-10  |  Feature priority: P0  |  DB: personal_tasks
+
+User Story: As a User, I want to create, edit, and complete tasks so that I can organize my work.
+
+Acceptance Criteria: Tasks are isolated by user; status, due dates, and subtasks are supported.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.9. Prioritize Tasks
+Table 82: Prioritize Tasks
+
+Trace: PA-11  |  Feature priority: P1  |  DB: personal_tasks
+
+User Story: As a User, I want to assign and adjust task priorities so that I can focus on urgent work.
+
+Acceptance Criteria: Priority is stored and can be explained and overridden by the user.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.10. Track Task Progress
+Table 83: Track Task Progress
+
+Trace: PA-12  |  Feature priority: P1  |  DB: personal_tasks
+
+User Story: As a User, I want to review progress on my tasks so that I know what remains.
+
+Acceptance Criteria: Progress is calculated consistently or entered by the user and remains between 0 and 100 percent.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.11. Detect Calendar Conflicts
+Table 84: Detect Calendar Conflicts
+
+Trace: PA-14  |  Feature priority: P0  |  DB: personal_events
+
+User Story: As a User, I want to be warned about overlapping events so that I can avoid double-booking.
+
+Acceptance Criteria: Time overlaps are detected before saving; conflicts can be explicitly overridden.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.12. Follow Up on Incomplete Tasks
+Table 85: Follow Up on Incomplete Tasks
+
+Trace: PA-15  |  Feature priority: P0  |  DB: personal_tasks, personal_reminders
+
+User Story: As a User, I want to be reminded about unfinished tasks so that important work does not get forgotten.
+
+Acceptance Criteria: Only unfinished tasks are included; notification preferences are respected.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.13. Receive Periodic Work Reports
+Table 86: Receive Periodic Work Reports
+
+Trace: PA-18  |  Feature priority: P1  |  DB: personal_tasks
+
+User Story: As a User, I want to receive a report of task completion and deadlines so that I can evaluate my progress.
+
+Acceptance Criteria: Reports derive from real task data and do not invent completion metrics.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.14. Monitor Task Deadlines
+Table 87: Monitor Task Deadlines
+
+Trace: PA-22  |  Feature priority: P0  |  DB: personal_tasks, personal_reminders
+
+User Story: As a User, I want to receive alerts about approaching and overdue deadlines so that I can act before tasks become late.
+
+Acceptance Criteria: Deadline alerts respect configured timing, time zone, and task status.
+As a System Operator
+I want to authorize device sessions through Backend identity checks
+so that only approved robots communicate with the AI service
+Validate Device Authorization for AI Sessions
+Project: AIVA-IoT
+Actor: System Operator
+Priority: P0
+Estimate: Not yet estimated
+Story:
+The system operator needs to authorize device sessions through Backend identity checks so that only approved robots communicate with the AI service.
+Acceptance Criteria:
+1. The AI Server validates device token/credentials against an authoritative Backend check.
+2. The active device-to-user assignment and approval state are verified.
+3. Revoked, unauthorized, unapproved or expired device credentials are rejected.
+4. Device session access is removed after a revocation is observed.
+2.5.15. Execute Multi-Step Actions
+Table 88: Execute Multi-Step Actions
+
+Trace: PA-23  |  Feature priority: P1  |  DB: personal_plans, personal_tasks, personal_events
+
+User Story: As a User, I want to ask the assistant to carry out a sequence of related actions so that complex work takes fewer voice commands.
+
+Acceptance Criteria: The plan is confirmed before important writes; repeated commands are idempotent; partial failures are reported accurately.
+3. FEATURE MAPPING
+3.1. All 79 Feature IDs
+Admin Portal
+Feature ID
+Feature Title ()
+Story count
+Priority
+ADM-01
+Xác thực Admin
+1
+P0
+ADM-02
+Dashboard quản trị
+1
+P1
+ADM-03
+Quản lý User
+2
+P0
+ADM-04
+Roles & Permissions
+1
+P0
+ADM-05
+Thiết bị và phê duyệt liên kết
+3
+P0
+ADM-06
+Giám sát thiết bị
+1
+P0
+ADM-07
+Giám sát AI Server/Provider
+1
+P0
+ADM-08
+Giám sát tài nguyên
+1
+P1
+ADM-09
+Logs, Audit & Monitoring
+1
+P0
+ADM-10
+System Settings
+1
+P1
+ADM-11
+System API Key
+1
+P0
+ADM-12
+Quota & Rate Limit
+1
+P0
+ADM-13
+Firmware OTA
+1
+P0
+ADM-14
+AI Provider Management
+1
+P0
+User Portal
+Feature ID
+Feature Title ()
+Story count
+Priority
+USR-01
+Tài khoản User
+4
+P0
+USR-02
+Quản lý Xiaozhi
+2
+P0
+USR-03
+Cá nhân hóa trợ lý
+1
+P0
+USR-04
+Ngôn ngữ
+1
+P1
+USR-05
+Giọng nói TTS
+2
+P0/P1
+USR-08
+Lịch sử hội thoại
+2
+P0/P1
+USR-09
+Long-term Memory
+1
+P2
+USR-10
+Internet Search trực tiếp
+1
+P2
+USR-11
+Knowledge Base / RAG
+1
+P2
+USR-12
+Privacy Settings
+1
+P0
+USR-13
+Thống kê sử dụng
+1
+P1
+USR-14
+Web AI Chat
+1
+P0
+USR-15
+Web Chat Session
+1
+P0
+AI Server
+Feature ID
+Feature Title ()
+Story count
+Priority
+AI-01
+Device Authentication
+1
+P0
+AI-02
+Realtime WebSocket
+1
+P0
+AI-03
+Speech-to-Text (STT)
+1
+P0
+AI-04
+Local LLM
+1
+P0
+AI-05
+Text-to-Speech (TTS)
+1
+P0
+AI-06
+AI Orchestration
+1
+P0
+AI-07
+Áp dụng AI Profile
+1
+P0
+AI-08
+AI Provider Routing
+1
+P0
+AI-09
+API Key Handling
+1
+P0
+AI-10
+Internet Search Tool
+1
+P2
+AI-11
+Short-term Context
+1
+P0
+AI-12
+Long-term Memory
+1
+P2
+AI-13
+RAG Processing
+1
+P2
+AI-14
+Conversation History
+1
+P0
+AI-15
+Session Management
+1
+P0
+AI-16
+Error Handling
+1
+P0
+AI-17
+Load & Concurrency
+1
+P0
+AI-18
+AI Monitoring & Logging
+1
+P0/P1
+AI-19
+Local AI Health Check
+1
+P0
+AI-20
+Quota Enforcement
+1
+P0
+AI-21
+Heartbeat & Telemetry
+1
+P0
+AI-22
+Runtime Configuration
+1
+P0
+AI-23
+Web Text Chat Processing
+1
+P0
+AI-24
+Internet Search Result Processing
+1
+P2
+Xiaozhi Firmware
+Feature ID
+Feature Title ()
+Story count
+Priority
+DEV-01
+Wi-Fi Management
+1
+P0
+DEV-02
+Device Pairing
+1
+P0
+DEV-03
+Secure Device Authentication
+1
+P0
+DEV-04
+Microphone Audio Capture
+1
+P0
+DEV-05
+Speaker Audio Playback
+1
+P0
+DEV-06
+Duplex Communication
+1
+P0
+DEV-07
+Device Status Display
+1
+P0 condition
+DEV-08
+Automatic Reconnection
+1
+P0
+DEV-09
+Configuration Sync & Reset
+1
+P0
+DEV-10
+OTA Firmware Update
+1
+P0
+DEV-11
+Wake Word / Button
+1
+P0
+DEV-12
+Heartbeat & Telemetry
+1
+P0
+DEV-13
+Device Controls
+1
+P0 condition
+Personal Assistant
+Feature ID
+Feature Title
+Story count
+Priority
+PA-01
+Create, view, update, and delete personal calendar events
+1
+P0
+PA-02
+Create and receive reminders through Xiaozhi
+1
+P0
+PA-04
+Save and edit personal memories
+1
+P1
+PA-05
+Configure habits and response preferences
+1
+P1
+PA-06
+Ask AI to create plans based on goals
+1
+P1
+PA-08
+Request daily or weekly schedule summaries
+1
+P0
+PA-09
+Create calendars and tasks through voice commands
+1
+P0
+PA-10
+Create, edit, delete, and complete tasks
+1
+P0
+PA-11
+Set task priority levels
+1
+P1
+PA-12
+View task completion percentages
+1
+P1
+PA-14
+Receive warnings about overlapping calendar events
+1
+P0
+PA-15
+View and receive reminders about unfinished tasks
+1
+P0
+PA-18
+Receive daily or weekly task reports
+1
+P1
+PA-22
+Receive upcoming and overdue deadline alerts
+1
+P0
+PA-23
+Ask AI to perform multiple related actions
+1
+P1
+Coverage: all 79 Feature IDs are linked to 88 User Stories. No Feature ID is missing.
+3.2. Comparison with User Story 
+User Story  has eight modules: Authentication, Devices, Voice, AI Settings, API Keys and Quota, Admin, Firmware, and Error Handling. This version groups the Stories into five functional groups based on Product Backlog .
+Authentication, Profile, Security
+ADM-01, ADM-03, ADM-04, USR-01, USR-12
+Device Management & Pairing
+ADM-05, ADM-06, USR-02, AI-01, DEV-02, DEV-03, DEV-09
+Voice Interaction & Conversation
+AI-02, AI-03, AI-04, AI-05, AI-06, AI-11, DEV-04, DEV-05, DEV-06
+History & AI Configuration
+USR-03–05, USR-08, USR-14–15, AI-07–08, AI-14, AI-23
+API Key, Quota & Provider
+ADM-11–12, ADM-14, AI-09, AI-20, AI-22
+Administration & Monitoring
+ADM-02, ADM-07–10, AI-17–19, AI-21
+Firmware, Configuration & OTA
+ADM-13, DEV-01, DEV-07–08, DEV-10–13
+Realtime & Error Handling
+AI-15–16, DEV-06, DEV-08
+Personal Assistant
+PA-01, PA-02, PA-04, PA-05, PA-06, PA-08, PA-09, PA-10, PA-11, PA-12, PA-14, PA-15, PA-18, PA-22, PA-23
+3.3. Items for Team / Mentor Review
+Cloud/Local scope: Proposal  plans Local AI in Version 2. The team now wants to finish Local AI after Cloud AI within this Capstone. The team and mentor need to approve this change.
+Device approval and 7-day backup:  adds Admin approval, one owner per robot, reset confirmation and encrypted backup for 7 days. The team needs to approve these detailed rules.
+One role per account: the user_roles table can store more than one role for a user. Backend must allow only one role per user, as required by . Do not change the table.
+Email verification: users has email_verified_at but no separate table for verification tokens. Use a method that works with the current designed database.
+AI settings: ai_profiles has assistant_name, system_prompt, language_code and voice_code. It has no separate persona, style or speech_speed columns. Only use supported settings. Do not add columns.
+P2 functions USR-09, USR-10, USR-11, AI-10, AI-12, AI-13 and AI-24 are planned for later. The current database has no separate tables for them.
+Estimates: the team has not confirmed work hours for each Story. They are marked Not yet estimated.
+Performance: about 20 robots with a one-second Local AI response is a test target. Results must be measured; it is not yet proven.
+4. REFERENCES
+[1] C1SE40-Proposal_LET_.pdf — official scope and technology baseline (6 Sep 2026).
+[2] C_AIVA_IoT_Product_Backlog.xlsx — current 79-feature inventory.
+[3] AIVA_IoT_Database_Design.docx — 31 core + 6 PA tables (design; runtime unverified).
+[4] C1SE40-UserStory_AIVA-IoT_.docx — historical User Story structure and business requirements.
+[5] C1SE40_ProductBacklog_AIVA-IoT_.docx — original Product Backlog priorities.
+[6] C1SE40_ProjectPlan_AIVA-IoT_.docx — existing sprint schedule and resource plan.
+[7] C1SE.34-UserStories_FastFix_.docx — formatting/style reference only; no FastFix business rules reused.

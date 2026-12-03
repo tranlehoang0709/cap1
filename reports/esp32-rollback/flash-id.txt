@@ -1,0 +1,12 @@
+﻿
+Uploading stub flasher...
+Running stub flasher...
+Stub flasher running.
+Flash Memory Information:
+Manufacturer: 68
+Device: 4018
+Detected flash size: 16MB
+Flash type set in eFuse: quad (4 data lines)
+Flash voltage set by eFuse: 3.3V
+
+

@@ -1,0 +1,8 @@
+on_http_request:
+  - name: allow-only-dev-robot-websocket
+    expressions:
+      - "!(req.method == 'GET' && req.url.path == '/ws/dev-robot' && 'websocket' in req.headers['upgrade'].map(x, x.lower()))"
+    actions:
+      - type: deny
+        config:
+          status_code: 404

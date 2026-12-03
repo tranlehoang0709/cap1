@@ -1,0 +1,18 @@
+﻿Features:           Wi-Fi, BT 5 (LE), Dual Core + LP Core, 240MHz, Embedded PSRAM 8MB (AP_3v3)
+Crystal frequency:  40MHz
+MAC:                68:ee:8f:4c:b5:7c
+
+Uploading stub flasher...
+Running stub flasher...
+Stub flasher running.
+
+python : WARNING: ESP32-S3 has no chip ID. Reading MAC address instead.
+At line:3 char:1
++ python -m esptool --port COM4 chip-id 2>&1 | Select -Last 12 | Tee-Ob ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: ESP32-...ddress instead.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+MAC:                68:ee:8f:4c:b5:7c
+
+Hard resetting via RTS pin...

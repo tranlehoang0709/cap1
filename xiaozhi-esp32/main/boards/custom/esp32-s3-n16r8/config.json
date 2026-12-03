@@ -1,0 +1,13 @@
+{
+    "type": "esp32-s3-n16r8-tft-inmp441-max98357a",
+    "manufacturer": "custom",
+    "target": "esp32s3",
+    "builds": [
+        {
+            "name": "esp32-s3-n16r8-tft-inmp441-max98357a",
+            "sdkconfig_append": [
+                "CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A=y"
+            ]
+        }
+    ]
+}

@@ -59,7 +59,8 @@ async def robot(ws: WebSocket):
         return
     state = ws.app.state
     if state.backend_settings.mode == "development-mock":
-        if (not state.robot_settings.enabled or state.robot_settings.ai_mode != "gemini"
+        if (not state.robot_settings.enabled
+            or state.robot_settings.ai_mode not in ("gemini", "local")
             or not state.robot_settings.local_device_credentials):
             await ws.close(1008)
             return

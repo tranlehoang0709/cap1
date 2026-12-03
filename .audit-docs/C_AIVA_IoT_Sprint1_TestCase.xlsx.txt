@@ -1,0 +1,214 @@
+SHEET xl/worksheets/sheet1.xml
+A1=AIVA-IoT - SPRINT 1 TEST CASE WORKBOOK
+A3=Project | B3=AIVA-IoT Voice Assistant
+A4=Sprint | B4=Sprint 1 - Foundation, Security & Firmware Integration
+A5=Period | B5=20/09/2026 - 08/10/2026
+A6=Planned effort | B6=250 person-hours
+A7=Purpose | B7=Track test cases and acceptance results using the QA template.
+A10=Instructions
+A11=Required environment and dependencies are ready
+A12=- Mark PASS only when actual evidence exists (log, test report, image/video or commit link).
+A13=- Use BLOCKED when MySQL, AI Server, firmware or real hardware is unavailable.
+A14=- Actual Result and Re-test Result have selectable status values.
+SHEET xl/worksheets/sheet2.xml
+A1=Module | B1=Sprint 1 - Sprint planning and scope
+A2=Code | B2=3.1.1
+A3=Check requirement | B3=Sprint planning and scope
+A4=Tester
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=4 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=4
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=4 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=4
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S1-PLANNING_01 | C11=TC-3.1.1.1 | D11=Hold the Sprint kick-off and agree on the Sprint goal | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G11=Planned effort: 4 hrs | H11=Requirement completed and evidence attached | I11=20/09/2026 | J11=PENDING | L11=PENDING | M11=Long
+A12=2 | B12=S1-PLANNING_02 | C12=TC-3.1.1.2 | D12=Review priority features and confirm the Sprint scope | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G12=Planned effort: 5 hrs | H12=Requirement completed and evidence attached | I12=20/09/2026 | J12=PENDING | L12=PENDING | M12=Thịnh
+A13=3 | B13=S1-PLANNING_03 | C13=TC-3.1.1.3 | D13=Assign work to team members and record technical dependencies | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G13=Planned effort: 4 hrs | H13=Requirement completed and evidence attached | I13=21/09/2026 | J13=PENDING | L13=PENDING | M13=Trí
+A14=4 | B14=S1-PLANNING_04 | C14=TC-3.1.1.4 | D14=Confirm acceptance criteria and Sprint deliverables | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G14=Planned effort: 4 hrs | H14=Requirement completed and evidence attached | I14=21/09/2026 | J14=PENDING | L14=PENDING | M14=Quang
+SHEET xl/worksheets/sheet3.xml
+A1=Module | B1=Sprint 1 - Architecture, database, security and protocol design
+A2=Code | B2=3.1.2
+A3=Check requirement | B3=Architecture, database, security and protocol design
+A4=Tester | B4=Not assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=10 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=10
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=10 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=10
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S1-DESIGN_01 | C11=TC-3.1.2.1 | D11=Design the overall architecture and module boundaries | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G11=Planned effort: 4 hrs | H11=Requirement completed and evidence attached | I11=20/09/2026-21/09/2026 | J11=PENDING | L11=PENDING | M11=Trí
+A12=2 | B12=S1-DESIGN_02 | C12=TC-3.1.2.2 | D12=Design the overall MySQL database schema | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G12=Planned effort: 4 hrs | H12=Requirement completed and evidence attached | I12=21/09/2026 | J12=PENDING | L12=PENDING | M12=Quang
+A13=3 | B13=S1-DESIGN_03 | C13=TC-3.1.2.3 | D13=Design account, role and permission tables | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G13=Planned effort: 4 hrs | H13=Requirement completed and evidence attached | I13=23/09/2026 | J13=PENDING | L13=PENDING | M13=Hoàng
+A14=4 | B14=S1-DESIGN_04 | C14=TC-3.1.2.4 | D14=Design device, pairing-code and ownership-link tables | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G14=Planned effort: 4 hrs | H14=Requirement completed and evidence attached | I14=24/09/2026 | J14=PENDING | L14=PENDING | M14=Long
+A15=5 | B15=S1-DESIGN_05 | C15=TC-3.1.2.5 | D15=Design AI-session, conversation and usage-log tables | E15=Required environment and dependencies are ready | F15=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G15=Planned effort: 4 hrs | H15=Requirement completed and evidence attached | I15=26/09/2026?27/09/2026 | J15=PENDING | L15=PENDING | M15=Thịnh
+A16=6 | B16=S1-DESIGN_06 | C16=TC-3.1.2.6 | D16=Design calendar, task, reminder and personal-memory tables | E16=Required environment and dependencies are ready | F16=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G16=Planned effort: 4 hrs | H16=Requirement completed and evidence attached | I16=27/09/2026 | J16=PENDING | L16=PENDING | M16=Trí
+A17=7 | B17=S1-DESIGN_07 | C17=TC-3.1.2.7 | D17=Design migrations, foreign keys, indexes and integrity rules | E17=Required environment and dependencies are ready | F17=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G17=Planned effort: 4 hrs | H17=Requirement completed and evidence attached | I17=28/09/2026 | J17=PENDING | L17=PENDING | M17=Quang
+A18=8 | B18=S1-DESIGN_08 | C18=TC-3.1.2.8 | D18=Design JWT, RBAC and the authentication lifecycle | E18=Required environment and dependencies are ready | F18=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G18=Planned effort: 4 hrs | H18=Requirement completed and evidence attached | I18=29/09/2026 | J18=PENDING | L18=PENDING | M18=Hoàng
+A19=9 | B19=S1-DESIGN_09 | C19=TC-3.1.2.9 | D19=Design the WebSocket protocol and Opus packet structure | E19=Required environment and dependencies are ready | F19=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G19=Planned effort: 6 hrs | H19=Requirement completed and evidence attached | I19=29/09/2026 | J19=PENDING | L19=PENDING | M19=Long
+A20=10 | B20=S1-DESIGN_10 | C20=TC-3.1.2.10 | D20=Design Wi-Fi, wake-word and half-duplex audio flows | E20=Required environment and dependencies are ready | F20=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G20=Planned effort: 4 hrs | H20=Requirement completed and evidence attached | I20=30/09/2026 | J20=PENDING | L20=PENDING | M20=Thịnh
+SHEET xl/worksheets/sheet4.xml
+A1=Module | B1=Sprint 1 - Backend and device integration implementation
+A2=Code | B2=3.1.3
+A3=Check requirement | B3=Backend and device integration implementation
+A4=Tester | B4=Not assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=18 | C6=10 | D6=0 | E6=0 | F6=0 | G6=8 | H6=0
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=18 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=18
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S1-CODING_01 | C11=TC-3.1.3.1 | D11=Initialize the NestJS backend structure and modules | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G11=Planned effort: 6 hrs | H11=Requirement completed and evidence attached | I11=23/09/2026?24/09/2026 | J11=PASS | L11=PENDING | M11=Hoàng
+A12=2 | B12=S1-CODING_02 | C12=TC-3.1.3.2 | D12=Create the MySQL database and configure the environment connection | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G12=Planned effort: 6 hrs | H12=Requirement completed and evidence attached | I12=23/09/2026 | J12=BLOCKED | L12=PENDING | M12=Long
+A13=3 | B13=S1-CODING_03 | C13=TC-3.1.3.3 | D13=Create all MySQL tables, foreign keys and indexes | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G13=Planned effort: 6 hrs | H13=Requirement completed and evidence attached | I13=24/09/2026 | J13=BLOCKED | L13=PENDING | M13=Thịnh
+A14=4 | B14=S1-CODING_04 | C14=TC-3.1.3.4 | D14=Create migrations and seed baseline platform configuration | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G14=Planned effort: 6 hrs | H14=Requirement completed and evidence attached | I14=25/09/2026?26/09/2026 | J14=BLOCKED | L14=PENDING | M14=Trí
+A15=5 | B15=S1-CODING_05 | C15=TC-3.1.3.5 | D15=Implement user registration and login APIs | E15=Required environment and dependencies are ready | F15=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G15=Planned effort: 6 hrs | H15=Requirement completed and evidence attached | I15=24/09/2026 | J15=PASS | L15=PENDING | M15=Quang
+A16=6 | B16=S1-CODING_06 | C16=TC-3.1.3.6 | D16=Implement JWT authentication and Admin/User authorization | E16=Required environment and dependencies are ready | F16=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G16=Planned effort: 6 hrs | H16=Requirement completed and evidence attached | I16=25/09/2026 | J16=PASS | L16=PENDING | M16=Hoàng
+A17=7 | B17=S1-CODING_07 | C17=TC-3.1.3.7 | D17=Implement profile, password-change and account APIs | E17=Required environment and dependencies are ready | F17=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G17=Planned effort: 6 hrs | H17=Requirement completed and evidence attached | I17=26/09/2026 | J17=PASS | L17=PENDING | M17=Long
+A18=8 | B18=S1-CODING_08 | C18=TC-3.1.3.8 | D18=Implement robot management and device information | E18=Required environment and dependencies are ready | F18=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G18=Planned effort: 6 hrs | H18=Requirement completed and evidence attached | I18=27/09/2026 | J18=PASS | L18=PENDING | M18=Thịnh
+A19=9 | B19=S1-CODING_09 | C19=TC-3.1.3.9 | D19=Implement one-time pairing-code generation | E19=Required environment and dependencies are ready | F19=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G19=Planned effort: 6 hrs | H19=Requirement completed and evidence attached | I19=28/09/2026 | J19=PASS | L19=PENDING | M19=Trí
+A20=10 | B20=S1-CODING_10 | C20=TC-3.1.3.10 | D20=Implement the device-link request flow | E20=Required environment and dependencies are ready | F20=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G20=Planned effort: 6 hrs | H20=Requirement completed and evidence attached | I20=29/09/2026 | J20=PASS | L20=PENDING | M20=Quang
+A21=11 | B21=S1-CODING_11 | C21=TC-3.1.3.11 | D21=Implement the Admin approve/reject device-link flow | E21=Required environment and dependencies are ready | F21=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G21=Planned effort: 7 hrs | H21=Requirement completed and evidence attached | I21=30/09/2026 | J21=PASS | L21=PENDING | M21=Hoàng
+A22=12 | B22=S1-CODING_12 | C22=TC-3.1.3.12 | D22=Persist and validate device ownership status | E22=Required environment and dependencies are ready | F22=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G22=Planned effort: 6 hrs | H22=Requirement completed and evidence attached | I22=01/10/2026?02/10/2026 | J22=PASS | L22=PENDING | M22=Long
+A23=13 | B23=S1-CODING_13 | C23=TC-3.1.3.13 | D23=Authenticate the robot when opening a WebSocket session | E23=Required environment and dependencies are ready | F23=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G23=Planned effort: 6 hrs | H23=Requirement completed and evidence attached | I23=02/10/2026 | J23=PASS | L23=PENDING | M23=Thịnh
+A24=14 | B24=S1-CODING_14 | C24=TC-3.1.3.14 | D24=Integrate the WebSocket robot-control protocol | E24=Required environment and dependencies are ready | F24=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G24=Planned effort: 6 hrs | H24=Requirement completed and evidence attached | I24=03/10/2026 | J24=BLOCKED | L24=PENDING | M24=Trí
+A25=15 | B25=S1-CODING_15 | C25=TC-3.1.3.15 | D25=Integrate microphone capture and Opus packetization | E25=Required environment and dependencies are ready | F25=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G25=Planned effort: 6 hrs | H25=Requirement completed and evidence attached | I25=04/10/2026 | J25=BLOCKED | L25=PENDING | M25=Quang
+A26=16 | B26=S1-CODING_16 | C26=TC-3.1.3.16 | D26=Integrate audio decoding and speaker playback | E26=Required environment and dependencies are ready | F26=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G26=Planned effort: 7 hrs | H26=Requirement completed and evidence attached | I26=04/10/2026 | J26=BLOCKED | L26=PENDING | M26=Hoàng
+A27=17 | B27=S1-CODING_17 | C27=TC-3.1.3.17 | D27=Implement Wi-Fi connection and automatic reconnect | E27=Required environment and dependencies are ready | F27=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G27=Planned effort: 6 hrs | H27=Requirement completed and evidence attached | I27=05/10/2026 | J27=BLOCKED | L27=PENDING | M27=Long
+A28=18 | B28=S1-CODING_18 | C28=TC-3.1.3.18 | D28=Implement wake-word detection and listening/playback states | E28=Required environment and dependencies are ready | F28=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G28=Planned effort: 7 hrs | H28=Requirement completed and evidence attached | I28=05/10/2026 | J28=BLOCKED | L28=PENDING | M28=Thịnh
+SHEET xl/worksheets/sheet5.xml
+A1=Module | B1=Sprint 1 - Functional, integration and hardware testing
+A2=Code | B2=3.1.4
+A3=Check requirement | B3=Functional, integration and hardware testing
+A4=Tester | B4=Not assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=12 | C6=6 | D6=0 | E6=0 | F6=0 | G6=6 | H6=0
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=12 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=12
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S1-TESTING_01 | C11=TC-3.1.4.1 | D11=Test MySQL migrations and data integrity | E11=Isolated MySQL instance; approved schema/migration files | F11=Compare migration history and table/column/constraint metadata against design; check integrity using isolated fixtures. | G11=37-table design and isolated fixture records | Proposed feature mapping: cross-cutting / no specific feature | H11=Metadata matches approved deployed schema or differences are recorded; invalid relationships rejected. | I11=26/09/2026 | J11=BLOCKED | L11=PENDING | M11=Thịnh
+A12=2 | B12=S1-TESTING_02 | C12=TC-3.1.4.2 | D12=Test JWT and RBAC for Admin and User roles | E12=Admin and User test accounts; Backend available | F12=Sign in as each role; call authorized and unauthorized API; repeat with expired token. | G12=Admin, User, expired JWT | Proposed feature mapping: ADM-01, ADM-04, USR-01 | H12=Admin-only access succeeds only for Admin; unauthorized requests are rejected. | I12=29/09/2026 | J12=PASS | L12=PENDING | M12=Trí
+A13=3 | B13=S1-TESTING_03 | C13=TC-3.1.4.3 | D13=Test registration, login and session refresh | E13=Test email/account; auth service available | F13=Register; verify email using test flow; sign in; refresh session; sign out and retry expired session. | G13=Test account and invalid/expired session | Proposed feature mapping: USR-01 | H13=Valid flow succeeds; invalid or expired session cannot access protected data. | I13=02/10/2026 | J13=PASS | L13=PENDING | M13=Quang
+A14=4 | B14=S1-TESTING_04 | C14=TC-3.1.4.4 | D14=Test pairing-code expiration and one-time use | E14=Unlinked test robot; pairing enabled | F14=Generate pairing code; submit once; reuse it; attempt expired code. | G14=Valid, used and expired code | Proposed feature mapping: USR-02, DEV-02 | H14=Only valid unused code is accepted; reused/expired code rejected. | I14=06/10/2026 | J14=PASS | L14=PENDING | M14=Hoàng
+A15=5 | B15=S1-TESTING_05 | C15=TC-3.1.4.5 | D15=Test that one robot cannot be assigned to two Users | E15=Two test users and one unlinked robot | F15=Assign robot to first user; attempt second simultaneous assignment; inspect owner. | G15=User A, User B, one robot | Proposed feature mapping: ADM-05, USR-02 | H15=One active owner; second assignment rejected. | I15=30/09/2026 | J15=PASS | L15=PENDING | M15=Long
+A16=6 | B16=S1-TESTING_06 | C16=TC-3.1.4.6 | D16=Test approval and rejection of device-link requests | E16=Pending pairing requests; Admin and User accounts | F16=Approve one request; reject another; check device access for both; attempt approval as User. | G16=Two pending requests | Proposed feature mapping: ADM-05, DEV-02 | H16=Only Admin can approve; approved/rejected states and access agree. | I16=01/10/2026 | J16=PASS | L16=PENDING | M16=Thịnh
+A17=7 | B17=S1-TESTING_07 | C17=TC-3.1.4.7 | D17=Test authentication for a robot whose access was revoked | E17=Linked test robot; revoke operation available | F17=Authenticate robot; revoke link; retry authentication with old credential. | G17=Previously valid device credential | Proposed feature mapping: ADM-05, DEV-03, AI-01 | H17=Revoked device cannot obtain protected session. | I17=03/10/2026 | J17=PASS | L17=PENDING | M17=Trí
+A18=8 | B18=S1-TESTING_08 | C18=TC-3.1.4.8 | D18=Test the WebSocket handshake on a real device | E18=ESP32 and AI_SERVER available; valid device identity | F18=Connect via configured WebSocket; inspect accepted handshake; retry invalid identity. | G18=Valid and invalid identity | Proposed feature mapping: AI-02, DEV-06 | H18=Authorized connection succeeds; unauthorized connection rejected. | I18=06/10/2026 | J18=BLOCKED | L18=PENDING | M18=Quang
+A19=9 | B19=S1-TESTING_09 | C19=TC-3.1.4.9 | D19=Test microphone Opus upload to the server | E19=ESP32 microphone and AI_SERVER available | F19=Capture known spoken phrase; inspect negotiated audio frames and decoder handling. | G19=Short test phrase | Proposed feature mapping: DEV-04, AI-03 | H19=Valid audio frames arrive and decode; no malformed-frame crash. | I19=06/10/2026 | J19=BLOCKED | L19=PENDING | M19=Hoàng
+A20=10 | B20=S1-TESTING_10 | C20=TC-3.1.4.10 | D20=Test audio decoding and speaker playback | E20=Test robot and known supported audio response | F20=Send test audio; verify speaker playback; try malformed data. | G20=Known supported audio fixture | Proposed feature mapping: DEV-05, AI-05 | H20=Audible response; invalid data handled safely. | I20=07/10/2026 | J20=BLOCKED | L20=PENDING | M20=Long
+A21=11 | B21=S1-TESTING_11 | C21=TC-3.1.4.11 | D21=Test Wi-Fi loss and automatic reconnect | E21=Paired test robot, controllable Wi-Fi | F21=Connect; interrupt Wi-Fi; restore network; observe reconnect and session. | G21=Temporary network loss | Proposed feature mapping: DEV-01, DEV-08 | H21=Device reconnects without duplicate active sessions. | I21=07/10/2026 | J21=BLOCKED | L21=PENDING | M21=Thịnh
+A22=12 | B22=S1-TESTING_12 | C22=TC-3.1.4.12 | D22=Test the half-duplex listening/playback flow | E22=Voice pipeline and device available | F22=Start voice request; observe recording/playback state transition; interrupt and recover. | G22=Short spoken phrase | Proposed feature mapping: DEV-06, AI-06 | H22=Listening/playback follows supported half-duplex contract and recovers safely. | I22=08/10/2026 | J22=BLOCKED | L22=PENDING | M22=Trí
+SHEET xl/worksheets/sheet6.xml
+A1=Module | B1=Sprint 1 - Bug fixing and regression
+A2=Code | B2=3.1.5
+A3=Check requirement | B3=Bug fixing and regression
+A4=Tester | B4=Not assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=4 | C6=1 | D6=0 | E6=0 | F6=0 | G6=3 | H6=0
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=4 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=4
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S1-FIX_01 | C11=TC-3.1.5.1 | D11=Fix login and access-control defects | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G11=Planned effort: 5 hrs | H11=Requirement completed and evidence attached | I11=29/09/2026 | J11=PASS | L11=PENDING | M11=Quang
+A12=2 | B12=S1-FIX_02 | C12=TC-3.1.5.2 | D12=Fix foreign-key, transaction and pairing-code defects | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G12=Planned effort: 4 hrs | H12=Requirement completed and evidence attached | I12=07/10/2026 | J12=BLOCKED | L12=PENDING | M12=Hoàng
+A13=3 | B13=S1-FIX_03 | C13=TC-3.1.5.3 | D13=Fix WebSocket and audio-packet-loss defects | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G13=Planned effort: 4 hrs | H13=Requirement completed and evidence attached | I13=07/10/2026 | J13=BLOCKED | L13=PENDING | M13=Long
+A14=4 | B14=S1-FIX_04 | C14=TC-3.1.5.4 | D14=Fix firmware wake-word and reconnect defects | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G14=Planned effort: 4 hrs | H14=Requirement completed and evidence attached | I14=08/10/2026 | J14=BLOCKED | L14=PENDING | M14=Thịnh
+SHEET xl/worksheets/sheet7.xml
+A1=Module | B1=Sprint 1 - Sprint review and retrospective
+A2=Code | B2=3.1.6
+A3=Check requirement | B3=Sprint review and retrospective
+A4=Tester | B4=Not assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=2 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=2
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=2 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=2
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S1-REVIEW_01 | C11=TC-3.1.6.1 | D11=Sprint Review: demonstrate login, pairing and audio | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G11=Planned effort: 4 hrs | H11=Requirement completed and evidence attached | I11=08/10/2026 | J11=PENDING | L11=PENDING | M11=Cả nhóm
+A12=2 | B12=S1-REVIEW_02 | C12=TC-3.1.6.2 | D12=Sprint Retrospective: summarize defects and improvements | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute the test task
+3. Record the evidence | G12=Planned effort: 5 hrs | H12=Requirement completed and evidence attached | I12=08/10/2026 | J12=PENDING | L12=PENDING | M12=Cả nhóm
+SHEET xl/worksheets/sheet8.xml
+A1=SPRINT 1 - ACCEPTANCE CHECKLIST
+A2=Only mark PASS when actual evidence is attached; use BLOCKED when an environment or device is unavailable.
+A4=STT | B4=Check requirement | C4=Required evidence | D4=Actual Result | E4=Re-test Result | F4=Assign to
+A5=1 | B5=Sprint goal and backlog approved | C5=Backlog and Planning minutes | D5=PENDING | E5=PENDING | F5=Team
+A6=2 | B6=Architecture and module boundaries | C6=Architecture/context diagram | D6=PENDING | E6=PENDING | F6=Team
+A7=3 | B7=Schema/migration MySQL | C7=Migration log + schema check | D7=PENDING | E7=PENDING | F7=Team
+A8=4 | B8=Registration, login, JWT and RBAC | C8=Test report Admin/User | D8=PENDING | E8=PENDING | F8=Team
+A9=5 | B9=One-time pairing and ownership | C9=API test + DB evidence | D9=PENDING | E9=PENDING | F9=Team
+A10=6 | B10=WebSocket/firmware/audio | C10=Real device evidence or blocker report | D10=PENDING | E10=PENDING | F10=Team
+A11=7 | B11=Regression, Review and Retrospective | C11=Test report and meeting minutes | D11=PENDING | E11=PENDING | F11=Team
+SHEET xl/worksheets/sheet9.xml
+A1=Status | B1=Meaning | C1=Applied in this workbook
+A2=PASS | B2=Automated evidence exists for the tested code path. | C2=Backend lint/build and targeted unit test coverage.
+A3=BLOCKED | B3=The test could not run because a dependency, service, API key or device is unavailable. | C3=MySQL, AI_SERVER, AI Provider and ESP32-related checks.
+A4=PENDING | B4=No runtime execution was claimed. | C4=Planning, design, review and re-test rows.

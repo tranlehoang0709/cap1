@@ -1,0 +1,601 @@
+DOCUMENT NAME: TEST PLAN
+AIVA-IoT
+AI Voice Assistant Platform for Intelligent IoT Devices
+
+Document Title
+Test Plan Document
+Reporting Period
+September – December 2026
+Author(s) & project
+C1SE.40 – AIVA-IoT (Entire team)
+Date
+01 December 2026
+File name
+C1SE40_TestPlan_AIVA_IoT_v1.0
+URL
+https://github.com/tranlehoang0709/cap1
+Access
+Project team and academic reviewers
+Status
+Version 1.0 – Draft for review
+
+REVISION HISTORY
+Version
+Date
+Comments
+Author
+Approval
+1.0
+01/12/2026
+Initial Test Plan prepared from project documentation and four sprint test-case workbooks.
+C1SE.40
+Pending
+Approval and revision history will be updated when the team and mentor complete their review.
+
+DOCUMENT APPROVALS
+The following signatures are required for approval of this document.
+
+MSc. Nguyen Thai HoangSignatureDate
+Mentor
+
+
+Hoang, Tran LeSignatureDate
+Student ID: 29211158794Team Leader
+
+
+Long, Pham HoangSignatureDate
+Student ID: 29210254319Scrum Master
+
+
+Thinh, Do NgocSignatureDate
+Student ID: 29211152892Team Member
+
+
+Tri, Nguyen HuynhSignatureDate
+Student ID: 29211155138Team Member
+
+
+Quang, Pham DinhSignatureDate
+Student ID: 29211330920Team Member
+
+
+LIST OF CONTENTS
+1. Quality objective6
+2. Scope of test6
+    2.1. Functions6
+    2.2. User Interface9
+3. Test strategy10
+4. Test cycle entry and exit criteria10
+    4.1. Entry Criteria10
+    4.2. Exit Criteria10
+5. Test management11
+    5.1. Team11
+    5.2. Communication Tools11
+    5.3. Test Management Tools11
+6. Risk & Assumptions12
+    6.1. Risk12
+    6.2. Assumptions13
+7. Test schedule14
+8. Reference18
+
+LIST OF TABLES
+Table 1: Project team11
+Table 2: Test Management Tools11
+Table 3: Risks12
+Table 4: Risk Matrix – Probability/Severity Scale13
+Table 5: Assumptions13
+Table 6: Test schedule14
+Table 7: Reference18
+
+1. Quality objective
+The AIVA-IoT Test Plan defines the scope, strategy, responsibilities, schedule and acceptance conditions for testing the AI voice assistant platform, its Admin/User websites, NestJS backend, AI_SERVER, MySQL data and ESP32-S3 Xiaozhi firmware. Testing is intended to verify the agreed requirements, protect user and device data, identify integration defects early and collect reproducible evidence for each sprint review.
+2. Scope of test
+2.1. Functions
+The Product Backlog contains 79 functions across five groups: Administrator (14), User (13), AI_SERVER (24), Firmware (13) and Personal Assistant (15). The following list preserves the source feature codes and official capabilities. P0/P1/P2 and conditional features follow the backlog and project plan; inclusion in the scope is not evidence of implementation or a PASS result.
+Administrator (14 functions)
+ADM-01: Log in and log out using JWT
+ADM-02: View an overview of Users, robots, and AI Server
+ADM-03: Create, view, update, and lock user accounts
+ADM-04: Assign ADMIN and USER permissions
+ADM-05: Approve, reject, and revoke robot pairings
+ADM-06: View online/offline status, heartbeat, and telemetry
+ADM-07: View AI Server and Provider status
+ADM-08: Monitor CPU, RAM, GPU, and VRAM usage
+ADM-09: View system logs and administrative activities
+ADM-10: Adjust timeouts and connection limits
+ADM-11: Configure and replace system API keys
+ADM-12: Configure user-level and system-wide limits
+ADM-13: Manage firmware releases and update robots
+ADM-14: Select Gemini, OpenAI, or Local AI
+
+User (13 functions)
+USR-01: Register, log in, and update my profile
+USR-02: Submit pairing requests and view my robots
+USR-03: Set the assistant name, persona, and communication style
+USR-04: Set the communication language
+USR-05: Select the assistant's voice
+USR-08: View and delete my conversation history
+USR-09: View and edit AI memories
+USR-10: Ask AI to search for information on the Internet
+USR-11: Add and manage knowledge documents
+USR-12: Manage data storage and deletion permissions
+USR-13: View request counts and usage
+USR-14: Send and receive AI messages on the website
+USR-15: Create, continue, and end chat sessions
+Firmware (13 functions)
+DEV-01: Connect to and maintain Wi-Fi
+DEV-02: Participate in the pairing process
+DEV-03: Authenticate with the server before communication
+DEV-04: Capture and send audio to AI Server
+DEV-05: Receive and play TTS audio responses
+DEV-06: Send and receive audio through WebSocket
+DEV-07: Display connection and AI status
+DEV-08: Reconnect after Wi-Fi or WebSocket loss
+DEV-09: Receive configurations and process reset requests
+DEV-10: Download and install new firmware remotely
+DEV-11: Activate listening through voice commands
+DEV-12: Periodically send status reports to the server
+DEV-13: Adjust volume and stop playback
+
+AI_SERVER (24 functions)
+AI-01: Verify robot tokens and status
+AI-02: Exchange audio with Xiaozhi
+AI-03: Process STT from robot audio
+AI-04: Connect to and use an internal AI model
+AI-05: Convert responses into audio
+AI-06: Coordinate STT, LLM, and TTS
+AI-07: Load user personas and configurations
+AI-08: Route requests according to the Admin-selected Provider
+AI-09: Use system keys on the server side
+AI-10: Call a web search service
+AI-11: Maintain conversation context within a session
+AI-12: Store and retrieve User memories
+AI-13: Retrieve knowledge from the Knowledge Base
+AI-14: Record conversations by User and session
+AI-15: Create, maintain, and close AI sessions
+AI-16: Handle timeouts, Provider failures, and disconnections
+AI-17: Control session counts and processing queues
+AI-18: Track requests, latency, and errors
+AI-19: Check internal models and runtimes
+AI-20: Check quotas before calling Providers
+AI-21: Receive robot status reports
+AI-22: Load and apply AI configurations
+AI-23: Process web messages through AI
+AI-24: Normalize search results and citations
+
+Personal Assistant (15 functions)
+PA-01: Create, view, update, and delete personal calendar events
+PA-02: Create and receive reminders through Xiaozhi
+PA-04: Save and edit personal memories
+PA-05: Configure habits and response preferences
+PA-06: Ask AI to create plans based on goals
+PA-08: Request daily or weekly schedule summaries
+PA-09: Create calendars and tasks through voice commands
+PA-10: Create, edit, delete, and complete tasks
+PA-11: Set task priority levels
+PA-12: View task completion percentages
+PA-14: Receive warnings about overlapping calendar events
+PA-15: View and receive reminders about unfinished tasks
+PA-18: Receive daily or weekly task reports
+PA-22: Receive upcoming and overdue deadline alerts
+PA-23: Ask AI to perform multiple related actions
+Scope clarification: USR-06 and USR-07 are removed from the baseline. System provider selection and API keys are controlled by Admin. Advanced features requiring an unavailable runtime, provider or approved contract must be recorded as BLOCKED or deferred according to the project plan.
+2.2. User Interface
+Verify readable fonts, consistent layouts, colors and alignment in Admin and User portals.
+Verify navigation, responsive layouts, links, buttons, forms, validation messages and loading/error states.
+Verify role-aware menus, device pairing status, conversation history, memory, plans, tasks, calendar and reminders against the interface design.
+Verify robot display status and user feedback on the target device when hardware is available.
+
+3. Test strategy
+Use black-box functional and API testing as in the supplied Test Plan structure, supplemented by unit, integration, end-to-end and real-device tests defined by the AIVA-IoT Project Plan.
+Functional and UI testing: valid and invalid inputs, user journeys, role permissions, device and assistant workflows.
+API and database integration: REST/JSON contracts, JWT/RBAC, ownership, MySQL migrations, transaction/data consistency and history.
+AI and firmware integration: WebSocket handshake, Opus/I2S audio, STT–LLM–TTS, reconnect, provider quotas, timeout and OTA.
+Security and privacy: user/device isolation, memory consent, system key masking and privileged configuration.
+Regression and performance: repeat affected cases after fixes; record stage latency and response time against approved targets.
+4. Test cycle entry and exit criteria
+4.1. Entry Criteria
+Requirements, acceptance criteria, test cases and sprint scope are available.
+The target build, configured web/backend/AI services, test MySQL and test accounts are ready for the relevant cases.
+Required device, network, provider and firmware resources are available for physical integration tests. Missing dependencies must be recorded.
+Testers, planned dates, expected results and evidence collection methods are identified.
+4.2. Exit Criteria
+Execute and record all applicable planned cases; document BLOCKED, SKIPPED, Not Implemented and deferred items with reasons.
+No unresolved critical security, ownership, data-integrity or release-blocking defects in the accepted scope.
+Retest fixes and relevant regressions; attach reports, API evidence, device logs or demo recordings before marking PASS.
+Review results and remaining risks with the team and mentor at sprint review. Acceptance is pending until approved.
+No numerical pass-rate threshold is specified by the supplied AIVA-IoT sources; the team must approve any such threshold before applying it.
+
+5. Test management
+5.1. Team
+Table 1: Project team
+Full Name
+Email
+Phone number
+Long, Pham Hoang
+long290120005@gmail.com
+0937806181
+Tri, Nguyen Huynh
+tringuyen03112005@gmail.com
+0762634005
+Quang, Pham Dinh
+pdinhquang05@gmail.com
+0378410627
+Thinh, Do Ngoc
+tungdongocdailoc@gmail.com
+0774433725
+Hoang, Tran Le
+tranlehoang205@gmail.com
+0898840964
+Testing is a shared responsibility. The Project Leader coordinates integration and delivery; the Scrum Master tracks sprint blockers; the team performs unit, integration, end-to-end and physical-device testing according to the Project Plan.
+5.2. Communication Tools
+GitHub: source control, issues, pull requests and technical collaboration.
+Zalo: daily technical communication and coordination.
+Sprint review/retrospective and mentor review: discuss test evidence, risks and follow-up actions.
+5.3. Test Management Tools
+Table 2: Test Management Tools
+Purpose
+Tool
+Version / note
+Track test cases and re-test results
+Microsoft Excel
+Four sprint workbooks
+Track defects and changes
+GitHub
+Project repository
+Record integration evidence
+API reports, logs and demo recordings
+As applicable
+
+6. Risk & Assumptions
+6.1. Risk
+Table 3: Risks
+Risk / definition
+Prob.
+Severity
+Mitigation strategy
+Xiaozhi device, TLS or WebSocket handshake failure
+H
+H
+Test the contract early; verify CA, SAN, certificates and WebSocket handshake.
+Cloud STT/LLM/TTS latency and shared quota limits
+H
+H
+Measure each pipeline stage; use timeout, retry and per-user/system-wide quota controls.
+Contract mismatch between FE, BE, AI_SERVER and Firmware
+H
+H
+Freeze and version the API contract; run weekly cross-system integration tests.
+Reminder scheduler failure, offline delivery or ACK loss
+M
+H
+Use idempotency, retry, delivery status and offline test cases.
+Scope of 79 features exceeds the available schedule
+H
+H
+Prioritize P0 features; move P1/P2 features to Deferred or Version 2.
+Local LLM, RAG or Internet Tool instability
+H
+M
+Treat these as conditional P1/P2 features; test only after runtime and provider configuration is ready.
+System API key or sensitive data leakage
+M
+H
+Store keys server-side; apply masking, access control, audit logs and rotation procedures.
+Missing physical ESP32 hardware
+H
+H
+Run contract and smoke tests first; mark real-device voice, OTA and audio tests as Blocked.
+Risk ratings and mitigation strategies are taken from the Project Plan; they are planning assessments, not measured incident rates.
+
+Table 4: Risk Matrix – Probability/Severity Scale
+Level
+Probability
+Severity
+L
+Low
+Limited impact
+M
+Medium
+Moderate impact
+H
+High
+Serious impact
+6.2. Assumptions
+Table 5: Assumptions
+Assumption to be proven
+Impact if incorrect
+Owners
+Network connectivity and valid TLS/WebSocket configuration are available.
+Device sessions, audio and reconnect testing may be interrupted.
+Firmware / AI_SERVER team
+Test MySQL and agreed schema/API contracts are available.
+Data and assistant integration tests cannot be completed reliably.
+Backend / database team
+ESP32-S3 and a configured AI provider are available.
+Real-device voice, playback and OTA tests remain BLOCKED.
+Firmware / AI_SERVER team
+Provider credentials and quota permit testing.
+AI calls, latency and fallback tests may be blocked.
+Admin / AI_SERVER team
+Sprint requirements and priorities are approved.
+Conditional or deferred functions cannot be accepted as complete.
+Entire team / mentor
+These assumptions are derived from project risks and workbook preconditions; ownership labels describe workstreams, not newly assigned individual testers.
+
+7. Test schedule
+Table 6: Test schedule
+Sprint 1 - Foundation, Security & Firmware Integration
+Period: 20/09/2026 - 08/10/2026
+Test ref. ID
+Task Name
+Planned date
+Tester
+TC-3.1.4.1
+Test MySQL migrations and data integrity
+26/09/2026
+Thịnh
+TC-3.1.4.2
+Test JWT and RBAC for Admin and User roles
+29/09/2026
+Trí
+TC-3.1.4.3
+Test registration, login and session refresh
+02/10/2026
+Quang
+TC-3.1.4.4
+Test pairing-code expiration and one-time use
+06/10/2026
+Hoàng
+TC-3.1.4.5
+Test that one robot cannot be assigned to two Users
+30/09/2026
+Long
+TC-3.1.4.6
+Test approval and rejection of device-link requests
+01/10/2026
+Thịnh
+TC-3.1.4.7
+Test authentication for a robot whose access was revoked
+03/10/2026
+Trí
+TC-3.1.4.8
+Test the WebSocket handshake on a real device
+06/10/2026
+Quang
+TC-3.1.4.9
+Test microphone Opus upload to the server
+06/10/2026
+Hoàng
+TC-3.1.4.10
+Test audio decoding and speaker playback
+07/10/2026
+Long
+TC-3.1.4.11
+Test Wi-Fi loss and automatic reconnect
+07/10/2026
+Thịnh
+TC-3.1.4.12
+Test the half-duplex listening/playback flow
+08/10/2026
+Trí
+Source: each sprint Test Case workbook, Testing sheet. Test references use TC-<legacy requirement code> (local test namespace). Parent WBS 3.sprint.4 is the management testing package. Planned dates and tester assignments are preserved; detailed test references are not Project Plan leaf WBS.
+
+Table 6: Test schedule (continued)
+Sprint 2 - Cloud AI Runtime, Backend & Portal
+Period: 09/10/2026 - 27/10/2026
+Test ref. ID
+Task Name
+Planned date
+Tester
+TC-3.2.4.1
+Test the end-to-end Cloud STT to LLM to TTS conversation
+19/10/2026
+Trí
+TC-3.2.4.2
+Test that recording does not occur while TTS is playing
+20/10/2026
+Quang
+TC-3.2.4.3
+Test timeout, disconnect and session recovery
+21/10/2026
+Hoàng
+TC-3.2.4.4
+Test Admin Provider switching and configuration effect
+22/10/2026
+Long
+TC-3.2.4.5
+Test that the System API Key is not exposed
+23/10/2026
+Thịnh
+TC-3.2.4.6
+Test quota below-limit and over-limit behavior
+24/10/2026
+Trí
+TC-3.2.4.7
+Test ownership revocation and robot reset flow
+25/10/2026
+Quang
+TC-3.2.4.8
+Test the Admin/User UI against the real Backend
+26/10/2026
+Hoàng
+TC-3.2.4.9
+Test AI Profile, language and TTS voice behavior
+26/10/2026
+Long
+TC-3.2.4.10
+Test User and robot access to conversation history
+27/10/2026
+Thịnh
+TC-3.2.4.11
+Test audio compatibility on two XiaoZhi devices
+27/10/2026
+Trí
+
+Table 6: Test schedule (continued)
+Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+Period: 28/10/2026 - 15/11/2026
+Test ref. ID
+Task Name
+Planned date
+Tester
+TC-3.3.4.1
+Test calendar event CRUD with user ownership
+06/11/2026
+To be assigned
+TC-3.3.4.2
+Test recurrence and time-zone conversion
+07/11/2026
+To be assigned
+TC-3.3.4.3
+Test overlapping events and confirmation override
+08/11/2026
+To be assigned
+TC-3.3.4.4
+Test reminder creation, due claiming and acknowledgement
+09/11/2026
+To be assigned
+TC-3.3.4.5
+Test offline retry and duplicate-delivery prevention
+10/11/2026
+To be assigned
+TC-3.3.4.6
+Test task CRUD, completion and subtasks
+11/11/2026
+To be assigned
+TC-3.3.4.7
+Test task priority, progress and deadline alerts
+12/11/2026
+To be assigned
+TC-3.3.4.8
+Test incomplete-task follow-up and periodic reports
+13/11/2026
+To be assigned
+TC-3.3.4.9
+Test voice calendar/task intent and confirmation
+13/11/2026
+To be assigned
+TC-3.3.4.10
+Test Admin dashboard and User usage statistics
+14/11/2026
+To be assigned
+TC-3.3.4.11
+Test Portal access control, privacy and regression
+14/11/2026
+To be assigned
+The workbook records the tester as “To be assigned”; no individual assignment has been inferred.
+
+Table 6: Test schedule (continued)
+Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+Period: 16/11/2026 - 03/12/2026
+Test ref. ID
+Task Name
+Planned date
+Tester
+TC-3.4.4.1
+Test memory consent, owner isolation, update and deletion
+24/11/2026
+To be assigned
+TC-3.4.4.2
+Test memory revision conflicts and stale-update rejection
+25/11/2026
+To be assigned
+TC-3.4.4.3
+Test personalization settings applied to AI sessions
+26/11/2026
+To be assigned
+TC-3.4.4.4
+Test Internet Search results, citations and provider failures
+27/11/2026
+To be assigned
+TC-3.4.4.5
+Test Knowledge Base access control and RAG source filtering
+28/11/2026
+To be assigned
+TC-3.4.4.6
+Test personal planning proposal and confirmation behavior
+29/11/2026
+To be assigned
+TC-3.4.4.7
+Test voice business operations and missing-data prompts
+30/11/2026
+To be assigned
+TC-3.4.4.8
+Test multi-step confirmation, retry, idempotency and failure handling
+01/12/2026
+To be assigned
+TC-3.4.4.9
+Test task priority, progress, deadlines and periodic reports
+01/12/2026
+To be assigned
+TC-3.4.4.10
+Test OTA eligibility, integrity checks, failure recovery and status
+02/12/2026
+To be assigned
+TC-3.4.4.11
+Test privacy, sensitive-data redaction and final regression
+02/12/2026
+To be assigned
+The workbook records the tester as “To be assigned”. The planned schedule is not a test execution or release acceptance report.
+
+8. Reference
+Table 7: Reference
+No.
+Reference item
+Source
+Note
+1
+Product Backlog
+C_AIVA_IoT_Product_Backlog.xlsx
+79 features and IDs
+2
+Product Backlog document
+AIVA-IoT_Product_Backlog.docx
+Scope and acceptance
+3
+Project Plan
+C_AIVA_IoT_Project_Plan_Hoan_Chinh.docx
+Team, sprint periods, risks
+4
+Project Proposal
+C_C1SE40-Proposal_LET_ver1.1_FINAL.docx
+Project and contact data
+5
+User Stories
+AIVA-IoT_User_Stories.docx
+Requirements reference
+6
+Architecture Design
+C1SE40_Architecture_Design_AIVA_IoT.docx
+Component boundaries
+7
+Interface Design
+AIVA-IoT_UserInterfaceDesign_v1.5.docx
+UI baseline
+8
+Database Design
+AIVA_IoT_Database_Design.docx
+Data design
+9
+Sprint 1 Test Case
+C_AIVA_IoT_Sprint1_TestCase.xlsx
+Testing schedule and acceptance
+10
+Sprint 2 Test Case
+C_AIVA_IoT_Sprint2_TestCase.xlsx
+Testing schedule and acceptance
+11
+Sprint 3 Test Case
+C_AIVA_IoT_Sprint3_TestCase.xlsx
+Testing schedule and acceptance
+12
+Sprint 4 Test Case
+C_AIVA_IoT_Sprint4_TestCase.xlsx
+Testing schedule and acceptance
+13
+Format reference
+C2SE.34_TestPlan_FastFix_v4.0.docx
+Layout only
+Test traceability and release evidence
+The Test Case workbooks retain recorded results; they are not newly executed in this documentation revision. P2 (Internet Search/RAG/advanced memory) tests are conditional on approved release scope and configured services. Acceptance requires approved criteria and traceable evidence; no pass-rate threshold is invented. Use the companion RTM and Final Test Report to reconcile feature coverage and recorded outcomes. Test environment versions, endpoint fixtures, assigned testers, hardware and provider readiness require team confirmation.

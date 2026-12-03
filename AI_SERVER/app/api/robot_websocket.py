@@ -249,6 +249,72 @@ async def robot_endpoint(ws: WebSocket):
                 playback_limits=PlaybackLimits(2, 4096, 1275, 8, 500, 16), limits=runtime_limits,
                 system_prompt=voice_system_prompt("AIVA voice assistant."),
                 defer_stt_until_input_complete=True)
+        elif settings.ai_mode == "local":
+            if ws.app.state.backend_settings.mode != "development-mock":
+                raise ValueError("Local robot runtime requires explicit development-mock Backend mode")
+            from app.clients.local.llama import LlamaServerAdapter
+            from app.clients.local.stt import LocalSTTAdapter
+            from app.clients.local.voice import LocalTTSAdapter
+            from app.core.runtime_config import LocalLLMSettings
+            from app.core.local_stt_config import LocalSTTSettings
+            from app.core.local_tts_config import LocalTTSSettings
+            from app.core.llm_config import LLMSettings
+            from app.services.llm import LLMRunner
+            from app.services.voice_response_policy import voice_system_prompt
+
+            local_llm_settings = LocalLLMSettings()
+            if (local_llm_settings.api_key is None
+                    or not local_llm_settings.api_key.get_secret_value().strip()):
+                raise ValueError("Local LLM API key required")
+            local_stt_settings = LocalSTTSettings()
+            local_tts_settings = LocalTTSSettings()
+            llm = LlamaServerAdapter(local_llm_settings)
+            stt = LocalSTTAdapter(local_stt_settings)
+            tts = LocalTTSAdapter(local_tts_settings)
+            # Fail closed here rather than lazily inside the turn: a missing
+            # STT model or Piper voice artifact must never fall back to mock.
+            await stt.load()
+            await tts.load()
+            llm_settings = LLMSettings(model="aiva-local-gemma")
+            max_frames = (settings.max_turn_duration_ms + 59) // 60
+            runtime_limits = OrchestrationLimits(settings.deadline_seconds, .02, max_frames,
+                max_frames * 1920, 16, 16000)
+            # Hybrid Router (reused from live_local). No Backend in development-mock:
+            # BackendScheduleAdapter without URL/token/delegation reports unavailable.
+            from types import SimpleNamespace
+            from app.personal_assistant.backend_schedule import BackendScheduleAdapter
+            from app.personal_assistant.understanding import IntentUnderstanding
+            from app.services.calendar_voice import CalendarVoiceWorkflow
+            from app.services.live_local import make_local_transcript_handler
+            dev_key = ConversationKey(f"local-gateway:{local_principal}", session_id,
+                                      local_device_uid or ws.headers["device-id"])
+            dev_session = SimpleNamespace(key=dev_key, delegation_token=None, _proof=None,
+                                          valid=True, orchestrator=None)
+            from app.services.live_local import local_voice_prompt
+            dev_prompt = local_voice_prompt(local_llm_settings.system_prompt, None)
+            dev_schedule = BackendScheduleAdapter("", "", timeout_seconds=1)
+            dev_calendar = CalendarVoiceWorkflow(schedule_query_only=True)  # writes stay disabled
+            dev_understanding = IntentUnderstanding(
+                llm, timeout_seconds=getattr(local_llm_settings, "timeout_seconds", 15.0))
+
+            def dev_set_prompt(text):
+                orch.prompt = text
+            dev_handler = make_local_transcript_handler(
+                dev_session, session_id, dev_schedule, dev_calendar, dev_understanding,
+                None, None, None, lambda: orch, dev_prompt, dev_set_prompt)
+            orch = AIOrchestrator(
+                dev_key,
+                stt=stt, llm=llm, tts=tts, output=output,
+                llm_runner=LLMRunner(llm_settings), input_metadata=PCM_FORMAT.metadata,
+                turn_config=TurnDetectionConfig(settings.min_silence_ms, settings.transcript_stability_ms,
+                                                settings.max_turn_duration_ms),
+                language_rules=TextRules((".", "?", "!"), ("...", "và", "nhưng", "ừm")),
+                speech_activity=energy, tts_config=TTSConfig("aiva-local-gemma-tts", "vi_VN-vais1000-medium",
+                                                              "vi-VN", OPUS_FORMAT),
+                playback_limits=PlaybackLimits(2, 4096, 1275, 8, 500, 16), limits=runtime_limits,
+                system_prompt=dev_prompt,
+                defer_stt_until_input_complete=True, transcript_handler=dev_handler)
+            dev_session.orchestrator = orch
         else:
             # Mock ASR/LLM/TTS only. Tone is not synthesized speech or Cloud success.
             pcm = struct.pack("<960h", *(int(3000 * math.sin(2 * math.pi * 440 * i / 16000)) for i in range(960)))

@@ -1,0 +1,332 @@
+Document Name: Reflection
+Document Title
+Reflection Document
+Reporting Period
+November, 2026
+Author(s) & project
+All members – AIVA-IoT
+Date
+November 10, 2026
+Filename
+AIVA_IoT_Reflection.docx
+URL
+https://github.com/tranlehoang0709/cap1
+Access
+Project and CMU Program
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Revision History
+Version
+Date
+Comments
+Author
+Approval
+—
+10/11/2026
+Initial reflection draft
+All members
+Pending
+
+
+
+
+
+Documentation revision 2
+02/12/2026
+Added final member confirmation checklist; historical statements preserved.
+C1SE.40 (review copy)
+Pending
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DOCUMENT APPROVALS
+The following signatures are required for approval of this document.
+MSc. Nguyen Thai HoangMentor
+Signature
+Date
+Tran Le HoangTeam Leader
+Signature
+Date
+Pham Hoang LongScrum Master
+Signature
+Date
+Do Ngoc ThinhTeam Member
+Signature
+Date
+Nguyen Huynh TriTeam Member
+Signature
+Date
+Pham Dinh QuangTeam Member
+Signature
+Date
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Your Name
+Hoang, Tran Le
+Team Number/ Team Name
+C1SE.40
+Project title
+AI Voice Assistant Platform for Intelligent IoT Devices (AIVA-IoT)
+How many students are on your team? List the team member’s name
+5 Students:Tran Le HoangPham Hoang LongDo Ngoc ThinhNguyen Huynh TriPham Dinh Quang
+Reflection (Required)
+What challenges did you face while completing this project?
+- Integrating the Xiaozhi ESP32-S3 firmware with real-time AI audio required coordinating WebSocket protocols, TLS certificates and cloud provider limits. Sprint planning across five workstreams was also demanding.
+What were the highlights for you/your team during this project?
+- The team established a clear Cloud-first integration plan, verified a Gemini API response, and documented the audio pipeline and device pairing requirements.
+If you were to do the project again, what would you do differently? 
+- I would validate the end-to-end device-to-AI connection and TLS trust chain earlier, before expanding assistant features.
+What is the most important thing you learned in this project?
+- I learned to separate verified integration results from planned capabilities and to manage dependencies across firmware, AI, backend and frontend.
+What was the least enjoyable part of this project?
+- Troubleshooting TLS/WebSocket handshakes and provider billing or rate-limit errors.
+How could you/your mentor(s) change this project to make it better next time?
+- Review cross-component integration risks and hardware acceptance criteria at each sprint checkpoint.
+How did you share this project? (Examples: class or school presentation, guest collaboration, etc.)
+- Through project documentation, team reviews, GitHub collaboration and planned demonstrations; a final public demo is not yet confirmed.
+What surprised you the most during the project?
+- A successful cloud model API call did not automatically mean the robot could complete a live voice conversation.
+What would you tell your past self before starting this project?
+- Test the entire physical integration path early and record PASS, FAIL and BLOCKED evidence consistently.
+
+
+
+
+
+Your Name
+Long, Pham Hoang
+Team Number/ Team Name
+C1SE.40
+Project title
+AI Voice Assistant Platform for Intelligent IoT Devices (AIVA-IoT)
+How many students are on your team? List the team member’s name
+5 Students:Tran Le HoangPham Hoang LongDo Ngoc ThinhNguyen Huynh TriPham Dinh Quang
+Reflection (Required)
+What challenges did you face while completing this project?
+- Maintaining secure account, device ownership and pairing workflows while coordinating APIs with frontend and AI Server was challenging.
+What were the highlights for you/your team during this project?
+- Backend automated testing reached 489 passing tests across 25 suites, while real MySQL robot-reset integration remained blocked pending a suitable environment.
+If you were to do the project again, what would you do differently? 
+- I would set up a dedicated MySQL integration environment and API contracts sooner.
+What is the most important thing you learned in this project?
+- I learned that passing isolated tests is different from proving a real device recovery flow end to end.
+What part of the project did you do your best work on?
+- Implementing and validating backend authentication, pairing approval and device recovery policies.
+What was the most enjoyable part of this project?
+- Seeing the device ownership rules become testable and consistent across endpoints.
+What was the least enjoyable part of this project?
+- Resolving edge cases involving one-time codes, revoke/reset and ownership state.
+How could you/your mentor(s) change this project to make it better next time?
+- Arrange earlier joint API and database integration reviews with the team.
+How did you share this project? (Examples: class or school presentation, guest collaboration, etc.)
+- Through internal test reports, source control and team project reviews; public deployment has not been verified.
+What surprised you the most during the project?
+- A seemingly simple unlink action required careful security and reset-acknowledgment rules.
+What would you tell your past self before starting this project?
+- Define lifecycle state transitions and real-data test fixtures before implementation.
+
+
+
+
+Your Name
+Thinh, Do Ngoc
+Team Number/ Team Name
+C1SE.40
+Project title
+AI Voice Assistant Platform for Intelligent IoT Devices (AIVA-IoT)
+How many students are on your team? List the team member’s name
+5 Students:Tran Le HoangPham Hoang LongDo Ngoc ThinhNguyen Huynh TriPham Dinh Quang
+Reflection (Required)
+What challenges did you face while completing this project?
+- Mapping frontend user and administrator flows to changing backend APIs required repeated integration checks.
+What were the highlights for you/your team during this project?
+- The frontend work covered registration, robot listing, linking approval/rejection, device status, model selection and conversation-history filtering.
+If you were to do the project again, what would you do differently? 
+- I would agree on response schemas and interaction states with the backend team earlier.
+What is the most important thing you learned in this project?
+- I learned that a clear UI must represent pending, approved, rejected and reset states without implying an action succeeded prematurely.
+What part of the project did you do your best work on?
+- Building and refining user-facing robot-management flows and their API integration.
+What was the most enjoyable part of this project?
+- Seeing previously separate user and administrator screens follow the same device lifecycle.
+What was the least enjoyable part of this project?
+- Debugging cases where the web interface could not display a backend record or an approved action remained unavailable.
+How could you/your mentor(s) change this project to make it better next time?
+- Provide a shared API contract and review cross-role user journeys every sprint.
+How did you share this project? (Examples: class or school presentation, guest collaboration, etc.)
+- Through internal UI demonstrations, code reviews and project documentation; final public sharing is not confirmed.
+What surprised you the most during the project?
+- Small changes to backend ownership rules can affect many frontend controls.
+What would you tell your past self before starting this project?
+- Design state diagrams and API mappings before polishing the interface.
+
+
+
+
+Your Name
+Tri, Nguyen Huynh
+Team Number/ Team Name
+C1SE.40
+Project title
+AI Voice Assistant Platform for Intelligent IoT Devices (AIVA-IoT)
+How many students are on your team? List the team member’s name
+5 Students:Tran Le HoangPham Hoang LongDo Ngoc ThinhNguyen Huynh TriPham Dinh Quang
+Reflection (Required)
+What challenges did you face while completing this project?
+- Coordinating UI state, device assignment and AI-related screens across different services was complex.
+What were the highlights for you/your team during this project?
+- The team clarified the distinction between system-managed AI provider settings and ordinary user permissions, and refined robot-related frontend flows.
+If you were to do the project again, what would you do differently?
+- I would prioritize integrated user journeys and error-state testing before secondary interface features.
+What is the most important thing you learned in this project?
+- I learned the importance of consistent authorization and clear feedback when backend data is pending or unavailable.
+What part of the project did you do your best work on?
+- Supporting frontend workflows, component behavior and integration checks for user and admin operations.
+What was the most enjoyable part of this project?
+- Improving the usability of workflows that involve both administrators and robot owners.
+What was the least enjoyable part of this project?
+- Investigating inconsistent status displays and edge cases after device approval.
+How could you/your mentor(s) change this project to make it better next time?
+- Review the full user journey with the mentor and backend developers before each sprint demo.
+How did you share this project?
+- Through shared project artifacts, team reviews and implementation discussions.
+What surprised you the most during the project?
+- The complexity of device ownership is not obvious from the initial UI mockups.
+What would you tell your past self before starting this project?
+- Keep UI and API contracts synchronized and test each permission boundary.
+
+
+
+
+
+Your Name
+Quang, Pham Dinh
+Team Number/ Team Name
+C1SE.40
+Project title
+AI Voice Assistant Platform for Intelligent IoT Devices (AIVA-IoT)
+How many students are on your team? List the team member’s name
+5 Students:Tran Le HoangPham Hoang LongDo Ngoc ThinhNguyen Huynh TriPham Dinh Quang
+Reflection (Required)
+What challenges did you face while completing this project?
+- Firmware integration involved wake-word behavior, audio formats, Wi-Fi/TLS connectivity and reliable WebSocket session handling.
+What were the highlights for you/your team during this project?
+- The device logs confirmed wake-word detection, helping narrow the remaining issue to the TLS/WebSocket handshake rather than microphone activation.
+If you were to do the project again, what would you do differently?
+- I would provision certificates and test the firmware trust store before building more conversational behavior.
+What is the most important thing you learned in this project?
+- I learned that firmware audio transport, network security and AI runtime must be validated together on real hardware.
+What part of the project did you do your best work on?
+- Investigating Xiaozhi firmware communication, wake/listen transitions and device connectivity.
+What was the most enjoyable part of this project?
+- Observing the physical robot detect its wake word and initiate a connection attempt.
+What was the least enjoyable part of this project?
+- Debugging certificate trust and handshake failures that prevented the device from entering the listening state.
+How could you/your mentor(s) change this project to make it better next time?
+- Schedule hardware integration sessions early and provide a repeatable LAN/TLS setup checklist.
+How did you share this project?
+- Through serial logs, code collaboration, test reports and team reviews; final hardware demo remains to be verified.
+What surprised you the most during the project?
+- A valid server certificate for an IP address can still fail when the firmware does not trust its issuing CA.
+What would you tell your past self before starting this project?
+- Test on the actual ESP32-S3 board early, not only with simulated requests.
+Final reflection verification
+The individual reflections and historical test figures are retained as statements recorded at their original reporting time. Release-era contributions, updated automated test counts and hardware results require the team’s own verification and review. No new personal claims or results are asserted.
+Final member review – pending confirmation
+Each member should confirm final work packages, release commit or evidence, completed vs outstanding work and lesson learned. Use the Project Plan role table and Sprint Backlog reconciliation rather than inferring contributions from planned hours. Historical personal reflections and test figures remain unchanged.

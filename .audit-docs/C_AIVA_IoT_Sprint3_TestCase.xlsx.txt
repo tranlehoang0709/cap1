@@ -1,0 +1,208 @@
+SHEET xl/worksheets/sheet1.xml
+A1=AIVA-IoT - SPRINT 3 TEST CASE WORKBOOK
+A2=Project | B2=AIVA-IoT Voice Assistant
+A3=Sprint | B3=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A4=Period | B4=28/10/2026 - 15/11/2026
+A5=Planned effort | B5=305 person-hours
+A6=Purpose | B6=Track planned dates, test execution evidence and acceptance results for Sprint 3.
+A8=Instructions
+A9=Mark PASS only when evidence exists. Use BLOCKED when MySQL, AI_SERVER, AI Provider or hardware is unavailable. Replace planned dates with actual execution dates when testing is performed.
+SHEET xl/worksheets/sheet2.xml
+A1=Module | B1=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A2=Code | B2=3.3.1
+A3=Check requirement | B3=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=4 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=4
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=4 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=4
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S3-PLANNING_01 | C11=TC-3.3.1.1 | D11=Define the Sprint Goal for Personal Assistant and calendar features | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Define the Sprint Goal for Personal Assistant and calendar features
+3. Record evidence | G11=Planned effort to be confirmed in the Sprint estimate | H11=Requirement completed and evidence attached | I11=28/10/2026 | J11=PENDING | L11=PENDING | M11=To be assigned
+A12=2 | B12=S3-PLANNING_02 | C12=TC-3.3.1.2 | D12=Prioritize calendar, reminder, task and reporting backlog items | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Prioritize calendar, reminder, task and reporting backlog items
+3. Record evidence | G12=Planned effort to be confirmed in the Sprint estimate | H12=Requirement completed and evidence attached | I12=28/10/2026 | J12=PENDING | L12=PENDING | M12=To be assigned
+A13=3 | B13=S3-PLANNING_03 | C13=TC-3.3.1.3 | D13=Assign Backend, AI_SERVER, Portal and QA work items | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Assign Backend, AI_SERVER, Portal and QA work items
+3. Record evidence | G13=Planned effort to be confirmed in the Sprint estimate | H13=Requirement completed and evidence attached | I13=29/10/2026 | J13=PENDING | L13=PENDING | M13=To be assigned
+A14=4 | B14=S3-PLANNING_04 | C14=TC-3.3.1.4 | D14=Review acceptance criteria, privacy risks and delivery dependencies | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Review acceptance criteria, privacy risks and delivery dependencies
+3. Record evidence | G14=Planned effort to be confirmed in the Sprint estimate | H14=Requirement completed and evidence attached | I14=29/10/2026 | J14=PENDING | L14=PENDING | M14=To be assigned
+SHEET xl/worksheets/sheet3.xml
+A1=Module | B1=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A2=Code | B2=3.3.2
+A3=Check requirement | B3=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=9 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=9
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=9 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=9
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S3-DESIGN_01 | C11=TC-3.3.2.1 | D11=Design calendar event CRUD, recurrence and time-zone handling | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Design calendar event CRUD, recurrence and time-zone handling
+3. Record evidence | G11=Planned effort to be confirmed in the Sprint estimate | H11=Requirement completed and evidence attached | I11=28/10/2026 - 29/10/2026 | J11=PENDING | L11=PENDING | M11=To be assigned
+A12=2 | B12=S3-DESIGN_02 | C12=TC-3.3.2.2 | D12=Design reminder scheduling, delivery, retry and idempotency | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Design reminder scheduling, delivery, retry and idempotency
+3. Record evidence | G12=Planned effort to be confirmed in the Sprint estimate | H12=Requirement completed and evidence attached | I12=29/10/2026 - 30/10/2026 | J12=PENDING | L12=PENDING | M12=To be assigned
+A13=3 | B13=S3-DESIGN_03 | C13=TC-3.3.2.3 | D13=Design calendar conflict detection and confirmation override | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Design calendar conflict detection and confirmation override
+3. Record evidence | G13=Planned effort to be confirmed in the Sprint estimate | H13=Requirement completed and evidence attached | I13=30/10/2026 | J13=PENDING | L13=PENDING | M13=To be assigned
+A14=4 | B14=S3-DESIGN_04 | C14=TC-3.3.2.4 | D14=Design task CRUD, status, priority and subtask models | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Design task CRUD, status, priority and subtask models
+3. Record evidence | G14=Planned effort to be confirmed in the Sprint estimate | H14=Requirement completed and evidence attached | I14=31/10/2026 | J14=PENDING | L14=PENDING | M14=To be assigned
+A15=5 | B15=S3-DESIGN_05 | C15=TC-3.3.2.5 | D15=Design deadline alerts and incomplete-task follow-up | E15=Required environment and dependencies are ready | F15=1. Prepare preconditions
+2. Execute: Design deadline alerts and incomplete-task follow-up
+3. Record evidence | G15=Planned effort to be confirmed in the Sprint estimate | H15=Requirement completed and evidence attached | I15=01/11/2026 | J15=PENDING | L15=PENDING | M15=To be assigned
+A16=6 | B16=S3-DESIGN_06 | C16=TC-3.3.2.6 | D16=Design daily and weekly schedule and task reports | E16=Required environment and dependencies are ready | F16=1. Prepare preconditions
+2. Execute: Design daily and weekly schedule and task reports
+3. Record evidence | G16=Planned effort to be confirmed in the Sprint estimate | H16=Requirement completed and evidence attached | I16=02/11/2026 | J16=PENDING | L16=PENDING | M16=To be assigned
+A17=7 | B17=S3-DESIGN_07 | C17=TC-3.3.2.7 | D17=Design voice intent recognition and confirmation flow | E17=Required environment and dependencies are ready | F17=1. Prepare preconditions
+2. Execute: Design voice intent recognition and confirmation flow
+3. Record evidence | G17=Planned effort to be confirmed in the Sprint estimate | H17=Requirement completed and evidence attached | I17=03/11/2026 | J17=PENDING | L17=PENDING | M17=To be assigned
+A18=8 | B18=S3-DESIGN_08 | C18=TC-3.3.2.8 | D18=Design Personal Assistant API contracts and ownership rules | E18=Required environment and dependencies are ready | F18=1. Prepare preconditions
+2. Execute: Design Personal Assistant API contracts and ownership rules
+3. Record evidence | G18=Planned effort to be confirmed in the Sprint estimate | H18=Requirement completed and evidence attached | I18=04/11/2026 | J18=PENDING | L18=PENDING | M18=To be assigned
+A19=9 | B19=S3-DESIGN_09 | C19=TC-3.3.2.9 | D19=Design Admin dashboard and user usage-statistics views | E19=Required environment and dependencies are ready | F19=1. Prepare preconditions
+2. Execute: Design Admin dashboard and user usage-statistics views
+3. Record evidence | G19=Planned effort to be confirmed in the Sprint estimate | H19=Requirement completed and evidence attached | I19=05/11/2026 | J19=PENDING | L19=PENDING | M19=To be assigned
+SHEET xl/worksheets/sheet4.xml
+A1=Module | B1=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A2=Code | B2=3.3.3
+A3=Check requirement | B3=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=20 | C6=9 | D6=0 | E6=0 | F6=0 | G6=3 | H6=8
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=20 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=20
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S3-CODING_01 | C11=TC-3.3.3.1 | D11=Implement calendar event create, read, update and delete APIs | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Implement calendar event create, read, update and delete APIs
+3. Record evidence | G11=Planned effort to be confirmed in the Sprint estimate | H11=Requirement completed and evidence attached | I11=01/11/2026 - 02/11/2026 | J11=PASS | L11=PENDING | M11=To be assigned
+A12=2 | B12=S3-CODING_02 | C12=TC-3.3.3.2 | D12=Implement recurrence rules and time-zone normalization | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Implement recurrence rules and time-zone normalization
+3. Record evidence | G12=Planned effort to be confirmed in the Sprint estimate | H12=Requirement completed and evidence attached | I12=02/11/2026 | J12=PASS | L12=PENDING | M12=To be assigned
+A13=3 | B13=S3-CODING_03 | C13=TC-3.3.3.3 | D13=Implement calendar conflict detection and confirmation override | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Implement calendar conflict detection and confirmation override
+3. Record evidence | G13=Planned effort to be confirmed in the Sprint estimate | H13=Requirement completed and evidence attached | I13=03/11/2026 | J13=PASS | L13=PENDING | M13=To be assigned
+A14=4 | B14=S3-CODING_04 | C14=TC-3.3.3.4 | D14=Implement reminder create, read, update and delete APIs | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Implement reminder create, read, update and delete APIs
+3. Record evidence | G14=Planned effort to be confirmed in the Sprint estimate | H14=Requirement completed and evidence attached | I14=03/11/2026 | J14=PASS | L14=PENDING | M14=To be assigned
+A15=5 | B15=S3-CODING_05 | C15=TC-3.3.3.5 | D15=Implement due-reminder claiming and acknowledgement APIs | E15=Required environment and dependencies are ready | F15=1. Prepare preconditions
+2. Execute: Implement due-reminder claiming and acknowledgement APIs
+3. Record evidence | G15=Planned effort to be confirmed in the Sprint estimate | H15=Requirement completed and evidence attached | I15=04/11/2026 | J15=PASS | L15=PENDING | M15=To be assigned
+A16=6 | B16=S3-CODING_06 | C16=TC-3.3.3.6 | D16=Implement reminder retry, offline handling and duplicate prevention | E16=Required environment and dependencies are ready | F16=1. Prepare preconditions
+2. Execute: Implement reminder retry, offline handling and duplicate prevention
+3. Record evidence | G16=Planned effort to be confirmed in the Sprint estimate | H16=Requirement completed and evidence attached | I16=05/11/2026 | J16=PASS | L16=PENDING | M16=To be assigned
+A17=7 | B17=S3-CODING_07 | C17=TC-3.3.3.7 | D17=Implement task create, update, delete and completion APIs | E17=Required environment and dependencies are ready | F17=1. Prepare preconditions
+2. Execute: Implement task create, update, delete and completion APIs
+3. Record evidence | G17=Planned effort to be confirmed in the Sprint estimate | H17=Requirement completed and evidence attached | I17=05/11/2026 | J17=PENDING | L17=PENDING | M17=To be assigned
+A18=8 | B18=S3-CODING_08 | C18=TC-3.3.3.8 | D18=Implement task priority, status and subtask handling | E18=Required environment and dependencies are ready | F18=1. Prepare preconditions
+2. Execute: Implement task priority, status and subtask handling
+3. Record evidence | G18=Planned effort to be confirmed in the Sprint estimate | H18=Requirement completed and evidence attached | I18=06/11/2026 | J18=PENDING | L18=PENDING | M18=To be assigned
+A19=9 | B19=S3-CODING_09 | C19=TC-3.3.3.9 | D19=Implement deadline and overdue-task detection | E19=Required environment and dependencies are ready | F19=1. Prepare preconditions
+2. Execute: Implement deadline and overdue-task detection
+3. Record evidence | G19=Planned effort to be confirmed in the Sprint estimate | H19=Requirement completed and evidence attached | I19=07/11/2026 | J19=PENDING | L19=PENDING | M19=To be assigned
+A20=10 | B20=S3-CODING_10 | C20=TC-3.3.3.10 | D20=Implement incomplete-task follow-up reminders | E20=Required environment and dependencies are ready | F20=1. Prepare preconditions
+2. Execute: Implement incomplete-task follow-up reminders
+3. Record evidence | G20=Planned effort to be confirmed in the Sprint estimate | H20=Requirement completed and evidence attached | I20=07/11/2026 | J20=PENDING | L20=PENDING | M20=To be assigned
+A21=11 | B21=S3-CODING_11 | C21=TC-3.3.3.11 | D21=Implement daily and weekly schedule summaries | E21=Required environment and dependencies are ready | F21=1. Prepare preconditions
+2. Execute: Implement daily and weekly schedule summaries
+3. Record evidence | G21=Planned effort to be confirmed in the Sprint estimate | H21=Requirement completed and evidence attached | I21=08/11/2026 | J21=PENDING | L21=PENDING | M21=To be assigned
+A22=12 | B22=S3-CODING_12 | C22=TC-3.3.3.12 | D22=Implement periodic task and usage reports | E22=Required environment and dependencies are ready | F22=1. Prepare preconditions
+2. Execute: Implement periodic task and usage reports
+3. Record evidence | G22=Planned effort to be confirmed in the Sprint estimate | H22=Requirement completed and evidence attached | I22=08/11/2026 | J22=PENDING | L22=PENDING | M22=To be assigned
+A23=13 | B23=S3-CODING_13 | C23=TC-3.3.3.13 | D23=Implement voice intent parsing for calendar and task actions | E23=Required environment and dependencies are ready | F23=1. Prepare preconditions
+2. Execute: Implement voice intent parsing for calendar and task actions
+3. Record evidence | G23=Planned effort to be confirmed in the Sprint estimate | H23=Requirement completed and evidence attached | I23=09/11/2026 | J23=BLOCKED | L23=PENDING | M23=To be assigned
+A24=14 | B24=S3-CODING_14 | C24=TC-3.3.3.14 | D24=Implement missing-information prompts and action confirmation | E24=Required environment and dependencies are ready | F24=1. Prepare preconditions
+2. Execute: Implement missing-information prompts and action confirmation
+3. Record evidence | G24=Planned effort to be confirmed in the Sprint estimate | H24=Requirement completed and evidence attached | I24=09/11/2026 | J24=BLOCKED | L24=PENDING | M24=To be assigned
+A25=15 | B25=S3-CODING_15 | C25=TC-3.3.3.15 | D25=Implement Personal Assistant ownership and privacy checks | E25=Required environment and dependencies are ready | F25=1. Prepare preconditions
+2. Execute: Implement Personal Assistant ownership and privacy checks
+3. Record evidence | G25=Planned effort to be confirmed in the Sprint estimate | H25=Requirement completed and evidence attached | I25=10/11/2026 | J25=BLOCKED | L25=PENDING | M25=To be assigned
+A26=16 | B26=S3-CODING_16 | C26=TC-3.3.3.16 | D26=Implement Admin dashboard data aggregation | E26=Required environment and dependencies are ready | F26=1. Prepare preconditions
+2. Execute: Implement Admin dashboard data aggregation
+3. Record evidence | G26=Planned effort to be confirmed in the Sprint estimate | H26=Requirement completed and evidence attached | I26=10/11/2026 | J26=PASS | L26=PENDING | M26=To be assigned
+A27=17 | B27=S3-CODING_17 | C27=TC-3.3.3.17 | D27=Implement User AI usage statistics APIs | E27=Required environment and dependencies are ready | F27=1. Prepare preconditions
+2. Execute: Implement User AI usage statistics APIs
+3. Record evidence | G27=Planned effort to be confirmed in the Sprint estimate | H27=Requirement completed and evidence attached | I27=11/11/2026 | J27=PASS | L27=PENDING | M27=To be assigned
+A28=18 | B28=S3-CODING_18 | C28=TC-3.3.3.18 | D28=Implement Portal calendar, reminder and task screens | E28=Required environment and dependencies are ready | F28=1. Prepare preconditions
+2. Execute: Implement Portal calendar, reminder and task screens
+3. Record evidence | G28=Planned effort to be confirmed in the Sprint estimate | H28=Requirement completed and evidence attached | I28=11/11/2026 | J28=PENDING | L28=PENDING | M28=To be assigned
+A29=19 | B29=S3-CODING_19 | C29=TC-3.3.3.19 | D29=Implement Portal schedule and report views | E29=Required environment and dependencies are ready | F29=1. Prepare preconditions
+2. Execute: Implement Portal schedule and report views
+3. Record evidence | G29=Planned effort to be confirmed in the Sprint estimate | H29=Requirement completed and evidence attached | I29=12/11/2026 | J29=PENDING | L29=PENDING | M29=To be assigned
+A30=20 | B30=S3-CODING_20 | C30=TC-3.3.3.20 | D30=Add audit logging and safe error handling for PA actions | E30=Required environment and dependencies are ready | F30=1. Prepare preconditions
+2. Execute: Add audit logging and safe error handling for PA actions
+3. Record evidence | G30=Planned effort to be confirmed in the Sprint estimate | H30=Requirement completed and evidence attached | I30=12/11/2026 - 13/11/2026 | J30=PASS | L30=PENDING | M30=To be assigned
+SHEET xl/worksheets/sheet5.xml
+A1=Module | B1=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A2=Code | B2=3.3.4
+A3=Check requirement | B3=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=11 | C6=5 | D6=0 | E6=0 | F6=0 | G6=1 | H6=5
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=11 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=11
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S3-TESTING_01 | C11=TC-3.3.4.1 | D11=Test calendar event CRUD with user ownership | E11=Two test users; calendar service and test DB | F11=Create, read, edit and delete event; try access as other user; verify persistence. | G11=Test event and two users | Proposed feature mapping: PA-01 | H11=CRUD succeeds for owner; cross-user operation denied. | I11=06/11/2026 | J11=PASS | L11=PENDING | M11=To be assigned
+A12=2 | B12=S3-TESTING_02 | C12=TC-3.3.4.2 | D12=Test recurrence and time-zone conversion | E12=Calendar service; explicit timezone | F12=Create recurring event with timezone; query across date boundary and compare occurrences. | G12=Weekly event, Asia/Ho_Chi_Minh | Proposed feature mapping: PA-01 | H12=Occurrences and date conversion match agreed recurrence policy. | I12=07/11/2026 | J12=PASS | L12=PENDING | M12=To be assigned
+A13=3 | B13=S3-TESTING_03 | C13=TC-3.3.4.3 | D13=Test overlapping events and confirmation override | E13=Existing test event | F13=Create overlapping event; inspect warning; cancel; repeat with explicit override. | G13=Two overlapping intervals | Proposed feature mapping: PA-14 | H13=Warning returned; cancel writes nothing; approved override follows policy. | I13=08/11/2026 | J13=PASS | L13=PENDING | M13=To be assigned
+A14=4 | B14=S3-TESTING_04 | C14=TC-3.3.4.4 | D14=Test reminder creation, due claiming and acknowledgement | E14=Scheduler and test robot/channel available | F14=Create due reminder; claim; deliver; acknowledge; inspect status. | G14=Due test reminder | Proposed feature mapping: PA-02 | H14=Due reminder transitions to recorded delivery/ack state. | I14=09/11/2026 | J14=PASS | L14=PENDING | M14=To be assigned
+A15=5 | B15=S3-TESTING_05 | C15=TC-3.3.4.5 | D15=Test offline retry and duplicate-delivery prevention | E15=Scheduler with test device temporarily offline | F15=Trigger due reminder while offline; reconnect; observe retry and duplicate handling. | G15=One due reminder, network interruption | Proposed feature mapping: PA-02 | H15=Retry follows policy; no duplicate logical delivery. | I15=10/11/2026 | J15=PENDING | L15=PENDING | M15=To be assigned
+A16=6 | B16=S3-TESTING_06 | C16=TC-3.3.4.6 | D16=Test task CRUD, completion and subtasks | E16=Task service and two users | F16=Create parent/subtask; edit, complete, reopen/delete as supported; try other-user access. | G16=Test parent and subtask | Proposed feature mapping: PA-10 | H16=Owner-scoped CRUD and valid completion state. | I16=11/11/2026 | J16=PENDING | L16=PENDING | M16=To be assigned
+A17=7 | B17=S3-TESTING_07 | C17=TC-3.3.4.7 | D17=Test task priority, progress and deadline alerts | E17=Task with priority and due date | F17=Set priority; update progress; check deadline alert eligibility. | G17=Priority, progress, overdue task | Proposed feature mapping: PA-11, PA-12, PA-22 | H17=Valid priority/progress stored; completed tasks excluded from alerts. | I17=12/11/2026 | J17=PENDING | L17=PENDING | M17=To be assigned
+A18=8 | B18=S3-TESTING_08 | C18=TC-3.3.4.8 | D18=Test incomplete-task follow-up and periodic reports | E18=Test tasks with completed and incomplete states | F18=Request unfinished-task list and daily/weekly report; compare with fixture. | G18=Mixed completion fixtures | Proposed feature mapping: PA-15, PA-18 | H18=Report includes correct authorized tasks and period. | I18=13/11/2026 | J18=PENDING | L18=PENDING | M18=To be assigned
+A19=9 | B19=S3-TESTING_09 | C19=TC-3.3.4.9 | D19=Test voice calendar/task intent and confirmation | E19=Voice session and Backend test environment | F19=Ask to create event/task; omit required parameter; clarify; cancel then confirm valid draft. | G19=Incomplete and complete voice requests | Proposed feature mapping: PA-09 | H19=Clarification occurs; cancel writes nothing; confirmed write persists. | I19=13/11/2026 | J19=BLOCKED | L19=PENDING | M19=To be assigned
+A20=10 | B20=S3-TESTING_10 | C20=TC-3.3.4.10 | D20=Test Admin dashboard and User usage statistics | E20=Admin/User accounts with known usage fixture | F20=Open dashboards; compare counts/usage with test DB and permissions. | G20=Known account/device/usage data | Proposed feature mapping: ADM-02, USR-13 | H20=Authorized counts match fixtures; User cannot access Admin data. | I20=14/11/2026 | J20=PASS | L20=PENDING | M20=To be assigned
+A21=11 | B21=S3-TESTING_11 | C21=TC-3.3.4.11 | D21=Test Portal access control, privacy and regression | E21=Two test accounts and portal available | F21=Check protected routes; attempt cross-user access; exercise privacy settings and regression. | G21=Valid/invalid roles and ownership | Proposed feature mapping: ADM-04, USR-12 | H21=Authorization and privacy policies enforced. | I21=14/11/2026 | J21=PENDING | L21=PENDING | M21=To be assigned
+SHEET xl/worksheets/sheet6.xml
+A1=Module | B1=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A2=Code | B2=3.3.5
+A3=Check requirement | B3=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=4 | C6=1 | D6=0 | E6=0 | F6=0 | G6=1 | H6=2
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=4 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=4
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S3-FIX_01 | C11=TC-3.3.5.1 | D11=Fix calendar, recurrence and conflict-detection defects | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Fix calendar, recurrence and conflict-detection defects
+3. Record evidence | G11=Planned effort to be confirmed in the Sprint estimate | H11=Requirement completed and evidence attached | I11=10/11/2026 | J11=PASS | L11=PENDING | M11=To be assigned
+A12=2 | B12=S3-FIX_02 | C12=TC-3.3.5.2 | D12=Fix reminder delivery, retry and idempotency defects | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Fix reminder delivery, retry and idempotency defects
+3. Record evidence | G12=Planned effort to be confirmed in the Sprint estimate | H12=Requirement completed and evidence attached | I12=12/11/2026 | J12=PENDING | L12=PENDING | M12=To be assigned
+A13=3 | B13=S3-FIX_03 | C13=TC-3.3.5.3 | D13=Fix task, report and voice-action defects | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Fix task, report and voice-action defects
+3. Record evidence | G13=Planned effort to be confirmed in the Sprint estimate | H13=Requirement completed and evidence attached | I13=14/11/2026 | J13=BLOCKED | L13=PENDING | M13=To be assigned
+A14=4 | B14=S3-FIX_04 | C14=TC-3.3.5.4 | D14=Fix Portal, privacy and regression defects | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Fix Portal, privacy and regression defects
+3. Record evidence | G14=Planned effort to be confirmed in the Sprint estimate | H14=Requirement completed and evidence attached | I14=15/11/2026 | J14=PENDING | L14=PENDING | M14=To be assigned
+SHEET xl/worksheets/sheet7.xml
+A1=Module | B1=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A2=Code | B2=3.3.6
+A3=Check requirement | B3=Sprint 3 - Personal Assistant, Calendar, Reminders & Analytics
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=2 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=2
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=2 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=2
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S3-REVIEW_01 | C11=TC-3.3.6.1 | D11=Sprint Review: demonstrate calendar, reminders, tasks and reports | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Sprint Review: demonstrate calendar, reminders, tasks and reports
+3. Record evidence | G11=Planned effort to be confirmed in the Sprint estimate | H11=Requirement completed and evidence attached | I11=15/11/2026 | J11=PENDING | L11=PENDING | M11=To be assigned
+A12=2 | B12=S3-REVIEW_02 | C12=TC-3.3.6.2 | D12=Sprint Retrospective: record defects, lessons learned and Sprint 4 actions | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Sprint Retrospective: record defects, lessons learned and Sprint 4 actions
+3. Record evidence | G12=Planned effort to be confirmed in the Sprint estimate | H12=Requirement completed and evidence attached | I12=15/11/2026 | J12=PENDING | L12=PENDING | M12=To be assigned
+SHEET xl/worksheets/sheet8.xml
+A1=SPRINT 3 - ACCEPTANCE CHECKLIST
+A2=Only mark PASS when actual evidence is attached; use BLOCKED when an environment or device is unavailable.
+A4=STT | B4=Check requirement | C4=Required evidence | D4=Actual Result | E4=Re-test Result | F4=Assign to
+A5=1 | B5=Sprint goal and backlog approved | C5=Test report, API evidence or demo recording | D5=PENDING | E5=PENDING | F5=Entire team
+A6=2 | B6=Calendar CRUD, recurrence and time-zone handling | C6=Test report, API evidence or demo recording | D6=PENDING | E6=PENDING | F6=Entire team
+A7=3 | B7=Reminder delivery, retry and duplicate prevention | C7=Test report, API evidence or demo recording | D7=PENDING | E7=PENDING | F7=Entire team
+A8=4 | B8=Task CRUD, priority, progress and deadline alerts | C8=Test report, API evidence or demo recording | D8=PENDING | E8=PENDING | F8=Entire team
+A9=5 | B9=Voice calendar/task actions with confirmation | C9=Test report, API evidence or demo recording | D9=PENDING | E9=PENDING | F9=Entire team
+A10=6 | B10=Admin dashboard, usage statistics and Portal access | C10=Test report, API evidence or demo recording | D10=PENDING | E10=PENDING | F10=Entire team
+A11=7 | B11=Regression, Sprint Review and Retrospective | C11=Test report, API evidence or demo recording | D11=PENDING | E11=PENDING | F11=Entire team

@@ -8,12 +8,22 @@
 #include "system_info.h"
 
 #include <esp_log.h>
+#include <esp_system.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 #include <arpa/inet.h>
 #include <cJSON.h>
 #include <cstring>
 #include "assets/lang_config.h"
 
 #define TAG "WS"
+
+#if CONFIG_AIVA_DEV_VOICE
+// Diagnostic breadcrumbs for the connect path (no URL/token/credentials logged).
+#define WS_DIAG(step)                                                                     ESP_LOGI(TAG, "DIAG %s: free_internal=%u min_internal=%u stack_hwm_words=%u", step,              (unsigned)esp_get_free_internal_heap_size(),                                           (unsigned)esp_get_minimum_free_heap_size(),                                            (unsigned)uxTaskGetStackHighWaterMark(nullptr))
+#else
+#define WS_DIAG(step) ((void)0)
+#endif
 
 WebsocketProtocol::WebsocketProtocol() { event_group_handle_ = xEventGroupCreate(); }
 
@@ -104,6 +114,7 @@ void WebsocketProtocol::CloseAudioChannel(bool send_goodbye) {
 }
 
 bool WebsocketProtocol::OpenAudioChannel() {
+    WS_DIAG("OpenAudioChannel enter");
 #if CONFIG_AIVA_DUAL_CONNECTION_MODE
     const auto connection_mode = aiva::connection::GetMode();
     Settings settings(aiva::connection::WebsocketNamespace(connection_mode), false);
@@ -144,8 +155,10 @@ bool WebsocketProtocol::OpenAudioChannel() {
 
     error_occurred_ = false;
 
+    WS_DIAG("before CreateWebSocket");
     auto network = Board::GetInstance().GetNetwork();
     websocket_ = network->CreateWebSocket(1);
+    WS_DIAG("after CreateWebSocket");
     if (websocket_ == nullptr) {
         ESP_LOGE(TAG, "Failed to create websocket");
         return false;
@@ -257,6 +270,7 @@ bool WebsocketProtocol::OpenAudioChannel() {
         }
     });
 
+    WS_DIAG("before Connect");
     ESP_LOGI(TAG, "Connecting to configured websocket server, version: %d", version_);
     if (!websocket_->Connect(url.c_str())) {
         ESP_LOGE(TAG, "Failed to connect to websocket server, code=%d", websocket_->GetLastError());
@@ -264,6 +278,7 @@ bool WebsocketProtocol::OpenAudioChannel() {
         return false;
     }
 
+    WS_DIAG("after Connect (TLS+upgrade ok)");
     // Send hello message to describe the client
     auto message = GetHelloMessage();
     if (!SendText(message)) {

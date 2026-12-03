@@ -1,0 +1,54 @@
+﻿python : The following Python requirements are not satisfied:
+At line:1 char:502
++ ... ozhi-esp32; python scripts/build.py custom/esp32-s3-n16r8 -c config.d ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (The following P... not satisfied::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Error while checking requirement 'esp-idf-monitor<2,>=1.10.0'. Package was not found and is required by the 
+application: 
+
+To install the missing packages, please run "install.bat"
+
+Diagnostic information:
+
+    IDF_PYTHON_ENV_PATH: F:\ngonnguvisual\Espressif\python_env\idf6.0_py3.14_env
+
+    Python interpreter used: F:\ngonnguvisual\Espressif\python_env\idf6.0_py3.14_env\Scripts\python.exe
+
+Constraint file: F:\ngonnguvisual\Espressif\espidf.constraints.v6.0.txt
+
+Requirement files:
+
+ - F:\ngonnguvisual\v6.0.2\esp-idf\tools\requirements\requirements.core.txt
+
+Python being checked: F:\ngonnguvisual\Espressif\python_env\idf6.0_py3.14_env\Scripts\python.exe
+
+
+ESP-IDF v6.0.2
+F:\ngonnguvisual\Espressif\python_env\idf6.0_py3.14_env\Scripts\python.exe 
+F:\ngonnguvisual\v6.0.2\esp-idf\tools\idf.py -DIDF_TARGET=esp32s3 
+-DSDKCONFIG_DEFAULTS=sdkconfig.defaults;build/xiaozhi-build.sdkconfig.defaults 
+-DBOARD_NAME=esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3 reconfigure failed
+Project Version: 2.4.2 (main\boards\custom\esp32-s3-n16r8\config.diag3.json)
+[INFO] Board config explicitly set in config.json: CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A, skip auto-select.
+--------------------------------------------------------------------------------
+name: custom-esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3
+reported_name: esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3
+reported_type: esp32-s3-n16r8-tft-inmp441-max98357a
+target: esp32s3
+manufacturer: custom
+sdkconfig_append: CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A=y
+sdkconfig_append: CONFIG_AIVA_DEV_VOICE=y
+sdkconfig_append: CONFIG_AIVA_I2S_TX_DRAIN_PROOF=y
+sdkconfig_append: CONFIG_I2S_ISR_IRAM_SAFE=y
+sdkconfig_append: CONFIG_MBEDTLS_DEBUG=y
+sdkconfig_append: CONFIG_MBEDTLS_DEBUG_LEVEL_INFO=y
+sdkconfig_append: CONFIG_USE_CUSTOM_WAKE_WORD=y
+sdkconfig_append: CONFIG_CUSTOM_WAKE_WORD="hello"
+sdkconfig_append: CONFIG_CUSTOM_WAKE_WORD_DISPLAY="hello"
+sdkconfig_append: CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8=y
+sdkconfig_append: CONFIG_LANGUAGE_VI_VN=y
+sdkconfig_append: CONFIG_LANGUAGE_ZH_CN=n
+[INFO] Reusing target esp32s3.

@@ -1,0 +1,54 @@
+﻿[
+    {
+        "path":  ".audit-docs/AIVA-IoT_User_Stories.docx.txt",
+        "sha256":  "43AF6514B224F58347015EF843E92B537BAAB63C54302E371E7950C610E1C467"
+    },
+    {
+        "path":  ".audit-docs/C_C1SE40-Proposal_LET_ver1.1_FINAL.docx.txt",
+        "sha256":  "987F6A32DB64F83B0199C6095BE35A22958A5C01B44155CDF45C1872360BAD74"
+    },
+    {
+        "path":  "BE/src/common/guards/jwt-auth.guard.ts",
+        "sha256":  "2273D9E04F79F2EC9EB1269332E043297E5DDA0031A222A5EFC1126A06DBF81B"
+    },
+    {
+        "path":  "BE/src/common/guards/roles.guard.ts",
+        "sha256":  "07B007D0446EFBABD626217EAD3645F11782134C8746651E4546B2114537E3F9"
+    },
+    {
+        "path":  "BE/src/database/AIVA_IoT_V1_5_CREATE_MYSQL.sql",
+        "sha256":  "DBA49FAB06C9CC25E5B8BC24991D8984473BEFE408F68865C8C1891E112553F1"
+    },
+    {
+        "path":  "BE/src/modules/ai/ai.controller.ts",
+        "sha256":  "F7EC47C9FEA708FE1E058658FA6CCB53C68BF06A44974AD77AE3CCD3BEB61997"
+    },
+    {
+        "path":  "BE/src/modules/ai/ai.service.ts",
+        "sha256":  "9C946C485820D603302CAD817AE97787A565F1637B0822AC0C1E7EA42BFF6762"
+    },
+    {
+        "path":  "BE/src/modules/ai/dto/ai.dto.ts",
+        "sha256":  "FDBF25450918C950E97F1411435881BD164A8829716759AB4B0BB2949ABA6D2F"
+    },
+    {
+        "path":  "BE/src/modules/auth/auth.controller.ts",
+        "sha256":  "26E257E312DABADEE5070654C774B35256000CB4D3687C7C04D361FD8904332A"
+    },
+    {
+        "path":  "BE/src/modules/auth/auth.repository.ts",
+        "sha256":  "313410FFC2462AEA74DA9812A257AA39C65E210B07194A33AA035FF757BAFA86"
+    },
+    {
+        "path":  "BE/src/modules/auth/auth.service.ts",
+        "sha256":  "EB79B6BBACD5A25AC2779648F26BB6C9B0B671D554AD0801A307EEF85FE10DD4"
+    },
+    {
+        "path":  "frontend/next-app/src/app/[portal]/layout.tsx",
+        "sha256":  "02CC766D7E6EF87DCA0F6863E592E3DCE877333E7FA5B6BC66FBE004CD2D30F2"
+    },
+    {
+        "path":  "frontend/next-app/src/app/user/dashboard/layout.tsx",
+        "sha256":  "F051B2D997987E8841EF14B2F471AD45B5050D7A2379A70399C0CE956B7AE9EF"
+    }
+]

@@ -1,0 +1,32 @@
+{
+ "A2b": [
+  "Thôi hủy",
+  1.5,
+  0.3,
+  "Thôi hủy!"
+ ],
+ "D2": [
+  "đồng ý",
+  1.0,
+  0.667,
+  "Đồng ý."
+ ],
+ "B1": [
+  "Nhắc mình uống thuốc lúc tám giờ tối",
+  1.0,
+  0.3,
+  "Nhắc mình uống thuốc lúc 8 giờ tối."
+ ],
+ "Q1": [
+  "Tôi thích uống gì",
+  1.0,
+  0.667,
+  "Tôi thích uống gì?"
+ ],
+ "C2": [
+  "Quang hợp là gì",
+  1.5,
+  0.667,
+  "Quang hợp là gì?"
+ ]
+}

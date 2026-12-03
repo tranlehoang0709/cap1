@@ -1,0 +1,14 @@
+{
+  "id": "AC03-URL",
+  "requirement": "AC03",
+  "expected": "Accept approved HTTPS ngrok /v1 via existing provider configuration",
+  "actual": [
+    {
+      "loc": [
+        "base_url"
+      ],
+      "msg": "Value error, Local LLM requires a loopback HTTP /v1 URL"
+    }
+  ],
+  "status": "FAIL"
+}

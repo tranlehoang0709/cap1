@@ -1,0 +1,417 @@
+INFO:     Started server process [6336]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-03T08:59:21.726170+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8081 (Press CTRL+C to quit)
+{"timestamp":"2026-12-03T08:59:58.928698+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"773f60d13956a4ce"}
+INFO:     127.0.0.1:55026 - "WebSocket /ws/dev-robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T08:59:58.929562+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"773f60d13956a4ce"}
+{"timestamp":"2026-12-03T08:59:58.930042+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","device_ref":"dc937b59892604f5","session_ref":"d599307b11eca712"}
+{"timestamp":"2026-12-03T09:00:01.654915+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"773f60d13956a4ce"}
+{"timestamp":"2026-12-03T09:00:05.653824+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"68b5ab581d5fad6e"}
+INFO:     127.0.0.1:55047 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-03T09:00:05.662644+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"e14671cc488a064b"}
+INFO:     127.0.0.1:55048 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-03T09:00:07.669908+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"544f3beca59e2bc2"}
+INFO:     127.0.0.1:55061 - "WebSocket /ws/dev-robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T09:00:07.670929+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"544f3beca59e2bc2"}
+{"timestamp":"2026-12-03T09:00:07.671291+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","device_ref":"dc937b59892604f5","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:07.699628+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"f75521dd7258f94e"}
+{"timestamp":"2026-12-03T09:00:07.700979+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"531199fd956c4df08357f36d59a406d5","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:07.702368+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":1,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:07.724889+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"f75521dd7258f94e"}
+{"timestamp":"2026-12-03T09:00:07.725478+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"531199fd956c4df08357f36d59a406d5","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:07.726088+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"f75521dd7258f94e","stage":"stt"}
+{"timestamp":"2026-12-03T09:00:09.217646+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1490.9375999995973,"turn_ref":"f75521dd7258f94e","stage":"stt"}
+{"timestamp":"2026-12-03T09:00:09.320528+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":135,"latency_ms":96.73339999972086,"turn_ref":"f75521dd7258f94e","stage":"tts"}
+{"timestamp":"2026-12-03T09:00:09.321224+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"f75521dd7258f94e"}
+{"timestamp":"2026-12-03T09:00:09.322041+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:09.322506+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:09.323076+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:10.821062+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:10.883135+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":26,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:10.883841+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:10.884174+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":26,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:10.884573+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"f75521dd7258f94e"}
+{"timestamp":"2026-12-03T09:00:10.884916+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1490.9375999995973,"turn_ref":"f75521dd7258f94e","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:00:10.885167+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":null,"turn_ref":"f75521dd7258f94e","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:00:10.885437+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":96.73339999972086,"turn_ref":"f75521dd7258f94e","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:00:10.885712+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":3185.396100000162,"turn_ref":"f75521dd7258f94e","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:00:13.626038+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"b08e2f4e613c7d16"}
+{"timestamp":"2026-12-03T09:00:13.626484+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"e6901055c1d34aa897a9a110a669d23a","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:13.653954+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":50,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:13.659585+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"b08e2f4e613c7d16"}
+{"timestamp":"2026-12-03T09:00:13.660009+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"e6901055c1d34aa897a9a110a669d23a","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:13.661135+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"b08e2f4e613c7d16","stage":"stt"}
+{"timestamp":"2026-12-03T09:00:15.287738+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1626.268600000003,"turn_ref":"b08e2f4e613c7d16","stage":"stt"}
+{"timestamp":"2026-12-03T09:00:16.356572+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":1068.3404000001246,"turn_ref":"b08e2f4e613c7d16","stage":"llm"}
+{"timestamp":"2026-12-03T09:00:16.850215+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":126,"latency_ms":105.3726000000097,"turn_ref":"b08e2f4e613c7d16","stage":"tts"}
+{"timestamp":"2026-12-03T09:00:16.850731+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"b08e2f4e613c7d16"}
+{"timestamp":"2026-12-03T09:00:16.851336+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:16.851613+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:16.851968+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:18.368079+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:19.928241+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:21.536674+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":75,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:22.815024+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":95,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:22.816092+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:22.816575+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":95,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:22.817140+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"b08e2f4e613c7d16"}
+{"timestamp":"2026-12-03T09:00:22.817637+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1626.268600000003,"turn_ref":"b08e2f4e613c7d16","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:00:22.818023+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1068.3404000001246,"turn_ref":"b08e2f4e613c7d16","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:00:22.818300+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":105.3726000000097,"turn_ref":"b08e2f4e613c7d16","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:00:22.818526+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":9191.667000000052,"turn_ref":"b08e2f4e613c7d16","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:00:25.559866+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"9c5719eb23466316"}
+{"timestamp":"2026-12-03T09:00:25.560212+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"792d893bf7b7406caa87226391b2b50a","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:25.567496+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":100,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:25.568567+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"9c5719eb23466316"}
+{"timestamp":"2026-12-03T09:00:25.568817+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"792d893bf7b7406caa87226391b2b50a","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:25.569226+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"9c5719eb23466316","stage":"stt"}
+{"timestamp":"2026-12-03T09:00:26.878312+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1308.968900000309,"turn_ref":"9c5719eb23466316","stage":"stt"}
+{"timestamp":"2026-12-03T09:00:27.935017+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":1056.177999999818,"turn_ref":"9c5719eb23466316","stage":"llm"}
+{"timestamp":"2026-12-03T09:00:28.353866+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":125,"latency_ms":125.74810000023717,"turn_ref":"9c5719eb23466316","stage":"tts"}
+{"timestamp":"2026-12-03T09:00:28.359325+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"9c5719eb23466316"}
+{"timestamp":"2026-12-03T09:00:28.366544+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:28.370297+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:28.376113+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:30.110890+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:32.419063+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:34.086554+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":75,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:35.682645+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":100,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:36.764187+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":117,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:36.765118+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:36.765508+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":117,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:36.766036+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"9c5719eb23466316"}
+{"timestamp":"2026-12-03T09:00:36.766654+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1308.968900000309,"turn_ref":"9c5719eb23466316","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:00:36.767020+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1056.177999999818,"turn_ref":"9c5719eb23466316","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:00:36.767338+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":125.74810000023717,"turn_ref":"9c5719eb23466316","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:00:36.767584+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":11206.802000000152,"turn_ref":"9c5719eb23466316","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:00:39.513133+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"65336a2b8de2961b"}
+{"timestamp":"2026-12-03T09:00:39.513595+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"a94c3b6a5bcb4eaab9e642965c7afd9f","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:39.529899+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":150,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:39.530448+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"65336a2b8de2961b"}
+{"timestamp":"2026-12-03T09:00:39.530711+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"a94c3b6a5bcb4eaab9e642965c7afd9f","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:39.531138+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"65336a2b8de2961b","stage":"stt"}
+{"timestamp":"2026-12-03T09:00:41.112475+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1581.0959000000366,"turn_ref":"65336a2b8de2961b","stage":"stt"}
+{"timestamp":"2026-12-03T09:00:41.967401+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":854.469799999606,"turn_ref":"65336a2b8de2961b","stage":"llm"}
+{"timestamp":"2026-12-03T09:00:42.460819+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":125,"latency_ms":103.28040000013061,"turn_ref":"65336a2b8de2961b","stage":"tts"}
+{"timestamp":"2026-12-03T09:00:42.461273+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"65336a2b8de2961b"}
+{"timestamp":"2026-12-03T09:00:42.461956+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:42.462240+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:42.462593+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:44.003898+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:45.566157+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:47.148350+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":75,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:48.732402+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":100,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:48.857108+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":102,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:48.857840+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:48.858226+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":102,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:48.858763+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"65336a2b8de2961b"}
+{"timestamp":"2026-12-03T09:00:48.859192+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1581.0959000000366,"turn_ref":"65336a2b8de2961b","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:00:48.859534+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":854.469799999606,"turn_ref":"65336a2b8de2961b","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:00:48.859884+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":103.28040000013061,"turn_ref":"65336a2b8de2961b","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:00:48.860283+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":9346.125399999892,"turn_ref":"65336a2b8de2961b","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:00:51.581158+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"2d62cbc90e856dcd"}
+{"timestamp":"2026-12-03T09:00:51.581610+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"5e9b46d10cd94fa69b51d8b1094680e5","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:51.602240+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":200,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:51.603329+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"2d62cbc90e856dcd"}
+{"timestamp":"2026-12-03T09:00:51.603602+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"5e9b46d10cd94fa69b51d8b1094680e5","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:51.604067+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"2d62cbc90e856dcd","stage":"stt"}
+{"timestamp":"2026-12-03T09:00:53.309443+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1705.0743999998303,"turn_ref":"2d62cbc90e856dcd","stage":"stt"}
+{"timestamp":"2026-12-03T09:00:59.987423+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":149,"latency_ms":140.06100000005972,"turn_ref":"2d62cbc90e856dcd","stage":"tts"}
+{"timestamp":"2026-12-03T09:00:59.987912+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"2d62cbc90e856dcd"}
+{"timestamp":"2026-12-03T09:00:59.988540+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:59.988805+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:00:59.989145+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:01.527567+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:03.110918+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:04.068328+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":65,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:04.069156+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:04.069575+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":65,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:04.070078+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"2d62cbc90e856dcd"}
+{"timestamp":"2026-12-03T09:01:04.070506+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1705.0743999998303,"turn_ref":"2d62cbc90e856dcd","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:01:04.070844+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":null,"turn_ref":"2d62cbc90e856dcd","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:01:04.071168+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":140.06100000005972,"turn_ref":"2d62cbc90e856dcd","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:01:04.071488+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":12489.393899999868,"turn_ref":"2d62cbc90e856dcd","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:01:06.797781+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"228a8fae68244590"}
+{"timestamp":"2026-12-03T09:01:06.798167+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"e52b2bd841d54456944b53286b7782f0","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:06.816637+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":250,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:06.817727+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"228a8fae68244590"}
+{"timestamp":"2026-12-03T09:01:06.817996+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"e52b2bd841d54456944b53286b7782f0","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:06.818449+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"228a8fae68244590","stage":"stt"}
+{"timestamp":"2026-12-03T09:01:08.427303+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1608.5765000002539,"turn_ref":"228a8fae68244590","stage":"stt"}
+{"timestamp":"2026-12-03T09:01:09.586802+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":1158.9302000002135,"turn_ref":"228a8fae68244590","stage":"llm"}
+{"timestamp":"2026-12-03T09:01:10.138309+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":152,"latency_ms":107.06970000001093,"turn_ref":"228a8fae68244590","stage":"tts"}
+{"timestamp":"2026-12-03T09:01:10.138823+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"228a8fae68244590"}
+{"timestamp":"2026-12-03T09:01:10.139436+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:10.139783+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:10.140313+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:11.678423+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:13.244267+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:14.831849+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":75,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:16.412110+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":100,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:17.670209+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":120,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:17.671216+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:17.671584+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":120,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:17.671985+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"228a8fae68244590"}
+{"timestamp":"2026-12-03T09:01:17.672370+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1608.5765000002539,"turn_ref":"228a8fae68244590","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:01:17.672626+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1158.9302000002135,"turn_ref":"228a8fae68244590","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:01:17.673211+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":107.06970000001093,"turn_ref":"228a8fae68244590","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:01:17.673440+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":10874.641299999894,"turn_ref":"228a8fae68244590","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:01:20.418365+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"0244f8ef69b86357"}
+{"timestamp":"2026-12-03T09:01:20.418919+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"2a49e3d1679247a78a08a3afc388d095","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:20.435169+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"0244f8ef69b86357"}
+{"timestamp":"2026-12-03T09:01:20.435530+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"2a49e3d1679247a78a08a3afc388d095","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:20.435945+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"0244f8ef69b86357","stage":"stt"}
+{"timestamp":"2026-12-03T09:01:21.917768+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1481.6008999996484,"turn_ref":"0244f8ef69b86357","stage":"stt"}
+{"timestamp":"2026-12-03T09:01:22.865334+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":946.995600000264,"turn_ref":"0244f8ef69b86357","stage":"llm"}
+{"timestamp":"2026-12-03T09:01:23.753199+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":123,"latency_ms":184.21730000000025,"turn_ref":"0244f8ef69b86357","stage":"tts"}
+{"timestamp":"2026-12-03T09:01:23.753752+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"0244f8ef69b86357"}
+{"timestamp":"2026-12-03T09:01:23.754472+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:23.754750+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:23.755102+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:25.296226+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:26.877281+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:28.453176+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":75,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:30.034936+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":100,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:31.364272+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":121,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:31.365271+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:31.365634+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":121,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:31.366126+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"0244f8ef69b86357"}
+{"timestamp":"2026-12-03T09:01:31.366518+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1481.6008999996484,"turn_ref":"0244f8ef69b86357","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:01:31.366849+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":946.995600000264,"turn_ref":"0244f8ef69b86357","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:01:31.367188+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":184.21730000000025,"turn_ref":"0244f8ef69b86357","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:01:31.367488+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":10948.214999999891,"turn_ref":"0244f8ef69b86357","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:01:34.112762+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"d11221ff4c54e7bb"}
+{"timestamp":"2026-12-03T09:01:34.113113+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"0b2e32fd765347a6aabf681516ce6c72","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:34.125744+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":300,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:34.130667+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"d11221ff4c54e7bb"}
+{"timestamp":"2026-12-03T09:01:34.131183+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"0b2e32fd765347a6aabf681516ce6c72","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:34.131957+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"d11221ff4c54e7bb","stage":"stt"}
+{"timestamp":"2026-12-03T09:01:35.613249+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1480.8539999999084,"turn_ref":"d11221ff4c54e7bb","stage":"stt"}
+{"timestamp":"2026-12-03T09:01:36.546304+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":932.299100000364,"turn_ref":"d11221ff4c54e7bb","stage":"llm"}
+{"timestamp":"2026-12-03T09:01:37.365050+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":133,"latency_ms":186.0658999999032,"turn_ref":"d11221ff4c54e7bb","stage":"tts"}
+{"timestamp":"2026-12-03T09:01:37.365566+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"d11221ff4c54e7bb"}
+{"timestamp":"2026-12-03T09:01:37.366164+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:37.366434+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:37.366790+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:38.878967+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:40.476711+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:42.077763+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":75,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:43.644181+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":100,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:45.251539+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":125,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:46.834461+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":150,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:47.787470+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":165,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:47.788358+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:47.788772+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":165,"session_ref":"72f45c1347498c2a"}
+{"timestamp":"2026-12-03T09:01:47.789506+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"d11221ff4c54e7bb"}
+{"timestamp":"2026-12-03T09:01:47.789982+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1480.8539999999084,"turn_ref":"d11221ff4c54e7bb","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:01:47.790368+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":932.299100000364,"turn_ref":"d11221ff4c54e7bb","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:01:47.790794+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":186.0658999999032,"turn_ref":"d11221ff4c54e7bb","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:01:47.791123+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":13677.248699999836,"turn_ref":"d11221ff4c54e7bb","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:01:50.539858+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"544f3beca59e2bc2"}
+{"timestamp":"2026-12-03T09:03:28.383611+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"acf5597ce1e8a7c2"}
+INFO:     127.0.0.1:62424 - "WebSocket /ws/dev-robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T09:03:28.384485+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"acf5597ce1e8a7c2"}
+{"timestamp":"2026-12-03T09:03:28.384843+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","device_ref":"dc937b59892604f5","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:28.409806+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"073dc698bac20b8e"}
+{"timestamp":"2026-12-03T09:03:28.410240+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"f8621a17faed429e86b6170fe62344d8","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:28.411344+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":1,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:28.431689+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"073dc698bac20b8e"}
+{"timestamp":"2026-12-03T09:03:28.431997+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"f8621a17faed429e86b6170fe62344d8","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:28.432424+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"073dc698bac20b8e","stage":"stt"}
+{"timestamp":"2026-12-03T09:03:29.941002+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1508.1019999997807,"turn_ref":"073dc698bac20b8e","stage":"stt"}
+{"timestamp":"2026-12-03T09:03:30.541088+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":599.4504000000234,"turn_ref":"073dc698bac20b8e","stage":"llm"}
+{"timestamp":"2026-12-03T09:03:31.419994+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":150,"latency_ms":181.1755999997331,"turn_ref":"073dc698bac20b8e","stage":"tts"}
+{"timestamp":"2026-12-03T09:03:31.420609+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"073dc698bac20b8e"}
+{"timestamp":"2026-12-03T09:03:31.421420+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:31.421885+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:31.422447+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:32.969909+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:34.564003+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:36.150363+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":75,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:37.748276+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":100,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:39.363096+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":125,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:40.949613+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":150,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:42.531823+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":175,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:43.606322+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":192,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:43.607178+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:43.607564+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":192,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:43.608123+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"073dc698bac20b8e"}
+{"timestamp":"2026-12-03T09:03:43.608736+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1508.1019999997807,"turn_ref":"073dc698bac20b8e","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:03:43.609075+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":599.4504000000234,"turn_ref":"073dc698bac20b8e","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:03:43.609369+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":181.1755999997331,"turn_ref":"073dc698bac20b8e","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:03:43.609680+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":15198.967599999378,"turn_ref":"073dc698bac20b8e","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:03:46.343811+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"639f9bff6517db89"}
+{"timestamp":"2026-12-03T09:03:46.344316+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"5db99b0096764d7da9a2d8e763c70c68","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:46.372379+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":50,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:46.378409+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"639f9bff6517db89"}
+{"timestamp":"2026-12-03T09:03:46.378962+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"5db99b0096764d7da9a2d8e763c70c68","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:46.379774+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"639f9bff6517db89","stage":"stt"}
+{"timestamp":"2026-12-03T09:03:47.985566+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1605.5003000001307,"turn_ref":"639f9bff6517db89","stage":"stt"}
+{"timestamp":"2026-12-03T09:03:48.456827+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":470.80950000054145,"turn_ref":"639f9bff6517db89","stage":"llm"}
+{"timestamp":"2026-12-03T09:03:49.284038+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":140,"latency_ms":179.26430000079563,"turn_ref":"639f9bff6517db89","stage":"tts"}
+{"timestamp":"2026-12-03T09:03:49.284572+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"639f9bff6517db89"}
+{"timestamp":"2026-12-03T09:03:49.285253+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:49.285629+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:49.285988+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:50.816769+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:52.402481+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:53.997153+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":75,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:55.581607+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":100,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:57.183272+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":125,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:03:58.778754+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":150,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:00.385074+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":175,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:01.988063+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":200,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:03.568766+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":225,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:03.757560+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":228,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:03.759840+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:03.761024+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":228,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:03.761478+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"639f9bff6517db89"}
+{"timestamp":"2026-12-03T09:04:03.761803+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1605.5003000001307,"turn_ref":"639f9bff6517db89","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:04:03.762054+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":470.80950000054145,"turn_ref":"639f9bff6517db89","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:04:03.762270+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":179.26430000079563,"turn_ref":"639f9bff6517db89","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:04:03.762473+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":17418.06799999995,"turn_ref":"639f9bff6517db89","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:04:06.488316+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"01982f7d799ae50d"}
+{"timestamp":"2026-12-03T09:04:06.488661+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"f35de86a6bac4dde81b58f33ce07ea8e","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:06.502195+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":100,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:06.504979+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"01982f7d799ae50d"}
+{"timestamp":"2026-12-03T09:04:06.505353+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"f35de86a6bac4dde81b58f33ce07ea8e","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:06.505993+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"01982f7d799ae50d","stage":"stt"}
+{"timestamp":"2026-12-03T09:04:07.892798+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1386.6567999994004,"turn_ref":"01982f7d799ae50d","stage":"stt"}
+{"timestamp":"2026-12-03T09:04:08.599953+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":706.6789999998946,"turn_ref":"01982f7d799ae50d","stage":"llm"}
+{"timestamp":"2026-12-03T09:04:08.979806+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":125,"latency_ms":85.22619999985181,"turn_ref":"01982f7d799ae50d","stage":"tts"}
+{"timestamp":"2026-12-03T09:04:08.980268+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"01982f7d799ae50d"}
+{"timestamp":"2026-12-03T09:04:08.980863+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:08.981128+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:08.981479+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:10.519104+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:12.086223+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:13.677793+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":75,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:14.941247+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":95,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:14.942014+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:14.942322+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":95,"session_ref":"9cc556e24c636619"}
+{"timestamp":"2026-12-03T09:04:14.942692+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"01982f7d799ae50d"}
+{"timestamp":"2026-12-03T09:04:14.943047+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1386.6567999994004,"turn_ref":"01982f7d799ae50d","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:04:14.943342+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":706.6789999998946,"turn_ref":"01982f7d799ae50d","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:04:14.943596+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":85.22619999985181,"turn_ref":"01982f7d799ae50d","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:04:14.943810+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":8454.774300000281,"turn_ref":"01982f7d799ae50d","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:04:17.683585+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"acf5597ce1e8a7c2"}
+{"timestamp":"2026-12-03T09:04:19.700206+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"7db8ea0d3a56e0a5"}
+INFO:     127.0.0.1:62601 - "WebSocket /ws/dev-robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T09:04:19.701047+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"7db8ea0d3a56e0a5"}
+{"timestamp":"2026-12-03T09:04:19.701448+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","device_ref":"dc937b59892604f5","session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:19.708038+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"229ec8e342b7151e"}
+{"timestamp":"2026-12-03T09:04:19.708383+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"62fa5e193680448ca5267922bf7d2fe9","session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:19.709307+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":1,"session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:19.724714+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"229ec8e342b7151e"}
+{"timestamp":"2026-12-03T09:04:19.725398+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"62fa5e193680448ca5267922bf7d2fe9","session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:19.726099+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"229ec8e342b7151e","stage":"stt"}
+{"timestamp":"2026-12-03T09:04:21.131520+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1405.2897999999914,"turn_ref":"229ec8e342b7151e","stage":"stt"}
+{"timestamp":"2026-12-03T09:04:21.242211+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":123,"latency_ms":109.64440000043396,"turn_ref":"229ec8e342b7151e","stage":"tts"}
+{"timestamp":"2026-12-03T09:04:21.242942+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"229ec8e342b7151e"}
+{"timestamp":"2026-12-03T09:04:21.243747+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:21.244168+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:21.244688+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:22.799161+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:24.234882+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":48,"session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:24.236060+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:24.236459+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":48,"session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:24.236987+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"229ec8e342b7151e"}
+{"timestamp":"2026-12-03T09:04:24.237435+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1405.2897999999914,"turn_ref":"229ec8e342b7151e","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:04:24.237769+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":null,"turn_ref":"229ec8e342b7151e","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:04:24.238091+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":109.64440000043396,"turn_ref":"229ec8e342b7151e","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:04:24.238407+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":4529.430100000354,"turn_ref":"229ec8e342b7151e","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:04:26.967831+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"edb2e40aa51e1ac6"}
+{"timestamp":"2026-12-03T09:04:26.968218+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"f5c3ffac3ceb4b03b162dc1f3e1f93f8","session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:26.994802+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":50,"session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:26.997209+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"edb2e40aa51e1ac6"}
+{"timestamp":"2026-12-03T09:04:26.997487+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"f5c3ffac3ceb4b03b162dc1f3e1f93f8","session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:26.997911+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"edb2e40aa51e1ac6","stage":"stt"}
+{"timestamp":"2026-12-03T09:04:28.427414+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1429.2628999992303,"turn_ref":"edb2e40aa51e1ac6","stage":"stt"}
+{"timestamp":"2026-12-03T09:04:28.992779+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":564.8908000002848,"turn_ref":"edb2e40aa51e1ac6","stage":"llm"}
+{"timestamp":"2026-12-03T09:04:29.205813+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":129,"latency_ms":42.481299999963085,"turn_ref":"edb2e40aa51e1ac6","stage":"tts"}
+{"timestamp":"2026-12-03T09:04:29.206326+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"edb2e40aa51e1ac6"}
+{"timestamp":"2026-12-03T09:04:29.207244+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:29.207699+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:29.208248+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:30.718528+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:32.316785+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:32.506923+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":53,"session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:32.507603+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:32.507904+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":53,"session_ref":"f7e9b68a276fae6b"}
+{"timestamp":"2026-12-03T09:04:32.508266+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"edb2e40aa51e1ac6"}
+{"timestamp":"2026-12-03T09:04:32.508677+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1429.2628999992303,"turn_ref":"edb2e40aa51e1ac6","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:04:32.508964+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":564.8908000002848,"turn_ref":"edb2e40aa51e1ac6","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:04:32.509224+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":42.481299999963085,"turn_ref":"edb2e40aa51e1ac6","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:04:32.509486+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":5540.896200000134,"turn_ref":"edb2e40aa51e1ac6","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:04:35.231514+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"7db8ea0d3a56e0a5"}
+{"timestamp":"2026-12-03T09:04:37.251575+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"a3a56bd04e164eed"}
+INFO:     127.0.0.1:52438 - "WebSocket /ws/dev-robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T09:04:37.252573+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"a3a56bd04e164eed"}
+{"timestamp":"2026-12-03T09:04:37.252997+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","device_ref":"dc937b59892604f5","session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:37.263972+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"467c537270dfa3d1"}
+{"timestamp":"2026-12-03T09:04:37.264424+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"7b15092716674d97a075ffbe16690bc9","session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:37.266284+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":1,"session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:37.289509+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"467c537270dfa3d1"}
+{"timestamp":"2026-12-03T09:04:37.290056+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"7b15092716674d97a075ffbe16690bc9","session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:37.290856+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"467c537270dfa3d1","stage":"stt"}
+{"timestamp":"2026-12-03T09:04:38.786242+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1494.9868000003335,"turn_ref":"467c537270dfa3d1","stage":"stt"}
+{"timestamp":"2026-12-03T09:04:39.240118+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":453.27849999921455,"turn_ref":"467c537270dfa3d1","stage":"llm"}
+{"timestamp":"2026-12-03T09:04:39.861331+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":129,"latency_ms":134.5694999999978,"turn_ref":"467c537270dfa3d1","stage":"tts"}
+{"timestamp":"2026-12-03T09:04:39.861905+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"467c537270dfa3d1"}
+{"timestamp":"2026-12-03T09:04:39.862637+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:39.862952+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:39.863361+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:41.380327+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:42.963382+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:44.541244+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":75,"session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:46.141495+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":100,"session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:47.486668+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":121,"session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:47.487418+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:47.487745+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":121,"session_ref":"d9433421c0581f34"}
+{"timestamp":"2026-12-03T09:04:47.488137+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"467c537270dfa3d1"}
+{"timestamp":"2026-12-03T09:04:47.488472+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1494.9868000003335,"turn_ref":"467c537270dfa3d1","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:04:47.488724+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":453.27849999921455,"turn_ref":"467c537270dfa3d1","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:04:47.488997+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":134.5694999999978,"turn_ref":"467c537270dfa3d1","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:04:47.489224+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":10224.565900000016,"turn_ref":"467c537270dfa3d1","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:04:49.215365+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"a3a56bd04e164eed"}
+{"timestamp":"2026-12-03T09:04:51.219796+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"f7b8ba4790a8d6e8"}
+INFO:     127.0.0.1:56796 - "WebSocket /ws/dev-robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T09:04:51.220591+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"f7b8ba4790a8d6e8"}
+{"timestamp":"2026-12-03T09:04:51.221181+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","device_ref":"dc937b59892604f5","session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:04:51.229659+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"80aed2fccbe7c1ed"}
+{"timestamp":"2026-12-03T09:04:51.230282+00:00","level":"INFO","event":"robot.listen.start","message":"Listening turn started","turn_ref":"0e70f1d79c0a46649da57f74e4f7a43e","session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:04:51.231700+00:00","level":"INFO","event":"robot.audio.opus_input","message":"Opus audio input received","frame_count":1,"session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:04:51.254264+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"PROCESSING","turn_ref":"80aed2fccbe7c1ed"}
+{"timestamp":"2026-12-03T09:04:51.254754+00:00","level":"INFO","event":"robot.listen.stop","message":"Listening turn stopped","turn_ref":"0e70f1d79c0a46649da57f74e4f7a43e","session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:04:51.255413+00:00","level":"INFO","event":"stt.start","message":"STT started","turn_ref":"80aed2fccbe7c1ed","stage":"stt"}
+{"timestamp":"2026-12-03T09:04:52.698899+00:00","level":"INFO","event":"stt.success","message":"STT completed","latency_ms":1443.2602000006227,"turn_ref":"80aed2fccbe7c1ed","stage":"stt"}
+{"timestamp":"2026-12-03T09:04:53.145438+00:00","level":"INFO","event":"llm.first_token","message":"LLM first token received","latency_ms":446.07080000059796,"turn_ref":"80aed2fccbe7c1ed","stage":"llm"}
+{"timestamp":"2026-12-03T09:04:53.750776+00:00","level":"INFO","event":"tts.first_audio","message":"TTS first audio received","audio_bytes":115,"latency_ms":123.89789999997447,"turn_ref":"80aed2fccbe7c1ed","stage":"tts"}
+{"timestamp":"2026-12-03T09:04:53.751248+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"SPEAKING","turn_ref":"80aed2fccbe7c1ed"}
+{"timestamp":"2026-12-03T09:04:53.751875+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"ready","session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:04:53.752137+00:00","level":"INFO","event":"playback.ack","message":"Playback ready acknowledgement accepted","ack_state":"ready","session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:04:53.752486+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":1,"session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:04:55.303669+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":25,"session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:04:56.876929+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":50,"session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:04:58.437809+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":75,"session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:05:00.035020+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":100,"session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:05:01.638268+00:00","level":"INFO","event":"opus.frame.sent","message":"Opus playback frame sent","frame_count":125,"session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:05:01.825752+00:00","level":"INFO","event":"playback.ready","message":"Playback stream finished sending","ack_state":"ready","audio_frames":128,"session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:05:01.826750+00:00","level":"INFO","event":"robot.playback.ack","message":"Playback acknowledgement received","ack_state":"complete","session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:05:01.827152+00:00","level":"INFO","event":"playback.ack","message":"Playback complete acknowledgement accepted","ack_state":"complete","audio_frames":128,"session_ref":"b5814391d0e10ebf"}
+{"timestamp":"2026-12-03T09:05:01.827596+00:00","level":"INFO","event":"orchestrator.state","message":"Session state changed","state":"LISTENING","turn_ref":"80aed2fccbe7c1ed"}
+{"timestamp":"2026-12-03T09:05:01.827906+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":1443.2602000006227,"turn_ref":"80aed2fccbe7c1ed","stage":"stt_ms"}
+{"timestamp":"2026-12-03T09:05:01.828142+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":446.07080000059796,"turn_ref":"80aed2fccbe7c1ed","stage":"llm_first_token_ms"}
+{"timestamp":"2026-12-03T09:05:01.828415+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":123.89789999997447,"turn_ref":"80aed2fccbe7c1ed","stage":"tts_first_audio_ms"}
+{"timestamp":"2026-12-03T09:05:01.828635+00:00","level":"INFO","event":"orchestrator.latency","message":"Pipeline latency","state":"LISTENING","latency_ms":10598.329499999636,"turn_ref":"80aed2fccbe7c1ed","stage":"total_ms"}
+{"timestamp":"2026-12-03T09:05:03.550008+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"f7b8ba4790a8d6e8"}

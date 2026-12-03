@@ -1134,6 +1134,9 @@ void Application::HandleToggleChatEvent() {
 }
 
 void Application::ContinueOpenAudioChannel(ListeningMode mode) {
+#if CONFIG_AIVA_DEV_VOICE
+    ESP_LOGI(TAG, "DIAG ContinueOpenAudioChannel enter state=%d", (int)GetDeviceState());
+#endif
     // Check state again in case it was changed during scheduling
     if (GetDeviceState() != kDeviceStateConnecting) {
         return;
@@ -1141,7 +1144,13 @@ void Application::ContinueOpenAudioChannel(ListeningMode mode) {
 
     // Switch to performance mode before connecting to reduce latency
     auto& board = Board::GetInstance();
+#if CONFIG_AIVA_DEV_VOICE
+    ESP_LOGI(TAG, "DIAG before SetPowerSaveLevel(PERFORMANCE)");
+#endif
     board.SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
+#if CONFIG_AIVA_DEV_VOICE
+    ESP_LOGI(TAG, "DIAG after SetPowerSaveLevel(PERFORMANCE)");
+#endif
 
     if (!protocol_->IsAudioChannelOpened()) {
         if (!protocol_->OpenAudioChannel()) {
@@ -1416,9 +1425,15 @@ void Application::HandleStateChangedEvent() {
             audio_service_.EnableWakeWordDetection(true);
             break;
         case kDeviceStateConnecting:
+#if CONFIG_AIVA_DEV_VOICE
+            ESP_LOGI(TAG, "DIAG connecting UI begin");
+#endif
             display->SetStatus(Lang::Strings::CONNECTING);
             display->SetEmotion("neutral");
             display->SetChatMessage("system", "");
+#if CONFIG_AIVA_DEV_VOICE
+            ESP_LOGI(TAG, "DIAG connecting UI done");
+#endif
             break;
         case kDeviceStateListening:
 #if CONFIG_AIVA_LAN_BOOTSTRAP

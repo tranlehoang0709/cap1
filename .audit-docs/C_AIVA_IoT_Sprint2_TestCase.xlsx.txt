@@ -1,0 +1,210 @@
+SHEET xl/worksheets/sheet1.xml
+A1=AIVA-IoT - SPRINT 2 TEST CASE WORKBOOK
+A3=Project | B3=AIVA-IoT Voice Assistant
+A4=Sprint | B4=Sprint 2 - Cloud AI Runtime, Backend & Portal
+A5=Period | B5=09/10/2026 - 27/10/2026
+A6=Planned effort | B6=285 person-hours
+A7=Purpose | B7=Track Sprint 2 test cases, evidence and acceptance status
+A10=Instructions
+A11=- Each module sheet follows the QA test case layout.
+A12=- Mark PASS only when evidence is attached: log, report, recording or commit link.
+A13=- Use BLOCKED when Cloud provider, MySQL, AI Server, firmware or hardware is unavailable.
+A14=- Test Date is prefilled from the Sprint 2 planned finish date; replace it with the actual execution date.
+SHEET xl/worksheets/sheet2.xml
+A1=Module | B1=Sprint 2 - Sprint planning and backlog
+A2=Code | B2=3.2.1
+A3=Check requirement | B3=Sprint planning and backlog
+A4=Tester | B4=Not assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=4 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=4
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=4 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=4
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S2-PLANNING_01 | C11=TC-3.2.1.1 | D11=Define the Sprint Goal for Cloud AI and the Admin Portal | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Define the Sprint Goal for Cloud AI and the Admin Portal
+3. Record evidence | G11=Planned effort: 4 hrs | H11=Requirement completed and evidence attached | I11=09/10/2026 | J11=PENDING | L11=PENDING | M11=Thịnh
+A12=2 | B12=S2-PLANNING_02 | C12=TC-3.2.1.2 | D12=Prioritize Provider-integration and voice backlog items | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Prioritize Provider-integration and voice backlog items
+3. Record evidence | G12=Planned effort: 5 hrs | H12=Requirement completed and evidence attached | I12=09/10/2026 | J12=PENDING | L12=PENDING | M12=Trí
+A13=3 | B13=S2-PLANNING_03 | C13=TC-3.2.1.3 | D13=Assign AI, Backend and Portal work items | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Assign AI, Backend and Portal work items
+3. Record evidence | G13=Planned effort: 6 hrs | H13=Requirement completed and evidence attached | I13=10/10/2026 | J13=PENDING | L13=PENDING | M13=Quang
+A14=4 | B14=S2-PLANNING_04 | C14=TC-3.2.1.4 | D14=Review acceptance criteria and Provider risks | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Review acceptance criteria and Provider risks
+3. Record evidence | G14=Planned effort: 5 hrs | H14=Requirement completed and evidence attached | I14=10/10/2026 | J14=PENDING | L14=PENDING | M14=Hoàng
+SHEET xl/worksheets/sheet3.xml
+A1=Module | B1=Sprint 2 - Cloud AI, security and portal design
+A2=Code | B2=3.2.2
+A3=Check requirement | B3=Cloud AI, security and portal design
+A4=Tester | B4=Not assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=9 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=9
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=9 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=9
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S2-DESIGN_01 | C11=TC-3.2.2.1 | D11=Design the STT to LLM to TTS pipeline and timeout behavior | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Design the STT to LLM to TTS pipeline and timeout behavior
+3. Record evidence | G11=Planned effort: 4 hrs | H11=Requirement completed and evidence attached | I11=09/10/2026-10/10/2026 | J11=PENDING | L11=PENDING | M11=Quang
+A12=2 | B12=S2-DESIGN_02 | C12=TC-3.2.2.2 | D12=Design half-duplex conversation-turn states | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Design half-duplex conversation-turn states
+3. Record evidence | G12=Planned effort: 4 hrs | H12=Requirement completed and evidence attached | I12=10/10/2026 | J12=PENDING | L12=PENDING | M12=Hoàng
+A13=3 | B13=S2-DESIGN_03 | C13=TC-3.2.2.3 | D13=Design the Admin-configured Provider Routing contract | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Design the Admin-configured Provider Routing contract
+3. Record evidence | G13=Planned effort: 6 hrs | H13=Requirement completed and evidence attached | I13=12/10/2026 | J13=PENDING | L13=PENDING | M13=Long
+A14=4 | B14=S2-DESIGN_04 | C14=TC-3.2.2.4 | D14=Design secure storage and protection of the System API Key | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Design secure storage and protection of the System API Key
+3. Record evidence | G14=Planned effort: 6 hrs | H14=Requirement completed and evidence attached | I14=13/10/2026 | J14=PENDING | L14=PENDING | M14=Thịnh
+A15=5 | B15=S2-DESIGN_05 | C15=TC-3.2.2.5 | D15=Design User and system quota rules | E15=Required environment and dependencies are ready | F15=1. Prepare preconditions
+2. Execute: Design User and system quota rules
+3. Record evidence | G15=Planned effort: 6 hrs | H15=Requirement completed and evidence attached | I15=14/10/2026 | J15=PENDING | L15=PENDING | M15=Trí
+A16=6 | B16=S2-DESIGN_06 | C16=TC-3.2.2.6 | D16=Design the management flow for linked devices | E16=Required environment and dependencies are ready | F16=1. Prepare preconditions
+2. Execute: Design the management flow for linked devices
+3. Record evidence | G16=Planned effort: 4 hrs | H16=Requirement completed and evidence attached | I16=15/10/2026 | J16=PENDING | L16=PENDING | M16=Quang
+A17=7 | B17=S2-DESIGN_07 | C17=TC-3.2.2.7 | D17=Design the AI Profile, language and voice APIs | E17=Required environment and dependencies are ready | F17=1. Prepare preconditions
+2. Execute: Design the AI Profile, language and voice APIs
+3. Record evidence | G17=Planned effort: 5 hrs | H17=Requirement completed and evidence attached | I17=16/10/2026 | J17=PENDING | L17=PENDING | M17=Hoàng
+A18=8 | B18=S2-DESIGN_08 | C18=TC-3.2.2.8 | D18=Design conversation-history structure and access control | E18=Required environment and dependencies are ready | F18=1. Prepare preconditions
+2. Execute: Design conversation-history structure and access control
+3. Record evidence | G18=Planned effort: 6 hrs | H18=Requirement completed and evidence attached | I18=17/10/2026 | J18=PENDING | L18=PENDING | M18=Long
+A19=9 | B19=S2-DESIGN_09 | C19=TC-3.2.2.9 | D19=Design Cloud AI and device monitoring screens | E19=Required environment and dependencies are ready | F19=1. Prepare preconditions
+2. Execute: Design Cloud AI and device monitoring screens
+3. Record evidence | G19=Planned effort: 4 hrs | H19=Requirement completed and evidence attached | I19=18/10/2026 | J19=PENDING | L19=PENDING | M19=Thịnh
+SHEET xl/worksheets/sheet4.xml
+A1=Module | B1=Sprint 2 - Cloud AI, backend and portal implementation
+A2=Code | B2=3.2.3
+A3=Check requirement | B3=Cloud AI, backend and portal implementation
+A4=Tester | B4=Not assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=20 | C6=13 | D6=0 | E6=0 | F6=0 | G6=6 | H6=1
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=20 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=20
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S2-CODING_01 | C11=TC-3.2.3.1 | D11=Integrate Cloud STT into AI_SERVER | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Integrate Cloud STT into AI_SERVER
+3. Record evidence | G11=Planned effort: 6 hrs | H11=Requirement completed and evidence attached | I11=12/10/2026-13/10/2026 | J11=BLOCKED | L11=PENDING | M11=Long
+A12=2 | B12=S2-CODING_02 | C12=TC-3.2.3.2 | D12=Integrate Cloud LLM for conversational requests | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Integrate Cloud LLM for conversational requests
+3. Record evidence | G12=Planned effort: 7 hrs | H12=Requirement completed and evidence attached | I12=13/10/2026 | J12=BLOCKED | L12=PENDING | M12=Thịnh
+A13=3 | B13=S2-CODING_03 | C13=TC-3.2.3.3 | D13=Integrate Cloud TTS for robot audio output | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Integrate Cloud TTS for robot audio output
+3. Record evidence | G13=Planned effort: 7 hrs | H13=Requirement completed and evidence attached | I13=14/10/2026 | J13=BLOCKED | L13=PENDING | M13=Trí
+A14=4 | B14=S2-CODING_04 | C14=TC-3.2.3.4 | D14=Implement the STT-LLM-TTS orchestrator | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Implement the STT-LLM-TTS orchestrator
+3. Record evidence | G14=Planned effort: 6 hrs | H14=Requirement completed and evidence attached | I14=15/10/2026 | J14=BLOCKED | L14=PENDING | M14=Quang
+A15=5 | B15=S2-CODING_05 | C15=TC-3.2.3.5 | D15=Implement listening-session state management | E15=Required environment and dependencies are ready | F15=1. Prepare preconditions
+2. Execute: Implement listening-session state management
+3. Record evidence | G15=Planned effort: 7 hrs | H15=Requirement completed and evidence attached | I15=16/10/2026 | J15=BLOCKED | L15=PENDING | M15=Hoàng
+A16=6 | B16=S2-CODING_06 | C16=TC-3.2.3.6 | D16=Implement interruption handling and safe timeouts | E16=Required environment and dependencies are ready | F16=1. Prepare preconditions
+2. Execute: Implement interruption handling and safe timeouts
+3. Record evidence | G16=Planned effort: 6 hrs | H16=Requirement completed and evidence attached | I16=17/10/2026 | J16=BLOCKED | L16=PENDING | M16=Long
+A17=7 | B17=S2-CODING_07 | C17=TC-3.2.3.7 | D17=Implement Provider Routing controlled only by Admin configuration | E17=Required environment and dependencies are ready | F17=1. Prepare preconditions
+2. Execute: Implement Provider Routing controlled only by Admin configuration
+3. Record evidence | G17=Planned effort: 8 hrs | H17=Requirement completed and evidence attached | I17=18/10/2026 | J17=PASS | L17=PENDING | M17=Thịnh
+A18=8 | B18=S2-CODING_08 | C18=TC-3.2.3.8 | D18=Implement Admin APIs to select and switch Providers | E18=Required environment and dependencies are ready | F18=1. Prepare preconditions
+2. Execute: Implement Admin APIs to select and switch Providers
+3. Record evidence | G18=Planned effort: 6 hrs | H18=Requirement completed and evidence attached | I18=19/10/2026 | J18=PASS | L18=PENDING | M18=Trí
+A19=9 | B19=S2-CODING_09 | C19=TC-3.2.3.9 | D19=Implement server-side System API Key management | E19=Required environment and dependencies are ready | F19=1. Prepare preconditions
+2. Execute: Implement server-side System API Key management
+3. Record evidence | G19=Planned effort: 8 hrs | H19=Requirement completed and evidence attached | I19=20/10/2026 | J19=PASS | L19=PENDING | M19=Quang
+A20=10 | B20=S2-CODING_10 | C20=TC-3.2.3.10 | D20=Implement User and Provider quota logic | E20=Required environment and dependencies are ready | F20=1. Prepare preconditions
+2. Execute: Implement User and Provider quota logic
+3. Record evidence | G20=Planned effort: 8 hrs | H20=Requirement completed and evidence attached | I20=21/10/2026 | J20=PASS | L20=PENDING | M20=Hoàng
+A21=11 | B21=S2-CODING_11 | C21=TC-3.2.3.11 | D21=Implement quota and API-key configuration screens | E21=Required environment and dependencies are ready | F21=1. Prepare preconditions
+2. Execute: Implement quota and API-key configuration screens
+3. Record evidence | G21=Planned effort: 8 hrs | H21=Requirement completed and evidence attached | I21=22/10/2026 | J21=PASS | L21=PENDING | M21=Long
+A22=12 | B22=S2-CODING_12 | C22=TC-3.2.3.12 | D22=Complete robot approve, revoke and reset APIs | E22=Required environment and dependencies are ready | F22=1. Prepare preconditions
+2. Execute: Complete robot approve, revoke and reset APIs
+3. Record evidence | G22=Planned effort: 6 hrs | H22=Requirement completed and evidence attached | I22=19/10/2026?20/10/2026 | J22=PASS | L22=PENDING | M22=Thịnh
+A23=13 | B23=S2-CODING_13 | C23=TC-3.2.3.13 | D23=Implement the Admin robot-management and approval page | E23=Required environment and dependencies are ready | F23=1. Prepare preconditions
+2. Execute: Implement the Admin robot-management and approval page
+3. Record evidence | G23=Planned effort: 6 hrs | H23=Requirement completed and evidence attached | I23=21/10/2026 | J23=PASS | L23=PENDING | M23=Trí
+A24=14 | B24=S2-CODING_14 | C24=TC-3.2.3.14 | D24=Implement online/offline monitoring and heartbeat | E24=Required environment and dependencies are ready | F24=1. Prepare preconditions
+2. Execute: Implement online/offline monitoring and heartbeat
+3. Record evidence | G24=Planned effort: 7 hrs | H24=Requirement completed and evidence attached | I24=22/10/2026 | J24=PASS | L24=PENDING | M24=Quang
+A25=15 | B25=S2-CODING_15 | C25=TC-3.2.3.15 | D25=Implement User and role-management screens | E25=Required environment and dependencies are ready | F25=1. Prepare preconditions
+2. Execute: Implement User and role-management screens
+3. Record evidence | G25=Planned effort: 7 hrs | H25=Requirement completed and evidence attached | I25=23/10/2026 | J25=PENDING | L25=PENDING | M25=Hoàng
+A26=16 | B26=S2-CODING_16 | C26=TC-3.2.3.16 | D26=Implement persona and AI Profile configuration APIs | E26=Required environment and dependencies are ready | F26=1. Prepare preconditions
+2. Execute: Implement persona and AI Profile configuration APIs
+3. Record evidence | G26=Planned effort: 6 hrs | H26=Requirement completed and evidence attached | I26=24/10/2026 | J26=PASS | L26=PENDING | M26=Long
+A27=17 | B27=S2-CODING_17 | C27=TC-3.2.3.17 | D27=Implement language and TTS voice selection | E27=Required environment and dependencies are ready | F27=1. Prepare preconditions
+2. Execute: Implement language and TTS voice selection
+3. Record evidence | G27=Planned effort: 7 hrs | H27=Requirement completed and evidence attached | I27=25/10/2026 | J27=PASS | L27=PENDING | M27=Thịnh
+A28=18 | B28=S2-CODING_18 | C28=TC-3.2.3.18 | D28=Implement per-session chat-history storage | E28=Required environment and dependencies are ready | F28=1. Prepare preconditions
+2. Execute: Implement per-session chat-history storage
+3. Record evidence | G28=Planned effort: 6 hrs | H28=Requirement completed and evidence attached | I28=26/10/2026 | J28=PASS | L28=PENDING | M28=Trí
+A29=19 | B29=S2-CODING_19 | C29=TC-3.2.3.19 | D29=Implement conversation-history APIs and screens | E29=Required environment and dependencies are ready | F29=1. Prepare preconditions
+2. Execute: Implement conversation-history APIs and screens
+3. Record evidence | G29=Planned effort: 8 hrs | H29=Requirement completed and evidence attached | I29=26/10/2026?27/10/2026 | J29=PASS | L29=PENDING | M29=Quang
+A30=20 | B30=S2-CODING_20 | C30=TC-3.2.3.20 | D30=Integrate usage status, metrics and safe logging | E30=Required environment and dependencies are ready | F30=1. Prepare preconditions
+2. Execute: Integrate usage status, metrics and safe logging
+3. Record evidence | G30=Planned effort: 6 hrs | H30=Requirement completed and evidence attached | I30=27/10/2026 | J30=PASS | L30=PENDING | M30=Hoàng
+SHEET xl/worksheets/sheet5.xml
+A1=Module | B1=Sprint 2 - Functional, integration and provider testing
+A2=Code | B2=3.2.4
+A3=Check requirement | B3=Functional, integration and provider testing
+A4=Tester | B4=Not assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=11 | C6=6 | D6=0 | E6=0 | F6=0 | G6=5 | H6=0
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=11 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=11
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S2-TESTING_01 | C11=TC-3.2.4.1 | D11=Test the end-to-end Cloud STT to LLM to TTS conversation | E11=Configured test provider, STT/LLM/TTS and ESP32 | F11=Speak a known question; capture stage outputs and end-to-end result; record latency. | G11=Known spoken request | Proposed feature mapping: AI-03, AI-04, AI-05, AI-06 | H11=Pipeline returns intelligible relevant audio; errors are recorded. | I11=19/10/2026 | J11=BLOCKED | L11=PENDING | M11=Trí
+A12=2 | B12=S2-TESTING_02 | C12=TC-3.2.4.2 | D12=Test that recording does not occur while TTS is playing | E12=Test device playing TTS | F12=Start playback; attempt recording during playback; verify state after completion. | G12=Known TTS audio | Proposed feature mapping: DEV-04, DEV-05, DEV-06 | H12=Recording follows supported duplex policy; normal listening resumes. | I12=20/10/2026 | J12=BLOCKED | L12=PENDING | M12=Quang
+A13=3 | B13=S2-TESTING_03 | C13=TC-3.2.4.3 | D13=Test timeout, disconnect and session recovery | E13=Test session and controllable network/provider | F13=Induce timeout; disconnect; reconnect; send another request. | G13=Timeout and network interruption | Proposed feature mapping: AI-15, AI-16, DEV-08 | H13=Safe error; session recovers or requires valid new session without duplicate processing. | I13=21/10/2026 | J13=BLOCKED | L13=PENDING | M13=Hoàng
+A14=4 | B14=S2-TESTING_04 | C14=TC-3.2.4.4 | D14=Test Admin Provider switching and configuration effect | E14=Admin and configured test providers | F14=Change allowed provider; open new session; verify selected provider; attempt switch as User. | G14=Two configured provider options | Proposed feature mapping: ADM-14, AI-08, AI-22 | H14=Only Admin changes provider; authorized new session uses saved configuration. | I14=22/10/2026 | J14=PASS | L14=PENDING | M14=Long
+A15=5 | B15=S2-TESTING_05 | C15=TC-3.2.4.5 | D15=Test that the System API Key is not exposed | E15=Admin/User test accounts; server-managed credential | F15=Inspect User API response, browser and redacted logs after AI call; attempt credential access. | G15=Dummy system API key | Proposed feature mapping: ADM-11, AI-09 | H15=Secret is not returned to User or exposed in logs/client bundle. | I15=23/10/2026 | J15=PASS | L15=PENDING | M15=Thịnh
+A16=6 | B16=S2-TESTING_06 | C16=TC-3.2.4.6 | D16=Test quota below-limit and over-limit behavior | E16=Test quota configured | F16=Send requests below limit; exceed limit; inspect usage and error. | G16=Test quota and requests | Proposed feature mapping: ADM-12, AI-20 | H16=Allowed requests succeed; over-limit request rejected per policy. | I16=24/10/2026 | J16=PASS | L16=PENDING | M16=Trí
+A17=7 | B17=S2-TESTING_07 | C17=TC-3.2.4.7 | D17=Test ownership revocation and robot reset flow | E17=Linked test robot; Admin authorized | F17=Revoke link and request reset; verify old session and acknowledgment. | G17=Test linked robot | Proposed feature mapping: ADM-05, DEV-09 | H17=Old access denied; reset/ack status matches contract. | I17=25/10/2026 | J17=PASS | L17=PENDING | M17=Quang
+A18=8 | B18=S2-TESTING_08 | C18=TC-3.2.4.8 | D18=Test the Admin/User UI against the real Backend | E18=Frontend and real test Backend available | F18=Sign in as Admin/User; inspect relevant dashboards; compare response data; verify forbidden access. | G18=Two roles and known fixture data | Proposed feature mapping: ADM-01, USR-01 | H18=UI shows actual authorized data and handles errors. | I18=26/10/2026 | J18=BLOCKED | L18=PENDING | M18=Hoàng
+A19=9 | B19=S2-TESTING_09 | C19=TC-3.2.4.9 | D19=Test AI Profile, language and TTS voice behavior | E19=Test user profile and supported voice/language | F19=Save supported preferences; open new session; verify behavior; try invalid value. | G19=Supported and unsupported preference values | Proposed feature mapping: USR-03, USR-04, USR-05, AI-07 | H19=Accepted settings affect new session; invalid values handled. | I19=26/10/2026 | J19=PASS | L19=PENDING | M19=Long
+A20=10 | B20=S2-TESTING_10 | C20=TC-3.2.4.10 | D20=Test User and robot access to conversation history | E20=Two users with separate history and linked robot | F20=Open history; search/continue permitted session; attempt cross-user access. | G20=User A/B conversation fixtures | Proposed feature mapping: USR-08, AI-14 | H20=Only owned permitted history accessible. | I20=27/10/2026 | J20=PASS | L20=PENDING | M20=Thịnh
+A21=11 | B21=S2-TESTING_11 | C21=TC-3.2.4.11 | D21=Test audio compatibility on two XiaoZhi devices | E21=Two supported test devices available | F21=Run same voice fixture on both devices; record codec, playback and errors. | G21=Two supported boards | Proposed feature mapping: DEV-04, DEV-05, DEV-06 | H21=Both follow supported audio contract or differences recorded. | I21=27/10/2026 | J21=BLOCKED | L21=PENDING | M21=Trí
+SHEET xl/worksheets/sheet6.xml
+A1=Module | B1=Sprint 2 - Bug fixing and regression
+A2=Code | B2=3.2.5
+A3=Check requirement | B3=Bug fixing and regression
+A4=Tester | B4=Not assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=4 | C6=2 | D6=0 | E6=0 | F6=0 | G6=2 | H6=0
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=4 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=4
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S2-FIX_01 | C11=TC-3.2.5.1 | D11=Fix audio, timeout and session-orchestration defects | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Fix audio, timeout and session-orchestration defects
+3. Record evidence | G11=Planned effort: 5 hrs | H11=Requirement completed and evidence attached | I11=22/10/2026 | J11=BLOCKED | L11=PENDING | M11=Hoàng
+A12=2 | B12=S2-FIX_02 | C12=TC-3.2.5.2 | D12=Fix Admin permission, System API Key and quota defects | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Fix Admin permission, System API Key and quota defects
+3. Record evidence | G12=Planned effort: 5 hrs | H12=Requirement completed and evidence attached | I12=25/10/2026 | J12=PASS | L12=PENDING | M12=Long
+A13=3 | B13=S2-FIX_03 | C13=TC-3.2.5.3 | D13=Fix pairing/reset and device-synchronization defects | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Fix pairing/reset and device-synchronization defects
+3. Record evidence | G13=Planned effort: 4 hrs | H13=Requirement completed and evidence attached | I13=26/10/2026 | J13=PASS | L13=PENDING | M13=Thịnh
+A14=4 | B14=S2-FIX_04 | C14=TC-3.2.5.4 | D14=Fix Portal and Cloud AI integration regression defects | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Fix Portal and Cloud AI integration regression defects
+3. Record evidence | G14=Planned effort: 6 hrs | H14=Requirement completed and evidence attached | I14=27/10/2026 | J14=BLOCKED | L14=PENDING | M14=Trí
+SHEET xl/worksheets/sheet7.xml
+A1=Module | B1=Sprint 2 - Sprint review and retrospective
+A2=Code | B2=3.2.6
+A3=Check requirement | B3=Sprint review and retrospective
+A4=Tester | B4=Not assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=2 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=2
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=2 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=2
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S2-REVIEW_01 | C11=TC-3.2.6.1 | D11=Sprint Review: demonstrate Cloud AI and device administration | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Sprint Review: demonstrate Cloud AI and device administration
+3. Record evidence | G11=Planned effort: 4 hrs | H11=Requirement completed and evidence attached | I11=27/10/2026 | J11=PENDING | L11=PENDING | M11=Cả nhóm
+A12=2 | B12=S2-REVIEW_02 | C12=TC-3.2.6.2 | D12=Sprint Retrospective: prepare advanced integration work | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Sprint Retrospective: prepare advanced integration work
+3. Record evidence | G12=Planned effort: 5 hrs | H12=Requirement completed and evidence attached | I12=27/10/2026 | J12=PENDING | L12=PENDING | M12=Cả nhóm
+SHEET xl/worksheets/sheet8.xml
+A1=SPRINT 2 - ACCEPTANCE CHECKLIST
+A4=STT | B4=Check requirement | C4=Required evidence | D4=Actual Result | E4=Re-test Result | F4=Assign to
+A5=1 | B5=Sprint goal and backlog approved | C5=Backlog and Planning minutes | D5=PENDING | E5=PENDING | F5=Team
+A6=2 | B6=Cloud AI STT-LLM-TTS pipeline | C6=End-to-end test report and logs | D6=PENDING | E6=PENDING | F6=Team
+A7=3 | B7=Provider routing and System API Key protection | C7=Admin configuration test and secret-scan evidence | D7=PENDING | E7=PENDING | F7=Team
+A8=4 | B8=Quota and usage metrics | C8=Limit and over-limit test report | D8=PENDING | E8=PENDING | F8=Team
+A9=5 | B9=Device management and heartbeat | C9=API/portal test plus device evidence | D9=PENDING | E9=PENDING | F9=Team
+A10=6 | B10=AI Profile, language, voice and chat history | C10=User journey test report | D10=PENDING | E10=PENDING | F10=Team
+A11=7 | B11=Regression, Review and Retrospective | C11=Test report and meeting minutes | D11=PENDING | E11=PENDING | F11=Team

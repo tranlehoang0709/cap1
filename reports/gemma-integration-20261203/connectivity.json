@@ -1,0 +1,41 @@
+[
+  {
+    "id": "DNS",
+    "addresses": [
+      "13.229.3.203",
+      "18.136.148.247",
+      "18.139.9.214",
+      "18.141.129.246",
+      "2406:da18:27f:c800:584d:6bde:4465:3cad",
+      "2406:da18:27f:c800:947d:50fb:60a2:7371",
+      "2406:da18:27f:c801:ca11:4d1d:699e:70fa",
+      "2406:da18:27f:c801:ceb3:3262:d1cf:f03b",
+      "2406:da18:27f:c802:6bc2:d01e:626e:a878",
+      "52.220.121.212"
+    ]
+  },
+  {
+    "id": "health",
+    "status": 200,
+    "seconds": 0.222,
+    "content_type": "application/json; charset=utf-8"
+  },
+  {
+    "id": "no_key",
+    "status": 401,
+    "seconds": 0.082,
+    "content_type": "application/json; charset=utf-8"
+  },
+  {
+    "id": "wrong_key",
+    "status": 401,
+    "seconds": 0.083,
+    "content_type": "application/json; charset=utf-8"
+  },
+  {
+    "id": "configured_key",
+    "status": 401,
+    "seconds": 0.083,
+    "content_type": "application/json; charset=utf-8"
+  }
+]

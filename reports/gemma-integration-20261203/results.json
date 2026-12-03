@@ -1,0 +1,266 @@
+{
+  "original_requirement": "Full real integration test AIVA-IoT + Gemma4 llama.cpp Vulkan via ngrok; audit and tests, no unauthorized source/data/config changes",
+  "workspace": "F:/codecapstone/tichhopv5",
+  "branch": "tichhopv5",
+  "head": "e1c4f71157b8539d524d74af99e2f2d3ca4ec9c8",
+  "baseline": "Dirty working tree existed before testing; no clean-HEAD baseline run, failures cannot be attributed to new integration edits",
+  "criteria_frozen": "AC01-AC11 by Manager before execution",
+  "checks": [
+    {
+      "test_id": "AUDIT",
+      "requirement_id": "AC01",
+      "expected": "Audit all current integration paths with file/line evidence",
+      "actual": "Independent source audit supplied by Coder, reviewed by Manager; not runtime proof",
+      "status": "PASS",
+      "evidence": "source-audit.txt"
+    },
+    {
+      "test_id": "DNS-TLS-HEALTH",
+      "requirement_id": "AC02",
+      "expected": "DNS resolves; valid HTTPS health responds200",
+      "actual": "DNS resolved; TLS validation enabled by default; health200 in0.222s",
+      "status": "PASS",
+      "evidence": "connectivity.json"
+    },
+    {
+      "test_id": "AUTH-NONE",
+      "requirement_id": "AC02/AC09",
+      "expected": "Missing key rejected401",
+      "actual": "401 in0.082s",
+      "status": "PASS",
+      "evidence": "connectivity.json"
+    },
+    {
+      "test_id": "AUTH-WRONG",
+      "requirement_id": "AC02/AC09",
+      "expected": "Wrong key rejected401",
+      "actual": "401 in0.083s",
+      "status": "PASS",
+      "evidence": "connectivity.json"
+    },
+    {
+      "test_id": "AUTH-CONFIGURED",
+      "requirement_id": "AC02",
+      "expected": "Configured key allows discovery200",
+      "actual": "401 initially and authorized retry401 in0.270s; cannot establish valid credential",
+      "status": "BLOCKED",
+      "evidence": "auth-retry.json"
+    },
+    {
+      "test_id": "REMOTE-CONFIG",
+      "requirement_id": "AC03",
+      "expected": "Existing settings accept approved HTTPS ngrok URL",
+      "actual": "Pydantic rejects: Local LLM requires a loopback HTTP /v1 URL",
+      "status": "FAIL",
+      "evidence": "remote-validator.json; AI_SERVER/app/core/runtime_config.py:40"
+    },
+    {
+      "test_id": "LLM-FEATURES",
+      "requirement_id": "AC02",
+      "expected": "Discover model then chat/SSE/Vietnamese/Unicode/JSON/schema/multiturn/context/cancel/small concurrency",
+      "actual": "Not executed: configured key401; no model ID invented",
+      "status": "BLOCKED",
+      "evidence": "auth-retry.json"
+    },
+    {
+      "test_id": "LOCAL-LIVENESS",
+      "requirement_id": "AC04",
+      "expected": "Backend/AI/frontend health or login responds",
+      "actual": "ConnectError ports3000/8000/8002/3100; no service restarted",
+      "status": "BLOCKED",
+      "evidence": "local-health.json"
+    },
+    {
+      "test_id": "PROVIDER-TRACE",
+      "requirement_id": "AC04",
+      "expected": "AI_SERVER runtime traces actual Gemma through ngrok",
+      "actual": "Not executable: remote validator rejects and credential unauthorized; no fallback",
+      "status": "BLOCKED",
+      "evidence": "remote-validator.json; auth-retry.json"
+    },
+    {
+      "test_id": "BUSINESS-DB",
+      "requirement_id": "AC05",
+      "expected": "Consent, memory/planning/task/calendar ownership and persistence verified on approved isolated DB",
+      "actual": "No isolated DB credentials/permission verified; no DB queries/mutations performed",
+      "status": "BLOCKED",
+      "evidence": "BE/.env.test absent; source-audit.txt"
+    },
+    {
+      "test_id": "FE-LIVE",
+      "requirement_id": "AC06",
+      "expected": "Real test login/chat/Gemma/history/loading and PA E2E",
+      "actual": "No approved DB/test account; provider unauthorized; live backend unavailable",
+      "status": "BLOCKED",
+      "evidence": "local-health.json; auth-retry.json"
+    },
+    {
+      "test_id": "FE-FIXTURE",
+      "requirement_id": "AC06/AC10",
+      "expected": "Existing UI/BFF fixture regression passes",
+      "actual": "5/5 desktop browser tests passed15.0s; in-memory HTTP fixture, no real LLM/DB",
+      "status": "PASS",
+      "evidence": "fe-browser-fixture.txt"
+    },
+    {
+      "test_id": "COM4",
+      "requirement_id": "AC07",
+      "expected": "Enumerate/access authorized serial port passively",
+      "actual": "COM4 CH343 present; opened115200 DTR/RTS false;1135 bytes in8s; no positive voice event evidence",
+      "status": "PASS",
+      "evidence": "serial-ports.json; com4-passive.json"
+    },
+    {
+      "test_id": "VOICE-E2E",
+      "requirement_id": "AC07",
+      "expected": "Physical mic?STT?Gemma?TTS?speaker and reconnect executed",
+      "actual": "Not executed end-to-end; serial access alone is insufficient",
+      "status": "BLOCKED",
+      "evidence": "com4-passive.json; source-audit.txt"
+    },
+    {
+      "test_id": "BENCHMARK",
+      "requirement_id": "AC08",
+      "expected": "Six groups with stage timestamps,LLM call count and adequate samples",
+      "actual": "Only DNS/HTTP liveness/auth elapsed times measured; no inference/TTFT/TPS/E2E samples; historic numbers not reused",
+      "status": "BLOCKED",
+      "evidence": "connectivity.json; auth-retry.json"
+    },
+    {
+      "test_id": "SECURITY-RUNTIME",
+      "requirement_id": "AC09",
+      "expected": "Timeout/network/invalid response/model/context/cross-user/duplicate-write/retry/secret leak tests against real pipeline",
+      "actual": "Only missing/wrong key real checks completed; others not executed absent authorized provider/isolated DB",
+      "status": "BLOCKED",
+      "evidence": "connectivity.json; ai-targeted.xml (fixtures only)"
+    },
+    {
+      "test_id": "BE-TYPECHECK",
+      "requirement_id": "AC10",
+      "expected": "Typecheck exits0",
+      "actual": "tsc --noEmit exit0",
+      "status": "PASS",
+      "evidence": "be-typecheck.txt"
+    },
+    {
+      "test_id": "BE-BUILD",
+      "requirement_id": "AC10",
+      "expected": "Application build exits0",
+      "actual": "Initial native OOM134; sequential retry process-local heap2048 exit0",
+      "status": "PASS",
+      "evidence": "be-build.txt; be-build-retry.txt"
+    },
+    {
+      "test_id": "BE-REGRESSION",
+      "requirement_id": "AC10",
+      "expected": "Selected safe tests all pass",
+      "actual": "38 suites:37 passed1 failed;629 tests:627 passed1 failed1 skipped;exit1. Calendar voice gate expected403 actual400",
+      "status": "FAIL",
+      "evidence": "be-tests.txt; BE/test/calendar-voice-write-gate.spec.ts:28"
+    },
+    {
+      "test_id": "BE-E2E",
+      "requirement_id": "AC10",
+      "expected": "Existing auth/authorization API fixture E2E passes",
+      "actual": "5 passed;exit0; mocked services, not real DB E2E",
+      "status": "PASS",
+      "evidence": "be-e2e.txt"
+    },
+    {
+      "test_id": "BE-DB-SUITES",
+      "requirement_id": "AC10",
+      "expected": "Mandatory real persistence integration tests executed safely",
+      "actual": "Not run: personal-assistant.spec.ts creates/migrates/drops DB using .env/root fallback; other opt-in MySQL suites not authorized",
+      "status": "BLOCKED",
+      "evidence": "BE/test/personal-assistant.spec.ts:38; source-audit.txt"
+    },
+    {
+      "test_id": "AI-FULL",
+      "requirement_id": "AC10",
+      "expected": "Complete AI_SERVER regression with summary",
+      "actual": "Initial collection exit2 missing integrated tokens; isolated process-local rerun stalled82% and interrupted own process; incomplete no final count",
+      "status": "BLOCKED",
+      "evidence": "ai-tests.txt; ai-tests-isolated.txt; ai-collection.txt"
+    },
+    {
+      "test_id": "AI-TARGETED",
+      "requirement_id": "AC10",
+      "expected": "Relevant safe adapter/PA/auth/session fixtures pass",
+      "actual": "169 tests:166 passed3 failed;exit1; no real provider calls",
+      "status": "FAIL",
+      "evidence": "ai-targeted.txt; ai-targeted.xml"
+    },
+    {
+      "test_id": "FE-TYPECHECK",
+      "requirement_id": "AC10",
+      "expected": "Frontend typecheck exits0",
+      "actual": "tsc --noEmit exit0",
+      "status": "PASS",
+      "evidence": "fe-typecheck.txt"
+    },
+    {
+      "test_id": "FE-BUILD",
+      "requirement_id": "AC10",
+      "expected": "Frontend build exits0",
+      "actual": "Initial launch OOM; sequential process-local heap2048 retry exit0",
+      "status": "PASS",
+      "evidence": "fe-build.txt; fe-build-retry.txt"
+    },
+    {
+      "test_id": "FE-UNIT",
+      "requirement_id": "AC10",
+      "expected": "Frontend unit tests pass",
+      "actual": "63/63 passed;exit0",
+      "status": "PASS",
+      "evidence": "fe-tests.txt"
+    },
+    {
+      "test_id": "FIRMWARE-BUILD",
+      "requirement_id": "AC10",
+      "expected": "Current firmware builds with SDK",
+      "actual": "idf.py/cmake/ninja not discovered in PATH;IDF_PATH absent;not built",
+      "status": "BLOCKED",
+      "evidence": "source-audit.txt"
+    },
+    {
+      "test_id": "PRESERVATION",
+      "requirement_id": "AC11",
+      "expected": "No app source/config/docs/Git/schema/real-data modifications",
+      "actual": "No business source/config/docs/Git/schema/data modifications. Existing tracked AI_SERVER/logs/ai_server.log grew during regression; preserved without restore. New evidence, ignored build/test output and locked dependency restore only.",
+      "status": "PASS",
+      "evidence": "git status reviewed after execution; be-install.txt; fe-install.txt"
+    }
+  ],
+  "counts": {
+    "PASS": 13,
+    "FAIL": 3,
+    "BLOCKED": 12,
+    "SKIP": 0
+  },
+  "final_status": "FAIL",
+  "deployment_ready": false,
+  "known_failures": [
+    "Remote HTTPS URL rejected by LocalLLMSettings",
+    "BE fixture expected403 vs400",
+    "AI targeted three assertion failures (see detailed traces)"
+  ],
+  "blockers": [
+    "Configured Gemma API key returns401",
+    "No verified approved isolated DB or test identities",
+    "Local runtime ports unreachable",
+    "Full AI regression incomplete",
+    "Physical voice flow not executed",
+    "Firmware SDK not available in tested shell"
+  ],
+  "active_owned_sessions": [],
+  "database_impact": "None; no DB query/mutation, migration or schema change performed",
+  "api_impact": "None; no source/API change",
+  "dependency_restore": "npm ci --ignore-scripts --no-audit --no-fund in BE and frontend/next-app;exit0;lockfiles unchanged",
+  "notes": [
+    "Unit/UI fixture PASS never counted as real provider/business/hardware integration PASS",
+    "Auto-review auth rejection was resolved by explicit user approval; authorized retry401 preserved",
+    "Auto-review usage-limit interruption affected first local-health attempt; later user continuation allowed successful noDB probe"
+  ],
+  "failure_review": "defects-review.txt: assertion/fixture mismatch in BE and3 targeted AI tests; not proof of successful unauthorized writes or consent bypass",
+  "generated_tracked_log": "AI_SERVER/logs/ai_server.log grew during test execution; not restored to avoid overwriting existing/user data"
+}

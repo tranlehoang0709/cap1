@@ -1,0 +1,10 @@
+[
+  {
+    "device": "COM1",
+    "description": "Communications Port (COM1)"
+  },
+  {
+    "device": "COM4",
+    "description": "USB-Enhanced-SERIAL CH343 (COM4)"
+  }
+]

@@ -1,0 +1,2301 @@
+DOCUMENT NAME: INTERFACE DESIGN
+Document Title
+User Interface Design Document
+Reporting Period
+Sep – Dec, 2026
+Author(s) & project
+C1SE.40
+AIVA-IoT
+Date
+November 25, 2026
+Filename
+AIVA-IoT_UserInterfaceDesign
+URL
+
+Access
+Project and CMU Program
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+REVISION HISTORY
+Version
+Date
+Comments
+Author
+Approval
+1.0
+25/11/2026
+Initial Release – Complete UI Design from Integrated System
+C1SE.40
+Pending
+Documentation revision 2
+02/12/2026
+Clarified chat vs schedule scope and screenshot verification; no images replaced.
+C1SE.40 (review copy)
+Pending
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+DOCUMENT APPROVALS
+The following signatures are required for approval of this document.
+MSc. Hoang, Nguyen ThaiMentor
+Signature
+Date
+Long, Pham HoangStudent ID: 29210254319Scrum Master
+Signature
+Date
+Hoang, Tran LeStudent ID: 29211158794Team Leader
+Signature
+Date
+Thinh, Do NgocStudent ID: 29211152892Team Member
+Signature
+Date
+Quang, Pham DinhStudent ID: 29211330920Team Member
+Signature
+Date
+Tri, Nguyen HuynhStudent ID: 29211155138Team Member
+Signature
+Date
+
+
+
+TABLE OF CONTENT
+ TOC \o "1-3" \h \z \u 1. Overview PAGEREF _Toc246536394 \h 7
+1.1. Purpose PAGEREF _Toc246536395 \h 7
+2. Interface and Interface Specification PAGEREF _Toc246536396 \h 8
+2.1. Authentication Interface PAGEREF _Toc246536397 \h 8
+2.1.1. Login Interface PAGEREF _Toc246536398 \h 8
+2.1.2. Login Error State PAGEREF _Toc246536399 \h 10
+2.1.3. Registration Interface PAGEREF _Toc246536400 \h 11
+2.1.4. Forgot Password Interface PAGEREF _Toc246536401 \h 12
+2.1.5. Reset Password Interface PAGEREF _Toc246536402 \h 13
+2.1.6. Email Verification Interface PAGEREF _Toc246536403 \h 14
+2.2. Administrator Interface PAGEREF _Toc246536404 \h 15
+2.2.1. Admin Dashboard PAGEREF _Toc246536405 \h 15
+2.2.2. User Management PAGEREF _Toc246536406 \h 17
+2.2.3. Robot & Pairing Management PAGEREF _Toc246536407 \h 21
+2.2.4. AI Provider & Model Management PAGEREF _Toc246536408 \h 24
+2.2.5. System API Key Management PAGEREF _Toc246536409 \h 26
+2.2.6. Quota & Usage Policies PAGEREF _Toc246536410 \h 28
+2.2.7. Firmware Management PAGEREF _Toc246536411 \h 31
+2.2.8. Monitoring & Logs PAGEREF _Toc246536412 \h 33
+2.2.9. System Settings PAGEREF _Toc246536413 \h 36
+2.2.10. Admin Account & Change Password PAGEREF _Toc246536414 \h 38
+2.3. User Interface PAGEREF _Toc246536415 \h 40
+2.3.1. User Dashboard PAGEREF _Toc246536416 \h 40
+2.3.2. AI Chat Interface PAGEREF _Toc246536417 \h 41
+2.3.3. My Robots Management PAGEREF _Toc246536418 \h 42
+2.3.4. Assistant Configuration PAGEREF _Toc246536419 \h 44
+2.3.5. Conversation History PAGEREF _Toc246536420 \h 46
+2.3.6. Privacy & Data Controls PAGEREF _Toc246536421 \h 48
+2.3.7. User Account Profile PAGEREF _Toc246536422 \h 50
+2.4. Personal Assistant Interface PAGEREF _Toc246536423 \h 52
+2.4.1. Personal Task & Priority Management PAGEREF _Toc246536424 \h 52
+2.4.2. Personal Calendar & PA-08 Schedule Summary PAGEREF _Toc246536425 \h 59
+2.4.3. Personal Reminders Tab PAGEREF _Toc246536426 \h 61
+2.4.4. Personal Memory & Consent Tab PAGEREF _Toc246536427 \h 63
+
+
+
+LIST OF TABLES
+ TOC \h \z \c "Table" Table 1: Login Interface Specification PAGEREF _Toc246536428 \h 8
+Table 2: Login Error State Specification PAGEREF _Toc246536429 \h 10
+Table 3: Registration Interface Specification PAGEREF _Toc246536430 \h 11
+Table 4: Forgot Password Interface Specification PAGEREF _Toc246536431 \h 12
+Table 5: Reset Password Interface Specification PAGEREF _Toc246536432 \h 13
+Table 6: Email Verification Interface Specification PAGEREF _Toc246536433 \h 14
+Table 7: Admin Dashboard Interface Specification PAGEREF _Toc246536434 \h 15
+Table 8: User Management Interface Specification PAGEREF _Toc246536435 \h 17
+Table 9: Create User Modal Specification PAGEREF _Toc246536436 \h 18
+Table 10: Change User Role Modal Specification PAGEREF _Toc246536437 \h 19
+Table 11: Change Account Status Modal Specification PAGEREF _Toc246536438 \h 20
+Table 12: Admin Robot & Pairing Interface Specification PAGEREF _Toc246536439 \h 21
+Table 13: Register Robot Modal Specification PAGEREF _Toc246536440 \h 22
+Table 14: Robot Recovery Panel Specification PAGEREF _Toc246536441 \h 23
+Table 15: AI Provider & Model Interface Specification PAGEREF _Toc246536442 \h 24
+Table 16: Add AI Model Modal Specification PAGEREF _Toc246536443 \h 25
+Table 17: System API Key Interface Specification PAGEREF _Toc246536444 \h 26
+Table 18: Add System API Key Modal Specification PAGEREF _Toc246536445 \h 27
+Table 19: Quota & Usage Interface Specification PAGEREF _Toc246536446 \h 28
+Table 20: Create / Update Quota Modal Specification PAGEREF _Toc246536447 \h 29
+Table 21: Platform Usage Statistics Specification PAGEREF _Toc246536448 \h 30
+Table 22: Firmware Management Interface Specification PAGEREF _Toc246536449 \h 31
+Table 23: Register Firmware Modal Specification PAGEREF _Toc246536450 \h 32
+Table 24: Monitoring (AI Instances) Interface Specification PAGEREF _Toc246536451 \h 33
+Table 25: Audit Logs Tab Specification PAGEREF _Toc246536452 \h 34
+Table 26: System Logs Tab Specification PAGEREF _Toc246536453 \h 35
+Table 27: System Settings Interface Specification PAGEREF _Toc246536454 \h 36
+Table 28: Create System Setting Modal Specification PAGEREF _Toc246536455 \h 37
+Table 29: Admin Account Interface Specification PAGEREF _Toc246536456 \h 38
+Table 30: Change Password Modal Specification PAGEREF _Toc246536457 \h 39
+Table 31: User Dashboard Interface Specification PAGEREF _Toc246536458 \h 40
+Table 32: AI Chat Interface Specification PAGEREF _Toc246536459 \h 41
+Table 33: My Robots Interface Specification PAGEREF _Toc246536460 \h 42
+Table 34: Pair Robot Modal Specification PAGEREF _Toc246536461 \h 43
+Table 35: Assistant Configuration Interface Specification PAGEREF _Toc246536462 \h 44
+Table 36: Edit Assistant Modal Specification PAGEREF _Toc246536463 \h 45
+Table 37: Conversation History Interface Specification PAGEREF _Toc246536464 \h 46
+Table 38: Delete Conversation Modal Specification PAGEREF _Toc246536465 \h 47
+Table 39: Privacy & Data Controls Interface Specification PAGEREF _Toc246536466 \h 48
+Table 40: Delete AI Data Modal Specification PAGEREF _Toc246536467 \h 49
+Table 41: User Account Profile Interface Specification PAGEREF _Toc246536468 \h 50
+Table 42: Edit Display Name Modal Specification PAGEREF _Toc246536469 \h 51
+Table 43: Personal Task & Priority Interface Specification PAGEREF _Toc246536470 \h 52
+Table 44: Create Personal Task Modal Specification PAGEREF _Toc246536471 \h 53
+Table 45: Create Multi-Session Plan Modal Specification PAGEREF _Toc246536472 \h 55
+Table 46: Personal Task Detail Panel Specification PAGEREF _Toc246536473 \h 55
+Table 47: Edit Personal Task Modal Specification PAGEREF _Toc246536474 \h 57
+Table 48: Change Task Priority Modal Specification PAGEREF _Toc246536475 \h 57
+Table 49: Delete Task Confirmation Modal Specification PAGEREF _Toc246536476 \h 58
+Table 50: Personal Calendar & Schedule Summary Specification PAGEREF _Toc246536477 \h 59
+Table 51: Add Calendar Event Modal Specification PAGEREF _Toc246536478 \h 60
+Table 52: Personal Reminders Interface Specification PAGEREF _Toc246536479 \h 61
+Table 53: Create Reminder Modal Specification PAGEREF _Toc246536480 \h 62
+Table 54: Personal Memory & Consent Interface Specification PAGEREF _Toc246536481 \h 63
+Table 55: Save Personal Memory Modal Specification PAGEREF _Toc246536482 \h 64
+Table 56: Edit Personal Memory Modal Specification PAGEREF _Toc246536483 \h 65
+
+
+
+
+
+
+
+
+
+LIST OF FIGURES
+ TOC \h \z \c "Figure" Figure 1: Login Interface PAGEREF _Toc246536484 \h 8
+Figure 2: Login Error State PAGEREF _Toc246536485 \h 10
+Figure 3: Registration Interface PAGEREF _Toc246536486 \h 11
+Figure 4: Forgot Password Interface PAGEREF _Toc246536487 \h 12
+Figure 5: Reset Password Interface PAGEREF _Toc246536488 \h 13
+Figure 6: Email Verification Interface PAGEREF _Toc246536489 \h 14
+Figure 7: Admin Dashboard PAGEREF _Toc246536490 \h 15
+Figure 8: Admin User Management PAGEREF _Toc246536491 \h 17
+Figure 9: Create User Modal PAGEREF _Toc246536492 \h 18
+Figure 10: Change User Role Modal PAGEREF _Toc246536493 \h 19
+Figure 11: Change Account Status Modal PAGEREF _Toc246536494 \h 20
+Figure 12: Admin Robot & Pairing Management PAGEREF _Toc246536495 \h 21
+Figure 13: Register Robot Modal PAGEREF _Toc246536496 \h 22
+Figure 14: Robot Recovery Panel PAGEREF _Toc246536497 \h 23
+Figure 15: AI Provider & Model Management PAGEREF _Toc246536498 \h 24
+Figure 16: Add AI Model Modal PAGEREF _Toc246536499 \h 25
+Figure 17: System API Key Management PAGEREF _Toc246536500 \h 26
+Figure 18: Add System API Key Modal PAGEREF _Toc246536501 \h 27
+Figure 19: Quota & Usage Policies PAGEREF _Toc246536502 \h 28
+Figure 20: Create / Update Quota Modal PAGEREF _Toc246536503 \h 29
+Figure 21: Admin Platform Usage Statistics PAGEREF _Toc246536504 \h 30
+Figure 22: Firmware Management PAGEREF _Toc246536505 \h 31
+Figure 23: Register Firmware Modal PAGEREF _Toc246536506 \h 32
+Figure 24: Monitoring – AI Instances Tab PAGEREF _Toc246536507 \h 33
+Figure 25: Monitoring – Audit Logs Tab PAGEREF _Toc246536508 \h 34
+Figure 26: Monitoring – System Logs Tab PAGEREF _Toc246536509 \h 35
+Figure 27: Admin System Settings PAGEREF _Toc246536510 \h 36
+Figure 28: Create System Setting Modal PAGEREF _Toc246536511 \h 37
+Figure 29: Admin Account Profile PAGEREF _Toc246536512 \h 38
+Figure 30: Change Password Modal PAGEREF _Toc246536513 \h 39
+Figure 31: User Dashboard PAGEREF _Toc246536514 \h 40
+Figure 32: AI Chat Interface PAGEREF _Toc246536515 \h 41
+Figure 33: User My Robots Management PAGEREF _Toc246536516 \h 42
+Figure 34: Pair Robot Modal PAGEREF _Toc246536517 \h 43
+Figure 35: Assistant Configuration Page PAGEREF _Toc246536518 \h 44
+Figure 36: Edit Assistant Modal PAGEREF _Toc246536519 \h 45
+Figure 37: User Conversation History PAGEREF _Toc246536520 \h 46
+Figure 38: Delete Conversation Confirmation Modal PAGEREF _Toc246536521 \h 47
+Figure 39: User Privacy & Data Controls PAGEREF _Toc246536522 \h 48
+Figure 40: Delete AI Data Confirmation Modal PAGEREF _Toc246536523 \h 49
+Figure 41: User Account Profile PAGEREF _Toc246536524 \h 50
+Figure 42: Edit Display Name Modal PAGEREF _Toc246536525 \h 51
+Figure 43: Personal Task & Priority Management PAGEREF _Toc246536526 \h 52
+Figure 44: Create Personal Task Modal PAGEREF _Toc246536527 \h 53
+Figure 45: Create Multi-Session Plan Modal PAGEREF _Toc246536528 \h 54
+Figure 46: Personal Task Detail Panel PAGEREF _Toc246536529 \h 55
+Figure 47: Edit Personal Task Modal PAGEREF _Toc246536530 \h 56
+Figure 48: Change Task Priority Modal PAGEREF _Toc246536531 \h 57
+Figure 49: Delete Task Confirmation Modal PAGEREF _Toc246536532 \h 58
+Figure 50: Personal Calendar & PA-08 Schedule Summary PAGEREF _Toc246536533 \h 59
+Figure 51: Add Calendar Event Modal PAGEREF _Toc246536534 \h 60
+Figure 52: Personal Reminders Tab PAGEREF _Toc246536535 \h 61
+Figure 53: Create Reminder Modal PAGEREF _Toc246536536 \h 62
+Figure 54: Personal Memory & Consent Tab PAGEREF _Toc246536537 \h 63
+Figure 55: Save Personal Memory (Consent) Modal PAGEREF _Toc246536538 \h 64
+Figure 56: Edit Personal Memory Modal PAGEREF _Toc246536539 \h 65
+
+1. Overview
+1.1. Purpose
+This document defines the User Interface Design for the AIVA-IoT (AI Voice Assistant Platform for Intelligent IoT Devices) web platform. It is designed to:
+Clarify project scope: Define the implemented web interfaces across Authentication, Administrator Console, User Personal Workspace, and Personal Assistant modules.
+Align UI with integrated architecture: Document the Next.js 16 frontend, NestJS backend REST/BFF integration, MySQL persistence, and AI Server / Xiaozhi ESP32 management workflows.
+Specify UI components and interactions: Detail every screen, modal dialog, tab, form field, data table, and expected success/failure behavior for each user role.
+Support verification and handover: Provide an accurate, screenshot-backed reference for Capstone review, QA verification, and future maintenance.
+2. Interface and Interface Specification
+2.1. Authentication Interface
+2.1.1. Login Interface
+
+Figure  SEQ Figure \* ARABIC 1: Login Interface
+Table  SEQ Table \* ARABIC 1: Login Interface Specification
+Display
+AIVA-IoT Login Portal
+Description
+Primary authentication interface allowing existing Administrators and Users to sign in with email and password, accompanied by the interactive 3D NOVA robot companion.
+Show access
+Navigate to http://127.0.0.1:3100/login (or root / which redirects to /login).
+Displayed Content
+Item
+Type
+Data
+Description
+Brand Header
+Logo & Link
+"AIVA IoT"
+Navigates to the root entry point
+Theme Toggle
+Button
+"Tối" / "Sáng"
+Switches between Dark and Light UI themes
+NOVA 3D Companion
+3D Canvas
+Interactive 3D Robot
+Reacts to form focus, typing, validation, and login state
+Auth Mode Tabs
+Tab Selector
+"Đăng nhập", "Đăng ký"
+Switches between Login and Registration forms
+Email Input
+Text Input
+Placeholder: "ban@example.com"
+Input field for registered account email
+Password Input
+Password Input
+Masked input + Eye icon
+Input field for account password with visibility toggle
+Forgot Password Link
+Link Button
+"Quên mật khẩu?"
+Switches to password recovery OTP request mode
+Submit Button
+CTA Button
+"Đăng nhập"
+Submits credentials to /api/auth/login
+Action Name
+Description
+Success
+Unsuccessful
+Toggle Theme
+Click the theme toggle button in the top-right header
+UI switches between dark and light palettes
+Theme remains unchanged
+Enter Credentials
+Type valid email and password into the respective fields
+Inputs accept text; NOVA tracks field focus
+HTML5 validation highlights empty or malformed email
+Submit Login
+Click "Đăng nhập" button with valid active & verified credentials
+Session cookie is created and user is redirected to /admin/dashboard or /user/dashboard
+Error banner is shown (e.g., invalid credentials or unverified email redirects to OTP verify mode)
+
+2.1.2. Login Error State
+
+Figure  SEQ Figure \* ARABIC 2: Login Error State
+Table  SEQ Table \* ARABIC 2: Login Error State Specification
+Display
+AIVA-IoT Login Error Feedback
+Description
+Displays inline authentication error feedback when invalid credentials, suspended/disabled account status, or unverified email errors occur.
+Show access
+On /login, submit invalid credentials or an unverified/suspended account.
+Displayed Content
+Item
+Type
+Data
+Description
+Error Feedback Banner
+Alert Banner
+Backend error message
+Displays the exact rejection reason from /api/auth/login
+Email & Password Fields
+Form Inputs
+Retained email value
+Allows user to correct credentials without re-entering email
+NOVA Reaction
+3D Canvas
+Error/Validation pose
+NOVA displays visual feedback on authentication failure
+Action Name
+Description
+Success
+Unsuccessful
+Retry Login
+Correct email or password and click "Đăng nhập"
+Clears previous error banner and submits new request
+Displays updated error message if still invalid
+
+2.1.3. Registration Interface
+
+Figure  SEQ Figure \* ARABIC 3: Registration Interface
+Table  SEQ Table \* ARABIC 3: Registration Interface Specification
+Display
+AIVA-IoT Account Registration
+Description
+Allows new users to create an account with display name, email, and password (minimum 8 characters, max 72 UTF-8 bytes) before email OTP verification.
+Show access
+On /login, click the "Đăng ký" tab.
+Displayed Content
+Item
+Type
+Data
+Description
+Display Name Input
+Text Input
+Max 150 characters
+User's full display name
+Email Input
+Text Input
+Placeholder: "ban@example.com"
+Email address for registration and OTP delivery
+Password Input
+Password Input
+Min 8, max 72 bytes
+Account password with visibility toggle
+Confirm Password Input
+Password Input
+Must match password
+Confirms password entry
+Create Account Button
+CTA Button
+"Tạo tài khoản"
+Submits registration to /api/auth/register
+Action Name
+Description
+Success
+Unsuccessful
+Submit Registration
+Fill all fields with matching passwords and click "Tạo tài khoản"
+Account is created and UI transitions to Email Verification (OTP) mode
+Displays validation error (e.g., password mismatch, >72 bytes, or duplicate email)
+
+2.1.4. Forgot Password Interface
+
+Figure  SEQ Figure \* ARABIC 4: Forgot Password Interface
+Table  SEQ Table \* ARABIC 4: Forgot Password Interface Specification
+Display
+Password Recovery – Request OTP
+Description
+Allows users who forgot their password to request a 6-digit recovery OTP sent to their registered email.
+Show access
+On /login, click "Quên mật khẩu?".
+Displayed Content
+Item
+Type
+Data
+Description
+Step Badge & Back Link
+Badge & Button
+"Khôi phục mật khẩu" / "Quay lại đăng nhập"
+Indicates current flow and returns to login
+Registered Email Input
+Text Input
+Placeholder: "ban@example.com"
+Email address to receive the 6-digit OTP
+Already Have OTP Button
+Ghost Button
+"Đã có mã OTP? Nhập mã đặt lại"
+Skips directly to the OTP & new password step
+Send Recovery Code Button
+CTA Button
+"Gửi mã khôi phục"
+Calls /api/auth/forgot
+Action Name
+Description
+Success
+Unsuccessful
+Request Recovery OTP
+Enter email and click "Gửi mã khôi phục"
+Transitions to Reset Password step and displays generic confirmation notice
+Displays validation or server error
+
+2.1.5. Reset Password Interface
+
+Figure  SEQ Figure \* ARABIC 5: Reset Password Interface
+Table  SEQ Table \* ARABIC 5: Reset Password Interface Specification
+Display
+Password Recovery – Reset Password
+Description
+Allows users to enter their email, 6-digit recovery OTP, and new password to complete password reset.
+Show access
+From Forgot Password, click "Đã có mã OTP? Nhập mã đặt lại" or open #reset-password=<OTP> link.
+Displayed Content
+Item
+Type
+Data
+Description
+Email Input
+Text Input
+Account email
+Identifies the account being reset
+Recovery OTP Input
+Numeric Input
+6-digit code
+Accepts 6-digit OTP (supports paste sanitization)
+New Password & Confirm
+Password Inputs
+Min 8, max 72 bytes
+New password and confirmation
+Reset Password Button
+CTA Button
+"Đặt lại mật khẩu"
+Calls /api/auth/reset
+Action Name
+Description
+Success
+Unsuccessful
+Submit Password Reset
+Enter valid email, 6-digit OTP, and matching new passwords, then click "Đặt lại mật khẩu"
+Password is updated and user is returned to Login mode with success notice
+Displays OTP invalid/expired or password mismatch error
+
+2.1.6. Email Verification Interface
+
+Figure  SEQ Figure \* ARABIC 6: Email Verification Interface
+Table  SEQ Table \* ARABIC 6: Email Verification Interface Specification
+Display
+Email Verification (OTP)
+Description
+Verifies newly registered or unverified user accounts using a 6-digit OTP valid for 5 minutes.
+Show access
+Automatically shown after registration, on login with EMAIL_NOT_VERIFIED, or via #verify-email=<OTP>.
+Displayed Content
+Item
+Type
+Data
+Description
+Step Badge & Back Link
+Badge & Button
+"Bước xác minh email" / "Quay lại đăng nhập"
+Returns to Login mode
+Email Input
+Text Input
+Account email
+Target email for verification
+Verification OTP Input
+Numeric Input
+6-digit code
+6-digit OTP code from email
+Resend OTP Button
+Ghost Button
+"Gửi lại mã OTP" (60s cooldown)
+Requests a new verification OTP via /api/auth/resend
+Verify Email Button
+CTA Button
+"Xác minh email"
+Submits OTP to /api/auth/verify
+Action Name
+Description
+Success
+Unsuccessful
+Verify Email
+Enter email and 6-digit OTP, then click "Xác minh email"
+Email is verified and UI returns to Login mode with success notice
+Displays invalid/expired OTP error
+Resend OTP
+Click "Gửi lại mã OTP" when cooldown is 0
+Sends new OTP and starts 60-second cooldown timer
+Displays error if email is empty or request fails
+
+2.2. Administrator Interface
+2.2.1. Admin Dashboard
+
+Figure  SEQ Figure \* ARABIC 7: Admin Dashboard
+Table  SEQ Table \* ARABIC 7: Admin Dashboard Interface Specification
+Display
+Admin Console – Platform Overview
+Description
+Provides administrators with real-time platform KPIs, active AI instance health checks, and quick navigation to core management modules.
+Show access
+Log in as Administrator → Automatically redirected to /admin/dashboard.
+Displayed Content
+Item
+Type
+Data
+Description
+Sidebar Navigation
+Navigation Menu
+10 Admin sections
+Links to Dashboard, Users, Robots, AI, Keys, Quotas, Firmware, Monitoring, Settings, Account
+Overview Banner
+Hero Card
+"Mọi kết nối, trong một tầm nhìn." + "Quản lý robot"
+Summarizes platform status with quick link to /admin/robots
+KPI Metric Cards
+Stat Cards (4)
+Người dùng, Robot, Robot trực tuyến, Hội thoại
+Displays live counts from Backend
+Recorded Services Panel
+Status List
+AI instances & health checks + "Tải lại"
+Shows recorded AI instances or empty state
+Operational Status & Links
+Summary Card
+Online ratio, AI sessions, 4 shortcut links
+Quick navigation to Robots, AI, Quotas, Monitoring
+Action Name
+Description
+Success
+Unsuccessful
+Reload Instances
+Click "Tải lại" in the Recorded Services panel
+Fetches latest AI instance health records
+Displays error state if Backend is unreachable
+Navigate Module
+Click any sidebar item or quick-action link
+Navigates to the corresponding Admin management page
+Redirects to /login if session expired
+
+2.2.2. User Management
+
+Figure  SEQ Figure \* ARABIC 8: Admin User Management
+Table  SEQ Table \* ARABIC 8: User Management Interface Specification
+Display
+Admin – Platform Users
+Description
+Displays a paginated, searchable table of platform user accounts with role and status management actions.
+Show access
+Admin Sidebar → "Người dùng" (/admin/users).
+Displayed Content
+Item
+Type
+Data
+Description
+Create User Button
+Primary Button
+"Tạo User"
+Opens the Create User modal
+Search Bar
+Search Input + Button
+Placeholder: "Tên hoặc email…" + "Tìm kiếm"
+Filters users by name or email
+Users Data Table
+Data Table
+Columns: id, display_name, email, role, robot_count, status
+Lists platform accounts with per-row actions
+Row Action Buttons
+Action Buttons
+"Vai trò", "Trạng thái"
+Opens Role or Account Status modal for the selected user
+Pagination
+Pagination Controls
+Page navigation
+Navigates through paginated user results
+Action Name
+Description
+Success
+Unsuccessful
+Search Users
+Enter keyword and click "Tìm kiếm"
+Reloads table with matching users from page 1
+Shows empty state if no matches
+Open Create/Edit Modals
+Click "Tạo User", "Vai trò", or "Trạng thái"
+Opens the corresponding modal dialog
+Dialog fails to open if JS error occurs
+
+2.2.2.1. Create User Modal
+
+Figure  SEQ Figure \* ARABIC 9: Create User Modal
+Table  SEQ Table \* ARABIC 9: Create User Modal Specification
+Display
+Modal – Create User Account
+Description
+Allows an administrator to provision a new USER account with display name, email, and initial password.
+Show access
+Admin Users (/admin/users) → Click "Tạo User".
+Displayed Content
+Item
+Type
+Data
+Description
+Modal Title & Note
+Dialog Header
+"Tạo tài khoản User"
+Explains that Backend assigns role USER and requires verification
+Display Name Input
+Text Input
+Max 150 chars
+User's display name
+Email Input
+Email Input
+Max 255 chars
+User's email address
+Password Input
+Password Input
+Min 8, max 72 chars
+Initial account password
+Submit & Cancel Buttons
+Buttons
+"Xác nhận" / "Hủy"
+Submits creation or closes modal
+Action Name
+Description
+Success
+Unsuccessful
+Create User
+Fill valid fields and submit
+Creates user, closes modal, and refreshes table
+Displays validation or duplicate email error
+
+2.2.2.2. Change User Role Modal
+
+Figure  SEQ Figure \* ARABIC 10: Change User Role Modal
+Table  SEQ Table \* ARABIC 10: Change User Role Modal Specification
+Display
+Modal – Change User Role
+Description
+Allows an administrator to change a user's RBAC role between USER and ADMIN.
+Show access
+Admin Users (/admin/users) → Click "Vai trò" on a user row.
+Displayed Content
+Item
+Type
+Data
+Description
+Role Select
+Dropdown Select
+Options: USER, ADMIN
+Selects target RBAC role
+Confirm & Cancel Buttons
+Buttons
+Danger confirm + Cancel
+Applies role change or cancels
+Action Name
+Description
+Success
+Unsuccessful
+Update Role
+Select role and confirm
+Updates user role and refreshes list
+Displays Backend authorization or validation error
+
+2.2.2.3. Change Account Status Modal
+
+Figure  SEQ Figure \* ARABIC 11: Change Account Status Modal
+Table  SEQ Table \* ARABIC 11: Change Account Status Modal Specification
+Display
+Modal – Change Account Status
+Description
+Allows an administrator to set a user account's status to active, suspended, or disabled.
+Show access
+Admin Users (/admin/users) → Click "Trạng thái" on a user row.
+Displayed Content
+Item
+Type
+Data
+Description
+Status Select
+Dropdown Select
+Options: active, suspended, disabled
+Selects target account status
+Confirm & Cancel Buttons
+Buttons
+Danger confirm + Cancel
+Applies status update or cancels
+Action Name
+Description
+Success
+Unsuccessful
+Update Status
+Select status and confirm
+Updates account status and refreshes table
+Displays error if update fails
+
+2.2.3. Robot & Pairing Management
+
+Figure  SEQ Figure \* ARABIC 12: Admin Robot & Pairing Management
+Table  SEQ Table \* ARABIC 12: Admin Robot & Pairing Interface Specification
+Display
+Admin – Robot & Pairing
+Description
+Displays all registered IoT robot devices, their connection/lifecycle status, owner assignment, and pairing/recovery actions.
+Show access
+Admin Sidebar → "Robot & Pairing" (/admin/robots).
+Displayed Content
+Item
+Type
+Data
+Description
+Register Robot Button
+Primary Button
+"Đăng ký robot"
+Opens Register Robot modal
+Robots Data Table
+Data Table
+Device UID, display name, owner, connection, lifecycle status
+Lists all platform robots
+Row Actions
+Action Buttons
+Rename, Issue Pairing Code, Recovery
+Manages device lifecycle and ownership
+Action Name
+Description
+Success
+Unsuccessful
+Manage Robot
+Click an action button on a robot row
+Opens corresponding modal or recovery panel
+Displays error if device operation fails
+
+2.2.3.1. Register Robot Modal
+
+Figure  SEQ Figure \* ARABIC 13: Register Robot Modal
+Table  SEQ Table \* ARABIC 13: Register Robot Modal Specification
+Display
+Modal – Register New Robot
+Description
+Allows an administrator to register a new Xiaozhi ESP32 device with its unique device UID and display name.
+Show access
+Admin Robots (/admin/robots) → Click "Đăng ký robot".
+Displayed Content
+Item
+Type
+Data
+Description
+Device UID & Name Inputs
+Form Inputs
+Device UID, Display Name
+Identifies the hardware device
+Submit & Cancel Buttons
+Buttons
+Confirm / Cancel
+Registers device and generates pairing/credential info
+Action Name
+Description
+Success
+Unsuccessful
+Register Device
+Enter UID and name, then submit
+Device is registered and table refreshes
+Displays duplicate UID or validation error
+
+2.2.3.2. Robot Recovery Panel
+
+Figure  SEQ Figure \* ARABIC 14: Robot Recovery Panel
+Table  SEQ Table \* ARABIC 14: Robot Recovery Panel Specification
+Display
+Panel – Device Recovery
+Description
+Provides administrative device recovery actions: revoking credentials / requesting reset, or restoring device assignment.
+Show access
+Admin Robots (/admin/robots) → Click Recovery action on a robot row.
+Displayed Content
+Item
+Type
+Data
+Description
+Revoke & Reset Action
+Button
+"Thu hồi và yêu cầu reset"
+Revokes device credentials and initiates factory reset
+Restore Assignment Action
+Button
+"Khôi phục assignment"
+Restores prior owner assignment
+Close Button
+Ghost Button
+"Đóng"
+Closes recovery panel
+Action Name
+Description
+Success
+Unsuccessful
+Execute Recovery
+Click Revoke/Reset or Restore and confirm
+Executes recovery operation via Backend
+Displays error if recovery fails
+
+2.2.4. AI Provider & Model Management
+
+Figure  SEQ Figure \* ARABIC 15: AI Provider & Model Management
+Table  SEQ Table \* ARABIC 15: AI Provider & Model Interface Specification
+Display
+Admin – AI Providers & Models
+Description
+Allows administrators to configure system-level AI providers (e.g., Gemini, OpenAI, Local) and manage available AI models.
+Show access
+Admin Sidebar → "AI Provider & Model" (/admin/ai).
+Displayed Content
+Item
+Type
+Data
+Description
+Providers Table
+Data Table
+Provider code, name, status + "Cấu hình provider"
+Lists configured AI providers
+Add Model Button
+Primary Button
+"Thêm model"
+Opens Add Model modal
+Models Table
+Data Table
+Model ID, provider, status + "Cập nhật model"
+Lists registered AI models
+Action Name
+Description
+Success
+Unsuccessful
+Configure Provider / Model
+Click "Cấu hình provider" or "Thêm model"
+Opens modal to edit provider or add model
+Displays validation error on invalid input
+
+2.2.4.1. Add AI Model Modal
+
+Figure  SEQ Figure \* ARABIC 16: Add AI Model Modal
+Table  SEQ Table \* ARABIC 16: Add AI Model Modal Specification
+Display
+Modal – Add AI Model
+Description
+Form modal for registering a new AI model under a configured provider.
+Show access
+AI Provider & Model (/admin/ai) → Click "Thêm model".
+Displayed Content
+Item
+Type
+Data
+Description
+Model Fields
+Form Inputs
+Provider, Model Key, Display Name, Status
+Defines model metadata
+Submit & Cancel
+Buttons
+Confirm / Cancel
+Saves model or closes modal
+Action Name
+Description
+Success
+Unsuccessful
+Add Model
+Fill fields and submit
+Model is added and table refreshes
+Displays error if model already exists or fields invalid
+
+2.2.5. System API Key Management
+
+Figure  SEQ Figure \* ARABIC 17: System API Key Management
+Table  SEQ Table \* ARABIC 17: System API Key Interface Specification
+Display
+Admin – System API Keys
+Description
+Manages encrypted system-level AI provider API keys (secrets are masked and never returned in plaintext). Note: User Personal API Keys are not part of the integrated system.
+Show access
+Admin Sidebar → "System API Key" (/admin/keys).
+Displayed Content
+Item
+Type
+Data
+Description
+Add Key Button
+Primary Button
+"Thêm khóa"
+Opens Add System Key modal
+System Keys Table
+Data Table
+Key ID, provider, label, status + Revoke action
+Lists system-level API credentials
+Action Name
+Description
+Success
+Unsuccessful
+Revoke Key
+Click revoke action on a key row and confirm
+Key is revoked and status updates
+Displays error if revocation fails
+
+2.2.5.1. Add System API Key Modal
+
+Figure  SEQ Figure \* ARABIC 18: Add System API Key Modal
+Table  SEQ Table \* ARABIC 18: Add System API Key Modal Specification
+Display
+Modal – Add System API Key
+Description
+Allows administrators to securely store a new encrypted system API key for an AI provider.
+Show access
+System API Key (/admin/keys) → Click "Thêm khóa".
+Displayed Content
+Item
+Type
+Data
+Description
+Key Fields
+Form Inputs
+Provider, Label, Secret Key (masked)
+Input fields for encrypted credential storage
+Submit & Cancel
+Buttons
+Confirm / Cancel
+Saves encrypted key or closes modal
+Action Name
+Description
+Success
+Unsuccessful
+Save System Key
+Enter provider, label, and secret, then submit
+Key is encrypted at rest and added to table
+Displays validation error
+
+2.2.6. Quota & Usage Policies
+
+Figure  SEQ Figure \* ARABIC 19: Quota & Usage Policies
+Table  SEQ Table \* ARABIC 19: Quota & Usage Interface Specification
+Display
+Admin – Quota & Usage
+Description
+Configures rate limits, token/request quotas, and monitors platform-wide usage.
+Show access
+Admin Sidebar → "Quota & Usage" (/admin/quotas).
+Displayed Content
+Item
+Type
+Data
+Description
+Set Quota Button
+Primary Button
+"Đặt quota"
+Opens Create / Update Quota modal
+Usage Filter
+Filter Form
+Filter inputs + "Lọc"
+Filters usage metrics
+Quota Policies Table
+Data Table
+Policy scope, limits, status + Disable action
+Lists active quota policies
+Action Name
+Description
+Success
+Unsuccessful
+Filter Usage
+Enter filter criteria and click "Lọc"
+Refreshes usage summary
+Displays empty state if no records
+
+2.2.6.1. Create / Update Quota Modal
+
+Figure  SEQ Figure \* ARABIC 20: Create / Update Quota Modal
+Table  SEQ Table \* ARABIC 20: Create / Update Quota Modal Specification
+Display
+Modal – Set Quota Policy
+Description
+Allows administrators to create or update a quota policy for users or devices.
+Show access
+Quota & Usage (/admin/quotas) → Click "Đặt quota".
+Displayed Content
+Item
+Type
+Data
+Description
+Quota Fields
+Form Inputs
+Target/Scope, Daily/Monthly limits
+Defines quota thresholds
+Submit & Cancel
+Buttons
+Confirm / Cancel
+Saves quota policy
+Action Name
+Description
+Success
+Unsuccessful
+Save Quota
+Enter limits and submit
+Quota policy is saved and table updates
+Displays validation error
+
+2.2.6.2. Platform Usage Statistics
+
+Figure  SEQ Figure \* ARABIC 21: Admin Platform Usage Statistics
+Table  SEQ Table \* ARABIC 21: Platform Usage Statistics Specification
+Display
+Admin – Platform Usage Statistics
+Description
+Displays aggregated AI token and request usage statistics across users and devices within the Quota & Usage page.
+Show access
+Quota & Usage (/admin/quotas) → Scroll to the Usage Statistics panel.
+Displayed Content
+Item
+Type
+Data
+Description
+Usage Filter Bar
+Filter Inputs + Button
+User/Device/Date filters + "Lọc"
+Filters usage records
+Usage Data Table
+Data Table
+User/Device, request count, token usage, period
+Displays aggregated usage metrics or empty state
+Action Name
+Description
+Success
+Unsuccessful
+Filter Usage Metrics
+Set filter criteria and click "Lọc"
+Reloads usage table with matching statistics
+Displays empty state if no usage records exist
+
+2.2.7. Firmware Management
+
+Figure  SEQ Figure \* ARABIC 22: Firmware Management
+Table  SEQ Table \* ARABIC 22: Firmware Management Interface Specification
+Display
+Admin – Firmware & OTA
+Description
+Manages Xiaozhi ESP32 firmware versions, checksums, and OTA release status.
+Show access
+Admin Sidebar → "Firmware" (/admin/firmware).
+Displayed Content
+Item
+Type
+Data
+Description
+Add Firmware Button
+Primary Button
+"Thêm firmware"
+Opens Register Firmware modal
+Firmware Table
+Data Table
+Version, target board, checksum, status + Release action
+Lists registered firmware builds
+Action Name
+Description
+Success
+Unsuccessful
+Release Firmware
+Click release action on a firmware row
+Marks firmware version as released for OTA
+Displays error if release fails
+
+2.2.7.1. Register Firmware Modal
+
+Figure  SEQ Figure \* ARABIC 23: Register Firmware Modal
+Table  SEQ Table \* ARABIC 23: Register Firmware Modal Specification
+Display
+Modal – Register Firmware
+Description
+Registers a new firmware version metadata record for OTA distribution.
+Show access
+Firmware (/admin/firmware) → Click "Thêm firmware".
+Displayed Content
+Item
+Type
+Data
+Description
+Firmware Fields
+Form Inputs
+Version, Board/Target, URL/Path, Checksum
+Metadata for firmware package
+Submit & Cancel
+Buttons
+Confirm / Cancel
+Registers firmware record
+Action Name
+Description
+Success
+Unsuccessful
+Register Firmware
+Fill metadata and submit
+Firmware appears in the list
+Displays validation error
+
+2.2.8. Monitoring & Logs
+
+Figure  SEQ Figure \* ARABIC 24: Monitoring – AI Instances Tab
+Table  SEQ Table \* ARABIC 24: Monitoring (AI Instances) Interface Specification
+Display
+Admin – Monitoring & Logs (Instances)
+Description
+Displays live AI server instances, health checks, and reload controls.
+Show access
+Admin Sidebar → "Monitoring & Logs" (/admin/monitoring).
+Displayed Content
+Item
+Type
+Data
+Description
+Tab Selector
+Tab Buttons
+Phiên AI (Instances), Nhật ký hệ thống (System logs), Nhật ký kiểm toán (Audit logs)
+Switches monitoring views
+Reload Button
+Outline Button
+"Tải lại"
+Refreshes current monitoring tab
+Instances Table
+Data Table
+Instance ID, status, metrics action
+Lists registered AI server instances
+Action Name
+Description
+Success
+Unsuccessful
+Switch Tab / Reload
+Click tab button or "Tải lại"
+Loads selected log/instance dataset
+Displays error state on Backend failure
+
+2.2.8.1. Audit Logs Tab
+
+Figure  SEQ Figure \* ARABIC 25: Monitoring – Audit Logs Tab
+Table  SEQ Table \* ARABIC 25: Audit Logs Tab Specification
+Display
+Admin – Audit Logs
+Description
+Displays security and administrative audit trail events.
+Show access
+Monitoring & Logs (/admin/monitoring) → Click "Nhật ký kiểm toán (Audit logs)".
+Displayed Content
+Item
+Type
+Data
+Description
+Audit Filter & Table
+Filter Bar + Data Table
+Actor, action, resource, timestamp
+Lists recorded audit events
+Action Name
+Description
+Success
+Unsuccessful
+Filter Audit Logs
+Apply filter criteria and submit
+Displays matching audit records
+Shows empty state if none match
+
+2.2.8.2. System Logs Tab
+
+Figure  SEQ Figure \* ARABIC 26: Monitoring – System Logs Tab
+Table  SEQ Table \* ARABIC 26: System Logs Tab Specification
+Display
+Admin – System Logs
+Description
+Displays backend and runtime system logs for diagnostics.
+Show access
+Monitoring & Logs (/admin/monitoring) → Click "Nhật ký hệ thống (System logs)".
+Displayed Content
+Item
+Type
+Data
+Description
+System Logs Filter & Table
+Filter Bar + Data Table
+Level, service, message, timestamp
+Lists system log entries
+Action Name
+Description
+Success
+Unsuccessful
+Filter System Logs
+Apply filter criteria and submit
+Displays matching log entries
+Shows empty state if none match
+
+2.2.9. System Settings
+
+Figure  SEQ Figure \* ARABIC 27: Admin System Settings
+Table  SEQ Table \* ARABIC 27: System Settings Interface Specification
+Display
+Admin – System Settings
+Description
+Manages global platform key-value configuration settings.
+Show access
+Admin Sidebar → "System Settings" (/admin/settings).
+Displayed Content
+Item
+Type
+Data
+Description
+Add Setting Button
+Primary Button
+"Thêm cấu hình"
+Opens Create Setting modal
+Settings Table
+Data Table
+Key, value, description + Update button
+Lists system configuration entries
+Action Name
+Description
+Success
+Unsuccessful
+Update Setting
+Click update button on a row
+Opens Update Setting modal for that key
+Displays error if update fails
+
+2.2.9.1. Create System Setting Modal
+
+Figure  SEQ Figure \* ARABIC 28: Create System Setting Modal
+Table  SEQ Table \* ARABIC 28: Create System Setting Modal Specification
+Display
+Modal – Create System Setting
+Description
+Form modal to add a new system configuration key and value.
+Show access
+System Settings (/admin/settings) → Click "Thêm cấu hình".
+Displayed Content
+Item
+Type
+Data
+Description
+Setting Inputs
+Form Inputs
+Key, Value, Description
+Defines new configuration entry
+Submit & Cancel
+Buttons
+Confirm / Cancel
+Saves configuration
+Action Name
+Description
+Success
+Unsuccessful
+Create Setting
+Enter key and value, then submit
+Setting is saved and table refreshes
+Displays validation or duplicate key error
+
+2.2.10. Admin Account & Change Password
+
+Figure  SEQ Figure \* ARABIC 29: Admin Account Profile
+Table  SEQ Table \* ARABIC 29: Admin Account Interface Specification
+Display
+Admin – Account Profile
+Description
+Displays the logged-in administrator's profile details and provides access to edit display name and change password.
+Show access
+Admin Sidebar → "Tài khoản" (/admin/account).
+Displayed Content
+Item
+Type
+Data
+Description
+Profile Summary
+Info Card
+Display name, email, role, status
+Shows current account metadata
+Action Buttons
+Buttons
+"Chỉnh sửa tên", "Đổi mật khẩu"
+Opens Edit Name or Change Password modal
+Action Name
+Description
+Success
+Unsuccessful
+Open Account Modal
+Click "Chỉnh sửa tên" or "Đổi mật khẩu"
+Opens respective modal
+Modal fails to open on error
+
+2.2.10.1. Change Password Modal
+
+Figure  SEQ Figure \* ARABIC 30: Change Password Modal
+Table  SEQ Table \* ARABIC 30: Change Password Modal Specification
+Display
+Modal – Change Password
+Description
+Allows an authenticated user or administrator to update their password by verifying the current password.
+Show access
+Account (/admin/account or /user/account) → Click "Đổi mật khẩu".
+Displayed Content
+Item
+Type
+Data
+Description
+Password Fields
+Password Inputs
+Current password, New password
+Password update inputs
+Submit & Cancel
+Buttons
+Confirm / Cancel
+Submits password change
+Action Name
+Description
+Success
+Unsuccessful
+Change Password
+Enter current and new password, then submit
+Password is updated and notice is displayed
+Displays incorrect current password or validation error
+
+2.3. User Interface
+2.3.1. User Dashboard
+
+Figure  SEQ Figure \* ARABIC 31: User Dashboard
+Table  SEQ Table \* ARABIC 31: User Dashboard Interface Specification
+Display
+Personal Workspace – Overview
+Description
+Main landing dashboard for authenticated Users, displaying paired robot count, saved conversation count, recent robots, interactive NOVA companion, and embedded Personal Assistant workspace.
+Show access
+Log in as User → Automatically redirected to /user/dashboard.
+Displayed Content
+Item
+Type
+Data
+Description
+Sidebar Navigation
+Navigation Menu
+7 User sections
+Links to Dashboard, AI Chat, My Robots, Personal Assistant, Conversations, Privacy, Account
+Welcome Banner
+Hero Card
+"Chào một ngày nhiều kết nối." + "Mở AI Chat"
+Quick shortcut to AI Chat
+Metric Cards
+Stat Cards (3)
+Robot đã ghép, Hội thoại đã lưu, Không gian cá nhân
+Shows live user counts and link to /user/assistant
+Recent Robots Panel
+Data Table
+Display name, connection, lifecycle status + Reload
+Lists user's paired robots
+NOVA Companion Panel
+3D Viewer Card
+"NOVA, bên cạnh bạn" + "Khám phá NOVA 3D"
+Displays 3D NOVA robot preview
+Action Name
+Description
+Success
+Unsuccessful
+Open AI Chat
+Click "Mở AI Chat"
+Navigates to /user/chat
+Redirects to /login if unauthenticated
+Reload Robots
+Click refresh icon in Recent Robots panel
+Fetches latest robot connection status
+Displays error state if request fails
+
+2.3.2. AI Chat Interface
+
+Figure  SEQ Figure \* ARABIC 32: AI Chat Interface
+Table  SEQ Table \* ARABIC 32: AI Chat Interface Specification
+Display
+User – AI Chat (USR-14/USR-15; PA-08 for schedule summary)
+Description
+Web chat interface for conversing with the AIVA personal assistant using system-configured AI models, with conversation session controls and suggested prompts.
+Show access
+User Sidebar → "AI Chat" (/user/chat).
+Displayed Content
+Item
+Type
+Data
+Description
+Session Controls
+Toolbar & Buttons
+Active conversation selector, Close, Resume
+Manages active chat session
+Suggested Prompts
+Prompt Chips
+Quick-start prompt buttons
+Populates input with common queries
+Message Thread
+Chat Transcript
+User and Assistant message bubbles
+Displays conversation history and live replies
+Chat Input & Send
+Textarea + Button
+Message input + Send button
+Sends message to /api/backend (Web Chat)
+Action Name
+Description
+Success
+Unsuccessful
+Send Chat Message
+Type message or click suggested prompt and click Send
+Appends user message and displays AI assistant reply
+Displays 503/error banner and preserves input text if AI server is not ready
+Close / Resume Session
+Click Close or Resume session button
+Updates conversation session state
+Displays error if session action fails
+
+2.3.3. My Robots Management
+
+Figure  SEQ Figure \* ARABIC 33: User My Robots Management
+Table  SEQ Table \* ARABIC 33: My Robots Interface Specification
+Display
+User – My Robots
+Description
+Allows users to view their paired Xiaozhi ESP32 robots, check online/offline status, rename devices, or pair a new device via pairing code.
+Show access
+User Sidebar → "Robot của tôi" (/user/robots).
+Displayed Content
+Item
+Type
+Data
+Description
+Pair Robot Button
+Primary Button
+"Nhập mã ghép nối"
+Opens Pair Robot via Code modal
+Robots Table
+Data Table
+Robot name, UID, status + "Đổi tên", "Khám phá NOVA 3D"
+Lists user-owned devices
+Action Name
+Description
+Success
+Unsuccessful
+Rename Robot
+Click "Đổi tên" and submit new name
+Updates robot display name
+Displays validation error
+
+2.3.3.1. Pair Robot Modal
+
+Figure  SEQ Figure \* ARABIC 34: Pair Robot Modal
+Table  SEQ Table \* ARABIC 34: Pair Robot Modal Specification
+Display
+Modal – Enter Pairing Code
+Description
+Allows a user to pair a robot device to their account by entering a valid pairing code.
+Show access
+My Robots (/user/robots) → Click "Nhập mã ghép nối".
+Displayed Content
+Item
+Type
+Data
+Description
+Pairing Code Input
+Text Input
+6+ character pairing code
+Accepts pairing code issued by Admin/Device
+Submit & Cancel
+Buttons
+Confirm / Cancel
+Submits pairing request
+Action Name
+Description
+Success
+Unsuccessful
+Pair Robot
+Enter valid pairing code and confirm
+Device is assigned to user and appears in table
+Displays invalid/expired code error
+
+2.3.4. Assistant Configuration
+
+Figure  SEQ Figure \* ARABIC 35: Assistant Configuration Page
+Table  SEQ Table \* ARABIC 35: Assistant Configuration Interface Specification
+Display
+User – Assistant Profile & Settings
+Description
+Displays the user's personalized assistant profile (name, voice/persona preferences, system prompt) with an edit modal trigger.
+Show access
+User Sidebar → "Trợ lý cá nhân" (/user/assistant).
+Displayed Content
+Item
+Type
+Data
+Description
+Assistant Profile Card
+Info Panel
+Assistant name, voice, persona settings
+Shows current personal assistant configuration
+Edit Assistant Button
+Primary Button
+"Chỉnh sửa trợ lý"
+Opens Edit Assistant modal
+NOVA 3D Button
+Outline Button
+"Khám phá NOVA 3D"
+Opens interactive 3D NOVA viewer
+Action Name
+Description
+Success
+Unsuccessful
+Open Edit Modal
+Click "Chỉnh sửa trợ lý"
+Opens assistant configuration modal
+Modal fails to open on error
+
+2.3.4.1. Edit Assistant Modal
+
+Figure  SEQ Figure \* ARABIC 36: Edit Assistant Modal
+Table  SEQ Table \* ARABIC 36: Edit Assistant Modal Specification
+Display
+Modal – Edit Assistant Configuration
+Description
+Allows the user to customize their assistant's name, persona, and voice preferences.
+Show access
+Assistant (/user/assistant) → Click "Chỉnh sửa trợ lý".
+Displayed Content
+Item
+Type
+Data
+Description
+Configuration Inputs
+Form Inputs
+Assistant name, instructions/persona
+Editable assistant preferences
+Submit & Cancel
+Buttons
+Confirm / Cancel
+Saves changes or closes modal
+Action Name
+Description
+Success
+Unsuccessful
+Save Assistant Config
+Modify fields and submit
+Preferences are saved and panel refreshes
+Displays validation error
+
+2.3.5. Conversation History
+
+Figure  SEQ Figure \* ARABIC 37: User Conversation History
+Table  SEQ Table \* ARABIC 37: Conversation History Interface Specification
+Display
+User – Conversation History
+Description
+Displays the user's saved AI conversations with actions to view details, rename title, resume, close, or delete conversations.
+Show access
+User Sidebar → "Lịch sử hội thoại" (/user/conversations).
+Displayed Content
+Item
+Type
+Data
+Description
+Conversations Table
+Data Table
+Title, session status, timestamps + action buttons
+Lists saved conversation threads
+Row Actions
+Buttons
+View Detail, Rename, Resume, Close, Delete
+Manages individual conversations
+Action Name
+Description
+Success
+Unsuccessful
+View / Manage Conversation
+Click View Detail or any row action button
+Opens detail view or confirmation modal
+Displays error if operation fails
+
+2.3.5.1. Delete Conversation Modal
+
+Figure  SEQ Figure \* ARABIC 38: Delete Conversation Confirmation Modal
+Table  SEQ Table \* ARABIC 38: Delete Conversation Modal Specification
+Display
+Modal – Delete Conversation
+Description
+Confirmation dialog requiring user confirmation before deleting a saved conversation thread.
+Show access
+Conversation History (/user/conversations) → Click "Xóa" on a conversation row.
+Displayed Content
+Item
+Type
+Data
+Description
+Confirmation Message
+Text
+"Xóa hội thoại"
+Explains deletion of the selected conversation
+Confirm & Cancel Buttons
+Buttons
+Confirm / "Hủy"
+Executes deletion or cancels
+Action Name
+Description
+Success
+Unsuccessful
+Delete Conversation
+Click Confirm
+Conversation is removed and list refreshes
+Displays error if deletion fails
+
+2.3.6. Privacy & Data Controls
+
+Figure  SEQ Figure \* ARABIC 39: User Privacy & Data Controls
+Table  SEQ Table \* ARABIC 39: Privacy & Data Controls Interface Specification
+Display
+User – Privacy Settings
+Description
+Allows users to toggle conversation history saving and permanently delete all stored AI conversation data.
+Show access
+User Sidebar → "Quyền riêng tư" (/user/privacy).
+Displayed Content
+Item
+Type
+Data
+Description
+History Save Toggle
+Card + Button
+"Tắt lưu" / "Bật lưu"
+Controls save_history preference
+Delete All Data Button
+Danger Button
+"Xóa dữ liệu AI của tôi"
+Opens confirmation modal to purge AI conversation data
+Action Name
+Description
+Success
+Unsuccessful
+Toggle History Saving
+Click "Tắt lưu" / "Bật lưu" and confirm
+Updates privacy preference in Backend
+Displays error if update fails
+
+2.3.6.1. Delete AI Data Modal
+
+Figure  SEQ Figure \* ARABIC 40: Delete AI Data Confirmation Modal
+Table  SEQ Table \* ARABIC 40: Delete AI Data Modal Specification
+Display
+Modal – Delete All AI Conversation Data
+Description
+Confirmation modal requiring explicit user confirmation before deleting all AI conversation history.
+Show access
+Privacy (/user/privacy) → Click "Xóa dữ liệu AI của tôi".
+Displayed Content
+Item
+Type
+Data
+Description
+Warning Description
+Alert Text
+Explains irreversible deletion of conversation history
+Informs user of impact
+Confirm & Cancel
+Buttons
+Confirm / Cancel
+Executes deletion or cancels
+Action Name
+Description
+Success
+Unsuccessful
+Confirm Deletion
+Click Confirm
+Deletes stored AI conversation data and shows notice
+Displays error if request fails
+
+2.3.7. User Account Profile
+
+Figure  SEQ Figure \* ARABIC 41: User Account Profile
+Table  SEQ Table \* ARABIC 41: User Account Profile Interface Specification
+Display
+User – Account Profile
+Description
+Displays the user's account details (display name, email, role, verification status) with buttons to edit display name or change password.
+Show access
+User Sidebar → "Tài khoản" (/user/account).
+Displayed Content
+Item
+Type
+Data
+Description
+Account Info Card
+Info Panel
+Display name, email, role, status
+Shows current user profile
+Edit Name & Password Buttons
+Buttons
+"Chỉnh sửa tên", "Đổi mật khẩu"
+Opens respective modals
+Action Name
+Description
+Success
+Unsuccessful
+Open Edit Name
+Click "Chỉnh sửa tên"
+Opens Edit Display Name modal
+Modal fails to open on error
+
+2.3.7.1. Edit Display Name Modal
+
+Figure  SEQ Figure \* ARABIC 42: Edit Display Name Modal
+Table  SEQ Table \* ARABIC 42: Edit Display Name Modal Specification
+Display
+Modal – Edit Display Name
+Description
+Allows the user to update their account display name.
+Show access
+Account (/user/account) → Click "Chỉnh sửa tên".
+Displayed Content
+Item
+Type
+Data
+Description
+Display Name Input
+Text Input
+Current display name (max 150 chars)
+Editable display name field
+Submit & Cancel
+Buttons
+Confirm / Cancel
+Saves name or closes modal
+Action Name
+Description
+Success
+Unsuccessful
+Update Display Name
+Enter new name and submit
+Display name is updated and reflected in sidebar/profile
+Displays validation error
+
+2.4. Personal Assistant Interface
+2.4.1. Personal Task & Priority Management
+
+Figure  SEQ Figure \* ARABIC 43: Personal Task & Priority Management
+Table  SEQ Table \* ARABIC 43: Personal Task & Priority Interface Specification
+Display
+Personal Assistant – Tasks & Multi-Session Plans
+Description
+Comprehensive personal task workspace supporting task search, status/priority/plan filters, subtasks, priority updates, and multi-session plan progress tracking.
+Show access
+User Dashboard (/user/dashboard) → Scroll to "Quản lý công việc cá nhân & Mức độ ưu tiên".
+Displayed Content
+Item
+Type
+Data
+Description
+Header Actions
+Buttons
+Reload icon + "Tạo công việc mới"
+Refreshes tasks or opens Create Task modal
+Filter Bar
+Search + Dropdowns
+Search input, Status, Priority, Sort, Plan filters
+Filters and sorts personal tasks
+Tasks & Subtasks List
+Task Cards / Table
+Task title, priority badge, status, subtask progress, Edit/Priority/Detail/Cancel actions
+Displays tasks and nested subtasks
+Multi-Session Plans Panel
+Plan Cards
+Plan goal, session progress, "Tạo kế hoạch" button
+Tracks multi-session learning/work plans
+Action Name
+Description
+Success
+Unsuccessful
+Filter Tasks
+Enter search text or select status/priority and submit
+Reloads task list matching criteria
+Shows empty state if no tasks match
+Open Task/Plan Modal
+Click "Tạo công việc mới" or "Tạo kế hoạch"
+Opens Create Task or Create Plan modal
+Modal fails to open on error
+
+2.4.1.1. Create Personal Task Modal
+
+Figure  SEQ Figure \* ARABIC 44: Create Personal Task Modal
+Table  SEQ Table \* ARABIC 44: Create Personal Task Modal Specification
+Display
+Modal – Create Personal Task
+Description
+Allows users to create a new personal task or subtask with title, description, priority, due date/time, and optional parent task or plan link.
+Show access
+Personal Tasks (/user/dashboard) → Click "Tạo công việc mới".
+Displayed Content
+Item
+Type
+Data
+Description
+Task Title & Description
+Text Input & Textarea
+Title (required), Description
+Task details
+Priority & Status
+Select Dropdowns
+Low, Medium, High, Urgent
+Sets task priority
+Schedule & Linking
+Inputs / Selects
+Due date, Parent Task, Plan ID, Session number
+Links task to schedule or multi-session plan
+Submit & Cancel
+Buttons
+Save / Cancel
+Creates task or closes modal
+Action Name
+Description
+Success
+Unsuccessful
+Create Task
+Fill required fields and submit
+Task is created in MySQL and appears in task list
+Displays validation error
+
+2.4.1.2. Create Multi-Session Plan & AI Draft Modal
+
+Figure  SEQ Figure \* ARABIC 45: Create Multi-Session Plan Modal
+Table  SEQ Table \* ARABIC 45: Create Multi-Session Plan Modal Specification
+Display
+Modal – Create Multi-Session Plan
+Description
+Allows users to create a multi-session plan manually or generate an AI-assisted plan draft with editable steps before confirmation.
+Show access
+Personal Assistant (/user/dashboard) → Click "Tạo kế hoạch".
+Displayed Content
+Item
+Type
+Data
+Description
+Plan Goal & Sessions
+Form Inputs
+Goal title, total sessions, start date
+Defines plan structure
+AI Draft Generator
+Button + Editor
+Generate AI Draft / Editable step list
+Generates and edits structured session steps
+Confirm & Cancel
+Buttons
+Confirm Plan / Cancel
+Saves plan and creates linked tasks
+Action Name
+Description
+Success
+Unsuccessful
+Confirm Plan
+Review plan steps and click Confirm
+Plan and session tasks are persisted
+Displays validation or AI generation error
+
+2.4.1.3. Task Detail Panel
+
+Figure  SEQ Figure \* ARABIC 46: Personal Task Detail Panel
+Table  SEQ Table \* ARABIC 46: Personal Task Detail Panel Specification
+Display
+Panel – Personal Task Details
+Description
+Displays complete metadata for a selected personal task, including ID, user ID, linked plan, linked calendar event, parent task, session number, priority, status, and subtasks.
+Show access
+Personal Tasks (/user/dashboard) → Click "Chi tiết" on a task row.
+Displayed Content
+Item
+Type
+Data
+Description
+Detail Header & Close
+Header + Button
+Task title, ID, status, progress, priority + "Đóng chi tiết"
+Summarizes task and closes detail view
+Metadata Table
+Key-Value Rows
+ID, User ID, Plan ID, Event ID, Parent Task, Session, Title, Description
+Displays full task attributes from Backend
+Action Name
+Description
+Success
+Unsuccessful
+Close Detail View
+Click "Đóng chi tiết"
+Collapses the task detail panel
+Panel remains open if JS error occurs
+
+2.4.1.4. Edit Personal Task Modal
+
+Figure  SEQ Figure \* ARABIC 47: Edit Personal Task Modal
+Table  SEQ Table \* ARABIC 47: Edit Personal Task Modal Specification
+Display
+Modal – Edit Personal Task
+Description
+Allows users to modify an existing task's title, description, status, priority, due date, and plan/session linkage.
+Show access
+Personal Tasks (/user/dashboard) → Click "Chỉnh sửa" on a task row.
+Displayed Content
+Item
+Type
+Data
+Description
+Task Fields
+Form Inputs
+Title, Description, Status, Priority, Due Date, Plan/Session
+Pre-populated editable fields
+Save & Cancel
+Buttons
+Save / "Hủy"
+Persists updates or closes modal
+Action Name
+Description
+Success
+Unsuccessful
+Save Task Edits
+Modify fields and click Save
+Task is updated in MySQL and table refreshes
+Displays validation error
+
+2.4.1.5. Change Task Priority Modal
+
+Figure  SEQ Figure \* ARABIC 48: Change Task Priority Modal
+Table  SEQ Table \* ARABIC 48: Change Task Priority Modal Specification
+Display
+Modal – Update Task Priority
+Description
+Dedicated modal for quickly updating a task's priority level (LOW, MEDIUM, HIGH, URGENT).
+Show access
+Personal Tasks (/user/dashboard) → Click "Đổi ưu tiên" on a task row.
+Displayed Content
+Item
+Type
+Data
+Description
+Priority Select
+Dropdown Select
+LOW, MEDIUM, HIGH, URGENT
+Selects new task priority
+Save & Cancel
+Buttons
+Save / "Hủy"
+Applies priority change or cancels
+Action Name
+Description
+Success
+Unsuccessful
+Update Priority
+Select priority level and submit
+Priority badge updates in task list
+Displays error if update fails
+
+2.4.1.6. Delete / Cancel Task Confirmation Modal
+
+Figure  SEQ Figure \* ARABIC 49: Delete Task Confirmation Modal
+Table  SEQ Table \* ARABIC 49: Delete Task Confirmation Modal Specification
+Display
+Modal – Confirm Task Deletion
+Description
+Confirmation modal requiring explicit user confirmation before soft-deleting a personal task.
+Show access
+Personal Tasks (/user/dashboard) → Click "Xóa" on a task row.
+Displayed Content
+Item
+Type
+Data
+Description
+Confirmation Warning
+Text
+Displays task title and soft-delete notice
+Informs user of action
+Confirm & Cancel
+Buttons
+Confirm Delete / "Hủy"
+Soft-deletes task (sets deleted_at) or cancels
+Action Name
+Description
+Success
+Unsuccessful
+Confirm Delete Task
+Click Confirm Delete
+Task is soft-deleted and removed from active list
+Displays error if deletion fails
+
+2.4.2. Personal Calendar & PA-08 Schedule Summary
+
+Figure  SEQ Figure \* ARABIC 50: Personal Calendar & PA-08 Schedule Summary
+Table  SEQ Table \* ARABIC 50: Personal Calendar & Schedule Summary Specification
+Display
+Personal Assistant – Calendar Events & Schedule Summary
+Description
+Combines the PA-08 Schedule Summary query tool (by day/week in Asia/Ho_Chi_Minh timezone) with the Personal Calendar Events tab.
+Show access
+User Dashboard (/user/dashboard) → Scroll to "Tóm tắt lịch trình · PA-08" and "Sự kiện" tab.
+Displayed Content
+Item
+Type
+Data
+Description
+Schedule Summary Controls
+Select + Date + Button
+Period (Theo ngày/tuần), Date picker, "Tóm tắt lịch trình"
+Queries schedule summary
+Extension Tabs
+Tab Buttons
+Sự kiện (Events), Nhắc việc (Reminders), Ghi nhớ (Memories)
+Switches between Calendar, Reminders, and Memory
+Add Event Button
+Primary Button
+"Thêm sự kiện"
+Opens Add Calendar Event modal
+Events Table
+Data Table
+Event title, location, start/end time, recurrence, actions
+Lists personal calendar events
+Action Name
+Description
+Success
+Unsuccessful
+Query Schedule Summary
+Select period and date, then click "Tóm tắt lịch trình"
+Displays summary of tasks and events for the selected range
+Displays error if query fails
+Switch Extension Tab
+Click Sự kiện, Nhắc việc, or Ghi nhớ
+Displays corresponding tab content
+Loads tab data
+
+2.4.2.1. Add Calendar Event Modal
+
+Figure  SEQ Figure \* ARABIC 51: Add Calendar Event Modal
+Table  SEQ Table \* ARABIC 51: Add Calendar Event Modal Specification
+Display
+Modal – Add Calendar Event
+Description
+Allows users to create a personal calendar event with title, location, start/end timestamps, and optional recurrence rule.
+Show access
+Calendar Tab (/user/dashboard) → Click "Thêm sự kiện".
+Displayed Content
+Item
+Type
+Data
+Description
+Event Inputs
+Form Inputs
+Title, Location, Start At, End At, Description
+Defines calendar event details
+Submit & Cancel
+Buttons
+Save / Cancel
+Creates event or closes modal
+Action Name
+Description
+Success
+Unsuccessful
+Create Event
+Fill event details and submit
+Event is saved to personal_events and table updates
+Displays conflict or validation error
+
+2.4.3. Personal Reminders Tab
+
+Figure  SEQ Figure \* ARABIC 52: Personal Reminders Tab
+Table  SEQ Table \* ARABIC 52: Personal Reminders Interface Specification
+Display
+Personal Assistant – Reminders
+Description
+Displays scheduled personal reminders with delivery channel (WEB/Robot), trigger time, status, and actions to create or manage reminders.
+Show access
+User Dashboard (/user/dashboard) → Click "Nhắc việc" tab.
+Displayed Content
+Item
+Type
+Data
+Description
+Add Reminder Button
+Primary Button
+"Thêm nhắc việc"
+Opens Create Reminder modal
+Reminders Table
+Data Table
+Message, channel, remind_at, status, actions
+Lists scheduled reminders
+Action Name
+Description
+Success
+Unsuccessful
+Open Create Reminder
+Click "Thêm nhắc việc"
+Opens Create Reminder modal
+Modal fails to open on error
+
+2.4.3.1. Create Reminder Modal
+
+Figure  SEQ Figure \* ARABIC 53: Create Reminder Modal
+Table  SEQ Table \* ARABIC 53: Create Reminder Modal Specification
+Display
+Modal – Create Reminder
+Description
+Allows users to schedule a reminder with message, delivery channel, and trigger timestamp.
+Show access
+Reminders Tab (/user/dashboard) → Click "Thêm nhắc việc".
+Displayed Content
+Item
+Type
+Data
+Description
+Reminder Fields
+Form Inputs
+Message, Remind At, Channel (WEB / ROBOT)
+Configures reminder delivery
+Submit & Cancel
+Buttons
+Save / Cancel
+Creates reminder
+Action Name
+Description
+Success
+Unsuccessful
+Create Reminder
+Enter message and time, then submit
+Reminder is scheduled and appears in table
+Displays validation error
+
+2.4.4. Personal Memory & Consent Tab
+
+Figure  SEQ Figure \* ARABIC 54: Personal Memory & Consent Tab
+Table  SEQ Table \* ARABIC 54: Personal Memory & Consent Interface Specification
+Display
+Personal Assistant – Personal Memories
+Description
+Displays user-consented personal memories (key, content, category) with search, edit, delete, and consent-gated creation.
+Show access
+User Dashboard (/user/dashboard) → Click "Ghi nhớ" tab.
+Displayed Content
+Item
+Type
+Data
+Description
+Save Memory Button
+Primary Button
+"Lưu ghi nhớ"
+Opens Save Memory (with Consent) modal
+Search Input
+Search Box
+"Tìm thông tin đã ghi nhớ"
+Filters memories by key or content
+Memories Table
+Data Table
+Key, Content, Category + "Chỉnh sửa", "Xóa"
+Lists stored personal memories
+Action Name
+Description
+Success
+Unsuccessful
+Search / Edit / Delete Memory
+Type search query or click Edit/Delete on a row
+Filters list, opens edit modal, or deletes memory
+Displays error if operation fails
+
+2.4.4.1. Save Personal Memory (Consent) Modal
+
+Figure  SEQ Figure \* ARABIC 55: Save Personal Memory (Consent) Modal
+Table  SEQ Table \* ARABIC 55: Save Personal Memory Modal Specification
+Display
+Modal – Save Personal Memory
+Description
+Allows users to store a personal memory key-value pair only after explicitly checking the privacy consent checkbox.
+Show access
+Memories Tab (/user/dashboard) → Click "Lưu ghi nhớ".
+Displayed Content
+Item
+Type
+Data
+Description
+Memory Key & Content
+Text Inputs
+Memory key, Content, Category
+Defines memory item
+Consent Checkbox
+Checkbox
+Explicit user consent checkbox
+Required before saving personal memory
+Submit & Cancel
+Buttons
+Save / Cancel
+Persists memory or closes modal
+Action Name
+Description
+Success
+Unsuccessful
+Save Consented Memory
+Fill key/content, check consent box, and submit
+Memory is saved and appears in Memories table
+Blocks submission or shows error if consent is unchecked
+
+2.4.4.2. Edit Personal Memory Modal
+
+Figure  SEQ Figure \* ARABIC 56: Edit Personal Memory Modal
+Table  SEQ Table \* ARABIC 56: Edit Personal Memory Modal Specification
+Display
+Modal – Edit Personal Memory
+Description
+Allows users to update an existing personal memory's value or category, requiring explicit re-confirmation of the consent checkbox.
+Show access
+Memories Tab (/user/dashboard) → Click "Chỉnh sửa" on a memory row.
+Displayed Content
+Item
+Type
+Data
+Description
+Memory Key, Content & Category
+Text Inputs
+Pre-filled key, value, and category
+Editable memory fields
+Consent Checkbox
+Checkbox
+Explicit user consent checkbox (unchecked by default)
+Required to save changes
+Save & Cancel
+Buttons
+Save / "Hủy"
+Saves updated memory or closes modal
+Action Name
+Description
+Success
+Unsuccessful
+Save Memory Update
+Update value/category, check consent box, and submit
+Memory record is updated in MySQL
+Blocks save if consent checkbox is unchecked
+
+Feature mapping and verification
+This document retains the captured screens dated 25 November 2026; their correspondence to the release build requires verification. Feature references for personal assistant screens: PA-04 personal memory; PA-06 planning; PA-08 schedule summary; PA-10 task management; PA-11 priority; PA-12 progress. Screen availability does not establish implementation or acceptance. The filename v1.5 is the package revision; the original initial-release entry remains historical.
+Release screenshot review
+Existing screenshots are preserved; they document the 25/11/2026 capture, not verified final release appearance. Compare against the selected release build, record mismatches and recapture only changed screens. PA-08 applies to schedule summaries, not all AI Chat actions; generic web chat is USR-14/USR-15 (AI-23 processing), while PA-08 applies to schedule-summary intent.

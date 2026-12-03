@@ -1,0 +1,1150 @@
+
+
+International School
+Capstone Project 1
+CMU-SE 450 – C1SE.40
+PRODUCT BACKLOG
+AI Voice Assistant Platform for Intelligent IoT Devices
+Submitted by
+Thinh, Do Ngoc
+Long, Pham Hoang
+Tri, Nguyen Huynh
+Hoang, Tran Le
+Quang, Pham Dinh
+
+Approved by
+MSc Hoang, Nguyen Thai
+476885393310Proposal Review Panel Representative: 
+NameSignatureDate
+
+476885392677Capstone Project 1 - Mentor:
+NameSignatureDate
+
+DOCUMENT NAME: PRODUCT BACKLOG
+Document Title
+Product Backlog Document
+Reporting Period
+September – December 2026
+Author(s) & project
+C1SE.40 — AIVA-IoT
+Date
+26 November 2026
+Filename
+C1SE.40_ProductBacklog_AIVA-IoT.docx
+URL
+
+Access
+Project and CMU Program
+REVISION HISTORY
+Version
+Date
+Comments
+Author
+Approval
+1.0
+26/11/2026
+Prepared from project source documents
+C1SE.40
+
+Documentation revision 2
+02/12/2026
+Normalized priority labels and clarified conditional release scope.
+C1SE.40 (review copy)
+Pending
+DOCUMENT APPROVALS
+The following signatures are required for approval of this document.
+Name / Role
+Signature
+Date
+MSc Hoang, Nguyen ThaiMentor
+Signature
+Date
+Hoang, Tran LeStudent ID: 29211158794Team Leader
+Signature
+Date
+Long, Pham HoangStudent ID: 29210254319Scrum Master
+Signature
+Date
+Thinh, Do NgocStudent ID: 29211152892Team Member
+Signature
+Date
+Tri, Nguyen HuynhStudent ID: 29211155138Team Member
+Signature
+Date
+Quang, Pham DinhStudent ID: 29211330920Team Member
+Signature
+Date
+
+LIST OF CONTENTS
+1. Introduction4
+1.1 Purpose4
+1.2 Scope4
+1.3 References4
+2. Product Backlog Specification5
+3. Challenges13
+4. Stakeholders and User Description13
+LIST OF TABLES
+Table 1: References4
+Table 2: Product backlog5
+Table 3: Priority Level9
+Table 4: Estimation10
+Table 5: Challenges13
+Table 6: Roles13
+
+1. Introduction
+AIVA-IoT (AI Voice Assistant Platform for Intelligent IoT Devices) integrates Xiaozhi ESP32 devices, an AI processing server, backend services and a web management platform. The product backlog is a prioritized list of requirements maintained throughout the four Scrum sprints.
+1.1 Purpose
+Provide a prioritized list of product capabilities, user roles, acceptance criteria and estimates for planning and validation.
+1.2 Scope
+The backlog contains 79 features: Admin Portal (14), User Portal (13), AI_SERVER (24), Xiaozhi Firmware (13), and Personal Assistant (15). AI provider selection and system API keys are managed by administrators only.
+1.3 References
+Table 1: References
+No.
+Source
+Note
+1
+C_AIVA_IoT_Product_Backlog.xlsx
+Feature baseline
+2
+C_C1SE40-Proposal_LET_ver1.1_FINAL.docx
+Project scope and information
+3
+C_AIVA_IoT_Project_Plan_Hoan_Chinh.docx
+Schedule, roles and constraints
+
+2. Product Backlog Specification
+The following requirements retain the identifiers, user stories and acceptance criteria from the official Product Backlog. Recommended sprints are planning values, not completion evidence.
+Table 2: Product backlog
+PB ID
+Feature Code
+Module / Theme
+As a
+I want to
+Acceptance Criteria
+PB001
+ADM-01
+Admin Authentication
+Administrator
+Log in and log out using JWT
+Admin can log in with valid credentials; Users cannot access administrative APIs.
+PB002
+ADM-02
+Admin Dashboard
+Administrator
+View an overview of Users, robots, and AI Server
+The dashboard displays statistics and statuses from actual data.
+PB003
+ADM-03
+User Management
+Administrator
+Create, view, update, and lock user accounts
+Locking an account invalidates its sessions; robot data is not deleted against system rules.
+PB004
+ADM-04
+Role and Permission Management
+Administrator
+Assign ADMIN and USER permissions
+APIs and interfaces enforce access permissions according to assigned roles.
+PB005
+ADM-05
+Device Management and Pairing Approval
+Administrator
+Approve, reject, and revoke robot pairings
+Each robot has only one owner; revocation and reset follow the correct workflow.
+PB006
+ADM-06
+Device Status Monitoring
+Administrator
+View online/offline status, heartbeat, and telemetry
+Device status and ownership are displayed using actual system data.
+PB007
+ADM-07
+AI Server and Provider Monitoring
+Administrator
+View AI Server and Provider status
+Health checks, error information, and Provider connection status are available.
+PB008
+ADM-08
+System Resource Monitoring
+Administrator
+Monitor CPU, RAM, GPU, and VRAM usage
+Actual resource metrics are displayed when supported by the infrastructure.
+PB009
+ADM-09
+Log and Audit Management
+Administrator
+View system logs and administrative activities
+Logs contain timestamps, actions, and relevant entities while protecting sensitive data.
+PB010
+ADM-10
+System Configuration
+Administrator
+Adjust timeouts and connection limits
+Configurations are validated and applied within the permitted scope.
+PB011
+ADM-11
+System API Key Management
+Administrator
+Configure and replace system API keys
+Only Admin can manage keys; keys are not exposed through Web, firmware, or logs.
+PB012
+ADM-12
+Quota and Rate Limit Management
+Administrator
+Configure user-level and system-wide limits
+Supports limited or unlimited usage according to Admin policies.
+PB013
+ADM-13
+Firmware OTA Management
+Administrator
+Manage firmware releases and update robots
+OTA records update success or failure and maintains update logs.
+PB014
+ADM-14
+AI Provider Management
+Administrator
+Select Gemini, OpenAI, or Local AI
+Only Admin can select the Provider; the configuration is applied to AI Server.
+PB015
+USR-01
+Personal Account Management
+User
+Register, log in, and update my profile
+Information is stored under the correct User; authentication and password changes work correctly.
+PB016
+USR-02
+Xiaozhi Device Management
+User
+Submit pairing requests and view my robots
+Only Admin-approved robots are assigned to the account; Users cannot unlink robots themselves.
+PB017
+USR-03
+AI Assistant Personalization
+User
+Set the assistant name, persona, and communication style
+Configurations are saved and applied to AI sessions.
+PB018
+USR-04
+Language Configuration
+User
+Set the communication language
+The selected language is applied according to STT and TTS capabilities.
+PB019
+USR-05
+TTS Voice Configuration
+User
+Select the assistant's voice
+The selected voice must be supported by the Provider.
+PB020
+USR-08
+Conversation History Management
+User
+View and delete my conversation history
+Only authorized history can be accessed; raw audio is not stored by default.
+PB021
+USR-09
+Long-Term Memory Management
+User
+View and edit AI memories
+I can view, update, and delete information belonging to my account.
+PB022
+USR-10
+Live Internet Search
+User
+Ask AI to search for information on the Internet
+Search runs only when enabled; results include reference sources.
+PB023
+USR-11
+Knowledge Base and RAG Management
+User
+Add and manage knowledge documents
+Documents are access-controlled and retrieved according to their sources and owners.
+PB024
+USR-12
+Privacy Configuration
+User
+Manage data storage and deletion permissions
+Settings are saved and enforced; raw audio is not stored by default.
+PB025
+USR-13
+AI Usage Statistics
+User
+View request counts and usage
+Statistics reflect the correct User, time period, and usage amount.
+PB026
+USR-14
+AI Web Chat
+User
+Send and receive AI messages on the website
+Messages are authenticated and processed through AI Server.
+PB027
+USR-15
+Web Chat Session Management
+User
+Create, continue, and end chat sessions
+Sessions are managed per User and closed safely.
+PB028
+AI-01
+AI Server Device Authentication
+System / AI Server
+Verify robot tokens and status
+Unapproved or revoked robots cannot create AI sessions.
+PB029
+AI-02
+Real-Time WebSocket Communication
+System / AI Server
+Exchange audio with Xiaozhi
+WebSocket sends and receives data according to the protocol and handles disconnections.
+PB030
+AI-03
+Speech-to-Text Processing
+System / AI Server
+Process STT from robot audio
+STT returns text; errors or timeouts are handled appropriately.
+PB031
+AI-04
+Local LLM Processing
+System / AI Server
+Connect to and use an internal AI model
+Local LLM operates through an adapter without changing the robot protocol.
+PB032
+AI-05
+Text-to-Speech Processing
+System / AI Server
+Convert responses into audio
+TTS produces valid audio without creating runtime audio files.
+PB033
+AI-06
+AI Pipeline Orchestration
+System / AI Server
+Coordinate STT, LLM, and TTS
+The pipeline follows the correct sequence and handles errors and session states.
+PB034
+AI-07
+AI Profile Application
+System / AI Server
+Load user personas and configurations
+AI receives the correct profile of the authenticated account.
+PB035
+AI-08
+AI Provider Routing
+System / AI Server
+Route requests according to the Admin-selected Provider
+Users cannot select Providers; AI Server retrieves the administrative configuration.
+PB036
+AI-09
+System API Key Handling
+System / AI Server
+Use system keys on the server side
+Keys are not exposed through the frontend, firmware, or responses.
+PB037
+AI-10
+Internet Search Tool
+System / AI Server
+Call a web search service
+The tool returns results and sources with error handling.
+PB038
+AI-11
+Short-Term Context Management
+System / AI Server
+Maintain conversation context within a session
+Context is isolated per session and has size limits.
+PB039
+AI-12
+Long-Term Memory Processing
+System / AI Server
+Store and retrieve User memories
+Access permissions and privacy settings are checked before retrieval.
+PB040
+AI-13
+RAG Processing
+System / AI Server
+Retrieve knowledge from the Knowledge Base
+RAG retrieves only documents the User is authorized to access.
+PB041
+AI-14
+AI Conversation History Management
+System / AI Server
+Record conversations by User and session
+History is stored according to User, robot, session, and privacy policies.
+PB042
+AI-15
+AI Session Management
+System / AI Server
+Create, maintain, and close AI sessions
+Sessions that end or lose authorization are closed and their resources released.
+PB043
+AI-16
+AI Server Error Handling
+System / AI Server
+Handle timeouts, Provider failures, and disconnections
+Sessions do not hang; errors are logged and handled appropriately.
+PB044
+AI-17
+Load and Concurrency Management
+System / AI Server
+Control session counts and processing queues
+Concurrency limits and overload handling are implemented.
+PB045
+AI-18
+AI Monitoring and Logging
+System / AI Server
+Track requests, latency, and errors
+Logs and metrics do not expose API keys or raw audio.
+PB046
+AI-19
+Local AI Health Check
+System / AI Server
+Check internal models and runtimes
+Health checks reflect the actual model status.
+PB047
+AI-20
+AI Quota Enforcement
+System / AI Server
+Check quotas before calling Providers
+Requests exceeding quotas are rejected; usage is recorded; Admin configuration is supported.
+PB048
+AI-21
+Heartbeat and Telemetry Processing
+System / AI Server
+Receive robot status reports
+Telemetry is authenticated and associated with the correct robot.
+PB049
+AI-22
+AI Runtime Management
+System / AI Server
+Load and apply AI configurations
+Valid configurations are applied; configuration errors are controlled.
+PB050
+AI-23
+Web Text Chat Processing
+System / AI Server
+Process web messages through AI
+Chat requests use User permissions and the system-configured Provider.
+PB051
+AI-24
+Internet Search Result Processing
+System / AI Server
+Normalize search results and citations
+Search results are structured and errors are handled.
+PB052
+DEV-01
+Wi-Fi Connection Management
+Xiaozhi Device / User
+Connect to and maintain Wi-Fi
+The device connects to valid Wi-Fi and detects network loss.
+PB053
+DEV-02
+Device Pairing
+Xiaozhi Device / User
+Participate in the pairing process
+Ownership becomes active only after Admin approval.
+PB054
+DEV-03
+Secure Device Authentication
+Xiaozhi Device / User
+Authenticate with the server before communication
+Valid tokens are accepted; revoked tokens are rejected.
+PB055
+DEV-04
+Microphone Audio Capture
+Xiaozhi Device / User
+Capture and send audio to AI Server
+Audio is packaged in the correct format and transmitted successfully.
+PB056
+DEV-05
+Speaker Audio Playback
+Xiaozhi Device / User
+Receive and play TTS audio responses
+Audio is decoded and played correctly through the speaker.
+PB057
+DEV-06
+Bidirectional Audio Communication
+Xiaozhi Device / User
+Send and receive audio through WebSocket
+Half-duplex operation is supported; microphone input is blocked during TTS playback.
+PB058
+DEV-07
+Device Status Display
+Xiaozhi Device / User
+Display connection and AI status
+Status indicators reflect actual hardware capabilities.
+PB059
+DEV-08
+Automatic Reconnection
+Xiaozhi Device / User
+Reconnect after Wi-Fi or WebSocket loss
+Retry mechanisms are appropriate and prevent endless reconnection overload.
+PB060
+DEV-09
+Configuration Synchronization and Reset
+Xiaozhi Device / User
+Receive configurations and process reset requests
+Authorized resets clear previous assignments and send acknowledgments.
+PB061
+DEV-10
+Firmware OTA Update
+Xiaozhi Device / User
+Download and install new firmware remotely
+OTA verifies firmware validity and reports update status.
+PB062
+DEV-11
+Wake Word and Button Activation
+Xiaozhi Device / User
+Activate listening through voice commands
+The wake word "helo" starts listening; two seconds of silence ends the turn.
+PB063
+DEV-12
+Heartbeat and Telemetry Reporting
+Xiaozhi Device / User
+Periodically send status reports to the server
+Reports contain the correct device identity, format, and reporting interval.
+PB064
+DEV-13
+Device Function Control
+Xiaozhi Device / User
+Adjust volume and stop playback
+Control commands execute according to hardware capabilities.
+PB065
+PA-01
+Personal Calendar Management
+User / AI Assistant
+Create, view, update, and delete personal calendar events
+Calendar CRUD supports recurrence and time zones; data belongs to the correct User.
+PB066
+PA-02
+Smart Reminders
+User / AI Assistant
+Create and receive reminders through Xiaozhi
+Reminders are delivered on time with offline retries, acknowledgments, and duplicate prevention.
+PB067
+PA-04
+Long-Term Personal Memory
+User / AI Assistant
+Save and edit personal memories
+Users can view, edit, and delete memories according to privacy settings.
+PB068
+PA-05
+Assistant Behavior Personalization
+User / AI Assistant
+Configure habits and response preferences
+Settings are saved and applied to conversation sessions.
+PB069
+PA-06
+Personal Planning
+User / AI Assistant
+Ask AI to create plans based on goals
+AI proposes plans; data is saved only after confirmation.
+PB070
+PA-08
+Schedule Summaries
+User / AI Assistant
+Request daily or weekly schedule summaries
+Summaries are generated using actual calendar data from MySQL.
+PB071
+PA-09
+Voice-Based Business Operations
+User / AI Assistant
+Create calendars and tasks through voice commands
+AI recognizes intent, asks for missing information, and confirms Backend results.
+PB072
+PA-10
+Personal Task Management
+User / AI Assistant
+Create, edit, delete, and complete tasks
+Task CRUD, deadlines, statuses, and subtasks function correctly.
+PB073
+PA-11
+Task Priority Management
+User / AI Assistant
+Set task priority levels
+Priorities can be assigned and changed; recommendations can be explained.
+PB074
+PA-12
+Task Progress Tracking
+User / AI Assistant
+View task completion percentages
+Progress ranges from 0 to 100% and reflects accurate stored data.
+PB075
+PA-14
+Calendar Conflict Detection
+User / AI Assistant
+Receive warnings about overlapping calendar events
+The system checks overlapping times; overrides require confirmation.
+PB076
+PA-15
+Incomplete Task Follow-Up
+User / AI Assistant
+View and receive reminders about unfinished tasks
+Only incomplete tasks are displayed or included in reminders.
+PB077
+PA-18
+Periodic Task Reports
+User / AI Assistant
+Receive daily or weekly task reports
+Reports are generated from actual task data.
+PB078
+PA-22
+Task Deadline Monitoring
+User / AI Assistant
+Receive upcoming and overdue deadline alerts
+Completed tasks are not included in alerts; the correct time zone is used.
+PB079
+PA-23
+Multi-Step Action Execution
+User / AI Assistant
+Ask AI to perform multiple related actions
+AI requests confirmation before multiple data changes and handles retries and step-level failures.
+Table 3: Priority Level
+Level
+Priority
+Handling
+P0
+Essential
+Highest implementation and acceptance priority
+P1
+Extended
+Schedule according to capacity
+P2
+Advanced / deferred
+Not committed to current core release
+P0/P1
+Mixed
+Separate core and extended parts
+P0 Condition
+Conditional
+Verify hardware or environment support
+Table 4: Estimation
+PB ID
+Feature Code
+Official Capability
+Priority
+Sprint
+Estimate (hours)
+PB001
+ADM-01
+Log in and log out using JWT
+P0
+1
+5
+PB002
+ADM-02
+View an overview of Users, robots, and AI Server
+P1
+3
+3
+PB003
+ADM-03
+Create, view, update, and lock user accounts
+P0
+1
+5
+PB004
+ADM-04
+Assign ADMIN and USER permissions
+P0
+1
+5
+PB005
+ADM-05
+Approve, reject, and revoke robot pairings
+P0
+1
+8
+PB006
+ADM-06
+View online/offline status, heartbeat, and telemetry
+P0
+2
+5
+PB007
+ADM-07
+View AI Server and Provider status
+P0
+2
+5
+PB008
+ADM-08
+Monitor CPU, RAM, GPU, and VRAM usage
+P1
+3
+3
+PB009
+ADM-09
+View system logs and administrative activities
+P0
+2
+5
+PB010
+ADM-10
+Adjust timeouts and connection limits
+P1
+2
+3
+PB011
+ADM-11
+Configure and replace system API keys
+P0
+2
+5
+PB012
+ADM-12
+Configure user-level and system-wide limits
+P0
+2
+5
+PB013
+ADM-13
+Manage firmware releases and update robots
+P0
+4
+5
+PB014
+ADM-14
+Select Gemini, OpenAI, or Local AI
+P0
+2
+5
+PB015
+USR-01
+Register, log in, and update my profile
+P0
+1
+5
+PB016
+USR-02
+Submit pairing requests and view my robots
+P0
+1
+5
+PB017
+USR-03
+Set the assistant name, persona, and communication style
+P0
+2
+5
+PB018
+USR-04
+Set the communication language
+P1
+2
+3
+PB019
+USR-05
+Select the assistant's voice
+P0/P1
+2
+5
+PB020
+USR-08
+View and delete my conversation history
+P0/P1
+2
+5
+PB021
+USR-09
+View and edit AI memories
+P2
+4
+3
+PB022
+USR-10
+Ask AI to search for information on the Internet
+P2 
+4
+3
+PB023
+USR-11
+Add and manage knowledge documents
+P2
+4
+3
+PB024
+USR-12
+Manage data storage and deletion permissions
+P0
+2
+5
+PB025
+USR-13
+View request counts and usage
+P1
+3
+3
+PB026
+USR-14
+Send and receive AI messages on the website
+P0
+2
+5
+PB027
+USR-15
+Create, continue, and end chat sessions
+P0
+2
+5
+PB028
+AI-01
+Verify robot tokens and status
+P0
+1
+5
+PB029
+AI-02
+Exchange audio with Xiaozhi
+P0
+1
+8
+PB030
+AI-03
+Process STT from robot audio
+P0
+2
+5
+PB031
+AI-04
+Connect to and use an internal AI model
+P0
+4
+8
+PB032
+AI-05
+Convert responses into audio
+P0
+2
+5
+PB033
+AI-06
+Coordinate STT, LLM, and TTS
+P0
+2
+8
+PB034
+AI-07
+Load user personas and configurations
+P0
+2
+5
+PB035
+AI-08
+Route requests according to the Admin-selected Provider
+P0
+2
+5
+PB036
+AI-09
+Use system keys on the server side
+P0
+2
+5
+PB037
+AI-10
+Call a web search service
+P2
+4
+3
+PB038
+AI-11
+Maintain conversation context within a session
+P0
+2
+5
+PB039
+AI-12
+Store and retrieve User memories
+P2
+4
+3
+PB040
+AI-13
+Retrieve knowledge from the Knowledge Base
+P2
+4
+3
+PB041
+AI-14
+Record conversations by User and session
+P0
+2
+5
+PB042
+AI-15
+Create, maintain, and close AI sessions
+P0
+2
+5
+PB043
+AI-16
+Handle timeouts, Provider failures, and disconnections
+P0
+2
+5
+PB044
+AI-17
+Control session counts and processing queues
+P0
+2
+8
+PB045
+AI-18
+Track requests, latency, and errors
+P0/P1
+2
+5
+PB046
+AI-19
+Check internal models and runtimes
+P0
+4
+5
+PB047
+AI-20
+Check quotas before calling Providers
+P0
+2
+5
+PB048
+AI-21
+Receive robot status reports
+P0
+1
+5
+PB049
+AI-22
+Load and apply AI configurations
+P0
+2
+5
+PB050
+AI-23
+Process web messages through AI
+P0
+2
+5
+PB051
+AI-24
+Normalize search results and citations
+P2 
+4
+3
+PB052
+DEV-01
+Connect to and maintain Wi-Fi
+P0
+1
+5
+PB053
+DEV-02
+Participate in the pairing process
+P0
+1
+5
+PB054
+DEV-03
+Authenticate with the server before communication
+P0
+1
+5
+PB055
+DEV-04
+Capture and send audio to AI Server
+P0
+1
+5
+PB056
+DEV-05
+Receive and play TTS audio responses
+P0
+1
+5
+PB057
+DEV-06
+Send and receive audio through WebSocket
+P0
+1
+8
+PB058
+DEV-07
+Display connection and AI status
+P0 Condition
+1
+5
+PB059
+DEV-08
+Reconnect after Wi-Fi or WebSocket loss
+P0
+1
+5
+PB060
+DEV-09
+Receive configurations and process reset requests
+P0
+1
+5
+PB061
+DEV-10
+Download and install new firmware remotely
+P0
+4
+8
+PB062
+DEV-11
+Activate listening through voice commands
+P0
+1
+5
+PB063
+DEV-12
+Periodically send status reports to the server
+P0
+1
+5
+PB064
+DEV-13
+Adjust volume and stop playback
+P0 Condition
+4
+5
+PB065
+PA-01
+Create, view, update, and delete personal calendar events
+P0
+3
+5
+PB066
+PA-02
+Create and receive reminders through Xiaozhi
+P0
+3
+8
+PB067
+PA-04
+Save and edit personal memories
+P1
+4
+5
+PB068
+PA-05
+Configure habits and response preferences
+P1
+4
+5
+PB069
+PA-06
+Ask AI to create plans based on goals
+P1
+4
+5
+PB070
+PA-08
+Request daily or weekly schedule summaries
+P0
+3
+5
+PB071
+PA-09
+Create calendars and tasks through voice commands
+P0
+4
+8
+PB072
+PA-10
+Create, edit, delete, and complete tasks
+P0
+4
+5
+PB073
+PA-11
+Set task priority levels
+P1
+4
+5
+PB074
+PA-12
+View task completion percentages
+P1
+4
+5
+PB075
+PA-14
+Receive warnings about overlapping calendar events
+P0
+3
+5
+PB076
+PA-15
+View and receive reminders about unfinished tasks
+P0
+4
+5
+PB077
+PA-18
+Receive daily or weekly task reports
+P1
+4
+5
+PB078
+PA-22
+Receive upcoming and overdue deadline alerts
+P0
+4
+5
+PB079
+PA-23
+Ask AI to perform multiple related actions
+P1
+4
+8
+
+
+Total
+
+
+401
+Total feature estimate: 401 hours. This is distinct from the project-wide baseline of 1,350 person-hours in the Project Plan.
+
+3. Challenges
+Table 5: Challenges
+No.
+Challenge
+Condition
+1
+Time
+Four sprints; project period 6 September – 5 December 2026.
+2
+Resources
+Five team members; project baseline 1,350 person-hours and USD 4,550.
+3
+Integrated system
+Backend, AI_SERVER, web portal and ESP32 integration require compatible environments and real-device validation.
+4
+Requirements
+Maintain the official backlog and verify conditional features before acceptance.
+4. Stakeholders and User Description
+Table 6: Roles
+Name
+Description
+Role
+Mentor
+Project supervisor
+Review and approve deliverables.
+Project Leader
+Technical coordinator
+Coordinate integration and delivery.
+Scrum Master
+Scrum facilitator
+Plan sprints and track blockers.
+Team Developer
+Development team
+Design, implement and test the system.
+Administrator
+System administrator
+Manage accounts, devices, permissions and AI configuration.
+User
+Assistant user
+Manage personal devices and use assistant capabilities.
+
+Documentation verification note
+The 79-feature inventory and estimated effort are planning baselines. Implementation and release acceptance are not inferred from Sprint Backlog scenario values. P2 features remain conditional/deferred unless a documented scope decision and evidence demonstrate otherwise. See the companion Requirement Traceability Matrix for documented feature/story/design links and unresolved verification.
+Release scope and status
+AI-04 and AI-19 are P0 planned for Sprint 4, as are ADM-13 and DEV-10. Acceptance depends on local runtime and physical OTA evidence respectively. P2 is conditional/deferred; priority is not implementation status. Per-feature status is maintained in the Excel Review Notes / release status sheet, with unverified status explicitly marked.

@@ -1,0 +1,208 @@
+SHEET xl/worksheets/sheet1.xml
+A1=AIVA-IoT - SPRINT 4 TEST CASE WORKBOOK
+A2=Project | B2=AIVA-IoT Voice Assistant
+A3=Sprint | B3=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A4=Period | B4=16/11/2026 - 03/12/2026
+A5=Planned effort | B5=330 person-hours
+A6=Purpose | B6=Track planned dates, test execution evidence and acceptance results for Sprint 4.
+A8=Instructions
+A9=Mark PASS only when evidence exists. Use BLOCKED when MySQL, AI_SERVER, AI Provider, ESP32 or OTA infrastructure is unavailable. Replace planned dates with actual execution dates when testing is performed.
+SHEET xl/worksheets/sheet2.xml
+A1=Module | B1=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A2=Code | B2=3.4.2
+A3=Check requirement | B3=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=9 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=9
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=9 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=9
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S4-DESIGN_01 | C11=TC-3.4.2.1 | D11=Design long-term memory storage, consent and privacy controls | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Design long-term memory storage, consent and privacy controls
+3. Record evidence | G11=Feature references and planned effort to be confirmed in the Sprint estimate | H11=Requirement completed and evidence attached | I11=16/11/2026 - 17/11/2026 | J11=PENDING | L11=PENDING | M11=To be assigned
+A12=2 | B12=S4-DESIGN_02 | C12=TC-3.4.2.2 | D12=Design memory update, delete and revision-conflict handling | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Design memory update, delete and revision-conflict handling
+3. Record evidence | G12=Feature references and planned effort to be confirmed in the Sprint estimate | H12=Requirement completed and evidence attached | I12=17/11/2026 | J12=PENDING | L12=PENDING | M12=To be assigned
+A13=3 | B13=S4-DESIGN_03 | C13=TC-3.4.2.3 | D13=Design Assistant behavior, habit and preference personalization | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Design Assistant behavior, habit and preference personalization
+3. Record evidence | G13=Feature references and planned effort to be confirmed in the Sprint estimate | H13=Requirement completed and evidence attached | I13=18/11/2026 | J13=PENDING | L13=PENDING | M13=To be assigned
+A14=4 | B14=S4-DESIGN_04 | C14=TC-3.4.2.4 | D14=Design Internet Search tool, source citations and failure handling | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Design Internet Search tool, source citations and failure handling
+3. Record evidence | G14=Feature references and planned effort to be confirmed in the Sprint estimate | H14=Requirement completed and evidence attached | I14=18/11/2026 | J14=PENDING | L14=PENDING | M14=To be assigned
+A15=5 | B15=S4-DESIGN_05 | C15=TC-3.4.2.5 | D15=Design Knowledge Base document access and RAG retrieval | E15=Required environment and dependencies are ready | F15=1. Prepare preconditions
+2. Execute: Design Knowledge Base document access and RAG retrieval
+3. Record evidence | G15=Feature references and planned effort to be confirmed in the Sprint estimate | H15=Requirement completed and evidence attached | I15=19/11/2026 | J15=PENDING | L15=PENDING | M15=To be assigned
+A16=6 | B16=S4-DESIGN_06 | C16=TC-3.4.2.6 | D16=Design personal planning and confirmation workflow | E16=Required environment and dependencies are ready | F16=1. Prepare preconditions
+2. Execute: Design personal planning and confirmation workflow
+3. Record evidence | G16=Feature references and planned effort to be confirmed in the Sprint estimate | H16=Requirement completed and evidence attached | I16=20/11/2026 | J16=PENDING | L16=PENDING | M16=To be assigned
+A17=7 | B17=S4-DESIGN_07 | C17=TC-3.4.2.7 | D17=Design voice business-operation intent and missing-data prompts | E17=Required environment and dependencies are ready | F17=1. Prepare preconditions
+2. Execute: Design voice business-operation intent and missing-data prompts
+3. Record evidence | G17=Feature references and planned effort to be confirmed in the Sprint estimate | H17=Requirement completed and evidence attached | I17=20/11/2026 | J17=PENDING | L17=PENDING | M17=To be assigned
+A18=8 | B18=S4-DESIGN_08 | C18=TC-3.4.2.8 | D18=Design multi-step action planning, confirmation, retry and rollback | E18=Required environment and dependencies are ready | F18=1. Prepare preconditions
+2. Execute: Design multi-step action planning, confirmation, retry and rollback
+3. Record evidence | G18=Feature references and planned effort to be confirmed in the Sprint estimate | H18=Requirement completed and evidence attached | I18=21/11/2026 | J18=PENDING | L18=PENDING | M18=To be assigned
+A19=9 | B19=S4-DESIGN_09 | C19=TC-3.4.2.9 | D19=Design firmware OTA validation, rollout and recovery | E19=Required environment and dependencies are ready | F19=1. Prepare preconditions
+2. Execute: Design firmware OTA validation, rollout and recovery
+3. Record evidence | G19=Feature references and planned effort to be confirmed in the Sprint estimate | H19=Requirement completed and evidence attached | I19=22/11/2026 | J19=PENDING | L19=PENDING | M19=To be assigned
+SHEET xl/worksheets/sheet3.xml
+A1=Module | B1=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A2=Code | B2=3.4.1
+A3=Check requirement | B3=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=4 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=4
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=4 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=4
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S4-PLANNING_01 | C11=TC-3.4.1.1 | D11=Define the Sprint Goal for advanced AI and reliability features | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Define the Sprint Goal for advanced AI and reliability features
+3. Record evidence | G11=Feature references and planned effort to be confirmed in the Sprint estimate | H11=Requirement completed and evidence attached | I11=16/11/2026 | J11=PENDING | L11=PENDING | M11=To be assigned
+A12=2 | B12=S4-PLANNING_02 | C12=TC-3.4.1.2 | D12=Prioritize OTA, memory, search, RAG and advanced assistant backlog items | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Prioritize OTA, memory, search, RAG and advanced assistant backlog items
+3. Record evidence | G12=Feature references and planned effort to be confirmed in the Sprint estimate | H12=Requirement completed and evidence attached | I12=16/11/2026 | J12=PENDING | L12=PENDING | M12=To be assigned
+A13=3 | B13=S4-PLANNING_03 | C13=TC-3.4.1.3 | D13=Assign AI_SERVER, Backend, Firmware, Portal and QA work items | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Assign AI_SERVER, Backend, Firmware, Portal and QA work items
+3. Record evidence | G13=Feature references and planned effort to be confirmed in the Sprint estimate | H13=Requirement completed and evidence attached | I13=17/11/2026 | J13=PENDING | L13=PENDING | M13=To be assigned
+A14=4 | B14=S4-PLANNING_04 | C14=TC-3.4.1.4 | D14=Review privacy, security, safety and release acceptance risks | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Review privacy, security, safety and release acceptance risks
+3. Record evidence | G14=Feature references and planned effort to be confirmed in the Sprint estimate | H14=Requirement completed and evidence attached | I14=17/11/2026 | J14=PENDING | L14=PENDING | M14=To be assigned
+SHEET xl/worksheets/sheet4.xml
+A1=Module | B1=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A2=Code | B2=3.4.3
+A3=Check requirement | B3=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=20 | C6=3 | D6=0 | E6=0 | F6=0 | G6=14 | H6=3
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=20 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=20
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S4-CODING_01 | C11=TC-3.4.3.1 | D11=Implement long-term memory query, create, update and delete flows | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Implement long-term memory query, create, update and delete flows
+3. Record evidence | G11=Feature references and planned effort to be confirmed in the Sprint estimate | H11=Requirement completed and evidence attached | I11=19/11/2026 - 20/11/2026 | J11=BLOCKED | L11=PENDING | M11=To be assigned
+A12=2 | B12=S4-CODING_02 | C12=TC-3.4.3.2 | D12=Implement memory consent, owner authorization and revision checks | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Implement memory consent, owner authorization and revision checks
+3. Record evidence | G12=Feature references and planned effort to be confirmed in the Sprint estimate | H12=Requirement completed and evidence attached | I12=20/11/2026 | J12=BLOCKED | L12=PENDING | M12=To be assigned
+A13=3 | B13=S4-CODING_03 | C13=TC-3.4.3.3 | D13=Implement Assistant habits and response-preference personalization | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Implement Assistant habits and response-preference personalization
+3. Record evidence | G13=Feature references and planned effort to be confirmed in the Sprint estimate | H13=Requirement completed and evidence attached | I13=21/11/2026 | J13=BLOCKED | L13=PENDING | M13=To be assigned
+A14=4 | B14=S4-CODING_04 | C14=TC-3.4.3.4 | D14=Implement Internet Search provider integration and citation normalization | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Implement Internet Search provider integration and citation normalization
+3. Record evidence | G14=Feature references and planned effort to be confirmed in the Sprint estimate | H14=Requirement completed and evidence attached | I14=21/11/2026 | J14=BLOCKED | L14=PENDING | M14=To be assigned
+A15=5 | B15=S4-CODING_05 | C15=TC-3.4.3.5 | D15=Implement Knowledge Base document upload and access control | E15=Required environment and dependencies are ready | F15=1. Prepare preconditions
+2. Execute: Implement Knowledge Base document upload and access control
+3. Record evidence | G15=Feature references and planned effort to be confirmed in the Sprint estimate | H15=Requirement completed and evidence attached | I15=22/11/2026 | J15=BLOCKED | L15=PENDING | M15=To be assigned
+A16=6 | B16=S4-CODING_06 | C16=TC-3.4.3.6 | D16=Implement RAG chunking, retrieval and source filtering | E16=Required environment and dependencies are ready | F16=1. Prepare preconditions
+2. Execute: Implement RAG chunking, retrieval and source filtering
+3. Record evidence | G16=Feature references and planned effort to be confirmed in the Sprint estimate | H16=Requirement completed and evidence attached | I16=23/11/2026 | J16=BLOCKED | L16=PENDING | M16=To be assigned
+A17=7 | B17=S4-CODING_07 | C17=TC-3.4.3.7 | D17=Implement personal planning proposals and explicit confirmation | E17=Required environment and dependencies are ready | F17=1. Prepare preconditions
+2. Execute: Implement personal planning proposals and explicit confirmation
+3. Record evidence | G17=Feature references and planned effort to be confirmed in the Sprint estimate | H17=Requirement completed and evidence attached | I17=23/11/2026 | J17=BLOCKED | L17=PENDING | M17=To be assigned
+A18=8 | B18=S4-CODING_08 | C18=TC-3.4.3.8 | D18=Implement voice intent handling for calendar and task operations | E18=Required environment and dependencies are ready | F18=1. Prepare preconditions
+2. Execute: Implement voice intent handling for calendar and task operations
+3. Record evidence | G18=Feature references and planned effort to be confirmed in the Sprint estimate | H18=Requirement completed and evidence attached | I18=24/11/2026 | J18=BLOCKED | L18=PENDING | M18=To be assigned
+A19=9 | B19=S4-CODING_09 | C19=TC-3.4.3.9 | D19=Implement missing-information prompts and safe refusal paths | E19=Required environment and dependencies are ready | F19=1. Prepare preconditions
+2. Execute: Implement missing-information prompts and safe refusal paths
+3. Record evidence | G19=Feature references and planned effort to be confirmed in the Sprint estimate | H19=Requirement completed and evidence attached | I19=24/11/2026 | J19=BLOCKED | L19=PENDING | M19=To be assigned
+A20=10 | B20=S4-CODING_10 | C20=TC-3.4.3.10 | D20=Implement multi-step action plans and step-level status | E20=Required environment and dependencies are ready | F20=1. Prepare preconditions
+2. Execute: Implement multi-step action plans and step-level status
+3. Record evidence | G20=Feature references and planned effort to be confirmed in the Sprint estimate | H20=Requirement completed and evidence attached | I20=25/11/2026 | J20=BLOCKED | L20=PENDING | M20=To be assigned
+A21=11 | B21=S4-CODING_11 | C21=TC-3.4.3.11 | D21=Implement confirmation, retry and idempotency for multi-step actions | E21=Required environment and dependencies are ready | F21=1. Prepare preconditions
+2. Execute: Implement confirmation, retry and idempotency for multi-step actions
+3. Record evidence | G21=Feature references and planned effort to be confirmed in the Sprint estimate | H21=Requirement completed and evidence attached | I21=25/11/2026 | J21=BLOCKED | L21=PENDING | M21=To be assigned
+A22=12 | B22=S4-CODING_12 | C22=TC-3.4.3.12 | D22=Implement task priority, progress and deadline monitoring | E22=Required environment and dependencies are ready | F22=1. Prepare preconditions
+2. Execute: Implement task priority, progress and deadline monitoring
+3. Record evidence | G22=Feature references and planned effort to be confirmed in the Sprint estimate | H22=Requirement completed and evidence attached | I22=26/11/2026 | J22=PENDING | L22=PENDING | M22=To be assigned
+A23=13 | B23=S4-CODING_13 | C23=TC-3.4.3.13 | D23=Implement incomplete-task and periodic report generation | E23=Required environment and dependencies are ready | F23=1. Prepare preconditions
+2. Execute: Implement incomplete-task and periodic report generation
+3. Record evidence | G23=Feature references and planned effort to be confirmed in the Sprint estimate | H23=Requirement completed and evidence attached | I23=26/11/2026 | J23=PENDING | L23=PENDING | M23=To be assigned
+A24=14 | B24=S4-CODING_14 | C24=TC-3.4.3.14 | D24=Implement firmware release metadata and OTA eligibility checks | E24=Required environment and dependencies are ready | F24=1. Prepare preconditions
+2. Execute: Implement firmware release metadata and OTA eligibility checks
+3. Record evidence | G24=Feature references and planned effort to be confirmed in the Sprint estimate | H24=Requirement completed and evidence attached | I24=27/11/2026 | J24=BLOCKED | L24=PENDING | M24=To be assigned
+A25=15 | B25=S4-CODING_15 | C25=TC-3.4.3.15 | D25=Implement firmware download, integrity verification and update status | E25=Required environment and dependencies are ready | F25=1. Prepare preconditions
+2. Execute: Implement firmware download, integrity verification and update status
+3. Record evidence | G25=Feature references and planned effort to be confirmed in the Sprint estimate | H25=Requirement completed and evidence attached | I25=28/11/2026 | J25=BLOCKED | L25=PENDING | M25=To be assigned
+A26=16 | B26=S4-CODING_16 | C26=TC-3.4.3.16 | D26=Implement OTA failure recovery and rollback reporting | E26=Required environment and dependencies are ready | F26=1. Prepare preconditions
+2. Execute: Implement OTA failure recovery and rollback reporting
+3. Record evidence | G26=Feature references and planned effort to be confirmed in the Sprint estimate | H26=Requirement completed and evidence attached | I26=28/11/2026 | J26=BLOCKED | L26=PENDING | M26=To be assigned
+A27=17 | B27=S4-CODING_17 | C27=TC-3.4.3.17 | D27=Implement advanced AI safety and sensitive-data redaction | E27=Required environment and dependencies are ready | F27=1. Prepare preconditions
+2. Execute: Implement advanced AI safety and sensitive-data redaction
+3. Record evidence | G27=Feature references and planned effort to be confirmed in the Sprint estimate | H27=Requirement completed and evidence attached | I27=29/11/2026 | J27=PASS | L27=PENDING | M27=To be assigned
+A28=18 | B28=S4-CODING_18 | C28=TC-3.4.3.18 | D28=Implement Admin monitoring for search, RAG, memory and OTA | E28=Required environment and dependencies are ready | F28=1. Prepare preconditions
+2. Execute: Implement Admin monitoring for search, RAG, memory and OTA
+3. Record evidence | G28=Feature references and planned effort to be confirmed in the Sprint estimate | H28=Requirement completed and evidence attached | I28=30/11/2026 | J28=PASS | L28=PENDING | M28=To be assigned
+A29=19 | B29=S4-CODING_19 | C29=TC-3.4.3.19 | D29=Implement Portal memory, knowledge-base and OTA management screens | E29=Required environment and dependencies are ready | F29=1. Prepare preconditions
+2. Execute: Implement Portal memory, knowledge-base and OTA management screens
+3. Record evidence | G29=Feature references and planned effort to be confirmed in the Sprint estimate | H29=Requirement completed and evidence attached | I29=30/11/2026 - 01/12/2026 | J29=PENDING | L29=PENDING | M29=To be assigned
+A30=20 | B30=S4-CODING_20 | C30=TC-3.4.3.20 | D30=Integrate final regression, release configuration and audit evidence | E30=Required environment and dependencies are ready | F30=1. Prepare preconditions
+2. Execute: Integrate final regression, release configuration and audit evidence
+3. Record evidence | G30=Feature references and planned effort to be confirmed in the Sprint estimate | H30=Requirement completed and evidence attached | I30=01/12/2026 - 02/12/2026 | J30=PASS | L30=PENDING | M30=To be assigned
+SHEET xl/worksheets/sheet5.xml
+A1=Module | B1=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A2=Code | B2=3.4.4
+A3=Check requirement | B3=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=11 | C6=1 | D6=0 | E6=0 | F6=0 | G6=9 | H6=1
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=11 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=11
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S4-TESTING_01 | C11=TC-3.4.4.1 | D11=Test memory consent, owner isolation, update and deletion | E11=Two test users; memory service available | F11=Request memory without consent; cancel; then consent; read/edit/delete; try other-user access. | G11=Synthetic personal preference | Proposed feature mapping: PA-04 | H11=No write without consent; owner-only CRUD; deletion removes accessible memory. | I11=24/11/2026 | J11=BLOCKED | L11=PENDING | M11=To be assigned
+A12=2 | B12=S4-TESTING_02 | C12=TC-3.4.4.2 | D12=Test memory revision conflicts and stale-update rejection | E12=Existing memory with version/revision contract | F12=Read same memory twice; update first; submit stale update; verify stored revision. | G12=Two edits from same starting revision | Proposed feature mapping: PA-04 | H12=Stale edit rejected or resolved by documented conflict policy. | I12=25/11/2026 | J12=BLOCKED | L12=PENDING | M12=To be assigned
+A13=3 | B13=S4-TESTING_03 | C13=TC-3.4.4.3 | D13=Test personalization settings applied to AI sessions | E13=Test profile; configured AI session | F13=Change supported preference; open new session; compare applied profile; attempt invalid setting. | G13=Language/style preference fixture | Proposed feature mapping: PA-05, AI-07 | H13=Authorized supported preference applies to new session. | I13=26/11/2026 | J13=BLOCKED | L13=PENDING | M13=To be assigned
+A14=4 | B14=S4-TESTING_04 | C14=TC-3.4.4.4 | D14=Test Internet Search results, citations and provider failures | E14=Conditional P2 scope approved; search provider configured | F14=Submit search; inspect sources; simulate provider failure. | G14=Known search topic; provider error | Proposed feature mapping: USR-10, AI-10, AI-24 | H14=Sources match provider results; safe failure without fabricated citations. | I14=27/11/2026 | J14=BLOCKED | L14=PENDING | M14=To be assigned
+A15=5 | B15=S4-TESTING_05 | C15=TC-3.4.4.5 | D15=Test Knowledge Base access control and RAG source filtering | E15=Conditional P2 scope approved; RAG service and two users | F15=Ingest permitted test document; query as owner and other user; inspect retrieved context. | G15=Synthetic documents with access restrictions | Proposed feature mapping: USR-11, AI-13 | H15=Only authorized sources used; cross-user retrieval denied. | I15=28/11/2026 | J15=BLOCKED | L15=PENDING | M15=To be assigned
+A16=6 | B16=S4-TESTING_06 | C16=TC-3.4.4.6 | D16=Test personal planning proposal and confirmation behavior | E16=Planning service and test user | F16=Submit goal; inspect draft; cancel; verify no write; repeat and confirm; check stored plan/tasks. | G16=Goal with two planned activities | Proposed feature mapping: PA-06 | H16=Draft shown; cancel writes nothing; confirmed plan and tasks persist. | I16=29/11/2026 | J16=BLOCKED | L16=PENDING | M16=To be assigned
+A17=7 | B17=S4-TESTING_07 | C17=TC-3.4.4.7 | D17=Test voice business operations and missing-data prompts | E17=Voice session and authorized tools | F17=Request business operation with missing data; answer clarification; cancel then confirm. | G17=Incomplete calendar/task request | Proposed feature mapping: PA-09 | H17=Missing data clarified; authorized confirmed action only. | I17=30/11/2026 | J17=BLOCKED | L17=PENDING | M17=To be assigned
+A18=8 | B18=S4-TESTING_08 | C18=TC-3.4.4.8 | D18=Test multi-step confirmation, retry, idempotency and failure handling | E18=Test multi-step operation with injected failure | F18=Request multiple actions; confirm; inject a step failure; retry according to policy. | G18=Two related synthetic actions | Proposed feature mapping: PA-23 | H18=Confirmation precedes writes; step outcomes and retry are safe; no duplicate write. | I18=01/12/2026 | J18=BLOCKED | L18=PENDING | M18=To be assigned
+A19=9 | B19=S4-TESTING_09 | C19=TC-3.4.4.9 | D19=Test task priority, progress, deadlines and periodic reports | E19=Task service with known completion/deadline fixtures | F19=Set priority/progress; request period report; inspect deadline eligibility. | G19=Incomplete, complete and overdue tasks | Proposed feature mapping: PA-11, PA-12, PA-18, PA-22 | H19=Priority/progress correct; reports and alerts respect state/timezone. | I19=01/12/2026 | J19=PENDING | L19=PENDING | M19=To be assigned
+A20=10 | B20=S4-TESTING_10 | C20=TC-3.4.4.10 | D20=Test OTA eligibility, integrity checks, failure recovery and status | E20=Supported test robot and authorized OTA test setup | F20=Check eligibility and valid image metadata; simulate invalid integrity and interrupted update. | G20=Test firmware metadata, invalid checksum | Proposed feature mapping: ADM-13, DEV-10 | H20=Only eligible valid update accepted; failure reported and recovery follows contract. | I20=02/12/2026 | J20=BLOCKED | L20=PENDING | M20=To be assigned
+A21=11 | B21=S4-TESTING_11 | C21=TC-3.4.4.11 | D21=Test privacy, sensitive-data redaction and final regression | E21=Test accounts, dummy secret and regression suite | F21=Exercise privacy-sensitive operations; inspect redacted logs and authorized responses; run approved regression. | G21=Synthetic sensitive fixture | Proposed feature mapping: USR-12, ADM-09 | H21=No credential leakage; unauthorized access rejected; failures recorded. | I21=02/12/2026 | J21=PASS | L21=PENDING | M21=To be assigned
+SHEET xl/worksheets/sheet6.xml
+A1=Module | B1=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A2=Code | B2=3.4.5
+A3=Check requirement | B3=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=4 | C6=0 | D6=0 | E6=0 | F6=0 | G6=3 | H6=1
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=4 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=4
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S4-FIX_01 | C11=TC-3.4.5.1 | D11=Fix memory, personalization and privacy defects | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Fix memory, personalization and privacy defects
+3. Record evidence | G11=Feature references and planned effort to be confirmed in the Sprint estimate | H11=Requirement completed and evidence attached | I11=28/11/2026 | J11=BLOCKED | L11=PENDING | M11=To be assigned
+A12=2 | B12=S4-FIX_02 | C12=TC-3.4.5.2 | D12=Fix search, RAG and multi-step action defects | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Fix search, RAG and multi-step action defects
+3. Record evidence | G12=Feature references and planned effort to be confirmed in the Sprint estimate | H12=Requirement completed and evidence attached | I12=30/11/2026 | J12=BLOCKED | L12=PENDING | M12=To be assigned
+A13=3 | B13=S4-FIX_03 | C13=TC-3.4.5.3 | D13=Fix task reports, OTA and firmware recovery defects | E13=Required environment and dependencies are ready | F13=1. Prepare preconditions
+2. Execute: Fix task reports, OTA and firmware recovery defects
+3. Record evidence | G13=Feature references and planned effort to be confirmed in the Sprint estimate | H13=Requirement completed and evidence attached | I13=02/12/2026 | J13=BLOCKED | L13=PENDING | M13=To be assigned
+A14=4 | B14=S4-FIX_04 | C14=TC-3.4.5.4 | D14=Fix Portal, security and release-regression defects | E14=Required environment and dependencies are ready | F14=1. Prepare preconditions
+2. Execute: Fix Portal, security and release-regression defects
+3. Record evidence | G14=Feature references and planned effort to be confirmed in the Sprint estimate | H14=Requirement completed and evidence attached | I14=03/12/2026 | J14=PENDING | L14=PENDING | M14=To be assigned
+SHEET xl/worksheets/sheet7.xml
+A1=Module | B1=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A2=Code | B2=3.4.6
+A3=Check requirement | B3=Sprint 4 - Advanced AI, Memory, RAG, OTA & Multi-Step Actions
+A4=Tester | B4=To be assigned
+A5=Status | B5=TOTAL | C5=PASS | D5=FAIL | E5=Not Implemented | F5=SKIPPED | G5=BLOCKED | H5=PENDING
+B6=2 | C6=0 | D6=0 | E6=0 | F6=0 | G6=0 | H6=2
+A7=Re-test Status | B7=TOTAL | C7=PASS | D7=FAIL | E7=Not Implemented | F7=SKIPPED | G7=BLOCKED | H7=PENDING
+B8=2 | C8=0 | D8=0 | E8=0 | F8=0 | G8=0 | H8=2
+A10=STT | B10=Test case ID | C10=Local requirement ref. | D10=Test case description | E10=Pre-Condition | F10=Step | G10=Data | H10=Expected Result | I10=Planned Test Date | J10=Actual Result | K10=Re-test Date | L10=Re-test Result | M10=Assign to
+A11=1 | B11=S4-REVIEW_01 | C11=TC-3.4.6.1 | D11=Sprint Review: demonstrate advanced AI, memory, RAG and OTA readiness | E11=Required environment and dependencies are ready | F11=1. Prepare preconditions
+2. Execute: Sprint Review: demonstrate advanced AI, memory, RAG and OTA readiness
+3. Record evidence | G11=Feature references and planned effort to be confirmed in the Sprint estimate | H11=Requirement completed and evidence attached | I11=03/12/2026 | J11=PENDING | L11=PENDING | M11=To be assigned
+A12=2 | B12=S4-REVIEW_02 | C12=TC-3.4.6.2 | D12=Sprint Retrospective: record release risks and final handover actions | E12=Required environment and dependencies are ready | F12=1. Prepare preconditions
+2. Execute: Sprint Retrospective: record release risks and final handover actions
+3. Record evidence | G12=Feature references and planned effort to be confirmed in the Sprint estimate | H12=Requirement completed and evidence attached | I12=03/12/2026 | J12=PENDING | L12=PENDING | M12=To be assigned
+SHEET xl/worksheets/sheet8.xml
+A1=SPRINT 4 - ACCEPTANCE CHECKLIST
+A2=Only mark PASS when actual evidence is attached; use BLOCKED when an environment, provider, OTA server or device is unavailable.
+A4=STT | B4=Check requirement | C4=Required evidence | D4=Actual Result | E4=Re-test Result | F4=Assign to
+A5=1 | B5=Sprint goal and backlog approved | C5=Test report, API evidence, OTA log or demo recording | D5=PENDING | E5=PENDING | F5=Entire team
+A6=2 | B6=Memory, privacy and personalization controls | C6=Test report, API evidence, OTA log or demo recording | D6=PENDING | E6=PENDING | F6=Entire team
+A7=3 | B7=Internet Search and RAG access control | C7=Test report, API evidence, OTA log or demo recording | D7=PENDING | E7=PENDING | F7=Entire team
+A8=4 | B8=Personal planning and multi-step confirmation | C8=Test report, API evidence, OTA log or demo recording | D8=PENDING | E8=PENDING | F8=Entire team
+A9=5 | B9=Task reports, deadlines and follow-up | C9=Test report, API evidence, OTA log or demo recording | D9=PENDING | E9=PENDING | F9=Entire team
+A10=6 | B10=OTA validation, recovery and release evidence | C10=Test report, API evidence, OTA log or demo recording | D10=PENDING | E10=PENDING | F10=Entire team
+A11=7 | B11=Regression, Sprint Review and final handover | C11=Test report, API evidence, OTA log or demo recording | D11=PENDING | E11=PENDING | F11=Entire team

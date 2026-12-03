@@ -1,7 +1,9 @@
 """Runtime selection is process-local; local settings never read cloud .env."""
 from typing import ClassVar, Literal
+import ipaddress
+import socket
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +24,7 @@ class LocalLLMSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="LOCAL_LLM_", extra="ignore",
                                      hide_input_in_errors=True)
     base_url: str = "http://127.0.0.1:8001/v1"
+    remote_host_allowlist: str = ""
     api_key: SecretStr | None = Field(default=None, repr=False)
     timeout_seconds: float = Field(default=90, gt=0, le=300, allow_inf_nan=False)
     connect_timeout_seconds: float = Field(default=5, gt=0, le=30, allow_inf_nan=False)
@@ -42,11 +45,45 @@ class LocalLLMSettings(BaseSettings):
     def loopback_only(cls, value: str) -> str:
         from urllib.parse import urlsplit
         parsed = urlsplit(value)
-        if (parsed.scheme != "http" or parsed.hostname not in ("127.0.0.1", "localhost", "::1")
-                or parsed.username or parsed.password or parsed.query or parsed.fragment
-                or parsed.path.rstrip("/") != "/v1"):
-            raise ValueError("Local LLM requires a loopback HTTP /v1 URL")
+        if (parsed.username or parsed.password or parsed.query or parsed.fragment
+                or parsed.path != "/v1" or parsed.hostname is None
+                or not parsed.netloc or parsed.netloc.endswith(".")
+                or parsed.hostname != parsed.hostname.lower()):
+            raise ValueError("Invalid Local LLM /v1 URL")
+        try:
+            port = parsed.port
+        except ValueError:
+            raise ValueError("Invalid Local LLM port") from None
+        loopback = parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost", "::1")
+        remote = parsed.scheme == "https" and port is None
+        if not loopback and not remote:
+            raise ValueError("Local LLM requires loopback HTTP or approved HTTPS /v1")
         return value.rstrip("/")
+
+    @model_validator(mode="after")
+    def approved_remote_destination(self):
+        from urllib.parse import urlsplit
+        parsed = urlsplit(self.base_url)
+        if parsed.scheme != "https":
+            return self
+        allowed = {host.strip().lower() for host in self.remote_host_allowlist.split(",") if host.strip()}
+        host = parsed.hostname
+        if host not in allowed or any(not name.endswith(".ngrok-free.dev") for name in allowed):
+            raise ValueError("Local LLM remote host is not approved")
+        self.resolve_public_remote_address()
+        return self
+
+    def resolve_public_remote_address(self) -> str:
+        """Resolve immediately before each connection; callers pin this IP with the original TLS SNI."""
+        from urllib.parse import urlsplit
+        host = urlsplit(self.base_url).hostname
+        try:
+            addresses = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        except OSError:
+            raise ValueError("Local LLM remote DNS resolution failed") from None
+        if not addresses or any(not ipaddress.ip_address(item[4][0]).is_global for item in addresses):
+            raise ValueError("Local LLM remote DNS destination is not public")
+        return addresses[0][4][0]
 
     @field_validator("chat_token")
     @classmethod

@@ -1,0 +1,77 @@
+BÁO CÁO KIỂM THỬ ĐỘC LẬP — AIVA-IoT + GEMMA 4 QUA NGROK
+Ngày kiểm thử: 03/12/2026, múi giờ Asia/Saigon.
+
+KẾT LUẬN: FAIL. Chưa đủ điều kiện nghiệm thu tích hợp Gemma qua ngrok.
+Báo cáo này thay thế bản test-report-vi.txt bị mất dấu do encoding. Không chạy lại kiểm thử khi tạo bản này. Bằng chứng từng test ID, requirement ID, expected, actual và status nằm trong results.json.
+
+A. Workspace, branch, commit
+Workspace: F:/codecapstone/tichhopv5.
+Branch: tichhopv5.
+HEAD: e1c4f71157b8539d524d74af99e2f2d3ca4ec9c8.
+Working tree đã có thay đổi trước kiểm thử. Không checkout, reset, clean, commit hoặc push. Không có lần chạy trên clean HEAD nên không quy các lỗi regression thành lỗi mới do tích hợp.
+
+B. Kiến trúc và luồng thực tế
+source-audit.txt ghi đầy đủ các đường đi và dẫn chiếu file, dòng code. Adapter hiện có LlamaServerAdapter dùng OpenAI-compatible, discovery model, SSE, cancellation và tái sử dụng HTTP client; không dùng Ollama native protocol. Các kết luận source không thay thế bằng chứng runtime.
+
+C. Cấu hình Local AI Provider
+LocalLLMSettings chỉ chấp nhận loopback HTTP /v1. URL HTTPS ngrok được cung cấp bị ValidationError tại AI_SERVER/app/core/runtime_config.py:40–48. remote-validator.json lưu lần tái hiện thực bằng Python.
+Không sửa validator, adapter, env file, Admin Provider Settings hoặc cấu hình inference engine/tunnel. Không tạo provider adapter mới.
+
+D. API connectivity
+DNS phân giải thành công. HTTPS giữ xác minh certificate mặc định. /health trả 200 trong 0.222 giây.
+/v1/models thiếu key trả 401 trong 0.082 giây; sai key trả 401 trong 0.083 giây. Key cấu hình hiện có trả 401; reload và retry sau khi người dùng cho phép rõ header xác thực vẫn trả 401 trong 0.270 giây.
+Không lấy được model ID. Không hard-code model ID hoặc fallback sang cloud.
+Chat completion, SSE, tiếng Việt/Unicode, JSON/schema, hội thoại nhiều lượt, context, cancellation và concurrency thật chưa chạy do credential không được chấp nhận: BLOCKED.
+
+E. Bảo mật và xử lý lỗi
+Kiểm tra thiếu/sai key thật đạt yêu cầu từ chối 401. Các kiểm tra timeout, mạng lỗi, response/model không hợp lệ, vượt context, cross-user, duplicate write, retry ghi dữ liệu và secret exposure trên pipeline thật còn BLOCKED.
+Một retry bị automatic approval review từ chối gửi secret đến remote; đã dừng, báo Manager, chỉ retry sau khi người dùng cho phép rõ. Không ghi secret vào output hoặc evidence. Một probe health bị chặn vì usage limit của approval review; probe được thực hiện sau yêu cầu tiếp tục của người dùng.
+
+F. Nghiệp vụ và database
+Chưa có database kiểm thử cách ly và tài khoản test được xác minh, được phép. Memory consent/recall/update/delete, planning, task/calendar, timezone, ownership, deduplication và persistence thực đều BLOCKED.
+Không thực hiện DB SELECT, mutation, migration hoặc schema change. Không chạy personal-assistant.spec.ts vì suite tự CREATE DATABASE, migration và DROP DATABASE với .env/root fallback. Các suite MySQL cần opt-in cũng chưa được phép thực thi.
+Các nguy cơ privacy trong source-audit.txt chưa phải bằng chứng runtime rò rỉ dữ liệu hoặc vượt consent.
+
+G. Frontend
+Typecheck PASS, exit 0. Build cuối PASS, exit 0; lần đầu lỗi cấp phát bộ nhớ môi trường, retry tuần tự với heap cap chỉ trong tiến trình đã thành công. Unit tests: 63/63 PASS, exit 0.
+Browser regression UI/BFF fixture: 5/5 PASS trong 15.0 giây, exit 0. Bao gồm chat nhiều lượt/IME/retry, pairing/RBAC, admin settings/recovery, usage và task/plan progress. Runner dùng Backend HTTP fixture trong RAM, không phải Gemma hoặc database E2E thật.
+Probe http://127.0.0.1:3100/login, BE :3000/health và AI :8000/health, :8002/health đều ConnectError tại thời điểm kiểm tra; local-health.json lưu kết quả. Không restart dịch vụ.
+E2E frontend với tài khoản test và Gemma thật: BLOCKED.
+
+H. ESP32 và voice
+COM4 CH343 hiện diện. Mở thụ động 115200 baud với DTR/RTS false trước open, đọc 1135 bytes trong 8 giây. Không gửi lệnh, reset, flash hoặc thay pin/config; không lưu raw log có thể chứa secret.
+Chỉ xác minh truy cập serial. Chưa có bằng chứng mic → STT → Gemma → TTS → loa, pairing/session/reconnect thực: BLOCKED. Không dùng serial access hoặc fixture để tuyên bố phần cứng PASS.
+idf.py, cmake, ninja chưa được phát hiện trong PATH của shell; IDF_PATH không có. Firmware build BLOCKED. Các build cũ không được tính là bằng chứng mới.
+
+I. Benchmark
+Chỉ có elapsed time của các HTTP health/auth probes. Chưa có inference, TTFT, tokens/s, E2E hoặc các phân đoạn của sáu nhóm nghiệp vụ. Không tính Average/Median/P95 từ mẫu không đủ và không dùng benchmark lịch sử làm kết quả phiên này.
+
+J. Bottleneck
+source-audit.txt nêu các ứng viên chưa được đo: delegated chat có analysis rồi generation, browser đợi JSON đầy đủ, STT bắt đầu sau capture boundary. HTTP llama client đã tái sử dụng kết nối. Không tự tối ưu source trong giai đoạn kiểm thử.
+
+K. Lỗi và regression
+BE typecheck/build cuối PASS. Selected regression: 38 suites gồm 37 PASS, 1 FAIL; 629 tests gồm 627 PASS, 1 FAIL, 1 SKIP; exit 1. calendar-voice-write-gate.spec.ts:28 kỳ vọng 403 nhưng nhận 400.
+BE auth/authorization API fixture E2E: 5/5 PASS, exit 0; không phải persistence E2E thật.
+AI full suite lần đầu collection exit 2 do thiếu integrated Backend tokens trước autouse fixture. Rerun với development-mock chỉ trong tiến trình dừng tiến độ ở 82%, đã ngắt tiến trình do Tester tạo; kết quả incomplete, BLOCKED, không có final count.
+AI targeted: 169 tests, 166 PASS, 3 FAIL, exit 1. Xem ai-targeted.txt và ai-targeted.xml. Các vị trí thất bại: test_pa_understanding.py:408, test_pa_dialogue.py:280 và :305.
+defects-review.txt là review source chỉ đọc: BE fixture thiếu field hợp lệ trước permission gate; ordinary chat adapter luôn thinkingFalse; dialogue deterministic mode không consume ScriptedGemma queue khiến response kế tiếp lệch. Giữ nguyên regression FAIL, không thay assertion. Những lỗi này không chứng minh successful unauthorized write hoặc consent bypass.
+
+L. Đề xuất theo ưu tiên
+1. Quản trị cung cấp key đúng qua LOCAL_LLM_API_KEY hoặc secret store, không qua chat/log; xác minh model discovery.
+2. Trình duyệt sửa hẹp validator cho HTTPS remote đã được phép và header ngrok trong adapter hiện có; giữ TLS và URL safeguards. Không tạo adapter mới.
+3. Cung cấp database cách ly, tài khoản test và runtime; thực thi nghiệp vụ/persistence/security/E2E thật.
+4. Sau khi được duyệt, sửa fixture theo contract, giữ kỳ vọng permission/consent và chạy lại regression bắt buộc.
+5. Hoàn tất full AI regression bị treo, voice thật và benchmark.
+
+M. File, cấu hình và tác động
+Không sửa source nghiệp vụ, test/assertion, env/config hoặc tài liệu sẵn có. Không thay API, schema 37 bảng hoặc dữ liệu. Không tạo logic trùng hoặc xóa logic.
+Đã khôi phục dependency đúng lockfile bằng npm ci --ignore-scripts --no-audit --no-fund trong BE và frontend/next-app, cả hai exit 0. Chỉ đặt PATH, heap cap và fixture mode trong tiến trình kiểm thử; build/test tạo ignored artifacts.
+Evidence mới nằm trong reports/gemma-integration-20261203. AI_SERVER/logs/ai_server.log là tracked runtime log có tăng trong kiểm thử; giữ nguyên, không restore hoặc ghi đè log cũ. Không tuyên bố mọi file không đổi.
+Mọi phiên kiểm thử do Tester tạo đã kết thúc hoặc được ngắt. Browser runner đã cleanup host của chính nó. Không tắt llama-server, ngrok hoặc dịch vụ của người dùng.
+
+N. Tổng hợp
+28 nhóm evidence: 13 PASS, 3 FAIL, 12 BLOCKED, 0 SKIP. Đây là số nhóm, không cộng lẫn số unit tests; 1 test skipped trong BE được ghi riêng.
+AC03 incompatibility FAIL; AC10 regression FAIL. Các phần live bắt buộc của AC02/04/05/06/07/08/09 còn BLOCKED. AC01–AC11 đã được Manager chốt trước thực thi, không thay tiêu chí để đạt PASS.
+
+O. Kết luận đưa vào sử dụng
+Final status: FAIL. Chưa đủ điều kiện đưa Gemma 4 qua ngrok vào AIVA-IoT. Cần giải quyết incompatibility và credential, rồi hoàn tất các bài kiểm thử bắt buộc còn thiếu bằng runtime thực. Không nghiệm thu hệ thống hoàn chỉnh từ kết quả fixture.

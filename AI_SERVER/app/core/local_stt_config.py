@@ -12,8 +12,9 @@ class LocalSTTSettings(BaseSettings):
     engine: Literal["faster-whisper"] = "faster-whisper"
     model: str = "Systran/faster-whisper-small"
     cache_dir: Path = Path.home() / ".cache" / "huggingface" / "hub"
-    device: Literal["cuda"] = "cuda"
-    compute_type: Literal["float16", "int8_float16"] = "float16"
+    # CPU/int8 is for machines without CUDA (for example AMD GPU hosts).
+    device: Literal["cuda", "cpu"] = "cuda"
+    compute_type: Literal["float16", "int8_float16", "int8"] = "float16"
     language: Literal["vi"] = "vi"
     beam_size: int = Field(default=5, ge=1, le=10)
     timeout_seconds: float = Field(default=30, gt=0, le=120, allow_inf_nan=False)

@@ -1,0 +1,83 @@
+﻿AUDIT SOURCE — AIVA-IoT + GEMMA LLAMA.CPP + NGROK
+Ngày: 2026-12-03
+Workspace: F:\codecapstone\tichhopv5
+Branch/HEAD theo Manager: tichhopv5 / e1c4f71157b8539d524d74af99e2f2d3ca4ec9c8
+Phạm vi: chỉ đọc source và discovery công cụ. Không thực thi application test/build/runtime, không đổi source/config/Git/schema/database. Artifact báo cáo mới là thay đổi duy nhất của Coder.
+Các source/log/firmware dirty trước phiên thuộc thay đổi sẵn có, được giữ nguyên.
+
+1. PROVIDER VÀ BLOCKER NGROK
+Local dùng llama.cpp OpenAI-compatible, không phải Ollama: AI_SERVER/app/clients/local/llama.py:51 GET /models; :117–132 POST /chat/completions.
+Blocker từ source: AI_SERVER/app/core/runtime_config.py:40–48 chỉ chấp nhận HTTP loopback /v1. URL HTTPS ngrok đã yêu cầu bị validator từ chối trước network.
+Không thấy đường cấu hình thay thế:
+- BE/src/modules/ai-providers/ai-providers.service.ts:262–269: Admin chỉ isEnabled/defaultLlmModelId, không Base URL; :285 cấm credential LOCAL.
+- AI_SERVER/app/clients/openai_llm.py:28 hard-code https://api.openai.com/v1, dùng Responses API.
+- AI_SERVER/app/clients/provider_factory.py:10–35 cloud Gemini/OpenAI, local dùng cùng LlamaServerAdapter.
+- AI_SERVER/app/api/local_runtime.py:72–74 và app/api/robot_websocket.py:265–271 đều tạo adapter bằng LocalLLMSettings.
+Header llama.py:202–207 gồm Authorization Bearer và Content-Type; chưa có ngrok-skip-browser-warning.
+Model ID không hard-code: llama.py:59–65 yêu cầu đúng một model API rồi cache _model_id. Không có env override model local.
+Biến cấu hình thật từ runtime_config.py:22–38:
+LOCAL_LLM_BASE_URL; LOCAL_LLM_API_KEY; LOCAL_LLM_CHAT_TOKEN; LOCAL_LLM_TIMEOUT_SECONDS; LOCAL_LLM_CONNECT_TIMEOUT_SECONDS; LOCAL_LLM_MAX_RETRIES; LOCAL_LLM_MAX_OUTPUT_TOKENS; LOCAL_LLM_VOICE_CHAT_MAX_OUTPUT_TOKENS; LOCAL_LLM_VOICE_CHAT_MAX_OUTPUT_CHARS; LOCAL_LLM_MAX_OUTPUT_CHARS; LOCAL_LLM_MAX_CONTEXT_TOKENS; LOCAL_LLM_MAX_SESSIONS; LOCAL_LLM_MAX_TURNS; LOCAL_LLM_SESSION_TTL_SECONDS; LOCAL_LLM_SYSTEM_PROMPT.
+AI_RUNTIME chọn cloud/local tại runtime_config.py:13.
+Startup scripts/run_local.py:14–17 đọc .env.local, không override process env; ép AI_RUNTIME=local; bind 127.0.0.1:8002.
+Không ghi secret hay credential vào báo cáo.
+Timeout mặc định 90 giây/connect 5 giây. Retry mặc định 1, giới hạn 2; chỉ ConnectError/ConnectTimeout. Structured business request không retry (llama.py:133–150). AsyncClient reuse :25–31, trust_env=False, follow_redirects=False. SSE :154–180; JSON Schema :127–130; context ước lượng ký tự/4 :111–113; cancellation AudioContext và response cleanup :183–200.
+
+2. LUỒNG WEB THẬT
+frontend/next-app/src/components/user/UserSections.tsx:371–471 readiness/history/conversation ID/gửi chat; :590 loading.
+frontend/next-app/src/lib/operations.ts:18 POST /web-chat/messages.
+frontend/next-app/src/lib/server/backend.ts:27 BFF truyền JWT server-side; timeout chat 105 giây. Browser nhận JSON đầy đủ, không streaming.
+BE/src/modules/ai/ai.controller.ts:26 gọi AiService.chat.
+BE/src/modules/ai/ai.service.ts:59–88 dùng AI_SERVER_LOCAL_URL (default http://127.0.0.1:8002), tool service token và signed delegation scope schedule.query; POST /internal/pa08-chat, stream=false, timeout 120 giây.
+AI_SERVER/app/api/local_chat.py:38–44 kiểm service token. Delegation chạy structured analysis :86–102; schedule workflow :111–123; ordinary chat chạy Llama stream :187.
+BE persist sau response ai.service.ts:92–94; AI_SERVER RAM history keyed user/session local_chat.py:133,203.
+Legacy branch ai.service.ts:32–56 gọi /internal/web-chat khi thiếu tool-auth nhưng có web token. Cloud route AI_SERVER/app/api/web_chat.py:46–58 resolve Backend config và quota_gemini; Local runtime trả 503 cho route legacy local_runtime.py:105–108.
+Local /local/chat auth bằng LOCAL_LLM_CHAT_TOKEN riêng, local_chat.py:46–50. user_id/session_id do trusted caller truyền, không phải quyền user browser tự khai.
+
+3. LUỒNG ROBOT/VOICE
+xiaozhi-esp32/main/protocols/websocket_protocol.cc:160–176: Authorization, Protocol-Version, Device-Id/Client-Id, Device-Uid/Device-Credential. Opus :310; nhận hello session :329–331.
+AI_SERVER/app/api/lan_robot.py:48–59: WSS, có ngoại lệ Local loopback proxy trong thay đổi sẵn có.
+Integrated proof :80, Backend authorize :89, routing override theo thiết bị :90, resolve config :91.
+resolved_execution_runtime :39–45 hỗ trợ GEMINI→cloud, LOCAL→local; OPENAI chưa được integrated gateway này hỗ trợ. Runtime phải khớp provider :94–96.
+app/core/gateway_routing_config.py:11–17,35–39: AI_SERVER_GATEWAY_LOCAL_DEVICE_UIDS, AI_SERVER_GATEWAY_LOCAL_PROVIDER_ID, AI_SERVER_GATEWAY_LOCAL_MODEL_ID. Đây là ID cấu hình BE, không override URL llama.
+lan_robot.py:123–126 chọn live_local.create_local_robot hoặc create_live_robot Gemini.
+app/services/live_local.py:785–905 reuse Local STT/Llama/Piper TTS, QuotaLLMAdapter :806, BackendScheduleAdapter :814, CalendarVoiceWorkflow :820, IntentUnderstanding :822, PlanningVoiceFlow :824, DialogueManager :830.
+Shared post-STT handle_local_voice_transcript :154; orchestrator injection :863–866.
+Gateway session ID check lan_robot.py:186; heartbeat revalidate Backend :188–191; resolve cấu hình mỗi turn :199–202; abort scoped turn :223–229; playback ACK :217–222.
+Không kết luận hardware/voice thực PASS bằng source.
+
+4. PERSONAL ASSISTANT VÀ DATABASE
+Nguồn architecture .audit-docs/C1SE40_Architecture_Design_AIVA_IoT.docx.txt:81–97: AI interprets, NestJS authorizes/persists MySQL; :535 yêu cầu 37 bảng.
+BE/src/modules/personal-assistant/personal-assistant.controller.ts:48–157 task CRUD/priority/progress; :213–257 plan/calendar; :341–367 memory CRUD.
+BE/src/modules/calendar/tool-execution.controller.ts:25–116 task prepare/confirm; :152–258 schedule/summary/planning context/commit.
+BE/src/modules/devices/ownership.controller.ts:38–48 device personal-memory.
+Voice calendar write gates live_local.py:820–821 và tool-execution.controller.ts:343.
+Ordinary web delegation chỉ schedule.query, không đồng nghĩa đầy đủ workflow memory/planning voice.
+Không query hay ghi DB trong audit; chưa xác minh schema/runtime/persistence/ownership end-to-end.
+
+5. SECURITY FINDINGS — SOURCE-ONLY, CHƯA XÁC NHẬN BẰNG RUNTIME
+S1: BE/src/modules/ai/ai.repository.ts:134–145 mặc định saveHistory=true; lỗi query privacy cũng true, có nguy cơ fail-open.
+S2: ai.repository.ts:150 query personal_memories chỉ WHERE user_id, không thấy consent/expiry/deleted filter. AiService:64–86 truyền memories; local_chat.py:153–158 đưa vào prompt. PersonalizedAssistant guards :168 chỉ chạy khi memories/system_prompt/assistant_name đều None. Cần đối chiếu schema/business consent và runtime trước kết luận vi phạm.
+S3: local_chat.py:120–121 cố định “Hôm nay” dù structured query có thể có range khác; cần test ngày mai/tuần/range.
+S4: BFF timeout 105 giây ngắn hơn BE 120 giây; cần kiểm kết quả/persistence muộn.
+S5: local_runtime.py:54–59 buộc STT/TTS ready cho overall readiness dù text không dùng audio; LLM discovery cached chưa chứng minh generation đang hoạt động.
+S6: context estimate ký tự/4 chưa phải tokenizer; cần prompt sát/vượt context và Unicode.
+Không báo cross-user leak hay secret exposure runtime khi chưa có thực thi chứng minh.
+
+6. BOTTLENECK CANDIDATES — CHƯA ĐO
+- Web delegated request luôn analysis trước; ordinary chat còn generation tiếp (local_chat.py:100–109,187): có thể ít nhất hai inference khi nhánh này hoàn tất. Chưa đo overhead.
+- Web browser/BE chờ JSON đầy đủ; /local/chat riêng có SSE.
+- HTTP llama client đã reuse, không kết luận là lỗi thiếu reuse.
+- Voice STT bắt đầu sau capture boundary (live_local.py:894; orchestrator.py:223–229).
+- Orchestrator có trace STT/intent/Gemma/TTS/TTFT (orchestrator.py:298,335–356,386–398,441–459) có thể reuse đo benchmark.
+Chưa đo TPS, TTFT, network latency, inference processing, DB latency, E2E, P95 hay số call runtime. Không suy benchmark mới từ benchmark lịch sử task.
+
+7. RAG/SEARCH VÀ FIRMWARE SDK
+.audit-docs/C_AIVA_IoT_Product_Backlog.xlsx.txt:113–114,128,131,142 ghi USR-10 search, USR-11 RAG, AI-10/13/24 Conditional/deferred. Search implementation không tìm thấy RAG/vector/embedding pipeline. Không thêm chức năng để test.
+Discovery Get-Command idf.py,cmake,ninja,python chỉ tìm thấy Python314. IDF_PATH absent. Có build-clean/build-dual* cũ trong workspace nhưng không chứng minh SDK hiện khả dụng. Không build/flash hay sửa config. Chưa kiểm tra tất cả vị trí SDK ngoài PATH, nên chỉ kết luận chưa có toolchain trong môi trường shell đã kiểm.
+
+8. PHƯƠNG ÁN NHỎ NHẤT — CHƯA TRIỂN KHAI
+Mở rộng validator có chủ đích để chấp nhận HTTPS endpoint ngrok được duyệt, giữ chặn URL có credential/query/fragment và giữ TLS certificate validation; thêm header ngrok trong adapter hiện có. Reuse LlamaServerAdapter, discovery, SSE, cancellation/error mapping và shared PA/voice boundaries. Không tạo provider adapter mới, không đổi firmware/protocol/schema/inference engine/tunnel.
+Theo task, Manager cần trình nguyên nhân/phương án trước khi source change; audit này không tự sửa.
+
+KẾT LUẬN AUDIT
+Remote ngrok không thể cấu hình bằng đường provider hiện có do validator loopback. Đây là incompatibility source có bằng chứng, chưa phải kết quả chạy integration. Chưa đủ bằng chứng đưa Gemma qua ngrok vào AIVA-IoT; cần execution độc lập của Tester và giải quyết blocker đã duyệt. Không tuyên bố final acceptance PASS.

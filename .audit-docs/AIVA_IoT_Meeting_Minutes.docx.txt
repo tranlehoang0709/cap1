@@ -1,0 +1,404 @@
+DOCUMENT NAME: MEETING MINUTES
+Document Title
+Meeting Minutes Document
+Reporting Period
+September – December 2026
+Authors & Project
+C1SE.40 — AIVA-IoT
+Document Prepared
+12 November 2026
+File name
+AIVA_IoT_Meeting_Minutes.docx
+Access
+Project Team and CMU Program
+
+REVISION HISTORY
+Version
+Date
+Comments
+Author
+Approval
+1.0
+06/09/2026
+Initial project introduction and requirements discussion
+Hoàng
+Pending
+2.0
+12/09/2026
+Project Proposal review and scope finalization
+Hoàng
+Pending
+3.0
+19/09/2026
+Project Plan, Product Backlog, and Sprint preparation
+Hoàng
+Pending
+4.0
+08/10/2026
+Sprint 1 review and retrospective
+Hoàng
+Pending
+5.0
+27/10/2026
+Sprint 2 review and retrospective
+Hoàng
+Pending
+6.0
+15/11/2026
+Sprint 3 review and retrospective
+Hoàng
+Pending
+Documentation revision 2
+02/12/2026
+Added pending decision register; no invented meeting results.
+C1SE.40 (review copy)
+Pending
+
+DOCUMENT APPROVALS
+The following signatures are reserved for review and approval of this document.
+Name / Role
+Signature
+Date
+MSc. Nguyễn Thái Hoàng — Project Mentor
+
+
+Trần Lê Hoàng — Project Leader
+
+
+Phạm Hoàng Long — Scrum Master
+
+
+Đỗ Ngọc Thịnh — Team Member
+
+
+Nguyễn Huỳnh Trí — Team Member
+
+
+Phạm Đình Quang — Team Member
+
+
+
+LIST OF TABLES
+Table 1: Project Introduction and Topic Discussion
+Table 2: Proposal Review
+Table 3: Project Plan Overview
+Table 4: Product Backlog Meeting
+Table 5: Sprint 1 Planning Meeting
+Table 6: Sprint 1 Review Meeting
+Table 7: Sprint 1 Retrospective
+Table 8: Sprint 2 Planning Meeting
+Table 9: Sprint 2 Review Meeting
+Table 10: Sprint 2 Retrospective
+Table 11: Sprint 3 Planning Meeting
+Table 12: Sprint 3 Review Meeting
+Table 13: Sprint 3 Retrospective
+Table 14: Sprint 4 Planning Meeting
+Table 15: Sprint 4 Review Meeting
+Table 16: Sprint 4 Retrospective
+Table 17: Project Closing and Handover Meeting
+
+Table 1: Project Introduction and Topic Discussion
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Project Introduction and Topic Discussion
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+06/09/2026
+1:00 PM
+4:00 PM
+Attendees
+Hoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+Project Proposal; Project scope
+Content
+• Introduce the five team members and identify the Project Leader and Scrum Master.• Discuss the AIVA-IoT topic, target users, Xiaozhi ESP32 devices, and the cloud-first AI approach.• Identify the expected modules: Admin Portal, User Portal, Backend, AI_SERVER, Firmware, and Personal Assistant.
+Result / Expected outcome
+• Proposed team roles and project scope are recorded for confirmation.• Agile Scrum and the September–December project timeline are proposed.
+
+Table 2: Proposal Review
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Proposal Review
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+12/09/2026
+9:00 PM
+10:00 PM
+Attendees
+ThS. Hoang, Nguyen Thai — MentorHoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+AIVA-IoT Proposal
+Content
+• Review project objectives, voice assistant architecture, device management, and AI processing requirements.• Discuss 79-feature scope, shared System API Key, admin-only provider selection, and major integration risks.• Review the proposal effort baseline of 1,350 person-hours and the estimated budget of USD 4,550.
+Result / Expected outcome
+• Proposal scope and budget baseline are prepared for mentor/team confirmation.• Open requirements and integration risks are identified for tracking.
+
+Table 3: Project Plan Overview
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Project Plan Overview
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+18/09/2026
+2:00 PM
+4:00 PM
+Attendees
+Hoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+Project Plan; Proposal
+Content
+• Review the four-Sprint delivery plan and milestone dates from 20 September to 3 December 2026.• Review responsibility areas and planned integration across AI_SERVER, Backend, Web Portal, and Xiaozhi.• Discuss Design, Coding, Testing, Fix Bugs, and Sprint review workloads.
+Result / Expected outcome
+• Four-Sprint schedule is documented as the planning baseline.• Work allocation and potential dependencies are recorded for follow-up.
+
+Table 4: Product Backlog Meeting
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Product Backlog Meeting
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+19/09/2026
+8:00 AM
+9:00 AM
+Attendees
+Hoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+Product Backlog; User Stories; Project Plan
+Content
+• Review 79 functions across Admin (14), User (13), AI_SERVER (24), Firmware (13), and Personal Assistant (15).• Clarify acceptance criteria and feature priorities; exclude user-selected providers and personal API keys.• Map feature groups to the four Sprints and discuss dependencies.
+Result / Expected outcome
+• Product Backlog mapping and acceptance criteria are prepared for confirmation.• Items requiring further refinement are documented.
+
+Table 5: Sprint 1 Planning Meeting
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Sprint 1 Planning Meeting
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+20/09/2026
+8:00 AM
+10:30 AM
+Attendees
+Hoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+Project Plan; Product Backlog; User Stories; Sprint 1 Backlog
+Content
+• Confirm initial MySQL schema/migrations, JWT/RBAC, secure pairing and robot ownership work.• Plan WebSocket, Opus audio, Wi-Fi/reconnection, wake-word and firmware integration.• Allocate Design, Coding, Testing and Fix Bugs packages and define the sprint demonstration.
+Result / Expected outcome
+• Sprint 1 objective, task ownership and 250 person-hour effort baseline are reviewed.• Sprint Backlog and acceptance checklist await team confirmation.
+
+Table 6: Sprint 1 Review Meeting
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Sprint 1 Review Meeting
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+08/10/2026
+8:00 PM
+9:00 PM
+Attendees
+ThS. Hoang, Nguyen Thai — MentorHoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+Sprint 1 Backlog; Test Cases; Product Backlog
+Content
+• Review the planned authentication, device pairing and audio communication demonstration.• Check migration integrity, WebSocket/robot handshake, Opus playback and Wi-Fi recovery tests.• Record acceptance evidence, defects and blockers; do not presume approval.
+Result / Expected outcome
+• Sprint 1 planned deliverables are evaluated against acceptance criteria.• Demo outcome, mentor feedback and approval status: to be recorded after the meeting.
+
+Table 7: Sprint 1 Retrospective
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Sprint 1 Retrospective
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+08/10/2026
+3:00 PM
+5:00 PM
+Attendees
+Hoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+Sprint 1 Backlog; Test Reports; Issue Tracker
+Content
+• Evaluate coordination among Backend, AI_SERVER and Firmware contributors.• Discuss authentication, pairing, audio, device-testing and workload blockers.• Identify changes for Cloud AI integration in Sprint 2.
+Result / Expected outcome
+• Improvement actions, accountable owners and follow-up dates: to be recorded.• No completed retrospective decisions are asserted in this prepared document.
+
+Table 8: Sprint 2 Planning Meeting
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Sprint 2 Planning Meeting
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+09/10/2026
+3:00 PM
+5:00 PM
+Attendees
+Hoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+Project Plan; Product Backlog; User Stories; Sprint 2 Backlog
+Content
+• Plan the cloud STT → LLM → TTS pipeline and half-duplex turn processing.• Prioritize Admin Provider Routing, System API Key, user/provider quotas and device management.• Allocate Portal, history, AI Profile, logging and actual Backend integration tasks.
+Result / Expected outcome
+• Sprint 2 objective, task ownership and 285 person-hour effort baseline are reviewed.• Sprint Backlog and acceptance checklist await team confirmation.
+
+Table 9: Sprint 2 Review Meeting
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Sprint 2 Review Meeting
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+27/10/2026
+7:30 PM 
+9:00 PM
+Attendees
+ThS. Hoang, Nguyen Thai — MentorHoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+Sprint 2 Backlog; Test Cases; Product Backlog
+Content
+• Demonstrate planned Cloud AI voice pipeline and Portal integrations.• Review provider configuration, API-key secrecy, quota enforcement and robot reset flows.• Assess actual acceptance tests, latency, failures and unresolved integration issues.
+Result / Expected outcome
+• Sprint 2 planned deliverables are evaluated against acceptance criteria.• Demo outcome, mentor feedback and approval status: to be recorded after the meeting.
+
+Table 10: Sprint 2 Retrospective
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Sprint 2 Retrospective
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+27/10/2026
+1:30 PM 
+4:00 PM
+Attendees
+Hoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+Sprint 2 Backlog; Test Reports; Issue Tracker
+Content
+• Review Cloud AI/service dependencies and testing coverage.• Identify workload, interface and integration communication problems.• Agree improvement actions for system integration and assistant foundations in Sprint 3.
+Result / Expected outcome
+• Improvement actions, accountable owners and follow-up dates: to be recorded.• No completed retrospective decisions are asserted in this prepared document.
+
+Table 11: Sprint 3 Planning Meeting
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Sprint 3 Planning Meeting
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+28/10/2026
+1:30 PM 
+4:00 PM
+Attendees
+Hoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+Project Plan; Product Backlog; User Stories; Sprint 3 Backlog
+Content
+• Plan calendar, recurring events, personal task and reminder APIs using the MySQL schema created in Sprint 1.• Plan scheduler retry/ACK, privacy, tool-calling contracts and calendar/task interfaces.• Allocate real-data and end-to-end test scenarios; no new database schema construction is planned.
+Result / Expected outcome
+• Sprint 3 objective, task ownership and 305 person-hour effort baseline are reviewed.• Sprint Backlog and acceptance checklist await team confirmation.
+
+Table 12: Sprint 3 Review Meeting
+Meeting Information
+Product
+AIVA-IoT — AI Voice Assistant Platform for Intelligent IoT Devices
+Subject
+Sprint 3 Review Meeting
+Location
+To be confirmed (online or campus)
+Date and Time
+Date
+Start Time
+End Time
+
+15/11/2026
+1:30 PM 
+4:00 PM
+Attendees
+Hoang, Tran Le — Project LeaderLong, Pham Hoang — Scrum MasterThinh, Do Ngoc — Team MemberTri, Nguyen Huynh — Team MemberQuang, Pham Dinh — Team Member
+Related documents
+Sprint 3 Backlog; Test Cases; Product Backlog
+Content
+• Review calendar/task CRUD, recurrence, scheduling conflicts, reminders and progress features.• Demonstrate voice-command interactions with Backend and Xiaozhi where available.• Check test results from real MySQL data and record integration issues and blockers.
+Result / Expected outcome
+• Sprint 3 planned deliverables are evaluated against acceptance criteria.• Demo outcome, mentor feedback and approval status: to be recorded after the meeting.
+
+
+Sprint 4 – pending records
+This is a prepared record; outcomes, attendance, mentor feedback and approval require actual meeting evidence. Sprint 4 planning (16/11/2026) and review/retrospective (03/12/2026 planned) must be recorded by the team. Suggested agenda: confirm WBS/feature mapping, cloud/local scope, test blockers, release readiness and final document review. No meeting occurrence or decision is asserted here.
+Sprint 4 decision register – pending actual meeting confirmation
+Review planned 03/12/2026: confirm release scope (AI-04/AI-19 and ADM-13/DEV-10), actual assignments against WBS Reconciliation, actual effort, final build, unresolved P2 items and handover. Attendance, decisions, action owners, deadlines and approval must be completed from actual meeting records. No outcomes are asserted.

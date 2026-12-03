@@ -1,0 +1,26 @@
+INFO:     Started server process [18084]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-02T09:33:07.713012+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+{"timestamp":"2026-12-02T09:37:17.838835+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"531eb0ab21604d3d"}
+INFO:     127.0.0.1:61113 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-02T09:37:39.058352+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"5d81071a68353887"}
+INFO:     127.0.0.1:61194 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-02T09:37:43.990007+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"8a8c9ab0c61ef041"}
+INFO:     127.0.0.1:61226 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-02T09:37:50.128087+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"249d2e7e1762f444"}
+INFO:     127.0.0.1:61250 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-02T09:38:11.318394+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"64e4cdcc1222ff7f"}
+INFO:     127.0.0.1:53339 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-02T09:38:16.343822+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"e01123c909937dd2"}
+INFO:     127.0.0.1:53358 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-02T09:38:22.499155+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"e3ced366a6449196"}
+INFO:     127.0.0.1:53400 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)

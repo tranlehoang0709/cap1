@@ -1,0 +1,615 @@
+[
+ {
+  "label": "R_Q1",
+  "wav": "Q1",
+  "expected": "Tôi thích uống gì",
+  "session": "ff6105cfadfb4c5b8485d562437007d1",
+  "ram_free_before_gb": 9.65,
+  "slots_id_task_before": 2979,
+  "msgs": [
+   [
+    1796289446.915,
+    {
+     "type": "status",
+     "state": "listening",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "b0ff414f63e24cb18e546fd3dc43b103"
+    }
+   ],
+   [
+    1796289446.94,
+    {
+     "type": "status",
+     "state": "processing",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "b0ff414f63e24cb18e546fd3dc43b103"
+    }
+   ],
+   [
+    1796289449.598,
+    {
+     "type": "tts",
+     "state": "start",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "b0ff414f63e24cb18e546fd3dc43b103",
+     "playback_id": "3079359f9f3d4783ada11508268d838a"
+    }
+   ],
+   [
+    1796289455.604,
+    {
+     "type": "tts",
+     "state": "stop",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "b0ff414f63e24cb18e546fd3dc43b103",
+     "playback_id": "3079359f9f3d4783ada11508268d838a",
+     "audio_chunks": 96
+    }
+   ]
+  ],
+  "t_listen_start": 1796289446.91378,
+  "t_listening": 1796289446.915191,
+  "t_upload_start": 1796289446.9152012,
+  "t_upload_end": 1796289446.9343936,
+  "frames_sent": 39,
+  "audio_seconds": 2.34,
+  "t_stop": 1796289446.9344122,
+  "status": "OK",
+  "t_processing": 1796289446.939858,
+  "t_tts_start": 1796289449.597509,
+  "t_first_audio": 1796289449.5983114,
+  "t_last_audio": 1796289455.6031117,
+  "t_tts_stop": 1796289455.603819,
+  "tts_stop_chunks": 96,
+  "t_complete_sent": 1796289455.603897,
+  "audio_chunks_rx": 96,
+  "reply_audio_seconds": 5.76,
+  "slots_id_task_after": 2979,
+  "gemma_calls_delta_id_task": 0,
+  "ram_free_after_gb": 9.62,
+  "server_events": [
+   {
+    "ts": 1796289446.913973,
+    "event": "orchestrator.state",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289446.914433,
+    "event": "robot.listen.start"
+   },
+   {
+    "ts": 1796289446.916384,
+    "event": "robot.audio.opus_input"
+   },
+   {
+    "ts": 1796289446.938693,
+    "event": "orchestrator.state",
+    "state": "PROCESSING"
+   },
+   {
+    "ts": 1796289446.939258,
+    "event": "robot.listen.stop"
+   },
+   {
+    "ts": 1796289446.939923,
+    "event": "stt.start",
+    "stage": "stt"
+   },
+   {
+    "ts": 1796289448.338494,
+    "event": "stt.success",
+    "latency_ms": 1398.372599999675,
+    "stage": "stt"
+   },
+   {
+    "ts": 1796289449.005181,
+    "event": "llm.first_token",
+    "latency_ms": 666.2434999998368,
+    "stage": "llm"
+   },
+   {
+    "ts": 1796289449.596598,
+    "event": "tts.first_audio",
+    "latency_ms": 130.5824000000939,
+    "stage": "tts",
+    "audio_bytes": 151
+   },
+   {
+    "ts": 1796289449.5971,
+    "event": "orchestrator.state",
+    "state": "SPEAKING"
+   },
+   {
+    "ts": 1796289449.597684,
+    "event": "robot.playback.ack"
+   },
+   {
+    "ts": 1796289449.597953,
+    "event": "playback.ack"
+   },
+   {
+    "ts": 1796289449.598295,
+    "event": "opus.frame.sent"
+   },
+   {
+    "ts": 1796289451.116829,
+    "event": "opus.frame.sent"
+   },
+   {
+    "ts": 1796289452.704372,
+    "event": "opus.frame.sent"
+   },
+   {
+    "ts": 1796289454.27214,
+    "event": "opus.frame.sent"
+   },
+   {
+    "ts": 1796289455.60322,
+    "event": "playback.ready"
+   },
+   {
+    "ts": 1796289455.604018,
+    "event": "robot.playback.ack"
+   },
+   {
+    "ts": 1796289455.604387,
+    "event": "playback.ack"
+   },
+   {
+    "ts": 1796289455.60488,
+    "event": "orchestrator.state",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289455.60573,
+    "event": "orchestrator.latency",
+    "latency_ms": 1398.372599999675,
+    "stage": "stt_ms",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289455.60607,
+    "event": "orchestrator.latency",
+    "latency_ms": 666.2434999998368,
+    "stage": "llm_first_token_ms",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289455.60635,
+    "event": "orchestrator.latency",
+    "latency_ms": 130.5824000000939,
+    "stage": "tts_first_audio_ms",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289455.606577,
+    "event": "orchestrator.latency",
+    "latency_ms": 8691.809099999773,
+    "stage": "total_ms",
+    "state": "LISTENING"
+   }
+  ],
+  "stt_ms": 1398.372599999675,
+  "t_stt_end": 1796289448.338494,
+  "llm_first_token_ms": 666.2434999998368,
+  "llm_first_token_events": 1,
+  "tts_first_audio_ms": 130.5824000000939,
+  "t_server_tts_first": 1796289449.596598,
+  "server_total_ms": 8691.809099999773,
+  "analyzer_calls": 0,
+  "analyzer_ms": [],
+  "server_errors": [],
+  "derived": {
+   "upload_ms(burst)": 19,
+   "stop_to_processing_ms": 5,
+   "stop_to_tts_start_ms": 2663,
+   "stop_to_first_audio_ms": 2664,
+   "stop_to_tts_stop_ms": 8669,
+   "listen_to_listening_ms": 1,
+   "stop_to_stt_end_ms(log)": 1404,
+   "stt_end_to_tts_start_ms": 1259
+  }
+ },
+ {
+  "label": "R_Q2",
+  "wav": "Q2",
+  "expected": "Mình hay dậy sớm tập thể dục, nhớ giúp mình điều đó nhé",
+  "session": "ff6105cfadfb4c5b8485d562437007d1",
+  "ram_free_before_gb": 9.63,
+  "slots_id_task_before": 2979,
+  "msgs": [
+   [
+    1796289458.345,
+    {
+     "type": "status",
+     "state": "listening",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "d29083e30f6340949d975078dcfc7893"
+    }
+   ],
+   [
+    1796289458.385,
+    {
+     "type": "status",
+     "state": "processing",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "d29083e30f6340949d975078dcfc7893"
+    }
+   ],
+   [
+    1796289460.196,
+    {
+     "type": "tts",
+     "state": "start",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "d29083e30f6340949d975078dcfc7893",
+     "playback_id": "159ad6077ab44a9abac50f6dabac1360"
+    }
+   ],
+   [
+    1796289461.767,
+    {
+     "type": "tts",
+     "state": "stop",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "d29083e30f6340949d975078dcfc7893",
+     "playback_id": "159ad6077ab44a9abac50f6dabac1360",
+     "audio_chunks": 26
+    }
+   ]
+  ],
+  "t_listen_start": 1796289458.3439424,
+  "t_listening": 1796289458.3450909,
+  "t_upload_start": 1796289458.3451016,
+  "t_upload_end": 1796289458.3729346,
+  "frames_sent": 86,
+  "audio_seconds": 5.16,
+  "t_stop": 1796289458.372952,
+  "status": "OK",
+  "t_processing": 1796289458.3846335,
+  "t_tts_start": 1796289460.1957977,
+  "t_first_audio": 1796289460.196595,
+  "t_last_audio": 1796289461.7661133,
+  "t_tts_stop": 1796289461.7666895,
+  "tts_stop_chunks": 26,
+  "t_complete_sent": 1796289461.7667665,
+  "audio_chunks_rx": 26,
+  "reply_audio_seconds": 1.56,
+  "slots_id_task_after": 2979,
+  "gemma_calls_delta_id_task": 0,
+  "ram_free_after_gb": 9.62,
+  "server_events": [
+   {
+    "ts": 1796289458.344164,
+    "event": "orchestrator.state",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289458.344651,
+    "event": "robot.listen.start"
+   },
+   {
+    "ts": 1796289458.374265,
+    "event": "robot.audio.opus_input"
+   },
+   {
+    "ts": 1796289458.380767,
+    "event": "robot.audio.opus_input"
+   },
+   {
+    "ts": 1796289458.383956,
+    "event": "orchestrator.state",
+    "state": "PROCESSING"
+   },
+   {
+    "ts": 1796289458.384303,
+    "event": "robot.listen.stop"
+   },
+   {
+    "ts": 1796289458.384778,
+    "event": "stt.start",
+    "stage": "stt"
+   },
+   {
+    "ts": 1796289460.127152,
+    "event": "stt.success",
+    "latency_ms": 1741.4677999995547,
+    "stage": "stt"
+   },
+   {
+    "ts": 1796289460.194704,
+    "event": "tts.first_audio",
+    "latency_ms": 66.2928000001557,
+    "stage": "tts",
+    "audio_bytes": 125
+   },
+   {
+    "ts": 1796289460.195225,
+    "event": "orchestrator.state",
+    "state": "SPEAKING"
+   },
+   {
+    "ts": 1796289460.195974,
+    "event": "robot.playback.ack"
+   },
+   {
+    "ts": 1796289460.19624,
+    "event": "playback.ack"
+   },
+   {
+    "ts": 1796289460.19658,
+    "event": "opus.frame.sent"
+   },
+   {
+    "ts": 1796289461.703695,
+    "event": "opus.frame.sent"
+   },
+   {
+    "ts": 1796289461.766145,
+    "event": "playback.ready"
+   },
+   {
+    "ts": 1796289461.766891,
+    "event": "robot.playback.ack"
+   },
+   {
+    "ts": 1796289461.76729,
+    "event": "playback.ack"
+   },
+   {
+    "ts": 1796289461.76776,
+    "event": "orchestrator.state",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289461.768074,
+    "event": "orchestrator.latency",
+    "latency_ms": 1741.4677999995547,
+    "stage": "stt_ms",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289461.768442,
+    "event": "orchestrator.latency",
+    "latency_ms": null,
+    "stage": "llm_first_token_ms",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289461.768774,
+    "event": "orchestrator.latency",
+    "latency_ms": 66.2928000001557,
+    "stage": "tts_first_audio_ms",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289461.769018,
+    "event": "orchestrator.latency",
+    "latency_ms": 3423.9582999998674,
+    "stage": "total_ms",
+    "state": "LISTENING"
+   }
+  ],
+  "stt_ms": 1741.4677999995547,
+  "t_stt_end": 1796289460.127152,
+  "llm_first_token_ms": null,
+  "llm_first_token_events": 0,
+  "tts_first_audio_ms": 66.2928000001557,
+  "t_server_tts_first": 1796289460.194704,
+  "server_total_ms": 3423.9582999998674,
+  "analyzer_calls": 0,
+  "analyzer_ms": [],
+  "server_errors": [],
+  "derived": {
+   "upload_ms(burst)": 28,
+   "stop_to_processing_ms": 12,
+   "stop_to_tts_start_ms": 1823,
+   "stop_to_first_audio_ms": 1824,
+   "stop_to_tts_stop_ms": 3394,
+   "listen_to_listening_ms": 1,
+   "stop_to_stt_end_ms(log)": 1754,
+   "stt_end_to_tts_start_ms": 69
+  }
+ },
+ {
+  "label": "R_Q3",
+  "wav": "Q3",
+  "expected": "Việc nộp báo cáo cuối tháng dời sang thứ sáu nhé",
+  "session": "ff6105cfadfb4c5b8485d562437007d1",
+  "ram_free_before_gb": 9.62,
+  "slots_id_task_before": 2979,
+  "msgs": [
+   [
+    1796289464.533,
+    {
+     "type": "status",
+     "state": "listening",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "92bcba7c029a4b8a97718c96ad566776"
+    }
+   ],
+   [
+    1796289464.557,
+    {
+     "type": "status",
+     "state": "processing",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "92bcba7c029a4b8a97718c96ad566776"
+    }
+   ],
+   [
+    1796289471.829,
+    {
+     "type": "tts",
+     "state": "start",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "92bcba7c029a4b8a97718c96ad566776",
+     "playback_id": "3656fc36b0744c728249ba036b65c5b9"
+    }
+   ],
+   [
+    1796289476.269,
+    {
+     "type": "tts",
+     "state": "stop",
+     "session_id": "ff6105cfadfb4c5b8485d562437007d1",
+     "turn_id": "92bcba7c029a4b8a97718c96ad566776",
+     "playback_id": "3656fc36b0744c728249ba036b65c5b9",
+     "audio_chunks": 70
+    }
+   ]
+  ],
+  "t_listen_start": 1796289464.5321496,
+  "t_listening": 1796289464.5331595,
+  "t_upload_start": 1796289464.5331688,
+  "t_upload_end": 1796289464.5476718,
+  "frames_sent": 65,
+  "audio_seconds": 3.9,
+  "t_stop": 1796289464.5476878,
+  "status": "OK",
+  "t_processing": 1796289464.5567818,
+  "t_tts_start": 1796289471.8286595,
+  "t_first_audio": 1796289471.829513,
+  "t_last_audio": 1796289476.268106,
+  "t_tts_stop": 1796289476.2686176,
+  "tts_stop_chunks": 70,
+  "t_complete_sent": 1796289476.2686954,
+  "audio_chunks_rx": 70,
+  "reply_audio_seconds": 4.2,
+  "slots_id_task_after": 2979,
+  "gemma_calls_delta_id_task": 0,
+  "ram_free_after_gb": 9.36,
+  "server_events": [
+   {
+    "ts": 1796289464.532376,
+    "event": "orchestrator.state",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289464.532812,
+    "event": "robot.listen.start"
+   },
+   {
+    "ts": 1796289464.550589,
+    "event": "robot.audio.opus_input"
+   },
+   {
+    "ts": 1796289464.556125,
+    "event": "orchestrator.state",
+    "state": "PROCESSING"
+   },
+   {
+    "ts": 1796289464.556446,
+    "event": "robot.listen.stop"
+   },
+   {
+    "ts": 1796289464.556901,
+    "event": "stt.start",
+    "stage": "stt"
+   },
+   {
+    "ts": 1796289466.170797,
+    "event": "stt.success",
+    "latency_ms": 1613.5848000003534,
+    "stage": "stt"
+   },
+   {
+    "ts": 1796289471.827692,
+    "event": "tts.first_audio",
+    "latency_ms": 138.9800999995714,
+    "stage": "tts",
+    "audio_bytes": 107
+   },
+   {
+    "ts": 1796289471.828242,
+    "event": "orchestrator.state",
+    "state": "SPEAKING"
+   },
+   {
+    "ts": 1796289471.828845,
+    "event": "robot.playback.ack"
+   },
+   {
+    "ts": 1796289471.829114,
+    "event": "playback.ack"
+   },
+   {
+    "ts": 1796289471.829475,
+    "event": "opus.frame.sent"
+   },
+   {
+    "ts": 1796289473.400517,
+    "event": "opus.frame.sent"
+   },
+   {
+    "ts": 1796289474.994967,
+    "event": "opus.frame.sent"
+   },
+   {
+    "ts": 1796289476.26813,
+    "event": "playback.ready"
+   },
+   {
+    "ts": 1796289476.268793,
+    "event": "robot.playback.ack"
+   },
+   {
+    "ts": 1796289476.269123,
+    "event": "playback.ack"
+   },
+   {
+    "ts": 1796289476.269498,
+    "event": "orchestrator.state",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289476.269784,
+    "event": "orchestrator.latency",
+    "latency_ms": 1613.5848000003534,
+    "stage": "stt_ms",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289476.270015,
+    "event": "orchestrator.latency",
+    "latency_ms": null,
+    "stage": "llm_first_token_ms",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289476.270226,
+    "event": "orchestrator.latency",
+    "latency_ms": 138.9800999995714,
+    "stage": "tts_first_audio_ms",
+    "state": "LISTENING"
+   },
+   {
+    "ts": 1796289476.270425,
+    "event": "orchestrator.latency",
+    "latency_ms": 11737.462600000072,
+    "stage": "total_ms",
+    "state": "LISTENING"
+   }
+  ],
+  "stt_ms": 1613.5848000003534,
+  "t_stt_end": 1796289466.170797,
+  "llm_first_token_ms": null,
+  "llm_first_token_events": 0,
+  "tts_first_audio_ms": 138.9800999995714,
+  "t_server_tts_first": 1796289471.827692,
+  "server_total_ms": 11737.462600000072,
+  "analyzer_calls": 0,
+  "analyzer_ms": [],
+  "server_errors": [],
+  "derived": {
+   "upload_ms(burst)": 15,
+   "stop_to_processing_ms": 9,
+   "stop_to_tts_start_ms": 7281,
+   "stop_to_first_audio_ms": 7282,
+   "stop_to_tts_stop_ms": 11721,
+   "listen_to_listening_ms": 1,
+   "stop_to_stt_end_ms(log)": 1623,
+   "stt_end_to_tts_start_ms": 5658
+  }
+ }
+]

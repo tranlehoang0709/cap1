@@ -1,0 +1,36 @@
+﻿REVIEW REGRESSION FAILURES — 2026-12-03
+Phạm vi: chỉ đọc bằng chứng Tester/source/tests. Không sửa implementation/assertion, không rerun tests, không ghi DB. Artifact mới này không phải kết quả application test mới.
+Bằng chứng: be-tests.txt (37 suites PASS, 1 FAIL; 627 PASS, 1 FAIL, 1 SKIP); ai-targeted.txt (166 PASS, 3 FAIL). Giữ trạng thái FAIL đến khi có thay đổi được duyệt và Tester chạy lại độc lập.
+
+BE-01 — FIXTURE THIẾU CONFLICT SNAPSHOT
+BE/test/calendar-voice-write-gate.spec.ts:24–26 thiếu allow_conflict boolean và conflict_version 64 hex. BE/src/modules/calendar/tool-execution.controller.ts:282–283 kiểm trước write gate :284; đây là điểm thất bại đầu tiên đã chứng minh, nên trả400 thay vì403 mà test:28 yêu cầu.
+Fixture calendarWritesEnabled=true (:11) khiến assertCalendarWriteAllowed :343 return; sau validation, voiceMutationSecret không có sẽ trả403 tại :286. Chưa có bằng chứng write bypass. Mutation sink hiện là repository.executeVoiceMutation :293, không phải calendar.createEvent mà test:29 đang spy.
+Đề xuất nhỏ nhất, CHƯA SỬA: giữ expected403; cung cấp allow_conflict=false và conflict_version hợp lệ; assert lỗi thiếu proof configuration và repository mutation không được gọi. Không đổi expected thành400, không bỏ security validation. Tên test có thể cần làm rõ đang kiểm secret/proof gate, không khẳng định old flag vô hiệu tuyệt đối khi source:343 chấp nhận flag. Cần Manager duyệt trước thay đổi test; không thay tiêu chí nghiệp vụ.
+
+AI-01 — EXPECTATION PAYLOAD KHÔNG KHỚP ADAPTER HIỆN TẠI
+AI_SERVER/tests/test_pa_understanding.py:408 đòi ordinary chat không có chat_template_kwargs. AI_SERVER/app/clients/local/llama.py:115–122 quy định mọi Local call tắt thinking, luôn payload chat_template_kwargs={enable_thinking:false}, và temperature theo chat/structured. Đây là mismatch trực tiếp đầu tiên. Assertion kế tiếp test:409 còn đòi không temperature, cũng không khớp source (chưa chạy tới assertion đó).
+Tài liệu AI_SERVER/AGENTS.md:718–719 ghi ordinary Local text chat dùng enable_thinking=false, nhưng mô tả request-specific và voice/Cloud không đổi; adapter hiện áp dụng toàn Local, nên cần xác minh phạm vi đã duyệt nếu định kết luận voice thay đổi được chấp thuận.
+Tác động: test structured-budget không còn mô tả payload policy hiện tại; chưa chứng minh structured budget leak. Các assertions :403–407 đã qua trước lỗi :408, chứng minh structured max_tokens2048, schema, temperature0 và ordinary max_tokens256 trong fixture này. Không phải bằng chứng live Gemma.
+Đề xuất: đối chiếu policy đã duyệt; nếu luôn disable-thinking/sampling Local là policy hiện hành, cập nhật expectation chính xác và giữ kiểm budget/schema isolation. Nếu chỉ text được duyệt, cân nhắc sửa caller/adapter theo phạm vi đó qua reuse existing parameter. Không tự xóa assertion hay sửa adapter để làm xanh.
+
+AI-02 — REFUSAL TEST LỆCH HÀNG ĐỢI SCRIPTED MODEL
+AI_SERVER/tests/test_pa_dialogue.py:268–269 script sau initial analysis là confirm,confirm,reject. Lượt “Bổ sung” tại :272 được xử lý deterministic bởi dialogue.py:86–91, không gọi model, không pop response.
+“Đúng rồi” :278 với generic pending (không voice_memory_facts, không preclassified/semantic confirmation) đi dialogue.py:406–428 sang resolve; pop confirm đầu tiên. Pending update chưa có verified memory bị giữ UNCONFIRMED/AWAITING_CLARIFICATION (dialogue.py:275–286,485–497).
+Lượt “Không đồng ý” :280 vẫn đi resolver generic; pop confirm thứ hai còn dư, không phải reject như fixture dự kiến. Vì trạng thái chưa confirmable, nhánh confirm giữ pending, gây actual AWAITING_CLARIFICATION. First proven cause là scripted response dư sau deterministic mode shortcut, không phải classifier không hiểu từ chối: confirmation.py:119–122,138–139 nhận “không đồng ý”, nhưng dialogue.py:406–408 chỉ bypass resolver khi có trusted classification/semantic result hoặc voice facts.
+Tác động đã chứng minh: fixture không thực sự đưa rejection vào nhánh cancellation nên không kiểm được mục tiêu từ chối. Chưa chứng minh live model bỏ qua từ chối hoặc ghi trái consent; workflow không chạy Backend trong test này.
+Đề xuất nhỏ nhất: giữ expected CANCELLED; điều chỉnh script đúng số model call thực (initial,confirm,reject) và kiểm requests/utterance pairing; bổ sung kiểm deterministic choice không inference. Nếu cần generic refusal luôn deterministic là thay đổi hành vi riêng cần duyệt, reuse shared classify_confirmation nhưng không bypass domain/scope guards hoặc mode-correction parsing.
+
+AI-03 — REPLACE→APPEND TEST CŨNG LỆCH SCRIPTED RESPONSES
+AI_SERVER/tests/test_pa_dialogue.py:289–290 script sau initial analysis là reject,confirm. Lượt “Không, tôi muốn bổ sung thông tin đó, không thay thế.” :294 khớp explicit_memory_mode(choice_only=True), dialogue.py:67–78; resolve :86–91 trả supplement/append không gọi model. Các assertions :295–302 đã PASS, chứng minh mode/evidence/workflow/revision giữ đúng tại bước này.
+Lượt “Đúng rồi.” :303 gọi resolver generic và lấy reject còn dư từ script, do đó dialogue.py:476–484 trả CANCELLED/DECLINED; assertion :305 đòi UNCONFIRMED nhận DECLINED. First proven failure là response queue lệch do deterministic mode shortcut, không chứng minh mode correction giữ stale consent.
+Tác động: test không đưa confirm vào current turn, nên không đánh giá được confirm thiếu verified lookup. Backend vẫn chưa execute; không có bằng chứng persistence sai.
+Đề xuất nhỏ nhất: giữ expected UNCONFIRMED/BLOCKED/MEMORY_LOOKUP_NOT_IMPLEMENTED và executed=false; script initial,confirm (bỏ đáp án model cho deterministic correction) và kiểm request pairing. Không thay assertion thành DECLINED, không bỏ verified-readback gate.
+
+QUY TẮC NGHIỆP VỤ ĐỐI CHIẾU
+AI_SERVER/AGENTS.md:752 confirm/reject cập nhật dialogue/workflow không execution; :754 replace/append; :755 verified lookup/no invented before; :763 corrections revoke confirmation; :764 unimplemented tools BLOCKED/NOT_IMPLEMENTED executed=false. Những guard này phải giữ nguyên.
+Các test ScriptedGemma tại test_pa_dialogue.py:32–44 dùng answers.pop(0), không căn theo transcript, nên response queue dư là nguyên nhân tất định của hai failures. Đây là component regression evidence, không phải kết quả Gemma ngrok thật.
+
+TRẠNG THÁI VÀ GIỚI HẠN
+Không chấp nhận PASS dựa trên review. Ba AI failures và một BE failure vẫn ghi FAIL của lần chạy hiện tại. Đề xuất điều chỉnh fixtures là sửa mô hình kiểm thử cho đúng call graph, không đổi acceptance criteria, cần duyệt trước khi thực hiện theo task.
+Theo Manager: retry ngrok với configured key vẫn401; COM4 passive-open8s thành công nhưng không có voice events. Connectivity authenticated và voice E2E vẫn BLOCKED; serial access không phải voice PASS.
+Không lặp audit kiến trúc/provider; xem source-audit.txt cho phần đó.

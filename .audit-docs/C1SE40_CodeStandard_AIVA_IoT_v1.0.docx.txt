@@ -1,0 +1,183 @@
+DUY TAN UNIVERSITY
+International School | Capstone Project 1
+
+CODE STANDARD
+AIVA-IoT
+AI Voice Assistant Platform for Intelligent IoT Devices
+
+Document Title
+Code Standard Document
+Reporting Period
+September – December 2026
+Author(s) & project
+C1SE.40 – AIVA-IoT
+Date / Filename
+02 December 2026 / C1SE40_CodeStandard_AIVA_IoT_v1.0.docx
+Access
+Project and CMU Program
+Status
+Draft for team and mentor review
+Based on the supplied AIVA-IoT requirements and architecture; the coding rules below are proposed team conventions, not claims of repository compliance.
+
+REVISION HISTORY
+Version
+Date
+Comments
+Author
+Approval
+1.0
+02/12/2026
+Initial AIVA-IoT coding standard
+C1SE.40
+Pending
+Documentation revision 2
+02/12/2026
+Clarified proposed rules versus verified repository compliance.
+C1SE.40 (review copy)
+Pending
+
+DOCUMENT APPROVALS
+The following signatures are required for approval of this document.
+Name / role
+Signature
+Date
+MSc Hoang, Nguyen ThaiMentor
+
+
+Hoang, Tran LeStudent ID: 29211158794Team Leader
+
+
+Long, Pham HoangStudent ID: 29210254319Scrum Master
+
+
+Quang, Pham DinhStudent ID: 29211330920Team Member
+
+
+Thinh, Do NgocStudent ID: 29211152892Team Member
+
+
+Tri, Nguyen HuynhStudent ID: 29211155138Team Member
+
+
+
+LIST OF CONTENTS
+1. Introduction4
+2. Code Conventions for the Programming Language4
+   2.1. TypeScript / NestJS (Back-end Code)4
+   2.2. Next.js / React / TypeScript (Front-end Code)5
+   2.3. Python / FastAPI (AI_SERVER)6
+   2.4. C++ / ESP-IDF (Xiaozhi Firmware)7
+   2.5. MySQL / SQL7
+3. Cross-cutting standards8
+4. References8
+
+1. Introduction
+This document defines proposed coding conventions for AIVA-IoT, a voice assistant platform integrating a Next.js web portal, NestJS backend, Python FastAPI AI_SERVER, MySQL and Xiaozhi ESP32-S3 firmware. Its purpose is to improve consistency, maintainability, security and collaboration across five project workstreams. The current Product Backlog contains 79 features. The code standard does not change requirements, architecture contracts or the database schema. Repository configuration and actual compliance must be verified by the team.
+2. Code Conventions for the Programming Language
+2.1. TypeScript / NestJS (Back-end Code)
+2.1.1. Naming Conventions
+Use PascalCase for classes, DTOs and types; camelCase for methods, variables and arguments; kebab-case for feature directories and descriptive TypeScript filenames. Use consistent suffixes such as .controller.ts, .service.ts, .repository.ts and .dto.ts where appropriate.
+2.1.2. Architecture and Dependency Injection
+Keep controllers responsible for HTTP contracts, services responsible for business rules, and repositories responsible for persistence. Group related capabilities into modules and inject dependencies via NestJS providers. Do not access MySQL directly from controllers or the browser.
+2.1.3. Asynchronous Programming
+Use async/await for I/O and return typed Promise values. Await writes, do not report success before persistence succeeds, and handle timeouts and transaction failures. Avoid blocking the event loop.
+2.1.4. RESTful APIs Design
+Use the existing route contract and HTTP verbs consistently. Validate DTO input and reject invalid or unauthorized requests. Use standard HTTP statuses (400, 401, 403, 404, 409, 500) as appropriate; never expose internal stack traces.
+2.1.5. Error Handling
+Use framework exceptions for expected business errors. Catch recoverable failures close to their source; preserve diagnostic context in redacted logs. Check account role, authenticated user ownership and device authorization on the server.
+2.1.6. Code Formatting
+Follow existing ESLint/formatter settings when available. Prefer explicit types at boundaries, small functions, consistent indentation and descriptive names. Avoid hard-coded secrets, unrestricted any and duplicated permission logic.
+Example 1 – owner-scoped service operation
+async function readOwnedTask(userId: number, taskId: number) {
+  const task = await repository.findOwned(userId, taskId);
+  if (!task) throw new NotFoundException();
+  return task;
+}
+Illustrative convention example; not an excerpt verified from the repository.
+2.2. Next.js / React / TypeScript (Front-end Code)
+2.2.1. Component-based architecture
+Use reusable typed components and separate presentation from API access. Keep route-level layouts and feature components organized by responsibility; follow the existing Next.js App Router design.
+2.2.2. JSX/TSX and component props
+Use semantic JSX and explicit props interfaces. Render loading, empty, error and success states. Avoid rendering untrusted HTML.
+2.2.3. State management
+Use hooks for local state and shared state only where needed. Do not duplicate the server as the source of truth for device ownership, quotas, task state or memory consent.
+2.2.4. Events and lifecycle
+Keep effects outside render, cancel stale requests where practical, and disable duplicate submission while an operation is pending. Handle server errors instead of assuming success.
+2.2.5. Styling
+Follow the project theme and existing styling conventions; do not introduce a second styling framework without approval. Keep focus states and responsive layouts usable.
+2.2.6. Routing and navigation
+Use Next.js routing and existing authenticated BFF/API contracts. Do not expose private pages or system API credentials through client-side bundles.
+2.2.7. Accessibility
+Use keyboard-accessible controls, labels, meaningful alternative text and clear error feedback; respect reduced-motion preferences where applicable.
+Example 2 – typed confirmation button
+type ConfirmProps = { pending: boolean; onConfirm: () => void };
+function ConfirmButton({ pending, onConfirm }: ConfirmProps) {
+  return <button disabled={pending} onClick={onConfirm}>
+    Confirm
+  </button>;
+}
+Illustrative convention example; not an excerpt verified from the repository.
+2.3. Python / FastAPI (AI_SERVER)
+2.3.1. Naming Conventions
+Use snake_case for functions, variables and modules, PascalCase for classes, and UPPER_CASE for constants. Follow PEP 8 and provide type hints at API and tool boundaries.
+2.3.2. Project Structure
+Separate session/transport handling, provider adapters, STT/LLM/TTS orchestration, assistant workflows and utility code. Preserve existing module boundaries and avoid inventing repository paths.
+2.3.3. AI and assistant workflows
+Validate intent and structured tool parameters. Use authorized backend data for calendars and tasks; do not fabricate records. Ask for clarification or confirmation before sensitive or multi-step writes. Treat local runtime and optional providers as configuration-dependent.
+2.3.4. API integration
+Use validated request/response schemas, bounded timeouts, appropriate asynchronous I/O and controlled retries. Never retry a write blindly; use the agreed idempotency or confirmation contract.
+2.3.5. Security and data handling
+Keep secrets server-side. Bind requests to authenticated session/user/device context. Respect memory consent and deletion, avoid raw audio retention by default, and redact sensitive logs.
+Example 3 – confirmation boundary
+async def apply_memory(request, session):
+    if not request.confirmed:
+        return {"status": "confirmation_required"}
+    return await backend.save_memory(session.user_id, request)
+Illustrative convention example; not an excerpt verified from the repository.
+2.4. C++ / ESP-IDF (Xiaozhi Firmware)
+2.4.1. Naming and structure
+Use consistent descriptive names; follow upstream Xiaozhi and ESP-IDF conventions. Keep network, device identity, audio, UI and OTA responsibilities separated.
+2.4.2. Resource and concurrency management
+Avoid blocking network/audio tasks, bound queues and buffers, release resources on disconnect and check return codes. Keep real-time processing separate from slow operations.
+2.4.3. Communication and reconnect
+Validate incoming messages and session state. Reconnect with bounded backoff, avoid duplicate sessions and use the approved device credential flow; never store user passwords in firmware.
+2.4.4. Hardware, OTA and error handling
+Use board-specific GPIO configuration, check peripheral initialization and report safe error states. Validate OTA eligibility and integrity before applying updates; record failures without exposing secrets.
+2.5. MySQL / SQL
+2.5.1. Naming and schema governance
+Use documented snake_case table/column names. Preserve the 31 core plus six PA table design unless a reviewed migration is approved. Runtime schema must be verified separately.
+2.5.2. Queries and transactions
+Use parameterized SQL; avoid concatenating user input. Apply user/device ownership filters, use transactions for related writes and validate foreign keys and constraints.
+2.5.3. Data integrity and privacy
+Store times consistently and convert for the user time zone. Respect privacy preferences, consent, deletion and authorized history access. Do not export actual credentials or user data into documentation.
+Example 4 – parameterized ownership filter
+SELECT id, status
+FROM personal_tasks
+WHERE id = ? AND user_id = ?;
+Illustrative convention example; not an excerpt verified from the repository.
+3. Cross-cutting standards
+3.1. Security, logging and configuration
+3.1.1. Authentication and authorization
+Use server-managed JWT/session and role checks. Restrict provider/model/system API key administration to Admin. Never put secrets in source, screenshots, logs or examples.
+3.1.2. Logging and observability
+Use structured logs with request/session correlation where available. Redact tokens, passwords, private memories and raw audio. Distinguish planned quality targets from measured results.
+3.2. Git, review and testing
+3.2.1. Version control
+Use descriptive commits, reviewed changes and scoped feature branches; do not commit secrets, generated logs or environment-specific files. Confirm team Git policy before treating this guidance as mandatory.
+3.2.2. Test conventions
+Trace tests to feature codes and stable case IDs. Include positive, negative, permission, failure and retry cases as relevant. Test isolated data; do not mark PASS without evidence.
+3.2.3. Review checklist
+Check naming, lint/build, typed contracts, authorization, ownership, safe errors, schema compatibility, documentation and test evidence before merging.
+4. References
+AIVA-IoT Product Backlog (Word and Excel), current 79-feature inventory.
+AIVA-IoT Architecture Design, Database Design, Project Plan and Test Plan.
+FastFix Code Standard v2.0 – layout reference only.
+NestJS documentation: https://docs.nestjs.com/
+Next.js documentation: https://nextjs.org/docs
+React documentation: https://react.dev/learn
+Python documentation: https://docs.python.org/3/ ; PEP 8: https://peps.python.org/pep-0008/
+FastAPI documentation: https://fastapi.tiangolo.com/
+ESP-IDF documentation: https://docs.espressif.com/projects/esp-idf/en/latest/
+MySQL documentation: https://dev.mysql.com/doc/
+Application of these standards
+These are proposed project coding conventions based on the documented technology stack. Verify ESLint/Prettier/TypeScript, Python dependencies and formatting rules, ESP-IDF configuration, migration conventions and CI scripts against the selected release repository; existing code compliance is not asserted.

@@ -2,6 +2,8 @@
 import asyncio
 import json
 import re
+import ipaddress
+from urllib.parse import urlsplit
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import httpx
@@ -35,6 +37,23 @@ class LlamaServerAdapter:
             await self._client.aclose()
             self._client = None
 
+    def _request(self, method: str, suffix: str, **kwargs) -> httpx.Request:
+        """Pin public DNS destination while retaining approved hostname for TLS verification."""
+        base = self.settings.base_url
+        if base.startswith("https://"):
+            host = urlsplit(base).hostname
+            try:
+                address = self.settings.resolve_public_remote_address()
+            except ValueError:
+                raise LocalLLMError("unsafe_or_unavailable_remote_dns") from None
+            authority = f"[{address}]" if ipaddress.ip_address(address).version == 6 else address
+            base = base.replace(host, authority, 1)
+            headers = {**kwargs.pop("headers", {}), "Host": host}
+            extensions = {**kwargs.pop("extensions", {}), "sni_hostname": host}
+            return self._http().build_request(method, base + suffix, headers=headers,
+                                              extensions=extensions, **kwargs)
+        return self._http().build_request(method, base + suffix, **kwargs)
+
     async def discover_model(self) -> str:
         if self._model_id is not None:
             return self._model_id
@@ -48,8 +67,8 @@ class LlamaServerAdapter:
                 client = self._http()
                 for attempt in range(self.settings.max_retries + 1):
                     try:
-                        response = await client.get(self.settings.base_url + "/models",
-                            headers=self._headers())
+                        response = await client.send(self._request("GET", "/models",
+                            headers=self._headers()))
                         break
                     except (httpx.ConnectError, httpx.ConnectTimeout):
                         if attempt >= self.settings.max_retries:
@@ -128,8 +147,8 @@ class LlamaServerAdapter:
                 payload["response_format"] = {"type": "json_schema", "json_schema": {
                     "name": "pa_interpretation", "schema": response_schema}}
                 payload["max_tokens"] = min(request.config.max_output_tokens, 4096)
-            outgoing = client.build_request("POST", self.settings.base_url + "/chat/completions",
-                                            headers=self._headers(), json=payload)
+            outgoing = self._request("POST", "/chat/completions",
+                                     headers=self._headers(), json=payload)
             business = response_schema is not None and context.is_business_inference
             if response_schema is not None and not business:
                 outgoing.extensions['timeout']['read'] = 300
@@ -180,6 +199,8 @@ class LlamaServerAdapter:
             yield ProviderDone(done, reason, usage)
         except LLMError:
             raise
+        except LocalLLMError:
+            raise LLMError(LLMErrorCode.NETWORK_FAILURE) from None
         except AudioError as error:
             raise LLMError(LLMErrorCode.CANCELLED if error.code == ErrorCode.CANCELLED
                            else LLMErrorCode.TIMEOUT) from None
@@ -203,8 +224,11 @@ class LlamaServerAdapter:
         key = self.settings.api_key
         if key is None or not key.get_secret_value().strip():
             raise LocalLLMError("missing_api_key")
-        return {"Authorization": "Bearer " + key.get_secret_value(),
-                "Content-Type": "application/json"}
+        headers = {"Authorization": "Bearer " + key.get_secret_value(),
+                   "Content-Type": "application/json"}
+        if self.settings.base_url.startswith("https://"):
+            headers["ngrok-skip-browser-warning"] = "true"
+        return headers
 
     @staticmethod
     async def _lines(response, context):

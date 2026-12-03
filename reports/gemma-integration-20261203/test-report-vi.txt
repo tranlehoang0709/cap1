@@ -1,0 +1,59 @@
+B?O C?O KI?M TH? ??C L?P ? AIVA-IoT + GEMMA 4 QUA NGROK
+Ng?y ki?m th?: 03/12/2026 (Asia/Saigon)
+
+K?t lu?n: FAIL. Ch?a ?? ?i?u ki?n nghi?m thu t?ch h?p Gemma qua ngrok.
+Ngu?n b?ng ch?ng chi ti?t t?ng test ID, requirement ID, expected, actual, status, artifact: results.json.
+
+A. Workspace/branch/commit
+F:/codecapstone/tichhopv5; branch tichhopv5; HEAD e1c4f71157b8539d524d74af99e2f2d3ca4ec9c8.
+Working tree ?? dirty tr??c test. Kh?ng checkout/reset/clean/commit/push. Kh?ng c? baseline clean-HEAD n?n kh?ng g?n c?c l?i regression l? l?i m?i do t?ch h?p.
+
+B?C. Ki?n tr?c/c?u h?nh
+Xem source-audit.txt c? file v? d?ng code. Adapter hi?n c? LlamaServerAdapter d?ng OpenAI-compatible, discovery model/SSE/cancel v? HTTP client reuse. Kh?ng ph?i Ollama native.
+LocalLLMSettings ch?n m?i HTTPS remote; URL ngrok ???c cung c?p b? ValidationError t?i runtime_config.py:40?48. remote-validator.json t?i hi?n th?c. Kh?ng s?a validator, adapter ho?c env file.
+
+D?E. K?t n?i/b?o m?t
+DNS ph?n gi?i th?nh c?ng; HTTPS m?c ??nh x?c minh certificate; /health200 (0.222s).
+/v1/models thi?u key401, sai key401. Key c?u h?nh hi?n c?401, reload sau explicit authorization c?a ng??i d?ng v?n401 (0.270s). Kh?ng bi?t model ID v? discovery th?t b?i; kh?ng hard-code ho?c fallback cloud.
+M?t retry b? automatic approval review t? ch?i g?i secret ??n remote; ?? d?ng v? ch? retry sau user explicit authorization. Kh?ng ghi secret v?o evidence.
+C?c ki?m tra chat, SSE, ti?ng Vi?t/Unicode, JSON/schema, nhi?u l??t, context, cancel, concurrency v? failure injection runtime ch?a ch?y v? thi?u credential h?p l?; BLOCKED, kh?ng PASS.
+
+F. Nghi?p v?/DB
+Ch?a c? database ki?m th? c?ch ly ???c x?c minh v? t?i kho?n test ???c ph?p. Memory consent/recall/update/delete, planning, tasks/calendar, timezone, ownership, dedupe v? persistence th?c ??u BLOCKED.
+Kh?ng th?c hi?n DB SELECT/mutation/migration/schema change. Kh?ng ch?y suite personal-assistant.spec.ts v? t? CREATE DATABASE/migrations/DROP DATABASE v?i .env/root fallback; kh?ng t?o DB ?? v??t blocker.
+Source privacy findings trong source-audit.txt ch?a ph?i ch?ng minh runtime r? r? ho?c consent bypass.
+
+G. Frontend
+Typecheck PASS exit0; build retry tu?n t? PASS exit0 (l?n ??u OOM m?i tr??ng); unit63/63 PASS exit0.
+UI/BFF browser regression fixture5/5 PASS15s exit0. C? chat nhi?u l??t/IME/retry, pairing/RBAC, admin settings/recovery, usage v? task/plan progress. D?ng in-memory HTTP Backend fixture, kh?ng ph?i Gemma/DB E2E.
+Runtime c?ng3100/login, BE3000/health, AI8000/health v?8002/health ??u ConnectError l?c probe (local-health.json). Kh?ng restart d?ch v?.
+
+H. ESP32/voice
+COM4 CH343 hi?n di?n; m? th? ??ng115200, DTR/RTS false tr??c open, ??c1135 bytes trong8s. Kh?ng g?i l?nh/reset/flash ho?c thay pin/config; kh?ng l?u raw serial c? th? ch?a secret.
+Ch? x?c minh truy c?p serial; ch?a c? ch?ng c? mic?STT?Gemma?TTS?loa, pairing/session/reconnect th?c. Voice E2E BLOCKED. SDK firmware ch?a ???c ph?t hi?n trong shell (idf.py/cmake/ninja/IDF_PATH), firmware build BLOCKED; build c? kh?ng t?nh b?ng ch?ng m?i.
+
+I?J. Benchmark/bottleneck
+Ch? c? elapsed HTTP health/auth; kh?ng c? inference/TTFT/TPS/E2E s?u nh?m, kh?ng t?nh Average/Median/P95 t? m?u kh?ng ?? v? kh?ng t?i d?ng benchmark l?ch s? l?m k?t qu? phi?n n?y.
+Candidates t? source (ch?a ?o): delegated chat analysis r?i generation, browser ch? JSON ??y ??, STT sau capture. HTTP llama client ?? reuse. Kh?ng t? t?i ?u.
+
+K. L?i v? regression
+BE typecheck/build PASS; selected regression38 suites:37 PASS1 FAIL;629 tests:627 PASS1 FAIL1 SKIP; exit1. calendar-voice-write-gate.spec.ts:28 expected403 actual400. BE API auth/authorization fixture E2E5/5 PASS exit0.
+AI full suite l?n ??u collection exit2 do integrated tokens thi?u tr??c fixture. Rerun process-local development-mock d?ng ti?n ??82%, b? ng?t own process; incomplete BLOCKED, kh?ng c? final count.
+AI targeted169 tests:166 PASS3 FAIL exit1, ??y ?? trong ai-targeted.xml/txt. Fail test_pa_understanding.py:408, test_pa_dialogue.py:280 v?:305.
+Coder read-only review defects-review.txt x?c ??nh fixture/expectation mismatch: BE payload thi?u field h?p l? tr??c permission gate; AI ordinary chat lu?n thinkingFalse; dialogue deterministic mode kh?ng consume ScriptedGemma queue l?m l?ch response. Gi? nguy?n k?t qu? FAIL. Kh?ng c? b?ng ch?ng successful unauthorized write ho?c consent bypass.
+
+L. ?? xu?t ?u ti?n
+1. Qu?n tr? cung c?p key ??ng qua LOCAL_LLM_API_KEY/secret store (kh?ng chat/log), x?c minh discovery.
+2. Xin duy?t s?a h?p validator cho approved HTTPS remote v? header ngrok trong adapter s?n c?; gi? TLS/URL safeguards. Kh?ng t?o adapter m?i.
+3. Cung c?p isolated DB/t?i kho?n test v? runtime, sau ?? th?c thi nghi?p v?/persistence/security/E2E th?t.
+4. S?a fixture theo contract sau khi ???c duy?t, gi? nguy?n k? v?ng permission/consent; ch?y l?i regression b?t bu?c.
+5. Ho?n t?t full AI regression b? treo, r?i voice th?t v? benchmark.
+
+M. Thay ??i/impact
+Kh?ng s?a source ?ng d?ng/test/assertion/env/config/t?i li?u s?n c?. Kh?ng thay schema37 b?ng hay d? li?u. Kh?ng API change. Kh?ng duplicate logic m?i ho?c logic b? x?a.
+Kh?i ph?c dependencies ??ng lockfiles b?ng npm ci --ignore-scripts --no-audit --no-fund; BE v? FE exit0. Ch? process-local PATH/heap/fixture mode cho ki?m th?; build/test sinh ignored artifacts. B?ng ch?ng m?i trong th? m?c n?y. AI_SERVER/logs/ai_server.log l? tracked runtime log ?? t?ng trong ki?m th? (Manager ??i chi?u diff); gi? nguy?n, kh?ng restore/ghi ?? log c?. Kh?ng tuy?n b? m?i file kh?ng ??i.
+T?t c? sessions/process test do Tester t?o ?? k?t th?c ho?c ???c ng?t; UI runner cleanup own hosts. Kh?ng t?t llama-server/ngrok/service c?a ng??i d?ng.
+
+N?O. T?ng h?p
+28 nh?m evidence:13 PASS,3 FAIL,12 BLOCKED,0 SKIP (nh?m; kh?ng c?ng l?n s? l??ng unit test; BE suite c?1 test skipped ghi ri?ng).
+AC03 incompatibility FAIL; AC10 regression FAIL; AC02/04/05/06/07/08/09 c?n ph?n live BLOCKED. Final FAIL, ch?a ?? ?i?u ki?n ??a Gemma qua ngrok v?o AIVA-IoT.

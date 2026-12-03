@@ -148,7 +148,14 @@ def local_voice_prompt(base_prompt: str, user_display_name: str | None) -> str:
         "- Khi người dùng hỏi 'Tôi tên là gì?', ưu tiên profile.name đã được Backend xác minh trong "
         "Trusted PA-04 memory context; nếu không có thì mới dùng tên hiển thị tài khoản trên. "
         "Nếu cả hai đều không có, nói rằng bạn chưa biết tên và hỏi người dùng muốn được gọi là gì.\n"
-        "- Không suy đoán tên và không dùng tên từ lịch sử của người dùng khác.").strip()
+        "- Không suy đoán tên và không dùng tên từ lịch sử của người dùng khác.\n"
+        "\nAction honesty policy:\n"
+        "- Trong chế độ trò chuyện, trợ lý không có công cụ để tạo, sửa, xóa lịch, nhắc nhở, "
+        "công việc hay ghi nhớ, và không có dữ liệu lịch của người dùng.\n"
+        "- Tuyệt đối không nói hoặc ngụ ý rằng đã tạo, thêm, sửa, xóa, lưu hoặc đặt nhắc nhở. "
+        "Không bịa nội dung lịch, cũng không khẳng định lịch trống hay bận.\n"
+        "- Nếu người dùng yêu cầu việc đó mà hệ thống chưa xử lý, hãy nói rõ là chưa thực hiện được "
+        "và đề nghị người dùng nói lại rõ ràng hơn, ví dụ nêu ngày, giờ và nội dung.").strip()
 
 
 async def handle_local_voice_transcript(session, transcript, audio_context, schedule,
@@ -782,6 +789,55 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
     return handled('llm_fallback', None)
 
 
+def make_local_transcript_handler(session, session_id, schedule, calendar_workflow, understanding,
+                                  memory_dialogue, memory_sessions, planning_flow, get_orch,
+                                  base_prompt, set_prompt):
+    """Shared Hybrid Router transcript_handler factory (Backend independent).
+
+    `get_orch` returns the orchestrator late (handler is bound at construction);
+    `set_prompt(text)` applies a personalized system prompt to orchestrator/LLM.
+    """
+    voice_addressing = None
+
+    async def transcript_handler(transcript, audio_context):
+        nonlocal voice_addressing
+        orch = get_orch()
+        addressing = voice_addressing_turn(transcript, voice_addressing)
+        if addressing is not None:
+            audio_context.check()
+            if not session.valid or session.orchestrator is not orch or session.key != orch.key:
+                return 'Phiên này không còn hiệu lực để đổi cách xưng hô.'
+            updated, reply = addressing
+            if updated != voice_addressing and updated is not None:
+                # Future turns use the exact same server-built prompt in the
+                # orchestrator and the existing quota binding check.
+                set_prompt(updated.prompt(base_prompt))
+                voice_addressing = updated
+            return reply
+        if os.getenv('PA01_TRACE_DEBUG', '').lower() == 'true':
+            # Never put raw user speech (which may contain personal data) in logs.
+            log_event(_trace_logger, logging.INFO, 'pa01.trace.stt.transcript',
+                      'Final transcript received', session_id=session.key.session_id,
+                      device_ref=session.key.device_id, transcript_chars=len(transcript))
+        try:
+            reply = await handle_local_voice_transcript(
+                session, transcript, audio_context, schedule, calendar_workflow, session_id,
+                memory_dialogue, memory_sessions, planning_flow, understanding=understanding,
+                history=orch.conversation.history)
+        except Exception:
+            if not audio_context.inference_timeout:
+                raise
+            audio_context.check()
+            reply = None
+        if audio_context.inference_timeout:
+            log_event(get_logger("orchestrator"), logging.INFO, "voice.inference_timeout",
+                      "Business inference deadline reached", reason_code=audio_context.inference_timeout)
+            if reply is None:
+                return 'Tôi cần thêm thời gian để hiểu yêu cầu. Bạn hãy chia nhỏ và nói từng phần nhé.'
+        return reply
+    return transcript_handler
+
+
 def create_local_robot(state, ws, session, session_id, version):
     from app.personal_assistant.planning import PlanningEngine
     from app.personal_assistant.planning_context import PlanningContextReader
@@ -837,44 +893,12 @@ def create_local_robot(state, ws, session, session_id, version):
                   'pa01.delete.diagnostic.session',
                   'Use this Local Xiaozhi transport session_ref as the diagnostic selector',
                   session_ref=diagnostic_session_ref, reason_code=diagnostic_status)
-    voice_addressing = None
+    def set_prompt(personalized):
+        orch.prompt = llm.expected_system_prompt = personalized
 
-    async def transcript_handler(transcript, audio_context):
-        nonlocal voice_addressing
-        addressing = voice_addressing_turn(transcript, voice_addressing)
-        if addressing is not None:
-            audio_context.check()
-            if not session.valid or session.orchestrator is not orch or session.key != orch.key:
-                return 'Phiên này không còn hiệu lực để đổi cách xưng hô.'
-            updated, reply = addressing
-            if updated != voice_addressing and updated is not None:
-                # Future turns use the exact same server-built prompt in the
-                # orchestrator and the existing quota binding check.
-                personalized = updated.prompt(prompt)
-                orch.prompt = llm.expected_system_prompt = personalized
-                voice_addressing = updated
-            return reply
-        if os.getenv('PA01_TRACE_DEBUG', '').lower() == 'true':
-            # Never put raw user speech (which may contain personal data) in logs.
-            log_event(_trace_logger, logging.INFO, 'pa01.trace.stt.transcript',
-                      'Final transcript received', session_id=session.key.session_id,
-                      device_ref=session.key.device_id, transcript_chars=len(transcript))
-        try:
-            reply = await handle_local_voice_transcript(
-                session, transcript, audio_context, schedule, calendar_workflow, session_id,
-                memory_dialogue, memory_sessions, planning_flow, understanding=understanding,
-                history=orch.conversation.history)
-        except Exception:
-            if not audio_context.inference_timeout:
-                raise
-            audio_context.check()
-            reply = None
-        if audio_context.inference_timeout:
-            log_event(get_logger("orchestrator"), logging.INFO, "voice.inference_timeout",
-                      "Business inference deadline reached", reason_code=audio_context.inference_timeout)
-            if reply is None:
-                return 'Tôi cần thêm thời gian để hiểu yêu cầu. Bạn hãy chia nhỏ và nói từng phần nhé.'
-        return reply
+    transcript_handler = make_local_transcript_handler(
+        session, session_id, schedule, calendar_workflow, understanding, memory_dialogue,
+        memory_sessions, planning_flow, lambda: orch, prompt, set_prompt)
     input_bytes = state.local_stt.settings.max_audio_bytes
     frames = max(1, input_bytes // 1920)
     codec = OpusCodec(16000, 60)

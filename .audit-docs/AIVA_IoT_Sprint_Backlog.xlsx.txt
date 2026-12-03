@@ -1,0 +1,549 @@
+SHEET xl/worksheets/sheet1.xml
+B2=AIVA-IoT | PROJECT SPRINT BACKLOG
+B4=Sprint | C4=Start | D4=Finish | E4=Tasks | F4=Person-hours
+B5=Sprint 1 Backlog | C5=46285 | D5=46303 | E5=50 | F5=250
+B6=Sprint Backlog 2 | C6=46304 | D6=46322 | E6=50 | F6=285
+B7=Sprint 3 Backlog | C7=46323 | D7=46341 | E7=50 | F7=305
+B8=Sprint 4 Backlog | C8=46342 | D8=46359 | E8=50 | F8=330
+B10=All 4 Sprints | E10=200 | F10=1170
+B12=Reference: C_AIVA_IoT_Project_Plan_Hoan_Chinh.docx (parent WBS; detailed source differs; team reconciliation pending)
+B13=Done = planned scenario only. Actual status/effort and evidence are in WBS Reconciliation. Candidate leaf links require team review; no assignments overwritten.
+SHEET xl/worksheets/sheet2.xml
+B5=Sprint 1 Backlog — AIVA-IoT | SPRINT 1: Foundation, Security & Firmware
+B7=Sprint Id | C7=Backlog Id | D7=Description | E7=Owner | F7=Planned status | G7=Estimate (Hours) | H7=Planned completed (h) | I7=Planned remaining (h) | J7=Planned effort (h) | K7=Plan variance (h) | L7=46285 | M7=46286 | N7=46287 | O7=46288 | P7=46289 | Q7=46290 | R7=46291 | S7=46292 | T7=46293 | U7=46294 | V7=46295 | W7=46296 | X7=46297 | Y7=46298 | Z7=46299 | AA7=46300 | AB7=46301 | AC7=46302 | AD7=46303
+B8=1.1 | C8=Planning | D8=SB-3.1.1.1 | Họp khởi động Sprint và thống nhất mục tiêu | E8=Long | F8=Done | G8=4 | H8=4 | I8=0 | J8=4 | K8=0 | L8=4
+B9=1.2 | C9=Planning | D9=SB-3.1.1.2 | Rà soát chức năng ưu tiên, phạm vi Sprint | E9=Thịnh | F9=Done | G9=5 | H9=5 | I9=0 | J9=5 | K9=0 | L9=5
+B10=1.3 | C10=Planning | D10=SB-3.1.1.3 | Chia việc theo thành viên và phụ thuộc kỹ thuật | E10=Trí | F10=Done | G10=4 | H10=4 | I10=0 | J10=4 | K10=0 | M10=4
+B11=1.4 | C11=Planning | D11=SB-3.1.1.4 | Chốt tiêu chí nghiệm thu, đầu ra Sprint | E11=Quang | F11=Done | G11=4 | H11=4 | I11=0 | J11=4 | K11=0 | M11=4
+B12=1.5 | C12=Design | D12=SB-3.1.2.1 | Thiết kế kiến trúc tổng thể và ranh giới các module | E12=Trí | F12=Done | G12=4 | H12=4 | I12=0 | J12=4 | K12=0 | L12=2 | M12=2
+B13=1.6 | C13=Design | D13=SB-3.1.2.2 | Thiết kế sơ đồ cơ sở dữ liệu MySQL tổng thể | E13=Quang | F13=Done | G13=4 | H13=4 | I13=0 | J13=4 | K13=0 | M13=4
+B14=1.7 | C14=Design | D14=SB-3.1.2.3 | Thiết kế bảng tài khoản, vai trò và phân quyền | E14=Hoàng | F14=Done | G14=4 | H14=4 | I14=0 | J14=4 | K14=0 | N14=2 | O14=2
+B15=1.8 | C15=Design | D15=SB-3.1.2.4 | Thiết kế bảng thiết bị, mã ghép nối và liên kết chủ sở hữu | E15=Long | F15=Done | G15=4 | H15=4 | I15=0 | J15=4 | K15=0 | O15=2 | P15=2
+B16=1.9 | C16=Design | D16=SB-3.1.2.5 | Thiết kế bảng phiên AI, hội thoại và nhật ký sử dụng | E16=Thịnh | F16=Done | G16=4 | H16=4 | I16=0 | J16=4 | K16=0 | P16=4
+B17=1.10 | C17=Design | D17=SB-3.1.2.6 | Thiết kế bảng lịch, nhiệm vụ, nhắc việc và bộ nhớ cá nhân | E17=Trí | F17=Done | G17=4 | H17=4 | I17=0 | J17=4 | K17=0 | P17=2 | Q17=2
+B18=1.11 | C18=Design | D18=SB-3.1.2.7 | Thiết kế migration, khóa ngoại, index và quy tắc toàn vẹn | E18=Quang | F18=Done | G18=4 | H18=4 | I18=0 | J18=4 | K18=0 | Q18=2 | R18=2
+B19=1.12 | C19=Design | D19=SB-3.1.2.8 | Thiết kế JWT, RBAC và vòng đời xác thực | E19=Hoàng | F19=Done | G19=4 | H19=4 | I19=0 | J19=4 | K19=0 | R19=4
+B20=1.13 | C20=Design | D20=SB-3.1.2.9 | Thiết kế giao thức WebSocket và cấu trúc gói Opus | E20=Long | F20=Done | G20=6 | H20=6 | I20=0 | J20=6 | K20=0 | S20=3 | T20=3
+B21=1.14 | C21=Design | D21=SB-3.1.2.10 | Thiết kế luồng Wi-Fi, wake word và âm thanh nửa song công | E21=Thịnh | F21=Done | G21=4 | H21=4 | I21=0 | J21=4 | K21=0 | T21=2 | U21=2
+B22=1.15 | C22=Code | D22=SB-3.1.3.1 | Khởi tạo cấu trúc Backend NestJS và các module | E22=Hoàng | F22=Done | G22=6 | H22=6 | I22=0 | J22=6 | K22=0 | O22=6
+B23=1.16 | C23=Code | D23=SB-3.1.3.2 | Tạo database MySQL và cấu hình kết nối môi trường | E23=Long | F23=Done | G23=6 | H23=6 | I23=0 | J23=6 | K23=0 | P23=3 | Q23=3
+B24=1.17 | C24=Code | D24=SB-3.1.3.3 | Tạo toàn bộ bảng MySQL, khóa ngoại và index | E24=Thịnh | F24=Done | G24=6 | H24=6 | I24=0 | J24=6 | K24=0 | P24=3 | Q24=3
+B25=1.18 | C25=Code | D25=SB-3.1.3.4 | Tạo migration và seed cấu hình nền tảng | E25=Trí | F25=Done | G25=6 | H25=6 | I25=0 | J25=6 | K25=0 | Q25=6
+B26=1.19 | C26=Code | D26=SB-3.1.3.5 | Xây dựng API đăng ký và đăng nhập người dùng | E26=Quang | F26=Done | G26=6 | H26=6 | I26=0 | J26=6 | K26=0 | R26=3 | S26=3
+B27=1.20 | C27=Code | D27=SB-3.1.3.6 | Xây dựng cơ chế JWT và phân quyền Admin/User | E27=Hoàng | F27=Done | G27=6 | H27=6 | I27=0 | J27=6 | K27=0 | R27=3 | S27=3
+B28=1.21 | C28=Code | D28=SB-3.1.3.7 | Xây dựng API hồ sơ, đổi mật khẩu và tài khoản | E28=Long | F28=Done | G28=6 | H28=6 | I28=0 | J28=6 | K28=0 | S28=6
+B29=1.22 | C29=Code | D29=SB-3.1.3.8 | Xây dựng quản lý robot và thông tin thiết bị | E29=Thịnh | F29=Done | G29=6 | H29=6 | I29=0 | J29=6 | K29=0 | T29=3 | U29=3
+B30=1.23 | C30=Code | D30=SB-3.1.3.9 | Xây dựng tạo mã ghép nối dùng một lần | E30=Trí | F30=Done | G30=6 | H30=6 | I30=0 | J30=6 | K30=0 | T30=3 | U30=3
+B31=1.24 | C31=Code | D31=SB-3.1.3.10 | Xây dựng luồng gửi yêu cầu liên kết thiết bị | E31=Quang | F31=Done | G31=6 | H31=6 | I31=0 | J31=6 | K31=0 | U31=6
+B32=1.25 | C32=Code | D32=SB-3.1.3.11 | Xây dựng luồng Admin duyệt hoặc từ chối liên kết | E32=Hoàng | F32=Done | G32=7 | H32=7 | I32=0 | J32=7 | K32=0 | U32=4 | V32=3
+B33=1.26 | C33=Code | D33=SB-3.1.3.12 | Xây dựng lưu và kiểm tra trạng thái ownership | E33=Long | F33=Done | G33=6 | H33=6 | I33=0 | J33=6 | K33=0 | V33=3 | W33=3
+B34=1.27 | C34=Code | D34=SB-3.1.3.13 | Xây dựng xác thực robot khi mở phiên WebSocket | E34=Thịnh | F34=Done | G34=6 | H34=6 | I34=0 | J34=6 | K34=0 | W34=6
+B35=1.28 | C35=Code | D35=SB-3.1.3.14 | Tích hợp giao thức WebSocket điều khiển robot | E35=Trí | F35=Done | G35=6 | H35=6 | I35=0 | J35=6 | K35=0 | W35=3 | X35=3
+B36=1.29 | C36=Code | D36=SB-3.1.3.15 | Tích hợp thu âm microphone và đóng gói Opus | E36=Quang | F36=Done | G36=6 | H36=6 | I36=0 | J36=6 | K36=0 | X36=3 | Y36=3
+B37=1.30 | C37=Code | D37=SB-3.1.3.16 | Tích hợp giải mã và phát audio qua loa | E37=Hoàng | F37=Done | G37=7 | H37=7 | I37=0 | J37=7 | K37=0 | Y37=7
+B38=1.31 | C38=Code | D38=SB-3.1.3.17 | Xây dựng kết nối Wi-Fi và tự động kết nối lại | E38=Long | F38=Done | G38=6 | H38=6 | I38=0 | J38=6 | K38=0 | Y38=3 | Z38=3
+B39=1.32 | C39=Code | D39=SB-3.1.3.18 | Xây dựng wake word và trạng thái nghe/phát | E39=Thịnh | F39=Done | G39=7 | H39=7 | I39=0 | J39=7 | K39=0 | Z39=4 | AA39=3
+B40=1.33 | C40=Testing | D40=SB-3.1.4.1 | Kiểm thử migration và toàn vẹn dữ liệu MySQL | E40=Thịnh | F40=Done | G40=4 | H40=4 | I40=0 | J40=4 | K40=0 | P40=2 | Q40=2
+B41=1.34 | C41=Testing | D41=SB-3.1.4.2 | Kiểm thử JWT, RBAC theo Admin và User | E41=Trí | F41=Done | G41=4 | H41=4 | I41=0 | J41=4 | K41=0 | Q41=2 | R41=2
+B42=1.35 | C42=Testing | D42=SB-3.1.4.3 | Kiểm thử đăng ký, đăng nhập và làm mới phiên | E42=Quang | F42=Done | G42=5 | H42=5 | I42=0 | J42=5 | K42=0 | R42=5
+B43=1.36 | C43=Testing | D43=SB-3.1.4.4 | Kiểm thử mã ghép nối hết hạn và sử dụng một lần | E43=Hoàng | F43=Done | G43=6 | H43=6 | I43=0 | J43=6 | K43=0 | T43=3 | U43=3
+B44=1.37 | C44=Testing | D44=SB-3.1.4.5 | Kiểm thử chống gán một robot cho hai User | E44=Long | F44=Done | G44=4 | H44=4 | I44=0 | J44=4 | K44=0 | U44=2 | V44=2
+B45=1.38 | C45=Testing | D45=SB-3.1.4.6 | Kiểm thử duyệt và từ chối yêu cầu liên kết | E45=Thịnh | F45=Done | G45=5 | H45=5 | I45=0 | J45=5 | K45=0 | V45=5
+B46=1.39 | C46=Testing | D46=SB-3.1.4.7 | Kiểm thử xác thực robot đã bị thu hồi quyền | E46=Trí | F46=Done | G46=4 | H46=4 | I46=0 | J46=4 | K46=0 | W46=2 | X46=2
+B47=1.40 | C47=Testing | D47=SB-3.1.4.8 | Kiểm thử handshake WebSocket trên thiết bị thật | E47=Quang | F47=Done | G47=4 | H47=4 | I47=0 | J47=4 | K47=0 | X47=2 | Y47=2
+B48=1.41 | C48=Testing | D48=SB-3.1.4.9 | Kiểm thử gửi Opus từ microphone lên server | E48=Hoàng | F48=Done | G48=4 | H48=4 | I48=0 | J48=4 | K48=0 | Y48=4
+B49=1.42 | C49=Testing | D49=SB-3.1.4.10 | Kiểm thử giải mã âm thanh và phát qua loa | E49=Long | F49=Done | G49=5 | H49=5 | I49=0 | J49=5 | K49=0 | AA49=3 | AB49=2
+B50=1.43 | C50=Testing | D50=SB-3.1.4.11 | Kiểm thử mất Wi-Fi và kết nối lại | E50=Thịnh | F50=Done | G50=4 | H50=4 | I50=0 | J50=4 | K50=0 | AB50=2 | AC50=2
+B51=1.44 | C51=Testing | D51=SB-3.1.4.12 | Kiểm thử luồng nghe/phát nửa song công | E51=Trí | F51=Done | G51=5 | H51=5 | I51=0 | J51=5 | K51=0 | AC51=5
+B52=1.45 | C52=Fix Bug | D52=SB-3.1.5.1 | Sửa lỗi đăng nhập và kiểm soát truy cập | E52=Quang | F52=Done | G52=5 | H52=5 | I52=0 | J52=5 | K52=0 | R52=3 | S52=2
+B53=1.46 | C53=Fix Bug | D53=SB-3.1.5.2 | Sửa lỗi khóa ngoại, transaction và mã pairing | E53=Hoàng | F53=Done | G53=4 | H53=4 | I53=0 | J53=4 | K53=0 | V53=4
+B54=1.47 | C54=Fix Bug | D54=SB-3.1.5.3 | Sửa lỗi WebSocket và mất gói âm thanh | E54=Long | F54=Done | G54=4 | H54=4 | I54=0 | J54=4 | K54=0 | Z54=2 | AA54=2
+B55=1.48 | C55=Fix Bug | D55=SB-3.1.5.4 | Sửa lỗi firmware wake word và reconnect | E55=Thịnh | F55=Done | G55=4 | H55=4 | I55=0 | J55=4 | K55=0 | AD55=4
+B56=1.49 | C56=Review | D56=SB-3.1.6.1 | Sprint Review: demo đăng nhập, pairing và audio | E56=Cả nhóm | F56=Done | G56=4 | H56=4 | I56=0 | J56=4 | K56=0 | AD56=4
+B57=1.50 | C57=Review | D57=SB-3.1.6.2 | Sprint Retrospective: tổng hợp lỗi và cải tiến | E57=Cả nhóm | F57=Done | G57=5 | H57=5 | I57=0 | J57=5 | K57=0 | AD57=5
+B60=Total effort | G60=250 | H60=250 | I60=0 | J60=250 | K60=0 | L60=11 | M60=14 | N60=2 | O60=10 | P60=16 | Q60=20 | R60=22 | S60=17 | T60=14 | U60=23 | V60=17 | W60=14 | X60=10 | Y60=19 | Z60=9 | AA60=8 | AB60=4 | AC60=7 | AD60=13
+B62=Owner | C62=Total effort (hrs)
+B63=Trần Lê Hoàng | C63=49.8 | E63=Shared team task effort split evenly among five members for chart only.
+B64=Phạm Hoàng Long | C64=52.8
+B65=Đỗ Ngọc Thịnh | C65=56.8
+B66=Nguyễn Huỳnh Trí | C66=44.8
+B67=Phạm Đình Quang | C67=45.8 | M67=14
+N68=-14
+D69=0 | M69=0
+B70=Date | C70=Planned remaining | D70=Ideal remaining
+B71=46285 | C71=239 | D71=236.84
+B72=46286 | C72=225 | D72=223.68
+B73=46287 | C73=223 | D73=210.53
+B74=46288 | C74=213 | D74=197.37
+B75=46289 | C75=197 | D75=184.21
+B76=46290 | C76=177 | D76=171.05
+B77=46291 | C77=155 | D77=157.89
+B78=46292 | C78=138 | D78=144.74
+B79=46293 | C79=124 | D79=131.58
+B80=46294 | C80=101 | D80=118.42
+B81=46295 | C81=84 | D81=105.26
+B82=46296 | C82=70 | D82=92.11
+B83=46297 | C83=60 | D83=78.95
+B84=46298 | C84=41 | D84=65.79
+B85=46299 | C85=32 | D85=52.63
+B86=46300 | C86=24 | D86=39.47
+B87=46301 | C87=20 | D87=26.32
+B88=46302 | C88=13 | D88=13.16
+B89=46303 | C89=0 | D89=0
+SHEET xl/worksheets/sheet3.xml
+A5=            Sprint 2 Backlog | B5=Sprint 2 Backlog — AIVA-IoT | SPRINT 2: AI Runtime, Backend & Portal
+B7=Sprint Id | C7=Backlog Id | D7=Description | E7=Owner | F7=Planned status | G7=Estimate (Hours) | H7=Planned completed (h) | I7=Planned remaining (h) | J7=Planned effort (h) | K7=Plan variance (h) | L7=46304 | M7=46305 | N7=46306 | O7=46307 | P7=46308 | Q7=46309 | R7=46310 | S7=46311 | T7=46312 | U7=46313 | V7=46314 | W7=46315 | X7=46316 | Y7=46317 | Z7=46318 | AA7=46319 | AB7=46320 | AC7=46321 | AD7=46322
+B8=2.1 | C8=Planning | D8=SB-3.2.1.1 | Xác định Sprint Goal cho Cloud AI và cổng quản trị | E8=Thịnh | F8=Done | G8=4 | H8=4 | I8=0 | J8=4 | K8=0 | L8=4
+B9=2.2 | C9=Planning | D9=SB-3.2.1.2 | Ưu tiên Backlog tích hợp Provider và voice | E9=Trí | F9=Done | G9=5 | H9=5 | I9=0 | J9=5 | K9=0 | L9=5
+B10=2.3 | C10=Planning | D10=SB-3.2.1.3 | Phân công các đầu việc AI, Backend, Portal | E10=Quang | F10=Done | G10=6 | H10=6 | I10=0 | J10=6 | K10=0 | M10=6
+B11=2.4 | C11=Planning | D11=SB-3.2.1.4 | Rà soát tiêu chí nghiệm thu và rủi ro Provider | E11=Hoàng | F11=Done | G11=5 | H11=5 | I11=0 | J11=5 | K11=0 | M11=5
+B12=2.5 | C12=Design | D12=SB-3.2.2.1 | Thiết kế pipeline STT → LLM → TTS và timeout | E12=Quang | F12=Done | G12=4 | H12=4 | I12=0 | J12=4 | K12=0 | L12=4
+B13=2.6 | C13=Design | D13=SB-3.2.2.2 | Thiết kế trạng thái lượt thoại half-duplex | E13=Hoàng | F13=Done | G13=4 | H13=4 | I13=0 | J13=4 | K13=0 | M13=2 | N13=2
+B14=2.7 | C14=Design | D14=SB-3.2.2.3 | Thiết kế hợp đồng Provider Routing do Admin cấu hình | E14=Long | F14=Done | G14=6 | H14=6 | I14=0 | J14=6 | K14=0 | N14=3 | O14=3
+B15=2.8 | C15=Design | D15=SB-3.2.2.4 | Thiết kế lưu và bảo vệ System API Key | E15=Thịnh | F15=Done | G15=6 | H15=6 | I15=0 | J15=6 | K15=0 | O15=6
+B16=2.9 | C16=Design | D16=SB-3.2.2.5 | Thiết kế quota theo User và hệ thống | E16=Trí | F16=Done | G16=6 | H16=6 | I16=0 | J16=6 | K16=0 | P16=3 | Q16=3
+B17=2.10 | C17=Design | D17=SB-3.2.2.6 | Thiết kế quy trình quản lý thiết bị đã liên kết | E17=Quang | F17=Done | G17=4 | H17=4 | I17=0 | J17=4 | K17=0 | R17=2 | S17=2
+B18=2.11 | C18=Design | D18=SB-3.2.2.7 | Thiết kế API AI Profile, ngôn ngữ và giọng nói | E18=Hoàng | F18=Done | G18=5 | H18=5 | I18=0 | J18=5 | K18=0 | S18=5
+B19=2.12 | C19=Design | D19=SB-3.2.2.8 | Thiết kế cấu trúc lịch sử và quyền truy cập | E19=Long | F19=Done | G19=6 | H19=6 | I19=0 | J19=6 | K19=0 | T19=3 | U19=3
+B20=2.13 | C20=Design | D20=SB-3.2.2.9 | Thiết kế giao diện giám sát Cloud AI và thiết bị | E20=Thịnh | F20=Done | G20=4 | H20=4 | I20=0 | J20=4 | K20=0 | U20=2 | V20=2
+B21=2.14 | C21=Code | D21=SB-3.2.3.1 | Tích hợp Cloud STT vào AI_SERVER | E21=Long | F21=Done | G21=6 | H21=6 | I21=0 | J21=6 | K21=0 | O21=3 | P21=3
+B22=2.15 | C22=Code | D22=SB-3.2.3.2 | Tích hợp Cloud LLM cho câu hỏi hội thoại | E22=Thịnh | F22=Done | G22=7 | H22=7 | I22=0 | J22=7 | K22=0 | P22=4 | Q22=3
+B23=2.16 | C23=Code | D23=SB-3.2.3.3 | Tích hợp Cloud TTS trả âm thanh robot | E23=Trí | F23=Done | G23=7 | H23=7 | I23=0 | J23=7 | K23=0 | P23=7
+B24=2.17 | C24=Code | D24=SB-3.2.3.4 | Xây dựng bộ điều phối STT–LLM–TTS | E24=Quang | F24=Done | G24=6 | H24=6 | I24=0 | J24=6 | K24=0 | Q24=3 | R24=3
+B25=2.18 | C25=Code | D25=SB-3.2.3.5 | Xây dựng quản lý trạng thái phiên nghe | E25=Hoàng | F25=Done | G25=7 | H25=7 | I25=0 | J25=7 | K25=0 | R25=4 | S25=3
+B26=2.19 | C26=Code | D26=SB-3.2.3.6 | Xây dựng bộ ngắt lời và timeout an toàn | E26=Long | F26=Done | G26=6 | H26=6 | I26=0 | J26=6 | K26=0 | R26=6
+B27=2.20 | C27=Code | D27=SB-3.2.3.7 | Xây dựng Provider Routing chỉ theo cấu hình Admin | E27=Thịnh | F27=Done | G27=8 | H27=8 | I27=0 | J27=8 | K27=0 | S27=4 | T27=4
+B28=2.21 | C28=Code | D28=SB-3.2.3.8 | Xây dựng API Admin lựa chọn và đổi Provider | E28=Trí | F28=Done | G28=6 | H28=6 | I28=0 | J28=6 | K28=0 | S28=3 | T28=3
+B29=2.22 | C29=Code | D29=SB-3.2.3.9 | Xây dựng quản lý System API Key phía server | E29=Quang | F29=Done | G29=8 | H29=8 | I29=0 | J29=8 | K29=0 | T29=4 | U29=4
+B30=2.23 | C30=Code | D30=SB-3.2.3.10 | Xây dựng logic quota theo User và Provider | E30=Hoàng | F30=Done | G30=8 | H30=8 | I30=0 | J30=8 | K30=0 | U30=4 | V30=4
+B31=2.24 | C31=Code | D31=SB-3.2.3.11 | Xây dựng giao diện cấu hình quota và API key | E31=Long | F31=Done | G31=8 | H31=8 | I31=0 | J31=8 | K31=0 | U31=4 | V31=4
+B32=2.25 | C32=Code | D32=SB-3.2.3.12 | Hoàn thiện API duyệt, thu hồi và reset robot | E32=Thịnh | F32=Done | G32=6 | H32=6 | I32=0 | J32=6 | K32=0 | V32=6
+B33=2.26 | C33=Code | D33=SB-3.2.3.13 | Xây dựng trang Admin quản lý robot và phê duyệt | E33=Trí | F33=Done | G33=6 | H33=6 | I33=0 | J33=6 | K33=0 | W33=3 | X33=3
+B34=2.27 | C34=Code | D34=SB-3.2.3.14 | Xây dựng giám sát online/offline và heartbeat | E34=Quang | F34=Done | G34=7 | H34=7 | I34=0 | J34=7 | K34=0 | W34=4 | X34=3
+B35=2.28 | C35=Code | D35=SB-3.2.3.15 | Xây dựng giao diện quản lý User và vai trò | E35=Hoàng | F35=Done | G35=7 | H35=7 | I35=0 | J35=7 | K35=0 | X35=7
+B36=2.29 | C36=Code | D36=SB-3.2.3.16 | Xây dựng API cấu hình persona và AI Profile | E36=Long | F36=Done | G36=6 | H36=6 | I36=0 | J36=6 | K36=0 | X36=3 | Y36=3
+B37=2.30 | C37=Code | D37=SB-3.2.3.17 | Xây dựng giao diện chọn ngôn ngữ và giọng TTS | E37=Thịnh | F37=Done | G37=7 | H37=7 | I37=0 | J37=7 | K37=0 | Y37=4 | Z37=3
+B38=2.31 | C38=Code | D38=SB-3.2.3.18 | Xây dựng lưu trữ lịch sử chat theo phiên | E38=Trí | F38=Done | G38=6 | H38=6 | I38=0 | J38=6 | K38=0 | Z38=6
+B39=2.32 | C39=Code | D39=SB-3.2.3.19 | Xây dựng API và giao diện xem lịch sử hội thoại | E39=Quang | F39=Done | G39=8 | H39=8 | I39=0 | J39=8 | K39=0 | Z39=4 | AA39=4
+B40=2.33 | C40=Code | D40=SB-3.2.3.20 | Tích hợp trạng thái sử dụng, metrics và log an toàn | E40=Hoàng | F40=Done | G40=6 | H40=6 | I40=0 | J40=6 | K40=0 | AA40=3 | AB40=3
+B41=2.34 | C41=Testing | D41=SB-3.2.4.1 | Kiểm thử hội thoại Cloud STT→LLM→TTS đầu-cuối | E41=Trí | F41=Done | G41=6 | H41=6 | I41=0 | J41=6 | K41=0 | Q41=3 | R41=3
+B42=2.35 | C42=Testing | D42=SB-3.2.4.2 | Kiểm thử không thu âm khi TTS đang phát | E42=Quang | F42=Done | G42=5 | H42=5 | I42=0 | J42=5 | K42=0 | R42=5
+B43=2.36 | C43=Testing | D43=SB-3.2.4.3 | Kiểm thử timeout, disconnect và phục hồi phiên | E43=Hoàng | F43=Done | G43=5 | H43=5 | I43=0 | J43=5 | K43=0 | S43=3 | T43=2
+B44=2.37 | C44=Testing | D44=SB-3.2.4.4 | Kiểm thử Admin đổi Provider và hiệu lực cấu hình | E44=Long | F44=Done | G44=4 | H44=4 | I44=0 | J44=4 | K44=0 | U44=2 | V44=2
+B45=2.38 | C45=Testing | D45=SB-3.2.4.5 | Kiểm thử System API Key không bị lộ | E45=Thịnh | F45=Done | G45=6 | H45=6 | I45=0 | J45=6 | K45=0 | V45=6
+B46=2.39 | C46=Testing | D46=SB-3.2.4.6 | Kiểm thử quota dưới hạn và vượt hạn | E46=Trí | F46=Done | G46=5 | H46=5 | I46=0 | J46=5 | K46=0 | W46=3 | X46=2
+B47=2.40 | C47=Testing | D47=SB-3.2.4.7 | Kiểm thử luồng thu hồi ownership và reset robot | E47=Quang | F47=Done | G47=5 | H47=5 | I47=0 | J47=5 | K47=0 | X47=3 | Y47=2
+B48=2.41 | C48=Testing | D48=SB-3.2.4.8 | Kiểm thử giao diện Admin/User với Backend thật | E48=Hoàng | F48=Done | G48=6 | H48=6 | I48=0 | J48=6 | K48=0 | Y48=6
+B49=2.42 | C49=Testing | D49=SB-3.2.4.9 | Kiểm thử AI Profile, ngôn ngữ và TTS voice | E49=Long | F49=Done | G49=4 | H49=4 | I49=0 | J49=4 | K49=0 | AA49=2 | AB49=2
+B50=2.43 | C50=Testing | D50=SB-3.2.4.10 | Kiểm thử truy cập lịch sử theo User và robot | E50=Thịnh | F50=Done | G50=5 | H50=5 | I50=0 | J50=5 | K50=0 | AB50=3 | AC50=2
+B51=2.44 | C51=Testing | D51=SB-3.2.4.11 | Kiểm thử tương thích audio trên hai Xiaozhi | E51=Trí | F51=Done | G51=4 | H51=4 | I51=0 | J51=4 | K51=0 | AC51=4
+B52=2.45 | C52=Fix Bug | D52=SB-3.2.5.1 | Sửa lỗi âm thanh, timeout và điều phối phiên | E52=Hoàng | F52=Done | G52=5 | H52=5 | I52=0 | J52=5 | K52=0 | S52=5
+B53=2.46 | C53=Fix Bug | D53=SB-3.2.5.2 | Sửa lỗi quyền Admin, System API Key và quota | E53=Long | F53=Done | G53=5 | H53=5 | I53=0 | J53=5 | K53=0 | W53=3 | X53=2
+B54=2.47 | C54=Fix Bug | D54=SB-3.2.5.3 | Sửa lỗi pairing/reset và đồng bộ thiết bị | E54=Thịnh | F54=Done | G54=4 | H54=4 | I54=0 | J54=4 | K54=0 | Z54=2 | AA54=2
+B55=2.48 | C55=Fix Bug | D55=SB-3.2.5.4 | Sửa lỗi Portal và hồi quy tích hợp Cloud AI | E55=Trí | F55=Done | G55=6 | H55=6 | I55=0 | J55=6 | K55=0 | AD55=6
+B56=2.49 | C56=Review | D56=SB-3.2.6.1 | Sprint Review: demo Cloud AI và quản trị thiết bị | E56=Cả nhóm | F56=Done | G56=4 | H56=4 | I56=0 | J56=4 | K56=0 | AD56=4
+B57=2.50 | C57=Review | D57=SB-3.2.6.2 | Sprint Retrospective: chuẩn bị tích hợp nâng cao | E57=Cả nhóm | F57=Done | G57=5 | H57=5 | I57=0 | J57=5 | K57=0 | AD57=5
+B60=Total effort | G60=285 | H60=285 | I60=0 | J60=285 | K60=0 | L60=13 | M60=13 | N60=5 | O60=12 | P60=17 | Q60=12 | R60=23 | S60=25 | T60=16 | U60=19 | V60=24 | W60=13 | X60=23 | Y60=15 | Z60=15 | AA60=11 | AB60=8 | AC60=6 | AD60=15
+B62=Owner | C62=Total effort (hrs)
+B63=Trần Lê Hoàng | C63=59.8 | E63=Shared team task effort split evenly among five members for chart only. | L63=13
+B64=Phạm Hoàng Long | C64=52.8 | D64=19.452631578947365 | N64=-13
+B65=Đỗ Ngọc Thịnh | C65=58.8 | L65=0
+B66=Nguyễn Huỳnh Trí | C66=58.8
+B67=Phạm Đình Quang | C67=54.8
+B70=Date | C70=Planned remaining | D70=Ideal remaining
+B71=46304 | C71=272 | D71=270
+B72=46305 | C72=259 | D72=255
+B73=46306 | C73=254 | D73=240
+B74=46307 | C74=242 | D74=225
+B75=46308 | C75=225 | D75=210
+B76=46309 | C76=213 | D76=195
+B77=46310 | C77=190 | D77=180
+B78=46311 | C78=165 | D78=165
+B79=46312 | C79=149 | D79=150
+B80=46313 | C80=130 | D80=135
+B81=46314 | C81=106 | D81=120
+B82=46315 | C82=93 | D82=105
+B83=46316 | C83=70 | D83=90
+B84=46317 | C84=55 | D84=75
+B85=46318 | C85=40 | D85=60
+B86=46319 | C86=29 | D86=45
+B87=46320 | C87=21 | D87=30
+B88=46321 | C88=15 | D88=15
+B89=46322 | C89=0 | D89=0
+SHEET xl/worksheets/sheet4.xml
+B5=Sprint 3 Backlog — AIVA-IoT | SPRINT 3: Portal, Data & Assistant Foundation
+B7=Sprint Id | C7=Backlog Id | D7=Description | E7=Owner | F7=Planned status | G7=Estimate (Hours) | H7=Planned completed (h) | I7=Planned remaining (h) | J7=Planned effort (h) | K7=Plan variance (h) | L7=46323 | M7=46324 | N7=46325 | O7=46326 | P7=46327 | Q7=46328 | R7=46329 | S7=46330 | T7=46331 | U7=46332 | V7=46333 | W7=46334 | X7=46335 | Y7=46336 | Z7=46337 | AA7=46338 | AB7=46339 | AC7=46340 | AD7=46341
+B8=3.1 | C8=Planning | D8=SB-3.3.1.1 | Chốt mục tiêu tích hợp Portal, AI và dữ liệu | E8=Trí | F8=Done | G8=5 | H8=5 | I8=0 | J8=5 | K8=0 | L8=5
+B9=3.2 | C9=Planning | D9=SB-3.3.1.2 | Lập Sprint Backlog và phụ thuộc liên hệ thống | E9=Quang | F9=Done | G9=6 | H9=6 | I9=0 | J9=6 | K9=0 | L9=6
+B10=3.3 | C10=Planning | D10=SB-3.3.1.3 | Phân công owner và nguồn dữ liệu test thật | E10=Hoàng | F10=Done | G10=6 | H10=6 | I10=0 | J10=6 | K10=0 | M10=6
+B11=3.4 | C11=Planning | D11=SB-3.3.1.4 | Thống nhất tiêu chí nghiệm thu và test dữ liệu | E11=Long | F11=Done | G11=5 | H11=5 | I11=0 | J11=5 | K11=0 | M11=5
+B12=3.5 | C12=Design | D12=SB-3.3.2.1 | Thiết kế API lịch dựa trên schema đã tạo ở Sprint 1 | E12=Hoàng | F12=Done | G12=4 | H12=4 | I12=0 | J12=4 | K12=0 | L12=2 | M12=2
+B13=3.6 | C13=Design | D13=SB-3.3.2.2 | Thiết kế luồng tạo và quản lý công việc cá nhân | E13=Long | F13=Done | G13=6 | H13=6 | I13=0 | J13=6 | K13=0 | M13=3 | N13=3
+B14=3.7 | C14=Design | D14=SB-3.3.2.3 | Thiết kế bộ lập lịch nhắc việc, retry và ACK | E14=Thịnh | F14=Done | G14=6 | H14=6 | I14=0 | J14=6 | K14=0 | O14=6
+B15=3.8 | C15=Design | D15=SB-3.3.2.4 | Thiết kế giao diện Calendar và Task Management | E15=Trí | F15=Done | G15=5 | H15=5 | I15=0 | J15=5 | K15=0 | P15=3 | Q15=2
+B16=3.9 | C16=Design | D16=SB-3.3.2.5 | Thiết kế contract tool-calling AI_SERVER–Backend | E16=Quang | F16=Done | G16=5 | H16=5 | I16=0 | J16=5 | K16=0 | Q16=3 | R16=2
+B17=3.10 | C17=Design | D17=SB-3.3.2.6 | Thiết kế phân quyền dữ liệu lịch và bộ nhớ cá nhân | E17=Hoàng | F17=Done | G17=4 | H17=4 | I17=0 | J17=4 | K17=0 | R17=4
+B18=3.11 | C18=Design | D18=SB-3.3.2.7 | Thiết kế dashboard người dùng và thống kê | E18=Long | F18=Done | G18=5 | H18=5 | I18=0 | J18=5 | K18=0 | T18=3 | U18=2
+B19=3.12 | C19=Design | D19=SB-3.3.2.8 | Thiết kế luồng đồng bộ Web Chat và lịch sử | E19=Thịnh | F19=Done | G19=5 | H19=5 | I19=0 | J19=5 | K19=0 | U19=3 | V19=2
+B20=3.13 | C20=Code | D20=SB-3.3.3.1 | Xây dựng API thêm và cập nhật sự kiện lịch | E20=Thịnh | F20=Done | G20=7 | H20=7 | I20=0 | J20=7 | K20=0 | N20=4 | O20=3
+B21=3.14 | C21=Code | D21=SB-3.3.3.2 | Xây dựng API truy vấn lịch ngày và tuần | E21=Trí | F21=Done | G21=9 | H21=9 | I21=0 | J21=9 | K21=0 | O21=5 | P21=4
+B22=3.15 | C22=Code | D22=SB-3.3.3.3 | Xây dựng xử lý sự kiện lặp lại và timezone | E22=Quang | F22=Done | G22=7 | H22=7 | I22=0 | J22=7 | K22=0 | O22=4 | P22=3
+B23=3.16 | C23=Code | D23=SB-3.3.3.4 | Xây dựng API tạo, sửa và xóa nhiệm vụ | E23=Hoàng | F23=Done | G23=7 | H23=7 | I23=0 | J23=7 | K23=0 | P23=4 | Q23=3
+B24=3.17 | C24=Code | D24=SB-3.3.3.5 | Xây dựng trạng thái công việc và subtasks | E24=Long | F24=Done | G24=9 | H24=9 | I24=0 | J24=9 | K24=0 | P24=5 | Q24=4
+B25=3.18 | C25=Code | D25=SB-3.3.3.6 | Xây dựng API mức ưu tiên và deadline nhiệm vụ | E25=Thịnh | F25=Done | G25=7 | H25=7 | I25=0 | J25=7 | K25=0 | Q25=4 | R25=3
+B26=3.19 | C26=Code | D26=SB-3.3.3.7 | Xây dựng phát hiện xung đột lịch hẹn | E26=Trí | F26=Done | G26=9 | H26=9 | I26=0 | J26=9 | K26=0 | R26=5 | S26=4
+B27=3.20 | C27=Code | D27=SB-3.3.3.8 | Xây dựng scheduler nhắc lịch từ bảng MySQL hiện có | E27=Quang | F27=Done | G27=6 | H27=6 | I27=0 | J27=6 | K27=0 | R27=6
+B28=3.21 | C28=Code | D28=SB-3.3.3.9 | Xây dựng xử lý reminder retry, ACK và chống trùng | E28=Hoàng | F28=Done | G28=7 | H28=7 | I28=0 | J28=7 | K28=0 | S28=4 | T28=3
+B29=3.22 | C29=Code | D29=SB-3.3.3.10 | Xây dựng API truy vấn ký ức cá nhân có phân quyền | E29=Long | F29=Done | G29=8 | H29=8 | I29=0 | J29=8 | K29=0 | S29=4 | T29=4
+B30=3.23 | C30=Code | D30=SB-3.3.3.11 | Xây dựng API cập nhật và xóa thông tin ghi nhớ | E30=Thịnh | F30=Done | G30=8 | H30=8 | I30=0 | J30=8 | K30=0 | T30=4 | U30=4
+B31=3.24 | C31=Code | D31=SB-3.3.3.12 | Xây dựng trang Calendar và chi tiết sự kiện | E31=Trí | F31=Done | G31=6 | H31=6 | I31=0 | J31=6 | K31=0 | T31=3 | U31=3
+B32=3.25 | C32=Code | D32=SB-3.3.3.13 | Xây dựng trang Tasks và điều chỉnh độ ưu tiên | E32=Quang | F32=Done | G32=7 | H32=7 | I32=0 | J32=7 | K32=0 | U32=4 | V32=3
+B33=3.26 | C33=Code | D33=SB-3.3.3.14 | Xây dựng giao diện đánh dấu hoàn thành và tiến độ | E33=Hoàng | F33=Done | G33=6 | H33=6 | I33=0 | J33=6 | K33=0 | V33=6
+B34=3.27 | C34=Code | D34=SB-3.3.3.15 | Tích hợp nhắc việc vào phiên giao tiếp Xiaozhi | E34=Long | F34=Done | G34=6 | H34=6 | I34=0 | J34=6 | K34=0 | V34=3 | W34=3
+B35=3.28 | C35=Code | D35=SB-3.3.3.16 | Tích hợp tool tạo lịch bằng lệnh thoại | E35=Thịnh | F35=Done | G35=6 | H35=6 | I35=0 | J35=6 | K35=0 | W35=3 | X35=3
+B36=3.29 | C36=Code | D36=SB-3.3.3.17 | Tích hợp tool chỉnh sửa, hủy lịch bằng giọng | E36=Trí | F36=Done | G36=8 | H36=8 | I36=0 | J36=8 | K36=0 | W36=4 | X36=4
+B37=3.30 | C37=Code | D37=SB-3.3.3.18 | Tích hợp tool tạo và hoàn thành công việc bằng giọng | E37=Quang | F37=Done | G37=6 | H37=6 | I37=0 | J37=6 | K37=0 | X37=3 | Y37=3
+B38=3.31 | C38=Code | D38=SB-3.3.3.19 | Tích hợp AI Profile vào tác vụ lịch và công việc | E38=Hoàng | F38=Done | G38=7 | H38=7 | I38=0 | J38=7 | K38=0 | Y38=4 | Z38=3
+B39=3.32 | C39=Code | D39=SB-3.3.3.20 | Xây dựng tóm tắt lịch trình ngày hoặc tuần | E39=Long | F39=Done | G39=7 | H39=7 | I39=0 | J39=7 | K39=0 | Y39=7
+B40=3.33 | C40=Code | D40=SB-3.3.3.21 | Xây dựng Web Chat theo phiên và dữ liệu thực | E40=Thịnh | F40=Done | G40=7 | H40=7 | I40=0 | J40=7 | K40=0 | Z40=4 | AA40=3
+B41=3.34 | C41=Code | D41=SB-3.3.3.22 | Xây dựng dashboard thống kê sử dụng và giám sát | E41=Trí | F41=Done | G41=9 | H41=9 | I41=0 | J41=9 | K41=0 | Z41=5 | AA41=4
+B42=3.35 | C42=Code | D42=SB-3.3.3.23 | Tối ưu truy vấn API trên các bảng MySQL hiện có | E42=Quang | F42=Done | G42=6 | H42=6 | I42=0 | J42=6 | K42=0 | AA42=6
+B43=3.36 | C43=Testing | D43=SB-3.3.4.1 | Kiểm thử lịch, lặp lại và múi giờ bằng MySQL thật | E43=Quang | F43=Done | G43=6 | H43=6 | I43=0 | J43=6 | K43=0 | P43=6
+B44=3.37 | C44=Testing | D44=SB-3.3.4.2 | Kiểm thử CRUD Task và quyền dữ liệu từng User | E44=Hoàng | F44=Done | G44=6 | H44=6 | I44=0 | J44=6 | K44=0 | R44=3 | S44=3
+B45=3.38 | C45=Testing | D45=SB-3.3.4.3 | Kiểm thử phát hiện sự kiện trùng giờ | E45=Long | F45=Done | G45=5 | H45=5 | I45=0 | J45=5 | K45=0 | S45=3 | T45=2
+B46=3.39 | C46=Testing | D46=SB-3.3.4.4 | Kiểm thử nhắc lịch offline, retry và ACK | E46=Thịnh | F46=Done | G46=6 | H46=6 | I46=0 | J46=6 | K46=0 | U46=6
+B47=3.40 | C47=Testing | D47=SB-3.3.4.5 | Kiểm thử giao diện Calendar và Task theo API | E47=Trí | F47=Done | G47=6 | H47=6 | I47=0 | J47=6 | K47=0 | V47=3 | W47=3
+B48=3.41 | C48=Testing | D48=SB-3.3.4.6 | Kiểm thử lệnh thoại tạo và chỉnh sửa lịch | E48=Quang | F48=Done | G48=4 | H48=4 | I48=0 | J48=4 | K48=0 | X48=2 | Y48=2
+B49=3.42 | C49=Testing | D49=SB-3.3.4.7 | Kiểm thử lệnh thoại tạo và hoàn thành Task | E49=Hoàng | F49=Done | G49=4 | H49=4 | I49=0 | J49=4 | K49=0 | Z49=4
+B50=3.43 | C50=Testing | D50=SB-3.3.4.8 | Kiểm thử riêng tư bộ nhớ và lịch sử hội thoại | E50=Long | F50=Done | G50=4 | H50=4 | I50=0 | J50=4 | K50=0 | AA50=2 | AB50=2
+B51=3.44 | C51=Testing | D51=SB-3.3.4.9 | Kiểm thử hồi quy BE–AI_SERVER–Xiaozhi–Portal | E51=Thịnh | F51=Done | G51=6 | H51=6 | I51=0 | J51=6 | K51=0 | AC51=3 | AD51=3
+B52=3.45 | C52=Fix Bug | D52=SB-3.3.5.1 | Sửa lỗi lịch lặp lại, timezone và conflict | E52=Long | F52=Done | G52=6 | H52=6 | I52=0 | J52=6 | K52=0 | S52=3 | T52=3
+B53=3.46 | C53=Fix Bug | D53=SB-3.3.5.2 | Sửa lỗi nhắc việc, retry, ACK và trạng thái | E53=Thịnh | F53=Done | G53=4 | H53=4 | I53=0 | J53=4 | K53=0 | W53=2 | X53=2
+B54=3.47 | C54=Fix Bug | D54=SB-3.3.5.3 | Sửa lỗi tool-calling, API và giao diện Task | E54=Trí | F54=Done | G54=6 | H54=6 | I54=0 | J54=6 | K54=0 | Z54=6
+B55=3.48 | C55=Fix Bug | D55=SB-3.3.5.4 | Sửa lỗi phân quyền dữ liệu và kiểm thử hồi quy | E55=Quang | F55=Done | G55=5 | H55=5 | I55=0 | J55=5 | K55=0 | AD55=5
+B56=3.49 | C56=Review | D56=SB-3.3.6.1 | Sprint Review: demo lịch và công việc bằng giọng | E56=Cả nhóm | F56=Done | G56=4 | H56=4 | I56=0 | J56=4 | K56=0 | AD56=4
+B57=3.50 | C57=Review | D57=SB-3.3.6.2 | Sprint Retrospective: rà soát tích hợp Personal Assistant | E57=Cả nhóm | F57=Done | G57=6 | H57=6 | I57=0 | J57=6 | K57=0 | AD57=6
+B60=Total effort | G60=305 | H60=305 | I60=0 | J60=305 | K60=0 | L60=13 | M60=16 | N60=7 | O60=18 | P60=25 | Q60=16 | R60=23 | S60=21 | T60=22 | U60=22 | V60=17 | W60=15 | X60=14 | Y60=16 | Z60=22 | AA60=15 | AB60=2 | AC60=3 | AD60=18
+B62=Owner | C62=Total effort (hrs)
+B63=Trần Lê Hoàng | C63=53 | E63=Shared team task effort split evenly among five members for chart only.
+B64=Phạm Hoàng Long | C64=63
+B65=Đỗ Ngọc Thịnh | C65=64
+B66=Nguyễn Huỳnh Trí | C66=65
+B67=Phạm Đình Quang | C67=60
+B70=Date | C70=Planned remaining | D70=Ideal remaining | L70=13
+B71=46323 | C71=292 | D71=107.57894736842104 | N71=-13
+B72=46324 | C72=276 | D72=272.89 | L72=0
+B73=46325 | C73=269 | D73=256.84
+B74=46326 | C74=251 | D74=240.79
+B75=46327 | C75=226 | D75=224.74
+B76=46328 | C76=210 | D76=208.68
+B77=46329 | C77=187 | D77=192.63
+B78=46330 | C78=166 | D78=176.58
+B79=46331 | C79=144 | D79=160.53
+B80=46332 | C80=122 | D80=144.47
+B81=46333 | C81=105 | D81=128.42
+B82=46334 | C82=90 | D82=112.37
+B83=46335 | C83=76 | D83=96.32
+B84=46336 | C84=60 | D84=80.26
+B85=46337 | C85=38 | D85=64.21
+B86=46338 | C86=23 | D86=48.16
+B87=46339 | C87=21 | D87=32.11
+B88=46340 | C88=18 | D88=16.05
+B89=46341 | C89=0 | D89=0
+SHEET xl/worksheets/sheet5.xml
+B2=AIVA-IoT | SPRINT SUMMARY
+B4=Sprint | C4=Tasks | D4=Estimated | E4=Planned complete | F4=Planned remaining | G4=Plan variance
+B5=Sprint 1 Backlog | C5=50 | D5=250 | E5=250 | F5=0 | G5=0
+B6=Sprint Backlog 2 | C6=50 | D6=285 | E6=285 | F6=0 | G6=0
+B7=Sprint 3 Backlog | C7=50 | D7=305 | E7=305 | F7=0 | G7=0
+B8=Sprint 4 Backlog | C8=50 | D8=330 | E8=330 | F8=0 | G8=0
+B10=TOTAL | C10=200 | D10=1170 | E10=1170 | F10=0 | G10=0
+B12=*Completed is a planning scenario per the requested template, not verified actual completion.
+B14=Daily planned allocation is sourced from WBS Start–Finish windows and matches task estimates.
+B17=Owner | C17=All sprint effort (hrs)
+B18=Trần Lê Hoàng | C18=225.8
+B19=Phạm Hoàng Long | C19=235.8
+B20=Đỗ Ngọc Thịnh | C20=250.8
+B21=Nguyễn Huỳnh Trí | C21=235.8
+B22=Phạm Đình Quang | C22=221.8
+SHEET xl/worksheets/sheet6.xml
+B5=Sprint 4 Backlog — AIVA-IoT | SPRINT 4: Personal Assistant, OTA & Release
+B7=Sprint Id | C7=Backlog Id | D7=Description | E7=Owner | F7=Planned status | G7=Estimate (Hours) | H7=Planned completed (h) | I7=Planned remaining (h) | J7=Planned effort (h) | K7=Plan variance (h) | L7=46342 | M7=46343 | N7=46344 | O7=46345 | P7=46346 | Q7=46347 | R7=46348 | S7=46349 | T7=46350 | U7=46351 | V7=46352 | W7=46353 | X7=46354 | Y7=46355 | Z7=46356 | AA7=46357 | AB7=46358 | AC7=46359
+B8=4.1 | C8=Planning | D8=SB-3.4.1.1 | Thống nhất phạm vi nghiệm thu và bản phát hành | E8=Quang | F8=Done | G8=6 | H8=6 | I8=0 | J8=6 | K8=0 | L8=6
+B9=4.2 | C9=Planning | D9=SB-3.4.1.2 | Ưu tiên Backlog trợ lý cá nhân và OTA | E9=Hoàng | F9=Done | G9=5 | H9=5 | I9=0 | J9=5 | K9=0 | L9=5
+B10=4.3 | C10=Planning | D10=SB-3.4.1.3 | Phân công tích hợp thiết bị, Portal và Local AI | E10=Long | F10=Done | G10=6 | H10=6 | I10=0 | J10=6 | K10=0 | M10=6
+B11=4.4 | C11=Planning | D11=SB-3.4.1.4 | Chốt bộ test nghiệm thu và kế hoạch xử lý lỗi | E11=Thịnh | F11=Done | G11=6 | H11=6 | I11=0 | J11=6 | K11=0 | M11=6
+B12=4.5 | C12=Design | D12=SB-3.4.2.1 | Thiết kế lập kế hoạch cá nhân theo mục tiêu | E12=Long | F12=Done | G12=6 | H12=6 | I12=0 | J12=6 | K12=0 | L12=3 | M12=3
+B13=4.6 | C13=Design | D13=SB-3.4.2.2 | Thiết kế thực thi đa bước và xác nhận an toàn | E13=Thịnh | F13=Done | G13=5 | H13=5 | I13=0 | J13=5 | K13=0 | N13=5
+B14=4.7 | C14=Design | D14=SB-3.4.2.3 | Thiết kế deadline, overdue và theo dõi việc tồn | E14=Trí | F14=Done | G14=6 | H14=6 | I14=0 | J14=6 | K14=0 | O14=3 | P14=3
+B15=4.8 | C15=Design | D15=SB-3.4.2.4 | Thiết kế báo cáo tiến độ, thống kê và nhắc nhở | E15=Quang | F15=Done | G15=6 | H15=6 | I15=0 | J15=6 | K15=0 | P15=3 | Q15=3
+B16=4.9 | C16=Design | D16=SB-3.4.2.5 | Thiết kế flow OTA, reset và khôi phục thiết bị | E16=Hoàng | F16=Done | G16=5 | H16=5 | I16=0 | J16=5 | K16=0 | R16=5
+B17=4.10 | C17=Design | D17=SB-3.4.2.6 | Thiết kế adapter Local LLM và health check | E17=Long | F17=Done | G17=4 | H17=4 | I17=0 | J17=4 | K17=0 | T17=2 | U17=2
+B18=4.11 | C18=Design | D18=SB-3.4.2.7 | Thiết kế kịch bản hiệu năng và nghiệm thu E2E | E18=Thịnh | F18=Done | G18=6 | H18=6 | I18=0 | J18=6 | K18=0 | U18=3 | V18=3
+B19=4.12 | C19=Code | D19=SB-3.4.3.1 | Xây dựng tạo kế hoạch cá nhân từ mục tiêu | E19=Trí | F19=Done | G19=8 | H19=8 | I19=0 | J19=8 | K19=0 | N19=4 | O19=4
+B20=4.13 | C20=Code | D20=SB-3.4.3.2 | Xây dựng API quản lý bước trong kế hoạch | E20=Quang | F20=Done | G20=6 | H20=6 | I20=0 | J20=6 | K20=0 | O20=3 | P20=3
+B21=4.14 | C21=Code | D21=SB-3.4.3.3 | Xây dựng gợi ý nhiệm vụ và thời hạn kế hoạch | E21=Hoàng | F21=Done | G21=6 | H21=6 | I21=0 | J21=6 | K21=0 | O21=3 | P21=3
+B22=4.15 | C22=Code | D22=SB-3.4.3.4 | Xây dựng nhắc việc chưa hoàn thành theo ưu tiên | E22=Long | F22=Done | G22=7 | H22=7 | I22=0 | J22=7 | K22=0 | P22=7
+B23=4.16 | C23=Code | D23=SB-3.4.3.5 | Xây dựng quét nhiệm vụ gần hạn và quá hạn | E23=Thịnh | F23=Done | G23=10 | H23=10 | I23=0 | J23=10 | K23=0 | P23=5 | Q23=5
+B24=4.17 | C24=Code | D24=SB-3.4.3.6 | Xây dựng tổng hợp tiến độ và tỷ lệ hoàn thành | E24=Trí | F24=Done | G24=6 | H24=6 | I24=0 | J24=6 | K24=0 | Q24=3 | R24=3
+B25=4.18 | C25=Code | D25=SB-3.4.3.7 | Xây dựng báo cáo công việc hằng ngày | E25=Quang | F25=Done | G25=7 | H25=7 | I25=0 | J25=7 | K25=0 | Q25=7
+B26=4.19 | C26=Code | D26=SB-3.4.3.8 | Xây dựng báo cáo công việc hằng tuần | E26=Hoàng | F26=Done | G26=7 | H26=7 | I26=0 | J26=7 | K26=0 | R26=4 | S26=3
+B27=4.20 | C27=Code | D27=SB-3.4.3.9 | Xây dựng gợi ý thứ tự công việc ưu tiên | E27=Long | F27=Done | G27=7 | H27=7 | I27=0 | J27=7 | K27=0 | R27=4 | S27=3
+B28=4.21 | C28=Code | D28=SB-3.4.3.10 | Xây dựng lệnh thoại lấy tóm tắt lịch và nhiệm vụ | E28=Thịnh | F28=Done | G28=6 | H28=6 | I28=0 | J28=6 | K28=0 | S28=6
+B29=4.22 | C29=Code | D29=SB-3.4.3.11 | Xây dựng luồng thoại thay đổi lịch có xác nhận | E29=Trí | F29=Done | G29=8 | H29=8 | I29=0 | J29=8 | K29=0 | S29=4 | T29=4
+B30=4.23 | C30=Code | D30=SB-3.4.3.12 | Xây dựng xử lý chuỗi hành động nhiều bước | E30=Quang | F30=Done | G30=10 | H30=10 | I30=0 | J30=10 | K30=0 | T30=5 | U30=5
+B31=4.24 | C31=Code | D31=SB-3.4.3.13 | Xây dựng chống thực thi lặp lại lệnh đa bước | E31=Hoàng | F31=Done | G31=8 | H31=8 | I31=0 | J31=8 | K31=0 | T31=4 | U31=4
+B32=4.25 | C32=Code | D32=SB-3.4.3.14 | Xây dựng quản lý kết quả từng bước thực thi | E32=Long | F32=Done | G32=6 | H32=6 | I32=0 | J32=6 | K32=0 | U32=3 | V32=3
+B33=4.26 | C33=Code | D33=SB-3.4.3.15 | Tích hợp lịch, Task và Reminder vào AI tool | E33=Thịnh | F33=Done | G33=8 | H33=8 | I33=0 | J33=8 | K33=0 | U33=4 | V33=4
+B34=4.27 | C34=Code | D34=SB-3.4.3.16 | Tích hợp thông báo nhắc việc đến Xiaozhi | E34=Trí | F34=Done | G34=9 | H34=9 | I34=0 | J34=9 | K34=0 | V34=5 | W34=4
+B35=4.28 | C35=Code | D35=SB-3.4.3.17 | Tối ưu chế độ half-duplex khi phát lời nhắc | E35=Quang | F35=Done | G35=6 | H35=6 | I35=0 | J35=6 | K35=0 | V35=3 | W35=3
+B36=4.29 | C36=Code | D36=SB-3.4.3.18 | Xây dựng API quản trị phát hành OTA | E36=Hoàng | F36=Done | G36=7 | H36=7 | I36=0 | J36=7 | K36=0 | W36=4 | X36=3
+B37=4.30 | C37=Code | D37=SB-3.4.3.19 | Tích hợp tải và xác minh firmware OTA | E37=Long | F37=Done | G37=10 | H37=10 | I37=0 | J37=10 | K37=0 | W37=5 | X37=5
+B38=4.31 | C38=Code | D38=SB-3.4.3.20 | Tích hợp reset, ACK và khôi phục kết nối robot | E38=Thịnh | F38=Done | G38=9 | H38=9 | I38=0 | J38=9 | K38=0 | X38=5 | Y38=4
+B39=4.32 | C39=Code | D39=SB-3.4.3.21 | Xây dựng adapter kết nối Local LLM | E39=Trí | F39=Done | G39=8 | H39=8 | I39=0 | J39=8 | K39=0 | X39=4 | Y39=4
+B40=4.33 | C40=Code | D40=SB-3.4.3.22 | Xây dựng kiểm tra sức khỏe Local AI runtime | E40=Quang | F40=Done | G40=6 | H40=6 | I40=0 | J40=6 | K40=0 | Y40=6
+B41=4.34 | C41=Code | D41=SB-3.4.3.23 | Tích hợp tùy chọn tra cứu RAG theo quyền | E41=Hoàng | F41=Done | G41=6 | H41=6 | I41=0 | J41=6 | K41=0 | Y41=3 | Z41=3
+B42=4.35 | C42=Code | D42=SB-3.4.3.24 | Tích hợp công cụ tìm kiếm Internet tùy ưu tiên | E42=Long | F42=Done | G42=8 | H42=8 | I42=0 | J42=8 | K42=0 | Z42=4 | AA42=4
+B43=4.36 | C43=Code | D43=SB-3.4.3.25 | Tối ưu ghi log, metrics và giới hạn tải | E43=Thịnh | F43=Done | G43=8 | H43=8 | I43=0 | J43=8 | K43=0 | Z43=4 | AA43=4
+B44=4.37 | C44=Code | D44=SB-3.4.3.26 | Hoàn thiện tài liệu triển khai và cấu hình release | E44=Trí | F44=Done | G44=9 | H44=9 | I44=0 | J44=9 | K44=0 | AA44=5 | AB44=4
+B45=4.38 | C45=Testing | D45=SB-3.4.4.1 | Kiểm thử E2E tạo lịch và nhắc việc qua giọng | E45=Hoàng | F45=Done | G45=6 | H45=6 | I45=0 | J45=6 | K45=0 | P45=3 | Q45=3
+B46=4.39 | C46=Testing | D46=SB-3.4.4.2 | Kiểm thử chuỗi hành động và yêu cầu xác nhận | E46=Long | F46=Done | G46=5 | H46=5 | I46=0 | J46=5 | K46=0 | R46=3 | S46=2
+B47=4.40 | C47=Testing | D47=SB-3.4.4.3 | Kiểm thử deadline, báo cáo và nhắc việc tồn | E47=Thịnh | F47=Done | G47=5 | H47=5 | I47=0 | J47=5 | K47=0 | T47=5
+B48=4.41 | C48=Testing | D48=SB-3.4.4.4 | Kiểm thử OTA, reset, reconnect trên thiết bị thật | E48=Trí | F48=Done | G48=5 | H48=5 | I48=0 | J48=5 | K48=0 | V48=3 | W48=2
+B49=4.42 | C49=Testing | D49=SB-3.4.4.5 | Kiểm thử Cloud/Local AI theo cấu hình Admin | E49=Quang | F49=Done | G49=6 | H49=6 | I49=0 | J49=6 | K49=0 | X49=3 | Y49=3
+B50=4.43 | C50=Testing | D50=SB-3.4.4.6 | Kiểm thử bảo mật, quota và dữ liệu riêng tư | E50=Hoàng | F50=Done | G50=6 | H50=6 | I50=0 | J50=6 | K50=0 | Z50=6
+B51=4.44 | C51=Testing | D51=SB-3.4.4.7 | Kiểm thử hồi quy toàn hệ thống và hiệu năng | E51=Long | F51=Done | G51=6 | H51=6 | I51=0 | J51=6 | K51=0 | AB51=3 | AC51=3
+B52=4.45 | C52=Fix Bug | D52=SB-3.4.5.1 | Sửa lỗi luồng thoại lịch và nhắc việc | E52=Thịnh | F52=Done | G52=6 | H52=6 | I52=0 | J52=6 | K52=0 | T52=3 | U52=3
+B53=4.46 | C53=Fix Bug | D53=SB-3.4.5.2 | Sửa lỗi tác vụ đa bước và trùng lặp dữ liệu | E53=Trí | F53=Done | G53=6 | H53=6 | I53=0 | J53=6 | K53=0 | W53=6
+B54=4.47 | C54=Fix Bug | D54=SB-3.4.5.3 | Sửa lỗi OTA, reset và kết nối lại | E54=Quang | F54=Done | G54=6 | H54=6 | I54=0 | J54=6 | K54=0 | Z54=3 | AA54=3
+B55=4.48 | C55=Fix Bug | D55=SB-3.4.5.4 | Sửa lỗi cuối kỳ, test hồi quy và chuẩn bị demo | E55=Hoàng | F55=Done | G55=5 | H55=5 | I55=0 | J55=5 | K55=0 | AC55=5
+B56=4.49 | C56=Review | D56=SB-3.4.6.1 | Sprint Review: nghiệm thu và trình diễn sản phẩm | E56=Cả nhóm | F56=Done | G56=5 | H56=5 | I56=0 | J56=5 | K56=0 | AC56=5
+B57=4.50 | C57=Review | D57=SB-3.4.6.2 | Sprint Retrospective: báo cáo và bàn giao | E57=Cả nhóm | F57=Done | G57=6 | H57=6 | I57=0 | J57=6 | K57=0 | AC57=6
+B60=Total effort | G60=330 | H60=330 | I60=0 | J60=330 | K60=0 | L60=14 | M60=15 | N60=9 | O60=13 | P60=27 | Q60=21 | R60=19 | S60=18 | T60=23 | U60=24 | V60=21 | W60=24 | X60=20 | Y60=20 | Z60=20 | AA60=16 | AB60=7 | AC60=19
+B62=Owner | C62=Total effort (hrs)
+B63=Trần Lê Hoàng | C63=63.2 | E63=Shared team task effort split evenly among five members for chart only.
+B64=Phạm Hoàng Long | C64=67.2
+B65=Đỗ Ngọc Thịnh | C65=71.2
+B66=Nguyễn Huỳnh Trí | C66=67.2
+B67=Phạm Đình Quang | C67=61.2
+B70=Date | C70=Planned remaining | D70=Ideal remaining
+B71=46342 | C71=316 | D71=311.67
+B72=46343 | C72=301 | D72=293.33
+B73=46344 | C73=292 | D73=275
+B74=46345 | C74=279 | D74=256.67
+B75=46346 | C75=252 | D75=238.33
+B76=46347 | C76=231 | D76=220
+B77=46348 | C77=212 | D77=201.67
+B78=46349 | C78=194 | D78=183.33
+B79=46350 | C79=171 | D79=165
+B80=46351 | C80=147 | D80=146.67
+B81=46352 | C81=126 | D81=128.33
+B82=46353 | C82=102 | D82=110
+B83=46354 | C83=82 | D83=91.67
+B84=46355 | C84=62 | D84=73.33
+B85=46356 | C85=42 | D85=55
+B86=46357 | C86=26 | D86=36.67
+B87=46358 | C87=19 | D87=18.33
+B88=46359 | C88=0 | D88=0
+SHEET xl/worksheets/sheet7.xml
+A1=SB task ID | B1=Sprint | C1=Phase | D1=Detailed planned task | E1=SB planned owner | F1=SB estimate (h) | G1=Plan phase group | H1=Candidate plan leaf WBS | I1=Plan work package | J1=Plan owner | K1=Plan effort (not additive) | L1=Proposed feature codes | M1=Mapping status | N1=Actual status | O1=Actual effort (h) | P1=Evidence / approval
+A2=SB-3.1.1.1 | B2=1 | C2=Planning | D2=Họp khởi động Sprint và thống nhất mục tiêu | E2=Long | F2=4 | G2=3.1.1 (logical phase group) | H2=3.1.1.1 | I2=Sprint Planning Meeting | J2=Long / Entire team | K2=8 hrs | L2=Cross-cutting / not mapped | M2=Candidate – confirm scope/owner/effort | N2=Not verified
+A3=SB-3.1.1.2 | B3=1 | C3=Planning | D3=Rà soát chức năng ưu tiên, phạm vi Sprint | E3=Thịnh | F3=5 | G3=3.1.1 (logical phase group) | H3=3.1.1.2 | I3=Sprint Backlog and Acceptance Checklist | J3=Hoang, Long | K3=8 hrs | L3=Cross-cutting / not mapped | M3=Candidate – confirm scope/owner/effort | N3=Not verified
+A4=SB-3.1.1.3 | B4=1 | C4=Planning | D4=Chia việc theo thành viên và phụ thuộc kỹ thuật | E4=Trí | F4=4 | G4=3.1.1 (logical phase group) | H4=3.1.1.2 | I4=Sprint Backlog and Acceptance Checklist | J4=Hoang, Long | K4=8 hrs | L4=Cross-cutting / not mapped | M4=Candidate – confirm scope/owner/effort | N4=Not verified
+A5=SB-3.1.1.4 | B5=1 | C5=Planning | D5=Chốt tiêu chí nghiệm thu, đầu ra Sprint | E5=Quang | F5=4 | G5=3.1.1 (logical phase group) | H5=3.1.1.2 | I5=Sprint Backlog and Acceptance Checklist | J5=Hoang, Long | K5=8 hrs | L5=Cross-cutting / not mapped | M5=Candidate – confirm scope/owner/effort | N5=Not verified
+A6=SB-3.1.2.1 | B6=1 | C6=Design | D6=Thiết kế kiến trúc tổng thể và ranh giới các module | E6=Trí | F6=4 | G6=3.1.2 | H6=Not mapped | I6=No specific leaf matched | J6=— | K6=— | L6=Cross-cutting / not mapped | M6=Phase only – no leaf confirmed | N6=Not verified
+A7=SB-3.1.2.2 | B7=1 | C7=Design | D7=Thiết kế sơ đồ cơ sở dữ liệu MySQL tổng thể | E7=Quang | F7=4 | G7=3.1.2 | H7=Not mapped | I7=No specific leaf matched | J7=— | K7=— | L7=Cross-cutting / not mapped | M7=Phase only – no leaf confirmed | N7=Not verified
+A8=SB-3.1.2.3 | B8=1 | C8=Design | D8=Thiết kế bảng tài khoản, vai trò và phân quyền | E8=Hoàng | F8=4 | G8=3.1.2 | H8=3.1.2.1 | I8=Design JWT/RBAC Authorization and Login Flow | J8=Hoang | K8=9 hrs | L8=ADM-01, ADM-03, ADM-04, USR-01 | M8=Candidate – confirm scope/owner/effort | N8=Not verified
+A9=SB-3.1.2.4 | B9=1 | C9=Design | D9=Thiết kế bảng thiết bị, mã ghép nối và liên kết chủ sở hữu | E9=Long | F9=4 | G9=3.1.2 | H9=3.1.2.2 | I9=Design Device Pairing API Contract | J9=Long | K9=9 hrs | L9=ADM-05, USR-02, DEV-02 | M9=Candidate – confirm scope/owner/effort | N9=Not verified
+A10=SB-3.1.2.5 | B10=1 | C10=Design | D10=Thiết kế bảng phiên AI, hội thoại và nhật ký sử dụng | E10=Thịnh | F10=4 | G10=3.1.2 | H10=Not mapped | I10=No specific leaf matched | J10=— | K10=— | L10=AI-15, AI-14, ADM-09 | M10=Phase only – no leaf confirmed | N10=Not verified
+A11=SB-3.1.2.6 | B11=1 | C11=Design | D11=Thiết kế bảng lịch, nhiệm vụ, nhắc việc và bộ nhớ cá nhân | E11=Trí | F11=4 | G11=3.1.2 | H11=Not mapped | I11=No specific leaf matched | J11=— | K11=— | L11=Cross-cutting / not mapped | M11=Phase only – no leaf confirmed | N11=Not verified
+A12=SB-3.1.2.7 | B12=1 | C12=Design | D12=Thiết kế migration, khóa ngoại, index và quy tắc toàn vẹn | E12=Quang | F12=4 | G12=3.1.2 | H12=Not mapped | I12=No specific leaf matched | J12=— | K12=— | L12=Cross-cutting / not mapped | M12=Phase only – no leaf confirmed | N12=Not verified
+A13=SB-3.1.2.8 | B13=1 | C13=Design | D13=Thiết kế JWT, RBAC và vòng đời xác thực | E13=Hoàng | F13=4 | G13=3.1.2 | H13=3.1.2.1 | I13=Design JWT/RBAC Authorization and Login Flow | J13=Hoang | K13=9 hrs | L13=ADM-01, ADM-04, USR-01 | M13=Candidate – confirm scope/owner/effort | N13=Not verified
+A14=SB-3.1.2.9 | B14=1 | C14=Design | D14=Thiết kế giao thức WebSocket và cấu trúc gói Opus | E14=Long | F14=6 | G14=3.1.2 | H14=3.1.2.3 | I14=Design WebSocket Handshake and Security | J14=Thinh | K14=8 hrs | L14=AI-02, DEV-06 | M14=Candidate – confirm scope/owner/effort | N14=Not verified
+A15=SB-3.1.2.10 | B15=1 | C15=Design | D15=Thiết kế luồng Wi-Fi, wake word và âm thanh nửa song công | E15=Thịnh | F15=4 | G15=3.1.2 | H15=3.1.2.5 | I15=Design Wi-Fi, Reconnect and Wake-word Flow | J15=Quang | K15=8 hrs | L15=DEV-01, DEV-11, DEV-04, DEV-05, DEV-08 | M15=Candidate – confirm scope/owner/effort | N15=Not verified
+A16=SB-3.1.3.1 | B16=1 | C16=Code | D16=Khởi tạo cấu trúc Backend NestJS và các module | E16=Hoàng | F16=6 | G16=3.1.3 | H16=3.1.3.1 | I16=Initialize NestJS, MySQL and Migrations | J16=Long | K16=10 hrs | L16=Cross-cutting / not mapped | M16=Candidate – confirm scope/owner/effort | N16=Not verified
+A17=SB-3.1.3.2 | B17=1 | C17=Code | D17=Tạo database MySQL và cấu hình kết nối môi trường | E17=Long | F17=6 | G17=3.1.3 | H17=3.1.3.1 | I17=Initialize NestJS, MySQL and Migrations | J17=Long | K17=10 hrs | L17=Cross-cutting / not mapped | M17=Candidate – confirm scope/owner/effort | N17=Not verified
+A18=SB-3.1.3.3 | B18=1 | C18=Code | D18=Tạo toàn bộ bảng MySQL, khóa ngoại và index | E18=Thịnh | F18=6 | G18=3.1.3 | H18=3.1.3.1 | I18=Initialize NestJS, MySQL and Migrations | J18=Long | K18=10 hrs | L18=Cross-cutting / not mapped | M18=Candidate – confirm scope/owner/effort | N18=Not verified
+A19=SB-3.1.3.4 | B19=1 | C19=Code | D19=Tạo migration và seed cấu hình nền tảng | E19=Trí | F19=6 | G19=3.1.3 | H19=3.1.3.1 | I19=Initialize NestJS, MySQL and Migrations | J19=Long | K19=10 hrs | L19=Cross-cutting / not mapped | M19=Candidate – confirm scope/owner/effort | N19=Not verified
+A20=SB-3.1.3.5 | B20=1 | C20=Code | D20=Xây dựng API đăng ký và đăng nhập người dùng | E20=Quang | F20=6 | G20=3.1.3 | H20=3.1.3.2 | I20=Implement Admin/User Authentication and RBAC | J20=Thinh | K20=10 hrs | L20=ADM-01, USR-01 | M20=Candidate – confirm scope/owner/effort | N20=Not verified
+A21=SB-3.1.3.6 | B21=1 | C21=Code | D21=Xây dựng cơ chế JWT và phân quyền Admin/User | E21=Hoàng | F21=6 | G21=3.1.3 | H21=3.1.3.2 | I21=Implement Admin/User Authentication and RBAC | J21=Thinh | K21=10 hrs | L21=ADM-01, ADM-04, USR-01 | M21=Candidate – confirm scope/owner/effort | N21=Not verified
+A22=SB-3.1.3.7 | B22=1 | C22=Code | D22=Xây dựng API hồ sơ, đổi mật khẩu và tài khoản | E22=Long | F22=6 | G22=3.1.3 | H22=3.1.3.3 | I22=Implement Account and Session Management | J22=Tri | K22=10 hrs | L22=USR-01 | M22=Candidate – confirm scope/owner/effort | N22=Not verified
+A23=SB-3.1.3.8 | B23=1 | C23=Code | D23=Xây dựng quản lý robot và thông tin thiết bị | E23=Thịnh | F23=6 | G23=3.1.3 | H23=3.1.3.4 | I23=Implement Robot Authentication and Basic Pairing | J23=Quang | K23=10 hrs | L23=ADM-05, USR-02 | M23=Candidate – confirm scope/owner/effort | N23=Not verified
+A24=SB-3.1.3.9 | B24=1 | C24=Code | D24=Xây dựng tạo mã ghép nối dùng một lần | E24=Trí | F24=6 | G24=3.1.3 | H24=3.1.3.4 | I24=Implement Robot Authentication and Basic Pairing | J24=Quang | K24=10 hrs | L24=ADM-05, DEV-02 | M24=Candidate – confirm scope/owner/effort | N24=Not verified
+A25=SB-3.1.3.10 | B25=1 | C25=Code | D25=Xây dựng luồng gửi yêu cầu liên kết thiết bị | E25=Quang | F25=6 | G25=3.1.3 | H25=3.1.3.4 | I25=Implement Robot Authentication and Basic Pairing | J25=Quang | K25=10 hrs | L25=USR-02, DEV-02 | M25=Candidate – confirm scope/owner/effort | N25=Not verified
+A26=SB-3.1.3.11 | B26=1 | C26=Code | D26=Xây dựng luồng Admin duyệt hoặc từ chối liên kết | E26=Hoàng | F26=7 | G26=3.1.3 | H26=3.1.3.4 | I26=Implement Robot Authentication and Basic Pairing | J26=Quang | K26=10 hrs | L26=ADM-05 | M26=Candidate – confirm scope/owner/effort | N26=Not verified
+A27=SB-3.1.3.12 | B27=1 | C27=Code | D27=Xây dựng lưu và kiểm tra trạng thái ownership | E27=Long | F27=6 | G27=3.1.3 | H27=3.1.3.4 | I27=Implement Robot Authentication and Basic Pairing | J27=Quang | K27=10 hrs | L27=ADM-05, USR-02 | M27=Candidate – confirm scope/owner/effort | N27=Not verified
+A28=SB-3.1.3.13 | B28=1 | C28=Code | D28=Xây dựng xác thực robot khi mở phiên WebSocket | E28=Thịnh | F28=6 | G28=3.1.3 | H28=3.1.3.5 | I28=Implement Robot WebSocket Connection | J28=Hoang | K28=10 hrs | L28=AI-01, DEV-03 | M28=Candidate – confirm scope/owner/effort | N28=Not verified
+A29=SB-3.1.3.14 | B29=1 | C29=Code | D29=Tích hợp giao thức WebSocket điều khiển robot | E29=Trí | F29=6 | G29=3.1.3 | H29=3.1.3.5 | I29=Implement Robot WebSocket Connection | J29=Hoang | K29=10 hrs | L29=AI-02, DEV-06 | M29=Candidate – confirm scope/owner/effort | N29=Not verified
+A30=SB-3.1.3.15 | B30=1 | C30=Code | D30=Tích hợp thu âm microphone và đóng gói Opus | E30=Quang | F30=6 | G30=3.1.3 | H30=3.1.3.6 | I30=Integrate Microphone/Speaker and Audio Codec | J30=Long | K30=10 hrs | L30=DEV-04, DEV-06 | M30=Candidate – confirm scope/owner/effort | N30=Not verified
+A31=SB-3.1.3.16 | B31=1 | C31=Code | D31=Tích hợp giải mã và phát audio qua loa | E31=Hoàng | F31=7 | G31=3.1.3 | H31=3.1.3.6 | I31=Integrate Microphone/Speaker and Audio Codec | J31=Long | K31=10 hrs | L31=DEV-05, DEV-06 | M31=Candidate – confirm scope/owner/effort | N31=Not verified
+A32=SB-3.1.3.17 | B32=1 | C32=Code | D32=Xây dựng kết nối Wi-Fi và tự động kết nối lại | E32=Long | F32=6 | G32=3.1.3 | H32=3.1.3.7 | I32=Implement Wi-Fi, Reconnect and Wake-word | J32=Thinh | K32=10 hrs | L32=DEV-01, DEV-08 | M32=Candidate – confirm scope/owner/effort | N32=Not verified
+A33=SB-3.1.3.18 | B33=1 | C33=Code | D33=Xây dựng wake word và trạng thái nghe/phát | E33=Thịnh | F33=7 | G33=3.1.3 | H33=3.1.3.7 | I33=Implement Wi-Fi, Reconnect and Wake-word | J33=Thinh | K33=10 hrs | L33=DEV-11, DEV-07 | M33=Candidate – confirm scope/owner/effort | N33=Not verified
+A34=SB-3.1.4.1 | B34=1 | C34=Testing | D34=Kiểm thử migration và toàn vẹn dữ liệu MySQL | E34=Thịnh | F34=4 | G34=3.1.4 | H34=3.1.3.10 | I34=Database Migration Verification and Baseline Reconciliation [Testing] | J34=Hoang | K34=10 hrs | L34=Cross-cutting / not mapped | M34=Candidate – confirm scope/owner/effort | N34=Not verified
+A35=SB-3.1.4.2 | B35=1 | C35=Testing | D35=Kiểm thử JWT, RBAC theo Admin và User | E35=Trí | F35=4 | G35=3.1.4 | H35=3.1.4.1 | I35=Test JWT, RBAC and Device Permissions | J35=Thinh | K35=9 hrs | L35=ADM-01, ADM-04, USR-01 | M35=Candidate – confirm scope/owner/effort | N35=Not verified
+A36=SB-3.1.4.3 | B36=1 | C36=Testing | D36=Kiểm thử đăng ký, đăng nhập và làm mới phiên | E36=Quang | F36=5 | G36=3.1.4 | H36=3.1.4.1 | I36=Test JWT, RBAC and Device Permissions | J36=Thinh | K36=9 hrs | L36=USR-01 | M36=Candidate – confirm scope/owner/effort | N36=Not verified
+A37=SB-3.1.4.4 | B37=1 | C37=Testing | D37=Kiểm thử mã ghép nối hết hạn và sử dụng một lần | E37=Hoàng | F37=6 | G37=3.1.4 | H37=3.1.4.3 | I37=Test Pairing and Reconnect on Robot | J37=Quang | K37=9 hrs | L37=ADM-05, DEV-02 | M37=Candidate – confirm scope/owner/effort | N37=Not verified
+A38=SB-3.1.4.5 | B38=1 | C38=Testing | D38=Kiểm thử chống gán một robot cho hai User | E38=Long | F38=4 | G38=3.1.4 | H38=3.1.4.3 | I38=Test Pairing and Reconnect on Robot | J38=Quang | K38=9 hrs | L38=ADM-05, USR-02 | M38=Candidate – confirm scope/owner/effort | N38=Not verified
+A39=SB-3.1.4.6 | B39=1 | C39=Testing | D39=Kiểm thử duyệt và từ chối yêu cầu liên kết | E39=Thịnh | F39=5 | G39=3.1.4 | H39=3.1.4.3 | I39=Test Pairing and Reconnect on Robot | J39=Quang | K39=9 hrs | L39=ADM-05 | M39=Candidate – confirm scope/owner/effort | N39=Not verified
+A40=SB-3.1.4.7 | B40=1 | C40=Testing | D40=Kiểm thử xác thực robot đã bị thu hồi quyền | E40=Trí | F40=4 | G40=3.1.4 | H40=3.1.4.1 | I40=Test JWT, RBAC and Device Permissions | J40=Thinh | K40=9 hrs | L40=AI-01, DEV-03 | M40=Candidate – confirm scope/owner/effort | N40=Not verified
+A41=SB-3.1.4.8 | B41=1 | C41=Testing | D41=Kiểm thử handshake WebSocket trên thiết bị thật | E41=Quang | F41=4 | G41=3.1.4 | H41=3.1.4.2 | I41=Test Handshake, Audio and Network Loss | J41=Tri | K41=9 hrs | L41=AI-02, DEV-06 | M41=Candidate – confirm scope/owner/effort | N41=Not verified
+A42=SB-3.1.4.9 | B42=1 | C42=Testing | D42=Kiểm thử gửi Opus từ microphone lên server | E42=Hoàng | F42=4 | G42=3.1.4 | H42=3.1.4.2 | I42=Test Handshake, Audio and Network Loss | J42=Tri | K42=9 hrs | L42=DEV-04, DEV-06 | M42=Candidate – confirm scope/owner/effort | N42=Not verified
+A43=SB-3.1.4.10 | B43=1 | C43=Testing | D43=Kiểm thử giải mã âm thanh và phát qua loa | E43=Long | F43=5 | G43=3.1.4 | H43=3.1.4.2 | I43=Test Handshake, Audio and Network Loss | J43=Tri | K43=9 hrs | L43=DEV-05, DEV-06 | M43=Candidate – confirm scope/owner/effort | N43=Not verified
+A44=SB-3.1.4.11 | B44=1 | C44=Testing | D44=Kiểm thử mất Wi-Fi và kết nối lại | E44=Thịnh | F44=4 | G44=3.1.4 | H44=3.1.4.3 | I44=Test Pairing and Reconnect on Robot | J44=Quang | K44=9 hrs | L44=DEV-01, DEV-08 | M44=Candidate – confirm scope/owner/effort | N44=Not verified
+A45=SB-3.1.4.12 | B45=1 | C45=Testing | D45=Kiểm thử luồng nghe/phát nửa song công | E45=Trí | F45=5 | G45=3.1.4 | H45=3.1.4.2 | I45=Test Handshake, Audio and Network Loss | J45=Tri | K45=9 hrs | L45=DEV-06, AI-06 | M45=Candidate – confirm scope/owner/effort | N45=Not verified
+A46=SB-3.1.5.1 | B46=1 | C46=Fix Bug | D46=Sửa lỗi đăng nhập và kiểm soát truy cập | E46=Quang | F46=5 | G46=3.1.5 | H46=3.1.5.1 | I46=Fix Robot Authentication and Session Issues | J46=Tri | K46=10 hrs | L46=ADM-01, ADM-04, USR-01 | M46=Candidate – confirm scope/owner/effort | N46=Not verified
+A47=SB-3.1.5.2 | B47=1 | C47=Fix Bug | D47=Sửa lỗi khóa ngoại, transaction và mã pairing | E47=Hoàng | F47=4 | G47=3.1.5 | H47=Not mapped | I47=No specific leaf matched | J47=— | K47=— | L47=ADM-05, DEV-02 | M47=Phase only – no leaf confirmed | N47=Not verified
+A48=SB-3.1.5.3 | B48=1 | C48=Fix Bug | D48=Sửa lỗi WebSocket và mất gói âm thanh | E48=Long | F48=4 | G48=3.1.5 | H48=3.1.5.2 | I48=Fix Audio and Handshake Issues | J48=Quang | K48=9 hrs | L48=AI-02, DEV-06 | M48=Candidate – confirm scope/owner/effort | N48=Not verified
+A49=SB-3.1.5.4 | B49=1 | C49=Fix Bug | D49=Sửa lỗi firmware wake word và reconnect | E49=Thịnh | F49=4 | G49=3.1.5 | H49=3.1.5.2 | I49=Fix Audio and Handshake Issues | J49=Quang | K49=9 hrs | L49=DEV-11, DEV-08 | M49=Candidate – confirm scope/owner/effort | N49=Not verified
+A50=SB-3.1.6.1 | B50=1 | C50=Review | D50=Sprint Review: demo đăng nhập, pairing và audio | E50=Cả nhóm | F50=4 | G50=3.1.6 (logical phase group) | H50=3.1.6.1 | I50=Sprint Review and Demonstration | J50=Entire team | K50=4 hrs | L50=Cross-cutting / not mapped | M50=Candidate – confirm scope/owner/effort | N50=Not verified
+A51=SB-3.1.6.2 | B51=1 | C51=Review | D51=Sprint Retrospective: tổng hợp lỗi và cải tiến | E51=Cả nhóm | F51=5 | G51=3.1.6 (logical phase group) | H51=3.1.6.2 | I51=Sprint Retrospective and Action Items | J51=Long / Entire team | K51=4 hrs | L51=Cross-cutting / not mapped | M51=Candidate – confirm scope/owner/effort | N51=Not verified
+A52=SB-3.2.1.1 | B52=2 | C52=Planning | D52=Xác định Sprint Goal cho Cloud AI và cổng quản trị | E52=Thịnh | F52=4 | G52=3.2.1 (logical phase group) | H52=3.2.1.1 | I52=Sprint Planning Meeting | J52=Long / Entire team | K52=8 hrs | L52=Cross-cutting / not mapped | M52=Candidate – confirm scope/owner/effort | N52=Not verified
+A53=SB-3.2.1.2 | B53=2 | C53=Planning | D53=Ưu tiên Backlog tích hợp Provider và voice | E53=Trí | F53=5 | G53=3.2.1 (logical phase group) | H53=3.2.1.2 | I53=Sprint Backlog and Acceptance Checklist | J53=Hoang, Long | K53=8 hrs | L53=Cross-cutting / not mapped | M53=Candidate – confirm scope/owner/effort | N53=Not verified
+A54=SB-3.2.1.3 | B54=2 | C54=Planning | D54=Phân công các đầu việc AI, Backend, Portal | E54=Quang | F54=6 | G54=3.2.1 (logical phase group) | H54=3.2.1.2 | I54=Sprint Backlog and Acceptance Checklist | J54=Hoang, Long | K54=8 hrs | L54=Cross-cutting / not mapped | M54=Candidate – confirm scope/owner/effort | N54=Not verified
+A55=SB-3.2.1.4 | B55=2 | C55=Planning | D55=Rà soát tiêu chí nghiệm thu và rủi ro Provider | E55=Hoàng | F55=5 | G55=3.2.1 (logical phase group) | H55=3.2.1.2 | I55=Sprint Backlog and Acceptance Checklist | J55=Hoang, Long | K55=8 hrs | L55=Cross-cutting / not mapped | M55=Candidate – confirm scope/owner/effort | N55=Not verified
+A56=SB-3.2.2.1 | B56=2 | C56=Design | D56=Thiết kế pipeline STT → LLM → TTS và timeout | E56=Quang | F56=4 | G56=3.2.2 | H56=3.2.2.1 | I56=Design STT-LLM-TTS Pipeline and Half-duplex Flow | J56=Hoang | K56=9 hrs | L56=AI-03, AI-05, AI-06 | M56=Candidate – confirm scope/owner/effort | N56=Not verified
+A57=SB-3.2.2.2 | B57=2 | C57=Design | D57=Thiết kế trạng thái lượt thoại half-duplex | E57=Hoàng | F57=4 | G57=3.2.2 | H57=3.2.2.1 | I57=Design STT-LLM-TTS Pipeline and Half-duplex Flow | J57=Hoang | K57=9 hrs | L57=AI-06, DEV-06 | M57=Candidate – confirm scope/owner/effort | N57=Not verified
+A58=SB-3.2.2.3 | B58=2 | C58=Design | D58=Thiết kế hợp đồng Provider Routing do Admin cấu hình | E58=Long | F58=6 | G58=3.2.2 | H58=3.2.2.2 | I58=Design Provider Configuration and System Keys | J58=Long | K58=9 hrs | L58=ADM-14, AI-08 | M58=Candidate – confirm scope/owner/effort | N58=Not verified
+A59=SB-3.2.2.4 | B59=2 | C59=Design | D59=Thiết kế lưu và bảo vệ System API Key | E59=Thịnh | F59=6 | G59=3.2.2 | H59=3.2.2.2 | I59=Design Provider Configuration and System Keys | J59=Long | K59=9 hrs | L59=ADM-11, AI-09 | M59=Candidate – confirm scope/owner/effort | N59=Not verified
+A60=SB-3.2.2.5 | B60=2 | C60=Design | D60=Thiết kế quota theo User và hệ thống | E60=Trí | F60=6 | G60=3.2.2 | H60=3.2.2.3 | I60=Design Per-user and System-wide Quotas | J60=Thinh | K60=8 hrs | L60=ADM-12, AI-20 | M60=Candidate – confirm scope/owner/effort | N60=Not verified
+A61=SB-3.2.2.6 | B61=2 | C61=Design | D61=Thiết kế quy trình quản lý thiết bị đã liên kết | E61=Quang | F61=4 | G61=3.2.2 | H61=3.2.2.4 | I61=Design Robot Approval and Device Administration Flow | J61=Tri | K61=8 hrs | L61=ADM-05, USR-02, DEV-09 | M61=Candidate – confirm scope/owner/effort | N61=Not verified
+A62=SB-3.2.2.7 | B62=2 | C62=Design | D62=Thiết kế API AI Profile, ngôn ngữ và giọng nói | E62=Hoàng | F62=5 | G62=3.2.2 | H62=3.2.2.5 | I62=Design AI Profile and History Interface | J62=Quang | K62=8 hrs | L62=USR-03, USR-04, USR-05, AI-07 | M62=Candidate – confirm scope/owner/effort | N62=Not verified
+A63=SB-3.2.2.8 | B63=2 | C63=Design | D63=Thiết kế cấu trúc lịch sử và quyền truy cập | E63=Long | F63=6 | G63=3.2.2 | H63=3.2.2.5 | I63=Design AI Profile and History Interface | J63=Quang | K63=8 hrs | L63=USR-08, AI-14, USR-12 | M63=Candidate – confirm scope/owner/effort | N63=Not verified
+A64=SB-3.2.2.9 | B64=2 | C64=Design | D64=Thiết kế giao diện giám sát Cloud AI và thiết bị | E64=Thịnh | F64=4 | G64=3.2.2 | H64=3.2.2.6 | I64=Design Logging, Monitoring and API Security | J64=Hoang | K64=8 hrs | L64=ADM-06, ADM-07 | M64=Candidate – confirm scope/owner/effort | N64=Not verified
+A65=SB-3.2.3.1 | B65=2 | C65=Code | D65=Tích hợp Cloud STT vào AI_SERVER | E65=Long | F65=6 | G65=3.2.3 | H65=3.2.3.1 | I65=Integrate Cloud STT, LLM and TTS Runtime | J65=Long | K65=10 hrs | L65=AI-03 | M65=Candidate – confirm scope/owner/effort | N65=Not verified
+A66=SB-3.2.3.2 | B66=2 | C66=Code | D66=Tích hợp Cloud LLM cho câu hỏi hội thoại | E66=Thịnh | F66=7 | G66=3.2.3 | H66=3.2.3.1 | I66=Integrate Cloud STT, LLM and TTS Runtime | J66=Long | K66=10 hrs | L66=AI-06 | M66=Candidate – confirm scope/owner/effort | N66=Not verified
+A67=SB-3.2.3.3 | B67=2 | C67=Code | D67=Tích hợp Cloud TTS trả âm thanh robot | E67=Trí | F67=7 | G67=3.2.3 | H67=3.2.3.1 | I67=Integrate Cloud STT, LLM and TTS Runtime | J67=Long | K67=10 hrs | L67=AI-05 | M67=Candidate – confirm scope/owner/effort | N67=Not verified
+A68=SB-3.2.3.4 | B68=2 | C68=Code | D68=Xây dựng bộ điều phối STT–LLM–TTS | E68=Quang | F68=6 | G68=3.2.3 | H68=3.2.3.2 | I68=Implement Turn Orchestration and Timeout | J68=Thinh | K68=10 hrs | L68=AI-03, AI-05, AI-06 | M68=Candidate – confirm scope/owner/effort | N68=Not verified
+A69=SB-3.2.3.5 | B69=2 | C69=Code | D69=Xây dựng quản lý trạng thái phiên nghe | E69=Hoàng | F69=7 | G69=3.2.3 | H69=3.2.3.2 | I69=Implement Turn Orchestration and Timeout | J69=Thinh | K69=10 hrs | L69=AI-15, AI-11 | M69=Candidate – confirm scope/owner/effort | N69=Not verified
+A70=SB-3.2.3.6 | B70=2 | C70=Code | D70=Xây dựng bộ ngắt lời và timeout an toàn | E70=Long | F70=6 | G70=3.2.3 | H70=3.2.3.2 | I70=Implement Turn Orchestration and Timeout | J70=Thinh | K70=10 hrs | L70=AI-16, AI-15 | M70=Candidate – confirm scope/owner/effort | N70=Not verified
+A71=SB-3.2.3.7 | B71=2 | C71=Code | D71=Xây dựng Provider Routing chỉ theo cấu hình Admin | E71=Thịnh | F71=8 | G71=3.2.3 | H71=3.2.3.3 | I71=Implement Admin-controlled Provider Routing | J71=Tri | K71=10 hrs | L71=ADM-14, AI-08 | M71=Candidate – confirm scope/owner/effort | N71=Not verified
+A72=SB-3.2.3.8 | B72=2 | C72=Code | D72=Xây dựng API Admin lựa chọn và đổi Provider | E72=Trí | F72=6 | G72=3.2.3 | H72=3.2.3.3 | I72=Implement Admin-controlled Provider Routing | J72=Tri | K72=10 hrs | L72=ADM-14 | M72=Candidate – confirm scope/owner/effort | N72=Not verified
+A73=SB-3.2.3.9 | B73=2 | C73=Code | D73=Xây dựng quản lý System API Key phía server | E73=Quang | F73=8 | G73=3.2.3 | H73=3.2.3.4 | I73=Integrate System API Keys and Usage Limits | J73=Quang | K73=10 hrs | L73=ADM-11, AI-09 | M73=Candidate – confirm scope/owner/effort | N73=Not verified
+A74=SB-3.2.3.10 | B74=2 | C74=Code | D74=Xây dựng logic quota theo User và Provider | E74=Hoàng | F74=8 | G74=3.2.3 | H74=3.2.3.4 | I74=Integrate System API Keys and Usage Limits | J74=Quang | K74=10 hrs | L74=ADM-12, AI-20 | M74=Candidate – confirm scope/owner/effort | N74=Not verified
+A75=SB-3.2.3.11 | B75=2 | C75=Code | D75=Xây dựng giao diện cấu hình quota và API key | E75=Long | F75=8 | G75=3.2.3 | H75=3.2.3.4 | I75=Integrate System API Keys and Usage Limits | J75=Quang | K75=10 hrs | L75=ADM-12, ADM-11 | M75=Candidate – confirm scope/owner/effort | N75=Not verified
+A76=SB-3.2.3.12 | B76=2 | C76=Code | D76=Hoàn thiện API duyệt, thu hồi và reset robot | E76=Thịnh | F76=6 | G76=3.2.3 | H76=3.2.3.5 | I76=Complete Pairing, Approval and Ownership | J76=Hoang | K76=10 hrs | L76=ADM-05, DEV-09 | M76=Candidate – confirm scope/owner/effort | N76=Not verified
+A77=SB-3.2.3.13 | B77=2 | C77=Code | D77=Xây dựng trang Admin quản lý robot và phê duyệt | E77=Trí | F77=6 | G77=3.2.3 | H77=3.2.3.6 | I77=Implement Device Administration and Status Page | J77=Long | K77=10 hrs | L77=ADM-05 | M77=Candidate – confirm scope/owner/effort | N77=Not verified
+A78=SB-3.2.3.14 | B78=2 | C78=Code | D78=Xây dựng giám sát online/offline và heartbeat | E78=Quang | F78=7 | G78=3.2.3 | H78=3.2.3.6 | I78=Implement Device Administration and Status Page | J78=Long | K78=10 hrs | L78=ADM-06, AI-21, DEV-12 | M78=Candidate – confirm scope/owner/effort | N78=Not verified
+A79=SB-3.2.3.15 | B79=2 | C79=Code | D79=Xây dựng giao diện quản lý User và vai trò | E79=Hoàng | F79=7 | G79=3.2.3 | H79=3.2.3.6 | I79=Implement Device Administration and Status Page | J79=Long | K79=10 hrs | L79=ADM-03, ADM-04 | M79=Candidate – confirm scope/owner/effort | N79=Not verified
+A80=SB-3.2.3.16 | B80=2 | C80=Code | D80=Xây dựng API cấu hình persona và AI Profile | E80=Long | F80=6 | G80=3.2.3 | H80=3.2.3.7 | I80=Implement AI Profile, Language and Voice Interface | J80=Thinh | K80=10 hrs | L80=USR-03, AI-07 | M80=Candidate – confirm scope/owner/effort | N80=Not verified
+A81=SB-3.2.3.17 | B81=2 | C81=Code | D81=Xây dựng giao diện chọn ngôn ngữ và giọng TTS | E81=Thịnh | F81=7 | G81=3.2.3 | H81=3.2.3.7 | I81=Implement AI Profile, Language and Voice Interface | J81=Thinh | K81=10 hrs | L81=USR-04, USR-05 | M81=Candidate – confirm scope/owner/effort | N81=Not verified
+A82=SB-3.2.3.18 | B82=2 | C82=Code | D82=Xây dựng lưu trữ lịch sử chat theo phiên | E82=Trí | F82=6 | G82=3.2.3 | H82=3.2.3.8 | I82=Integrate Conversation History and Web Chat Sessions | J82=Tri | K82=10 hrs | L82=AI-14, AI-15, USR-15 | M82=Candidate – confirm scope/owner/effort | N82=Not verified
+A83=SB-3.2.3.19 | B83=2 | C83=Code | D83=Xây dựng API và giao diện xem lịch sử hội thoại | E83=Quang | F83=8 | G83=3.2.3 | H83=3.2.3.8 | I83=Integrate Conversation History and Web Chat Sessions | J83=Tri | K83=10 hrs | L83=USR-08, AI-14 | M83=Candidate – confirm scope/owner/effort | N83=Not verified
+A84=SB-3.2.3.20 | B84=2 | C84=Code | D84=Tích hợp trạng thái sử dụng, metrics và log an toàn | E84=Hoàng | F84=6 | G84=3.2.3 | H84=3.2.3.9 | I84=Implement Monitoring, Logs and Telemetry | J84=Quang | K84=10 hrs | L84=ADM-09, AI-18, ADM-07 | M84=Candidate – confirm scope/owner/effort | N84=Not verified
+A85=SB-3.2.4.1 | B85=2 | C85=Testing | D85=Kiểm thử hội thoại Cloud STT→LLM→TTS đầu-cuối | E85=Trí | F85=6 | G85=3.2.4 | H85=3.2.4.1 | I85=Voice Flow Smoke Test; Real-device E2E [Blocked without ESP32/provider] | J85=Thinh | K85=8 hrs | L85=AI-03, AI-05, AI-06 | M85=Candidate – confirm scope/owner/effort | N85=Not verified
+A86=SB-3.2.4.2 | B86=2 | C86=Testing | D86=Kiểm thử không thu âm khi TTS đang phát | E86=Quang | F86=5 | G86=3.2.4 | H86=3.2.4.1 | I86=Voice Flow Smoke Test; Real-device E2E [Blocked without ESP32/provider] | J86=Thinh | K86=8 hrs | L86=AI-06, DEV-06 | M86=Candidate – confirm scope/owner/effort | N86=Not verified
+A87=SB-3.2.4.3 | B87=2 | C87=Testing | D87=Kiểm thử timeout, disconnect và phục hồi phiên | E87=Hoàng | F87=5 | G87=3.2.4 | H87=3.2.4.1 | I87=Voice Flow Smoke Test; Real-device E2E [Blocked without ESP32/provider] | J87=Thinh | K87=8 hrs | L87=AI-15, AI-16, DEV-08 | M87=Candidate – confirm scope/owner/effort | N87=Not verified
+A88=SB-3.2.4.4 | B88=2 | C88=Testing | D88=Kiểm thử Admin đổi Provider và hiệu lực cấu hình | E88=Long | F88=4 | G88=3.2.4 | H88=3.2.4.2 | I88=Test Quota, Keys and Provider Permissions | J88=Tri | K88=8 hrs | L88=ADM-14, AI-08 | M88=Candidate – confirm scope/owner/effort | N88=Not verified
+A89=SB-3.2.4.5 | B89=2 | C89=Testing | D89=Kiểm thử System API Key không bị lộ | E89=Thịnh | F89=6 | G89=3.2.4 | H89=3.2.4.2 | I89=Test Quota, Keys and Provider Permissions | J89=Tri | K89=8 hrs | L89=ADM-11, AI-09 | M89=Candidate – confirm scope/owner/effort | N89=Not verified
+A90=SB-3.2.4.6 | B90=2 | C90=Testing | D90=Kiểm thử quota dưới hạn và vượt hạn | E90=Trí | F90=5 | G90=3.2.4 | H90=3.2.4.2 | I90=Test Quota, Keys and Provider Permissions | J90=Tri | K90=8 hrs | L90=ADM-12, AI-20 | M90=Candidate – confirm scope/owner/effort | N90=Not verified
+A91=SB-3.2.4.7 | B91=2 | C91=Testing | D91=Kiểm thử luồng thu hồi ownership và reset robot | E91=Quang | F91=5 | G91=3.2.4 | H91=3.2.3.15 | I91=Pairing, Approval and Ownership Contract Test [Testing] | J91=Hoang | K91=10 hrs | L91=ADM-05, DEV-09 | M91=Candidate – confirm scope/owner/effort | N91=Not verified
+A92=SB-3.2.4.8 | B92=2 | C92=Testing | D92=Kiểm thử giao diện Admin/User với Backend thật | E92=Hoàng | F92=6 | G92=3.2.4 | H92=3.2.4.3 | I92=Test Admin/User Portal with Real Backend | J92=Quang | K92=8 hrs | L92=ADM-01, USR-01 | M92=Candidate – confirm scope/owner/effort | N92=Not verified
+A93=SB-3.2.4.9 | B93=2 | C93=Testing | D93=Kiểm thử AI Profile, ngôn ngữ và TTS voice | E93=Long | F93=4 | G93=3.2.4 | H93=3.2.4.3 | I93=Test Admin/User Portal with Real Backend | J93=Quang | K93=8 hrs | L93=USR-03, USR-04, USR-05, AI-07 | M93=Candidate – confirm scope/owner/effort | N93=Not verified
+A94=SB-3.2.4.10 | B94=2 | C94=Testing | D94=Kiểm thử truy cập lịch sử theo User và robot | E94=Thịnh | F94=5 | G94=3.2.4 | H94=3.2.4.5 | I94=Test Data and History Protection | J94=Long | K94=8 hrs | L94=USR-08, USR-12, AI-14 | M94=Candidate – confirm scope/owner/effort | N94=Not verified
+A95=SB-3.2.4.11 | B95=2 | C95=Testing | D95=Kiểm thử tương thích audio trên hai Xiaozhi | E95=Trí | F95=4 | G95=3.2.4 | H95=3.2.4.1 | I95=Voice Flow Smoke Test; Real-device E2E [Blocked without ESP32/provider] | J95=Thinh | K95=8 hrs | L95=DEV-04, DEV-05, DEV-06 | M95=Candidate – confirm scope/owner/effort | N95=Not verified
+A96=SB-3.2.5.1 | B96=2 | C96=Fix Bug | D96=Sửa lỗi âm thanh, timeout và điều phối phiên | E96=Hoàng | F96=5 | G96=3.2.5 | H96=3.2.5.1 | I96=Fix Timeout and Session Lifecycle Issues | J96=Tri | K96=7 hrs | L96=AI-06, AI-15, AI-16 | M96=Candidate – confirm scope/owner/effort | N96=Not verified
+A97=SB-3.2.5.2 | B97=2 | C97=Fix Bug | D97=Sửa lỗi quyền Admin, System API Key và quota | E97=Long | F97=5 | G97=3.2.5 | H97=3.2.5.2 | I97=Fix Quota/Provider and Data Synchronization Issues | J97=Quang | K97=7 hrs | L97=ADM-04, ADM-11, ADM-12 | M97=Candidate – confirm scope/owner/effort | N97=Not verified
+A98=SB-3.2.5.3 | B98=2 | C98=Fix Bug | D98=Sửa lỗi pairing/reset và đồng bộ thiết bị | E98=Thịnh | F98=4 | G98=3.2.5 | H98=3.2.5.2 | I98=Fix Quota/Provider and Data Synchronization Issues | J98=Quang | K98=7 hrs | L98=ADM-05, DEV-09 | M98=Candidate – confirm scope/owner/effort | N98=Not verified
+A99=SB-3.2.5.4 | B99=2 | C99=Fix Bug | D99=Sửa lỗi Portal và hồi quy tích hợp Cloud AI | E99=Trí | F99=6 | G99=3.2.5 | H99=3.2.5.3 | I99=Fix UI, Authorization and Regression Issues | J99=Hoang | K99=7 hrs | L99=AI-06 | M99=Candidate – confirm scope/owner/effort | N99=Not verified
+A100=SB-3.2.6.1 | B100=2 | C100=Review | D100=Sprint Review: demo Cloud AI và quản trị thiết bị | E100=Cả nhóm | F100=4 | G100=3.2.6 (logical phase group) | H100=3.2.6.1 | I100=Sprint Review and Demonstration | J100=Entire team | K100=4 hrs | L100=Cross-cutting / not mapped | M100=Candidate – confirm scope/owner/effort | N100=Not verified
+A101=SB-3.2.6.2 | B101=2 | C101=Review | D101=Sprint Retrospective: chuẩn bị tích hợp nâng cao | E101=Cả nhóm | F101=5 | G101=3.2.6 (logical phase group) | H101=3.2.6.2 | I101=Sprint Retrospective and Action Items | J101=Long / Entire team | K101=4 hrs | L101=Cross-cutting / not mapped | M101=Candidate – confirm scope/owner/effort | N101=Not verified
+A102=SB-3.3.1.1 | B102=3 | C102=Planning | D102=Chốt mục tiêu tích hợp Portal, AI và dữ liệu | E102=Trí | F102=5 | G102=3.3.1 (logical phase group) | H102=3.3.1.1 | I102=Sprint Planning Meeting | J102=Long / Entire team | K102=8 hrs | L102=Cross-cutting / not mapped | M102=Candidate – confirm scope/owner/effort | N102=Not verified
+A103=SB-3.3.1.2 | B103=3 | C103=Planning | D103=Lập Sprint Backlog và phụ thuộc liên hệ thống | E103=Quang | F103=6 | G103=3.3.1 (logical phase group) | H103=3.3.1.2 | I103=Sprint Backlog and Acceptance Checklist | J103=Hoang, Long | K103=8 hrs | L103=Cross-cutting / not mapped | M103=Candidate – confirm scope/owner/effort | N103=Not verified
+A104=SB-3.3.1.3 | B104=3 | C104=Planning | D104=Phân công owner và nguồn dữ liệu test thật | E104=Hoàng | F104=6 | G104=3.3.1 (logical phase group) | H104=3.3.1.2 | I104=Sprint Backlog and Acceptance Checklist | J104=Hoang, Long | K104=8 hrs | L104=Cross-cutting / not mapped | M104=Candidate – confirm scope/owner/effort | N104=Not verified
+A105=SB-3.3.1.4 | B105=3 | C105=Planning | D105=Thống nhất tiêu chí nghiệm thu và test dữ liệu | E105=Long | F105=5 | G105=3.3.1 (logical phase group) | H105=3.3.1.2 | I105=Sprint Backlog and Acceptance Checklist | J105=Hoang, Long | K105=8 hrs | L105=Cross-cutting / not mapped | M105=Candidate – confirm scope/owner/effort | N105=Not verified
+A106=SB-3.3.2.1 | B106=3 | C106=Design | D106=Thiết kế API lịch dựa trên schema đã tạo ở Sprint 1 | E106=Hoàng | F106=4 | G106=3.3.2 | H106=3.3.2.1 | I106=Design Calendar, Task and Reminder Tables | J106=Hoang | K106=8 hrs | L106=PA-01 | M106=Candidate – confirm scope/owner/effort | N106=Not verified
+A107=SB-3.3.2.2 | B107=3 | C107=Design | D107=Thiết kế luồng tạo và quản lý công việc cá nhân | E107=Long | F107=6 | G107=3.3.2 | H107=3.3.2.1 | I107=Design Calendar, Task and Reminder Tables | J107=Hoang | K107=8 hrs | L107=PA-10 | M107=Candidate – confirm scope/owner/effort | N107=Not verified
+A108=SB-3.3.2.3 | B108=3 | C108=Design | D108=Thiết kế bộ lập lịch nhắc việc, retry và ACK | E108=Thịnh | F108=6 | G108=3.3.2 | H108=3.3.2.2 | I108=Design Reminder Scheduling, Offline/Retry/ACK | J108=Long | K108=8 hrs | L108=PA-02 | M108=Candidate – confirm scope/owner/effort | N108=Not verified
+A109=SB-3.3.2.4 | B109=3 | C109=Design | D109=Thiết kế giao diện Calendar và Task Management | E109=Trí | F109=5 | G109=3.3.2 | H109=3.3.2.3 | I109=Design Calendar and Task Interface | J109=Thinh | K109=8 hrs | L109=PA-01, PA-10 | M109=Candidate – confirm scope/owner/effort | N109=Not verified
+A110=SB-3.3.2.5 | B110=3 | C110=Design | D110=Thiết kế contract tool-calling AI_SERVER–Backend | E110=Quang | F110=5 | G110=3.3.2 | H110=3.3.2.5 | I110=Design AI_SERVER-Backend Tool Contract | J110=Quang | K110=8 hrs | L110=PA-09 | M110=Candidate – confirm scope/owner/effort | N110=Not verified
+A111=SB-3.3.2.6 | B111=3 | C111=Design | D111=Thiết kế phân quyền dữ liệu lịch và bộ nhớ cá nhân | E111=Hoàng | F111=4 | G111=3.3.2 | H111=3.3.2.4 | I111=Design Personal Memory and Privacy Controls | J111=Tri | K111=8 hrs | L111=PA-04, USR-12 | M111=Candidate – confirm scope/owner/effort | N111=Not verified
+A112=SB-3.3.2.7 | B112=3 | C112=Design | D112=Thiết kế dashboard người dùng và thống kê | E112=Long | F112=5 | G112=3.3.2 | H112=3.3.2.7 | I112=Design Dashboard, Statistics and Reports | J112=Long | K112=7 hrs | L112=ADM-02, USR-13 | M112=Candidate – confirm scope/owner/effort | N112=Not verified
+A113=SB-3.3.2.8 | B113=3 | C113=Design | D113=Thiết kế luồng đồng bộ Web Chat và lịch sử | E113=Thịnh | F113=5 | G113=3.3.2 | H113=Not mapped | I113=No specific leaf matched | J113=— | K113=— | L113=USR-14, USR-15, USR-08, AI-23 | M113=Phase only – no leaf confirmed | N113=Not verified
+A114=SB-3.3.3.1 | B114=3 | C114=Code | D114=Xây dựng API thêm và cập nhật sự kiện lịch | E114=Thịnh | F114=7 | G114=3.3.3 | H114=3.3.3.2 | I114=Build Calendar and Recurring-event API | J114=Thinh | K114=10 hrs | L114=PA-01 | M114=Candidate – confirm scope/owner/effort | N114=Not verified
+A115=SB-3.3.3.2 | B115=3 | C115=Code | D115=Xây dựng API truy vấn lịch ngày và tuần | E115=Trí | F115=9 | G115=3.3.3 | H115=3.3.3.2 | I115=Build Calendar and Recurring-event API | J115=Thinh | K115=10 hrs | L115=PA-01, PA-08 | M115=Candidate – confirm scope/owner/effort | N115=Not verified
+A116=SB-3.3.3.3 | B116=3 | C116=Code | D116=Xây dựng xử lý sự kiện lặp lại và timezone | E116=Quang | F116=7 | G116=3.3.3 | H116=3.3.3.2 | I116=Build Calendar and Recurring-event API | J116=Thinh | K116=10 hrs | L116=PA-01 | M116=Candidate – confirm scope/owner/effort | N116=Not verified
+A117=SB-3.3.3.4 | B117=3 | C117=Code | D117=Xây dựng API tạo, sửa và xóa nhiệm vụ | E117=Hoàng | F117=7 | G117=3.3.3 | H117=3.3.3.4 | I117=Task, Subtask and Priority API Design/Prototype [Partial] | J117=Quang | K117=10 hrs | L117=PA-10 | M117=Candidate – confirm scope/owner/effort | N117=Not verified
+A118=SB-3.3.3.5 | B118=3 | C118=Code | D118=Xây dựng trạng thái công việc và subtasks | E118=Long | F118=9 | G118=3.3.3 | H118=3.3.3.4 | I118=Task, Subtask and Priority API Design/Prototype [Partial] | J118=Quang | K118=10 hrs | L118=PA-10, PA-12 | M118=Candidate – confirm scope/owner/effort | N118=Not verified
+A119=SB-3.3.3.6 | B119=3 | C119=Code | D119=Xây dựng API mức ưu tiên và deadline nhiệm vụ | E119=Thịnh | F119=7 | G119=3.3.3 | H119=3.3.3.4 | I119=Task, Subtask and Priority API Design/Prototype [Partial] | J119=Quang | K119=10 hrs | L119=PA-11, PA-22 | M119=Candidate – confirm scope/owner/effort | N119=Not verified
+A120=SB-3.3.3.7 | B120=3 | C120=Code | D120=Xây dựng phát hiện xung đột lịch hẹn | E120=Trí | F120=9 | G120=3.3.3 | H120=3.3.3.5 | I120=Implement Calendar Conflict Detection | J120=Hoang | K120=10 hrs | L120=PA-14 | M120=Candidate – confirm scope/owner/effort | N120=Not verified
+A121=SB-3.3.3.8 | B121=3 | C121=Code | D121=Xây dựng scheduler nhắc lịch từ bảng MySQL hiện có | E121=Quang | F121=6 | G121=3.3.3 | H121=3.3.3.3 | I121=Implement Reminder Scheduler and Delivery | J121=Tri | K121=10 hrs | L121=PA-02 | M121=Candidate – confirm scope/owner/effort | N121=Not verified
+A122=SB-3.3.3.9 | B122=3 | C122=Code | D122=Xây dựng xử lý reminder retry, ACK và chống trùng | E122=Hoàng | F122=7 | G122=3.3.3 | H122=3.3.3.3 | I122=Implement Reminder Scheduler and Delivery | J122=Tri | K122=10 hrs | L122=PA-02 | M122=Candidate – confirm scope/owner/effort | N122=Not verified
+A123=SB-3.3.3.10 | B123=3 | C123=Code | D123=Xây dựng API truy vấn ký ức cá nhân có phân quyền | E123=Long | F123=8 | G123=3.3.3 | H123=3.3.3.7 | I123=Long-term Memory and Privacy Contract [Deferred until Schema Is Approved] | J123=Thinh | K123=10 hrs | L123=PA-04 | M123=Candidate – confirm scope/owner/effort | N123=Not verified
+A124=SB-3.3.3.11 | B124=3 | C124=Code | D124=Xây dựng API cập nhật và xóa thông tin ghi nhớ | E124=Thịnh | F124=8 | G124=3.3.3 | H124=3.3.3.7 | I124=Long-term Memory and Privacy Contract [Deferred until Schema Is Approved] | J124=Thinh | K124=10 hrs | L124=PA-04 | M124=Candidate – confirm scope/owner/effort | N124=Not verified
+A125=SB-3.3.3.12 | B125=3 | C125=Code | D125=Xây dựng trang Calendar và chi tiết sự kiện | E125=Trí | F125=6 | G125=3.3.3 | H125=3.3.3.6 | I125=Implement Calendar, Task and Progress Interface | J125=Long | K125=10 hrs | L125=PA-01 | M125=Candidate – confirm scope/owner/effort | N125=Not verified
+A126=SB-3.3.3.13 | B126=3 | C126=Code | D126=Xây dựng trang Tasks và điều chỉnh độ ưu tiên | E126=Quang | F126=7 | G126=3.3.3 | H126=3.3.3.6 | I126=Implement Calendar, Task and Progress Interface | J126=Long | K126=10 hrs | L126=PA-10, PA-11 | M126=Candidate – confirm scope/owner/effort | N126=Not verified
+A127=SB-3.3.3.14 | B127=3 | C127=Code | D127=Xây dựng giao diện đánh dấu hoàn thành và tiến độ | E127=Hoàng | F127=6 | G127=3.3.3 | H127=3.3.3.6 | I127=Implement Calendar, Task and Progress Interface | J127=Long | K127=10 hrs | L127=PA-12 | M127=Candidate – confirm scope/owner/effort | N127=Not verified
+A128=SB-3.3.3.15 | B128=3 | C128=Code | D128=Tích hợp nhắc việc vào phiên giao tiếp Xiaozhi | E128=Long | F128=6 | G128=3.3.3 | H128=3.3.3.3 | I128=Implement Reminder Scheduler and Delivery | J128=Tri | K128=10 hrs | L128=PA-02 | M128=Candidate – confirm scope/owner/effort | N128=Not verified
+A129=SB-3.3.3.16 | B129=3 | C129=Code | D129=Tích hợp tool tạo lịch bằng lệnh thoại | E129=Thịnh | F129=6 | G129=3.3.3 | H129=3.3.3.10 | I129=Voice Business Control and Confirmation Contract [Deferred] | J129=Hoang | K129=10 hrs | L129=PA-01, PA-09 | M129=Candidate – confirm scope/owner/effort | N129=Not verified
+A130=SB-3.3.3.17 | B130=3 | C130=Code | D130=Tích hợp tool chỉnh sửa, hủy lịch bằng giọng | E130=Trí | F130=8 | G130=3.3.3 | H130=3.3.3.10 | I130=Voice Business Control and Confirmation Contract [Deferred] | J130=Hoang | K130=10 hrs | L130=PA-01, PA-09 | M130=Candidate – confirm scope/owner/effort | N130=Not verified
+A131=SB-3.3.3.18 | B131=3 | C131=Code | D131=Tích hợp tool tạo và hoàn thành công việc bằng giọng | E131=Quang | F131=6 | G131=3.3.3 | H131=3.3.3.10 | I131=Voice Business Control and Confirmation Contract [Deferred] | J131=Hoang | K131=10 hrs | L131=PA-10, PA-09 | M131=Candidate – confirm scope/owner/effort | N131=Not verified
+A132=SB-3.3.3.19 | B132=3 | C132=Code | D132=Tích hợp AI Profile vào tác vụ lịch và công việc | E132=Hoàng | F132=7 | G132=3.3.3 | H132=3.3.3.8 | I132=Integrate AI Profile Personalization | J132=Tri | K132=10 hrs | L132=PA-05, AI-07 | M132=Candidate – confirm scope/owner/effort | N132=Not verified
+A133=SB-3.3.3.20 | B133=3 | C133=Code | D133=Xây dựng tóm tắt lịch trình ngày hoặc tuần | E133=Long | F133=7 | G133=3.3.3 | H133=3.3.3.9 | I133=Build Calendar Summary from Available Data [Partial] | J133=Quang | K133=10 hrs | L133=PA-08 | M133=Candidate – confirm scope/owner/effort | N133=Not verified
+A134=SB-3.3.3.21 | B134=3 | C134=Code | D134=Xây dựng Web Chat theo phiên và dữ liệu thực | E134=Thịnh | F134=7 | G134=3.3.3 | H134=3.2.3.8 | I134=Integrate Conversation History and Web Chat Sessions | J134=Tri | K134=10 hrs | L134=USR-14, USR-15, AI-23 | M134=Candidate – confirm scope/owner/effort | N134=Not verified
+A135=SB-3.3.3.22 | B135=3 | C135=Code | D135=Xây dựng dashboard thống kê sử dụng và giám sát | E135=Trí | F135=9 | G135=3.3.3 | H135=3.3.3.11 | I135=Dashboard and Resource Monitoring Integration [Partial] | J135=Long | K135=10 hrs | L135=ADM-02, ADM-08, USR-13 | M135=Candidate – confirm scope/owner/effort | N135=Not verified
+A136=SB-3.3.3.23 | B136=3 | C136=Code | D136=Tối ưu truy vấn API trên các bảng MySQL hiện có | E136=Quang | F136=6 | G136=3.3.3 | H136=Not mapped | I136=No specific leaf matched | J136=— | K136=— | L136=Cross-cutting / not mapped | M136=Phase only – no leaf confirmed | N136=Not verified
+A137=SB-3.3.4.1 | B137=3 | C137=Testing | D137=Kiểm thử lịch, lặp lại và múi giờ bằng MySQL thật | E137=Quang | F137=6 | G137=3.3.4 | H137=3.3.4.1 | I137=Test Calendar CRUD, Time Zones and Recurrence | J137=Thinh | K137=8 hrs | L137=PA-01 | M137=Candidate – confirm scope/owner/effort | N137=Not verified
+A138=SB-3.3.4.2 | B138=3 | C138=Testing | D138=Kiểm thử CRUD Task và quyền dữ liệu từng User | E138=Hoàng | F138=6 | G138=3.3.4 | H138=3.3.4.3 | I138=Test Task/Priority/Progress/Conflict [Blocked until Task Schema/API Exists] | J138=Quang | K138=8 hrs | L138=PA-10 | M138=Candidate – confirm scope/owner/effort | N138=Not verified
+A139=SB-3.3.4.3 | B139=3 | C139=Testing | D139=Kiểm thử phát hiện sự kiện trùng giờ | E139=Long | F139=5 | G139=3.3.4 | H139=3.3.4.3 | I139=Test Task/Priority/Progress/Conflict [Blocked until Task Schema/API Exists] | J139=Quang | K139=8 hrs | L139=PA-14 | M139=Candidate – confirm scope/owner/effort | N139=Not verified
+A140=SB-3.3.4.4 | B140=3 | C140=Testing | D140=Kiểm thử nhắc lịch offline, retry và ACK | E140=Thịnh | F140=6 | G140=3.3.4 | H140=3.3.4.2 | I140=Test Offline/Retry/ACK Reminders | J140=Tri | K140=8 hrs | L140=PA-02 | M140=Candidate – confirm scope/owner/effort | N140=Not verified
+A141=SB-3.3.4.5 | B141=3 | C141=Testing | D141=Kiểm thử giao diện Calendar và Task theo API | E141=Trí | F141=6 | G141=3.3.4 | H141=3.3.4.3 | I141=Test Task/Priority/Progress/Conflict [Blocked until Task Schema/API Exists] | J141=Quang | K141=8 hrs | L141=PA-01, PA-10 | M141=Candidate – confirm scope/owner/effort | N141=Not verified
+A142=SB-3.3.4.6 | B142=3 | C142=Testing | D142=Kiểm thử lệnh thoại tạo và chỉnh sửa lịch | E142=Quang | F142=4 | G142=3.3.4 | H142=3.3.4.5 | I142=Test Voice API with Real MySQL Data [Blocked until AI Contract Is Complete] | J142=Long | K142=7 hrs | L142=PA-09, PA-01 | M142=Candidate – confirm scope/owner/effort | N142=Not verified
+A143=SB-3.3.4.7 | B143=3 | C143=Testing | D143=Kiểm thử lệnh thoại tạo và hoàn thành Task | E143=Hoàng | F143=4 | G143=3.3.4 | H143=3.3.4.5 | I143=Test Voice API with Real MySQL Data [Blocked until AI Contract Is Complete] | J143=Long | K143=7 hrs | L143=PA-09, PA-10 | M143=Candidate – confirm scope/owner/effort | N143=Not verified
+A144=SB-3.3.4.8 | B144=3 | C144=Testing | D144=Kiểm thử riêng tư bộ nhớ và lịch sử hội thoại | E144=Long | F144=4 | G144=3.3.4 | H144=3.3.4.4 | I144=Test User-level Privacy and Security | J144=Hoang | K144=7 hrs | L144=PA-04, USR-12, USR-08 | M144=Candidate – confirm scope/owner/effort | N144=Not verified
+A145=SB-3.3.4.9 | B145=3 | C145=Testing | D145=Kiểm thử hồi quy BE–AI_SERVER–Xiaozhi–Portal | E145=Thịnh | F145=6 | G145=3.3.4 | H145=3.3.4.5 | I145=Test Voice API with Real MySQL Data [Blocked until AI Contract Is Complete] | J145=Long | K145=7 hrs | L145=Cross-cutting / not mapped | M145=Candidate – confirm scope/owner/effort | N145=Not verified
+A146=SB-3.3.5.1 | B146=3 | C146=Fix Bug | D146=Sửa lỗi lịch lặp lại, timezone và conflict | E146=Long | F146=6 | G146=3.3.5 | H146=3.3.5.1 | I146=Fix Scheduler and Timing Accuracy Issues | J146=Tri | K146=7 hrs | L146=PA-01, PA-14 | M146=Candidate – confirm scope/owner/effort | N146=Not verified
+A147=SB-3.3.5.2 | B147=3 | C147=Fix Bug | D147=Sửa lỗi nhắc việc, retry, ACK và trạng thái | E147=Thịnh | F147=4 | G147=3.3.5 | H147=3.3.5.1 | I147=Fix Scheduler and Timing Accuracy Issues | J147=Tri | K147=7 hrs | L147=PA-02 | M147=Candidate – confirm scope/owner/effort | N147=Not verified
+A148=SB-3.3.5.3 | B148=3 | C148=Fix Bug | D148=Sửa lỗi tool-calling, API và giao diện Task | E148=Trí | F148=6 | G148=3.3.5 | H148=3.3.5.2 | I148=Fix API/Frontend and Task Synchronization Issues | J148=Quang | K148=7 hrs | L148=PA-09, PA-10 | M148=Candidate – confirm scope/owner/effort | N148=Not verified
+A149=SB-3.3.5.4 | B149=3 | C149=Fix Bug | D149=Sửa lỗi phân quyền dữ liệu và kiểm thử hồi quy | E149=Quang | F149=5 | G149=3.3.5 | H149=3.3.5.3 | I149=Fix Voice-tool, Privacy and Regression Issues | J149=Hoang | K149=7 hrs | L149=USR-12 | M149=Candidate – confirm scope/owner/effort | N149=Not verified
+A150=SB-3.3.6.1 | B150=3 | C150=Review | D150=Sprint Review: demo lịch và công việc bằng giọng | E150=Cả nhóm | F150=4 | G150=3.3.6 (logical phase group) | H150=3.3.6.1 | I150=Sprint Review and Demonstration | J150=Entire team | K150=4 hrs | L150=Cross-cutting / not mapped | M150=Candidate – confirm scope/owner/effort | N150=Not verified
+A151=SB-3.3.6.2 | B151=3 | C151=Review | D151=Sprint Retrospective: rà soát tích hợp Personal Assistant | E151=Cả nhóm | F151=6 | G151=3.3.6 (logical phase group) | H151=3.3.6.2 | I151=Sprint Retrospective and Action Items | J151=Long / Entire team | K151=4 hrs | L151=Cross-cutting / not mapped | M151=Candidate – confirm scope/owner/effort | N151=Not verified
+A152=SB-3.4.1.1 | B152=4 | C152=Planning | D152=Thống nhất phạm vi nghiệm thu và bản phát hành | E152=Quang | F152=6 | G152=3.4.1 (logical phase group) | H152=3.4.1.1 | I152=Sprint Planning Meeting | J152=Long / Entire team | K152=8 hrs | L152=Cross-cutting / not mapped | M152=Candidate – confirm scope/owner/effort | N152=Not verified
+A153=SB-3.4.1.2 | B153=4 | C153=Planning | D153=Ưu tiên Backlog trợ lý cá nhân và OTA | E153=Hoàng | F153=5 | G153=3.4.1 (logical phase group) | H153=3.4.1.2 | I153=Sprint Backlog and Acceptance Checklist | J153=Hoang, Long | K153=8 hrs | L153=Cross-cutting / not mapped | M153=Candidate – confirm scope/owner/effort | N153=Not verified
+A154=SB-3.4.1.3 | B154=4 | C154=Planning | D154=Phân công tích hợp thiết bị, Portal và Local AI | E154=Long | F154=6 | G154=3.4.1 (logical phase group) | H154=3.4.1.2 | I154=Sprint Backlog and Acceptance Checklist | J154=Hoang, Long | K154=8 hrs | L154=Cross-cutting / not mapped | M154=Candidate – confirm scope/owner/effort | N154=Not verified
+A155=SB-3.4.1.4 | B155=4 | C155=Planning | D155=Chốt bộ test nghiệm thu và kế hoạch xử lý lỗi | E155=Thịnh | F155=6 | G155=3.4.1 (logical phase group) | H155=3.4.1.2 | I155=Sprint Backlog and Acceptance Checklist | J155=Hoang, Long | K155=8 hrs | L155=Cross-cutting / not mapped | M155=Candidate – confirm scope/owner/effort | N155=Not verified
+A156=SB-3.4.2.1 | B156=4 | C156=Design | D156=Thiết kế lập kế hoạch cá nhân theo mục tiêu | E156=Long | F156=6 | G156=3.4.2 | H156=3.4.2.1 | I156=Design Goal-based Personal Planning and Action Chains | J156=Hoang | K156=8 hrs | L156=PA-06 | M156=Candidate – confirm scope/owner/effort | N156=Not verified
+A157=SB-3.4.2.2 | B157=4 | C157=Design | D157=Thiết kế thực thi đa bước và xác nhận an toàn | E157=Thịnh | F157=5 | G157=3.4.2 | H157=3.4.2.1 | I157=Design Goal-based Personal Planning and Action Chains | J157=Hoang | K157=8 hrs | L157=PA-23 | M157=Candidate – confirm scope/owner/effort | N157=Not verified
+A158=SB-3.4.2.3 | B158=4 | C158=Design | D158=Thiết kế deadline, overdue và theo dõi việc tồn | E158=Trí | F158=6 | G158=3.4.2 | H158=3.4.2.2 | I158=Design Deadlines, Overdue Tracking and Follow-up | J158=Long | K158=8 hrs | L158=PA-22, PA-15 | M158=Candidate – confirm scope/owner/effort | N158=Not verified
+A159=SB-3.4.2.4 | B159=4 | C159=Design | D159=Thiết kế báo cáo tiến độ, thống kê và nhắc nhở | E159=Quang | F159=6 | G159=3.4.2 | H159=3.4.2.3 | I159=Design Progress Reports and Voice Workflow | J159=Thinh | K159=8 hrs | L159=PA-18, PA-12, PA-02 | M159=Candidate – confirm scope/owner/effort | N159=Not verified
+A160=SB-3.4.2.5 | B160=4 | C160=Design | D160=Thiết kế flow OTA, reset và khôi phục thiết bị | E160=Hoàng | F160=5 | G160=3.4.2 | H160=3.4.2.4 | I160=Design Reset, OTA and Recovery Protocol | J160=Tri | K160=8 hrs | L160=ADM-13, DEV-10, DEV-09 | M160=Candidate – confirm scope/owner/effort | N160=Not verified
+A161=SB-3.4.2.6 | B161=4 | C161=Design | D161=Thiết kế adapter Local LLM và health check | E161=Long | F161=4 | G161=3.4.2 | H161=3.4.2.6 | I161=Design Local AI and Extended RAG Fallback [P1/P2; Conditional] | J161=Hoang | K161=8 hrs | L161=AI-04, AI-19 | M161=Candidate – confirm scope/owner/effort | N161=Not verified
+A162=SB-3.4.2.7 | B162=4 | C162=Design | D162=Thiết kế kịch bản hiệu năng và nghiệm thu E2E | E162=Thịnh | F162=6 | G162=3.4.2 | H162=3.4.2.5 | I162=Design End-to-end Test Cases and Benchmark | J162=Quang | K162=8 hrs | L162=AI-17 | M162=Candidate – confirm scope/owner/effort | N162=Not verified
+A163=SB-3.4.3.1 | B163=4 | C163=Code | D163=Xây dựng tạo kế hoạch cá nhân từ mục tiêu | E163=Trí | F163=8 | G163=3.4.3 | H163=3.4.3.1 | I163=Complete Goal-based Personal Planning [P1; Deferred Unless Schema/API Is Ready] | J163=Long | K163=10 hrs | L163=PA-06 | M163=Candidate – confirm scope/owner/effort | N163=Not verified
+A164=SB-3.4.3.2 | B164=4 | C164=Code | D164=Xây dựng API quản lý bước trong kế hoạch | E164=Quang | F164=6 | G164=3.4.3 | H164=3.4.3.1 | I164=Complete Goal-based Personal Planning [P1; Deferred Unless Schema/API Is Ready] | J164=Long | K164=10 hrs | L164=PA-06 | M164=Candidate – confirm scope/owner/effort | N164=Not verified
+A165=SB-3.4.3.3 | B165=4 | C165=Code | D165=Xây dựng gợi ý nhiệm vụ và thời hạn kế hoạch | E165=Hoàng | F165=6 | G165=3.4.3 | H165=3.4.3.1 | I165=Complete Goal-based Personal Planning [P1; Deferred Unless Schema/API Is Ready] | J165=Long | K165=10 hrs | L165=PA-06, PA-22 | M165=Candidate – confirm scope/owner/effort | N165=Not verified
+A166=SB-3.4.3.4 | B166=4 | C166=Code | D166=Xây dựng nhắc việc chưa hoàn thành theo ưu tiên | E166=Long | F166=7 | G166=3.4.3 | H166=3.4.3.2 | I166=Integrate Incomplete-task Reminders [P1; Partial] | J166=Thinh | K166=10 hrs | L166=PA-15, PA-11 | M166=Candidate – confirm scope/owner/effort | N166=Not verified
+A167=SB-3.4.3.5 | B167=4 | C167=Code | D167=Xây dựng quét nhiệm vụ gần hạn và quá hạn | E167=Thịnh | F167=10 | G167=3.4.3 | H167=3.4.3.3 | I167=Implement Deadline and Overdue Tracking [P1; Deferred] | J167=Tri | K167=10 hrs | L167=PA-22 | M167=Candidate – confirm scope/owner/effort | N167=Not verified
+A168=SB-3.4.3.6 | B168=4 | C168=Code | D168=Xây dựng tổng hợp tiến độ và tỷ lệ hoàn thành | E168=Trí | F168=6 | G168=3.4.3 | H168=3.4.3.4 | I168=Implement Periodic Work Reports [P1; Deferred] | J168=Quang | K168=10 hrs | L168=PA-12 | M168=Candidate – confirm scope/owner/effort | N168=Not verified
+A169=SB-3.4.3.7 | B169=4 | C169=Code | D169=Xây dựng báo cáo công việc hằng ngày | E169=Quang | F169=7 | G169=3.4.3 | H169=3.4.3.4 | I169=Implement Periodic Work Reports [P1; Deferred] | J169=Quang | K169=10 hrs | L169=PA-18 | M169=Candidate – confirm scope/owner/effort | N169=Not verified
+A170=SB-3.4.3.8 | B170=4 | C170=Code | D170=Xây dựng báo cáo công việc hằng tuần | E170=Hoàng | F170=7 | G170=3.4.3 | H170=3.4.3.4 | I170=Implement Periodic Work Reports [P1; Deferred] | J170=Quang | K170=10 hrs | L170=PA-18 | M170=Candidate – confirm scope/owner/effort | N170=Not verified
+A171=SB-3.4.3.9 | B171=4 | C171=Code | D171=Xây dựng gợi ý thứ tự công việc ưu tiên | E171=Long | F171=7 | G171=3.4.3 | H171=3.4.3.1 | I171=Complete Goal-based Personal Planning [P1; Deferred Unless Schema/API Is Ready] | J171=Long | K171=10 hrs | L171=PA-11 | M171=Candidate – confirm scope/owner/effort | N171=Not verified
+A172=SB-3.4.3.10 | B172=4 | C172=Code | D172=Xây dựng lệnh thoại lấy tóm tắt lịch và nhiệm vụ | E172=Thịnh | F172=6 | G172=3.4.3 | H172=3.4.3.6 | I172=Integrate Voice for Calendar, Task and Reminder [P1; Blocked until AI Contract Is Ready] | J172=Long | K172=10 hrs | L172=PA-08, PA-09 | M172=Candidate – confirm scope/owner/effort | N172=Not verified
+A173=SB-3.4.3.11 | B173=4 | C173=Code | D173=Xây dựng luồng thoại thay đổi lịch có xác nhận | E173=Trí | F173=8 | G173=3.4.3 | H173=3.4.3.6 | I173=Integrate Voice for Calendar, Task and Reminder [P1; Blocked until AI Contract Is Ready] | J173=Long | K173=10 hrs | L173=PA-01, PA-09 | M173=Candidate – confirm scope/owner/effort | N173=Not verified
+A174=SB-3.4.3.12 | B174=4 | C174=Code | D174=Xây dựng xử lý chuỗi hành động nhiều bước | E174=Quang | F174=10 | G174=3.4.3 | H174=3.4.3.5 | I174=Integrate Confirmed Action-chain Execution [P1/P2; Deferred] | J174=Hoang | K174=10 hrs | L174=PA-23 | M174=Candidate – confirm scope/owner/effort | N174=Not verified
+A175=SB-3.4.3.13 | B175=4 | C175=Code | D175=Xây dựng chống thực thi lặp lại lệnh đa bước | E175=Hoàng | F175=8 | G175=3.4.3 | H175=3.4.3.5 | I175=Integrate Confirmed Action-chain Execution [P1/P2; Deferred] | J175=Hoang | K175=10 hrs | L175=PA-23 | M175=Candidate – confirm scope/owner/effort | N175=Not verified
+A176=SB-3.4.3.14 | B176=4 | C176=Code | D176=Xây dựng quản lý kết quả từng bước thực thi | E176=Long | F176=6 | G176=3.4.3 | H176=3.4.3.5 | I176=Integrate Confirmed Action-chain Execution [P1/P2; Deferred] | J176=Hoang | K176=10 hrs | L176=PA-23 | M176=Candidate – confirm scope/owner/effort | N176=Not verified
+A177=SB-3.4.3.15 | B177=4 | C177=Code | D177=Tích hợp lịch, Task và Reminder vào AI tool | E177=Thịnh | F177=8 | G177=3.4.3 | H177=3.4.3.6 | I177=Integrate Voice for Calendar, Task and Reminder [P1; Blocked until AI Contract Is Ready] | J177=Long | K177=10 hrs | L177=PA-09, PA-01, PA-10, PA-02 | M177=Candidate – confirm scope/owner/effort | N177=Not verified
+A178=SB-3.4.3.16 | B178=4 | C178=Code | D178=Tích hợp thông báo nhắc việc đến Xiaozhi | E178=Trí | F178=9 | G178=3.4.3 | H178=3.4.3.2 | I178=Integrate Incomplete-task Reminders [P1; Partial] | J178=Thinh | K178=10 hrs | L178=PA-02 | M178=Candidate – confirm scope/owner/effort | N178=Not verified
+A179=SB-3.4.3.17 | B179=4 | C179=Code | D179=Tối ưu chế độ half-duplex khi phát lời nhắc | E179=Quang | F179=6 | G179=3.4.3 | H179=3.4.3.11 | I179=Optimize Reconnect, Resilience, Telemetry and Logs | J179=Long | K179=10 hrs | L179=PA-02, DEV-06 | M179=Candidate – confirm scope/owner/effort | N179=Not verified
+A180=SB-3.4.3.18 | B180=4 | C180=Code | D180=Xây dựng API quản trị phát hành OTA | E180=Hoàng | F180=7 | G180=3.4.3 | H180=3.4.3.8 | I180=Complete Portal and OTA Administration Integration [Partial] | J180=Tri | K180=10 hrs | L180=ADM-13 | M180=Candidate – confirm scope/owner/effort | N180=Not verified
+A181=SB-3.4.3.19 | B181=4 | C181=Code | D181=Tích hợp tải và xác minh firmware OTA | E181=Long | F181=10 | G181=3.4.3 | H181=3.4.3.7 | I181=Complete Firmware OTA, Reset and Rollback [Partial; Hardware Verification Required] | J181=Thinh | K181=10 hrs | L181=DEV-10 | M181=Candidate – confirm scope/owner/effort | N181=Not verified
+A182=SB-3.4.3.20 | B182=4 | C182=Code | D182=Tích hợp reset, ACK và khôi phục kết nối robot | E182=Thịnh | F182=9 | G182=3.4.3 | H182=3.4.3.7 | I182=Complete Firmware OTA, Reset and Rollback [Partial; Hardware Verification Required] | J182=Thinh | K182=10 hrs | L182=DEV-09, DEV-08 | M182=Candidate – confirm scope/owner/effort | N182=Not verified
+A183=SB-3.4.3.21 | B183=4 | C183=Code | D183=Xây dựng adapter kết nối Local LLM | E183=Trí | F183=8 | G183=3.4.3 | H183=3.4.3.9 | I183=Integrate Local LLM Runtime [P1/P2; Deferred until Runtime Is Configured] | J183=Quang | K183=10 hrs | L183=AI-04 | M183=Candidate – confirm scope/owner/effort | N183=Not verified
+A184=SB-3.4.3.22 | B184=4 | C184=Code | D184=Xây dựng kiểm tra sức khỏe Local AI runtime | E184=Quang | F184=6 | G184=3.4.3 | H184=3.4.3.9 | I184=Integrate Local LLM Runtime [P1/P2; Deferred until Runtime Is Configured] | J184=Quang | K184=10 hrs | L184=AI-19 | M184=Candidate – confirm scope/owner/effort | N184=Not verified
+A185=SB-3.4.3.23 | B185=4 | C185=Code | D185=Tích hợp tùy chọn tra cứu RAG theo quyền | E185=Hoàng | F185=6 | G185=3.4.3 | H185=3.4.3.10 | I185=Complete RAG/Internet Tool [P1/P2; Deferred until Contract/Provider Is Ready] | J185=Hoang | K185=10 hrs | L185=USR-11, AI-13 | M185=Candidate – confirm scope/owner/effort | N185=Not verified
+A186=SB-3.4.3.24 | B186=4 | C186=Code | D186=Tích hợp công cụ tìm kiếm Internet tùy ưu tiên | E186=Long | F186=8 | G186=3.4.3 | H186=3.4.3.10 | I186=Complete RAG/Internet Tool [P1/P2; Deferred until Contract/Provider Is Ready] | J186=Hoang | K186=10 hrs | L186=USR-10, AI-10, AI-24 | M186=Candidate – confirm scope/owner/effort | N186=Not verified
+A187=SB-3.4.3.25 | B187=4 | C187=Code | D187=Tối ưu ghi log, metrics và giới hạn tải | E187=Thịnh | F187=8 | G187=3.4.3 | H187=3.4.3.11 | I187=Optimize Reconnect, Resilience, Telemetry and Logs | J187=Long | K187=10 hrs | L187=AI-17, AI-18, AI-20 | M187=Candidate – confirm scope/owner/effort | N187=Not verified
+A188=SB-3.4.3.26 | B188=4 | C188=Code | D188=Hoàn thiện tài liệu triển khai và cấu hình release | E188=Trí | F188=9 | G188=3.4.3 | H188=3.4.3.12 | I188=Prepare Release Package and Deployment Guide | J188=Thinh | K188=10 hrs | L188=Cross-cutting / not mapped | M188=Candidate – confirm scope/owner/effort | N188=Not verified
+A189=SB-3.4.4.1 | B189=4 | C189=Testing | D189=Kiểm thử E2E tạo lịch và nhắc việc qua giọng | E189=Hoàng | F189=6 | G189=3.4.4 | H189=3.4.4.1 | I189=Voice Calendar/Reminder Smoke Test [Blocked without ESP32/provider] | J189=Thinh | K189=8 hrs | L189=PA-01, PA-02, PA-09 | M189=Candidate – confirm scope/owner/effort | N189=Not verified
+A190=SB-3.4.4.2 | B190=4 | C190=Testing | D190=Kiểm thử chuỗi hành động và yêu cầu xác nhận | E190=Long | F190=5 | G190=3.4.4 | H190=3.4.3.17 | I190=Action-chain Authorization Test [Testing/Deferred] | J190=Thinh | K190=9 hrs | L190=PA-23 | M190=Candidate – confirm scope/owner/effort | N190=Not verified
+A191=SB-3.4.4.3 | B191=4 | C191=Testing | D191=Kiểm thử deadline, báo cáo và nhắc việc tồn | E191=Thịnh | F191=5 | G191=3.4.4 | H191=3.4.3.15 | I191=Deadline and Overdue Regression Test [Testing/Deferred] | J191=Hoang | K191=9 hrs | L191=PA-22, PA-18, PA-15 | M191=Candidate – confirm scope/owner/effort | N191=Not verified
+A192=SB-3.4.4.4 | B192=4 | C192=Testing | D192=Kiểm thử OTA, reset, reconnect trên thiết bị thật | E192=Trí | F192=5 | G192=3.4.4 | H192=3.4.4.2 | I192=Test OTA, Reset, Security and Reconnect APIs [Hardware OTA Blocked without Device] | J192=Tri | K192=8 hrs | L192=ADM-13, DEV-10, DEV-09, DEV-08 | M192=Candidate – confirm scope/owner/effort | N192=Not verified
+A193=SB-3.4.4.5 | B193=4 | C193=Testing | D193=Kiểm thử Cloud/Local AI theo cấu hình Admin | E193=Quang | F193=6 | G193=3.4.4 | H193=3.4.4.3 | I193=Test Provider Fallback, Quota and Load | J193=Quang | K193=8 hrs | L193=AI-04, AI-19, AI-08 | M193=Candidate – confirm scope/owner/effort | N193=Not verified
+A194=SB-3.4.4.6 | B194=4 | C194=Testing | D194=Kiểm thử bảo mật, quota và dữ liệu riêng tư | E194=Hoàng | F194=6 | G194=3.4.4 | H194=3.4.4.4 | I194=Test Sensitive Data, User Permissions and Logs | J194=Hoang | K194=8 hrs | L194=USR-12, AI-20, ADM-12 | M194=Candidate – confirm scope/owner/effort | N194=Not verified
+A195=SB-3.4.4.7 | B195=4 | C195=Testing | D195=Kiểm thử hồi quy toàn hệ thống và hiệu năng | E195=Long | F195=6 | G195=3.4.4 | H195=3.4.4.5 | I195=Full-system Regression and Acceptance Test | J195=Long | K195=8 hrs | L195=AI-17 | M195=Candidate – confirm scope/owner/effort | N195=Not verified
+A196=SB-3.4.5.1 | B196=4 | C196=Fix Bug | D196=Sửa lỗi luồng thoại lịch và nhắc việc | E196=Thịnh | F196=6 | G196=3.4.5 | H196=3.4.5.1 | I196=Fix Device E2E and Reminder Issues [Conditional on Hardware] | J196=Tri | K196=10 hrs | L196=PA-09, PA-01, PA-02 | M196=Candidate – confirm scope/owner/effort | N196=Not verified
+A197=SB-3.4.5.2 | B197=4 | C197=Fix Bug | D197=Sửa lỗi tác vụ đa bước và trùng lặp dữ liệu | E197=Trí | F197=6 | G197=3.4.5 | H197=3.4.5.1 | I197=Fix Device E2E and Reminder Issues [Conditional on Hardware] | J197=Tri | K197=10 hrs | L197=PA-23 | M197=Candidate – confirm scope/owner/effort | N197=Not verified
+A198=SB-3.4.5.3 | B198=4 | C198=Fix Bug | D198=Sửa lỗi OTA, reset và kết nối lại | E198=Quang | F198=6 | G198=3.4.5 | H198=3.4.5.2 | I198=Fix OTA, Reconnect and Security Issues | J198=Quang | K198=10 hrs | L198=ADM-13, DEV-10, DEV-08 | M198=Candidate – confirm scope/owner/effort | N198=Not verified
+A199=SB-3.4.5.4 | B199=4 | C199=Fix Bug | D199=Sửa lỗi cuối kỳ, test hồi quy và chuẩn bị demo | E199=Hoàng | F199=5 | G199=3.4.5 | H199=3.4.5.2 | I199=Fix OTA, Reconnect and Security Issues | J199=Quang | K199=10 hrs | L199=Cross-cutting / not mapped | M199=Candidate – confirm scope/owner/effort | N199=Not verified
+A200=SB-3.4.6.1 | B200=4 | C200=Review | D200=Sprint Review: nghiệm thu và trình diễn sản phẩm | E200=Cả nhóm | F200=5 | G200=3.4.6 (logical phase group) | H200=3.4.6.1 | I200=Sprint Review and Demonstration | J200=Entire team | K200=4 hrs | L200=Cross-cutting / not mapped | M200=Candidate – confirm scope/owner/effort | N200=Not verified
+A201=SB-3.4.6.2 | B201=4 | C201=Review | D201=Sprint Retrospective: báo cáo và bàn giao | E201=Cả nhóm | F201=6 | G201=3.4.6 (logical phase group) | H201=3.4.6.2 | I201=Sprint Retrospective and Action Items | J201=Long / Entire team | K201=4 hrs | L201=Cross-cutting / not mapped | M201=Candidate – confirm scope/owner/effort | N201=Not verified

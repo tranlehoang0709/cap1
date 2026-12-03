@@ -1,0 +1,746 @@
+ARCHITECTURE DESIGN
+International School Capstone – 2026
+CAPSTONE PROJECT 2026
+
+ARCHITECTURE DESIGN
+AIVA-IoT
+AI Voice Assistant Platform for Intelligent IoT Devices
+C1SE.40  |  Version 1.0 – Draft for Review  |  03 November 2026
+
+DOCUMENT INFORMATION
+Field
+Information
+Document title
+Architecture Design – AIVA-IoT
+Baseline
+AIVA-IoT Proposal and current 79-function Product Backlog (review baseline)
+Status
+Architecture documentation – pending team and mentor review
+Technology
+Next.js, NestJS, Python FastAPI, ESP32-S3, MySQL
+
+
+REVISION HISTORY
+Revision history
+Version
+Date
+Description
+Approval
+1.0 Draft
+03/11/2026
+Expanded to FastFix Architecture Design structure; project-specific content
+Pending
+Documentation revision 2
+02/12/2026
+Removed retired tutor reference; aligned Local AI scope; added logical module/context/deployment and PA sequences.
+Pending
+
+DOCUMENT APPROVALS
+Document approvals
+Role
+Name
+Signature
+Mentor
+MSc Nguyen Thai Hoang
+Pending
+Team Leader
+Tran Le Hoang
+Pending
+Scrum Master
+Pham Hoang Long
+Pending
+Member
+Nguyen Huynh Tri
+Pending
+Member
+Do Ngoc Thinh
+Pending
+Member
+Pham Dinh Quang
+Pending
+
+
+LIST OF CONTENTS
+1. Introduction
+1.1. Purpose
+1.2. Document reference
+2. Project reference
+2.1. Project Overview
+2.2. Business Driver
+2.2.1. Business problem
+2.2.2. Business need
+2.2.3. Project goals
+3. Architecture Drivers
+3.1. High-level Requirements
+Current function inventory (review baseline): Administrator 14; User 13; AI Server 24; Firmware 13; Personal Assistant 15 (79 total). These functions are grouped into architecture drivers rather than represented one-to-one as diagram arrows.
+3.2. System Context
+3.4. Architecture Driver Specification
+3.4.1. Use Case Entities
+3.4.2. Operational Use Case
+3.4.3. Personal Assistant Architecture and Use Cases
+The Personal Assistant domain contains 15 current backlog functions. It provides conversational scheduling, reminders, personal memory, personalization, planning, task management, schedule summaries and reporting. The AI Server interprets requests and invokes authorized backend operations; NestJS validates ownership and persists structured state in MySQL. A scheduler evaluates due reminders and sends eligible notifications through supported user/device channels. These are architectural responsibilities, not claims of completed end-to-end testing.
+15 PA feature IDs (current Product Backlog): map each exact function ID to its owning service, API contract, authorization rule, database entity and acceptance test in the Product Backlog traceability matrix. The complete ID-to-title mapping must be verified against the current backlog before final approval.
+Assistant action flow: User/robot request → authenticated AI session → intent/tool routing → NestJS business authorization → MySQL transaction → response and optional reminder scheduling. User-specific memory must be access-controlled, editable and removable under the approved privacy policy.
+General conversational responses are handled by the configured AI provider; no standalone tutoring or entertainment workflow is included in the current feature inventory.
+3.5. Quality Attributes
+4. Constraints
+4.1. Business Constraint
+4.2. Technical Constraint
+4.3. System Constraint and Impact Analysis
+4.3.1. Problem Complexity Analysis
+4.3.2. Engineering Design Constraints
+4.3.3. Ethical and Global Impacts
+5. High-level Architecture
+5.1. Module View
+5.1.1. Frontend Module View (Web Application)
+5.1.2. Backend Module View (Server)
+Personal Assistant module: AI Server tool/intent routing communicates with NestJS schedule, reminder, memory, planning and task services through authenticated APIs. Backend controls persistence, ownership, scheduler jobs and notification status. Cloud AI is prioritized; the Local AI adapter preserves the device communication contract.
+5.2. Component and Connector View (C&C view)
+5.3. Allocation View
+LIST OF TABLES AND FIGURES
+Tables and figures are numbered by section order; refresh the Word table of contents before submission.
+
+1. Introduction
+1.1. Purpose
+This document describes the architectural drivers, constraints, component boundaries, communication paths and deployment allocation for AIVA-IoT. It follows the section order and level of specification of the supplied FastFix Architecture Design reference, while replacing its domain content with AIVA-IoT architecture. It is an architecture draft, not evidence of completed implementation.
+1.2. Document reference
+Table 1: Document Reference
+Reference
+Role in this document
+AIVA-IoT Proposal
+Official Version 1 scope, schedule and cloud-first baseline
+AIVA-IoT 79-function Product Backlog
+Current feature inventory; team/mentor approval of scope changes is pending
+Project Plan (02 Nov 2026)
+Team, technologies, delivery plan and risks
+Product Backlog / User Stories
+Working requirements and acceptance mapping
+FastFix Architecture Design (format reference)
+Document organization and presentation model
+
+2. Project reference
+2.1. Project Overview
+Table 2: Project Overview
+Property
+AIVA-IoT
+Project
+AI Voice Assistant Platform for Intelligent IoT Devices
+Device
+ESP32-S3 running customized Xiaozhi firmware
+Management
+Admin Website and User Website
+Application backend
+NestJS modular monolith
+Voice runtime
+Python FastAPI realtime AI server
+Persistence
+MySQL design – 31 core + 6 PA tables; changes governed
+Cloud AI integration
+Cloud STT → OpenAI LLM → Cloud TTS per Proposal
+Cloud / local strategy
+AI-04/AI-19 P0 Sprint 4; configured provider and device workflow acceptance requires evidence
+
+2.2. Business Driver
+2.2.1. Business problem
+Standalone voice-capable IoT hardware needs reliable device authentication, a manageable user experience, a realtime voice pipeline and a maintainable way to monitor connected devices. Separate frontend, backend, voice runtime and firmware workstreams introduce integration risk.
+2.2.2. Business need
+AIVA-IoT needs a demonstrable end-to-end robot voice interaction and an Admin/User Portal for account, device and AI settings management. Administrators need visibility into device connectivity, security and service status.
+2.2.3. Project goals
+Deliver an integrated ESP32-S3 prototype, authenticated device connectivity, cloud-based voice interaction, user/device management, a maintainable deployment structure, basic OTA and recorded verification. Cloud-first is the original strategy; AI-04 and AI-19 are P0 Sprint 4 planned scope, conditional on runtime readiness.
+
+3. Architecture Drivers
+3.1. High-level Requirements
+High-level functional requirements
+ID
+Requirement
+Responsible boundary
+FR-01
+User authentication and role-based access
+NestJS Auth/Users
+FR-02
+Device identification, pairing and ownership
+NestJS Devices
+FR-03
+Administrator device management and review
+Admin Portal + Devices
+FR-04
+Realtime device connection and sessions
+Firmware + AI Server
+FR-05
+Microphone input and speaker output
+ESP32 I2S
+FR-06
+STT → LLM → TTS voice orchestration
+AI Server
+FR-07
+Provider key and quota configuration
+Backend + AI Server
+FR-08
+User device settings and personal assistant preferences
+User Portal + Backend
+FR-09
+Conversation metadata/history
+Backend + MySQL
+FR-10
+Telemetry, logs and basic OTA
+Backend + Firmware
+EXT-01
+Admin-controlled device recovery
+Web Chat and Local AI are in Product Backlog; Gemini is configuration-dependent; release acceptance pending
+EXT-02
+Gemini, Web Chat and Local AI
+Web Chat and Local AI are in Product Backlog; Gemini is configuration-dependent; release acceptance pending
+
+Traceability note: this table groups functions into architecture drivers; it does not claim to enumerate all 79 function IDs or reproduce all acceptance criteria.
+3.2. System Context
+
+Figure 1: System Context
+Context boundary clarification: the AI Server is an internal AIVA-IoT subsystem, not an independent external actor. External AI providers remain outside the system boundary. The existing diagram is retained as an integration-oriented view and should be redrawn for strict context-diagram notation.
+Browsers access management functions through the application backend. The robot communicates with the realtime AI Server using a bidirectional connection. The AI Server coordinates voice processing and interacts with backend services for authorized management data. External cloud AI providers are invoked by the voice runtime, not by firmware directly.
+3.4. Architecture Driver Specification
+3.4.1. Use Case Entities
+Table 3: Use Case Entities 1
+Entity
+Description
+Interactions
+User
+Registered account using the User Portal
+Account settings, devices, history
+
+Table 4: Use Case Entities 2
+Entity
+Description
+Interactions
+Administrator
+Privileged operator using Admin Portal
+User, device, provider and monitoring operations
+
+Table 5: Use Case Entities 3
+Entity
+Description
+Interactions
+Robot
+ESP32-S3 Xiaozhi firmware endpoint
+Audio, device identity, connection state
+
+Table 6: Use Case Entities 4
+Entity
+Description
+Interactions
+AI Server
+Realtime voice orchestration runtime
+Session and streaming operations
+
+3.4.2. Operational Use Case
+Table 7: Use Case 1 – Register and verify account
+Field
+Specification
+Name
+Register and verify account
+Primary actor
+User
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+Submit account data; verify email; sign in
+Expected result
+Authorized account access
+Alternative/error flow
+Invalid credentials, unverified email, locked account
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+Table 8: Use Case 2 – Log in to Admin Portal
+Field
+Specification
+Name
+Log in to Admin Portal
+Primary actor
+Administrator
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+Authenticate and request privileged actions
+Expected result
+Admin API access controlled by RBAC
+Alternative/error flow
+Unauthorized role or expired token
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+
+Table 9: Use Case 3 – Pair a robot
+Field
+Specification
+Name
+Pair a robot
+Primary actor
+User
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+Enter unique device code; backend validates ownership
+Expected result
+Robot linked to eligible user
+Alternative/error flow
+Unknown code, already linked device
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+Table 10: Use Case 4 – Approve device access
+Field
+Specification
+Name
+Approve device access
+Primary actor
+Administrator
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+Review pending device and approve or reject
+Expected result
+Device becomes eligible for dashboard use
+Alternative/error flow
+Not approved, denied request
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+
+Table 11: Use Case 5 – View device status
+Field
+Specification
+Name
+View device status
+Primary actor
+User
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+Open dashboard; backend returns linked devices and state
+Expected result
+Device overview displayed
+Alternative/error flow
+Offline device, permission denied
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+Table 12: Use Case 6 – Configure AI profile
+Field
+Specification
+Name
+Configure system AI provider and model
+Primary actor
+Administrator
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+Select AI provider and model; manage system API keys and quotas; persist authorized settings
+Expected result
+System-wide AI configuration applied without requiring personal user API keys
+Alternative/error flow
+Unsupported provider or missing system credential
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+
+Table 13: Use Case 7 – Establish device session
+Field
+Specification
+Name
+Establish device session
+Primary actor
+Robot
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+Connect to AI Server; authenticate; open session
+Expected result
+Authorized realtime session
+Alternative/error flow
+Token rejection, connection timeout
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+Table 14: Use Case 8 – Stream microphone audio
+Field
+Specification
+Name
+Stream microphone audio
+Primary actor
+Robot
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+Capture I2S audio; send audio frames
+Expected result
+Audio received by AI Server
+Alternative/error flow
+Bad frames, network loss
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+
+Table 15: Use Case 9 – Process voice request
+Field
+Specification
+Name
+Process voice request
+Primary actor
+AI Server
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+STT, LLM and TTS processing in cloud pipeline
+Expected result
+Voice response prepared
+Alternative/error flow
+Provider error, quota, timeout
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+Table 16: Use Case 10 – Play synthesized response
+Field
+Specification
+Name
+Play synthesized response
+Primary actor
+Robot
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+Receive audio stream; output via I2S speaker
+Expected result
+Audible response
+Alternative/error flow
+Packet loss, unsupported audio
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+Table 17: Use Case 11 – View conversation history
+Field
+Specification
+Name
+View conversation history
+Primary actor
+User
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+Request permitted history from backend
+Expected result
+History records displayed
+Alternative/error flow
+Missing or unauthorized record
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+Table 18: Use Case 12 – Perform basic firmware OTA
+Field
+Specification
+Name
+Perform basic firmware OTA
+Primary actor
+Administrator / Robot
+Precondition
+Appropriate identity, network and permission are available
+Main flow
+Manage firmware metadata; device downloads/applies update
+Expected result
+Updated firmware when compatible
+Alternative/error flow
+Invalid image, interrupted update
+Security boundary
+Validate identity, authorization and input at service boundary
+Traceability
+Architectural grouping; verify against approved User Stories before implementation
+
+Architecture implications: This use case crosses one or more components and must have explicit input validation, failure reporting and integration tests. The application backend owns management authorization; the AI Server owns realtime audio session behavior; the device firmware owns hardware interaction.
+3.5. Quality Attributes
+Table 19: Quality Attribute 1 – Security
+Attribute
+Scenario / requirement
+Verification approach
+Security
+Authentication and authorization for both websites and device sessions
+Reject unauthorized requests; avoid exposing tokens and provider keys
+
+Table 20: Quality Attribute 2 – Performance
+Attribute
+Scenario / requirement
+Verification approach
+Performance
+Realtime voice processing and stable bidirectional streaming
+Measure stage latency and end-to-end response; Average end-to-end target ≤3 seconds; benchmark required
+
+Table 21: Quality Attribute 3 – Reliability
+Attribute
+Scenario / requirement
+Verification approach
+Reliability
+Recovery from device disconnects and upstream provider errors
+Bounded retries, session cleanup, error visibility
+
+Table 22: Quality Attribute 4 – Maintainability
+Attribute
+Scenario / requirement
+Verification approach
+Maintainability
+Separate web management, AI runtime and firmware concerns
+Module contracts, tests and documented dependencies
+
+
+4. Constraints
+4.1. Business Constraint
+Table 23: Constraints
+Constraint
+Architecture impact
+AIVA-IoT Proposal scope baseline
+Cloud-first baseline; AI-04/AI-19 P0 Sprint 4, runtime acceptance conditional
+Four Sprint delivery
+Prioritize end-to-end voice path, device management and testing
+MySQL schema governance
+Use documented 37-table design; additional schema changes require approval
+Device ownership
+One robot linked to one user at a time under approved device-linking workflow
+Optional extended features
+Admin-controlled pairing and recovery follow Product Backlog; optional providers and local runtime require configuration and acceptance evidence
+
+4.2. Technical Constraint
+• ESP32-S3 board has 16 MB flash and 8 MB PSRAM; microphone I2S GPIO4/5/6 and speaker I2S GPIO7/15/16 have been verified in standalone hardware tests.
+• The firmware is based on Xiaozhi ESP-IDF; the target custom board and build toolchain must be validated before full firmware release.
+• NestJS application backend is a modular monolith; the realtime AI Server is a separately deployed Python FastAPI service.
+• Management state is persisted in MySQL. The design contains 31 core and six PA tables; further schema changes require explicit governance review. Runtime schema is not verified.
+• Provider API credentials must be protected. Proposal cloud-first behavior and later Local AI direction must not be conflated.
+4.3. System Constraint and Impact Analysis
+4.3.1. Problem Complexity Analysis
+The project combines embedded audio capture, network transport, session authentication, upstream STT/LLM/TTS calls and browser management. A failure at any layer can break the end-to-end voice path. Component-level observability and staged integration tests reduce the search space for faults.
+4.3.2. Engineering Design Constraints
+Firmware audio format, WebSocket message contract, backend device identity model, token lifecycle and AI Server provider configuration must agree. The implementation should document negotiated audio sample rate, framing, connection close reasons and retry policy before integration.
+4.3.3. Ethical and Global Impacts
+Voice data, account data and provider credentials introduce privacy and security risks. Restrict log content, disclose cloud processing, use role-based access, and avoid retaining raw audio by default unless an approved requirement explicitly needs it.
+
+5. High-level Architecture
+5.1. Module View
+5.1.1. Frontend Module View (Web Application)
+
+Figure 2: AIVA-IoT – Frontend Module View
+Table 24: Role and Responsibility – Web Application
+Module
+Responsibility
+Boundary
+Application shell / routing
+Next.js App Router, layout, navigation and session
+/login; /user/*; /admin/*
+Feature views / workflows
+Authentication, dashboard, assistant, memory, plans, tasks, calendar, devices and administration
+User/Admin access scope
+Shared UI
+Workspace, reusable components and NOVA robot UI
+components/workspace; components/robot/AivaNova
+API integration & contracts
+Operations, PA client, contracts, validation, BFF and backend client
+/api/backend; no direct MySQL access
+
+Next.js App Router serves /login, /user/* and /admin/*. The BFF proxy and backend client forward API requests to NestJS. Client-side validation does not replace server-side authorization; persistent changes are handled by the backend.
+5.1.2. Backend Module View (Server)
+
+Figure 3: AIVA-IoT – Backend Module View
+Table 25: Role and Responsibility – Backend
+Component
+Responsibility
+Notes
+Auth, Users, Devices, Pairing, Recovery
+Identity, access, ownership and device lifecycle
+BE/src/modules/
+PersonalAssistantModule
+Memory, planning, tasks, events, reminders and reports
+Functional groups within one module
+Calendar, Conversations, WebChat, FirmwareOta
+Schedule, chat/history and firmware updates
+NestJS business modules
+AI, AiProfiles, AiProviders, ApiKeys, Quotas
+AI integration, profiles, provider configuration and usage
+Admin-managed provider keys
+Logs, Monitoring, SystemSettings, InternalApi
+Operational visibility, configuration and internal APIs
+NestJS business modules
+Database Access
+SQL, mysql2/promise connection pool; aiva_iot
+BE/src/database/
+External integrations
+FastAPI AI_SERVER; SMTP OTP and verification email
+Internal HTTP / SMTP
+
+5.2. Component and Connector View (C&C view)
+
+Figure 4: AIVA-IoT – Component and Connector View
+Table 26: Role and Responsibility – Connectors
+Connector
+Purpose
+Contract considerations
+HTTP / HTTPS
+Browser ↔ Next.js Web Application
+Session cookie; web UI and BFF
+REST / JSON / JWT
+Next.js BFF ↔ NestJS Backend
+Authentication, RBAC, validation
+WebSocket /ws/robot
+ESP32 ↔ FastAPI AI_SERVER
+JSON control; Opus audio; device auth
+Internal HTTP API
+AI_SERVER ↔ NestJS Backend
+Authorized business operations
+SQL / mysql2
+NestJS ↔ MySQL
+Application persistence; approved schema
+HTTP API
+AI_SERVER ↔ Local LLM Runtime
+llama.cpp / OpenAI-compatible API
+SMTP
+NestJS ↔ SMTP Email Service
+OTP and verification
+Optional provider API
+NestJS ↔ Gemini API
+Configured cloud integration
+
+This C&C view shows selected runtime connectors. Cloud voice services (STT/LLM/TTS) are invoked through the AI runtime under the cloud-first proposal; the four diagrams emphasize the configured local LLM and optional Gemini integration. Exact contracts and provider availability require implementation verification.
+5.3. Allocation View
+
+Figure 5: AIVA-IoT – Allocation View
+Table 27: Role and Responsibility – Allocation
+Runtime / resource
+Allocated software
+Operational concern
+Client Environment
+Web Browser (User / Admin)
+HTTP(S), session protection
+Web Application Runtime
+Next.js + BFF /api/backend; dev 3100
+Frontend and request proxy
+Backend Runtime
+NestJS; dev 3000; business services and mysql2
+Authorization, validation, persistence
+AI Runtime
+FastAPI AI_SERVER: 8002; llama.cpp: 8001 (default)
+WebSocket, inference and latency
+IoT Device Environment
+ESP32-S3 firmware; INMP441, MAX98357A and TFT
+Wi-Fi, audio, reconnect and OTA
+Storage Resources
+MySQL: 3306; aiva_iot
+Data integrity, access control and backups
+External Services
+SMTP; optional Gemini API
+Email and configured provider access
+
+Allocation is logical, not a count of physical servers. Ports shown are recorded development defaults, not fixed production endpoints. Local llama.cpp and optional Gemini depend on configuration; the proposal remains cloud-first. Production topology and capacity require verification; the planned 20-device benchmark is not a measured guarantee.
+Architecture consistency and scope
+Design boundary: Web UI/BFF, NestJS, AI_SERVER, MySQL and Xiaozhi firmware are logical project components. User/Admin are actors; configured cloud AI providers and SMTP are external services. Local runtime is optional/configuration-dependent; its deployment location and readiness require verification. Allocation maps software responsibilities to nodes; Deployment maps runtime instances and network links. The original figures are retained; the following design-level flows are illustrative, not verified code traces.
+AI_SERVER module responsibilities
+Component
+Responsibility / connection
+Session / transport
+Device and web session authentication; WebSocket/REST interaction
+Voice pipeline
+STT, LLM orchestration, TTS; error and timeout handling
+Provider routing
+Admin-configured provider and optional local runtime; quota and credential controls
+Assistant operations
+Intent, clarification, confirmation; authorized Backend tool calls; response after result
+Observability
+Health, latency and redacted logging
+Firmware module responsibilities
+Component
+Responsibility / connection
+Connectivity
+Wi-Fi, secure device identity, session/reconnection
+Audio
+Microphone capture, transport, playback and duplex coordination
+Device UI
+Supported status display and controls
+Device management
+Pairing, heartbeat, configuration and reset acknowledgment
+OTA
+Eligibility, integrity, update status and recovery
+Deployment view (logical design)
+Component
+Responsibility / connection
+Browser
+Admin/User → Next.js web UI/BFF
+Application runtime
+Next.js → NestJS via REST; NestJS → MySQL via SQL
+Voice runtime
+ESP32-S3 ↔ AI_SERVER via WebSocket; AI_SERVER ↔ Backend via authorized API
+External services
+AI_SERVER → configured cloud/local AI; Backend → SMTP as configured
+Deployment verification
+Physical server count, hostnames, ports and capacity remain environment-specific
+Sequence – PA-04 – consent-based memory
+1. User/robot → AI_SERVER: request to remember information.
+2. AI_SERVER → User: ask for consent if needed.
+3. After consent, AI_SERVER → Backend: authorized memory operation.
+4. Backend → MySQL: store per-user memory; return result.
+5. AI_SERVER → User: confirm only after Backend success; denial/cancel writes nothing.
+Sequence – PA-06 – personal planning
+1. User → AI_SERVER: goal and constraints.
+2. AI_SERVER → User: draft plan; clarify missing information.
+3. User → AI_SERVER: confirm or cancel.
+4. AI_SERVER → Backend: authorized plan operation; Backend → MySQL: persist approved plan/tasks.
+5. Backend → AI_SERVER → User: success or safe error; no write on cancellation.
+Sequence – PA-08 – schedule summary
+1. User → AI_SERVER: date/week range.
+2. AI_SERVER → Backend: authorized calendar query.
+3. Backend → MySQL: read user-owned events for range.
+4. Backend → AI_SERVER: records or empty result.
+5. AI_SERVER → User: grounded summary; empty schedule handled without invented events.
+Design diagrams – review baseline
+The following views translate the documented component and connector contracts into diagrams. They are logical design proposals, not source-code traces or validated physical deployment diagrams. Existing figures are preserved for historical reference.
+
+Design view A: System Context (logical system boundary)
+
+Design view B: AI_SERVER Module View (responsibility-level)
+
+Design view C: Firmware Module View (responsibility-level)
+
+Design view D: Logical Deployment (recorded dev defaults; not physical server count)
+
+Design sequence: PA-04 (confirmation gate where applicable; no source verification)
+
+Design sequence: PA-06 (confirmation gate where applicable; no source verification)
+
+Design sequence: PA-08 (confirmation gate where applicable; no source verification)
+Performance verification protocol (proposed)
+Retain the documented mean end-to-end target ≤3 seconds and planned 20-device benchmark; neither is a measured result. Define start as end of speech capture and finish as first audible response, measure STT/LLM/TTS and transport latency separately, record mean/p95/error rate and connection failures at 1 and 20 devices. Test both configured Cloud and Local modes if available. Record hardware, model, network, load duration, sample count and build hash. Thresholds beyond the documented target require team approval.

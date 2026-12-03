@@ -1,0 +1,18 @@
+{
+  "port": "COM4",
+  "baud": 115200,
+  "mode": "passive_read_8s",
+  "bytes": 1135,
+  "opened": true,
+  "event_counts": {
+    "websocket": 0,
+    "connected": 0,
+    "disconnected": 0,
+    "listening": 0,
+    "speaking": 0,
+    "error": 0,
+    "wifi": 0,
+    "tts": 0,
+    "stt": 0
+  }
+}

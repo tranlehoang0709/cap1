@@ -1,0 +1,10 @@
+ngrok rollback (restore Gemma tunnel, as it ran before):
+  Stop-Process -Name ngrok -Force
+  Start-Process F:\ngrok.exe -ArgumentList 'http','8001','--url=thickness-outshine-gathering.ngrok-free.dev' -WindowStyle Hidden
+
+Switch to development gateway (only after local tests pass):
+  Stop-Process -Name ngrok -Force
+  Start-Process F:\ngrok.exe -ArgumentList 'http','127.0.0.1:8081','--url=thickness-outshine-gathering.ngrok-free.dev','--traffic-policy-file=F:\codecapstone\tichhopv5\reports\ngrok\dev-robot-policy.yml' -WindowStyle Hidden
+
+Firmware rollback (flash backup, SHA-256 in reports\esp32-rollback\flash-backup-16MB.sha256):
+  python -m esptool --port COM4 --baud 460800 write-flash 0x0 reports\esp32-rollback\flash-backup-16MB.bin

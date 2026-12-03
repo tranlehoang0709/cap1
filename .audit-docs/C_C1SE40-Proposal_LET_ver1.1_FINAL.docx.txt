@@ -1,0 +1,597 @@
+
+International School
+Capstone 1
+CMU-SE 450 – C1SE.40
+Project Proposal
+Version 1.1 – documentation revision 2 (review)
+Date: September 6th, 2026
+
+AI Voice Assistant Platform for Intelligent IoT Devices
+
+Submitted by
+Thinh, Do Ngoc
+Long, Pham Hoang
+Tri, Nguyen Huynh
+Hoang, Tran Le
+Quang, Pham Dinh
+Approved by
+MSc Hoang,Nguyen Thai
+
+Proposal Review Panel Representative:
+
+
+NameSignatureDate
+
+Group Project- Mentor:
+
+NameSignatureDate
+
+
+
+PROJECT INFORMATION
+
+Project acronym
+AIVA-IoT
+Project Title
+AI Voice Assistant Platform for Intelligent IoT Devices
+Start Date
+6 Sep 2026
+End Date
+5 Dec 2026
+Lead Institution
+International School, Duy Tan University
+Project Mentor
+MSc Hoang,Nguyen Thai
+Scrum master / Project Leader & contact details
+Long, Pham Hoang
+Email: long290120005@gmail.com
+Tel: 0937806181
+Partner Organization
+Duy Tan University
+Project Web URL
+
+Team members
+Name
+Email
+Tel
+1
+Long, Pham Hoang
+long290120005@gmail.com
+0937806181
+2
+Tri, Nguyen Huynh
+tringuyen03112005@gmail.com
+0762634005
+3
+Quang, Pham Dinh
+pdinhquang05@gmail.com
+0378410627
+4
+Thinh, Do Ngoc
+tungdongocdailoc@gmail.com
+0774433725
+5
+Hoang, Tran Le
+tranlehoang205@gmail.com
+0898840964
+
+
+
+DOCUMENT APPROVALS
+The following signatures are required for approval of this document.
+
+Hoang, Tran Le
+Student ID: 29211158794
+Team leader
+Signature
+Date
+Quang, Pham Dinh
+Student ID: 29211330920
+Team Member
+Signature
+Date
+Thinh, Do NgocStudent ID:29211152892
+Team Member
+Signature
+Date
+Long, Pham Hoang
+Student ID: 29210254319
+Scrum master
+Signature
+Date
+Tri, Nguyen Huynh
+Student ID:29211155138
+Team Member
+Signature
+Date
+
+
+REVISION HISTORY
+
+Version
+Date
+Comments
+Author
+1.0
+September 4rd, 2026
+Initial Release
+C1SE40
+1.1
+September 6th, 2026
+Revised project proposal based on mentor feedback
+C1SE40
+Documentation revision 2
+02/12/2026
+Corrected technology, 37-table design and Sprint 4 Local AI/OTA scope; runtime not verified.
+C1SE.40 (review copy)
+
+
+
+
+TABLE OF CONTENT
+ TOC \h \u \z \t "Heading 1,1,Heading 2,2,Heading 3,3,"1. Introduction5
+1.1. Purpose of Document5
+1.2. Project Goal5
+2. Problem Definition6
+2.1. Users Need7
+2.2. Solution8
+3. Current Status of Art9
+4. Engineering Approach11
+4.1. System context diagram11
+4.2. System context description12
+4.3. Technical Constraints13
+5. Tasks and Deliverables16
+6. Project Management17
+6.1. Cost/Budget for Project18
+6.2. Tentative Schedule18
+6.2.1. Master Plan18
+6.2.3. Scrum Process20
+7. Project Constraints21
+8. Conclusion23
+9. References24
+10. Attachment25
+
+
+1. Introduction
+1.1. Purpose of Document
+This document is the Project Proposal for the End-to-End AI Voice Assistant System, an integrated solution combining embedded IoT hardware based on the Xiaozhi ESP32 platform, an AI processing server, and a centralized web-based management system.
+User and Operational Needs: This document identifies user and system operational requirements. The project goes beyond customizing firmware for a single device by aiming to support centralized management of multiple users and IoT devices.
+Technical and Business Objectives: The project aims to develop user management, Role-Based Access Control (RBAC), API Key allocation and quota management, device pairing, telemetry monitoring, and device lifecycle management.
+System Architecture: The proposed architecture consists of Custom Xiaozhi ESP32 Firmware, a Backend API, a Web-based Management Interface, and a separate AI Server. These components are designed to support communication between users, the management platform, AI services, and IoT devices. WebSocket communication is part of the intended real-time device interaction architecture.
+Technology Stack: Next.js/TypeScript and Three.js for the web interface; NestJS/TypeScript for Backend; Python/FastAPI for the separate AI_SERVER; MySQL 8 for persistence; ESP-IDF/C++ for Xiaozhi ESP32-S3 firmware. These are the current documentation baseline, pending verification against the release source.
+AI Development Roadmap: Cloud-first is the original Version 1 strategy. The current Product Backlog schedules AI-04 (Local LLM Processing) and AI-19 (Local AI Health Check), both P0, in Sprint 4. Integration and acceptance depend on a configured local runtime; production-grade local AI expansion remains future work.
+The ASR/STT → LLM → TTS pipeline is the target capability. Release-specific integration and actual voice performance require evidence.
+The detailed scope is traced to the Product Backlog: 79 features in five groups (14 Admin, 13 User, 24 AI_SERVER, 13 Firmware and 15 Personal Assistant).
+1.2. Project Goal
+The main goal of this project is to develop an AI Voice Assistant management and communication platform that integrates a web-based management system, backend services, an AI processing server, and existing Xiaozhi ESP32 devices. The project primarily focuses on software development, user and device management, and supporting communication between the platform and compatible voice assistant devices.
+Web Admin & User Portal: Develop a centralized web-based platform using NestJS for the Backend and Next.js (TypeScript) with Three.js for the Frontend. The platform provides core management capabilities, including user authentication, Role-Based Access Control (RBAC), account management, API Key management, and usage quota control.
+Device Management & Communication: Develop backend services to support device registration, pairing, user-device association, ownership management, and device status monitoring. The platform is designed to support communication with compatible Xiaozhi devices through appropriate communication interfaces, allowing device-related data and audio information to be exchanged with the server where supported by the integration.
+AI Processing Server: Develop a separate AI Server to support AI-related processing and communication workflows. The long-term objective is to integrate a voice processing pipeline consisting of ASR/STT, LLM, and TTS components to enable voice-based interactions. The specific processing components and communication mechanisms will be implemented and integrated progressively.
+AI Development Roadmap: Cloud-first is the original Version 1 strategy. The current Product Backlog schedules AI-04 (Local LLM Processing) and AI-19 (Local AI Health Check), both P0, in Sprint 4. Integration and acceptance depend on a configured local runtime; production-grade local AI expansion remains future work.
+2. Problem Definition
+Current AI tools provide powerful conversational capabilities but mainly depend on mobile or desktop applications and closed commercial ecosystems. This limits flexibility in customizing and managing AI voice assistant solutions based on specific user requirements.
+Using existing Xiaozhi devices without a centralized management platform also creates challenges when the number of users and devices increases. Essential capabilities such as user management, role-based access control (RBAC), API Key management, usage quotas, device pairing, and device status monitoring need to be organized within a unified system.
+From a technical perspective, voice-based interaction requires effective communication between devices and server-side services. The system needs to support audio data exchange and AI processing workflows, including ASR/STT, LLM, and TTS. However, these capabilities require further development and integration to achieve a complete real-time voice interaction experience.
+Cloud AI may increase cost and dependency on providers. The modular architecture supports cloud-first delivery and a configuration-dependent local runtime. Cloud-first is the original Version 1 strategy. The current Product Backlog schedules AI-04 (Local LLM Processing) and AI-19 (Local AI Health Check), both P0, in Sprint 4. Integration and acceptance depend on a configured local runtime; production-grade local AI expansion remains future work.
+2.1. Users Need
+Users need a simple and natural way to interact with an AI voice assistant through Xiaozhi devices without having to use a phone or computer.
+The system should support real-time or near-real-time voice conversations by sending audio data to the server and returning voice responses.
+Users should be able to log in to the User Portal, pair their devices with their accounts, and manage their own devices.
+Users should be able to change available settings, such as the assistant's voice and system prompt, and view their conversation history.
+Admins need to manage user accounts, lock or unlock accounts, and assign permissions using RBAC.
+Admins should be able to create, manage, and revoke API Keys, as well as set rate limits and usage quotas to control AI usage and costs.
+The system should support device authentication and allow admins to monitor device status, including online/offline information, heartbeat, and telemetry.
+Admins should be able to manage firmware versions and support remote OTA updates for devices.
+Cloud-first is the original Version 1 strategy. The current Product Backlog schedules AI-04 (Local LLM Processing) and AI-19 (Local AI Health Check), both P0, in Sprint 4. Integration and acceptance depend on a configured local runtime; production-grade local AI expansion remains future work.
+The system should be designed so that more devices and different AI providers can be added in the future without having to rebuild the entire platform.
+2.2. Solution
+The project proposes an AI Voice Assistant System that connects existing Xiaozhi ESP32 devices with an AI server and a web-based management platform. The solution focuses on three main parts and a two-stage AI development plan.
+1. Xiaozhi ESP32 Devices
+The project uses existing Xiaozhi ESP32 devices to capture user voice and send audio data to the server. The devices act as the main way for users to interact with the AI assistant. The project uses and customizes the Xiaozhi ESP32 firmware integration. The current scope focuses on supported firmware configuration, device communication, Wi-Fi, WebSocket, audio and OTA integration. Custom hardware development is outside the current scope.
+2. AI Communication Server
+A separate AI Server is being developed to handle communication and AI-related requests. The long-term goal is to support the voice processing flow: ASR/STT → LLM → TTS. The server is expected to process user voice input and return an audio response to the Xiaozhi device. The AI Server currently provides WebSocket, AI orchestration, provider routing, STT/TTS integration hooks and health/configuration support. The complete Backend–AI Server–Firmware voice flow still requires end-to-end validation. 
+3. Management Web Platform
+The web platform uses NestJS, Next.js/TypeScript with Three.js, and MySQL 8. Management capabilities include authentication, JWT/RBAC, server-managed keys and quotas, device pairing, status, conversation history and Personal Assistant. Basic OTA management and firmware update (ADM-13 and DEV-10, P0, Sprint 4) are in scope; physical-device delivery, integrity, reset/recovery and acceptance must be verified separately.
+Version 1 – Cloud AI Integration
+The first version focuses on developing the management platform, connecting the backend with the AI Server, and using cloud-based AI services such as OpenAI API. This stage aims to establish the main system functions and gradually integrate voice communication with Xiaozhi devices.
+Local AI Integration – Sprint 4 scope and future expansion
+Cloud-first is the original Version 1 strategy. The current Product Backlog schedules AI-04 (Local LLM Processing) and AI-19 (Local AI Health Check), both P0, in Sprint 4. Integration and acceptance depend on a configured local runtime; production-grade local AI expansion remains future work. Advanced local-model deployment and measured comparisons are future work unless evidenced in the release.
+Main Processing Flow of Version 1:
+User Voice → Xiaozhi ESP32 → Server Communication → AI Server → ASR/STT → OpenAI LLM → TTS → Audio Response → Xiaozhi ESP32
+Management Flow:
+Admin/User → Next.js Web Platform → NestJS Backend → MySQL 8 Database
+The Backend also handles requests related to user accounts, API Keys, quotas, device pairing, and device information. It is designed to work with the AI Server for future device communication and AI integration.
+The system follows the general approach of the open-source Xiaozhi server architecture while using the technologies and development scope selected by the project.
+3. Current Status of Art
+
+Feature
+ChatGPT Voice
+Xiaozhi AI Assistant
+Proposed System
+Voice Interaction
+✓
+✓
+—
+Speech Recognition (STT)
+✓
+✓
+—
+AI Conversation
+✓
+✓
+◐
+Text-to-Speech (TTS)
+✓
+✓
+✓
+Real-time Response
+✓
+✓
+✓
+Continuous Conversation
+✓
+✓
+✓
+Hardware Device Integration
+—
+✓
+◐
+Custom AI Model / API
+—
+✓
+◐
+Customizable Hardware
+—
+✓
+—
+System Customization
+—
+✓
+◐
+Open-source / Extensible
+—
+✓
+◐
+Internet-based AI
+✓
+✓
+◐
+Table 1. Current State of the Art Comparison (original proposal snapshot; not a release verification)
+✓ Available
+◐ Partially implemented
+— Not implemented yet
+Existing voice assistants already support voice-based AI interaction. However, the proposed system focuses on building a platform that combines AI services, device management, and user administration instead of providing only a voice assistant or a single customized device.
+The main differences of the proposed system are:
+Xiaozhi Device Integration: Use existing Xiaozhi ESP32 devices as the main way for users to interact with the AI assistant.
+AI Communication Server: Develop a separate server to handle communication between the platform and AI services, with the goal of supporting real-time voice interaction.
+AI Voice Processing: Plan to integrate the ASR/STT → LLM → TTS process to receive voice input, generate AI responses, and return audio to the device.
+Web Management Platform: Build a management platform using NestJS for the Backend and Next.js (TypeScript) with Three.js for the Frontend.
+User Authentication and RBAC: Provide account management and role-based permissions for administrators and users.
+API Key and Quota Management: Allow administrators to manage API Keys and control usage through rate limits and quotas.
+Device Management: Support device registration, pairing, user-device assignment, and device status monitoring through available device information and telemetry.
+AI and Device Configuration: Provide central system settings and device information. Basic OTA management and firmware update (ADM-13 and DEV-10, P0, Sprint 4) are in scope; physical-device delivery, integrity, reset/recovery and acceptance must be verified separately.
+AI development: Cloud-first is the original Version 1 strategy. The current Product Backlog schedules AI-04 (Local LLM Processing) and AI-19 (Local AI Health Check), both P0, in Sprint 4. Integration and acceptance depend on a configured local runtime; production-grade local AI expansion remains future work.
+Agile Scrum: Use the Scrum process to divide development into sprints, track progress, and improve the system step by step.
+Software Quality Management: Perform functional and integration testing, monitor system performance and reliability, and track errors during development.
+4. Engineering Approach
+4.1. System context diagram
+
+ 
+Figure 1. System Context Diagram (original proposal illustration; updated design boundary in Architecture Design)
+
+4.2. System context description
+The Xiaozhi AI Voice Assistant System is designed to connect existing Xiaozhi ESP32 devices with AI services and a web-based management platform. The system consists of a Next.js Frontend, a NestJS Backend, a MySQL 8 database, and a separate AI Server.
+Users interact through Xiaozhi devices; administrators manage accounts, permissions, provider configuration, system API keys, quotas and device information. The system supports the cloud-first design and planned local LLM integration.
+The system boundary includes the web, Backend, MySQL, AI_SERVER and Xiaozhi firmware. User and Admin are actors; configured external AI and SMTP services are outside the boundary. The following describes roles and interfaces:
+1. User: Users can log in to the User Portal, pair devices with their accounts, view device information and conversation history, and change available settings such as the assistant's voice or system prompt.
+2. Xiaozhi ESP32 Device (internal project subsystem): Captures voice and exchanges authenticated audio/control messages with AI_SERVER.
+3. ASR/STT Service: In Version 1, the system plans to use cloud-based speech recognition services to convert audio into text. Version 2 may use locally hosted ASR models on a GPU server.
+4. TTS Service: In Version 1, cloud-based TTS services will be used to generate voice responses. Version 2 may replace them with locally hosted TTS models.
+5. AI/LLM Service: Version 1 uses cloud-based AI services such as OpenAI API for generating responses. Version 2 plans to gradually introduce locally hosted open-source LLMs on a dedicated GPU server.
+6. Administrator (Admin): Administrators can manage user accounts, RBAC permissions, API Keys, usage quotas, device information, pairing, and available system configurations. They can also view device status and manage firmware-related information.
+7. Authentication and Access Control: The system uses JWT authentication for Admin and User accounts, together with role-based permissions. Device authentication will depend on the communication method and credentials supported by the Xiaozhi integration.
+4.3. Technical Constraints
+Technical Requirements
+Programming Languages: TypeScript for Frontend and Backend; Python for AI_SERVER; C/C++ for ESP-IDF firmware; SQL for database operations. Three.js is used for 3D visualization.
+Frameworks and Libraries: NestJS for the Backend, Next.js for the Frontend, and Three.js for 3D visualization.
+Communication and Security: RESTful APIs, JWT authentication, RBAC, API Key management, and rate limiting/quota control. WebSocket communication is part of the planned device and AI server integration.
+AI Roadmap: Cloud-first is the original Version 1 strategy. The current Product Backlog schedules AI-04 (Local LLM Processing) and AI-19 (Local AI Health Check), both P0, in Sprint 4. Integration and acceptance depend on a configured local runtime; production-grade local AI expansion remains future work.
+Hardware: Existing Xiaozhi ESP32 devices with built-in microphones and speakers are used for voice interaction. The project does not develop custom hardware. Xiaozhi ESP32 firmware is configured, built and integrated using ESP-IDF/C++. Hardware-level validation depends on the availability of a physical device.
+Database: The documented design contains 37 tables: 31 core tables plus six Personal Assistant tables. The deployed MySQL schema and migration history have not been verified in this document review. Additional schema changes require approval.
+Version Control: Git and GitHub for source code management and collaboration.
+Team Management: Zalo and Google Drive for communication and sharing project documents.
+Development Tools: Visual Studio Code, Node.js, Postman, and other tools required for Backend and Frontend development.
+Environments
+Development Environment: Visual Studio Code, Node.js, Python, TypeScript, and the required project dependencies.
+Backend Environment: Node.js, TypeScript, and NestJS for developing RESTful APIs and system management functions.
+Frontend Environment: TypeScript, Next.js, and Three.js for building the web interface and 3D visualization.
+Database Environment: MySQL 8 for storing and managing system data.
+AI Environment: Cloud provider configuration and optional local LLM runtime; AI-04/AI-19 are Sprint 4 planned scope. Release runtime and credentials require verification.
+AI Server Environment: A separate server is being developed to handle AI-related requests and support future integration with voice processing services.
+Testing Environment: Local development, Postman, MySQL 8 and supported ESP32-S3 hardware. Record release commit, environment, device model, provider and actual results; no build, voice or OTA result is certified by this proposal revision.
+Version Control Environment: Git and GitHub for managing source code and tracking changes.
+Team Collaboration Environment: Zalo and Google Drive for communication, task coordination, and document sharing.
+Deployment Environment: The Backend and AI Server are intended to run on a server or cloud host with Internet access. The web platform connects to the Backend, while MySQL 8 stores system data. Version 2 may require a dedicated GPU server to run local AI models.
+
+Other Constraints
+Human Resources: The project has five team members. Tasks are divided among Backend development, Frontend development, AI Server development, AI integration, testing, and documentation.
+Budget: The project has a limited budget, so it prioritizes open-source software, available Xiaozhi devices, and cloud AI services that fit the project's requirements.
+Time: The project is expected to be completed within the assigned project period of approximately three months.
+Internet Connection: Version 1 requires a stable Internet connection for the system to communicate with cloud-based AI services. Stable server communication is also important for voice interaction.
+Privacy and Security: The system needs to protect user accounts, JWT tokens, API Keys, device information, voice data, conversation history, and telemetry. Access permissions should be controlled through RBAC and appropriate authentication.
+Device Compatibility: The system must work with the existing Xiaozhi ESP32 devices and their supported communication interfaces. Device capabilities may depend on the available hardware and firmware.
+External Service Dependency: Version 1 depends on OpenAI and other cloud AI providers. Their availability, response time, API limits, and pricing may affect system performance and operating costs. Version 2 is planned to reduce this dependency through local AI models.
+Future expansion beyond the current Product Backlog
+Production-scale local ASR/TTS and additional local model deployment beyond AI-04/AI-19, subject to resources and approval.
+Compare response time and resource usage between cloud-based and local AI models.
+Develop more advanced smart home automation features.
+Improve AI performance to support multiple devices at the same time.
+Support additional hardware platforms beyond Xiaozhi ESP32.
+Develop more advanced telemetry analysis and system monitoring.
+5.  Tasks and Deliverables
+No.
+Task name
+Description
+1.
+Start-up
+
+1.1
+Project Kick-off Meeting
+
+Meet with the development team and stakeholders to discuss the project's objectives, scope, requirements, expected outcomes, and initial technical direction.
+1.2
+Discuss Project Requirements
+Discuss and clarify the main project ideas, user requirements, system functions, communication flow, and expected interaction between users, Xiaozhi devices, and the AI assistant.
+1.3
+Create Project Documents
+Prepare the necessary project documents, including the Project Proposal, User Stories, Product Backlog, Project Plan, system requirements, and initial system design.
+2.
+Development
+
+2.1
+Sprint Planning
+Define the objectives, tasks, priorities, and expected deliverables for each sprint based on the Product Backlog.
+2.2
+Sprint 1 – Foundation, Security & Firmware
+
+Set up the NestJS Backend, MySQL database, authentication, JWT, RBAC, user
+management, device identity, pairing and firmware communication foundation.
+2.3
+Sprint 2 – AI Runtime, Backend & Portal
+
+Implement AI Provider management, System API Keys, quotas, AI Profiles, AI Server
+configuration, Web Chat, conversation management and Frontend–Backend integration.
+2.4
+Sprint 3 – Portal, Data & Assistant Foundation
+
+  Implement Admin/User Portal integration, calendar events, reminders, calendar
+conflict detection, monitoring, assistant data schema and initial Personal Assistant
+contracts.
+2.5
+Sprint 4 – Personal Assistant, OTA & Release
+
+  Implement the accepted Personal Assistant P0 scope, firmware OTA metadata and
+release flow, regression testing, end-to-end validation, documentation and final
+demo preparation.
+3.
+Project Meeting
+  Conduct an internal project meeting to review completed functions, identify remaining issues, evaluate project progress, and prepare the final system and presentation materials.
+4.
+Final Release
+  Release Version 1 with the implemented P0 core scope, including the Next.js Frontend, NestJS Backend, MySQL database, authentication, RBAC, user and device management, pairing, API Key and quota management, conversation management, calendar, reminders, initial AI Server integration and available firmware support.
+  P1 and P2 functions that are not fully implemented or tested shall be listed as
+known limitations in the final release report.
+Table 2. Tasks and deliverables
+
+6. Project Management
+6.1. Cost/Budget for Project
+
+Full Name
+Role
+Salary Rate (USD/hour)
+Hoàng, Trần Lê
+Team Leader
+3
+Trí, Nguyễn Huỳnh
+Team Member 
+3
+Quang, Phạm Đình 
+Team Member 
+3
+Long, Phạm Hoàng
+Scrum Master
+3
+Thịnh, Đỗ Ngọc
+Team Member
+3
+Table 1. Cost person/hours
+
+
+No
+Criteria
+Price
+Total (USD)
+1 
+Working hours 
+3
+4050
+2 
+Other cost  
+100
+500
+ 
+
+
+4550
+Table 2. Total cost estimation 
+
+
+Description
+Amount
+Unit.
+Number of members 
+5
+Person
+Number of working hours per day 
+3
+Hours
+The cost per hour per member 
+3
+USD
+The number of working days 
+          90
+Days
+Table 3. Description 
+
+- The explanation for the table  
+Amount of working hours = 5 members * 3 hours * 90 days 
+Other cost = 5 members * 100 USD 
+6.2. Tentative Schedule
+6.2.1. Master Plan
+No.
+Task Name
+Duration
+Start
+Finish
+1
+Initial
+7 days
+06-Sep-2026
+12-Sep-2026
+1.1
+Gathering Requirements
+2 days
+06-Sep-2026
+07-Sep-2026
+1.2
+Create Proposal Document
+5 days
+08-Sep-2026
+12-Sep-2026
+2
+Start Up
+7 days
+13-Sep-2026
+19-Sep-2026
+2.1
+Project Kick-off Meeting
+1 day
+13-Sep-2026
+13-Sep-2026
+2.2
+Create Project Documents
+6 days
+14-Sep-2026
+19-Sep-2026
+3
+Development
+75 days
+20-Sep-2026
+03-Dec-2026
+3.1
+Sprint 1
+19 days
+20-Sep-2026
+08-Oct-2026
+3.2
+Sprint 2
+19 days
+09-Oct-2026
+27-Oct-2026
+3.3
+Sprint 3
+19 days
+28-Oct-2026
+15-Nov-2026
+3.4
+Sprint 4
+18 days
+16-Nov-2026
+03-Dec-2026
+4
+Project Retrospective Meeting
+1 day
+04-Dec-2026
+04-Dec-2026
+5
+Final Release
+1 day
+05-Dec-2026
+05-Dec-2026
+
+Table3: Master plan
+
+
+
+
+
+
+
+
+119380306705006.2.3. Scrum Process
+
+Scrum is an iterative and incremental agile software development framework for managing software projects and product or application development.
+Scrum focuses on project management institutions where it is difficult to plan ahead.
+Mechanisms of empirical process control, where feedback loops that constitute 
+the core management technique is used as opposed to traditional command-and
+-control management.
+Its approach to planning and managing projects is by bringing decision-making authority to the level of operation properties and certainties.
+Benefit of the methodology:
+Project can respond easily to change.
+Problems are identified early.
+Customers get the most beneficial work first.
+Work done will better meet the customer’s needs.
+Improved productivity.
+Ability to maintain a predictable schedule for delivery.
+7. Project Constraints
+Constraint
+Description
+Guidelines for Acceptance
+Economic
+- The estimated budget is USD 4,550, including USD 4,050 for team labor (5 members × 3 hours/day × 90 days × USD 3/hour) and USD 500 for components, prototypes, server costs, and ASR/LLM/TTS API usage.- The project prioritizes core voice assistant functions and controls API usage to keep costs within the budget. A freemium model is only a possible business direction for the future.
+- Maintain a project expense record.- Keep component, server, and API costs within USD 500 and the total estimated project cost within USD 4,550.- Review and approve any expenses that exceed the estimated budget before making changes.
+Environmental
+- Using electronic devices and components may create electronic waste. Existing Xiaozhi devices and components should be reused whenever possible.- Avoid unnecessary device operation and API requests to reduce power consumption and resource usage.
+- Keep a list of used components and reuse available devices where possible.- Provide a suitable way to collect or handle damaged electronic components.- Avoid claiming power savings without actual measurements.
+Ethical
+- Inform users when voice data is being recorded and when it is sent to external AI services.- Voice data should only be collected for activated interactions. Raw audio should not be stored by default.- If conversation history is stored, users should be informed and provided with appropriate access and deletion options. API Keys and third-party software licenses must also be handled properly.
+- Test recording status, user permissions, and conversation history deletion where implemented.- Do not expose API Keys in public source code or application logs.- Document the data flow and list the open-source components and their licenses.
+Public Health, 
+Safety, and 
+Welfare
+- Use existing Xiaozhi devices according to their hardware and power requirements.- Allow users to control the response volume and stop audio playback where supported.- Inform users that AI responses may be incorrect. The system is not designed for emergency use or dangerous device control.
+- Check the device and power supply according to the manufacturer's specifications.- Test volume control and audio playback functions where supported.- Include usage limitations and instructions for stopping or disconnecting the device in the project documentation.
+Social and Global
+- Voice interaction aims to reduce the need for typing when users study or search for information.- System usability may depend on Internet connectivity, background noise, and the availability of AI services.- When a connection or service fails, the system should provide a clear status or error message and allow users to try again.
+
+- Test the system with users who have different levels of technical experience.- Test network interruptions and AI service errors where integration is available.- Make sure the system displays clear error messages instead of showing an old response as a new result.
+Cultural
+-The system prioritizes Vietnamese voice interaction, polite language, and responses that fit the conversation context.- Regional accents, proper names, and borrowed words may affect speech recognition accuracy.- When the system cannot understand a request, it should ask the user to repeat or clarify. Support for other languages may be added in the future.
+- Prepare a set of Vietnamese test questions covering common conversations, regional accents, and proper names.- Evaluate speech recognition results and the clarity of generated voice responses when available.- Record unsupported cases and limitations in the test report.
+Sustainability
+- The project has five team members and is scheduled from September 6 to December 5, 2026, following the four sprints described in Section 6.2. The four-sprint plan prioritizes the Version 1 core scope. Advanced Memory, Knowledge Base/RAG, Internet Search, production-scale Local AI beyond AI-04/AI-19 and complex Personal Assistant workflows may be deferred to a future release.- The team prioritizes the core system and a working prototype. Smart home features and other extensions depend on the remaining time and resources.- The software should be organized into separate Backend, Frontend, and AI service components to make maintenance and future changes easier.
+- Deliver the source code, setup instructions, system configuration, testing report, and project documentation.- Test at least 20 consecutive voice interactions if the complete voice integration is available. Record response time and errors.- Test recovery after network interruptions where supported.- Complete the Version 1 release and document known limitations before the project deadline.
+
+8. Conclusion
+The project aims to build an AI Voice Assistant System that connects existing Xiaozhi ESP32 devices with AI services and a web-based management platform. Instead of focusing only on a single voice assistant device, the project also focuses on user management, device management, and centralized system control.
+The current design uses Next.js, NestJS, FastAPI, MySQL and ESP32-S3. The 79-feature baseline includes personal calendar, reminders, memory, planning, tasks and progress; scope is not proof of implementation. Core P0 features and conditional hardware/AI integration require release evidence. P2 advanced AI Memory, RAG and Internet Search are deferred or conditional according to the current design.
+Cloud-first is the original Version 1 strategy. The current Product Backlog schedules AI-04 (Local LLM Processing) and AI-19 (Local AI Health Check), both P0, in Sprint 4. Integration and acceptance depend on a configured local runtime; production-grade local AI expansion remains future work.
+Overall, the project aims to provide a platform that can manage multiple devices and be expanded with new AI services in the future. Through this project, the team can apply knowledge of Backend and Frontend development, database management, AI integration, system security, and software project management.
+
+9. References
+[1]. Software Development Standards for the Guidance and Control Software Project: https://sw-eng.larc.nasa.gov 
+[2]. General Software Coding Standards and Guidelines: https://www.nws.noaa.gov/oh/hrl/developers_docs/General_Software_Standards.pdf 
+[3]. Scrum and best practices: https://docs.microsoft.com/en- us/azure/devops/boards/sprints/best-practices-scrum?view=azure-devops
+[4]. The Scrum Guide: https://www.scrum.org/resources/scrum-guide 
+[5]. The ISO/IEC & IEEE/EIA Standard 12207, IEEE standards: IEEE-829 [3], IEEE-1008 [5], IEEE-1012
+[6]. NestJS Documentation: https://docs.nestjs.com/
+[7]. Next.js Documentation: https://nextjs.org/docs[8]. Three.js Documentation: https://threejs.org/docs/https://docs.streamlit.io/https://threejs.org/docs/
+[9]. Xiaozhi ESP32 Server (open-source): https://github.com/xinnan-tech/xiaozhi-esp32-server
+[10]. OpenAI API Documentation: https://platform.openai.com/docs
+[11]. Attachment
+
+
+
+
+Current scope and technology baseline (review addendum)
+Documentation baseline: 79 features and 88 stories; four Sprints; 37-table design; Admin-only provider and system-key management. Cloud-first is the original Version 1 strategy. The current Product Backlog schedules AI-04 (Local LLM Processing) and AI-19 (Local AI Health Check), both P0, in Sprint 4. Integration and acceptance depend on a configured local runtime; production-grade local AI expansion remains future work. Basic OTA management and firmware update (ADM-13 and DEV-10, P0, Sprint 4) are in scope; physical-device delivery, integrity, reset/recovery and acceptance must be verified separately. P2 RAG, Internet Search and advanced AI Memory remain conditional/deferred; PA-04 is a separate P1 requirement. Implementation and release acceptance must be evidenced.

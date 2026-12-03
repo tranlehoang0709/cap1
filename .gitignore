@@ -10,6 +10,7 @@ AI_SERVER/.venv-win/
 frontend/.venv/
 BE/node_modules/
 AI_SERVER/.env
+AI_SERVER/.env.local
 BE/.env
 artifacts/
 xiaozhi-esp32/build-dual/

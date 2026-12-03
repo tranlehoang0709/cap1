@@ -1,0 +1,8 @@
+{
+ "handshake": "InvalidStatus 403",
+ "binary_audio_frames_received": 0,
+ "server_events": [
+  "robot.websocket.connect"
+ ],
+ "no_auth_handshake": "InvalidStatus 403"
+}
