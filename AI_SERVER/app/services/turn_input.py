@@ -96,7 +96,10 @@ class HalfDuplexTurn:
         self.audio.finish()
         self._phase = TurnPhase.PROCESSING
         self._emitted = True
-        self._emit(TurnEnded(self.turn_id, at_ms, "", False))
+        transcript = self.detector.transcript
+        self._emit(TurnEnded(self.turn_id, at_ms,
+                             transcript.text if transcript is not None else '',
+                             transcript.is_final if transcript is not None else False))
         return True
 
     def _apply(self, decision: Decision, at_ms: float) -> Decision:
@@ -107,11 +110,7 @@ class HalfDuplexTurn:
                 self._emitted = True
                 self._emit(TurnTimedOut(self.turn_id, at_ms))
         elif decision == Decision.END and not self._emitted:
-            self.audio.finish()  # Drain current turn only; STT may still finalize.
-            self._phase = TurnPhase.PROCESSING
-            self._emitted = True  # Mark before callback to prevent reentrant duplicates.
-            transcript = self.detector.transcript
-            self._emit(TurnEnded(self.turn_id, at_ms, transcript.text, transcript.is_final))
+            self.end_input(at_ms)
         return decision
 
     def _terminal_decision(self) -> Decision:
@@ -123,6 +122,8 @@ class HalfDuplexTurn:
         self._phase = TurnPhase.SPEAKING
 
     def cancel(self) -> Decision:
+        if self.phase == TurnPhase.CLOSED:
+            return Decision.UNCERTAIN
         self._on_cancel()
         self._unsubscribe()
         self.audio.context.cancel()  # Existing Task 02 hook discards input immediately.

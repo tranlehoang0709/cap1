@@ -100,7 +100,8 @@ void Protocol::SendStartListening(ListeningMode mode) {
 void Protocol::SendStopListening() {
     std::string message =
         "{\"session_id\":\"" + session_id_ + "\",\"type\":\"listen\",\"state\":\"stop\"}";
-    SendText(message);
+    const bool sent = SendText(message);
+    ESP_LOGI(TAG, "listen.stop sent=%d", sent);
 }
 
 void Protocol::SendMcpMessage(const std::string& payload) {

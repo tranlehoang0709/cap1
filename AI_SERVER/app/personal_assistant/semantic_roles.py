@@ -9,6 +9,7 @@ from app.personal_assistant.schema import StrictModel, CalendarUpdateProposal, C
 class SemanticRole(StrictModel):
     role: Literal['INTENT', 'ACTION', 'TARGET_ENTITY', 'SOURCE_DATE', 'SOURCE_TIME',
                   'REPLACEMENT_DATE', 'REPLACEMENT_TIME', 'REPLACEMENT_TITLE',
+                  'REPLACEMENT_LOCATION', 'REPLACEMENT_DESCRIPTION', 'UPDATE_SCOPE',
                   'REPLACEMENT_CONTENT', 'SUBJECT', 'OBJECT', 'SPEAKER',
                   'THIRD_PARTY', 'MODIFIER', 'REFERENCE', 'AMBIGUITY',
                   'MODALITY', 'BUSINESS_ACTION', 'OBJECT_TYPE',
@@ -16,7 +17,7 @@ class SemanticRole(StrictModel):
                   'CONTEXT_REFERENCE', 'NEGATION']
     text: str = Field(min_length=1, max_length=255)
     source: Literal['current', 'context']
-    slot: Literal['none', 'start', 'end', 'shift']
+    slot: Literal['none', 'start', 'end', 'shift', 'duration']
 
 class SemanticRepresentation(StrictModel):
     intent: Literal['calendar.create', 'calendar.query', 'calendar.update', 'calendar.delete',
@@ -92,12 +93,13 @@ _CALENDAR_NAMING = re.compile(r'\b(?:có tên(?: là)?|đặt tên là|tên lị
 _CALENDAR_SHORT_NAMING = re.compile(r'\b(?:tên là|ten la)(?=\W|$)\s*', re.I)
 _DELETE_ALL = r'(?:tất cả|toàn bộ|tat ca|toan bo)'
 _DELETE_MULTIPLE = r'(?:hai|ba|nhiều|nhieu|[2-9]\d*)'
-_CLOCK_BOUNDARY = r'(?=\d{1,2}\s*(?::|giờ\b|gio\b|h\b))'
+_CLOCK_BOUNDARY = r'(?=\d{1,2}[ \t,]*(?::|giờ|gio|h)(?=\W|\d|$))'
 _NAME_TIME_BOUNDARY = re.compile(
     rf'\s+(?:(?:vào|vao)\s+(?=(?:ngày|ngay|hôm|hom|mai)\b)|'
-    rf'(?:từ|tu)\s+{_CLOCK_BOUNDARY}(?=[^,.!?;]{{1,50}}\b(?:đến|den|tới|toi)\s+\d)|'
+    rf'(?:(?:vào|vao)\s+(?:lúc|luc)|từ|tu|lúc|luc)\s+{_CLOCK_BOUNDARY}'
+    rf'(?=[^,.!?;]{{1,50}}\b(?:đến|den|tới|toi)\s+\d)|'
     rf'(?:lúc|luc)\s+{_CLOCK_BOUNDARY}(?=[^,.!?;]{{1,50}}\b(?:trong|kéo dài|keo dai)\s+\d))', re.I)
-_NAME_TRAILING_DATE = re.compile(r'\s+(?:ngày mai|ngay mai|hôm nay|hom nay|ngày kia|ngay kia|'
+_NAME_TRAILING_DATE = re.compile(r'\s+(?:cho\s+)?(?:ngày mai|ngay mai|hôm nay|hom nay|ngày kia|ngay kia|'
                                  r'(?:ngày|ngay)\s+\d{1,2}(?:/|\s+(?:tháng|thang)\s+)\d{1,2})$', re.I)
 
 
@@ -153,7 +155,9 @@ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
 
     for span in temporal_spans:
         start, end = span
-        connector = re.match(r'(?:vào|lúc|từ|đến|tới|trong|vao|luc|tu|den|toi|trong)\s+', utterance[start:end], re.I)
+        connector = re.match(
+            r'(?:(?:vào|vao)\s+(?:lúc|luc)|vào|lúc|từ|đến|tới|trong|cho|vao|luc|tu|den|toi)\s+',
+            utterance[start:end], re.I)
         if connector:
             add('TEMPORAL_CONNECTOR', (start, start + connector.end()))
             start += connector.end()
@@ -164,6 +168,15 @@ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
         occupied.append(enclosed)
     else:
         title = None
+
+    if operation == 'create' and not named:
+        for start, _ in temporal_spans:
+            beneficiary = re.search(
+                rf'\s+({_CALENDAR_BENEFICIARY})(?:[\s,.;:!?]+(?:và|va)\b)?[\s,.;:!?]*$',
+                utterance[:start], re.I)
+            if beneficiary:
+                add('BENEFICIARY', beneficiary.span(1))
+                add('TEMPORAL_CONNECTOR', (beneficiary.end(1), start))
 
     projection = calendar_evidence_projection(utterance, occupied)
     if operation in _CALENDAR_ACTIONS:
@@ -298,12 +311,15 @@ def map_semantic_fields(representation):
     destinations = {'TARGET_ENTITY': (selector, 'title'), 'SOURCE_DATE': (selector, 'date_text'),
                     'SOURCE_TIME': (selector, 'time_text'),
                     'REPLACEMENT_DATE': (changes, 'date_text'),
-                    'REPLACEMENT_TITLE': (changes, 'title')}
+                    'REPLACEMENT_TITLE': (changes, 'title'),
+                    'REPLACEMENT_LOCATION': (changes, 'location'),
+                    'REPLACEMENT_DESCRIPTION': (changes, 'description'),
+                    'UPDATE_SCOPE': (changes, 'scope_text')}
     for item in representation.roles:
         destination = destinations.get(item.role)
         if item.role == 'REPLACEMENT_TIME':
             destination = (changes, {'start': 'start_text', 'end': 'end_text',
-                                     'shift': 'shift_text'}.get(item.slot, ''))
+                                     'shift': 'shift_text', 'duration': 'duration_text'}.get(item.slot, ''))
         if destination:
             target, field = destination
             if not field or (field in target and target[field] != item.text):
@@ -316,15 +332,17 @@ def map_semantic_fields(representation):
 
 def validate_semantic_consistency(representation, selector, changes, issues):
     # Identity roles describe language; they never grant authority or identify owners.
-    if any(r.role in ('THIRD_PARTY', 'REFERENCE') for r in representation.roles):
+    if any(r.role in ('THIRD_PARTY', 'REFERENCE', 'NEGATION') for r in representation.roles):
         issues.extend(r.text for r in representation.roles
-                      if r.role in ('THIRD_PARTY', 'REFERENCE'))
+                      if r.role in ('THIRD_PARTY', 'REFERENCE', 'NEGATION'))
     if representation.intent not in ('calendar.update', 'calendar.delete'):
         changes.clear()
     if representation.intent == 'calendar.delete' and changes:
         issues.extend(changes.values())
         changes.clear()
     if changes.get('shift_text') and (changes.get('start_text') or changes.get('end_text')):
+        issues.extend(changes.values())
+    if changes.get('duration_text') and changes.get('end_text'):
         issues.extend(changes.values())
     if issues:
         changes.clear()  # clarification proposals cannot carry an executable patch
@@ -346,9 +364,17 @@ def build_business_proposal(representation, utterance, contexts=()):
         if role.role == 'REPLACEMENT_TIME' and role.slot == 'none':
             return clarification_proposal(utterance)
     selector, changes, issues = map_semantic_fields(representation)
+    if representation.intent == 'calendar.update':
+        for old in selector.values():
+            for new in changes.values():
+                if (old in new or new in old) and utterance.count(old) == 1 and utterance.count(new) == 1:
+                    issues.append(new)
     validate_semantic_consistency(representation, selector, changes, issues)
     return CalendarUpdateProposal.model_validate(dict(
-        intent=representation.intent, entities={}, target_selector=selector, changes=changes,
+        intent=representation.intent,
+        entities={'reference_text': next((r.text for r in representation.roles
+                                         if r.role == 'CONTEXT_REFERENCE'), None)},
+        target_selector=selector, changes=changes,
         ambiguities=[{'field': 'changes', 'evidence': value} for value in dict.fromkeys(issues)][:4],
         evidence=list(dict.fromkeys(r.text for r in representation.roles))[:8]))
 

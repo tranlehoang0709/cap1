@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import type { RowDataPacket } from 'mysql2';
 import {
   BadRequestException,
   ConflictException,
@@ -1210,6 +1211,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       if (!nextTitle) {
         throw new BadRequestException('Event title must not be empty');
       }
+      if (current.recurrence_rule && !current.series_id)
+        throw new ConflictException('Runtime recurring updates require the scope-bound confirmed calendar workflow');
       const nextDescription =
         dto.description !== undefined
           ? dto.description?.trim()
@@ -1386,6 +1389,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         throw new ForbiddenException('Personal event does not belong to the authenticated user');
       }
 
+      if (current.recurrence_rule && !current.series_id)
+        throw new ConflictException('Runtime occurrence deletion is not implemented; the series was not changed');
       if (current.series_id && current.recurrence_rule && !current.recurrence_exception) {
         if (scope === 'series') {
           await this.repo.softDeleteEventSeries(conn, userId, current.series_id);
@@ -1481,6 +1486,40 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     };
   }
 
+  async claimWebReminderDeliveries(userId: string) {
+    return { items: await this.repo.claimWebReminderDeliveries(userId) };
+  }
+
+  async voiceReminderDelivery(userId: string, deviceId: string, attempt?: {delivery: string; reminder: string}) {
+    return this.repo.voiceReminderDelivery(userId, deviceId, attempt);
+  }
+
+  async completeVoiceReminderDelivery(userId: string, deviceId: string, delivery: string, reminder: string) {
+    return { changed: await this.repo.completeVoiceReminderDelivery(userId, deviceId, delivery, reminder) };
+  }
+
+  async readReminderEvents(userId: string, eventId?: string, from?: string, to?: string, original?:string) {
+    return { items: await this.repo.reminderEvents(userId, {
+      event_id: eventId, from: parseOptionalDueAt(from) ?? undefined, to: parseOptionalDueAt(to) ?? undefined,
+      occurrence_start:original,
+    }) };
+  }
+
+  async markWebReminderDisplayed(userId: string, deliveryId: string) {
+    const id = assertBigintId(deliveryId, 'delivery id');
+    if (!await this.repo.markWebReminderDisplayed(userId, id)) {
+      throw new ConflictException('Web reminder delivery is no longer queued');
+    }
+    return { status: 'delivered' };
+  }
+
+  async acknowledgeWebReminderDelivery(userId: string, deliveryId: string) {
+    if (!await this.repo.acknowledgeWebReminderDelivery(userId, assertBigintId(deliveryId, 'delivery id'))) {
+      throw new ConflictException('Web reminder delivery has not been displayed');
+    }
+    return { status: 'acknowledged' };
+  }
+
   async getReminder(userId: string, reminderId: string): Promise<PersonalReminderRecord> {
     const id = assertBigintId(reminderId, 'reminder id');
     const row = await this.repo.findReminderByIdRaw(id);
@@ -1493,8 +1532,9 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     return row;
   }
 
-  async createReminder(userId: string, dto: CreateReminderDto): Promise<PersonalReminderRecord> {
-    const message = (dto.message ?? '').trim();
+  async createReminder(userId: string, dto: CreateReminderDto,
+    voice?: { expectedVersion: string; immediate: boolean }): Promise<PersonalReminderRecord> {
+    let message = (dto.message ?? '').trim().normalize('NFC');
     if (!message) {
       throw new BadRequestException('Reminder message must not be empty');
     }
@@ -1507,7 +1547,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     const taskId = dto.task_id ? assertBigintId(dto.task_id, 'task_id') : null;
     const eventId = dto.event_id ? assertBigintId(dto.event_id, 'event_id') : null;
     const deviceId = dto.device_id ? assertBigintId(dto.device_id, 'device_id') : null;
-    const timezone = normalizeTimezone(dto.timezone);
+    let timezone = normalizeTimezone(dto.timezone);
 
     if (dto.offset_minutes !== undefined && !eventId) {
       throw new BadRequestException('event_id is required when offset_minutes is specified');
@@ -1518,6 +1558,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     }
 
     return this.repo.withTransaction(async (conn) => {
+      await conn.execute("SELECT id FROM users WHERE id=? FOR UPDATE", [userId]);
       if (taskId) {
         const task = await this.repo.findTaskByIdRaw(taskId, conn, true);
         if (!task || task.deleted_at) {
@@ -1528,35 +1569,59 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         }
       }
       if (eventId) {
-        const event = await this.repo.findEventByIdRaw(eventId, conn, true);
+        const [event] = await this.repo.reminderEvents(userId, {event_id: eventId,occurrence_start:dto.occurrence_start}, conn);
         if (!event) {
           throw new NotFoundException('Associated personal event was not found');
         }
         if (event.user_id !== userId) {
           throw new ForbiddenException('Personal event does not belong to the authenticated user');
         }
+        timezone = normalizeTimezone(event.timezone ?? dto.timezone);
+        if (event.recurrence_rule && !dto.occurrence_start)
+          throw new ConflictException('Choose an exact occurrence for this reminder');
+        if (voice) {
+          const start = new Date(event.starts_at).getTime();
+          const now = Date.now();
+          if (event.version !== voice.expectedVersion || event.status !== 'scheduled'
+              || !Number.isFinite(start) || start <= now || (event.recurrence_rule && !event.original_start_at)) {
+            throw new ConflictException('Event changed, started, or requires recurrence support');
+          }
+          const due = start - (dto.offset_minutes ?? 0) * 60_000;
+          if (voice.immediate !== (due <= now)) {
+            throw new ConflictException('Reminder time changed; confirmation required again');
+          }
+          remindAt = new Date(voice.immediate ? now : due);
+          message = event.title;
+          const [equivalent] = await conn.execute<RowDataPacket[]>(
+            `SELECT r.id FROM personal_reminders r JOIN reminder_deliveries d ON d.reminder_id=r.id
+               LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
+               WHERE r.user_id=? AND r.event_id=?
+               AND (? IS NULL OR JSON_UNQUOTE(JSON_EXTRACT(e.recurrence_exceptions,CONCAT('$.bindings."',CAST(r.id AS CHAR),'".original_start_at')))=?)
+               AND r.status IN ('scheduled','pending','delivered','acknowledged')
+               AND d.delivery_channel='WEB' AND d.status <> 'cancelled'
+               AND (r.remind_at=? OR ?=1) LIMIT 1`,
+            [userId, eventId,dto.occurrence_start ?? null,dto.occurrence_start ?? null, remindAt, voice.immediate ? 1 : 0]);
+          if (equivalent.length) throw new ConflictException('An equivalent reminder already exists');
+        }
         if (!remindAt && dto.offset_minutes !== undefined) {
-          remindAt = new Date(new Date(event.start_at).getTime() - dto.offset_minutes * 60_000);
+          remindAt = new Date(new Date(event.starts_at).getTime() - dto.offset_minutes * 60_000);
         }
       }
       if (!remindAt) {
         throw new BadRequestException('remind_at is required and must be a valid datetime');
       }
+      if (dto.occurrence_start && remindAt.getTime()<=Date.now() && !voice?.immediate)
+        throw new ConflictException('Immediate occurrence reminder requires explicit confirmation');
       if (deviceId) {
         const owned = await this.repo.verifyUserDeviceOwnership(userId, deviceId, conn);
         if (!owned) {
           throw new ForbiddenException('Device does not belong to the authenticated user');
         }
       }
-      const idempotencyKey = this.repo.buildReminderIdempotencyKey({
-        user_id: userId,
-        task_id: taskId,
-        event_id: eventId,
-        remind_at: remindAt,
-        message,
-        channel,
+      const duplicate = await this.repo.findDuplicateActiveReminder(conn, userId, {
+        task_id: taskId, event_id: eventId, remind_at: remindAt, message, channel,
+        occurrence_start:dto.occurrence_start,
       });
-      const duplicate = await this.repo.findDuplicateActiveReminder(conn, userId, idempotencyKey);
       if (duplicate) {
         throw new ConflictException({
           code: 'REMINDER_DUPLICATE',
@@ -1572,126 +1637,93 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         message,
         channel,
         device_id: deviceId,
-        idempotency_key: idempotencyKey,
+        advance_minutes: dto.offset_minutes,
+        occurrence_start:dto.occurrence_start,
       });
     });
   }
 
   async updateReminder(
-    userId: string,
-    reminderId: string,
-    dto: UpdateReminderDto
+    userId: string, reminderId: string, dto: UpdateReminderDto,
+    voice?: { action: 'update'|'enable'|'disable'|'delete'; expectedRevision: string;
+      expectedEventVersion?: string; deviceId: string; preview?: boolean },
   ): Promise<PersonalReminderRecord> {
     const id = assertBigintId(reminderId, 'reminder id');
-    if (
-      dto.message === undefined &&
-      dto.remind_at === undefined &&
-      dto.timezone === undefined &&
-      dto.channel === undefined &&
-      dto.status === undefined &&
-      dto.task_id === undefined &&
-      dto.event_id === undefined
-    ) {
-      throw new BadRequestException('At least one reminder field must be provided for update');
-    }
-
-    return this.repo.withTransaction(async (conn) => {
-      const current = await this.repo.findReminderByIdRaw(id, conn, true);
-      if (!current) {
-        throw new NotFoundException('Personal reminder was not found');
-      }
-      if (current.user_id !== userId) {
-        throw new ForbiddenException('Personal reminder does not belong to the authenticated user');
-      }
-
-      const nextMessage = dto.message !== undefined ? dto.message.trim() : current.message;
-      if (!nextMessage) {
-        throw new BadRequestException('Reminder message must not be empty');
-      }
-      const nextRemindAt =
-        dto.remind_at !== undefined
-          ? parseOptionalDueAt(dto.remind_at)
-          : parseOptionalDueAt(current.remind_at);
-      if (!nextRemindAt) {
-        throw new BadRequestException('remind_at must be a valid datetime');
-      }
-      const nextTimezone = normalizeTimezone(dto.timezone ?? current.timezone);
-      const nextChannel: ReminderChannel = dto.channel ?? current.channel;
-      if (!ALLOWED_REMINDER_CHANNELS.includes(nextChannel)) {
-        throw new BadRequestException(
-          `Invalid reminder channel; allowed values are ${ALLOWED_REMINDER_CHANNELS.join(', ')}`
-        );
-      }
-      const nextStatus: ReminderStatus = dto.status ?? current.status;
-      if (!ALLOWED_REMINDER_STATUSES.includes(nextStatus)) {
-        throw new BadRequestException(
-          `Invalid reminder status; allowed values are ${ALLOWED_REMINDER_STATUSES.join(', ')}`
-        );
-      }
-      const nextTaskId =
-        dto.task_id !== undefined
-          ? dto.task_id
-            ? assertBigintId(dto.task_id, 'task_id')
-            : null
-          : current.task_id;
-      const nextEventId =
-        dto.event_id !== undefined
-          ? dto.event_id
-            ? assertBigintId(dto.event_id, 'event_id')
-            : null
-          : current.event_id;
-
-      if (nextTaskId) {
-        const task = await this.repo.findTaskByIdRaw(nextTaskId, conn, true);
-        if (!task || task.deleted_at) {
-          throw new NotFoundException('Associated personal task was not found');
+    if (!voice && !Object.keys(dto).some(k => ['message','remind_at','timezone','channel','status','task_id','event_id','offset_minutes'].includes(k)))
+      throw new BadRequestException('No reminder change provided');
+    return this.repo.withTransaction(async conn => {
+      const current = await this.repo.findReminderByIdRaw(id, conn, true, userId);
+      if (!current) throw new NotFoundException('Personal reminder was not found');
+      if (current.user_id !== userId) throw new ForbiddenException('Reminder owner mismatch');
+      const revision = voice?.expectedRevision ?? dto.expected_revision;
+      if (revision && revision !== current.revision) throw new ConflictException('Reminder snapshot changed');
+      if (voice && current.deliveries.some(d => d.channel === 'VOICE' && d.device_id !== voice.deviceId))
+        throw new ForbiddenException('Reminder is bound to a different device');
+      if ((dto.channel && dto.channel !== current.channel) ||
+          (dto.event_id !== undefined && dto.event_id !== current.event_id) ||
+          (dto.task_id !== undefined && dto.task_id !== current.task_id))
+        throw new BadRequestException('Changing reminder links or channels requires a separate reminder');
+      const status: ReminderStatus = voice ?
+        (voice.action === 'disable' ? 'disabled' : voice.action === 'delete' ? 'cancelled' :
+          voice.action === 'update' && current.status === 'disabled' ? 'disabled' : 'pending') :
+        (dto.status ?? current.status);
+      if (!ALLOWED_REMINDER_STATUSES.includes(status)) throw new BadRequestException('Invalid reminder status');
+      if (dto.offset_minutes !== undefined && (!Number.isInteger(dto.offset_minutes) || dto.offset_minutes < 0 || dto.offset_minutes > 10080))
+        throw new BadRequestException('Invalid reminder offset');
+      if (['delivered','acknowledged'].includes(status) && status !== current.status)
+        throw new BadRequestException('Delivery status requires delivery evidence');
+      if (current.status === 'cancelled' && status !== 'cancelled')
+        throw new ConflictException('A deleted reminder cannot be re-enabled');
+      const active = status === 'pending';
+      const reschedule = voice?.action === 'update' || dto.remind_at !== undefined || dto.offset_minutes !== undefined ||
+        (active && (voice?.action === 'enable' || dto.status === 'pending'));
+      if (reschedule && (['delivered','acknowledged'].includes(current.status) || !current.deliveries.length ||
+          current.deliveries.some(d => d.attempt_count > 0 || ['queued','delivered','acknowledged'].includes(d.status))))
+        throw new ConflictException('Delivery attempted or outcome unknown; it cannot be replayed');
+      if (dto.remind_at && !/(?:Z|[+-]\d{2}:\d{2})$/.test(dto.remind_at))
+        throw new BadRequestException('Reminder time requires an explicit timezone');
+      let when = parseOptionalDueAt(dto.remind_at ?? current.remind_at);
+      if (!when) throw new BadRequestException('Invalid reminder time');
+      let advance = dto.offset_minutes ?? current.advance_minutes ?? null;
+      let eventVersion: string | undefined;
+      let immediate = false;
+      if (current.event_id) {
+        const [event] = await this.repo.reminderEvents(userId, {event_id: current.event_id,occurrence_start:current.original_start_at}, conn);
+        eventVersion = event?.version;
+        if (voice?.expectedEventVersion && voice.expectedEventVersion !== eventVersion)
+          throw new ConflictException('Event snapshot changed');
+        if (reschedule) {
+          if (event?.recurrence_rule && !current.original_start_at) throw new ConflictException('Reminder occurrence binding is required');
+          const start = event && new Date(event.starts_at);
+          if (!start || event.status !== 'scheduled' || start.getTime() <= Date.now())
+            throw new ConflictException('Event started, cancelled or unavailable');
+          if (dto.offset_minutes !== undefined) when = new Date(start.getTime()-dto.offset_minutes*60000);
+          else if ((voice?.action === 'enable' || (current.status === 'disabled' && active)) && advance !== null) when = new Date(start.getTime()-advance*60000);
+          const minutes = (start.getTime()-when.getTime())/60000;
+          if (minutes < 0 || !Number.isInteger(minutes)) throw new BadRequestException('Invalid reminder offset');
+          advance = minutes;
+          immediate = active && when.getTime() <= Date.now();
+          if (immediate) {
+            if (!dto.immediate) throw new ConflictException('Immediate reminder requires confirmation');
+            when = new Date(Math.ceil(Date.now()/1000)*1000);
+          }
         }
-        if (task.user_id !== userId) {
-          throw new ForbiddenException('Personal task does not belong to the authenticated user');
-        }
+      } else if (reschedule) {
+        if (dto.offset_minutes !== undefined) throw new BadRequestException('Relative reminder requires an event');
+        if (when.getTime() <= Date.now()) throw new ConflictException('Reminder time has passed');
       }
-      if (nextEventId) {
-        const event = await this.repo.findEventByIdRaw(nextEventId, conn, true);
-        if (!event) {
-          throw new NotFoundException('Associated personal event was not found');
-        }
-        if (event.user_id !== userId) {
-          throw new ForbiddenException('Personal event does not belong to the authenticated user');
-        }
-      }
-
-      const remindAtChanged =
-        nextRemindAt.getTime() !== new Date(current.remind_at).getTime();
-      const channelChanged = nextChannel !== current.channel;
-      const resetDelivery =
-        nextStatus !== 'cancelled' &&
-        (remindAtChanged || channelChanged || dto.status === 'pending');
-
-      const nextEffectiveStatus: ReminderStatus =
-        remindAtChanged && dto.status === undefined && current.status !== 'cancelled'
-          ? 'pending'
-          : nextStatus;
-
-      const idempotencyKey = this.repo.buildReminderIdempotencyKey({
-        user_id: userId,
-        task_id: nextTaskId,
-        event_id: nextEventId,
-        remind_at: nextRemindAt,
-        message: nextMessage,
-        channel: nextChannel,
-      });
-
-      return this.repo.updateReminderFields(conn, id, {
-        message: nextMessage,
-        remind_at: nextRemindAt,
-        timezone: nextTimezone,
-        channel: nextChannel,
-        status: nextEffectiveStatus,
-        task_id: nextTaskId,
-        event_id: nextEventId,
-        reset_delivery: resetDelivery,
-        idempotency_key: idempotencyKey,
-      });
+      const message = (dto.message ?? current.message).trim().normalize('NFC');
+      const timezone = normalizeTimezone(dto.timezone ?? current.timezone);
+      if (!message || [...message].length > 200) throw new BadRequestException('Invalid reminder title');
+      if (active && reschedule && await this.repo.findDuplicateActiveReminder(conn,userId,{
+        task_id:current.task_id,event_id:current.event_id,remind_at:when,message,channel:current.channel,exclude_id:id,occurrence_start:current.original_start_at}))
+        throw new ConflictException('An equivalent active reminder already exists');
+      const reset = active && reschedule && (current.status === 'disabled' ||
+        when.getTime() !== Date.parse(current.remind_at));
+      if (voice?.preview) return {...current, message, timezone, status, remind_at: when.toISOString(),
+        advance_minutes: advance, event_version: eventVersion, immediate};
+      return this.repo.updateReminderFields(conn, id, {user_id:userId, message, timezone,
+        status, remind_at:when, advance_minutes:advance, reset_delivery:reset});
     });
   }
 
@@ -1723,7 +1755,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       return this.repo.acknowledgeReminder(
         conn,
         id,
-        dto?.channel ?? current.channel,
+        dto?.channel && dto.channel !== 'BOTH' ? dto.channel : current.channel === 'VOICE' ? 'VOICE' : 'WEB',
         deviceId
       );
     });
@@ -1734,17 +1766,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     reminderId: string
   ): Promise<{ success: true; id: string }> {
     const id = assertBigintId(reminderId, 'reminder id');
-    return this.repo.withTransaction(async (conn) => {
-      const current = await this.repo.findReminderByIdRaw(id, conn, true);
-      if (!current) {
-        throw new NotFoundException('Personal reminder was not found');
-      }
-      if (current.user_id !== userId) {
-        throw new ForbiddenException('Personal reminder does not belong to the authenticated user');
-      }
-      await this.repo.deleteReminderById(conn, id);
-      return { success: true, id };
-    });
+    await this.updateReminder(userId, id, {status:'cancelled'});
+    return {success:true, id};
   }
 
   // =========================================================================

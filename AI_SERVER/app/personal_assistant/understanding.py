@@ -634,6 +634,7 @@ class IntentUnderstanding:
     async def structured(self, request, context, schema):
         """Shared bounded Gemma JSON transport for understanding and dialogue turns."""
         context = context.for_inference()
+        context.note_structured_analysis()
         started = time.monotonic()
         schema_bytes = len(json.dumps(schema, ensure_ascii=False).encode('utf-8'))
         trace_event("gemma.structured", "START", started_at=started,
@@ -641,11 +642,14 @@ class IntentUnderstanding:
                     schema_bytes=schema_bytes)
         answer = ''
         done = None
+        first_token_at = None
         try:
             async with aclosing(self.adapter.stream(request, context, response_schema=schema)) as stream:
                 async for event in stream:
                     context.check()
                     if isinstance(event, ProviderDelta):
+                        if event.text and first_token_at is None:
+                            first_token_at = time.monotonic()
                         answer += event.text
                         if len(answer) > 32000:
                             raise UnderstandingError('output_limit')
@@ -665,6 +669,12 @@ class IntentUnderstanding:
                         schema_bytes=schema_bytes, finish_reason=done.reason if done else None)
             raise
         finally:
+            finished_at = time.monotonic()
+            pa01_delete_diagnostic('gemma.generation', request_id=request.turn_id,
+                                   first_token_ms=(first_token_at - started) * 1000 if first_token_at else None,
+                                   generation_ms=(finished_at - first_token_at) * 1000 if first_token_at else None,
+                                   elapsed_ms=(finished_at - started) * 1000, deadline=context.deadline,
+                                   complete=bool(done and done.complete))
             if context.is_business_inference:
                 log_event(get_logger('orchestrator'), logging.INFO, 'voice.gemma_stream',
                           'Business Gemma stream finished',

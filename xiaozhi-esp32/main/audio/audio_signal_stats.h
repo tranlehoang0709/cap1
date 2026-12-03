@@ -19,7 +19,6 @@ public:
             square_sum_ += magnitude;
             const uint32_t absolute = static_cast<uint32_t>(value < 0 ? -value : value);
             if (absolute > peak_) peak_ = absolute;
-            if (value == INT16_MAX || value == INT16_MIN) ++clipping_count_;
         }
         EmitWhenReady(stage, count, sample_rate_hz, false, 0, 0);
     }
@@ -78,12 +77,11 @@ private:
                 static_cast<unsigned long long>(comparison_clipping_count_),
                 lsb8_zero_pct);
         } else {
-            ESP_LOGI("AudioSignal", "stage=%s rate_hz=%u samples=%llu frames=%llu rms=%0.f peak=%llu clips=%llu",
+            ESP_LOGI("AudioSignal", "stage=%s rate_hz=%u samples=%llu frames=%llu rms=%0.f peak=%llu",
                 stage, static_cast<unsigned>(sample_rate_hz),
                 static_cast<unsigned long long>(sample_count_),
                 static_cast<unsigned long long>(frame_count_), rms,
-                static_cast<unsigned long long>(peak_),
-                static_cast<unsigned long long>(clipping_count_));
+                static_cast<unsigned long long>(peak_));
         }
         sample_count_ = 0;
         frame_count_ = 0;

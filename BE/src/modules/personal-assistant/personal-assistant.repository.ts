@@ -1,5 +1,7 @@
+import { hasEquivalentReminder, insertScheduledReminder, reminderTitle, boundReminderEvent, reminderBindingSql, reminderStartSql } from '../calendar/reminder-storage';
+import { recordReminderReceipt } from '../calendar/reminder-receipt';
 import { createHash, randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { MYSQL_POOL } from '../../database/database.constants';
 import {
@@ -15,6 +17,9 @@ import {
   EventSeriesRow,
   RecurrenceRule,
   expandRecurringEvents,
+  eventSeriesRow,
+  overlappingOccurrences,
+  occurrenceExceptions, originalOccurrence, seriesTimes,
   normalizeTimezone,
   parseRecurrenceRule,
 } from './recurrence';
@@ -108,6 +113,7 @@ export interface PersonalEventRecord {
   recurrence_index: number | null;
   recurrence_exception: boolean;
   occurrence_id?: string;
+  original_start_at?: string;
   is_recurring?: boolean;
   has_conflict: boolean;
   conflicting_event_ids: string[];
@@ -130,6 +136,7 @@ export interface ReminderDeliveryRecord {
 }
 
 export interface PersonalReminderRecord {
+  original_start_at?: string;
   id: string;
   user_id: string;
   task_id: string | null;
@@ -139,6 +146,11 @@ export interface PersonalReminderRecord {
   remind_at: string;
   timezone: string;
   is_overdue: boolean;
+  revision?: string;
+  advance_minutes?: number | null;
+  event_version?: string;
+  event_starts_at?: string | null;
+  immediate?: boolean;
   message: string;
   channel: ReminderChannel;
   status: ReminderStatus;
@@ -556,7 +568,7 @@ export class PersonalAssistantRepository {
   private async insertTaskAlertIfAbsent(conn: PoolConnection, userId: string, taskId: string,
     tag: string, message: string, now: Date): Promise<void> {
     const [existing] = await conn.execute<RowDataPacket[]>(
-      `SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND message LIKE ? LIMIT 1`,
+      `SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1`,
       [userId, taskId, `%${tag}`]
     );
     if (!existing[0]) await this.insertReminder(conn, {
@@ -1192,6 +1204,12 @@ export class PersonalAssistantRepository {
   // Personal schedule events.
   // =========================================================================
 
+  private async eventColumns(executor: Pick<PoolConnection,'execute'> = this.pool) {
+    const [columns] = await executor.execute<RowDataPacket[]>(`SELECT COLUMN_NAME AS name
+      FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='personal_events'`);
+    return new Set(columns.map(column=>column.name));
+  }
+
   private mapEventRow(row: RowDataPacket, conflictingIds: string[] = []): PersonalEventRecord {
     const rule = parseRecurrenceRule(row.recurrence_rule);
     return {
@@ -1231,25 +1249,10 @@ export class PersonalAssistantRepository {
     conn?: PoolConnection
   ): Promise<string[]> {
     const executor = conn ?? this.pool;
-    const effectiveEnd = endAt ?? new Date(startAt.getTime() + 60 * 60 * 1000);
-    const params: (string | Date)[] = [userId, effectiveEnd, startAt];
-    let excludeSql = '';
-    if (excludeEventId) {
-      excludeSql = ' AND id != ?';
-      params.push(excludeEventId);
-    }
-    const [rows] = await executor.execute<RowDataPacket[]>(
-      `SELECT id
-       FROM personal_events
-       WHERE user_id = ?
-         AND deleted_at IS NULL
-         AND status = 'scheduled'
-         AND start_at < ?
-         AND COALESCE(end_at, DATE_ADD(start_at, INTERVAL 1 HOUR)) > ?${excludeSql}
-       ORDER BY start_at ASC`,
-      params
-    );
-    return rows.map((r) => String(r.id));
+    const effectiveEnd=endAt ?? new Date(startAt.getTime()+60*60*1000);
+    const [rows]=await executor.execute<RowDataPacket[]>(
+      'SELECT * FROM personal_events WHERE user_id=? AND deleted_at IS NULL ORDER BY id',[userId]);
+    return overlappingOccurrences(rows,startAt,effectiveEnd,excludeEventId).map(o=>o.occurrence_id);
   }
 
   async findEventByIdRaw(
@@ -1259,10 +1262,11 @@ export class PersonalAssistantRepository {
   ): Promise<PersonalEventRecord | null> {
     const executor = conn ?? this.pool;
     const lockClause = forUpdate ? ' FOR UPDATE' : '';
+    const names=await this.eventColumns(executor);
     const [rows] = await executor.execute<RowDataPacket[]>(
-      `SELECT e.*, p.title AS plan_title
+      `SELECT e.*, ${names.has('plan_id') ? 'p.title' : 'NULL'} AS plan_title
        FROM personal_events e
-       LEFT JOIN personal_plans p ON p.id = e.plan_id AND p.deleted_at IS NULL
+       ${names.has('plan_id') ? 'LEFT JOIN personal_plans p ON p.id=e.plan_id AND p.deleted_at IS NULL' : ''}
        WHERE e.id = ? AND e.deleted_at IS NULL
        LIMIT 1${lockClause}`,
       [eventId]
@@ -1295,126 +1299,29 @@ export class PersonalAssistantRepository {
       to?: Date | null;
     }
   ): Promise<{ items: PersonalEventRecord[]; total: number }> {
-    const where: string[] = ['e.user_id = ?', '(e.deleted_at IS NULL OR e.recurrence_exception = 1)'];
-    const params: (string | number | Date)[] = [userId];
-
-    if (filters.search?.trim()) {
-      where.push('(e.title LIKE ? OR e.description LIKE ? OR e.location LIKE ?)');
-      const like = `%${filters.search.trim()}%`;
-      params.push(like, like, like);
-    }
-    if (filters.status?.trim()) {
-      where.push('e.status = ?');
-      params.push(filters.status.trim());
-    }
-    if (filters.plan_id?.trim()) {
-      where.push('e.plan_id = ?');
-      params.push(filters.plan_id.trim());
-    }
-    if (filters.from && filters.to) {
-      where.push('(e.recurrence_rule IS NOT NULL OR (e.start_at <= ? AND COALESCE(e.end_at, e.start_at) >= ?))');
-      params.push(filters.to, filters.from);
-    } else {
-      if (filters.from) {
-        where.push('(e.recurrence_rule IS NOT NULL OR e.start_at >= ?)');
-        params.push(filters.from);
-      }
-      if (filters.to) {
-        where.push('(e.recurrence_rule IS NOT NULL OR e.start_at <= ?)');
-        params.push(filters.to);
-      }
-    }
-
-    const whereSql = where.join(' AND ');
+    const names = await this.eventColumns();
+    if (filters.plan_id && !names.has('plan_id')) return {items:[],total:0};
     const [rows] = await this.pool.execute<RowDataPacket[]>(
-      `SELECT e.*, p.title AS plan_title
-       FROM personal_events e
-       LEFT JOIN personal_plans p ON p.id = e.plan_id AND p.deleted_at IS NULL
-       WHERE ${whereSql}
-       ORDER BY
-         CASE e.status WHEN 'scheduled' THEN 1 WHEN 'completed' THEN 2 ELSE 3 END ASC,
-         e.start_at ASC,
-         e.id DESC`,
-      params
-    );
-
-    const hasRecurring = rows.some((r) => r.recurrence_rule !== null || r.recurrence_exception);
-    if (!hasRecurring) {
-      const total = rows.length;
-      const offset = (filters.page - 1) * filters.limit;
-      const paged = rows.slice(offset, offset + filters.limit);
-      const items: PersonalEventRecord[] = [];
-      for (const row of paged) {
-        const startAt = new Date(row.start_at);
-        const endAt = row.end_at ? new Date(row.end_at) : null;
-        const conflicts =
-          String(row.status) === 'scheduled'
-            ? await this.findConflictingEventIds(userId, startAt, endAt, String(row.id))
-            : [];
-        items.push(this.mapEventRow(row, conflicts));
-      }
-      return { items, total };
-    }
-
-    const now = Date.now();
-    const rangeFrom = filters.from ?? new Date(now - 30 * 86_400_000);
-    const rangeTo = filters.to ?? new Date(now + 90 * 86_400_000);
-    const seriesRows: EventSeriesRow[] = rows.map((row) => ({
-      id: String(row.id),
-      user_id: String(row.user_id),
-      plan_id: row.plan_id === null || row.plan_id === undefined ? null : String(row.plan_id),
-      plan_title: row.plan_title ? String(row.plan_title) : null,
-      title: String(row.title),
-      description:
-        row.description === null || row.description === undefined ? null : String(row.description),
-      location:
-        row.location === null || row.location === undefined ? null : String(row.location),
-      start_at: isoOrNull(row.start_at) ?? new Date(0).toISOString(),
-      end_at: isoOrNull(row.end_at),
-      status: String(row.status ?? 'scheduled') as EventStatus,
-      timezone: normalizeTimezone(row.timezone ? String(row.timezone) : null),
-      series_id: row.series_id ? String(row.series_id) : null,
-      recurrence_rule: parseRecurrenceRule(row.recurrence_rule),
-      recurrence_index:
-        row.recurrence_index === null || row.recurrence_index === undefined
-          ? null
-          : Number(row.recurrence_index),
-      recurrence_exception: Boolean(row.recurrence_exception),
-      deleted_at: isoOrNull(row.deleted_at),
-      created_at: isoOrNull(row.created_at) ?? new Date(0).toISOString(),
-      updated_at: isoOrNull(row.updated_at) ?? new Date(0).toISOString(),
-    }));
-
-    const expanded = expandRecurringEvents(seriesRows, rangeFrom, rangeTo);
-    const total = expanded.length;
-    const offset = (filters.page - 1) * filters.limit;
-    const paged = expanded.slice(offset, offset + filters.limit);
-
-    const items: PersonalEventRecord[] = paged.map((occ) => ({
-      id: occ.id,
-      user_id: occ.user_id,
-      plan_id: occ.plan_id,
-      plan_title: occ.plan_title,
-      title: occ.title,
-      description: occ.description,
-      location: occ.location,
-      start_at: occ.start_at,
-      end_at: occ.end_at,
-      status: occ.status,
-      timezone: occ.timezone,
-      series_id: occ.series_id,
-      recurrence_rule: occ.recurrence_rule,
-      recurrence_index: occ.recurrence_index,
-      recurrence_exception: occ.recurrence_exception,
-      occurrence_id: occ.occurrence_id,
-      is_recurring: occ.is_recurring,
-      has_conflict: false,
-      conflicting_event_ids: [],
-      created_at: occ.created_at,
-      updated_at: occ.updated_at,
-    }));
-
-    return { items, total };
+      `SELECT e.*, ${names.has('plan_id') ? 'p.title' : 'NULL'} AS plan_title
+       FROM personal_events e ${names.has('plan_id') ? 'LEFT JOIN personal_plans p ON p.id=e.plan_id AND p.deleted_at IS NULL' : ''}
+       WHERE e.user_id=? AND ${names.has('recurrence_exception') ? '(e.deleted_at IS NULL OR e.recurrence_exception=1)' : 'e.deleted_at IS NULL'}
+       ORDER BY e.start_at,e.id`, [userId]);
+    const recurring=rows.some(r=>r.recurrence_rule || r.recurrence_exception);
+    const from=filters.from ?? new Date(recurring ? Date.now()-30*86400000 : -8.64e15);
+    const to=filters.to ?? new Date(recurring ? Date.now()+90*86400000 : 8.64e15);
+    const expanded=expandRecurringEvents(rows.map(eventSeriesRow),from,to);
+    const selected=expanded.filter(o=>(!filters.status || o.status===filters.status) &&
+      (!filters.plan_id || String(o.plan_id)===filters.plan_id) &&
+      (!filters.search?.trim() || [o.title,o.description,o.location].some(v=>
+        (v ?? '').toLocaleLowerCase().includes(filters.search!.trim().toLocaleLowerCase()))));
+    const offset=(filters.page-1)*filters.limit;
+    const items=selected.slice(offset,offset+filters.limit).map(o=>{
+      const conflicts=o.status==='scheduled' ? expanded.filter(other=>other.status==='scheduled' &&
+        other.occurrence_id!==o.occurrence_id && Date.parse(other.start_at)<Date.parse(o.end_at ?? o.start_at) &&
+        Date.parse(other.end_at ?? other.start_at)>Date.parse(o.start_at)).map(other=>other.occurrence_id) : [];
+      return {...o,has_conflict:!!conflicts.length,conflicting_event_ids:conflicts} as PersonalEventRecord;
+    });
+    return {items,total:selected.length};
   }
 
   async insertEvent(
@@ -1504,7 +1411,6 @@ export class PersonalAssistantRepository {
            end_at = ?,
            status = ?,
            plan_id = ?,
-           timezone = COALESCE(?, timezone),
            recurrence_rule = ?,
            updated_at = UTC_TIMESTAMP()
        WHERE id = ?`,
@@ -1516,7 +1422,6 @@ export class PersonalAssistantRepository {
         fields.end_at,
         fields.status,
         fields.plan_id,
-        fields.timezone ? normalizeTimezone(fields.timezone) : null,
         fields.recurrence_rule !== undefined
           ? fields.recurrence_rule
             ? JSON.stringify(fields.recurrence_rule)
@@ -1570,16 +1475,16 @@ export class PersonalAssistantRepository {
       id: String(row.id),
       reminder_id: String(row.reminder_id),
       device_id: row.device_id === null || row.device_id === undefined ? null : String(row.device_id),
-      channel: String(row.channel ?? 'VOICE'),
+      channel: String(row.delivery_channel),
       status: String(row.status ?? 'pending'),
       attempt_count: Number(row.attempt_count ?? 0),
       next_retry_at: isoOrNull(row.next_retry_at),
       delivered_at: isoOrNull(row.delivered_at),
       acknowledged_at: isoOrNull(row.acknowledged_at),
       error_message:
-        row.error_message === null || row.error_message === undefined
+        row.last_error === null || row.last_error === undefined
           ? null
-          : String(row.error_message),
+          : String(row.last_error),
       created_at: isoOrNull(row.created_at) ?? new Date(0).toISOString(),
     };
   }
@@ -1589,20 +1494,36 @@ export class PersonalAssistantRepository {
     deliveries: ReminderDeliveryRecord[] = []
   ): PersonalReminderRecord {
     const remindAt = isoOrNull(row.remind_at) ?? new Date(0).toISOString();
-    const status = String(row.status ?? 'pending') as ReminderStatus;
+    const status = (row.status === 'scheduled' ? 'pending' : String(row.status ?? 'pending')) as ReminderStatus;
     const isOverdue = status === 'pending' && new Date(remindAt).getTime() < Date.now();
+    let bound:Record<string,any>|undefined;
+    if (row.event_recurrence_rule && occurrenceExceptions(row.event_recurrence_exceptions).bindings?.[String(row.id)])
+      bound=boundReminderEvent({title:row.event_title,start_at:row.event_starts_at,end_at:row.event_ends_at,
+        timezone:row.event_timezone ?? row.timezone,recurrence_rule:row.event_recurrence_rule,recurrence_exceptions:row.event_recurrence_exceptions},String(row.id));
     return {
       id: String(row.id),
       user_id: String(row.user_id),
       task_id: row.task_id === null || row.task_id === undefined ? null : String(row.task_id),
       task_title: row.task_title ? String(row.task_title) : null,
       event_id: row.event_id === null || row.event_id === undefined ? null : String(row.event_id),
-      event_title: row.event_title ? String(row.event_title) : null,
+      event_title: bound?.title ?? (row.event_title ? String(row.event_title) : null),
+      event_starts_at: isoOrNull(bound?.start_at ?? row.event_starts_at),
+      original_start_at:bound?.original_start_at,
       remind_at: remindAt,
       timezone: normalizeTimezone(row.timezone ? String(row.timezone) : null),
       is_overdue: isOverdue,
-      message: String(row.message),
-      channel: String(row.channel ?? 'VOICE') as ReminderChannel,
+      advance_minutes: row.advance_minutes == null ? null : Number(row.advance_minutes),
+      revision: createHash('sha256').update(JSON.stringify([
+        String(row.id), String(row.user_id), row.title, remindAt, row.status,
+        row.advance_minutes, row.timezone, row.event_id, row.task_id, row.updated_at,
+        bound?.original_start_at,
+        deliveries.map(d => [d.id, d.channel, d.device_id, d.status, d.attempt_count,
+          d.delivered_at, d.acknowledged_at]),
+      ])).digest('hex'),
+      message: String(row.title),
+      channel: deliveries.some(d => d.channel === 'WEB')
+        ? (deliveries.some(d => d.channel === 'VOICE') ? 'BOTH' : 'WEB')
+        : 'VOICE',
       status,
       deliveries,
       created_at: isoOrNull(row.created_at) ?? new Date(0).toISOString(),
@@ -1612,11 +1533,12 @@ export class PersonalAssistantRepository {
 
   async listDeliveriesForReminder(
     reminderId: string,
-    conn?: PoolConnection
+    conn?: PoolConnection,
+    forUpdate = false
   ): Promise<ReminderDeliveryRecord[]> {
     const executor = conn ?? this.pool;
     const [rows] = await executor.execute<RowDataPacket[]>(
-      `SELECT * FROM reminder_deliveries WHERE reminder_id = ? ORDER BY id DESC`,
+      `SELECT * FROM reminder_deliveries WHERE reminder_id = ? ORDER BY id DESC${forUpdate ? ' FOR UPDATE' : ''}`,
       [reminderId]
     );
     return rows.map((r) => this.mapDeliveryRow(r));
@@ -1625,21 +1547,23 @@ export class PersonalAssistantRepository {
   async findReminderByIdRaw(
     reminderId: string,
     conn?: PoolConnection,
-    forUpdate = false
+    forUpdate = false,
+    ownerId?: string
   ): Promise<PersonalReminderRecord | null> {
     const executor = conn ?? this.pool;
     const lockClause = forUpdate ? ' FOR UPDATE' : '';
     const [rows] = await executor.execute<RowDataPacket[]>(
-      `SELECT r.*, t.title AS task_title, e.title AS event_title
+      `SELECT r.*, t.title AS task_title, e.title AS event_title, e.start_at AS event_starts_at,
+       e.end_at AS event_ends_at,e.timezone AS event_timezone,e.recurrence_rule AS event_recurrence_rule,e.recurrence_exceptions AS event_recurrence_exceptions
        FROM personal_reminders r
-       LEFT JOIN personal_tasks t ON t.id = r.task_id AND t.deleted_at IS NULL
-       LEFT JOIN personal_events e ON e.id = r.event_id AND e.deleted_at IS NULL
-       WHERE r.id = ?
+       LEFT JOIN personal_tasks t ON t.id = r.task_id AND t.user_id = r.user_id AND t.deleted_at IS NULL
+       LEFT JOIN personal_events e ON e.id = r.event_id AND e.user_id = r.user_id
+       WHERE r.id = ?${ownerId ? ' AND r.user_id=?' : ''}
        LIMIT 1${lockClause}`,
-      [reminderId]
+      ownerId ? [reminderId, ownerId] : [reminderId]
     );
     if (!rows[0]) return null;
-    const deliveries = await this.listDeliveriesForReminder(String(rows[0].id), conn);
+    const deliveries = await this.listDeliveriesForReminder(String(rows[0].id), conn, forUpdate);
     return this.mapReminderRow(rows[0], deliveries);
   }
 
@@ -1659,12 +1583,18 @@ export class PersonalAssistantRepository {
     const params: (string | number)[] = [userId];
 
     if (filters.status?.trim()) {
-      where.push('r.status = ?');
-      params.push(filters.status.trim());
+      where.push(filters.status.trim() === 'pending' ? "r.status IN ('scheduled','pending')" : 'r.status = ?');
+      if (filters.status.trim() !== 'pending') params.push(filters.status.trim());
     }
     if (filters.channel?.trim()) {
-      where.push('r.channel = ?');
-      params.push(filters.channel.trim());
+      const channel = filters.channel.trim();
+      where.push(`(SELECT COUNT(DISTINCT d.delivery_channel) FROM reminder_deliveries d
+        WHERE d.reminder_id=r.id AND d.delivery_channel IN ('WEB','VOICE')) = ?`);
+      params.push(channel === 'BOTH' ? 2 : 1);
+      if (channel !== 'BOTH') {
+        where.push('EXISTS (SELECT 1 FROM reminder_deliveries d WHERE d.reminder_id=r.id AND d.delivery_channel=?)');
+        params.push(channel);
+      }
     }
     if (filters.task_id?.trim()) {
       where.push('r.task_id = ?');
@@ -1675,9 +1605,9 @@ export class PersonalAssistantRepository {
       params.push(filters.event_id.trim());
     }
     if (filters.overdue === 'true') {
-      where.push(`r.status = 'pending' AND r.remind_at < UTC_TIMESTAMP()`);
+      where.push(`r.status IN ('scheduled','pending') AND r.remind_at < UTC_TIMESTAMP()`);
     } else if (filters.overdue === 'false') {
-      where.push(`NOT (r.status = 'pending' AND r.remind_at < UTC_TIMESTAMP())`);
+      where.push(`NOT (r.status IN ('scheduled','pending') AND r.remind_at < UTC_TIMESTAMP())`);
     }
 
     const whereSql = where.join(' AND ');
@@ -1690,13 +1620,14 @@ export class PersonalAssistantRepository {
     const total = Number(countRows[0]?.total ?? 0);
 
     const [rows] = await this.pool.execute<RowDataPacket[]>(
-      `SELECT r.*, t.title AS task_title, e.title AS event_title
+      `SELECT r.*, t.title AS task_title, e.title AS event_title,e.start_at AS event_starts_at,
+        e.end_at AS event_ends_at,e.timezone AS event_timezone,e.recurrence_rule AS event_recurrence_rule,e.recurrence_exceptions AS event_recurrence_exceptions
        FROM personal_reminders r
-       LEFT JOIN personal_tasks t ON t.id = r.task_id AND t.deleted_at IS NULL
-       LEFT JOIN personal_events e ON e.id = r.event_id AND e.deleted_at IS NULL
+       LEFT JOIN personal_tasks t ON t.id = r.task_id AND t.user_id = r.user_id AND t.deleted_at IS NULL
+       LEFT JOIN personal_events e ON e.id = r.event_id AND e.user_id = r.user_id
        WHERE ${whereSql}
        ORDER BY
-         CASE r.status WHEN 'pending' THEN 1 WHEN 'delivered' THEN 2 WHEN 'acknowledged' THEN 3 ELSE 4 END ASC,
+         CASE r.status WHEN 'scheduled' THEN 1 WHEN 'pending' THEN 1 WHEN 'delivered' THEN 2 WHEN 'acknowledged' THEN 3 ELSE 4 END ASC,
          r.remind_at ASC,
          r.id DESC
        LIMIT ? OFFSET ?`,
@@ -1731,29 +1662,46 @@ export class PersonalAssistantRepository {
     return createHash('sha256').update(raw).digest('hex');
   }
 
-  async findDuplicateActiveReminder(
-    conn: PoolConnection,
-    userId: string,
-    idempotencyKey: string,
-    excludeReminderId?: string
-  ): Promise<boolean> {
-    const params: string[] = [userId, idempotencyKey];
-    let excludeSql = '';
-    if (excludeReminderId) {
-      excludeSql = ' AND r.id != ?';
-      params.push(excludeReminderId);
-    }
-    const [rows] = await conn.execute<RowDataPacket[]>(
-      `SELECT r.id
-       FROM personal_reminders r
-       JOIN reminder_deliveries d ON d.reminder_id = r.id
-       WHERE r.user_id = ?
-         AND r.status IN ('pending', 'delivered')
-         AND d.idempotency_key = ?${excludeSql}
-       LIMIT 1`,
-      params
-    );
-    return rows.length > 0;
+  async findDuplicateActiveReminder(conn: PoolConnection, userId: string, input: {
+    task_id: string | null; event_id: string | null; remind_at: Date; message: string; channel: ReminderChannel; exclude_id?: string; occurrence_start?:string;
+  }): Promise<boolean> {
+    return hasEquivalentReminder(conn, { ...input, user_id: userId, timezone: 'UTC' }, input.exclude_id);
+  }
+
+  async reminderEvents(userId: string, filters: { event_id?: string; from?: Date; to?: Date; occurrence_start?:string },
+    conn?: PoolConnection) {
+    const executor = conn ?? this.pool;
+    const names = await this.eventColumns(executor);
+    const optional = (name: string) => names.has(name) ? name : 'NULL';
+    const terms = ['user_id=?'];
+    const args: (string | Date)[] = [userId];
+    if (names.has('deleted_at')) terms.push('deleted_at IS NULL');
+    if (filters.event_id) { terms.push('id=?'); args.push(filters.event_id); }
+    if (filters.from) { terms.push('(recurrence_rule IS NOT NULL OR start_at>=?)'); args.push(filters.from); }
+    if (filters.to) { terms.push('(recurrence_rule IS NOT NULL OR start_at<?)'); args.push(filters.to); }
+    const [rows] = await executor.execute<RowDataPacket[]>(`
+      SELECT CAST(id AS CHAR) AS id, CAST(user_id AS CHAR) AS user_id,title,status,
+        start_at AS starts_at,end_at AS ends_at,${optional('timezone')} AS timezone,
+        ${optional('recurrence_rule')} AS recurrence_rule,${optional('series_id')} AS series_id,
+        ${optional('recurrence_exceptions')} AS recurrence_exceptions,
+        SHA2(JSON_ARRAY(title,start_at,end_at,status,updated_at,${optional('timezone')},
+          ${optional('recurrence_rule')},${optional('series_id')},${optional('recurrence_exceptions')}),256) AS version
+      FROM personal_events WHERE ${terms.join(' AND ')}
+      ORDER BY start_at,id${conn ? ' FOR UPDATE' : ''}`, args);
+    return rows.flatMap(row=>{
+      if (!row.recurrence_rule) {
+        if (filters.occurrence_start) throw new ConflictException('Target is not a recurring occurrence');
+        return [row];
+      }
+      const event=eventSeriesRow(row);
+      if (filters.occurrence_start) {
+        const occurrence=originalOccurrence(event,filters.occurrence_start);
+        return [{...row,title:occurrence.title,starts_at:occurrence.start_at,ends_at:occurrence.end_at,original_start_at:filters.occurrence_start}];
+      }
+      if (filters.from || filters.to) return expandRecurringEvents([event],filters.from ?? new Date(Date.now()),filters.to ?? new Date(Date.now()+90*86400000))
+        .map(o=>({...row,title:o.title,starts_at:o.start_at,ends_at:o.end_at,original_start_at:o.original_start_at}));
+      const base=seriesTimes(event);return [{...row,starts_at:base.start_at,ends_at:base.end_at}];
+    });
   }
 
   async insertReminder(
@@ -1768,155 +1716,131 @@ export class PersonalAssistantRepository {
       channel: ReminderChannel;
       device_id?: string | null;
       idempotency_key?: string;
+      advance_minutes?: number;
+      occurrence_start?:string;
     }
   ): Promise<PersonalReminderRecord> {
-    const tz = normalizeTimezone(input.timezone);
-    const idempotencyKey =
-      input.idempotency_key ?? this.buildReminderIdempotencyKey(input);
-    const [res] = await conn.execute<ResultSetHeader>(
-      `INSERT INTO personal_reminders
-        (user_id, task_id, event_id, remind_at, timezone, message, channel, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-      [
-        input.user_id,
-        input.task_id,
-        input.event_id,
-        input.remind_at,
-        tz,
-        input.message,
-        input.channel,
-      ]
-    );
-    const reminderId = String(res.insertId);
-    await conn.execute(
-      `INSERT INTO reminder_deliveries
-        (reminder_id, device_id, channel, status, attempt_count, idempotency_key, created_at)
-       VALUES (?, ?, ?, 'pending', 0, ?, UTC_TIMESTAMP())`,
-      [reminderId, input.device_id ?? null, input.channel, idempotencyKey]
-    );
+    const reminderId = await insertScheduledReminder(conn, {
+      ...input, timezone: normalizeTimezone(input.timezone),
+    });
     const created = await this.findReminderByIdRaw(reminderId, conn);
     if (!created) throw new Error('Created reminder could not be reloaded');
+    if (input.occurrence_start && created.original_start_at!==input.occurrence_start)
+      throw new ConflictException('Created occurrence binding could not be verified');
     return created;
   }
 
   async updateReminderFields(
-    conn: PoolConnection,
-    reminderId: string,
-    fields: {
-      message: string;
-      remind_at: Date;
-      timezone?: string;
-      channel: ReminderChannel;
-      status: ReminderStatus;
-      task_id: string | null;
-      event_id: string | null;
-      reset_delivery?: boolean;
-      idempotency_key?: string;
-    }
+    conn: PoolConnection, reminderId: string,
+    fields: { user_id: string; message: string; remind_at: Date; timezone: string;
+      status: ReminderStatus; advance_minutes: number | null; reset_delivery: boolean },
   ): Promise<PersonalReminderRecord> {
-    await conn.execute(
-      `UPDATE personal_reminders
-       SET message = ?,
-           remind_at = ?,
-           timezone = COALESCE(?, timezone),
-           channel = ?,
-           status = ?,
-           task_id = ?,
-           event_id = ?,
-           updated_at = UTC_TIMESTAMP()
-       WHERE id = ?`,
-      [
-        fields.message,
-        fields.remind_at,
-        fields.timezone ? normalizeTimezone(fields.timezone) : null,
-        fields.channel,
-        fields.status,
-        fields.task_id,
-        fields.event_id,
-        reminderId,
-      ]
-    );
-    if (fields.status === 'cancelled') {
-      await conn.execute(
-        `UPDATE reminder_deliveries
-         SET status = 'cancelled', next_retry_at = NULL
-         WHERE reminder_id = ? AND status IN ('pending', 'failed', 'queued')`,
-        [reminderId]
-      );
-    } else if (fields.status === 'delivered' && !fields.reset_delivery) {
-      await conn.execute(
-        `UPDATE reminder_deliveries
-         SET status = 'delivered',
-             delivered_at = COALESCE(delivered_at, UTC_TIMESTAMP()),
-             attempt_count = GREATEST(attempt_count, 1),
-             error_message = NULL,
-             next_retry_at = NULL
-         WHERE reminder_id = ? AND status IN ('pending', 'failed', 'queued')`,
-        [reminderId]
-      );
+    await conn.execute(`UPDATE personal_reminders SET title=?,remind_at=?,timezone=?,
+      status=?,advance_minutes=?,updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=?`,
+      [reminderTitle(fields.message), fields.remind_at, fields.timezone, fields.status,
+        fields.advance_minutes, reminderId, fields.user_id]);
+    if (fields.status === 'cancelled' || fields.status === 'disabled') {
+      // Queued deliveries may already be playing/displayed. Retain their evidence.
+      await conn.execute(`UPDATE reminder_deliveries SET status='cancelled',next_retry_at=NULL
+        WHERE reminder_id=? AND status IN ('pending','failed')`, [reminderId]);
     } else if (fields.reset_delivery) {
-      await conn.execute(
-        `UPDATE reminder_deliveries
-         SET channel = ?,
-             status = 'pending',
-             attempt_count = 0,
-             delivered_at = NULL,
-             acknowledged_at = NULL,
-             error_message = NULL,
-             next_retry_at = NULL,
-             idempotency_key = COALESCE(?, idempotency_key)
-         WHERE reminder_id = ?`,
-        [fields.channel, fields.idempotency_key ?? null, reminderId]
-      );
+      // Only never-attempted, explicitly re-authorized deliveries can be rearmed.
+      await conn.execute(`UPDATE reminder_deliveries SET status='pending',last_error=NULL,
+        next_retry_at=NULL WHERE reminder_id=? AND attempt_count=0
+        AND status IN ('pending','cancelled','failed')`, [reminderId]);
     }
-    const updated = await this.findReminderByIdRaw(reminderId, conn);
-    if (!updated) throw new Error('Updated reminder could not be reloaded');
+    const updated = await this.findReminderByIdRaw(reminderId, conn, false, fields.user_id);
+    if (!updated || updated.user_id !== fields.user_id) throw new Error('Reminder readback failed');
     return updated;
   }
 
-  async processDueWebReminders(
-    limit = 50
-  ): Promise<{ processed: number; delivered: number; retried: number }> {
-    // Do NOT mark WEB reminders as 'delivered' in the background before an active Web client
-    // has actually displayed the notification. Only reclaim stale 'failed' deliveries whose
-    // next_retry_at has elapsed so they become eligible for active Web/Voice delivery again.
-    const conn = await this.pool.getConnection();
-    let processed = 0;
-    let retried = 0;
-    try {
-      await conn.beginTransaction();
-      const [rows] = await conn.execute<RowDataPacket[]>(
-        `SELECT d.id AS delivery_id
-         FROM personal_reminders r
-         JOIN reminder_deliveries d ON d.reminder_id = r.id
-         WHERE r.status = 'pending'
-           AND r.remind_at <= UTC_TIMESTAMP()
-           AND d.status = 'failed'
-           AND d.next_retry_at IS NOT NULL
-           AND d.next_retry_at <= UTC_TIMESTAMP()
-           AND d.attempt_count < 3
-         ORDER BY r.remind_at ASC, r.id ASC
-         LIMIT ? FOR UPDATE`,
-        [Math.max(1, Math.min(100, limit))]
-      );
+  async claimWebReminderDeliveries(userId: string) {
+    return this.withTransaction(async (conn) => {
+      const [rows] = await conn.execute<RowDataPacket[]>(`
+        SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS id,
+               COALESCE(e.title, r.title) AS message, ${reminderStartSql} AS start_at,
+               e.title,e.start_at AS anchor_start_at,e.end_at,e.timezone,e.recurrence_rule,e.recurrence_exceptions
+        FROM reminder_deliveries d
+        JOIN personal_reminders r ON r.id=d.reminder_id
+        LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
+        WHERE r.user_id=? AND r.status IN ('scheduled','pending','delivered')
+          AND d.delivery_channel='WEB' AND d.status='pending'
+          AND NOT EXISTS (SELECT 1 FROM reminder_deliveries prior
+            WHERE prior.reminder_id=r.id AND prior.delivery_channel='WEB' AND prior.id<d.id
+              AND prior.status IN ('pending','queued','delivered','acknowledged'))
+          AND r.remind_at <= UTC_TIMESTAMP()
+          AND (r.event_id IS NULL OR (e.status='scheduled' AND e.deleted_at IS NULL
+               AND ${reminderBindingSql} AND ${reminderStartSql} > UTC_TIMESTAMP()))
+        ORDER BY r.remind_at,d.id LIMIT 5 FOR UPDATE`, [userId]);
       for (const row of rows) {
-        processed++;
-        await conn.execute(
-          `UPDATE reminder_deliveries
-           SET status = 'pending', next_retry_at = NULL
-           WHERE id = ? AND status = 'failed'`,
-          [row.delivery_id]
-        );
-        retried++;
+        if (row.recurrence_rule) {const event=boundReminderEvent({...row,start_at:row.anchor_start_at},String(row.id),String(row.delivery_id));row.message=event.title;}
+        await conn.execute("UPDATE reminder_deliveries SET status='queued', attempt_count=attempt_count+1 WHERE id=? AND status='pending'",
+          [row.delivery_id]);
       }
-      await conn.commit();
-      return { processed, delivered: 0, retried };
-    } catch (error) {
-      await conn.rollback();
-      throw error;
-    } finally {
-      conn.release();
-    }
+      return rows.map(row => ({ id: row.id, delivery_id: row.delivery_id,
+        message: String(row.message), starts_at: isoOrNull(row.start_at) }));
+    });
+  }
+
+  async voiceReminderDelivery(userId: string, deviceId: string, attempt?: { delivery: string; reminder: string }) {
+    return this.withTransaction(async (conn) => {
+      const [rows] = await conn.execute<RowDataPacket[]>(`
+        SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS reminder_id,
+               e.title, ${reminderStartSql} AS start_at, e.start_at AS anchor_start_at,e.end_at,e.timezone,
+               e.recurrence_rule,e.recurrence_exceptions, UTC_TIMESTAMP() AS checked_at
+        FROM reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
+        JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
+        WHERE r.user_id=? AND d.device_id=? AND d.delivery_channel='VOICE' AND d.status=?
+          AND r.status IN ('scheduled','pending','delivered') AND r.remind_at<=UTC_TIMESTAMP()
+          AND e.status='scheduled' AND e.deleted_at IS NULL
+          AND ${reminderBindingSql} AND ${reminderStartSql}>UTC_TIMESTAMP()
+          ${attempt ? 'AND d.id=? AND r.id=?' : ''}
+        ORDER BY r.remind_at,d.id LIMIT 1 FOR UPDATE`,
+        attempt ? [userId,deviceId,'queued',attempt.delivery,attempt.reminder] : [userId,deviceId,'pending']);
+      const row = rows[0];
+      if (!row) return null;
+      if (row.recurrence_rule) row.title=boundReminderEvent({...row,start_at:row.anchor_start_at},String(row.reminder_id),String(row.delivery_id)).title;
+      if (!attempt) await conn.execute("UPDATE reminder_deliveries SET status='queued', attempt_count=attempt_count+1 WHERE id=? AND status='pending'",
+        [row.delivery_id]);
+      return { delivery_id: row.delivery_id, reminder_id: row.reminder_id, title: String(row.title),
+        starts_at: isoOrNull(row.start_at), checked_at: isoOrNull(row.checked_at) };
+    });
+  }
+
+  async completeVoiceReminderDelivery(userId: string, deviceId: string, delivery: string, reminder: string) {
+    const [result] = await this.pool.execute<ResultSetHeader>(`
+      UPDATE reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
+      LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
+      SET d.status='delivered', d.delivered_at=UTC_TIMESTAMP(),
+          d.last_error=NULL, d.next_retry_at=NULL
+      WHERE d.id=? AND r.id=? AND r.user_id=? AND d.device_id=?
+        AND (r.event_id IS NULL OR ${reminderBindingSql}) AND d.delivery_channel='VOICE' AND d.status='queued'`, [delivery, reminder, userId, deviceId]);
+    return result.affectedRows === 1;
+  }
+
+  async markWebReminderDisplayed(userId: string, deliveryId: string) {
+    const [result] = await this.pool.execute<ResultSetHeader>(`
+      UPDATE reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
+      LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
+      SET d.status='delivered', d.delivered_at=UTC_TIMESTAMP(),
+          d.last_error=NULL, d.next_retry_at=NULL
+      WHERE d.id=? AND r.user_id=? AND (r.event_id IS NULL OR ${reminderBindingSql}) AND d.delivery_channel='WEB' AND d.status='queued'`, [deliveryId, userId]);
+    return result.affectedRows === 1;
+  }
+
+  async acknowledgeWebReminderDelivery(userId: string, deliveryId: string) {
+    const [result] = await this.pool.execute<ResultSetHeader>(`
+      UPDATE reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
+      LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
+      SET d.status='acknowledged', d.acknowledged_at=COALESCE(d.acknowledged_at,UTC_TIMESTAMP())
+      WHERE d.id=? AND r.user_id=? AND (r.event_id IS NULL OR ${reminderBindingSql}) AND d.delivery_channel='WEB' AND d.status='delivered'`, [deliveryId, userId]);
+    return result.affectedRows === 1;
+  }
+
+  async processDueWebReminders(_limit = 50): Promise<{ processed: number; delivered: number; retried: number }> {
+    // Active clients claim pending deliveries. A queued delivery may already
+    // have been displayed, so a retry deadline alone cannot authorize replay.
+    return { processed: 0, delivered: 0, retried: 0 };
   }
 
   async acknowledgeReminder(
@@ -1925,43 +1849,24 @@ export class PersonalAssistantRepository {
     channel: string,
     deviceId: string | null
   ): Promise<PersonalReminderRecord> {
-    await conn.execute(
-      `UPDATE personal_reminders
-       SET status = 'acknowledged', updated_at = UTC_TIMESTAMP()
-       WHERE id = ?`,
-      [reminderId]
-    );
     const [existing] = await conn.execute<RowDataPacket[]>(
-      `SELECT id FROM reminder_deliveries WHERE reminder_id = ? ORDER BY id DESC LIMIT 1 FOR UPDATE`,
-      [reminderId]
+      `SELECT id FROM reminder_deliveries WHERE reminder_id=? AND delivery_channel=?
+         AND status IN ('delivered','acknowledged') AND (? IS NULL OR device_id=?)
+       ORDER BY id DESC LIMIT 1 FOR UPDATE`, [reminderId,channel,deviceId,deviceId]
     );
-    if (existing[0]) {
-      await conn.execute(
-        `UPDATE reminder_deliveries
-         SET status = 'acknowledged',
-             device_id = COALESCE(?, device_id),
-             delivered_at = COALESCE(delivered_at, UTC_TIMESTAMP()),
-             acknowledged_at = COALESCE(acknowledged_at, UTC_TIMESTAMP())
-         WHERE id = ?`,
-        [deviceId, existing[0].id]
-      );
-    } else {
-      await conn.execute(
-        `INSERT INTO reminder_deliveries
-          (reminder_id, device_id, channel, status, delivered_at, acknowledged_at, created_at)
-         VALUES (?, ?, ?, 'acknowledged', UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-        [reminderId, deviceId, channel]
-      );
-    }
+    if (!existing[0]) throw new ConflictException('Reminder delivery has not been delivered');
+    const [owners]=await conn.execute<RowDataPacket[]>('SELECT user_id FROM personal_reminders WHERE id=?',[reminderId]);
+    if (!owners[0]) throw new ConflictException('Reminder unavailable');
+    await recordReminderReceipt(conn,String(owners[0].user_id),reminderId,String(existing[0].id),channel==='VOICE'?deviceId ?? undefined:undefined);
+    await conn.execute(`UPDATE personal_reminders SET status='acknowledged',updated_at=UTC_TIMESTAMP()
+      WHERE id=? AND NOT EXISTS (SELECT 1 FROM reminder_deliveries WHERE reminder_id=?
+      AND status NOT IN ('acknowledged','cancelled'))`, [reminderId,reminderId]);
     const updated = await this.findReminderByIdRaw(reminderId, conn);
     if (!updated) throw new Error('Acknowledged reminder could not be reloaded');
     return updated;
   }
 
-  async deleteReminderById(conn: PoolConnection, reminderId: string): Promise<void> {
-    await conn.execute(`DELETE FROM reminder_deliveries WHERE reminder_id = ?`, [reminderId]);
-    await conn.execute(`DELETE FROM personal_reminders WHERE id = ?`, [reminderId]);
-  }
+
 
   // =========================================================================
   // Personal memories.

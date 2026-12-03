@@ -221,9 +221,12 @@ class PlanningEngine:
         return self._snapshot()
 
     def decline(self, revision: int, text: str):
+        return self.decline_pending(revision, planning_control(text))
+
+    def decline_pending(self, revision: int, decision):
         draft = self._current(revision)
-        decision = planning_control(text)
-        if (draft.dialogue.confirmation == 'CONFIRMED'
+        if (self._saving or self._pending_commit is not None or self._saved is not None
+                or draft.dialogue.confirmation == 'CONFIRMED'
                 or decision not in {ConfirmationKind.REJECT, ConfirmationKind.CANCEL}):
             raise ValueError('Draft rejection requires an unambiguous refusal')
         state = draft.dialogue.model_copy(update={'status': 'CANCELLED', 'confirmation': 'DECLINED'})

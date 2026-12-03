@@ -280,6 +280,24 @@ export class PersonalAssistantController {
     return this.pa.listReminders(user.id, query);
   }
 
+  @Post('user/reminders/web-deliveries/claim')
+  @Roles('USER')
+  claimWebReminderDeliveries(@CurrentUser() user: AuthenticatedUser) {
+    return this.pa.claimWebReminderDeliveries(user.id);
+  }
+
+  @Post('user/reminders/web-deliveries/:id/displayed')
+  @Roles('USER')
+  markWebReminderDisplayed(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.pa.markWebReminderDisplayed(user.id, id);
+  }
+
+  @Post('user/reminders/web-deliveries/:id/acknowledge')
+  @Roles('USER')
+  acknowledgeWebReminderDelivery(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.pa.acknowledgeWebReminderDelivery(user.id, id);
+  }
+
   @Get('user/reminders/:id')
   @Roles('USER')
   @ApiOperation({ summary: 'Retrieve personal reminder details and deliveries' })
@@ -320,7 +338,7 @@ export class PersonalAssistantController {
   @Delete('user/reminders/:id')
   @Roles('USER')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Delete a personal reminder and its delivery records' })
+  @ApiOperation({ summary: 'Cancel a personal reminder while preserving delivery history' })
   deleteReminder(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.pa.deleteReminder(user.id, id);
   }

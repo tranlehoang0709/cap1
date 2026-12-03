@@ -1780,6 +1780,7 @@ export function PersonalAssistantExtensions() {
   const [remOffsetMinutes, setRemOffsetMinutes] = useState('');
   const [remChannel, setRemChannel] = useState<'VOICE' | 'WEB' | 'BOTH'>('VOICE');
   const [remEventId, setRemEventId] = useState('');
+  const [remOriginal, setRemOriginal] = useState('');
   const [remTaskId, setRemTaskId] = useState('');
   const [remBusy, setRemBusy] = useState(false);
   const [remError, setRemError] = useState('');
@@ -1934,6 +1935,7 @@ export function PersonalAssistantExtensions() {
     setRemOffsetMinutes(presetEvent ? '15' : '');
     setRemChannel('VOICE');
     setRemEventId(presetEvent ? presetEvent.id : '');
+    setRemOriginal(presetEvent?.original_start_at ?? '');
     setRemTaskId('');
     setRemError('');
     setRemDialogOpen(true);
@@ -1946,6 +1948,7 @@ export function PersonalAssistantExtensions() {
     setRemOffsetMinutes('');
     setRemChannel((['VOICE', 'WEB', 'BOTH'].includes(rem.channel) ? rem.channel : 'VOICE') as 'VOICE' | 'WEB' | 'BOTH');
     setRemEventId(rem.event_id ?? '');
+    setRemOriginal(rem.original_start_at ?? '');
     setRemTaskId(rem.task_id ?? '');
     setRemError('');
     setRemDialogOpen(true);
@@ -1962,7 +1965,10 @@ export function PersonalAssistantExtensions() {
       }
       setRemBusy(true);
       if (editingReminder) {
+        if (!editingReminder.revision) throw new Error('Hãy tải lại nhắc nhở trước khi sửa.');
+        if (!window.confirm(`Đổi nhắc ${remMessage} sang ${date(remindIso || editingReminder.remind_at)}?`)) return;
         const body = validatePersonalAssistantBody('personalReminderUpdate', {
+          expected_revision: editingReminder.revision,
           message: remMessage,
           ...(remindIso ? { remind_at: remindIso } : {}),
           timezone: 'Asia/Ho_Chi_Minh',
@@ -1970,7 +1976,10 @@ export function PersonalAssistantExtensions() {
           event_id: remEventId || null,
           task_id: remTaskId || null,
         });
-        await api('personalReminderUpdate', { params: { id: editingReminder.id }, body });
+        const saved = await api<PersonalReminder>('personalReminderUpdate', { params: { id: editingReminder.id }, body });
+        if (saved.id !== editingReminder.id || !saved.revision ||
+            (remindIso && Date.parse(saved.remind_at) !== Date.parse(remindIso)))
+          throw new Error('Chưa xác minh được kết quả. Hãy tải lại danh sách nhắc nhở.');
         setNotice('Đã cập nhật lời nhắc.');
       } else {
         const body = validatePersonalAssistantBody('personalReminderCreate', {
@@ -1980,9 +1989,12 @@ export function PersonalAssistantExtensions() {
           timezone: 'Asia/Ho_Chi_Minh',
           channel: remChannel,
           ...(remEventId ? { event_id: remEventId } : {}),
+          ...(remOriginal ? { occurrence_start: remOriginal } : {}),
           ...(remTaskId ? { task_id: remTaskId } : {}),
         });
-        await api('personalReminderCreate', { body });
+        const saved=await api<PersonalReminder>('personalReminderCreate', { body });
+        if (!saved.id || (remOriginal && saved.original_start_at!==remOriginal))
+          throw new Error('Chưa xác minh được nhắc đúng buổi. Hãy tải lại danh sách trước khi thử lại.');
         setNotice('Đã tạo lời nhắc mới.');
       }
       setRemDialogOpen(false);
@@ -2007,24 +2019,39 @@ export function PersonalAssistantExtensions() {
     }
   }
 
-  async function handleCancelReminder(id: string) {
-    setBusyId(`rem-${id}`); setError(''); setNotice('');
+  async function handleToggleReminder(rem: PersonalReminder) {
+    const enabling = rem.status === 'disabled';
+    const due = rem.event_starts_at && rem.advance_minutes != null
+      ? Date.parse(rem.event_starts_at) - rem.advance_minutes * 60000 : Date.parse(rem.remind_at);
+    const immediate = enabling && due <= Date.now();
+    if (!window.confirm(`${enabling ? 'Bật' : 'Tắt'} nhắc ${rem.message}${immediate ? ', nhắc ngay' : ''}?`)) return;
+    setBusyId(`rem-${rem.id}`); setError(''); setNotice('');
     try {
-      await api('personalReminderUpdate', { params: { id }, body: { status: 'cancelled' } });
-      setNotice('Đã hủy lời nhắc.');
+      if (!rem.revision) throw new Error('Hãy tải lại nhắc nhở trước khi thay đổi.');
+      const status = enabling ? 'pending' : 'disabled';
+      const saved = await api<PersonalReminder>('personalReminderUpdate', {params:{id:rem.id},
+        body:{status,expected_revision:rem.revision,immediate}});
+      if (saved.id !== rem.id || saved.status !== status || !saved.revision)
+        throw new Error('Chưa xác minh được kết quả. Hãy tải lại danh sách nhắc nhở.');
+      setNotice((enabling ? 'Đã bật nhắc nhở.' : 'Đã tắt nhắc nhở.') +
+        (saved.deliveries.some(d => d.status === 'queued') ? ' Lượt đang giao có thể vẫn phát.' : ''));
       remindersState.reload();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusyId(null);
-    }
+    } catch (err) { setError((err as Error).message); }
+    finally { setBusyId(null); }
   }
 
-  async function handleDeleteReminder(id: string) {
+  async function handleDeleteReminder(rem: PersonalReminder) {
+    if (!window.confirm(`Xóa nhắc ${rem.message}, giữ nguyên lịch và lịch sử giao?`)) return;
+    const id = rem.id;
     setBusyId(`rem-${id}`); setError(''); setNotice('');
     try {
-      await api('personalReminderDelete', { params: { id } });
-      setNotice('Đã xóa lời nhắc.');
+      if (!rem.revision) throw new Error('Hãy tải lại nhắc nhở trước khi xóa.');
+      const saved = await api<PersonalReminder>('personalReminderUpdate', {params:{id},
+        body:{status:'cancelled',expected_revision:rem.revision}});
+      if (saved.id !== id || saved.status !== 'cancelled' || !saved.revision)
+        throw new Error('Chưa xác minh được kết quả. Hãy tải lại danh sách nhắc nhở.');
+      setNotice('Đã xóa lời nhắc. Lịch vẫn được giữ.' +
+        (saved.deliveries.some(d => d.status === 'queued') ? ' Lượt đang giao có thể vẫn phát.' : ''));
       remindersState.reload();
     } catch (err) {
       setError((err as Error).message);
@@ -2074,48 +2101,81 @@ export function PersonalAssistantExtensions() {
     }
   }
 
+  type WebDelivery = { id: string; delivery_id: string; message: string; starts_at: string | null };
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const deliveredOnceRef = useRef<Set<string>>(new Set());
-  const dueWebReminders = reminders.filter(
-    (r) =>
-      (r.channel === 'WEB' || r.channel === 'BOTH') &&
-      (r.status === 'pending' || r.status === 'delivered') &&
-      Boolean(r.remind_at) &&
-      (r.is_overdue || new Date(r.remind_at).getTime() <= nowMs)
-  );
-
-  // Poll reminders every 20s while user is on the Web app so due WEB/BOTH reminders appear automatically.
+  const [webDeliveries, setWebDeliveries] = useState<WebDelivery[]>([]);
+  const [displayed, setDisplayed] = useState<Set<string>>(() => new Set());
+  const displayRequests = useRef(new Set<string>());
+  const dueWebReminders = webDeliveries.filter((row) =>
+    row.starts_at === null || Date.parse(row.starts_at) > nowMs);
   const reloadRemindersRef = useRef(remindersState.reload);
-  useEffect(() => {
-    reloadRemindersRef.current = remindersState.reload;
-  }, [remindersState.reload]);
+  useEffect(() => { reloadRemindersRef.current = remindersState.reload; }, [remindersState.reload]);
 
   useEffect(() => {
+    let closed = false;
+    let claiming = false;
+    async function claim() {
+      if (closed || claiming || document.visibilityState !== 'visible') return;
+      claiming = true;
+      try {
+        const result = await api('personalReminderWebClaim', {}) as { items?: WebDelivery[] };
+        if (!closed && Array.isArray(result.items)) {
+          const current = Date.now();
+          setNowMs(current);
+          setWebDeliveries(previous => [...previous, ...result.items!.filter(row =>
+            row.starts_at === null || Date.parse(row.starts_at) > current)]);
+        }
+      } catch {
+        // The next poll only requests still-pending delivery rows.
+      } finally {
+        claiming = false;
+      }
+    }
+    const initial = window.setTimeout(() => void claim(), 1000);
     const timer = window.setInterval(() => {
-      setNowMs(Date.now());
       reloadRemindersRef.current();
+      void claim();
     }, 20_000);
-    return () => window.clearInterval(timer);
+    const clock = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => {
+      closed = true;
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+      window.clearInterval(clock);
+    };
   }, []);
 
-  // Mark WEB/BOTH reminders as 'delivered' ONLY after they are actually rendered in the Web notification banner.
   useEffect(() => {
-    const pendingToDeliver = dueWebReminders.filter(
-      (r) => r.status === 'pending' && !deliveredOnceRef.current.has(r.id)
-    );
-    if (pendingToDeliver.length === 0) return;
-    for (const rem of pendingToDeliver) {
-      deliveredOnceRef.current.add(rem.id);
-      void api('personalReminderUpdate', {
-        params: { id: rem.id },
-        body: { status: 'delivered' },
-      })
-        .then(() => reloadRemindersRef.current())
-        .catch(() => {
-          deliveredOnceRef.current.delete(rem.id);
-        });
+    let painted = 0;
+    const frame = window.requestAnimationFrame(() => {
+      painted = window.requestAnimationFrame(recordDisplayed);
+    });
+    function recordDisplayed() {
+      if (document.visibilityState !== 'visible') return;
+      for (const row of dueWebReminders) {
+        if ((row.starts_at !== null && Date.parse(row.starts_at) <= Date.now())
+            || displayRequests.current.has(row.delivery_id)) continue;
+        displayRequests.current.add(row.delivery_id);
+        void api('personalReminderWebDisplayed', { params: { id: row.delivery_id } })
+          .then(() => setDisplayed(previous => new Set(previous).add(row.delivery_id)))
+          .catch(() => { /* Unknown outcome stays queued. */ });
+      }
     }
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(painted);
+    };
   }, [dueWebReminders]);
+
+  async function acknowledgeWebDelivery(deliveryId: string) {
+    try {
+      await api('personalReminderWebAcknowledge', { params: { id: deliveryId } });
+      setWebDeliveries(previous => previous.filter(row => row.delivery_id !== deliveryId));
+    } catch (error) {
+      setError((error as Error).message);
+    }
+  }
+
 
   return (
     <Panel
@@ -2172,18 +2232,18 @@ export function PersonalAssistantExtensions() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {dueWebReminders.map((rem) => (
               <div
-                key={`due-${rem.id}`}
+                key={`due-${rem.delivery_id}`}
                 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}
               >
                 <div>
                   <strong>{rem.message}</strong>{' '}
-                  <span className="muted">({date(rem.remind_at)} · {rem.channel})</span>
+                  {rem.starts_at && <span className="muted">(Lịch bắt đầu {date(rem.starts_at)})</span>}
                 </div>
                 <Button
                   type="button"
                   variant="default"
-                  disabled={busyId === `rem-${rem.id}`}
-                  onClick={() => handleAckReminder(rem.id)}
+                  disabled={!displayed.has(rem.delivery_id)}
+                  onClick={() => void acknowledgeWebDelivery(rem.delivery_id)}
                 >
                   <CheckCircle2 size={14} aria-hidden="true" /> Xác nhận đã nhận
                 </Button>
@@ -2431,21 +2491,21 @@ export function PersonalAssistantExtensions() {
                                 Chỉnh sửa
                               </Button>
                             )}
-                            {rem.status === 'pending' && (
+                            {(rem.status === 'pending' || rem.status === 'disabled') && (
                               <Button
                                 variant="outline"
                                 type="button"
                                 disabled={busyId === `rem-${rem.id}`}
-                                onClick={() => handleCancelReminder(rem.id)}
+                                onClick={() => handleToggleReminder(rem)}
                               >
-                                Hủy nhắc
+                                {rem.status === 'disabled' ? 'Bật nhắc' : 'Tắt nhắc'}
                               </Button>
                             )}
                             <Button
                               variant="destructive"
                               type="button"
                               disabled={busyId === `rem-${rem.id}`}
-                              onClick={() => handleDeleteReminder(rem.id)}
+                              onClick={() => handleDeleteReminder(rem)}
                             >
                               <Trash2 size={14} aria-hidden="true" /> Xóa
                             </Button>
@@ -2700,10 +2760,13 @@ export function PersonalAssistantExtensions() {
           </label>
           <label>
             Liên kết sự kiện (tùy chọn)
-            <select value={remEventId} onChange={(e) => setRemEventId(e.target.value)}>
+            <select disabled={!!editingReminder} value={remOriginal ? `${remEventId}@${remOriginal}` : remEventId} onChange={(e) => {
+              const selected=events.find(ev=>(ev.occurrence_id ?? ev.id)===e.target.value);
+              setRemEventId(selected?.id ?? '');setRemOriginal(selected?.original_start_at ?? '');
+            }}>
               <option value="">-- Không liên kết sự kiện --</option>
               {events.map((ev) => (
-                <option key={ev.occurrence_id ?? ev.id} value={ev.id}>
+                <option key={ev.occurrence_id ?? ev.id} value={ev.occurrence_id ?? ev.id}>
                   {ev.title} ({date(ev.start_at)})
                 </option>
               ))}

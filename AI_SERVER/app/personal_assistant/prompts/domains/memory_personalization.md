@@ -7,6 +7,8 @@ Phân biệt thông tin cá nhân (personal_information), cách xưng hô (addre
 
 Dùng ngữ cảnh trước để hiểu đối tượng mà người dùng đang nhắc tới nếu tham chiếu rõ. Lấy bằng chứng nguyên văn từ lượt hiện tại; nếu còn nhiều đối tượng phù hợp thì hỏi lại. Khi sửa, giữ mô tả thông tin cũ làm mục tiêu tra cứu, đặt nội dung thay thế được nói rõ vào entities.content. Không suy diễn dữ kiện cá nhân. Không biến giá trị cũ hoặc nhật ký thay đổi thành bản ghi trí nhớ để lưu.
 
+Truy xuất dữ kiện đã lưu dùng action=query và memory.interaction=query_request. Category xác định nhóm, target_query mô tả chủ đề được hỏi, memory.query_fields xác định các thuộc tính cần đọc. Giữ phạm vi một mục, nhóm hoặc nhiều thuộc tính theo yêu cầu. Câu hỏi truy xuất không phải đề xuất ghi nhớ.
+
 Với thói quen, phân biệt hoạt động, buổi (habit_period), giờ cụ thể (habit_time), tần suất (habit_frequency) và lịch lặp (habit_recurrence). Chỉ điền trường có bằng chứng. “Buổi sáng” là một buổi và không đủ căn cứ gán giờ cụ thể.
 
 ## Runtime PA-05
@@ -16,6 +18,8 @@ Chỉ cá nhân hóa bằng thông tin đã được ứng dụng xác minh và 
 ## Compact PA-04
 
 category: personal_information, addressing, preference, habit. memory.interaction: statement, save_request, query_request, update_request, delete_request; giữ evidence. Kể thông tin chưa phải đồng ý lưu. Sửa: target_query là dữ kiện cũ, content là giá trị thay thế có bằng chứng. Không suy diễn hoặc lưu lịch sử sửa. Thói quen tách hoạt động, habit_period, habit_time, habit_frequency, habit_recurrence; nêu buổi không đủ để gán giờ.
+
+Đọc dữ kiện đã lưu: action=query, query_request, target_query là chủ đề, query_fields là thuộc tính cần đọc. Giữ phạm vi người dùng yêu cầu. Không chuyển truy vấn thành đề xuất lưu.
 
 ## Compact PA-05
 

@@ -2,7 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 
-type TaskConfirmationScope = 'task.create' | 'task.update';
+type TaskConfirmationScope = 'task.create' | 'task.update' | 'reminder.create' | 'reminder.update' | 'reminder.delete';
 export type PendingCalendarOperation = { id:string; userId:string; deviceId:string; sessionId:string; operation:'create'|'update'|'delete'|TaskConfirmationScope; payload:any; payloadHash:string; expiresAt:number; used:boolean };
 
 @Injectable()
@@ -11,9 +11,17 @@ export class CalendarConfirmationService {
   constructor(private readonly secretProvider: ConfigService) {}
   private hash(payload:any){ return createHash('sha256').update(JSON.stringify(payload,Object.keys(payload).sort())).digest('hex'); }
   prepare(input: Omit<PendingCalendarOperation,'id'|'payloadHash'|'expiresAt'|'used'> & {ttlMs?:number}) {
-    if (input.operation.startsWith('task.')) {
+    if (input.operation.startsWith('task.') || input.operation.startsWith('reminder.')) {
       for (const [key, pending] of this.pending) {
-        if (pending.operation.startsWith('task.') && pending.expiresAt <= Date.now()) this.pending.delete(key);
+        if ((pending.operation.startsWith('task.') || pending.operation.startsWith('reminder.'))
+            && pending.expiresAt <= Date.now()) this.pending.delete(key);
+      }
+    }
+    if (input.operation.startsWith('reminder.') && input.payload.reminder_id) {
+      for (const p of this.pending.values()) {
+        if (p.operation.startsWith('reminder.') && p.payload.reminder_id === input.payload.reminder_id
+            && p.userId === input.userId && p.deviceId === input.deviceId && p.sessionId === input.sessionId)
+          p.used = true;
       }
     }
     const payloadHash=this.hash(input.payload); const id=randomUUID();
@@ -24,7 +32,7 @@ export class CalendarConfirmationService {
     const pending = this.pending.get(id);
     if (!pending || pending.operation !== scope || pending.used || pending.expiresAt <= Date.now()
       || pending.userId !== userId || pending.deviceId !== deviceId || pending.sessionId !== sessionId) {
-      throw new ConflictException('Task confirmation expired or unavailable');
+      throw new ConflictException('Confirmation expired or unavailable');
     }
     // Consume synchronously before invoking the asynchronous write.
     pending.used = true;
@@ -36,6 +44,9 @@ export class CalendarConfirmationService {
     if (scope !== undefined && scope !== 'event.' + p.operation) throw new ConflictException('Calendar confirmation scope mismatch');
     p.used=true;
     const body={userId,deviceId,sessionId,operation:p.operation,operationId:payload.idempotency_key,eventId:payload.event_id,title:payload.title,startsAt:payload.starts_at,endsAt:payload.ends_at,timezone:payload.timezone,expectedVersion:payload.expected_version,conflictVersion:payload.conflict_version,allowConflict:payload.allow_conflict};
-    return { confirmation_proof:createHmac('sha256',this.secretProvider.get<string>('toolExecution.voiceMutationSecret')??'').update(JSON.stringify(body,Object.keys(body).sort())).digest('base64url'), payload_hash:p.payloadHash };
+    const fields = p.operation === 'update' ? {...body,editScope:payload.edit_scope,
+      description:payload.description,location:payload.location,occurrenceStart:payload.occurrence_start,
+      exceptionsPolicy:payload.exceptions_policy} : body;
+    return { confirmation_proof:createHmac('sha256',this.secretProvider.get<string>('toolExecution.voiceMutationSecret')??'').update(JSON.stringify(fields,Object.keys(fields).sort())).digest('base64url'), payload_hash:p.payloadHash };
   }
 }

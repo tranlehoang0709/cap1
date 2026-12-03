@@ -154,11 +154,11 @@ class PlaybackScheduler:
                      asyncio.create_task(self._consume(output, scope, queue, config, turn))]
             if stream_segments:
                 tasks.append(asyncio.create_task(prefetch()))
-            evidence = (await context.run(lambda: asyncio.gather(*tasks)))[1]
+            await context.run(lambda: asyncio.gather(*tasks))
+            evidence = await output.wait_playback_complete(scope, context)
             if (not isinstance(evidence, PlaybackEvidence) or evidence.scope != scope
                 or evidence.completed is not True or not isinstance(evidence.source, str) or not evidence.source.strip()):
                 raise TTSError(TTSErrorCode.INVALID_PROOF)
-            context.check()
             await turn.aclose()  # Close OLD turn; do not mutate it back to LISTENING.
             success = True
             return PlaybackReceipt(scope, evidence, True)
@@ -307,7 +307,6 @@ class PlaybackScheduler:
             if not started:
                 raise TTSError(TTSErrorCode.INVALID_AUDIO)
             await output.finish(scope, context)  # Not a playback ACK.
-            return await output.wait_playback_complete(scope, context)
         except (TTSError, AudioError):
             raise
         except Exception as error:

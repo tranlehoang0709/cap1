@@ -208,17 +208,20 @@ export const personalAssistantOperations: Record<string, Operation> = {
     role: 'USER',
     path: '/user/reminders/:id',
   },
+  personalReminderWebClaim: { method: 'POST', role: 'USER', path: '/user/reminders/web-deliveries/claim' },
+  personalReminderWebDisplayed: { method: 'POST', role: 'USER', path: '/user/reminders/web-deliveries/:id/displayed' },
+  personalReminderWebAcknowledge: { method: 'POST', role: 'USER', path: '/user/reminders/web-deliveries/:id/acknowledge' },
   personalReminderCreate: {
     method: 'POST',
     role: 'USER',
     path: '/user/reminders',
-    fields: ['message', 'remind_at', 'offset_minutes', 'timezone', 'channel', 'task_id', 'event_id', 'device_id'],
+    fields: ['message', 'remind_at', 'offset_minutes', 'timezone', 'channel', 'task_id', 'event_id', 'device_id','occurrence_start'],
   },
   personalReminderUpdate: {
     method: 'PATCH',
     role: 'USER',
     path: '/user/reminders/:id',
-    fields: ['message', 'remind_at', 'timezone', 'channel', 'status', 'task_id', 'event_id'],
+    fields: ['message', 'remind_at', 'timezone', 'channel', 'status', 'task_id', 'event_id', 'expected_revision', 'offset_minutes', 'immediate'],
   },
   personalReminderAcknowledge: {
     method: 'POST',
@@ -364,6 +367,7 @@ export type PersonalEvent = {
   recurrence_index: number | null;
   recurrence_exception: boolean;
   occurrence_id?: string;
+  original_start_at?: string;
   is_recurring: boolean;
   has_conflict: boolean;
   conflicting_event_ids: string[];
@@ -381,7 +385,11 @@ export type ReminderDelivery = {
 };
 
 export type PersonalReminder = {
+  original_start_at?: string;
   id: string;
+  revision?: string | null;
+  advance_minutes?: number | null;
+  event_starts_at?: string | null;
   task_id: string | null;
   task_title: string | null;
   event_id: string | null;
@@ -588,6 +596,7 @@ const updateEventSchema = z
 
 const createReminderSchema = z
   .object({
+    occurrence_start: isoDateTimeString.optional(),
     message: z.string().trim().min(1, 'Nội dung nhắc việc không được để trống.').max(500),
     remind_at: isoDateTimeString.optional(),
     offset_minutes: z.number().int().min(0).max(10080).optional(),
@@ -604,11 +613,14 @@ const createReminderSchema = z
 
 const updateReminderSchema = z
   .object({
-    message: z.string().trim().min(1).max(500).optional(),
+    expected_revision: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    offset_minutes: z.number().int().min(0).max(10080).optional(),
+    immediate: z.boolean().optional(),
+    message: z.string().trim().min(1).max(200).optional(),
     remind_at: isoDateTimeString.optional(),
     timezone: z.string().trim().max(64).optional(),
     channel: z.enum(['VOICE', 'WEB', 'BOTH']).optional(),
-    status: z.enum(['pending', 'delivered', 'acknowledged', 'cancelled']).optional(),
+    status: z.enum(['pending', 'disabled', 'delivered', 'acknowledged', 'cancelled']).optional(),
     task_id: bigintId.nullable().optional(),
     event_id: bigintId.nullable().optional(),
   })
@@ -1233,6 +1245,7 @@ export function parsePersonalEvents(data: unknown): PersonalEvent[] {
       typeof row.recurrence_index === 'number' ? row.recurrence_index : null,
     recurrence_exception: Boolean(row.recurrence_exception),
     occurrence_id: typeof row.occurrence_id === 'string' ? row.occurrence_id : undefined,
+    original_start_at: typeof row.original_start_at === 'string' ? row.original_start_at : undefined,
     is_recurring: Boolean(row.is_recurring || row.recurrence_rule || row.series_id),
     has_conflict: Boolean(row.has_conflict),
     conflicting_event_ids: Array.isArray(row.conflicting_event_ids)
@@ -1252,6 +1265,10 @@ export function parsePersonalReminders(data: unknown): PersonalReminder[] {
         : status === 'pending' && Boolean(remindAt) && new Date(remindAt).getTime() < Date.now();
     return {
       id: String(row.id),
+      revision: typeof row.revision === 'string' ? row.revision : null,
+      advance_minutes: typeof row.advance_minutes === 'number' ? row.advance_minutes : null,
+      original_start_at: typeof row.original_start_at === 'string' ? row.original_start_at : undefined,
+      event_starts_at: typeof row.event_starts_at === 'string' ? row.event_starts_at : null,
       task_id: row.task_id === null || row.task_id === undefined ? null : String(row.task_id),
       task_title: typeof row.task_title === 'string' ? row.task_title : null,
       event_id: row.event_id === null || row.event_id === undefined ? null : String(row.event_id),

@@ -7,9 +7,9 @@ import { CalendarService } from './calendar.service';
 import { CalendarRepository } from './calendar.repository';
 import { verifyConfirmationProof } from './voice-mutation';
 import { ToolDelegatedEventDto, ToolDelegatedDeleteDto, ToolDelegatedEventQueryDto, ToolDelegationQueryDto, ToolAssistantQueryDto, ToolTaskLookupQueryDto, ToolTaskReadQueryDto, ToolTaskCreateDto, ToolTaskCommitDto } from './tool-execution.dto';
-import { ListTasksQueryDto, ResolveTaskReferenceDto } from '../personal-assistant/dto/personal-assistant.dto';
+import { ListRemindersQueryDto, ListTasksQueryDto, ResolveTaskReferenceDto } from '../personal-assistant/dto/personal-assistant.dto';
 import { PersonalAssistantService } from '../personal-assistant/personal-assistant.service';
-import { ToolTaskUpdateDto } from './tool-execution.dto';
+import { ToolReminderAttemptDto, ToolReminderChangeDto, ToolReminderChangeCommitDto, ToolReminderEventQueryDto, ToolReminderPrepareDto, ToolReminderQueryDto, ToolTaskUpdateDto } from './tool-execution.dto';
 import { DevicesService } from '../devices/devices.service';
 import { CalendarConfirmationService } from './confirmation.service';
 
@@ -20,6 +20,168 @@ export class ToolExecutionController {
     private readonly devices: DevicesService, private readonly repository?: CalendarRepository,
     private readonly confirmations?: CalendarConfirmationService,
     private readonly personalAssistant?: PersonalAssistantService) {}
+
+  @Public()
+  @Get('reminders')
+  async readReminders(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolReminderQueryDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.query');
+    if (!payload.did) throw new UnauthorizedException('Device-bound reminder delegation required');
+    if (!this.personalAssistant) throw new ServiceUnavailableException('Reminder reads unavailable');
+    const filters = new ListRemindersQueryDto();
+    filters.event_id = query.event_id;
+    filters.limit = 50;
+    const result = await this.personalAssistant.listReminders(user.id, filters);
+    return result;
+  }
+
+  @Public()
+  @Get('reminders/events')
+  async readReminderEvents(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolReminderEventQueryDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.query');
+    if (!payload.did) throw new UnauthorizedException('Device-bound reminder delegation required');
+    if (!this.personalAssistant) throw new ServiceUnavailableException('Reminder reads unavailable');
+    return this.personalAssistant.readReminderEvents(user.id, query.event_id, query.from, query.to,query.occurrence_start);
+  }
+
+  @Public()
+  @Post('reminders/create-prepare')
+  @HttpCode(200)
+  async prepareReminder(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolReminderPrepareDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.create');
+    if (!payload.did) throw new UnauthorizedException('Device-bound reminder delegation required');
+    if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Reminder creation unavailable');
+    const { items } = await this.personalAssistant.readReminderEvents(user.id, body.event_id,undefined,undefined,body.occurrence_start);
+    if (items[0]?.version !== body.expected_version) throw new ConflictException('Event snapshot changed');
+    return this.confirmations.prepare({
+      userId: user.id, deviceId: payload.did, sessionId: query.session_id,
+      operation: 'reminder.create', payload: {
+        event_id: body.event_id, expected_version: body.expected_version,
+        offset_minutes: body.offset_minutes, immediate: body.immediate, both: body.both === true,
+        occurrence_start:body.occurrence_start,
+      },
+    });
+  }
+
+  @Public()
+  @Post('reminders/create-confirm')
+  @HttpCode(200)
+  async confirmReminder(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolTaskCommitDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.create');
+    if (!payload.did) throw new UnauthorizedException('Device-bound reminder delegation required');
+    if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Reminder creation unavailable');
+    const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id, 'reminder.create');
+    return this.personalAssistant.createReminder(user.id, {
+      event_id: draft.event_id, offset_minutes: draft.offset_minutes,
+      occurrence_start:draft.occurrence_start,
+      channel: draft.both ? 'BOTH' : 'WEB', device_id: draft.both ? payload.did : undefined,
+      message: 'Nhắc lịch',
+    }, { expectedVersion: draft.expected_version, immediate: draft.immediate });
+  }
+
+  @Public()
+  @Post('reminders/change-prepare')
+  @HttpCode(200)
+  async prepareReminderChange(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolReminderChangeDto) {
+    const scope = body.action === 'delete' ? 'reminder.delete' : 'reminder.update';
+    const {user, payload} = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, scope);
+    if (!payload.did || !this.personalAssistant || !this.confirmations)
+      throw new ServiceUnavailableException('Device-bound reminder changes unavailable');
+    const preview = await this.personalAssistant.updateReminder(user.id, body.reminder_id, body,
+      {action:body.action, expectedRevision:body.expected_revision, deviceId:payload.did, preview:true});
+    const pending = this.confirmations.prepare({userId:user.id, deviceId:payload.did,
+      sessionId:query.session_id, operation:scope, payload:{...body, event_version:preview.event_version}});
+    return {...pending, preview};
+  }
+
+  @Public()
+  @Post('reminders/change-confirm')
+  @HttpCode(200)
+  async confirmReminderChange(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolReminderChangeCommitDto) {
+    const scope = body.action === 'delete' ? 'reminder.delete' : 'reminder.update';
+    const {user, payload} = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, scope);
+    if (!payload.did || !this.personalAssistant || !this.confirmations)
+      throw new ServiceUnavailableException('Device-bound reminder changes unavailable');
+    const draft = this.confirmations.consumeTask(body.pending_id,user.id,payload.did,query.session_id,scope);
+    if (draft.action !== body.action) throw new ConflictException('Reminder confirmation action changed');
+    return this.personalAssistant.updateReminder(user.id,draft.reminder_id,draft,
+      {action:draft.action,expectedRevision:draft.expected_revision,
+       expectedEventVersion:draft.event_version,deviceId:payload.did});
+  }
+
+  @Public()
+  @Post('reminders/change-reject')
+  @HttpCode(200)
+  async rejectReminderChange(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolReminderChangeCommitDto) {
+    const scope = body.action === 'delete' ? 'reminder.delete' : 'reminder.update';
+    const {user,payload} = await this.authorize(authorization,serviceToken,query.session_id,query.device_id,scope);
+    if (!payload.did || !this.confirmations) throw new ForbiddenException('Device confirmation required');
+    this.confirmations.consumeTask(body.pending_id,user.id,payload.did,query.session_id,scope);
+    return {rejected:true};
+  }
+
+  @Public()
+  @Post('reminders/voice-claim')
+  @HttpCode(200)
+  async claimVoiceReminder(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.delivery');
+    if (!payload.did || !this.personalAssistant) throw new UnauthorizedException('Device-bound delivery required');
+    const item = await this.personalAssistant.voiceReminderDelivery(user.id, payload.did);
+    if (!item) return { item: null };
+    const grant = await this.jwt.signAsync({
+      typ: 'reminder_playback', sub: user.id, did: payload.did, sid: query.session_id,
+      delivery: item.delivery_id, reminder: item.reminder_id,
+    }, { secret: this.config.getOrThrow<string>('auth.accessTokenSecret'),
+      issuer: 'aiva-iot', audience: 'reminder-playback', expiresIn: 120 });
+    return { item, grant };
+  }
+
+  @Public()
+  @Post('reminders/voice-ready')
+  @HttpCode(200)
+  async readyVoiceReminder(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolReminderAttemptDto) {
+    const grant = await this.voiceGrant(authorization, serviceToken, query, body);
+    return { item: await this.personalAssistant!.voiceReminderDelivery(grant.sub, grant.did, grant) };
+  }
+
+  @Public()
+  @Post('reminders/voice-complete')
+  @HttpCode(200)
+  async completeVoiceReminder(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolReminderAttemptDto) {
+    const grant = await this.voiceGrant(authorization, serviceToken, query, body);
+    return this.personalAssistant!.completeVoiceReminderDelivery(grant.sub, grant.did, grant.delivery, grant.reminder);
+  }
+
+  private async voiceGrant(authorization: string | undefined, serviceToken: string | undefined,
+    query: ToolTaskReadQueryDto, body: ToolReminderAttemptDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.delivery');
+    if (!payload.did || !this.personalAssistant) throw new UnauthorizedException('Device-bound delivery required');
+    try {
+      const grant = await this.jwt.verifyAsync<{ typ: string; sub: string; did: string; sid: string; delivery: string; reminder: string }>(
+        body.grant, { secret: this.config.getOrThrow<string>('auth.accessTokenSecret'),
+          issuer: 'aiva-iot', audience: 'reminder-playback' });
+      if (grant.typ !== 'reminder_playback' || grant.sub !== user.id || grant.did !== payload.did ||
+          grant.sid !== query.session_id || !/^[1-9]\d{0,18}$/.test(grant.delivery) ||
+          !/^[1-9]\d{0,18}$/.test(grant.reminder)) throw new Error();
+      return grant;
+    } catch { throw new UnauthorizedException('Invalid playback grant'); }
+  }
 
   @Public()
   @Post('tasks/create-prepare')
@@ -302,7 +464,9 @@ export class ToolExecutionController {
     if (!query.event_id) throw new BadRequestException('Event ID required');
     await this.assertCalendarWriteAllowed('update', owner.payload.sub, query.device_id, body, query.event_id);
     if (!secret || !query.device_id) throw new ForbiddenException('Calendar writes are disabled');
-    const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id, operation: 'update' as const, operationId: body.idempotency_key, eventId: query.event_id, title: body.title, startsAt: body.starts_at, endsAt: body.ends_at, timezone: body.timezone ?? 'UTC', expectedVersion: body.expected_version, conflictVersion: body.conflict_version };
+    const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id, operation: 'update' as const, operationId: body.idempotency_key, eventId: query.event_id, title: body.title, startsAt: body.starts_at, endsAt: body.ends_at, timezone: body.timezone ?? 'UTC', expectedVersion: body.expected_version, conflictVersion: body.conflict_version,
+      allowConflict:body.allow_conflict, editScope:body.edit_scope,description:body.description,location:body.location,
+      occurrenceStart:body.occurrence_start,exceptionsPolicy:body.exceptions_policy };
     verifyConfirmationProof(body.confirmation_proof, operation, secret);
     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
     return this.repository.executeVoiceMutation(operation);

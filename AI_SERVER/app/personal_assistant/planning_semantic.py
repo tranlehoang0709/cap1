@@ -294,6 +294,12 @@ Không chuyển khung giờ bắt buộc sang preferred_period. Không tính gi�
                         if item.setdefault(field, value) != value:
                             raise UnderstandingError('invalid_planning_operation_metadata')
         parsed = Interpretation.model_validate(raw)
+        return self.validate_proposal(parsed, details, transcript, now, timezone, model)
+
+    @staticmethod
+    def validate_proposal(parsed, details, transcript, now, timezone, model):
+        fields = {'goal', 'title', 'start', 'end', 'deadline', 'duration_minutes',
+                  'session_count', 'sessions_per_week', 'preferred_period'}
         if parsed.scope != 'pa' or len(parsed.operations) != 1:
             raise UnderstandingError('planning_intent_requires_clarification')
         operation = parsed.operations[0]
@@ -431,7 +437,7 @@ session_count là tổng số buổi, sessions_per_week là số buổi mỗi tu
 Khi chỉ nói “tăng/giảm thành N buổi”, xuất session_count=N. Chỉ xuất sessions_per_week
 khi câu nói rõ “mỗi tuần” hoặc “hàng tuần”.
 start, end, deadline chứa cụm mô tả ngày nguyên văn. deadline_shift chứa cụm nguyên văn
-nêu dời deadline thêm bao lâu, ví dụ thêm một tuần. Chọn deadline hoặc deadline_shift.
+nêu mức thay đổi tương đối của deadline. Chọn deadline hoặc deadline_shift.
 earliest_time chứa nguyên văn điều kiện chỉ rảnh sau một giờ nhất định.
 excluded_weekdays chứa nguyên văn cả điều kiện loại trừ và tên thứ, gồm từ như “đừng” hoặc “tránh”.
 Nếu người dùng bổ sung giờ thức dậy hoặc giờ đi ngủ, đặt cụm giờ kèm hành động

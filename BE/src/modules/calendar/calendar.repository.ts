@@ -1,10 +1,14 @@
+import { NotFoundException, ConflictException } from '@nestjs/common';
+import { hasEquivalentReminder, insertScheduledReminder, ReminderInsert } from './reminder-storage';
+import { normalizeTimezone } from '../personal-assistant/recurrence';
 import { Inject, Injectable } from '@nestjs/common';
 import { recordReminderReceipt } from './reminder-receipt';
 import { Pool, PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import { MYSQL_POOL } from '../../database/database.constants';
-import { conflictVersion, eventVersionSql, updateConflictSql } from './voice-mutation';
+import { conflictVersion, eventVersionSql, updateConflictSnapshot } from './voice-mutation';
 import { createHash } from 'node:crypto';
 import { planningOccurrences } from './planning-occurrences';
+import { eventSeriesRow, expandRecurringEvents, overlappingOccurrences, seriesTimes, SeriesChanges } from '../personal-assistant/recurrence';
 
 export interface CalendarEventRow extends RowDataPacket {
   id: string; user_id: string; title: string; description: string | null; starts_at: Date; ends_at: Date | null;
@@ -24,39 +28,54 @@ export class CalendarRepository {
   }
 
   async overlaps(userId: string, startsAt: Date, endsAt: Date, excludeId?: string): Promise<boolean> {
-    const values = excludeId ? [userId, endsAt, startsAt, excludeId] : [userId, endsAt, startsAt];
     const [rows] = await this.pool.execute<RowDataPacket[]>(
-      `SELECT id FROM personal_events WHERE user_id = ? AND deleted_at IS NULL AND start_at < ? AND COALESCE(end_at, start_at) > ?${excludeId ? ' AND id <> ?' : ''} LIMIT 1`, values as never[],
+      'SELECT * FROM personal_events WHERE user_id=? AND deleted_at IS NULL ORDER BY id', [userId],
     );
-    return rows.length > 0;
+    return overlappingOccurrences(rows,startsAt,endsAt,excludeId).length > 0;
   }
 
   async voiceEventState(userId: string, id: string) {
     const [rows] = await this.pool.execute<RowDataPacket[]>(
-      'SELECT id,deleted_at FROM personal_events WHERE user_id=? AND id=? LIMIT 1', [userId, id]);
-    return rows[0] ?? null;
+      `SELECT CAST(id AS CHAR) AS id, title, start_at AS starts_at, end_at AS ends_at, timezone,
+        status, recurrence_rule, recurrence_exceptions, description, location, deleted_at, ${eventVersionSql} AS version
+        FROM personal_events WHERE user_id=? AND id=? LIMIT 1`, [userId, id]);
+    const row=rows[0];
+    if (row?.recurrence_rule) {const base=seriesTimes(eventSeriesRow(row));return {...row,starts_at:base.start_at,ends_at:base.end_at};}
+    return row ?? null;
   }
 
-  async voiceUpdateConflict(userId: string, id: string, start: Date, end: Date) {
-    const [rows] = await this.pool.execute<(RowDataPacket & {id:string; version:string})[]>(
-      'SELECT id,' + eventVersionSql + ' AS version' + updateConflictSql, [userId, id, end, start]);
-    return {has_conflict: rows.length > 0, conflict_version: conflictVersion(rows)};
+  async voiceUpdateConflict(userId: string, id: string, start: Date, end: Date, scope?: string, original?:string, changes:SeriesChanges={}) {
+    return updateConflictSnapshot(this.pool,userId,id,start,end,scope,false,original,changes);
   }
 
   async voiceCreateConflict(userId: string, start: Date, end: Date) {
     const [rows] = await this.pool.execute<(RowDataPacket & {id:string; version:string})[]>(
-      'SELECT id,' + eventVersionSql + ' AS version FROM personal_events WHERE user_id=? AND deleted_at IS NULL AND start_at < ? AND COALESCE(end_at,start_at) > ? ORDER BY id',
-      [userId, end, start]);
-    return {has_conflict: rows.length > 0, conflict_version: conflictVersion(rows)};
+      'SELECT *,' + eventVersionSql + ' AS version FROM personal_events WHERE user_id=? AND deleted_at IS NULL ORDER BY id',
+      [userId]);
+    const overlaps=overlappingOccurrences(rows,start,end);
+    return {has_conflict: overlaps.length > 0, conflict_version: conflictVersion(overlaps.map(o=>({
+      id:o.occurrence_id,version:rows.find(r=>String(r.id)===o.id)!.version})))};
   }
 
   async listEvents(userId: string, from?: Date, to?: Date, voice = false): Promise<CalendarEventRow[]> {
     const clauses = ['user_id = ?']; const values: unknown[] = [userId];
-    if (from) { clauses.push('(end_at > ? OR (end_at IS NULL AND start_at >= ?))'); values.push(from, from); }
-    if (to) { clauses.push('start_at < ?'); values.push(to); }
-    const version = voice ? ', ' + eventVersionSql + ' AS version' : '';
+    if (from) { clauses.push('(recurrence_rule IS NOT NULL OR end_at > ? OR (end_at IS NULL AND start_at >= ?))'); values.push(from, from); }
+    if (to) { clauses.push('(recurrence_rule IS NOT NULL OR start_at < ?)'); values.push(to); }
+    const version = ', status, location, recurrence_exceptions, ' + eventVersionSql + ' AS version';
     const [rows] = await this.pool.execute<CalendarEventRow[]>(`SELECT id,user_id,title,description,start_at AS starts_at,end_at AS ends_at,timezone,recurrence_rule,created_at,updated_at${version} FROM personal_events WHERE ${clauses.join(' AND ')} AND deleted_at IS NULL ORDER BY start_at ASC, id ASC`, values as never[]);
-    return rows;
+    // No range means a series selector; dated reads expand the same engine used by the website.
+    if (!from && !to && (voice || !rows.some(r=>r.recurrence_rule || r.recurrence_exceptions)))
+      return rows.map(r=>{if(!r.recurrence_rule)return r;const base=seriesTimes(eventSeriesRow(r));return {...r,starts_at:new Date(base.start_at),ends_at:new Date(base.end_at)};});
+    const left=from ?? new Date(Date.now()-30*86400000),right=to ?? new Date(Date.now()+90*86400000);
+    return expandRecurringEvents(rows.map(eventSeriesRow),left,right).filter(o=>
+      new Date(o.start_at)<right && new Date(o.end_at ?? o.start_at)>left).map(o=>({
+      ...o,starts_at:new Date(o.start_at),ends_at:o.end_at ? new Date(o.end_at):null,
+      recurrence_rule:rows.find(r=>String(r.id)===o.id)?.recurrence_rule ?? null,
+      version:rows.find(r=>String(r.id)===o.id)?.version,
+      created_at:new Date(o.created_at || 0),updated_at:new Date(o.updated_at || 0),
+      master:((r)=>r && ({title:r.title,description:r.description,location:r.location,
+        starts_at:seriesTimes(eventSeriesRow(r)).start_at,ends_at:seriesTimes(eventSeriesRow(r)).end_at}))(rows.find(r=>String(r.id)===o.id)),
+    })) as CalendarEventRow[];
   }
 
   async listAssistantTasks(userId: string, mode: 'date'|'overdue'|'incomplete', from?: Date, to?: Date) {
@@ -220,10 +239,10 @@ export class CalendarRepository {
       await connection.beginTransaction();
       await connection.execute('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId]);
       const [rows] = await connection.query<RowDataPacket[]>(
-        'SELECT id FROM personal_events WHERE user_id = ? AND start_at < ? AND COALESCE(end_at, start_at) > ? AND deleted_at IS NULL LIMIT 1 FOR UPDATE',
-        [userId, data.ends_at, data.starts_at],
+        'SELECT * FROM personal_events WHERE user_id=? AND deleted_at IS NULL ORDER BY id FOR UPDATE',
+        [userId],
       );
-      if (rows.length > 0) {
+      if (overlappingOccurrences(rows,data.starts_at as Date,data.ends_at as Date).length > 0) {
         const error = new Error('CALENDAR_CONFLICT');
         (error as Error & { code?: string }).code = 'CALENDAR_CONFLICT';
         throw error;
@@ -262,73 +281,55 @@ export class CalendarRepository {
     return rows.length > 0;
   }
 
-  async createReminder(userId: string, data: Record<string, unknown>, deliveryKey: string, legacyKey?: string): Promise<string> {
+  async createReminder(userId: string, data: Record<string, unknown>): Promise<string> {
     const connection = await this.pool.getConnection();
     try {
       await connection.beginTransaction();
-      if (legacyKey) {
-        const [existing] = await connection.execute<RowDataPacket[]>(
-          'SELECT id FROM reminder_deliveries WHERE idempotency_key = ? LIMIT 1', [legacyKey]);
-        if (existing.length) throw Object.assign(new Error('Equivalent reminder exists'), { code: 'REMINDER_DUPLICATE' });
+      await connection.execute('SELECT id FROM users WHERE id=? FOR UPDATE', [userId]);
+      const eventId = data.calendar_event_id == null ? null : String(data.calendar_event_id);
+      let eventTimezone: string | undefined;
+      if (eventId) {
+        const [events] = await connection.execute<RowDataPacket[]>(
+          'SELECT timezone,recurrence_rule FROM personal_events WHERE user_id=? AND id=? AND deleted_at IS NULL FOR UPDATE',
+          [userId, eventId]);
+        if (!events[0]) throw new NotFoundException('Calendar event not found');
+        if (events[0].recurrence_rule && !data.occurrence_start) throw new ConflictException('Choose an exact occurrence');
+        eventTimezone = events[0].timezone;
       }
-      const [result] = await connection.execute<ResultSetHeader>(
-        `INSERT INTO personal_reminders (user_id,event_id,title,remind_at,timezone,response_behavior,repeat_policy,status,created_at,updated_at)
-         VALUES (?,?,?, ?,?,'notify_only','none','scheduled',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`,
-        [userId, data.calendar_event_id ?? null, data.message, data.remind_at, data.timezone ?? 'UTC'] as never[],
-      );
-      await connection.execute(
-        `INSERT INTO reminder_deliveries (reminder_id,device_id,delivery_channel,status,attempt_count,idempotency_key,created_at)
-         VALUES (?,?,?,'pending',0,?,CURRENT_TIMESTAMP)`,
-        [result.insertId, data.device_id ?? null, data.device_id ? 'VOICE' : 'WEB', deliveryKey] as never[],
-      );
+      const input: ReminderInsert = {
+        user_id: userId, task_id: null, event_id: eventId,
+        remind_at: data.remind_at as Date, message: String(data.message),
+        timezone: normalizeTimezone(eventTimezone ?? (data.timezone as string | undefined)),
+        channel: data.device_id ? 'VOICE' : 'WEB',
+        occurrence_start:typeof data.occurrence_start==='string'?data.occurrence_start:undefined,
+        device_id: data.device_id ? String(data.device_id) : null,
+      };
+      if (await hasEquivalentReminder(connection, input)) {
+        throw Object.assign(new Error('Equivalent reminder exists'), { code: 'REMINDER_DUPLICATE' });
+      }
+      const id = await insertScheduledReminder(connection, input);
       await connection.commit();
-      return String(result.insertId);
+      return id;
     } catch (error) { await connection.rollback(); throw error; } finally { connection.release(); }
   }
 
+  private readonly reminderProjection = `
+    r.id,d.id AS delivery_id,r.user_id,r.event_id AS calendar_event_id,d.device_id,r.title AS message,r.remind_at,
+    r.timezone,d.status,d.attempt_count,d.next_retry_at AS next_attempt_at,
+    d.acknowledged_at,d.last_error,r.created_at,r.updated_at`;
+
   async listReminders(userId: string, status?: string): Promise<ReminderRow[]> {
-    const [rows] = await this.pool.execute<ReminderRow[]>(`SELECT r.id,d.id AS delivery_id,r.user_id,r.event_id AS calendar_event_id,d.device_id,r.title AS message,r.remind_at,r.timezone,d.status,d.attempt_count,d.next_retry_at AS next_attempt_at,d.acknowledged_at,d.last_error,r.created_at,r.updated_at FROM personal_reminders r JOIN reminder_deliveries d ON d.reminder_id=r.id WHERE r.user_id = ?${status ? ' AND d.status = ?' : ''} ORDER BY r.remind_at ASC, r.id ASC, d.id ASC`, status ? [userId, status] : [userId]);
+    const [rows] = await this.pool.execute<ReminderRow[]>(`SELECT ${this.reminderProjection}
+      FROM personal_reminders r JOIN reminder_deliveries d ON d.reminder_id=r.id
+      WHERE r.user_id=?${status ? ' AND d.status=?' : ''} ORDER BY r.remind_at,r.id,d.id`,
+      status ? [userId, status] : [userId]);
     return rows;
   }
 
   async findReminder(id: string): Promise<ReminderRow | null> {
-    const [rows] = await this.pool.execute<ReminderRow[]>('SELECT r.id,r.user_id,r.event_id AS calendar_event_id,d.device_id,r.title AS message,r.remind_at,r.timezone,d.status,d.attempt_count,d.next_retry_at AS next_attempt_at,d.acknowledged_at,d.last_error,r.created_at,r.updated_at FROM personal_reminders r JOIN reminder_deliveries d ON d.reminder_id=r.id WHERE r.id = ? LIMIT 1', [id]);
+    const [rows] = await this.pool.execute<ReminderRow[]>(`SELECT ${this.reminderProjection}
+      FROM personal_reminders r JOIN reminder_deliveries d ON d.reminder_id=r.id WHERE r.id=? LIMIT 1`, [id]);
     return rows[0] ?? null;
-  }
-
-  async claimDue(limit: number): Promise<ReminderRow[]> {
-    const connection = await this.pool.getConnection();
-    try {
-      await connection.beginTransaction();
-      // Lock eligible delivery rows before changing their state. A concurrent
-      // worker waits for this transaction, then its locking read observes the
-      // committed `queued` state and cannot claim the same delivery.
-      const [rows] = await connection.execute<ReminderRow[]>(
-        `SELECT r.id,r.user_id,r.event_id AS calendar_event_id,d.device_id,r.title AS message,r.remind_at,r.timezone,d.status,d.attempt_count,d.next_retry_at AS next_attempt_at,d.acknowledged_at,d.last_error,r.created_at,r.updated_at FROM personal_reminders r JOIN reminder_deliveries d ON d.reminder_id=r.id WHERE d.status IN ('pending','failed') AND r.remind_at <= UTC_TIMESTAMP() AND (d.next_retry_at IS NULL OR d.next_retry_at <= UTC_TIMESTAMP())
-         ORDER BY r.remind_at ASC, r.id ASC LIMIT ? FOR UPDATE`, [limit],
-      );
-      for (const row of rows) {
-        await connection.execute(
-          `UPDATE reminder_deliveries SET status='queued',attempt_count=attempt_count+1 WHERE reminder_id=? AND status IN ('pending','failed')`,
-          [row.id],
-        );
-      }
-      await connection.commit();
-      return rows;
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
-  }
-
-  async acknowledge(id: string, result: 'delivered' | 'failed', failureCode?: string): Promise<void> {
-    if (result === 'delivered') {
-      await this.pool.execute(`UPDATE reminder_deliveries SET status='delivered',delivered_at=COALESCE(delivered_at,UTC_TIMESTAMP()),last_error=NULL,next_retry_at=NULL WHERE reminder_id=? AND status IN ('queued','sent')`, [id]);
-    } else {
-      await this.pool.execute(`UPDATE reminder_deliveries SET status='failed',last_error=?,next_retry_at=DATE_ADD(UTC_TIMESTAMP(), INTERVAL 5 MINUTE) WHERE reminder_id=? AND status IN ('queued','sent')`, [failureCode ?? 'DELIVERY_FAILED', id]);
-    }
   }
 
   async confirmReceipt(userId: string, reminderId: string, deliveryId: string) {

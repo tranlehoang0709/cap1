@@ -1,4 +1,5 @@
 #include "application.h"
+#include <utility>
 #include "assets.h"
 #include "assets/lang_config.h"
 #include "audio_codec.h"
@@ -50,6 +51,7 @@ Application::Application() : notify_player_(audio_service_) {
         .callback = [](void* arg) {
             auto* app = static_cast<Application*>(arg);
             xEventGroupSetBits(app->event_group_, MAIN_EVENT_VAD_SILENCE_TIMEOUT);
+            ESP_LOGI(TAG, "LAN_VAD timer_expire at_us=%lld", static_cast<long long>(esp_timer_get_time()));
         },
         .arg = this,
         .dispatch_method = ESP_TIMER_TASK,
@@ -68,7 +70,8 @@ Application::~Application() {
     }
 #if CONFIG_AIVA_LAN_BOOTSTRAP
     if (lan_vad_silence_timer_ != nullptr) {
-        esp_timer_stop(lan_vad_silence_timer_);
+        const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
+        ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=destroy result=%d", static_cast<int>(timer_stop));
         esp_timer_delete(lan_vad_silence_timer_);
     }
 #endif
@@ -105,17 +108,24 @@ void Application::Initialize() {
         if (speaking) {
             lan_vad_speech_seen_.store(true);
             lan_vad_silence_since_us_.store(0);
-            if (lan_vad_silence_timer_ != nullptr)
-                esp_timer_stop(lan_vad_silence_timer_);
+            if (lan_vad_silence_timer_ != nullptr) {
+                const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
+                ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=speech result=%d", static_cast<int>(timer_stop));
+            }
         } else if (lan_vad_speech_seen_.load()) {
             lan_vad_silence_since_us_.store(esp_timer_get_time());
             if (lan_vad_silence_timer_ != nullptr) {
-                esp_timer_stop(lan_vad_silence_timer_);
-                esp_timer_start_once(lan_vad_silence_timer_, 2000000);
+                const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
+                const auto timer_start = esp_timer_start_once(lan_vad_silence_timer_, 2000000);
+                ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=silence_reset result=%d", static_cast<int>(timer_stop));
+                ESP_LOGI(TAG, "LAN_VAD timer_start delay_us=2000000 result=%d", static_cast<int>(timer_start));
             }
         }
 #endif
         xEventGroupSetBits(event_group_, MAIN_EVENT_VAD_CHANGE);
+#if CONFIG_AIVA_LAN_BOOTSTRAP
+        ESP_LOGI(TAG, "LAN_VAD transition=%s seen=%d silence_since_us=%lld", speaking ? "speech" : "silence", lan_vad_speech_seen_.load(), static_cast<long long>(lan_vad_silence_since_us_.load()));
+#endif
     };
     callbacks.on_playback_drained = [this]() {
         xEventGroupSetBits(event_group_, MAIN_EVENT_PLAYBACK_DRAINED);
@@ -124,6 +134,10 @@ void Application::Initialize() {
         notify_player_.OnPlaybackProgress(playback_id, media_position_ms);
     };
     callbacks.on_playback_output = [this](uint32_t id, bool success) {
+        if (notify_player_.IsActive(id)) {
+            notify_player_.OnPlaybackOutput(id, success);
+            return;
+        }
         voice_playback_.Played(id, success);
     };
     audio_service_.SetCallbacks(callbacks);
@@ -264,7 +278,7 @@ void Application::Run() {
 
         if (bits & MAIN_EVENT_PLAYBACK_DRAINED) {
             CheckVoicePlayback();
-            if (audio_service_.IsPlaybackIdle()) {
+            if (notification_attempt_.empty() && audio_service_.IsPlaybackIdle()) {
                 notify_player_.OnPlaybackDrained();
             }
             // Deferred listening start (auto mode): the playback queue has
@@ -787,9 +801,26 @@ bool Application::InitializeProtocol() {
                 }
             }
 
-            Schedule([this, url = std::string(audio_url->valuestring),
-                      subtitles = std::move(subtitles)]() mutable {
-                StartNotification(std::move(url), std::move(subtitles));
+            const auto delivery = cJSON_GetObjectItem(root, "delivery_id");
+            const auto attempt = cJSON_GetObjectItem(root, "attempt");
+            const auto session = cJSON_GetObjectItem(root, "session_id");
+            if ((delivery || attempt) && (!cJSON_IsString(delivery) || !cJSON_IsString(attempt)
+                    || !cJSON_IsString(session) || protocol_->session_id() != session->valuestring))
+                return;
+            if (attempt) {
+                const std::string key = attempt->valuestring;
+                const std::string id = delivery->valuestring;
+                if (key.size() != 48 || key.find_first_not_of("0123456789abcdef") != std::string::npos
+                        || id.empty() || id.size() > 19 || id.find_first_not_of("0123456789") != std::string::npos
+                        || std::string(audio_url->valuestring).compare(0, 8, "https://") != 0)
+                    return;
+            }
+            Schedule([this, url = std::string(audio_url->valuestring), subtitles = std::move(subtitles),
+                      delivery_id = std::string(delivery ? delivery->valuestring : ""),
+                      attempt_id = std::string(attempt ? attempt->valuestring : ""),
+                      session_id = protocol_->session_id()]() mutable {
+                if (!protocol_ || protocol_->session_id() != session_id) return;
+                StartNotification(std::move(url), std::move(subtitles), std::move(delivery_id), std::move(attempt_id));
             });
         } else if (strcmp(type->valuestring, "tts") == 0) {
             auto state = cJSON_GetObjectItem(root, "state");
@@ -933,9 +964,12 @@ bool Application::InitializeProtocol() {
                             const auto remaining = 2000000 - (esp_timer_get_time() - silence_since);
                             if (remaining <= 0) {
                                 xEventGroupSetBits(event_group_, MAIN_EVENT_VAD_SILENCE_TIMEOUT);
+                                ESP_LOGI(TAG, "LAN_VAD timer_expire reason=admission remaining_us=%lld", static_cast<long long>(remaining));
                             } else if (lan_vad_silence_timer_ != nullptr) {
-                                esp_timer_stop(lan_vad_silence_timer_);
-                                esp_timer_start_once(lan_vad_silence_timer_, remaining);
+                                const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
+                                const auto timer_start = esp_timer_start_once(lan_vad_silence_timer_, remaining);
+                                ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=admission_reset result=%d", static_cast<int>(timer_stop));
+                                ESP_LOGI(TAG, "LAN_VAD timer_start reason=admission delay_us=%lld result=%d", static_cast<long long>(remaining), static_cast<int>(timer_start));
                             }
                         }
                     }
@@ -944,8 +978,10 @@ bool Application::InitializeProtocol() {
                 if (active_server_turn_id_ != turn_id)
                     return;
                 if (status_name == "processing") {
-                    if (lan_vad_silence_timer_ != nullptr)
-                        esp_timer_stop(lan_vad_silence_timer_);
+                    if (lan_vad_silence_timer_ != nullptr) {
+                        const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
+                        ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=processing result=%d", static_cast<int>(timer_stop));
+                    }
                     lan_audio_capture_pending_ = false;
                     Board::GetInstance().GetDisplay()->SetStatus("Đang xử lý...");
                 } else if (status_name == "failed") {
@@ -1209,8 +1245,10 @@ void Application::HandleStopListeningEvent() {
         ESP_LOGI(TAG, "LAN microphone turn ended; Opus packets sent=%lu speech_seen=%d",
                  static_cast<unsigned long>(lan_audio_packets_sent_),
                  lan_vad_speech_seen_.load() ? 1 : 0);
-        if (lan_vad_silence_timer_ != nullptr)
-            esp_timer_stop(lan_vad_silence_timer_);
+        if (lan_vad_silence_timer_ != nullptr) {
+            const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
+            ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=listen_stop result=%d", static_cast<int>(timer_stop));
+        }
         lan_vad_speech_seen_.store(false);
         lan_vad_silence_since_us_.store(0);
         lan_turn_speech_seen_ = false;
@@ -1233,11 +1271,13 @@ void Application::HandleLanVadSilenceTimeout() {
         lan_mic_admission_pending_ || !lan_vad_speech_seen_.load() ||
         audio_service_.IsVoiceDetected() || silence_since == 0 ||
         esp_timer_get_time() - silence_since < 2000000) {
+        ESP_LOGI(TAG, "LAN_VAD timeout_blocked state=%d admitted=%d pending=%d seen=%d voice=%d silence_since_us=%lld now_us=%lld", static_cast<int>(GetDeviceState()), !active_server_turn_id_.empty(), lan_mic_admission_pending_, lan_vad_speech_seen_.load(), audio_service_.IsVoiceDetected(), static_cast<long long>(silence_since), static_cast<long long>(esp_timer_get_time()));
         return;
     }
     lan_vad_speech_seen_.store(false);
     lan_vad_silence_since_us_.store(0);
     lan_turn_speech_seen_ = false;
+    ESP_LOGI(TAG, "LAN_VAD timeout_accepted elapsed_us=%lld", static_cast<long long>(esp_timer_get_time() - silence_since));
     HandleStopListeningEvent();  // One server boundary after 2,000 ms of AFE silence.
 #endif
 }
@@ -1304,8 +1344,10 @@ void Application::BeginWakeWordInvoke(const std::string& wake_word) {
     lan_pending_wake_audio_.clear();
     lan_vad_speech_seen_.store(false);
     lan_vad_silence_since_us_.store(0);
-    if (lan_vad_silence_timer_ != nullptr)
-        esp_timer_stop(lan_vad_silence_timer_);
+    if (lan_vad_silence_timer_ != nullptr) {
+        const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
+        ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=wake_reset result=%d", static_cast<int>(timer_stop));
+    }
     // Keep the existing AFE/VAD active while the server admits the turn.
     // Encoded frames are held in the bounded RAM queue until its scoped ACK.
     audio_service_.EnableVoiceProcessing(true);
@@ -1398,8 +1440,10 @@ void Application::HandleStateChangedEvent() {
         case kDeviceStateUnknown:
         case kDeviceStateIdle:
 #if CONFIG_AIVA_LAN_BOOTSTRAP
-            if (lan_vad_silence_timer_ != nullptr)
-                esp_timer_stop(lan_vad_silence_timer_);
+            if (lan_vad_silence_timer_ != nullptr) {
+                const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
+                ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=idle result=%d", static_cast<int>(timer_stop));
+            }
             lan_vad_speech_seen_.store(false);
             lan_vad_silence_since_us_.store(0);
             lan_turn_speech_seen_ = false;
@@ -1496,8 +1540,10 @@ void Application::StartListeningAudio() {
         lan_vad_speech_seen_.store(false);
         lan_vad_silence_since_us_.store(0);
         lan_turn_speech_seen_ = false;
-        if (lan_vad_silence_timer_ != nullptr)
-            esp_timer_stop(lan_vad_silence_timer_);
+        if (lan_vad_silence_timer_ != nullptr) {
+            const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
+            ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=listen_start_reset result=%d", static_cast<int>(timer_stop));
+        }
     }
 #endif
 
@@ -1533,8 +1579,27 @@ void Application::ConfigureWakeWordForListening() {
 #endif
 }
 
-void Application::StartNotification(std::string audio_url, std::vector<NotifySubtitle> subtitles) {
+void Application::SendNotificationResult(const std::string& delivery, const std::string& attempt, const char* state) {
+    if (!protocol_ || delivery.empty() || attempt.empty()) return;
+    auto* json = cJSON_CreateObject();
+    if (!json) return;
+    cJSON_AddStringToObject(json, "type", "notify_ack");
+    cJSON_AddStringToObject(json, "session_id", protocol_->session_id().c_str());
+    cJSON_AddStringToObject(json, "delivery_id", delivery.c_str());
+    cJSON_AddStringToObject(json, "attempt", attempt.c_str());
+    cJSON_AddStringToObject(json, "state", state);
+    auto* text = cJSON_PrintUnformatted(json);
+    if (text) {
+        protocol_->SendNotifyAck(text);
+        cJSON_free(text);
+    }
+    cJSON_Delete(json);
+}
+
+void Application::StartNotification(std::string audio_url, std::vector<NotifySubtitle> subtitles,
+                                    std::string delivery, std::string attempt) {
     if (GetDeviceState() != kDeviceStateIdle || notify_player_.IsBusy()) {
+        SendNotificationResult(delivery, attempt, "failed");
         ESP_LOGW(TAG, "Ignoring notify message while device is busy");
         return;
     }
@@ -1549,15 +1614,18 @@ void Application::StartNotification(std::string audio_url, std::vector<NotifySub
     }
 
     if (!SetDeviceState(kDeviceStateNotifying)) {
+        SendNotificationResult(delivery, attempt, "failed");
         board.SetPowerSaveLevel(PowerSaveLevel::LOW_POWER);
         return;
     }
 
     audio_service_.ResetDecoder();
-    uint32_t playback_id = ++notification_playback_id_;
-    if (playback_id == 0) {
-        playback_id = ++notification_playback_id_;
-    }
+    notification_delivery_ = std::move(delivery);
+    notification_attempt_ = std::move(attempt);
+    notification_playback_id_ = ((notification_playback_id_ + 1) & 0x3fffffff) |
+        (notification_attempt_.empty() ? 0 : 0xc0000000u);
+    if (!notification_playback_id_) notification_playback_id_ = 1;
+    const uint32_t playback_id = notification_playback_id_;
     audio_service_.PlaySound(Lang::Sounds::OGG_POPUP);
 
     bool started = notify_player_.Start(
@@ -1571,15 +1639,17 @@ void Application::StartNotification(std::string audio_url, std::vector<NotifySub
         },
         [this](uint32_t id, bool success) {
             Schedule([this, id, success]() { HandleNotificationFinished(id, success); });
-        });
+        }, notification_attempt_);
 
     if (!started) {
+        SendNotificationResult(std::exchange(notification_delivery_, {}), std::exchange(notification_attempt_, {}), "failed");
         ESP_LOGE(TAG, "Failed to start notification playback");
         StopNotification();
     }
 }
 
 void Application::StopNotification() {
+    SendNotificationResult(std::exchange(notification_delivery_, {}), std::exchange(notification_attempt_, {}), "interrupted");
     notify_player_.Stop();
     audio_service_.ResetDecoder();
     auto& board = Board::GetInstance();
@@ -1596,6 +1666,8 @@ void Application::HandleNotificationFinished(uint32_t playback_id, bool success)
     }
     ESP_LOGI(TAG, "Notification playback %lu %s", static_cast<unsigned long>(playback_id),
              success ? "completed" : "failed");
+    SendNotificationResult(std::exchange(notification_delivery_, {}), std::exchange(notification_attempt_, {}),
+                           success ? "completed" : "failed");
     StopNotification();
 }
 
@@ -1641,6 +1713,10 @@ void Application::SetListeningMode(ListeningMode mode) {
 }
 
 void Application::CheckVoicePlayback() {
+    if (!notification_attempt_.empty() && GetDeviceState() == kDeviceStateNotifying
+            && audio_service_.IsPlaybackIdle() && Board::GetInstance().GetAudioCodec()->IsOutputDrained()) {
+        notify_player_.OnPlaybackDrained();
+    }
     if (!protocol_ || !protocol_->HasHalfDuplexPlayback())
         return;
     auto event = voice_playback_.Poll(audio_service_.IsPlaybackIdle(),

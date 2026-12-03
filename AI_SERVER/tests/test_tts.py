@@ -221,21 +221,24 @@ def test_playback_normalizes_plain_response_and_speaks_one_safe_fallback(answer,
 
 def test_local_robot_coalesces_more_than_eight_sentences(monkeypatch):
     from types import SimpleNamespace
+    from app.core.runtime_config import LocalLLMSettings
+    from app.core.local_stt_config import LocalSTTSettings
+    from app.core.robot_config import RobotSettings
 
     from app.services import live_local
 
-    monkeypatch.setattr(live_local, "OpusCodec", lambda *_: None)
+    monkeypatch.setattr(live_local, "OpusCodec", lambda *_: SimpleNamespace(close=lambda: None))
 
     async def scenario():
         provider, output = MockTTS(((b"ab",),)), MockAudioOutput()
-        provider.settings = SimpleNamespace(model=CONFIG.model)
+        provider.settings = SimpleNamespace(model=CONFIG.model, max_text_chars=400)
         state = SimpleNamespace(
-            robot_settings=SimpleNamespace(
+            robot_settings=RobotSettings(_env_file=None, enabled=False,
                 max_turn_duration_ms=15000, min_silence_ms=700,
                 transcript_stability_ms=300, deadline_seconds=2,
             ),
-            local_llm_settings=LLMSettings(_env_file=None, max_output_chars=400),
-            local_llm=None, local_stt=None, local_tts=provider,
+            local_llm_settings=LocalLLMSettings(_env_file=None, max_output_chars=400),
+            local_llm=None, local_stt=SimpleNamespace(settings=LocalSTTSettings(_env_file=None)), local_tts=provider,
             live_usage_reporter=None, live_execution_slots=None,
             backend_settings=SimpleNamespace(
                 url="http://unused.invalid", timeout_seconds=1, device_token=None,
@@ -251,7 +254,7 @@ def test_local_robot_coalesces_more_than_eight_sentences(monkeypatch):
             ),
         )
         orch, *_ = live_local.create_local_robot(state, None, session, "test-session", 1)
-        assert orch.playback.limits.max_segments == 400
+        assert orch.playback.limits.max_segments == state.local_llm_settings.voice_chat_max_output_chars
         sentences = tuple(f"Sentence {index}." for index in range(1, 11))
         answer = " ".join(sentences)
         chunks = tuple(

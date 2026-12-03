@@ -34,11 +34,13 @@ class PlanningVoiceFlow:
         self.engine = engine
         self.clock = clock
 
-    async def handle(self, text, context, *, other_pending=False):
+    async def handle(self, text, context, *, other_pending=False, proposal=None):
         normalized = normalize_confirmation(text)
         draft = self.engine.current
         pending = draft is not None and draft.dialogue.confirmation != 'DECLINED'
-        new = activated_planning(normalized)
+        new = proposal is not None or activated_planning(normalized)
+        if proposal is not None and pending:
+            return 'Phiên đang có bản nháp kế hoạch. Hãy giữ hoặc hủy bản nháp trước khi lập kế hoạch mới.'
         if not pending and not new and _EXPLICIT_SAVE.search(normalized) and (
                 planning_control(text) == ConfirmationKind.CONFIRM):
             return 'Phiên này chưa có bản dự thảo kế hoạch để lưu.'
@@ -47,8 +49,14 @@ class PlanningVoiceFlow:
         now = self.clock()
         try:
             if new:
-                analysis, schedule = await self.engine.analyze(
-                    text, activated=True, reference_time=now, request_context=context)
+                if proposal is None:
+                    analysis, schedule = await self.engine.analyze(
+                        text, activated=True, reference_time=now, request_context=context)
+                else:
+                    analysis, schedule = proposal
+                    context.check()
+                    if analysis.raw_input != text:
+                        raise ValueError('Planning proposal belongs to a different turn')
                 updated = await self.engine.propose(analysis, schedule, request_context=context,
                     expected_revision=draft.revision if draft else None)
                 return format_draft(updated)

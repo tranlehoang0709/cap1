@@ -26,9 +26,11 @@ public:
     ~NotifyPlayer();
 
     bool Start(std::string audio_url, std::vector<NotifySubtitle> subtitles, uint32_t playback_id,
-               SubtitleCallback subtitle_callback, FinishedCallback finished_callback);
+               SubtitleCallback subtitle_callback, FinishedCallback finished_callback,
+               std::string access_key = {});
     void Stop();
     void OnPlaybackProgress(uint32_t playback_id, uint32_t media_position_ms);
+    void OnPlaybackOutput(uint32_t playback_id, bool success);
     void OnPlaybackDrained();
     bool IsActive(uint32_t playback_id = 0) const;
     bool IsBusy() const;
@@ -37,6 +39,7 @@ private:
     AudioService& audio_service_;
     mutable std::mutex mutex_;
     std::string audio_url_;
+    std::string access_key_;
     std::vector<NotifySubtitle> subtitles_;
     std::string displayed_text_;
     SubtitleCallback subtitle_callback_;
@@ -53,6 +56,10 @@ private:
     bool stream_started_ = false;
     bool playback_drained_ = false;
     bool completion_reported_ = false;
+    bool checked_output_ = false;
+    bool output_failed_ = false;
+    uint32_t queued_frames_ = 0;
+    uint32_t output_frames_ = 0;
 
     static void WorkerEntry(void* arg);
     void WorkerTask();

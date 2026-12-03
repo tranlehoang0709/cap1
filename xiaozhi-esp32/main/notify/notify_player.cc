@@ -29,7 +29,7 @@ NotifyPlayer::~NotifyPlayer() { Stop(); }
 
 bool NotifyPlayer::Start(std::string audio_url, std::vector<NotifySubtitle> subtitles,
                          uint32_t playback_id, SubtitleCallback subtitle_callback,
-                         FinishedCallback finished_callback) {
+                         FinishedCallback finished_callback, std::string access_key) {
     if (playback_id == 0 || !IsSupportedUrl(audio_url)) {
         return false;
     }
@@ -45,6 +45,10 @@ bool NotifyPlayer::Start(std::string audio_url, std::vector<NotifySubtitle> subt
             return false;
         }
         audio_url_ = std::move(audio_url);
+        checked_output_ = !access_key.empty();
+        output_failed_ = false;
+        queued_frames_ = output_frames_ = 0;
+        access_key_ = std::move(access_key);
         subtitles_ = std::move(subtitles);
         displayed_text_.clear();
         subtitle_callback_ = std::move(subtitle_callback);
@@ -137,11 +141,19 @@ NotifyPlayer::FinishedCallback NotifyPlayer::CompleteLocked(uint32_t& playback_i
     return finished_callback_;
 }
 
+void NotifyPlayer::OnPlaybackOutput(uint32_t playback_id, bool success) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!active_ || playback_id != playback_id_ || !checked_output_) return;
+    ++output_frames_;
+    output_failed_ |= !success;
+}
+
 void NotifyPlayer::OnPlaybackDrained() {
     FinishedCallback callback;
     uint32_t playback_id = 0;
     uint32_t underrun_count = 0;
     uint32_t media_position_ms = 0;
+    bool success = false;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         if (!active_) {
@@ -149,6 +161,7 @@ void NotifyPlayer::OnPlaybackDrained() {
         }
         playback_drained_ = true;
         if (http_finished_) {
+            success = !checked_output_ || (!output_failed_ && queued_frames_ > 0 && output_frames_ == queued_frames_);
             callback = CompleteLocked(playback_id);
         } else if (stream_started_) {
             underrun_count = ++underrun_count_;
@@ -161,7 +174,7 @@ void NotifyPlayer::OnPlaybackDrained() {
                  static_cast<unsigned long>(media_position_ms));
     }
     if (callback) {
-        callback(playback_id, true);
+        callback(playback_id, success);
     }
 }
 
@@ -186,6 +199,12 @@ void NotifyPlayer::WorkerTask() {
         http->SetTimeout(kHttpTimeoutMs);
         http->SetHeader("Accept", "audio/ogg, application/ogg");
         http->SetHeader("Accept-Encoding", "identity");
+        std::string access_key;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            access_key = std::move(access_key_);
+        }
+        if (!access_key.empty()) http->SetHeader("X-AIVA-Notify-Key", access_key.c_str());
         const bool opened = http->Open("GET", audio_url);
         if (opened) {
             const int status = http->GetStatusCode();
@@ -215,6 +234,7 @@ void NotifyPlayer::WorkerTask() {
                                 return;
                             }
                             playback_drained_ = false;
+                            ++queued_frames_;
                         }
 
                         if (!audio_service_.PushPacketToDecodeQueue(std::move(packet), true)) {
@@ -271,7 +291,7 @@ void NotifyPlayer::WorkerTask() {
                 callback = CompleteLocked(completed_playback_id);
             } else {
                 http_finished_ = true;
-                if (playback_drained_) {
+                if (playback_drained_ && !checked_output_) {
                     callback = CompleteLocked(completed_playback_id);
                     report_success = true;
                 }

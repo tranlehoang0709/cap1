@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PoolConnection, RowDataPacket } from 'mysql2/promise';
+import { reminderBindingSql } from './reminder-storage';
 
 export async function recordReminderReceipt(
   connection: PoolConnection, userId: string, reminderId: string, deliveryId: string, deviceId?: string,
@@ -7,8 +8,10 @@ export async function recordReminderReceipt(
   const [rows] = await connection.execute<RowDataPacket[]>(`
     SELECT d.status, d.acknowledged_at
     FROM reminder_deliveries d JOIN personal_reminders r ON r.id = d.reminder_id
+    LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
     WHERE r.user_id = ? AND r.id = ? AND d.id = ?
       ${deviceId ? "AND d.device_id = ? AND d.delivery_channel = 'VOICE'" : ''}
+      AND (r.event_id IS NULL OR ${reminderBindingSql})
     FOR UPDATE`, deviceId ? [userId, reminderId, deliveryId, deviceId] : [userId, reminderId, deliveryId]);
   const delivery = rows[0];
   if (!delivery) throw new NotFoundException('Reminder delivery not found');
@@ -20,8 +23,7 @@ export async function recordReminderReceipt(
     const [time] = await connection.execute<RowDataPacket[]>('SELECT UTC_TIMESTAMP() AS acknowledged_at');
     acknowledgedAt = delivery.acknowledged_at ?? time[0].acknowledged_at;
     await connection.execute(`
-      UPDATE reminder_deliveries SET status = 'acknowledged', acknowledged_at = ?,
-             last_error = NULL, next_retry_at = NULL
+      UPDATE reminder_deliveries SET status = 'acknowledged', acknowledged_at = ?
       WHERE id = ? AND reminder_id = ?`, [acknowledgedAt, deliveryId, reminderId]);
   }
   return { reminderId, deliveryId, status: 'acknowledged' as const, acknowledgedAt };

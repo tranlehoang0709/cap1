@@ -115,8 +115,8 @@ describe('Recurrence engine (PA-01/PA-02)', () => {
 
 describe('PersonalAssistantService Reminder & Recurring Event rules', () => {
   const makeService = () => {
-    const repo = {
-      withTransaction: jest.fn(async (fn: (conn: unknown) => Promise<unknown>) => fn({})),
+    const repo: any = {
+      withTransaction: jest.fn(async (fn: (conn: unknown) => Promise<unknown>) => fn({execute:jest.fn(async()=>[[]])})),
       findEventByIdRaw: jest.fn(),
       findTaskByIdRaw: jest.fn(),
       verifyUserDeviceOwnership: jest.fn(),
@@ -139,6 +139,10 @@ describe('PersonalAssistantService Reminder & Recurring Event rules', () => {
       updateEventFields: jest.fn(async (_conn, id, fields) => ({ id, ...fields })),
       processDueWebReminders: jest.fn().mockResolvedValue({ processed: 1, delivered: 1, retried: 0 }),
     };
+    repo.reminderEvents = jest.fn(async (_owner, filter) => {
+      const row = await repo.findEventByIdRaw(filter.event_id);
+      return row ? [{...row, starts_at:row.start_at, ends_at:row.end_at}] : [];
+    });
     const service = new PersonalAssistantService(repo as unknown as PersonalAssistantRepository);
     return { service, repo };
   };
@@ -172,7 +176,7 @@ describe('PersonalAssistantService Reminder & Recurring Event rules', () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it('resets reminder delivery when remind_at is rescheduled', async () => {
+  it('rejects rescheduling a delivered reminder instead of replaying it', async () => {
     const { service, repo } = makeService();
     repo.findReminderByIdRaw.mockResolvedValue({
       id: '7',
@@ -185,12 +189,9 @@ describe('PersonalAssistantService Reminder & Recurring Event rules', () => {
       task_id: null,
       event_id: null,
     });
-    await service.updateReminder('1', '7', { remind_at: '2026-12-02T08:00:00.000Z' });
-    expect(repo.updateReminderFields).toHaveBeenCalledWith(
-      expect.anything(),
-      '7',
-      expect.objectContaining({ status: 'pending', reset_delivery: true })
-    );
+    await expect(service.updateReminder('1', '7', { remind_at: '2026-12-02T08:00:00.000Z' }))
+      .rejects.toThrow(ConflictException);
+    expect(repo.updateReminderFields).not.toHaveBeenCalled();
   });
 
   it('enforces user ownership on reminder and event access', async () => {

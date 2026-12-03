@@ -14,7 +14,7 @@ from app.core.logging import (
 )
 import os
 from app.models.audio import AudioError, AudioFrame, AudioMetadata, ErrorCode, TranscriptionResult, positive_int
-from app.models.llm import ConversationKey, LLMError, ProviderDelta, ProviderDone
+from app.models.llm import ConversationKey, LLMError, LLMErrorCode, ProviderDelta, ProviderDone
 from app.models.tts import PlaybackLimits, PlaybackReceipt, TTSConfig, TTSError
 from app.services.audio_context import AudioContext, VoiceDeadlines
 from app.services.audio_input import BoundedAudioInput
@@ -101,6 +101,7 @@ class AIOrchestrator:
                  defer_stt_until_input_complete: bool = False,
                  prompt_enricher=None,
                  transcript_handler=None,
+                 require_chat_admission: bool = False,
                  pa01_session_ref: str | None = None,
                  voice_deadlines: VoiceDeadlines | None = None,
                  chat_runner: LLMRunner | None = None,
@@ -116,6 +117,7 @@ class AIOrchestrator:
         self.defer_stt_until_input_complete = defer_stt_until_input_complete
         self.prompt_enricher = prompt_enricher
         self.transcript_handler = transcript_handler
+        self.require_chat_admission = require_chat_admission
         self.pa01_session_ref = pa01_session_ref
         self.voice_deadlines = voice_deadlines
         self.chat_runner = chat_runner
@@ -195,11 +197,26 @@ class AIOrchestrator:
             return False  # BEFORE VAD, framing/conversion, STT input or holding buffer.
         try:
             return self.turn.microphone(frame, metadata=self.metadata, at_ms=self.clock())
-        except Exception:
-            self._error = "input_error"
-            self._state(SessionState.ERROR)
-            self.turn.cancel()
+        except Exception as error:
+            return self.fail_input(error)
+
+    def fail_input(self, error, *, stage='microphone'):
+        """Retire invalid ingress without losing its safe exception/limit evidence."""
+        if self.turn is None or self.state != SessionState.LISTENING:
             return False
+        audio = self.turn.audio
+        code = getattr(getattr(error, 'code', None), 'value', 'invalid_audio')
+        log_event(get_logger('orchestrator'), logging.ERROR, 'voice.input_error',
+                  'Input turn rejected', turn_ref=self._ref(), stage=stage,
+                  error_type=type(error).__name__, error_code=code,
+                  buffered_bytes=audio.buffered_bytes, buffered_frames=audio.buffered_frames,
+                  max_input_bytes=audio.max_bytes, max_input_frames=audio.max_frames,
+                  exc_info=(type(error), error, error.__traceback__))
+        self._input_stopped = True
+        self._error = 'input_error'
+        self._state(SessionState.ERROR)
+        self.turn.cancel()  # Discard audio and wake the task, never start STT.
+        return False
 
     @property
     def accepting_input(self):
@@ -272,6 +289,9 @@ class AIOrchestrator:
         trace_event("stt", "START", started_at=started, request_id=self._ref(), context=self.key)
         log_event(get_logger("orchestrator"), logging.INFO, "stt.start", "STT started", turn_ref=self._ref(), stage="stt")
         final = None
+        diagnostic_token = pa01_diagnostic_session_ref.set(self.pa01_session_ref)
+        turn_token = voice_turn_ref.set(self._ref())
+        pa01_delete_diagnostic('stt.input_start', capture_device_id=self.key.device_id)
         try:
             async for result in stream_transcription(self.stt, _InputLease(turn.audio), turn.audio.context):
                 turn.audio.context.check()
@@ -288,9 +308,13 @@ class AIOrchestrator:
         except Exception as error:
             trace_event("stt", "ERROR", started_at=started, request_id=self._ref(), context=self.key, error=error)
             raise
+        finally:
+            voice_turn_ref.reset(turn_token)
+            pa01_diagnostic_session_ref.reset(diagnostic_token)
         if self.pa01_session_ref and final is not None:
             pa01_delete_diagnostic('CP02.stt_final', session_ref=self.pa01_session_ref,
-                                   turn_ref=self._ref(), text=final.text)
+                                   turn_ref=self._ref(), capture_device_id=self.key.device_id,
+                                   text=final.text)
         if final is None or not final.text.strip():
             error = _Failure("empty_transcript")
             trace_event("stt", "ERROR", started_at=started, request_id=self._ref(), context=self.key, error=error)
@@ -329,8 +353,15 @@ class AIOrchestrator:
             owner = self
             first_audio_sent = False
 
+            def chat_admitted():
+                return (not owner.require_chat_admission or
+                        getattr(turn.audio.context, 'general_chat_admission', None)
+                        == (owner.key, final.text))
+
             class ObservedLLM:
                 async def stream(_, request, context):
+                    if not chat_admitted():
+                        raise LLMError(LLMErrorCode.INVALID_INPUT)
                     inference_started = time.monotonic()
                     trace_event("gemma.inference", "START", started_at=inference_started,
                                 request_id=owner._ref(), context=owner.key)
@@ -382,12 +413,23 @@ class AIOrchestrator:
 
             class ObservedTTS:
                 async def synthesize(_, request, context):
+                    # Enforce the source boundary for every streamed segment,
+                    # before Piper sees text. A missing handler reply is not
+                    # evidence that a business request became General Chat.
+                    if direct is None and not chat_admitted():
+                        raise LLMError(LLMErrorCode.INVALID_INPUT)
+                    trace_event('tts.response_source', 'END', request_id=owner._ref(),
+                                context=owner.key,
+                                response_source='handler' if direct is not None else 'general_chat',
+                                execution_authority='handler_only')
                     started = time.monotonic()
                     trace_event("tts", "START", started_at=started, request_id=owner._ref(), context=owner.key)
                     if owner.pa01_session_ref:
                         pa01_delete_diagnostic('CP04.pre_tts_response', session_ref=owner.pa01_session_ref,
                                                turn_ref=owner._ref(), text=request.text)
                     stream = owner.tts.synthesize(request, context)
+                    session_token = pa01_diagnostic_session_ref.set(owner.pa01_session_ref)
+                    turn_token = voice_turn_ref.set(owner._ref())
                     try:
                         async for event in stream:
                             context.check()
@@ -408,7 +450,11 @@ class AIOrchestrator:
                         trace_event("tts", "ERROR", started_at=started, request_id=owner._ref(), context=owner.key, error=error)
                         raise
                     finally:
-                        await stream.aclose()
+                        try:
+                            await stream.aclose()
+                        finally:
+                            voice_turn_ref.reset(turn_token)
+                            pa01_diagnostic_session_ref.reset(session_token)
 
             class ObservedOutput:
                 async def start(_, scope, audio_format, context):
@@ -469,6 +515,10 @@ class AIOrchestrator:
                 finally:
                     pa01_diagnostic_session_ref.reset(diagnostic_token)
                     voice_turn_ref.reset(token)
+            if direct is None and not chat_admitted():
+                direct = 'Tôi chưa hiểu rõ. Bạn muốn tôi làm gì?'
+                trace_event('chat.admission', 'END', request_id=self._ref(),
+                            context=self.key, status='clarification_required')
             if direct is not None:
                 class DirectLLM:
                     async def stream(_, request, context):
@@ -483,10 +533,16 @@ class AIOrchestrator:
                 runner = self.chat_runner or self.runner
                 texts = runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt, turn.audio.context)
             phase = "playback" if direct is not None else "chat_playback"
-            receipt = await self.playback.play(
-                ObservedTTS(), ObservedOutput(), texts, key=self.key, turn=turn, config=self.tts_config,
-                stream_segments=direct is None and self.chat_runner is not None,
-                segment_chars=self.chat_segment_chars if direct is None else None)
+            diagnostic_token = pa01_diagnostic_session_ref.set(self.pa01_session_ref)
+            voice_token = voice_turn_ref.set(self._ref())
+            try:
+                receipt = await self.playback.play(
+                    ObservedTTS(), ObservedOutput(), texts, key=self.key, turn=turn, config=self.tts_config,
+                    stream_segments=direct is None and self.chat_runner is not None,
+                    segment_chars=self.chat_segment_chars if direct is None else None)
+            finally:
+                voice_turn_ref.reset(voice_token)
+                pa01_diagnostic_session_ref.reset(diagnostic_token)
             ended_at = turn.audio.context.response_started_at
             if ended_at is not None:
                 log_event(get_logger("orchestrator"), logging.INFO, "voice.playback_completed",

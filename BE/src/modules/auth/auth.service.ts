@@ -404,7 +404,7 @@ export class AuthService {
       if (!principal || principal.deviceUid !== input.deviceUid) throw new UnauthorizedException('Device proof invalid');
       const owner = await this.devices?.ownerForDevice(principal.deviceId);
       if (!owner) throw new UnauthorizedException('Device is not assigned');
-      if (['task.query', 'task.create', 'task.update'].includes(input.scope) && owner !== input.expectedOwner) {
+      if (['task.query', 'task.create', 'task.update', 'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.delivery'].includes(input.scope) && owner !== input.expectedOwner) {
         throw new UnauthorizedException('Device owner does not match the active session');
       }
       return await this.issueToolDelegation(owner, input.scope, input.sessionId, principal.deviceId);

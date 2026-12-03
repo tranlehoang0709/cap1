@@ -4,7 +4,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 import hashlib, json, re, unicodedata
 from uuid import uuid4
-from app.clients.backend import BackendError
+from app.clients.backend import BackendCode, BackendError
 from app.core.llm_config import LLMSettings
 from app.personal_assistant.config import UnderstandingSettings
 from app.models import backend as dto
@@ -107,10 +107,16 @@ def asks_for_personal_memory(text): return any(p.search(_n(text)) for p in _QUER
 def may_be_personal_memory_query(text):
     """Gate semantic READ to explicit recall cues, not ordinary first-person chat."""
     value = _n(str(text or ''))
-    if asks_for_personal_memory(value):
-        return True
-    if _NON_SELF_PROFILE_NAME.search(value):
+    if (_NON_SELF_PROFILE_NAME.search(value) or asks_to_manage_memory(value)
+            or is_unresolved_explicit_memory_create(value)):
         return False
+    if any(_QUERIES[field].search(value) for field in ('name', 'residence', 'summary')):
+        return True
+    folded = _fold_query(value)
+    if (re.search(r'\b(?:toi|minh)\b', folded)
+            and re.search(r'\b(?:thong tin ca nhan|so thich|thoi quen|noi song|ten cua|thuong lam)\b', folded)
+            and re.search(r'[?？]|\b(?:gi|nao|dau|may|liet ke|nhac lai|da luu)\b', folded)):
+        return True
     if not (_RECALL_QUESTION.search(value) or _RECALL_LIST_REQUEST.search(value)
             or _RECALL_ADDRESS.search(value)):
         return False
@@ -272,6 +278,15 @@ def voice_memory_create_from_semantic_analysis(analysis):
 async def handle_voice_memory(session, transcript, context, *, on_rows=None):
     normalized = _n(transcript)
     queried = [k for k,p in _QUERIES.items() if p.search(normalized)]
+    folded = _fold_query(normalized).strip(' .!?')
+    if (re.fullmatch(r'thoi quen (?:cua )?(?:toi|minh) (?:la )?(?:gi|nao)', folded)
+            and 'habit' not in queried):
+        queried.append('habit')
+    profile = _profile_query_fields(normalized)
+    if (len(profile) == 2 and re.search(r'\bva\b|[,;]', folded) and _SELF_REFERENCE.search(normalized)
+            and _RECALL_QUESTION.search(normalized) and not queried
+            and may_be_personal_memory_query(normalized)):
+        queried = list(profile)
     if 'habit' in queried and not _is_broad_habit_recall(normalized):
         # A period, activity, time or frequency qualifier needs the semantic
         # selector; the category-wide fast path would reveal unrelated habits.
@@ -291,8 +306,41 @@ async def handle_voice_memory(session, transcript, context, *, on_rows=None):
     return await _read_voice_memory(session, queried, context, on_rows=on_rows)
 
 
+async def memory_read_recovery_context(session, text, context):
+    """Supply only one explicitly requested category, with turn-local index bindings."""
+    value = _fold_query(text)
+    hints = {
+        'profile': r'\b(?:ten|noi song|thong tin ca nhan|xung ho)\b',
+        'preference': r'\b(?:so thich|thich)\b',
+        'habit': r'\b(?:thoi quen|thuong lam|thuong)\b',
+    }
+    groups = [group for group, pattern in hints.items() if re.search(pattern, value)]
+    snapshot = {'domain': 'memory', 'operation': 'memory.query', 'state': 'READ_ONLY'}
+    if len(groups) != 1:
+        return snapshot, None, ()
+    result = await _fetch_voice_memory(session, context)
+    rows = [row for row in _returned_memory_rows(result) if _memory_group(row['key']) == groups[0]]
+    keys = [row['key'] for row in rows]
+    if 0 < len(rows) <= 8 and len(set(keys)) == len(keys) and all(len(row['value']) <= 160 for row in rows):
+        snapshot['memory_candidates'] = [{'content': row['value'], 'group': groups[0]} for row in rows]
+        return snapshot, result, tuple(keys)
+    return snapshot, result, ()
+
+
+async def _fetch_voice_memory(session, context):
+    key = session.key
+    result = await session.personal_memory(context, write=None)
+    context.check()
+    if session.key != key or not session.valid:
+        raise BackendError(BackendCode.BINDING)
+    declared = getattr(result, 'model_fields_set', None)
+    if declared is not None and 'items' not in declared:
+        raise BackendError(BackendCode.INVALID_RESPONSE)
+    return result
+
+
 async def handle_semantic_memory_query(session, operation, context, *, understanding=None, model=None,
-                                       on_rows=None):
+                                       on_rows=None, read_result=None, selected_keys=None):
     """Read only the facts and fields selected by a validated PA-04 query."""
     if (operation.feature != 'PA-04' or operation.action != 'query'
             or operation.memory is None or operation.memory.storage_policy != 'READ_ONLY'):
@@ -305,29 +353,46 @@ async def handle_semantic_memory_query(session, operation, context, *, understan
     if not query_fields:
         return 'Bạn muốn xem nội dung, buổi, giờ cụ thể hay tần suất của thông tin đã lưu?'
     if category in ('personal_information', 'addressing'):
-        profile_field = _profile_query_field(target)
-        if profile_field:
-            return await _read_voice_memory(session, [profile_field], context)
+        profile_fields = _profile_query_fields(target)
+        if (len(_profile_query_fields(operation.source_text)) == 2
+                and re.search(r'\bva\b|[,;]', _fold_query(operation.source_text))):
+            profile_fields = ('name', 'residence')
+        if profile_fields:
+            return await _read_voice_memory(session, profile_fields, context, read_result=read_result)
         if _is_all_memory_target(target):
-            return await _read_semantic_memory(session, operation, context, summary=True)
+            return await _read_semantic_memory(session, operation, context, categories={'profile'},
+                                               summary=True, read_result=read_result)
         return await _read_semantic_memory(session, operation, context, categories={'profile'},
-                                           understanding=understanding, model=model)
+                                           understanding=understanding, model=model, read_result=read_result,
+                                           selected_keys=selected_keys)
     if category == 'preference':
         if 'content' not in query_fields:
             return 'Chưa có cách truy xuất chính xác thuộc tính sở thích được hỏi.'
-        return await _read_semantic_memory(session, operation, context, categories={'preference'}, on_rows=on_rows)
-    return await _read_semantic_memory(session, operation, context, categories={'habit'}, on_rows=on_rows)
+        return await _read_semantic_memory(session, operation, context, categories={'preference'}, on_rows=on_rows,
+                                           read_result=read_result, selected_keys=selected_keys)
+    return await _read_semantic_memory(session, operation, context, categories={'habit'}, on_rows=on_rows,
+                                       read_result=read_result, selected_keys=selected_keys)
 
 
-async def _read_voice_memory(session, queried, context, *, on_rows=None):
-    try: result = await session.personal_memory(context, write=None)
+async def _read_voice_memory(session, queried, context, *, on_rows=None, read_result=None):
+    try: result = read_result if read_result is not None else await _fetch_voice_memory(session, context)
     except BackendError as error: return _memory_read_error(error)
-    values = {str(i["key"]):str(i["value"]) for i in getattr(result,"items",[])}
-    if "summary" in queried: return ("Thông tin tôi đang có về bạn: " + "; ".join(f"{k}: {v}" for k,v in values.items()) + ".") if values else "Tôi chưa có thông tin nào đã lưu về bạn."
-    answers = {"name":f"Bạn tên là {result.name}." if result.name else "Tôi chưa biết tên của bạn.","name_known":f"Bạn tên là {result.name}." if result.name else "Tôi chưa biết tên của bạn.","residence":f"Bạn sống ở {result.residence}." if result.residence else "Tôi chưa biết bạn sống ở đâu.","preference":"Sở thích của bạn: "+", ".join(v for k,v in values.items() if k.startswith("preference."))+"." if any(k.startswith("preference.") for k in values) else "Tôi chưa biết sở thích của bạn.","habit":"Thói quen của bạn: "+", ".join(v for k,v in values.items() if k.startswith("habit."))+"." if any(k.startswith("habit.") for k in values) else "Tôi chưa biết thói quen của bạn."}
+    rows = _returned_memory_rows(result)
+    values = {row['key']: row['value'] for row in rows}
+    requested_groups = {'profile' if field in ('name', 'name_known', 'residence') else field
+                        for field in queried}
+    if 'summary' in queried:
+        requested_groups = {'profile', 'preference', 'habit'}
+    if _conflicting_memory_rows([row for row in rows if _memory_group(row['key']) in requested_groups]):
+        return 'Có thông tin đã lưu mâu thuẫn. Bạn muốn xem mục nào cụ thể?'
+    if "summary" in queried:
+        return _format_verified_summary(rows)
+    name = values.get('profile.name')
+    residence = values.get('profile.residence')
+    answers = {"name":f"Bạn tên là {name}." if name else "Tôi chưa biết tên của bạn.","name_known":f"Bạn tên là {name}." if name else "Tôi chưa biết tên của bạn.","residence":f"Bạn sống ở {residence}." if residence else "Tôi chưa biết bạn sống ở đâu.","preference":"Sở thích của bạn: "+", ".join(v for k,v in values.items() if k.startswith("preference."))+"." if any(k.startswith("preference.") for k in values) else "Tôi chưa biết sở thích của bạn.","habit":"Thói quen của bạn: "+", ".join(v for k,v in values.items() if k.startswith("habit."))+"." if any(k.startswith("habit.") for k in values) else "Tôi chưa biết thói quen của bạn."}
     if on_rows is not None and len(queried) == 1 and queried[0] in ('habit', 'preference'):
         category = queried[0]
-        rows = [item for item in result.items if _memory_group(item.get('key', '')) == category
+        rows = [item for item in rows if _memory_group(item.get('key', '')) == category
                 and item.get('value')]
         if rows:
             on_rows(category, rows)
@@ -338,18 +403,26 @@ async def _read_voice_memory(session, queried, context, *, on_rows=None):
     metadata = getattr(result, 'habitMetadata', {}) or {}
     if 'habit' in queried and metadata:
         details = []
-        for item in metadata.values():
-            details.extend(f'{label}: {item[label]}' for label in ('period', 'time', 'frequency', 'recurrence') if item.get(label))
+        for key, content in values.items():
+            if _memory_group(key) != 'habit':
+                continue
+            item = metadata.get(key, {})
+            parts = [_format_habit_value(field, item[field])
+                     for field in ('period', 'time', 'frequency', 'recurrence')
+                     if _usable_habit_value(field, item.get(field))]
+            if parts:
+                details.append(f"{content}: {', '.join(parts)}")
         if details:
             answers['habit'] += ' ' + '; '.join(details) + '.'
     return " ".join(answers[k] for k in queried)
 
 
 async def _read_semantic_memory(session, operation, context, *, categories=None, summary=False,
-                                understanding=None, model=None, on_rows=None):
+                                understanding=None, model=None, on_rows=None,
+                                read_result=None, selected_keys=None):
     """Perform one authenticated Backend READ, then apply validated read selectors."""
     try:
-        result = await session.personal_memory(context, write=None)
+        result = read_result if read_result is not None else await _fetch_voice_memory(session, context)
     except BackendError as error:
         return _memory_read_error(error)
 
@@ -357,22 +430,23 @@ async def _read_semantic_memory(session, operation, context, *, categories=None,
     category = entities.category
     target = _n(entities.target_query or '')
     fields = set(operation.memory.query_fields)
-    all_records = list(getattr(result, 'items', []) or [])
+    all_records = _returned_memory_rows(result)
     if summary:
-        rows = [item for item in all_records if _memory_group(item.get('key', '')) in {
-            'profile', 'preference', 'habit'}]
-        if not rows:
-            return 'Tôi chưa có thông tin phù hợp đã được ghi nhớ về bạn.'
-        return 'Thông tin tôi đang có về bạn: ' + '; '.join(
-            f"{item['key']}: {item['value']}" for item in rows) + '.'
+        rows = [item for item in all_records if _memory_group(item['key']) in (categories or {
+            'profile', 'preference', 'habit'})]
+        return _format_verified_summary(rows)
 
     allowed = categories or {_memory_category_group(category)}
     rows = [item for item in all_records if _memory_group(item.get('key', '')) in allowed]
-    if target and not _is_generic_category_target(target, category):
+    if _conflicting_memory_rows(rows):
+        return 'Có thông tin đã lưu mâu thuẫn. Bạn muốn xem mục nào cụ thể?'
+    if selected_keys is not None and target and not _is_generic_category_target(target, category):
+        rows = [item for item in rows if item.get('key') in selected_keys]
+    elif target and not _is_generic_category_target(target, category):
         category_rows = rows
         rows = [item for item in rows if _matches_memory_target(target, item.get('value', ''))]
         if not rows and category_rows and understanding is not None and model:
-            if (len(category_rows) > 32 or not context.can_run_followup_inference()):
+            if len(category_rows) > 8 or not context.claim_semantic_recovery():
                 return 'Bạn muốn hỏi mục nào trong thông tin đã ghi nhớ? Hãy nêu rõ chủ đề nhé.'
             try:
                 indexes = await _semantic_memory_match_indices(
@@ -386,12 +460,16 @@ async def _read_semantic_memory(session, operation, context, *, categories=None,
     raw_metadata = getattr(result, 'habitMetadata', None)
     metadata_by_key = raw_metadata or {}
     if 'habit' in allowed:
-        if raw_metadata is None or any(item.get('key') not in metadata_by_key for item in rows):
-            return 'Tôi chưa thể xác minh đầy đủ chi tiết thói quen đã lưu lúc này.'
+        filters = (entities.habit_period, entities.habit_time, entities.habit_frequency, entities.habit_recurrence)
+        if any(filters) and rows and not any(
+                _habit_filters_match(metadata_by_key.get(item['key'], {}) or {}, entities) for item in rows):
+            return 'Chưa xác minh được thói quen nào khớp chi tiết bạn hỏi.'
         rows = [item for item in rows if _habit_filters_match(
             metadata_by_key.get(item.get('key'), {}) or {}, entities)]
     if not rows:
         return 'Chưa tìm thấy thông tin phù hợp đã được ghi nhớ.'
+    if target and not _is_generic_category_target(target, category) and len(rows) > 1:
+        return 'Có nhiều mục đã lưu phù hợp. Bạn muốn hỏi cụ thể mục nào?'
 
     if 'habit' not in allowed:
         if on_rows is not None and category == 'preference':
@@ -420,7 +498,7 @@ async def _read_semantic_memory(session, operation, context, *, categories=None,
             if field not in fields:
                 continue
             value = metadata.get(field)
-            if value is None or not str(value).strip():
+            if not _usable_habit_value(field, value):
                 selected.append(f'{label} chưa được ghi cụ thể')
             else:
                 selected.append(f'{label}: {_format_habit_value(field, value)}')
@@ -432,7 +510,7 @@ async def _read_semantic_memory(session, operation, context, *, categories=None,
 async def read_referenced_memory(session, key, context):
     """Re-read through the device-owned memory API, matching only its returned key."""
     try:
-        result = await session.personal_memory(context, write=None)
+        result = await _fetch_voice_memory(session, context)
     except BackendError as error:
         return _memory_read_error(error)
     rows = [row for row in result.items if row.get('key') == key and row.get('value')]
@@ -493,7 +571,8 @@ def _memory_read_error(error):
 def _is_broad_habit_recall(text):
     match = _QUERIES['habit'].search(text)
     if not match:
-        return False
+        return bool(re.fullmatch(r'thoi quen (?:cua )?(?:toi|minh) (?:la )?(?:gi|nao)',
+                                 _fold_query(text).strip(' .!?')))
     prefix = text[:match.start()].strip()
     suffix = text[match.end():].strip(' \t\r\n?.!。！？')
     suffix = re.sub(r'^(?:gì|nào)\b', '', suffix, flags=re.IGNORECASE).strip()
@@ -514,14 +593,12 @@ def _fold_query(value):
     return ''.join(char for char in value if unicodedata.category(char) != 'Mn')
 
 
-def _profile_query_field(target):
+def _profile_query_fields(target):
     value = _fold_query(target)
-    terms = set(re.findall(r'[a-z0-9]+', value))
-    if terms & {'name', 'ten', 'tengoi'}:
-        return 'name'
-    if terms & {'residence', 'address', 'living', 'place', 'song', 'noi', 'dia'}:
-        return 'residence'
-    return None
+    return tuple(field for field, pattern in {
+        'name': r'\b(?:name|ten|xung ho)\b',
+        'residence': r'\b(?:residence|address|noi song|dia chi|song o|o dau)\b',
+    }.items() if re.search(pattern, value))
 
 
 def _is_all_memory_target(target):
@@ -553,6 +630,26 @@ def _memory_group(key):
     if key.startswith('habit.item.'):
         return 'habit'
     return None
+
+
+def _returned_memory_rows(result):
+    return [row for row in result.items if _memory_group(row.get('key'))
+            and isinstance(row.get('value'), str) and row['value'].strip()]
+
+
+def _conflicting_memory_rows(rows):
+    return len({(row['key'], row['value']) for row in rows}) > len({row['key'] for row in rows})
+
+
+def _format_verified_summary(rows):
+    if _conflicting_memory_rows(rows):
+        return 'Có thông tin đã lưu mâu thuẫn. Bạn muốn xem mục nào cụ thể?'
+    labels = {'profile.name': 'Tên', 'profile.residence': 'Nơi sống'}
+    groups = {'preference': 'Sở thích', 'habit': 'Thói quen'}
+    parts = [f"{labels.get(key) or groups[_memory_group(key)]}: {value}"
+             for key, value in dict((row['key'], row['value']) for row in rows).items()]
+    return '; '.join(parts[:10]) + ('. Tôi chỉ đọc 10 mục đầu.' if len(parts) > 10 else '.') if parts else (
+        'Tôi chưa có thông tin phù hợp đã được ghi nhớ về bạn.')
 
 
 def _memory_category_group(category):
@@ -641,6 +738,13 @@ def _normalize_habit_filter(field, value):
             return folded
         return json.dumps(parsed, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
     return folded
+
+
+def _usable_habit_value(field, value):
+    if not isinstance(value, str) or not value.strip():
+        return False
+    return field != 'time' or bool(re.fullmatch(
+        r'([01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?', value.strip()))
 
 
 def _format_habit_value(field, value):

@@ -149,6 +149,8 @@ private:
     AudioService audio_service_;
     NotifyPlayer notify_player_;
     uint32_t notification_playback_id_ = 0;
+    std::string notification_delivery_;
+    std::string notification_attempt_;
     std::unique_ptr<Ota> ota_;
     bool boot_health_ready_ = false;
     bool boot_health_network_ = false;
@@ -196,7 +198,9 @@ private:
     void ContinueWakeWordInvoke(const std::string& wake_word);
     void StartListeningAudio();
     void ConfigureWakeWordForListening();
-    void StartNotification(std::string audio_url, std::vector<NotifySubtitle> subtitles);
+    void StartNotification(std::string audio_url, std::vector<NotifySubtitle> subtitles,
+                           std::string delivery = {}, std::string attempt = {});
+    void SendNotificationResult(const std::string& delivery, const std::string& attempt, const char* state);
     void StopNotification();
     void HandleNotificationFinished(uint32_t playback_id, bool success);
 

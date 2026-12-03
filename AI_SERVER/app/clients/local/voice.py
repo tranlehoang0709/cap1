@@ -6,6 +6,7 @@ import unicodedata
 from collections.abc import Callable
 
 from app.core.local_tts_config import LocalTTSSettings
+from app.core.logging import pa01_delete_diagnostic
 from app.models.audio import AudioError, AudioMetadata, ErrorCode
 from app.models.tts import AudioFormat, TTSAudioChunk, TTSRequest, TTSError, TTSErrorCode
 from app.services.opus_codec import CodecError, PCMOpusFrames
@@ -86,6 +87,10 @@ class LocalTTSAdapter:
 
     async def synthesize(self, request: TTSRequest, context):
         text = self._text(request)
+        pa01_delete_diagnostic('piper.input', text=text,
+                               source_sample_rate=self.settings.source_sample_rate_hz,
+                               target_sample_rate=self.settings.target_sample_rate_hz,
+                               frame_duration_ms=self.settings.frame_duration_ms)
         encoder = iterator = None
         sequence = total_pcm = source_chunks = 0
         try:

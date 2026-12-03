@@ -1,6 +1,7 @@
 """Funnel-only ASGI entrypoint. No general reverse proxy or forwarded-header trust."""
 import asyncio
 import ipaddress
+import json
 import logging
 import time
 
@@ -36,6 +37,25 @@ class RobotGateway:
             local = ipaddress.ip_address(scope["client"][0]).is_loopback
         except (ValueError, TypeError, KeyError):
             local = False
+        if (kind == "http" and local and self.authorization_ready and hosts == [PUBLIC_HOST.encode()]
+                and path == b"/internal/robot/reminder-audio"
+                and scope.get("path") == "/internal/robot/reminder-audio"
+                and not scope.get("query_string") and scope.get("method") == "GET"):
+            keys = [value for name, value in scope["headers"] if name.lower() == b"x-aiva-notify-key"]
+            status, body = 404, b""
+            if len(keys) == 1 and len(keys[0]) == 48:
+                try:
+                    async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
+                        response = await client.get("http://127.0.0.1:8002/internal/robot/reminder-audio",
+                                                    headers={"X-AIVA-Notify-Key": keys[0].decode("ascii")})
+                    if response.status_code == 200 and len(response.content) <= 500_000:
+                        status, body = 200, response.content
+                except (httpx.HTTPError, UnicodeError):
+                    pass
+            await send({"type": "http.response.start", "status": status,
+                        "headers": [(b"cache-control", b"private, no-store"), (b"content-type", b"audio/ogg")]})
+            await send({"type": "http.response.body", "body": body})
+            return
         allowed = (local and hosts == [PUBLIC_HOST.encode()] and path == expected
                    and scope.get("path") == expected.decode()
                    and not scope.get("query_string")
@@ -132,7 +152,17 @@ class RobotGateway:
                         if event.get("bytes") is not None:
                             await upstream.send(event["bytes"])
                         elif event.get("text") is not None:
-                            await upstream.send(event["text"])
+                            text = event["text"]
+                            await upstream.send(text)
+                            try:
+                                control = json.loads(text)
+                            except (ValueError, TypeError):
+                                continue
+                            if (isinstance(control, dict) and control.get("type") == "listen"
+                                    and control.get("state") == "stop"
+                                    and isinstance(control.get("session_id"), str)):
+                                log_event(logger, logging.INFO, "gateway.listen_stop.forwarded",
+                                          "Forwarded listen.stop", session_id=control["session_id"])
 
                 async def to_robot():
                     try:

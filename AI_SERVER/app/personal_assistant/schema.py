@@ -26,10 +26,14 @@ class UpdateSelector(StrictModel):
 
 class UpdateChanges(StrictModel):
     title: UpdateQuote | None = None
+    location: UpdateQuote | None = None
+    description: UpdateQuote | None = None
+    scope_text: UpdateQuote | None = None
     date_text: UpdateQuote | None = None
     start_text: UpdateQuote | None = None
     end_text: UpdateQuote | None = None
     shift_text: UpdateQuote | None = None
+    duration_text: UpdateQuote | None = None
 
     @model_validator(mode='after')
     def validate_patch(self):
@@ -37,6 +41,8 @@ class UpdateChanges(StrictModel):
             raise ValueError('Omit unchanged fields instead of setting null')
         if self.shift_text and (self.start_text or self.end_text):
             raise ValueError('A relative shift cannot be combined with absolute hours')
+        if self.duration_text and self.end_text:
+            raise ValueError('Specify either a finish time or a duration')
         return self
 
 
@@ -119,6 +125,7 @@ class Entities(StrictModel):
     end: Temporal | None = None
     deadline: Temporal | None = None
     duration_minutes: int | None = Field(default=None, gt=0, le=525600, strict=True)
+    reminder_action: Literal['update','enable','disable','delete'] | None = None
     reminder_offset_minutes: int | None = Field(default=None, ge=0, le=525600, strict=True)
     priority: Literal['low', 'medium', 'high', 'urgent'] | None = None
     recurrence: str | None = Field(default=None, max_length=500)

@@ -116,13 +116,26 @@ _CONFIRM = re.compile(
     r'(?: (?:a|nhe|nha|di|day|roi)){0,2}'
 )
 _CANCEL_PREFIX = re.compile(r'^(?:huy|thoi)\b')
-_REJECT_PREFIX = re.compile(
-    r'^(?:(?:da|vang|u|uh|um|toi|minh) ){0,2}'
-    r'(?:khong (?:tao|luu|ghi nho|dong y|can luu|muon luu|muon tao)'
-    r'|tu choi|dung tao|dung luu|dung ghi nho)\b'
-)
-_CANCEL_ACTION = re.compile(r'^dung (?:luu|ghi nho|tao)\b')
 _REJECT = {'khong'}
+
+_PENDING_TARGET = (
+    r'(?:ban nhap|ban du thao|yeu cau (?:dang cho|nay)|'
+    r'(?:lich|cong viec|ke hoach) (?:nhap|dang cho)|'
+    r'(?:ban nhap|ban du thao|yeu cau) (?:tao |sua |cap nhat |xoa |luu )?'
+    r'(?:lich|cong viec|ke hoach|ghi nho)(?: (?:nay|dang cho))?)'
+)
+
+
+def pending_stop_control(text):
+    """Return a terminal control only for a concise pending-scoped utterance."""
+    if has_explicit_question_or_conditional_form(text):
+        return ConfirmationKind.OTHER
+    normalized = normalize_confirmation(text)
+    if re.fullmatch(rf'(?:(?:hay|vui long) )?(?:huy|bo|thoi)(?: (?:bo di|di|{_PENDING_TARGET}))?(?: (?:nhe|nha|a))?', normalized):
+        return ConfirmationKind.CANCEL
+    if re.fullmatch(rf'(?:khong dong y|tu choi|(?:khong|dung) (?:luu|tao|ghi nho))(?: (?:nua|{_PENDING_TARGET}))?(?: (?:nhe|nha|a))?', normalized):
+        return ConfirmationKind.REJECT
+    return ConfirmationKind.OTHER
 
 
 def classify_confirmation(text: str, *, allow_bare_no: bool = True,
@@ -133,12 +146,13 @@ def classify_confirmation(text: str, *, allow_bare_no: bool = True,
     normalized = normalize_confirmation(text)
     if not normalized:
         return ConfirmationKind.OTHER
+    stop = pending_stop_control(text)
+    if stop != ConfirmationKind.OTHER:
+        return stop
     if _CANCEL_PREFIX.match(normalized):
-        return ConfirmationKind.CANCEL
-    if _REJECT_PREFIX.match(normalized):
-        return ConfirmationKind.REJECT
-    if _CANCEL_ACTION.match(normalized):
-        return ConfirmationKind.CANCEL
+        return ConfirmationKind.OTHER
+    if re.search(r'\b(?:nhung|thay vao do|doi sang|chuyen sang|ma hay)\b', normalized):
+        return ConfirmationKind.OTHER
     if allow_bare_no and normalized in _REJECT:
         return ConfirmationKind.REJECT
     # Operation-specific wording is meaningful only with one trusted pending

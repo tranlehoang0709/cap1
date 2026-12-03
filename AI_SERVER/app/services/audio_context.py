@@ -33,6 +33,40 @@ class AudioContext:
         self._voice_deadlines: VoiceDeadlines | None = None
         self._parent: AudioContext | None = None
         self._timeout_reason = ''
+        self._structured_analysis_started = False
+        self._recovery_claimed = False
+        self._validated_recovery_analysis = None
+
+    def note_structured_analysis(self) -> None:
+        turn = self._parent or self
+        turn._structured_analysis_started = True
+
+    def claim_recovery_analysis(self) -> bool:
+        self.check()
+        turn = self._parent or self
+        if turn._structured_analysis_started or turn.inference_timeout:
+            return False
+        turn._structured_analysis_started = True
+        return True
+
+    def remember_recovery_analysis(self, binding, result) -> None:
+        turn = self._parent or self
+        turn._validated_recovery_analysis = (binding, result)
+
+    def recovery_analysis(self, binding):
+        turn = self._parent or self
+        saved = turn._validated_recovery_analysis
+        return saved[1] if saved and saved[0] == binding and not turn.inference_timeout else None
+
+    def claim_semantic_recovery(self, *, reuse=False) -> bool:
+        """Reserve recovery once, without repeating an earlier structured analysis."""
+        self.check()
+        turn = self._parent or self
+        if (turn._recovery_claimed or (turn._structured_analysis_started and not reuse)
+                or turn.inference_timeout):
+            return False
+        turn._recovery_claimed = True
+        return True
 
     @property
     def is_business_inference(self) -> bool:

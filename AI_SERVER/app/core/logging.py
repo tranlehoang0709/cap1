@@ -19,6 +19,18 @@ from typing import Any
 _LOGGER_NAME = "ai_server"
 voice_turn_ref = ContextVar("voice_turn_ref", default=None)
 pa01_diagnostic_session_ref = ContextVar("pa01_diagnostic_session_ref", default=None)
+_pa01_capture_deadline = time.monotonic() + 900
+_pa01_capture_turns: set[tuple[str, str]] = set()
+_PA01_CAPTURE_STAGES = frozenset({
+    'CP02.stt_final', 'CREATE.post_stt_input', 'CREATE.routing',
+    'CREATE.analyzer_loaded', 'CREATE.draft_before', 'CREATE.draft_after',
+    'calendar.route_evidence', 'CREATE.parse_input', 'CREATE.parse_result',
+    'CREATE.post_stt_handler', 'CP04.pre_tts_response', 'piper.input',
+    'recovery.input', 'recovery.parsed', 'recovery.validated',
+    'confirmation.direct', 'confirmation.fallback', 'gemma.request', 'gemma.generation',
+    'playback.stop', 'playback.ack_received', 'playback.ack_wait_end', 'playback.disconnect',
+    'stt.input_start', 'stt.pcm', 'gemma.shape',
+})
 _HANDLER_MARKER = "_ai_server_console_handler"
 _FILE_HANDLER_MARKER = "_ai_server_file_handler"
 _REDACTIONS = (
@@ -31,9 +43,11 @@ _REDACTIONS = (
     re.compile(r"\bsk-[A-Za-z0-9_-]{12,}\b"),
 )
 _SAFE_CONTEXT = {"connection_id", "session_ref", "device_ref", "close_code", "reason", "error_type",
+                 "notify_capable", "notify_origin_valid",
                  "turn_ref", "state", "stage", "latency_ms", "session_valid", "config_present",
                  "gemini_provider", "credential_present", "credential_reference", "system_prompt",
                  "model", "error_code", "http_status", "audio_bytes", "audio_frames", "frame_count",
+                 "protocol_version", "timestamp_gaps", "last_frame_gap_ms",
                  "provider", "status", "latency_ms", "ack_state", "request_id", "outcome",
                  "elapsed_ms", "candidate_count", "intent", "state_before", "state_after",
                  "error_category", "stage_name", "pending_state", "transcript_chars", "reason_code",
@@ -41,7 +55,9 @@ _SAFE_CONTEXT = {"connection_id", "session_ref", "device_ref", "close_code", "re
                  "reply_type", "reply_chars", "replacement_char_count", "operation", "endpoint",
                  "http_status", "owner_bound", "owner_ref", "expected_count", "returned_count",
                  "readback_match", "consent_valid", "inserted_count", "updated_count",
-                 "dispatch_count", "confirmation", "workflow_state", "response_status"}
+                 "dispatch_count", "confirmation", "workflow_state", "response_status",
+                 "buffered_bytes", "buffered_frames", "max_input_bytes", "max_input_frames",
+                 "response_source", "execution_authority"}
 _SECRET_KEY = re.compile(
     r"(?i)^(?:authorization|device[_ -]?token|access[_ -]?token|refresh[_ -]?token|"
     r"api[_ -]?key|secret|password)$"
@@ -168,7 +184,7 @@ def pa01_voice_session_ref(transport_session_id: str) -> str:
 
 def pa01_delete_diagnostic_status(session_ref: str | None) -> str:
     """Return only a fixed admission code, never selector contents or paths."""
-    if os.getenv('PA01_DELETE_DIAG_ENABLE', '').lower() != 'true':
+    if os.getenv('PA01_DELETE_DIAG_ENABLE', '').lower() not in {'true', '1'}:
         return 'disabled'
     selector = os.getenv('PA01_DELETE_DIAG_SELECTOR')
     if not selector:
@@ -198,11 +214,34 @@ def pa01_delete_diagnostic_status(session_ref: str | None) -> str:
 
 def pa01_delete_diagnostic(stage: str, *, session_ref: str | None = None,
                            turn_ref: str | None = None, request_id: str | None = None,
+                           capture_device_id: str | None = None,
                            **payload: Any) -> None:
-    """Write opted-in raw diagnostic JSON directly to the selected test console."""
+    """Write diagnostic JSON to the selected console or an opted-in local capture."""
     session_ref = session_ref or pa01_diagnostic_session_ref.get()
     turn_ref = turn_ref or voice_turn_ref.get()
     try:
+        capture = os.getenv('PA01_DIAG_CAPTURE_FILE')
+        if (capture and stage in _PA01_CAPTURE_STAGES and session_ref and turn_ref
+                and time.monotonic() < _pa01_capture_deadline):
+            binding = (session_ref, turn_ref)
+            configured_limit = os.getenv('PA01_DIAG_CAPTURE_TURNS', '20')
+            limit = int(configured_limit) if re.fullmatch(r'[1-9]|1[0-9]|20', configured_limit) else 20
+            new_turn = (stage in ('stt.input_start', 'CP02.stt_final') and len(_pa01_capture_turns) < limit
+                        and capture_device_id is not None
+                        and _reference(capture_device_id) == os.getenv('PA01_DIAG_CAPTURE_DEVICE_REF'))
+            known_turn = binding in _pa01_capture_turns
+            if new_turn or known_turn:
+                record = {'timestamp': datetime.now(timezone.utc).isoformat(),
+                          'event': 'pa01.delete.diagnostic', 'stage': stage,
+                          'session_ref': session_ref, 'turn_ref': turn_ref,
+                          'semantic_request_ref': _reference(request_id) if request_id else None,
+                          **redact_sensitive(payload)}
+                line = json.dumps(record, ensure_ascii=False, separators=(',', ':'),
+                                  default=lambda model: model.model_dump(mode='json'))
+                with diagnostic_path(capture).open('a' if _pa01_capture_turns else 'x', encoding='utf-8') as file:
+                    file.write(line + '\n')
+                _pa01_capture_turns.add(binding)
+                return
         reason = pa01_delete_diagnostic_status(session_ref)
         if stage == 'CP02.stt_final' and reason != 'disabled':
             logger = get_logger('pa01_trace')
@@ -229,6 +268,37 @@ def pa01_delete_diagnostic(stage: str, *, session_ref: str | None = None,
         console.flush()
     except Exception:
         # This console diagnostic cannot affect STT, model inference, or calendar execution.
+        return
+
+
+def diagnostic_path(value):
+    """Reject DOS device aliases even with extensions, on every host platform."""
+    from pathlib import PureWindowsPath
+    for part in PureWindowsPath(str(value)).parts:
+        if re.match(r'^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]|CONIN\$|CONOUT\$)(?:\.|$)',
+                    part.rstrip(' .'), re.I):
+            raise ValueError('Reserved device name is not a diagnostic file')
+    return Path(value)
+
+
+def capture_stt_pcm(pcm: bytes) -> None:
+    """Save exactly the STT input in the opt-in device-scoped capture directory."""
+    session_ref = pa01_diagnostic_session_ref.get()
+    turn_ref = voice_turn_ref.get()
+    try:
+        capture = os.getenv('PA01_DIAG_CAPTURE_FILE')
+        if (not capture or (session_ref, turn_ref) not in _pa01_capture_turns
+                or time.monotonic() >= _pa01_capture_deadline):
+            return
+        base = diagnostic_path(capture)
+        path = base.with_name(f'{base.stem}-{session_ref}-{turn_ref}.wav')
+        import wave
+        with path.open('xb') as file, wave.open(file, 'wb') as audio:
+            audio.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
+            audio.writeframes(pcm)
+        pa01_delete_diagnostic('stt.pcm', file=path.name, sample_rate=16000, channels=1,
+                               samples=len(pcm) // 2)
+    except Exception:
         return
 
 

@@ -29,6 +29,7 @@ export interface EventSeriesRow {
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
+  recurrence_exceptions?: unknown;
 }
 
 export interface ExpandedEventOccurrence extends EventSeriesRow {
@@ -36,6 +37,115 @@ export interface ExpandedEventOccurrence extends EventSeriesRow {
   is_recurring: boolean;
   occurrence_start_at: string;
   occurrence_end_at: string | null;
+  original_start_at?: string;
+}
+
+export type OccurrenceOverride = { start_at:string; end_at:string; title?:string;
+  description?:string|null; location?:string|null };
+export type OccurrenceExceptions = {version:1; overrides:Record<string,OccurrenceOverride>;
+  series?:{start_at:string;end_at:string};
+  bindings?:Record<string,{original_start_at:string;delivery_ids:string[]}>};
+export type SeriesChanges = {title?:string;description?:string;location?:string;exceptionsPolicy?:'keep'|'apply'};
+
+/** Runtime JSON contract: original UTC start is immutable, independent of moved time. */
+export function occurrenceExceptions(raw:unknown): OccurrenceExceptions {
+  const value = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  if (value == null || (Array.isArray(value) && !value.length) ||
+      (typeof value === 'object' && !Object.keys(value).length)) return {version:1,overrides:{}};
+  if (typeof value !== 'object' || Array.isArray(value)) throw new Error('Unsupported occurrence exceptions');
+  const data = value as Record<string,any>;
+  if (data.version !== 1 || Object.keys(data).some(k=>!['version','overrides','series','bindings'].includes(k)) ||
+      !data.overrides || typeof data.overrides !== 'object' || Array.isArray(data.overrides))
+    throw new Error('Unsupported occurrence exceptions');
+  const instant = (s:unknown) => typeof s === 'string' && Number.isFinite(Date.parse(s)) && new Date(s).toISOString() === s;
+  if (data.series !== undefined && (!data.series || typeof data.series!=='object' || Array.isArray(data.series) || Object.keys(data.series).some(k=>!['start_at','end_at'].includes(k)) ||
+      !instant(data.series.start_at) || !instant(data.series.end_at) || data.series.end_at<=data.series.start_at))
+    throw new Error('Invalid series projection');
+  if (data.bindings !== undefined) {
+    const deliveryIds=new Set<string>();
+    if (!data.bindings || typeof data.bindings!=='object' || Array.isArray(data.bindings)) throw new Error('Invalid reminder bindings');
+    for (const [id,b] of Object.entries(data.bindings) as [string,any][]) {
+      if (!/^[1-9]\d{0,18}$/.test(id) || !b || Object.keys(b).some(k=>!['original_start_at','delivery_ids'].includes(k)) ||
+          !instant(b.original_start_at) || !Array.isArray(b.delivery_ids) || !b.delivery_ids.length ||
+          b.delivery_ids.some((d:unknown)=>typeof d!=='string' || !/^[1-9]\d{0,18}$/.test(d) || deliveryIds.has(d)))
+        throw new Error('Invalid reminder binding');
+      for (const d of b.delivery_ids) {if (deliveryIds.has(d)) throw new Error('Duplicate delivery binding');deliveryIds.add(d);}
+    }
+  }
+  for (const [original,patch] of Object.entries(data.overrides) as [string,any][]) {
+    if (!instant(original) || !patch || typeof patch !== 'object' || Array.isArray(patch) ||
+        Object.keys(patch).some(k=>!['start_at','end_at','title','description','location'].includes(k)) ||
+        !instant(patch.start_at) || !instant(patch.end_at) || patch.end_at <= patch.start_at ||
+        ['title','description','location'].some(k=>patch[k] !== undefined && !(k!=='title' && patch[k]===null) &&
+          (typeof patch[k] !== 'string' || !patch[k].trim() || patch[k].length > (k==='description'?5000:k==='title'?200:255))))
+      throw new Error('Invalid occurrence override');
+  }
+  return data as OccurrenceExceptions;
+}
+
+/** Normalise existing runtime/legacy projections, not a separate recurrence engine. */
+export function eventSeriesRow(row:Record<string,any>): EventSeriesRow {
+  const iso = (value:any) => value == null ? null : new Date(value).toISOString();
+  const rule = parseRecurrenceRule(row.recurrence_rule);
+  if (row.recurrence_rule && !rule) throw new Error('Unsupported recurrence rule');
+  return {...row,id:String(row.id),user_id:String(row.user_id),plan_id:row.plan_id ?? null,
+    plan_title:row.plan_title ?? null,title:row.title ?? '',description:row.description ?? null,
+    location:row.location ?? null,start_at:iso(row.start_at ?? row.starts_at)!,
+    end_at:iso(row.end_at ?? row.ends_at),status:row.status ?? 'scheduled',timezone:normalizeTimezone(row.timezone),
+    series_id:row.series_id ?? null,recurrence_rule:rule,recurrence_index:row.recurrence_index ?? null,
+    recurrence_exception:!!row.recurrence_exception,deleted_at:iso(row.deleted_at),
+    created_at:iso(row.created_at) ?? '',updated_at:iso(row.updated_at) ?? ''};
+}
+
+export function originalOccurrence(row:EventSeriesRow, original:string) {
+  if (!row.recurrence_rule || !Number.isFinite(Date.parse(original)) || new Date(original).toISOString() !== original)
+    throw new Error('Invalid original occurrence');
+  const starts=generateOccurrenceStartMs(Date.parse(row.start_at),row.recurrence_rule,Date.parse(original),row.timezone);
+  if (!starts.some(s=>s.startMs===Date.parse(original))) throw new Error('Occurrence is not in the series');
+  const patch=occurrenceExceptions(row.recurrence_exceptions).overrides[original];
+  const base=seriesTimes(row);
+  const shifted=new Date(Date.parse(original)+Date.parse(base.start_at)-Date.parse(row.start_at)).toISOString();
+  return {...row,...patch,original_start_at:original,start_at:patch?.start_at ?? original,
+    ...(!patch ? {start_at:shifted}:{}),
+    end_at:patch?.end_at ?? new Date(Date.parse(shifted)+Date.parse(base.end_at!)-Date.parse(base.start_at)).toISOString()};
+}
+
+export function seriesTimes(row:EventSeriesRow) {
+  return occurrenceExceptions(row.recurrence_exceptions).series ?? {start_at:row.start_at,end_at:row.end_at!};
+}
+
+/** Keep the database master as the immutable recurrence anchor; update its projection. */
+export function projectSeries(row:EventSeriesRow,start:Date,end:Date,changes:SeriesChanges={}) {
+  const previous=occurrenceExceptions(row.recurrence_exceptions);
+  const originals=Object.keys(previous.overrides);
+  if (originals.length && !changes.exceptionsPolicy) throw new Error('RECURRENCE_POLICY_REQUIRED');
+  const base=seriesTimes(row),timeChanged=start.getTime()!==Date.parse(base.start_at) || end.getTime()!==Date.parse(base.end_at);
+  const overrides:Record<string,OccurrenceOverride>={};
+  for (const original of originals) {
+    const old=originalOccurrence(row,original);
+    let patch:OccurrenceOverride={start_at:old.start_at,end_at:old.end_at!,title:old.title,
+      description:old.description,location:old.location};
+    if (changes.exceptionsPolicy==='apply') {
+      if (timeChanged) {
+        const left=Date.parse(original)+start.getTime()-Date.parse(row.start_at);
+        patch={...patch,start_at:new Date(left).toISOString(),end_at:new Date(left+end.getTime()-start.getTime()).toISOString()};
+      }
+      if (changes.title!==undefined && changes.title!==row.title) patch.title=changes.title;
+      if (changes.description!==undefined) patch.description=changes.description;
+      if (changes.location!==undefined) patch.location=changes.location;
+    }
+    overrides[original]=patch;
+  }
+  const state:OccurrenceExceptions={...previous,overrides,series:{start_at:start.toISOString(),end_at:end.toISOString()}};
+  occurrenceExceptions(state);
+  return {...row,...(changes.title!==undefined?{title:changes.title}:{}),
+    ...(changes.description!==undefined?{description:changes.description}:{}),
+    ...(changes.location!==undefined?{location:changes.location}:{}),recurrence_exceptions:state};
+}
+
+export function overlappingOccurrences(rows:Record<string,any>[], from:Date, to:Date, excludeEventId?:string) {
+  return expandRecurringEvents(rows.map(eventSeriesRow),from,to).filter(o=>o.status==='scheduled' &&
+    o.id!==excludeEventId && Date.parse(o.start_at)<to.getTime() && Date.parse(o.end_at ?? o.start_at)>from.getTime());
 }
 
 const WEEKDAY_ORDER: WeekdayCode[] = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
@@ -336,24 +446,36 @@ export function expandRecurringEvents(
 
     const masterStartMs = new Date(row.start_at).getTime();
     const durationMs = row.end_at ? Math.max(0, new Date(row.end_at).getTime() - masterStartMs) : 0;
+    const base=seriesTimes(row),shift=Date.parse(base.start_at)-masterStartMs;
+    const projectedDuration=row.end_at ? Date.parse(base.end_at)-Date.parse(base.start_at):durationMs;
     const seriesExceptions = row.series_id ? exceptionMap.get(row.series_id) : undefined;
-    const starts = generateOccurrenceStartMs(masterStartMs, row.recurrence_rule, toMs, row.timezone);
+    const overrides = occurrenceExceptions(row.recurrence_exceptions).overrides;
+    const limit = Math.max(toMs-shift,...Object.keys(overrides).map(Date.parse));
+    const starts = generateOccurrenceStartMs(masterStartMs, row.recurrence_rule, limit, row.timezone);
+    if (Object.keys(overrides).some(key=>!starts.some(s=>s.startMs===Date.parse(key))))
+      throw new Error('Occurrence override no longer belongs to series');
 
     for (const { index, startMs } of starts) {
       if (seriesExceptions?.has(index)) {
         // Replaced or cancelled by exception row (handled when iterating exception rows)
         continue;
       }
-      const endMs = startMs + durationMs;
-      if (endMs < fromMs || startMs > toMs) continue;
+      const original = new Date(startMs).toISOString();
+      const patch = overrides[original];
+      const left = patch ? Date.parse(patch.start_at) : startMs+shift;
+      const endMs = patch ? Date.parse(patch.end_at) : left+projectedDuration;
+      if (endMs < fromMs || left > toMs) continue;
       expanded.push({
         ...row,
+        ...patch,
         recurrence_index: index,
-        occurrence_id: `${row.id}#${index}`,
+        recurrence_exception: !!patch || row.recurrence_exception,
+        occurrence_id: `${row.id}@${original}`,
+        original_start_at:original,
         is_recurring: true,
-        start_at: new Date(startMs).toISOString(),
+        start_at: new Date(left).toISOString(),
         end_at: row.end_at ? new Date(endMs).toISOString() : null,
-        occurrence_start_at: new Date(startMs).toISOString(),
+        occurrence_start_at: new Date(left).toISOString(),
         occurrence_end_at: row.end_at ? new Date(endMs).toISOString() : null,
       });
     }

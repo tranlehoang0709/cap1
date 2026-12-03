@@ -132,7 +132,7 @@ class BackendScheduleAdapter:
             return await self.delegation_provider(scope, request_context)
         return context.delegation_token
     def supports(self, tool_id):
-        if tool_id in ('task.query', 'task.create', 'task.update'):
+        if tool_id in ('task.query', 'task.create', 'task.update', 'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.cancel', 'reminder.delivery'):
             return bool(self.base_url and self.service_token and self.delegation_provider)
         if tool_id == 'memory.create':
             # The trusted session's BackendClient supplies the device-service credentials.
@@ -142,6 +142,36 @@ class BackendScheduleAdapter:
     def availability(self, tool_id):
         ok = self.supports(tool_id)
         return ToolAvailability(status='AVAILABLE' if ok else 'UNAVAILABLE', endpoint_verified=ok, contract_verified=ok, auth_verified=ok)
+
+    async def reminder_exchange(self, action, payload, context, request_context):
+        scope = ('reminder.delivery' if action in ('voice-claim', 'voice-ready', 'voice-complete')
+                 else 'reminder.query' if action in ('query', 'events')
+                 else ('reminder.delete' if payload.get('action') == 'delete' else 'reminder.update')
+                 if action in ('change-prepare', 'change-confirm', 'change-reject') else 'reminder.create')
+        if not self.supports(scope) or not context.dialogue_ready or not context.device_id or context.device_id == 'web':
+            return None
+        token = await self._token(scope, context, request_context)
+        if not token:
+            return None
+        params = {'session_id': context.session_id, 'device_id': context.device_id}
+        headers = {'Authorization': 'Bearer ' + token, 'X-AI-Tool-Service': self.service_token}
+        url = self.base_url + '/internal/tool-execution/reminders'
+        async with httpx.AsyncClient(timeout=self.timeout_seconds, trust_env=False) as client:
+            if action in ('query', 'events'):
+                response = await request_context.run(lambda: client.get(
+                    url + ('/events' if action == 'events' else ''),
+                    params={**params, **payload}, headers=headers))
+            elif action in ('create-prepare', 'create-confirm', 'change-prepare', 'change-confirm', 'change-reject', 'voice-claim', 'voice-ready', 'voice-complete'):
+                response = await request_context.run(lambda: client.post(
+                    f'{url}/{action}', params=params, headers=headers, json=payload))
+            else:
+                raise ValueError('Unknown reminder operation')
+        if response.status_code == 409 and action != 'query':
+            return {'conflict': True}
+        if response.status_code != 200:
+            return None
+        data = response.json()
+        return data if isinstance(data, dict) else None
     async def prepare_confirmation(self, operation, payload, context, request_context=None):
         token = await self._token('event.'+operation.split('.')[-1], context, request_context)
         if not token or not self.base_url: return None
@@ -183,6 +213,22 @@ class BackendScheduleAdapter:
 
     async def _execute(self, tool_id, arguments, context, *, operation_id, idempotency_key=None, request_context):
         if not self.supports(tool_id): return BackendToolReply('UNAVAILABLE')
+        if tool_id in ('reminder.update', 'reminder.cancel', 'reminder.delete'):
+            if not arguments.pending_id or request_context is None:
+                return BackendToolReply('FORBIDDEN')
+            action = ('delete' if tool_id in ('reminder.cancel','reminder.delete') else
+                      arguments.changes.reminder_action or 'update')
+            row = await self.reminder_exchange('change-confirm',
+                {'pending_id':arguments.pending_id,'action':action},context,request_context)
+            if row and row.get('conflict'): return BackendToolReply('CONFLICT')
+            expected = 'disabled' if action == 'disable' else 'cancelled' if action == 'delete' else 'pending'
+            if (not row or row.get('id') != arguments.target_id or row.get('user_id') != context.user_id
+                    or row.get('status') not in (('pending','disabled') if action == 'update' else (expected,)) or not row.get('revision')):
+                return BackendToolReply('UNAVAILABLE')
+            receipt = BackendReceipt(execution_id='reminder-'+arguments.pending_id,tool_id=tool_id,
+                operation_id=operation_id,user_id=context.user_id,session_id=context.session_id,
+                correlation_id=context.correlation_id)
+            return BackendToolReply('SUCCESS',{'id':row['id'],'title':row.get('message'),'status':row['status']},True,receipt)
         if tool_id == 'task.query':
             return await self._read_tasks(arguments, context, operation_id, request_context)
         if tool_id == 'task.create':
@@ -321,7 +367,7 @@ class BackendScheduleAdapter:
                           '/internal/tool-execution/event-query')
                     response = await exchange(lambda: client.get(self.base_url + path, params=params, headers=headers))
                 elif tool_id == 'event.check_conflict':
-                    body = {key: arguments[key] for key in ('starts_at', 'ends_at', 'event_id') if key in arguments}
+                    body = {key: arguments[key] for key in ('starts_at', 'ends_at', 'event_id', 'edit_scope', 'occurrence_start', 'exceptions_policy','title','description','location') if key in arguments}
                     response = await exchange(lambda: client.post(self.base_url + '/internal/tool-execution/event-check-conflict', params=params, json=body, headers=headers))
                 elif tool_id == 'planning.commit':
                     response = await exchange(lambda: client.post(
@@ -330,7 +376,8 @@ class BackendScheduleAdapter:
                 elif tool_id in ('event.create','event.update'):
                     body = {key: arguments[key] for key in ('title', 'starts_at', 'ends_at',
                             'timezone', 'confirmed', 'idempotency_key', 'confirmation_proof',
-                            'expected_version', 'conflict_version', 'allow_conflict') if key in arguments}
+                            'expected_version', 'conflict_version', 'allow_conflict', 'edit_scope',
+                            'description', 'location', 'occurrence_start', 'exceptions_policy') if key in arguments}
                     if tool_id == 'event.update': params['event_id'] = arguments['event_id']
                     path = '/internal/tool-execution/event-update' if tool_id == 'event.update' else '/internal/tool-execution/event-create'
                     response = await exchange(lambda: client.post(self.base_url + path, params=params, json=body, headers=headers))
@@ -348,7 +395,12 @@ class BackendScheduleAdapter:
             if self.last_error: self.error_trace.append((tool_id, self.last_error))
             if response.status_code in (401, 403): return BackendToolReply('FORBIDDEN')
             if response.status_code == 404: return BackendToolReply('NOT_FOUND')
-            if response.status_code == 409: return BackendToolReply('CONFLICT')
+            if response.status_code == 409:
+                if tool_id == 'event.check_conflict':
+                    blocker = response.json().get('code')
+                    if blocker in ('REMINDER_TIME_INVALID','REMINDER_DELIVERY_UNCERTAIN','REMINDER_OCCURRENCE_UNBOUND','RECURRENCE_POLICY_REQUIRED'):
+                        return BackendToolReply('CONFLICT',{'blocker':blocker})
+                return BackendToolReply('CONFLICT')
             if response.status_code in (400, 422): return BackendToolReply('INVALID')
             if response.status_code >= 500: return BackendToolReply('UNAVAILABLE')
             response.raise_for_status(); data = response.json(); items = data.get('items') if isinstance(data, dict) else None

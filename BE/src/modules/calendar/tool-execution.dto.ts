@@ -1,4 +1,4 @@
-import { IsBoolean, IsDateString, IsISO8601, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsDateString, IsISO8601, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export class ToolDelegatedEventDto {
   @IsOptional() @Matches(/^[a-f0-9]{64}$/) expected_version?: string;
@@ -6,6 +6,10 @@ export class ToolDelegatedEventDto {
   @IsOptional() @IsBoolean() allow_conflict?: boolean;
   @IsString() @MinLength(1) @MaxLength(255) title!: string;
   @IsOptional() @IsString() @MaxLength(5000) description?: string;
+  @IsOptional() @IsString() @MaxLength(255) location?: string;
+  @IsOptional() @IsIn(['single','series']) edit_scope?: 'single'|'series';
+  @IsOptional() @IsISO8601() occurrence_start?: string;
+  @IsOptional() @IsIn(['keep','apply']) exceptions_policy?: 'keep'|'apply';
   @IsDateString() starts_at!: string;
   @IsDateString() ends_at!: string;
   @IsOptional() @IsString() @MaxLength(64) timezone?: string;
@@ -57,6 +61,52 @@ export class ToolTaskReadQueryDto {
   session_id!: string;
   @IsString() @MinLength(1) @MaxLength(128)
   device_id!: string;
+}
+
+export class ToolReminderQueryDto extends ToolTaskReadQueryDto {
+  @IsOptional() @Matches(/^[1-9]\d{0,18}$/)
+  event_id?: string;
+}
+
+export class ToolReminderEventQueryDto extends ToolReminderQueryDto {
+  @IsOptional() @IsISO8601() occurrence_start?:string;
+  @IsOptional() @IsDateString()
+  from?: string;
+  @IsOptional() @IsDateString()
+  to?: string;
+}
+
+export class ToolReminderPrepareDto {
+  @IsOptional() @IsISO8601() occurrence_start?: string;
+  @Matches(/^[1-9]\d{0,18}$/)
+  event_id!: string;
+  @Matches(/^[a-f0-9]{64}$/)
+  expected_version!: string;
+  @IsInt() @Min(0) @Max(10080)
+  offset_minutes!: number;
+  @IsBoolean()
+  immediate!: boolean;
+  @IsOptional() @IsBoolean()
+  both?: boolean;
+}
+
+export class ToolReminderChangeDto {
+  @Matches(/^[1-9]\d{0,18}$/) reminder_id!: string;
+  @Matches(/^[a-f0-9]{64}$/) expected_revision!: string;
+  @IsIn(['update','enable','disable','delete']) action!: 'update'|'enable'|'disable'|'delete';
+  @IsOptional() @IsInt() @Min(0) @Max(10080) offset_minutes?: number;
+  @IsOptional() @IsDateString() @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/) remind_at?: string;
+  @IsBoolean() immediate!: boolean;
+}
+
+export class ToolReminderChangeCommitDto {
+  @IsUUID() pending_id!: string;
+  @IsIn(['update','enable','disable','delete']) action!: 'update'|'enable'|'disable'|'delete';
+}
+
+export class ToolReminderAttemptDto {
+  @IsString() @MaxLength(2048)
+  grant!: string;
 }
 
 export class ToolTaskLookupQueryDto extends ToolTaskReadQueryDto {

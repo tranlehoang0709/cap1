@@ -22,6 +22,14 @@ class LocalSTTSettings(BaseSettings):
     silence_rms_threshold: int = Field(default=80, ge=0, le=5000)
     vad_min_silence_ms: Literal[2000] = 2000
 
+    @property
+    def pcm_input_limit_bytes(self) -> int:
+        """Existing byte/duration safety limits for decoded 16 kHz mono PCM16.
+
+        Reaching this limit is an input error, never an end-of-speech signal.
+        """
+        return min(self.max_audio_bytes, int(self.max_duration_seconds * 16000 * 2))
+
     @field_validator("model")
     @classmethod
     def supported_model(cls, value: str) -> str:

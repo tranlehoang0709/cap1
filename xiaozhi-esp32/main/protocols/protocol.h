@@ -70,6 +70,7 @@ public:
     virtual bool SendDeviceHeartbeat() { return false; }
     bool SendPlaybackEvent(const char* state, const std::string& turn, const std::string& playback,
                            uint32_t chunks);
+    bool SendNotifyAck(const std::string& message) { return SendText(message); }
 
 protected:
     std::function<void(const cJSON* root)> on_incoming_json_;

@@ -1,5 +1,8 @@
 """llama.cpp OpenAI-compatible adapter; never imports or contacts cloud SDKs."""
 import asyncio
+import time
+
+from app.core.logging import pa01_delete_diagnostic
 import json
 import re
 from datetime import datetime, timedelta
@@ -88,6 +91,12 @@ class LlamaServerAdapter:
 
     async def stream(self, request, context, *, response_schema=None, enable_thinking=False):
         response = None
+        business = False
+        content_deltas = 0
+        content_chars = 0
+        usage = None
+        reasoning_chars = 0
+        timings = {}
         try:
             context.check()
             model = await context.run(self.discover_model)
@@ -140,6 +149,15 @@ class LlamaServerAdapter:
                 nonlocal response
                 response = await client.send(outgoing, stream=True)
 
+            request_started = time.monotonic()
+            if business:
+                pa01_delete_diagnostic('gemma.request', request_id=request.turn_id,
+                                       phase='send', monotonic_at=request_started,
+                                       deadline=context.deadline, application_slot=False,
+                                       thinking=False, structured=True, max_output_tokens=payload['max_tokens'],
+                                       input_chars=sum(len(item['content']) for item in messages),
+                                       schema_chars=len(json.dumps(response_schema, ensure_ascii=False)) if response_schema else 0,
+                                       approximate_input_tokens=approximate_tokens - request.config.max_output_tokens)
             for attempt in range(retries + 1):
                 try:
                     await context.run(send)
@@ -149,8 +167,10 @@ class LlamaServerAdapter:
                         raise
                     await asyncio.sleep(.1 * (attempt + 1))
             response.raise_for_status()
+            if business:
+                pa01_delete_diagnostic('gemma.request', request_id=request.turn_id,
+                                       phase='headers', elapsed_ms=(time.monotonic() - request_started) * 1000)
             done = False
-            usage = None
             async for line in self._lines(response, context):
                 if not line.startswith("data:"):
                     continue
@@ -159,6 +179,10 @@ class LlamaServerAdapter:
                     break
                 try:
                     event = json.loads(raw)
+                    if isinstance(event.get('timings'), dict):
+                        timings = {key: value for key, value in event['timings'].items()
+                                   if key in ('prompt_n', 'prompt_ms', 'predicted_n', 'predicted_ms',
+                                              'predicted_per_second') and type(value) in (int, float)}
                     if event.get("usage") is not None:
                         item = event["usage"]
                         usage = Usage(int(item["prompt_tokens"]), int(item["completion_tokens"]),
@@ -167,7 +191,12 @@ class LlamaServerAdapter:
                     if choices:
                         choice = choices[0]
                         text = choice.get("delta", {}).get("content")
+                        reasoning = choice.get('delta', {}).get('reasoning_content')
+                        if isinstance(reasoning, str):
+                            reasoning_chars += len(reasoning)
                         if isinstance(text, str) and text:
+                            content_deltas += 1
+                            content_chars += len(text)
                             yield ProviderDelta(text)
                         finish = choice.get("finish_reason")
                         if finish is not None:
@@ -196,8 +225,20 @@ class LlamaServerAdapter:
         except httpx.HTTPError:
             raise LLMError(LLMErrorCode.NETWORK_FAILURE) from None
         finally:
+            if business:
+                pa01_delete_diagnostic('gemma.shape', request_id=request.turn_id,
+                                       output_chars=content_chars, content_deltas=content_deltas,
+                                       output_tokens=usage.output_tokens if usage else None,
+                                       input_tokens=usage.input_tokens if usage else None,
+                                       reasoning_chars=reasoning_chars, timings=timings,
+                                       finish_reason=locals().get('reason'))
             if response is not None:
+                close_started = time.monotonic()
                 await response.aclose()
+                if business:
+                    pa01_delete_diagnostic('gemma.request', request_id=request.turn_id,
+                                           phase='response_closed', closed=response.is_closed,
+                                           elapsed_ms=(time.monotonic() - close_started) * 1000)
 
     def _headers(self):
         key = self.settings.api_key

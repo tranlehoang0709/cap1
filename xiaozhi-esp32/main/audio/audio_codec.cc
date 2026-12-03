@@ -23,11 +23,14 @@ bool AudioCodec::OutputDataChecked(std::vector<int16_t>& data) {
 }
 
 bool AudioCodec::InputData(std::vector<int16_t>& data) {
-    int samples = Read(data.data(), data.size());
-    if (samples > 0) {
-        return true;
+    if (data.empty()) return false;
+    const int samples = Read(data.data(), data.size());
+    if (samples <= 0 || static_cast<size_t>(samples) > data.size()) {
+        data.clear();
+        return false;
     }
-    return false;
+    data.resize(static_cast<size_t>(samples));
+    return true;
 }
 
 void AudioCodec::Start() {

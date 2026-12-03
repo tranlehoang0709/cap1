@@ -28,7 +28,8 @@ export class CalendarEventQueryDto {
 }
 
 export class CreateReminderDto {
-  @ApiProperty({ maxLength: 500 }) @IsString() @MinLength(1) @MaxLength(500)
+  @ApiPropertyOptional() @IsOptional() @IsDateString() occurrence_start?: string;
+  @ApiProperty({ maxLength: 200 }) @IsString() @MinLength(1) @MaxLength(200)
   message!: string;
   @ApiProperty({ description: 'ISO-8601 instant at which the reminder should be delivered' }) @IsDateString()
   remind_at!: string;

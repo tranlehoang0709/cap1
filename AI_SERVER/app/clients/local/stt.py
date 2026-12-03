@@ -9,6 +9,7 @@ from app.core.local_stt_config import LocalSTTSettings
 from app.models.audio import AudioError, ErrorCode, TranscriptionResult
 from app.services.audio_context import AudioContext
 from app.services.opus_codec import CodecError, OpusCodec, resample_pcm16
+from app.core.logging import capture_stt_pcm
 
 _models: dict[tuple[str, str, str, str], object] = {}
 _model_lock = threading.Lock()
@@ -92,7 +93,7 @@ class LocalSTTAdapter:
                     except CodecError:
                         raise AudioError(ErrorCode.INVALID_AUDIO) from None
                 pcm.extend(decoded)
-                if len(pcm) > self.settings.max_duration_seconds * 16000 * 2:
+                if len(pcm) > self.settings.pcm_input_limit_bytes:
                     raise AudioError(ErrorCode.AUDIO_TOO_LARGE)
             if input_bytes == 0:
                 raise AudioError(ErrorCode.EMPTY_AUDIO)
@@ -105,6 +106,7 @@ class LocalSTTAdapter:
                 return
             pcm_bytes = bytes(pcm)
             pcm.clear()
+            capture_stt_pcm(pcm_bytes)
             text = await context.run(lambda: asyncio.to_thread(self._transcribe_sync, pcm_bytes))
             context.check()
             yield TranscriptionResult(text, True, self.settings.language)

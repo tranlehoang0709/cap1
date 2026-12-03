@@ -11,11 +11,13 @@ from app.models.audio import AudioFrame, AudioMetadata
 from app.models.tts import AudioFormat, PlaybackEvidence, TTSConfig, TTSAudioChunk, TTSRequest, TTSError, TTSErrorCode
 from app.protocol.audio_framing import FramingConfig, encode_audio_frame
 from app.services.opus_codec import CodecError, OpusCodec, PCMOpusFrames, resample_pcm16
-from app.core.logging import get_logger, log_event, trace_event
+from app.services.audio_context import AudioContext
+from app.core.logging import get_logger, log_event, pa01_delete_diagnostic, trace_event
 
 logger = get_logger("robot_transport")
 
 OPUS_FORMAT = AudioFormat(AudioMetadata("opus", 16000, 1, 60), "raw")
+_PLAYBACK_ACK_GRACE_SECONDS = 2.0
 PCM_FORMAT = AudioFormat(AudioMetadata("pcm", 16000, 1, 60, "s16le"), "raw")
 GEMINI_PCM_FORMAT = AudioFormat(AudioMetadata("pcm", 24000, 1, 20, "s16le"), "s16le")
 
@@ -325,6 +327,9 @@ class RobotAudioOutput:
             raise ValueError("Invalid playback finish")
         self.finished = True
         await self.json(self.control("stop") | {"audio_chunks": self.count})
+        pa01_delete_diagnostic('playback.stop', generation=scope.generation, audio_frames=self.count,
+                               frame_ms=OPUS_FORMAT.metadata.frame_duration_ms,
+                               last_frame_at=self.next_packet_at - OPUS_FORMAT.metadata.frame_duration_ms / 1000)
         trace_event("websocket.audio_response", "END", started_at=self.audio_started,
                     request_id=getattr(scope, "turn_id", None),
                     status="frames_sent", audio_frames=self.count)
@@ -336,8 +341,15 @@ class RobotAudioOutput:
         started = time.monotonic()
         trace_event("websocket.playback_ack", "START", started_at=started,
                     request_id=getattr(scope, "turn_id", None), status="await_complete")
+        # The paced stream has already sent its last packet. Only its estimated
+        # tail and the device drain/ACK grace belong to this phase.
+        loop = asyncio.get_running_loop()
+        tail = max(0.0, self.next_packet_at - loop.time())
+        frame_seconds = OPUS_FORMAT.metadata.frame_duration_ms / 1000
+        ack = AudioContext(deadline=started + min(tail, frame_seconds) + _PLAYBACK_ACK_GRACE_SECONDS)
+        unsubscribe = context.on_cancel(ack.cancel)
         try:
-            await context.run(self.complete.wait)
+            await ack.run(self.complete.wait)
         except asyncio.CancelledError as error:
             trace_event("websocket.playback_ack", "CANCELLED", started_at=started,
                         request_id=getattr(scope, "turn_id", None), error=error)
@@ -346,6 +358,12 @@ class RobotAudioOutput:
             trace_event("websocket.playback_ack", "ERROR", started_at=started,
                         request_id=getattr(scope, "turn_id", None), error=error)
             raise
+        finally:
+            unsubscribe()
+            pa01_delete_diagnostic('playback.ack_wait_end', generation=scope.generation,
+                                   received=self.complete.is_set(), aborted=self.aborted,
+                                   elapsed_ms=(time.monotonic() - started) * 1000,
+                                   deadline=ack.deadline)
         if scope != self.scope or self.aborted:
             raise ValueError("Stale playback completion")
         trace_event("websocket.playback_ack", "END", started_at=started,
@@ -372,4 +390,4 @@ class RobotAudioOutput:
     async def abort(self, scope):
         if self.scope == scope:
             self.aborted = True
-            await self.json(self.control("abort"))
+            await asyncio.wait_for(self.json(self.control("abort")), _PLAYBACK_ACK_GRACE_SECONDS)

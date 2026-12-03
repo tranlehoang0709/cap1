@@ -166,14 +166,20 @@ class TaskUpdateArgs(UpdateArgs):
 
 
 class ReminderChanges(StrictModel):
+    reminder_action: Literal['update','enable','disable','delete'] | None = None
     content: str | None = Field(default=None, max_length=4000)
     start: Temporal | None = None
     reminder_offset_minutes: int | None = Field(default=None, ge=0, le=525600)
     recurrence: str | None = Field(default=None, max_length=500)
 
 
+class ReminderTargetArgs(TargetArgs):
+    pending_id: str | None = Field(default=None, pattern=r'^[0-9a-f-]{36}$')
+
+
 class ReminderUpdateArgs(UpdateArgs):
     changes: ReminderChanges
+    pending_id: str | None = Field(default=None, pattern=r'^[0-9a-f-]{36}$')
 
 
 class MemoryProposalArgs(StrictModel):

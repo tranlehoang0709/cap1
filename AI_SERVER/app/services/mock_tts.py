@@ -57,7 +57,7 @@ class MockAudioOutput:
         self._confirmed.set()
 
     async def wait_playback_complete(self, scope, context):
-        await self._confirmed.wait()
+        await context.run(self._confirmed.wait)
         return self._evidence
 
     async def abort(self, scope):

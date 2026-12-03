@@ -5,6 +5,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsISO8601,
   IsNumber,
   IsOptional,
   IsString,
@@ -42,6 +43,7 @@ export type ReminderChannel = (typeof ALLOWED_REMINDER_CHANNELS)[number];
 
 export const ALLOWED_REMINDER_STATUSES = [
   'pending',
+  'disabled',
   'delivered',
   'acknowledged',
   'cancelled',
@@ -725,10 +727,11 @@ export class ListRemindersQueryDto {
 }
 
 export class CreateReminderDto {
-  @ApiProperty({ maxLength: 500 })
+  @IsOptional() @IsISO8601() occurrence_start?: string;
+  @ApiProperty({ maxLength: 200 })
   @IsString()
   @MinLength(1)
-  @MaxLength(500)
+  @MaxLength(200)
   message!: string;
 
   @ApiPropertyOptional()
@@ -773,11 +776,18 @@ export class CreateReminderDto {
 }
 
 export class UpdateReminderDto {
-  @ApiPropertyOptional({ maxLength: 500 })
+  @IsOptional() @Matches(/^[a-f0-9]{64}$/)
+  expected_revision?: string;
+  @IsOptional() @IsInt() @Min(0) @Max(10080)
+  offset_minutes?: number;
+  @IsOptional() @IsBoolean()
+  immediate?: boolean;
+
+  @ApiPropertyOptional({ maxLength: 200 })
   @IsOptional()
   @IsString()
   @MinLength(1)
-  @MaxLength(500)
+  @MaxLength(200)
   message?: string;
 
   @ApiPropertyOptional()

@@ -1,5 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { ServiceUnavailableException, BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CalendarRepository } from './calendar.repository';
 import { AuthenticatedUser } from '../auth/auth.types';
 
@@ -39,11 +38,18 @@ export class CalendarService {
   }
   async checkConflict(user: AuthenticatedUser, dto: Record<string, unknown>) {
     const start = this.date(String(dto.starts_at)); const end = this.date(String(dto.ends_at)); this.validateRange(start, end);
-    if (typeof dto.event_id === 'string') return this.repository.voiceUpdateConflict(user.id, dto.event_id, start, end);
+    if (typeof dto.event_id === 'string') return this.repository.voiceUpdateConflict(user.id, dto.event_id, start, end,
+      typeof dto.edit_scope === 'string' ? dto.edit_scope : undefined,
+      typeof dto.occurrence_start === 'string' ? dto.occurrence_start : undefined,
+      {exceptionsPolicy:dto.exceptions_policy === 'keep' || dto.exceptions_policy==='apply' ? dto.exceptions_policy : undefined,
+       title:typeof dto.title==='string'?dto.title:undefined,description:typeof dto.description==='string'?dto.description:undefined,
+       location:typeof dto.location==='string'?dto.location:undefined});
     return { has_conflict: await this.repository.overlaps(user.id, start, end), starts_at: start.toISOString(), ends_at: end.toISOString() };
   }
   async updateEvent(user: AuthenticatedUser, id: string, dto: Record<string, unknown>, allowConflict = false) {
     const current = await this.repository.findEvent(user.id, id); if (!current) throw new NotFoundException('Calendar event not found');
+    if (current.recurrence_rule)
+      throw new ConflictException('Recurring updates require the scope-bound confirmed calendar workflow');
     const start = this.date(String(dto.starts_at ?? current.starts_at.toISOString()));
     const end = dto.ends_at == null ? current.ends_at : this.date(String(dto.ends_at));
     if (end) this.validateRange(start, end);
@@ -71,10 +77,8 @@ export class ReminderService {
     if (dto.device_id && !await this.repository.ownsDevice(user.id, String(dto.device_id))) {
       throw new NotFoundException('Device not found');
     }
-    const legacyKey = `${user.id}:${dto.calendar_event_id ?? 'standalone'}:${when.toISOString()}:${dto.message}`;
-    const key = 'calendar:v1:' + createHash('sha256').update(legacyKey.normalize('NFC')).digest('hex');
     try {
-      const id = await this.repository.createReminder(user.id, { ...dto, remind_at: when }, key, legacyKey); return this.repository.findReminder(id);
+      const id = await this.repository.createReminder(user.id, { ...dto, message: String(dto.message).trim().normalize('NFC'), remind_at: when }); return this.repository.findReminder(id);
     } catch (error) {
       if (error instanceof Error && ['ER_DUP_ENTRY', 'REMINDER_DUPLICATE'].includes(
         (error as Error & { code?: string }).code ?? ''
@@ -85,8 +89,12 @@ export class ReminderService {
     }
   }
   async list(user: AuthenticatedUser, status?: string) { return { items: await this.repository.listReminders(user.id, status) }; }
-  async due(limit = 20) { return { items: await this.repository.claimDue(Math.min(limit, 100)) }; }
-  async ack(id: string, result: 'delivered' | 'failed', failureCode?: string) { const reminder = await this.repository.findReminder(id); if (!reminder) throw new NotFoundException('Reminder not found'); await this.repository.acknowledge(id, result, failureCode); return this.repository.findReminder(id); }
+  async due(_limit = 20) {
+    throw new ServiceUnavailableException('Legacy global claim lacks device playback binding');
+  }
+  async ack(_id: string, _result: 'delivered' | 'failed', _failureCode?: string) {
+    throw new ServiceUnavailableException('Legacy reminder ACK lacks delivery and playback binding');
+  }
 
   async confirmReceipt(user: AuthenticatedUser, reminderId: string, deliveryId: string) {
     for (const id of [reminderId, deliveryId]) {

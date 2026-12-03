@@ -2,6 +2,7 @@ import asyncio
 from datetime import datetime
 import json
 import time
+from app.services.audio_context import AudioContext
 
 import httpx
 import pytest
@@ -293,10 +294,10 @@ def test_calendar_delete_clarification_is_plain_vietnamese_at_voice_boundary(mon
     monkeypatch.setattr(calendar_voice, 'trace_event', capture)
     # A plain object has no Backend tools. Any attempted lookup fails the test.
     reply = asyncio.run(handle_local_voice_transcript(
-        session, 'Xóa lịch', None, object(), workflow, 'voice-session'))
+        session, 'Xóa lịch', AudioContext(deadline=time.monotonic()+5), object(), workflow, 'voice-session'))
     assert reply == ('Chưa đủ thông tin để xác định lịch cần xóa. '
                      'Bạn hãy nêu rõ tên hoạt động hoặc thời gian của lịch.')
-    assert type(reply) is str
+    assert isinstance(reply, str)
     assert trace['reply_type'] == 'text'
     assert trace['reply_chars'] == len(reply)
     assert trace['replacement_char_count'] == 0
@@ -405,7 +406,8 @@ def test_structured_adapter_budget_is_local_to_analysis():
     assert bodies[0]['temperature'] == 0
     assert bodies[0]['response_format']['json_schema']['schema']['properties']['operations']
     assert bodies[1]['max_tokens'] == 256
-    assert 'response_format' not in bodies[1] and 'chat_template_kwargs' not in bodies[1]
-    assert 'temperature' not in bodies[1]
+    assert 'response_format' not in bodies[1]
+    assert bodies[1]['chat_template_kwargs'] == {'enable_thinking': False}
+    assert bodies[1]['temperature'] == LocalLLMSettings.chat_temperature
     assert bodies[2]['max_tokens'] == 256 and 'response_format' not in bodies[2]
     assert bodies[2]['chat_template_kwargs'] == {'enable_thinking': False}

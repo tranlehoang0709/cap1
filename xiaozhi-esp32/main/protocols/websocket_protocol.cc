@@ -295,6 +295,7 @@ std::string WebsocketProtocol::GetHelloMessage() {
     cJSON* features = cJSON_CreateObject();
 #if CONFIG_AIVA_DEV_VOICE
     cJSON_AddBoolToObject(features, "aiva_half_duplex_v1", true);
+    cJSON_AddBoolToObject(features, "aiva_notify_ack_v1", true);
 #endif
 #if CONFIG_AIVA_LAN_BOOTSTRAP
     cJSON_AddBoolToObject(features, "aiva_lan_v1", true);
