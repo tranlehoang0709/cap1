@@ -12,5 +12,5 @@ import { UserPairingGuard } from '../pairing/user-pairing.guard';
 import { PairingModule } from '../pairing/pairing.module';
 import { InternalDeviceGuard } from './internal-device.guard';
 
-@Module({ imports: [DatabaseModule, ConfigModule, UsersModule, PairingModule], controllers: [DevicesController, UserDevicesController, DashboardAccessController, InternalDevicesController], providers: [DevicesRepository, DevicesService, OwnershipRepository, OwnershipService, UserPairingGuard, InternalDeviceGuard], exports: [DevicesService] })
+@Module({ imports: [DatabaseModule, ConfigModule, UsersModule, PairingModule], controllers: [DevicesController, UserDevicesController, DashboardAccessController, InternalDevicesController], providers: [DevicesRepository, DevicesService, OwnershipRepository, OwnershipService, UserPairingGuard, InternalDeviceGuard], exports: [DevicesService, OwnershipService, InternalDeviceGuard] })
 export class DevicesModule {}

@@ -263,6 +263,21 @@ void Application::Run() {
         }
 
         if (bits & MAIN_EVENT_PLAYBACK_DRAINED) {
+#if CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && !CONFIG_AIVA_LAN_BOOTSTRAP
+            if (boot_health_network_ && activation_task_handle_ == nullptr &&
+                GetDeviceState() == kDeviceStateIdle &&
+                esp_timer_get_time() >= n16r8_next_connect_us_) {
+                n16r8_next_connect_us_ = esp_timer_get_time() +
+                    static_cast<int64_t>(n16r8_retry_seconds_) * 1000000LL;
+                if (protocol_ && protocol_->IsAudioChannelOpened()) {
+                    n16r8_retry_seconds_ = 5;
+                    protocol_->SendDeviceHeartbeat();
+                } else {
+                    n16r8_retry_seconds_ = n16r8_retry_seconds_ >= 30 ? 60 : n16r8_retry_seconds_ * 2;
+                    HandleNetworkConnectedEvent();
+                }
+            }
+#endif
             CheckVoicePlayback();
             if (audio_service_.IsPlaybackIdle()) {
                 notify_player_.OnPlaybackDrained();
@@ -397,6 +412,9 @@ void Application::HandleNetworkConnectedEvent() {
     auto state = GetDeviceState();
 
     bool activate = state == kDeviceStateStarting || state == kDeviceStateWifiConfiguring;
+#if CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && !CONFIG_AIVA_LAN_BOOTSTRAP
+    activate = activate || (state == kDeviceStateIdle && (!protocol_ || !protocol_->IsAudioChannelOpened()));
+#endif
 #if CONFIG_AIVA_LAN_BOOTSTRAP
     activate = activate ||
                (state == kDeviceStateIdle && (!protocol_ || !protocol_->IsAudioChannelOpened()));

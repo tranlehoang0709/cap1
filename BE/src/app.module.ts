@@ -33,16 +33,14 @@ import { CalendarModule } from './modules/calendar/calendar.module';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
-      ignoreEnvFile: process.env.NODE_ENV === 'test' && process.env.MYSQL_INTEGRATION_TESTS === 'true'
-        && process.env.DB_NAME === 'aiva_pa01_voice_clone',
       load: [configuration],
       validate: validateEnvironment,
     }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
     DatabaseModule,
+    AuthModule,
     UsersModule,
     PairingModule,
-    AuthModule,
     DevicesModule,
     ConversationsModule,
     WebChatModule,

@@ -4,7 +4,8 @@ import { AiProvidersRepository, AITransaction } from './ai-providers.repository'
 import { emptyProfile, id, objectInput, Owner, Profile, profileInput, Scope, secretInput, text } from './ai.dto';
 import { CurrentUser } from '../auth/access-role.guard';
 import { SecretEncryptionService } from '../api-keys/secret-encryption.service';
-import { createDecipheriv } from 'node:crypto';
+import { createDecipheriv, createHash } from 'node:crypto';
+import { historyAllowed } from './personal-ai.policy';
 
 @Injectable()
 export class AiProvidersService {
@@ -21,7 +22,6 @@ export class AiProvidersService {
     const u = await tx.users.findByIdForUpdate(userId);
     const roles = u ? await tx.users.findUserRoles(userId) : [];
     if (!u || u.status !== 'active' || u.email_verified_at === null || roles.length !== 1 || roles[0].code !== role) throw new ForbiddenException('USER_ACCESS_DENIED');
-    return u;
   }
   private actor(actor: CurrentUser, role: 'USER' | 'ADMIN') {
     if (!actor || actor.role !== role) throw new ForbiddenException('ROLE_REQUIRED');
@@ -100,7 +100,7 @@ export class AiProvidersService {
         const a = d ? await tx.ownership.devices.getActiveAssignment(deviceId) : null;
         if (!a || a.userId !== userId) throw new ForbiddenException('DEVICE_ACCESS_DENIED');
       }
-      const activeUser = await this.activeUser(tx,userId);
+      await this.activeUser(tx,userId);
       if (deviceId && !await tx.ownership.verifyDeviceOwnership(userId,deviceId)) throw new ForbiddenException('DEVICE_ACCESS_DENIED');
       const profile = (await tx.profile(userId)) ?? emptyProfile;
       const selectedProvider = providerId ?? profile?.preferredProviderId ?? null;
@@ -115,24 +115,9 @@ export class AiProvidersService {
         if (!stored || stored.id !== p.credentialReference.id) throw new ConflictException('CREDENTIAL_UNAVAILABLE');
         credential = this.decryptSecret(stored.secretCiphertext,owner,p.provider.id);
       }
-      const userDisplayName = typeof activeUser.display_name === 'string' && activeUser.display_name.trim() ? activeUser.display_name.trim() : null;
-      return {userId,userDisplayName,provider:{id:p.provider.id,code:p.provider.code,name:p.provider.name},
+      return {userId,provider:{id:p.provider.id,code:p.provider.code,name:p.provider.name},
         model:{id:p.model.id,modelCode:p.model.modelCode,capability:p.model.capability},profile,
         credentialScope:p.credentialScope,credentialSource:p.credentialSource ?? 'BACKEND',credentialReference:p.credentialReference,...(input.includeCredential === true && p.credentialSource !== 'ENV_SYSTEM' ? {credential} : {})};
-    });
-  }
-  async verifyInternalUserDevice(body: unknown): Promise<{userId:string;deviceId:string}> {
-    const input = objectInput(body,['userId','deviceId','memories']);
-    const userId=id(input.userId), deviceId=id(input.deviceId);
-    return this.database(async tx=>{
-      await tx.requireApprovedRobot(userId);
-      await this.activeUser(tx,userId);
-      const device=await tx.ownership.devices.findDeviceById(deviceId);
-      const assignment=device?await tx.ownership.devices.getActiveAssignment(deviceId):null;
-      if(!assignment||assignment.userId!==userId||!await tx.ownership.verifyDeviceOwnership(userId,deviceId)){
-        throw new ForbiddenException('DEVICE_ACCESS_DENIED');
-      }
-      return {userId,deviceId};
     });
   }
   async listAvailableProviders(actor: CurrentUser) {
@@ -163,13 +148,13 @@ export class AiProvidersService {
         ))[0];
         if(!existing || existing.deletedAt!==null)throw new NotFoundException('CONVERSATION_NOT_FOUND');
         if(existing.userId!==userId || existing.deviceId!==deviceId || existing.channel!==input.channel)throw new ForbiddenException('CONVERSATION_ACCESS_DENIED');
-        if(existing.status==='ended')throw new ConflictException('CONVERSATION_CLOSED');
+        if(['ended','closed'].includes(existing.status))throw new ConflictException('CONVERSATION_CLOSED');
         if(existing.status!=='active'){
           await tx.rows("UPDATE conversations SET status='active',ended_at=NULL WHERE id=?",[requestedConversationId]);
         }
         conversationId=existing.id;
         const priorMessages=await tx.rows<{role:string;content:string|null}>(
-          `SELECT role,content FROM messages WHERE conversation_id=? AND role IN ('user','assistant') AND content IS NOT NULL ORDER BY created_at ASC,id ASC LIMIT 40`,
+          `SELECT role,content FROM (SELECT id,role,content FROM messages WHERE conversation_id=? AND role IN ('user','assistant') AND content IS NOT NULL ORDER BY id DESC LIMIT 40) recent ORDER BY id`,
           [conversationId]
         );
         history=priorMessages.filter((m): m is {role:'user'|'assistant';content:string} => (m.role==='user'||m.role==='assistant') && typeof m.content==='string' && m.content.length>0);
@@ -198,23 +183,11 @@ export class AiProvidersService {
       const usage=(await tx.rows<{providerId:string}>(`SELECT CAST(provider_id AS CHAR) AS providerId FROM usage_records WHERE request_id=? AND user_id=? AND ai_session_id=? AND conversation_id=? AND finalized_at IS NOT NULL AND status='success' FOR UPDATE`,[input.requestId,userId,sessionId,s.conversationId]))[0];
       if(!usage)throw new ConflictException('USAGE_NOT_SETTLED');
       const privacy=(await tx.rows<{save:number}>('SELECT save_history AS save FROM privacy_preferences WHERE user_id=? FOR UPDATE',[userId]))[0];
-      const saved=privacy?.save===1;
-      if(s.status==='completed') {
-        if(saved){const messages=await tx.rows<{role:string;content:string}>('SELECT role,content FROM messages WHERE conversation_id=? ORDER BY id',[s.conversationId]);
-          const tail=messages.slice(-2);
-          if(tail.length!==2||tail[0].content!==content||tail[1].content!==response)throw new ConflictException('TURN_COMPLETION_CONFLICT');}
-        return {conversationId:s.conversationId,sessionId,saved};
-      }
-      if(s.status!=='active')throw new ConflictException('INVALID_AI_CONTEXT');
-      if(saved){
-        const messages=await tx.rows<{role:string}>('SELECT role FROM messages WHERE conversation_id=? ORDER BY id',[s.conversationId]);
-        const hasUser=messages.some(m=>m.role==='user'),hasAssistant=messages.some(m=>m.role==='assistant');
-        if(!hasUser&&!hasAssistant) await tx.rows("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,'user',?,UTC_TIMESTAMP()),(?,'assistant',?,UTC_TIMESTAMP())",[s.conversationId,content,s.conversationId,response]);
-        else {
-          if(!hasUser) await tx.rows("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,'user',?,UTC_TIMESTAMP())",[s.conversationId,content]);
-          if(!hasAssistant) await tx.rows("INSERT INTO messages(conversation_id,role,content,provider_id,created_at) VALUES(?,'assistant',?,?,UTC_TIMESTAMP())",[s.conversationId,response,usage.providerId]);
-        }
-      }
+      const saved=historyAllowed(privacy);
+      if(!['active','completed'].includes(s.status))throw new ConflictException('INVALID_AI_CONTEXT');
+      await this.recordSessionMessage(tx,sessionId,s.conversationId,'user',content,saved,null);
+      await this.recordSessionMessage(tx,sessionId,s.conversationId,'assistant',response,saved,usage.providerId);
+      if(s.status==='completed')return {conversationId:s.conversationId,sessionId,saved};
       await tx.rows("UPDATE ai_sessions SET status='completed',ended_at=UTC_TIMESTAMP() WHERE id=?",[sessionId]);
       await tx.rows("UPDATE conversations SET status='active',ended_at=NULL,title=COALESCE(title,?) WHERE id=?",[content.slice(0,80),s.conversationId]);
       return {conversationId:s.conversationId,sessionId,saved};
@@ -223,7 +196,7 @@ export class AiProvidersService {
   async recordUserMessage(body: unknown) { return this.recordMessage(body, 'user'); }
   async recordAssistantMessage(body: unknown) { return this.recordMessage(body, 'assistant'); }
   private async recordMessage(body: unknown, role: 'user'|'assistant') {
-    const input=objectInput(body,['userId','sessionId','content']);
+    const input=objectInput(body,['userId','sessionId','content','providerId']);
     const userId=id(input.userId),sessionId=id(input.sessionId),content=text(input.content,role==='user'?16000:500,false,true) as string;
     const providerId=input.providerId==null?null:id(input.providerId);
     return this.database(async tx=>{
@@ -232,12 +205,26 @@ export class AiProvidersService {
       if(!s)throw new ForbiddenException('INVALID_AI_CONTEXT');
       if(s.deviceId){await tx.ownership.devices.findDeviceById(s.deviceId);if(!await tx.ownership.verifyDeviceOwnership(userId,s.deviceId))throw new ForbiddenException('DEVICE_ACCESS_DENIED');}
       const privacy=(await tx.rows<{save:number}>('SELECT save_history AS save FROM privacy_preferences WHERE user_id=? FOR UPDATE',[userId]))[0];
-      if(privacy?.save!==1)return {conversationId:s.conversationId,sessionId,saved:false,recorded:false};
-      const existing=(await tx.rows<{id:string}>('SELECT id FROM messages WHERE conversation_id=? AND role=? LIMIT 1',[s.conversationId,role]))[0];
-      if(existing)return {conversationId:s.conversationId,sessionId,saved:true,recorded:false};
-      await tx.rows(`INSERT INTO messages(conversation_id,role,content${role==='assistant'?',provider_id':''},created_at) VALUES(?,?,?${role==='assistant'?',?':''},UTC_TIMESTAMP())`,role==='assistant'?[s.conversationId,role,content,providerId]:[s.conversationId,role,content]);
-      return {conversationId:s.conversationId,sessionId,saved:true,recorded:true};
+      const recorded=await this.recordSessionMessage(tx,sessionId,s.conversationId,role,content,historyAllowed(privacy),providerId);
+      return {conversationId:s.conversationId,sessionId,saved:historyAllowed(privacy),recorded};
     });
+  }
+  private async recordSessionMessage(tx: AITransaction, sessionId:string, conversationId:string,
+      role:'user'|'assistant', content:string, save:boolean, providerId:string|null) {
+    const hash=createHash('sha256').update(content).digest('hex');
+    const prior=(await tx.rows<{messageId:string|null;fingerprint:string|null}>(
+      'SELECT CAST(message_id AS CHAR) messageId,fingerprint FROM personal_ai_message_receipts WHERE session_id=? AND role=? FOR UPDATE',[sessionId,role]))[0];
+    if(prior){
+      if(prior.fingerprint && prior.fingerprint!==hash)throw new ConflictException('MESSAGE_REPLAY_CONFLICT');
+      return false;
+    }
+    let messageId:string|null=null;
+    if(save){
+      await tx.rows('INSERT INTO messages(conversation_id,role,content,provider_id,created_at) VALUES(?,?,?,?,UTC_TIMESTAMP())',[conversationId,role,content,providerId]);
+      messageId=(await tx.rows<{id:string}>('SELECT CAST(LAST_INSERT_ID() AS CHAR) id'))[0].id;
+    }
+    await tx.rows('INSERT INTO personal_ai_message_receipts(session_id,role,message_id,fingerprint) VALUES(?,?,?,?)',[sessionId,role,messageId,save?hash:null]);
+    return save;
   }
   async getAIProfile(actor: CurrentUser) {
     const userId=this.actor(actor,'USER');

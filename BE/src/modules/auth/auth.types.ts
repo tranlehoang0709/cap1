@@ -21,11 +21,9 @@ export interface RefreshTokenPayload {
 export interface ToolDelegationPayload {
   sub: string;
   typ: 'tool_delegation';
-  scope: 'schedule.query' | 'event.query' | 'event.check_conflict' | 'event.create' | 'event.update' | 'event.delete';
+  scope: 'schedule.query';
   sid: string;
   aud: string;
-  did?: string;
-  jti?: string;
 }
 
 export interface TokenPair {

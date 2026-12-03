@@ -164,6 +164,10 @@ private:
     bool pending_listening_start_ =
         false;  // Waiting for playback to drain before starting listening (auto mode)
     int clock_ticks_ = 0;
+#if CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A
+    int64_t n16r8_next_connect_us_ = 0;
+    uint32_t n16r8_retry_seconds_ = 5;
+#endif
 #if CONFIG_AIVA_LAN_BOOTSTRAP
     bool lan_network_ready_ = false;
     int64_t lan_next_action_us_ = 0;

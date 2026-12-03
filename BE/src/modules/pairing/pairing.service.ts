@@ -5,6 +5,7 @@ import { CurrentUser } from '../auth/access-role.guard';
 import { CreatePairingDto, PairingListDto, ReviewPairingDto, pairingCode, pairingId } from './dto/pairing.dto';
 import { PairingRepository, PairingTransaction } from './pairing.repository';
 import { PairingCode, PairingDevice } from './pairing.types';
+import { localAdminOwner } from '../devices/local-admin-owner';
 
 @Injectable()
 export class PairingService {
@@ -52,12 +53,14 @@ export class PairingService {
   }
 
   async createPairingRequest(actor: CurrentUser, body: unknown) {
-    this.requireRole(actor, 'USER');
+    const adminSelf=actor?.role==='ADMIN' && localAdminOwner(actor.userId,process.env.LOCAL_N16R8_DEVICE_ID??'');
+    if(!adminSelf)this.requireRole(actor, 'USER');
     const codeText = CreatePairingDto.parse(body);
     return this.databaseOperation(() => this.repository.withTransaction(async tx => {
       const candidate = await this.validatePairingCode(tx, codeText);
       const device = await tx.findDeviceById(candidate.deviceId);
       if (!device) throw new BadRequestException('Invalid or unavailable pairing code');
+      if(adminSelf&&!localAdminOwner(actor.userId,device.id))throw new ForbiddenException('LOCAL_DEVICE_SCOPE_MISMATCH');
       await this.authorizeTransaction(tx, actor);
       const code = await tx.lockCode(candidate.id);
       if (!code || code.deviceId !== device.id || !code.usable) {

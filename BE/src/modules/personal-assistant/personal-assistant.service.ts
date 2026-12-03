@@ -99,20 +99,6 @@ function timestampsMatch(expectedIso: string, actualIso: string): boolean {
   return Math.floor(expectedMs / 1000) === Math.floor(actualMs / 1000);
 }
 
-function taskAlertSweepDiagnostics(error: unknown): { message: string; stack?: string } {
-  if (!(error instanceof Error)) return { message: 'Non-Error rejection (details withheld)' };
-
-  // MySQL error text can contain bound values. Only expose known schema identifiers.
-  const schemaError = /^Unknown column '(?:(?:t|p|r)\.)?(?:deleted_at|session_number|message|channel)' in '(?:where clause|field list|on clause|order clause)'$/.test(error.message);
-  const invalidDate = error instanceof RangeError && error.message === 'Invalid time value';
-  const message = schemaError || invalidDate ? error.message : 'Exception message withheld';
-
-  // The first stack line repeats the original message, which may span several lines.
-  const header = `${error.name}: ${error.message}\n`;
-  const frames = error.stack?.startsWith(header) ? error.stack.slice(header.length) : undefined;
-  return { message, stack: frames ? `Error: ${message}\n${frames}` : undefined };
-}
-
 @Injectable()
 export class PersonalAssistantService implements OnApplicationBootstrap, OnApplicationShutdown {
   constructor(private readonly repo: PersonalAssistantRepository) {}
@@ -124,10 +110,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     if (process.env.NODE_ENV === 'test') return;
     const sweep = () => {
       if (!this.running) this.running = this.repo.sweepTaskAlerts(new Date())
-        .catch((error: unknown) => {
-          const { message, stack } = taskAlertSweepDiagnostics(error);
-          this.logger.error(`Personal task alert sweep failed; will retry. ${message}`, stack);
-        })
+        .catch(() => this.logger.error('Personal task alert sweep failed; will retry'))
         .finally(() => { this.running = null; });
     };
     sweep();
@@ -917,17 +900,6 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       const refreshedPlan = await this.repo.findPlanByIdRaw(pId, conn);
       const built = await this.repo.buildPlanRecord(refreshedPlan!, conn);
       return { ...built, already_completed: false };
-    });
-  }
-
-  async deletePlan(userId: string, planId: string): Promise<{ success: true; id: string }> {
-    const id = assertBigintId(planId, 'plan id');
-    return this.repo.withTransaction(async conn => {
-      const row = await this.repo.findPlanByIdRaw(id, conn, true);
-      if (!row || row.deleted_at) throw new NotFoundException('Personal plan was not found');
-      if (String(row.user_id) !== userId) throw new ForbiddenException('Personal plan does not belong to the authenticated user');
-      await this.repo.deletePlanWithTasks(conn, userId, id);
-      return { success: true, id };
     });
   }
 

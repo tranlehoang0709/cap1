@@ -1,3 +1,4 @@
+import { localAdminOwner } from './local-admin-owner';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { MYSQL_POOL } from '../../database/database.constants';
@@ -40,13 +41,6 @@ export class DevicesRepository {
       [id, userId],
     );
     return rows[0] ? toDevice(rows[0]) : null;
-  }
-
-  async findActiveOwner(deviceId: string): Promise<string | null> {
-    const [rows] = await this.db.execute<RowDataPacket[]>(
-      'SELECT CAST(user_id AS CHAR) AS userId FROM device_assignments WHERE device_id = ? LIMIT 1', [deviceId],
-    );
-    return rows[0]?.userId ? String(rows[0].userId) : null;
   }
 
   async listDevices(userId: string | null, page: number, limit: number): Promise<{ items: DeviceRecord[]; total: number }> {
@@ -113,7 +107,7 @@ export class DevicesRepository {
     }
     const owner=await tx.devices.users.findByIdForUpdate(assignment.userId);
     const roles=owner ? await tx.devices.users.findUserRoles(assignment.userId) : [];
-    if (!owner || owner.status!=='active' || owner.email_verified_at===null || roles.length!==1 || roles[0].code!=='USER') {
+    if (!owner || owner.status!=='active' || owner.email_verified_at===null || roles.length!==1 || !(roles[0].code==='USER' || roles[0].code==='ADMIN' && localAdminOwner(assignment.userId,deviceId))) {
       throw new ForbiddenException('Device owner is not eligible');
     }
   }

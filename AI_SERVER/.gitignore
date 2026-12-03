@@ -9,3 +9,5 @@ htmlcov/
 certs-private/
 
 .env.local
+.env.n16r8
+logs/n16r8-*

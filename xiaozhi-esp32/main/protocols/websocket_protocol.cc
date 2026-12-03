@@ -23,7 +23,7 @@ WebsocketProtocol::~WebsocketProtocol() {
 }
 
 bool WebsocketProtocol::Start() {
-#if CONFIG_AIVA_LAN_BOOTSTRAP
+#if CONFIG_AIVA_LAN_BOOTSTRAP || CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A
     // InitializeProtocol runs on the activation task, never the audio task.
     return OpenAudioChannel();
 #endif
@@ -78,7 +78,7 @@ bool WebsocketProtocol::SendText(const std::string& text) {
 }
 
 bool WebsocketProtocol::SendDeviceHeartbeat() {
-#if CONFIG_AIVA_LAN_BOOTSTRAP
+#if CONFIG_AIVA_LAN_BOOTSTRAP || CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A
     if (!IsAudioChannelOpened() || session_id_.empty())
         return false;
     cJSON* root = cJSON_CreateObject();
@@ -126,7 +126,7 @@ bool WebsocketProtocol::OpenAudioChannel() {
     session_id_.clear();
 #if CONFIG_AIVA_DEV_VOICE
     bool missing_token = token.empty();
-#if CONFIG_AIVA_LAN_BOOTSTRAP
+#if CONFIG_AIVA_LAN_BOOTSTRAP || CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A
     missing_token = false;  // Dedicated device proof is checked below.
 #endif
     if (url.empty() || missing_token || version < 1 || version > 3) {
@@ -163,7 +163,7 @@ bool WebsocketProtocol::OpenAudioChannel() {
     websocket_->SetHeader("Protocol-Version", std::to_string(version_).c_str());
     websocket_->SetHeader("Device-Id", SystemInfo::GetMacAddress().c_str());
     websocket_->SetHeader("Client-Id", Board::GetInstance().GetUuid().c_str());
-#if CONFIG_AIVA_LAN_BOOTSTRAP
+#if CONFIG_AIVA_LAN_BOOTSTRAP || CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A
     Settings device("device", false);
     const auto uid = device.GetString("uid");
     const auto credential = device.GetString("credential");

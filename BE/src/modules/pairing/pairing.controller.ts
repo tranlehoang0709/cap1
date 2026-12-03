@@ -25,6 +25,11 @@ export class UserPairingController {
 export class AdminPairingController {
   constructor(private readonly pairing: PairingService) {}
 
+  @Post('local-self')
+  createLocalSelf(@Req() request:AuthenticatedRequest,@Body() body:unknown){
+    return this.pairing.createPairingRequest(request.currentUser,body);
+  }
+
   @Get()
   list(@Req() request: AuthenticatedRequest, @Query() query: Record<string, unknown>) {
     return this.pairing.listPairingRequests(request.currentUser, query);

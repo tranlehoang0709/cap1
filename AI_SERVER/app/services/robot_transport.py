@@ -160,8 +160,25 @@ class WavOpusTTSAdapter:
 GeminiOpusTTSAdapter = WavOpusTTSAdapter
 
 
+class AudioPacer:
+    def __init__(self, lead_frames=0):
+        if not isinstance(lead_frames,int) or not 0 <= lead_frames <= 4:
+            raise ValueError('Invalid audio lead')
+        self.lead_frames=lead_frames
+        self.next_at=0.0
+
+    def start(self, now):
+        self.next_at=now-self.lead_frames*.06
+
+    def sent(self, now):
+        if self.lead_frames:
+            self.next_at=max(self.next_at+.06,now-self.lead_frames*.06)
+        else:
+            self.next_at=max(self.next_at,now)+.06
+
+
 class RobotAudioOutput:
-    def __init__(self, websocket, session_id, version):
+    def __init__(self, websocket, session_id, version, *, lead_frames=0):
         self.ws, self.session_id = websocket, session_id
         self.framing = FramingConfig(version, 1275)
         self.lock = asyncio.Lock()
@@ -172,6 +189,7 @@ class RobotAudioOutput:
         self.finished = False
         self.aborted = False
         self.next_packet_at = 0.0
+        self.pacer = AudioPacer(lead_frames)
 
     async def json(self, value):
         async with self.lock:
@@ -190,7 +208,8 @@ class RobotAudioOutput:
         self.complete.clear()
         await self.json(self.control("start"))
         await context.run(self.ready.wait)
-        self.next_packet_at = asyncio.get_running_loop().time()
+        self.pacer.start(asyncio.get_running_loop().time())
+        self.next_packet_at = self.pacer.next_at
 
     async def write(self, audio, context):
         context.check()
@@ -209,7 +228,8 @@ class RobotAudioOutput:
             if audio.scope != self.scope or self.finished or self.aborted:
                 raise ValueError("Stale audio after transport wait")
             await self.ws.send_bytes(packet)
-            self.next_packet_at = max(self.next_packet_at, loop.time()) + .06
+            self.pacer.sent(loop.time())
+            self.next_packet_at = self.pacer.next_at
         self.count += 1
         if self.count == 1 or self.count % 25 == 0:
             log_event(logger, logging.INFO, "opus.frame.sent", "Opus playback frame sent", session_id=self.session_id, frame_count=self.count)

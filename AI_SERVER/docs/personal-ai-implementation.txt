@@ -1,0 +1,92 @@
+Personal AI D01-D11 implementation report — 2026-11-29
+
+STATUS: PARTIAL IMPLEMENTATION; NOT ACCEPTED END TO END.
+No Git commands, production migration, hardware flash, GPU changes or reference-document changes.
+
+SOURCE CHANGES
+BE/src/modules/ai-providers/personal-ai.{controller,service,policy}.ts:
+  New minimal device-proof-scoped endpoints context/query/turn/remember/memory-change.
+  InternalDeviceGuard and OwnershipService authorize each call. Ownership is checked
+  again under the transaction's device lock. Claimed userId is rejected. Expected
+  owner is only a binding check, never the source of identity.
+  Q2 reads reuse PersonalAssistantService for tasks/plans/events/reminders.
+  Profile requires an allowed LOCAL provider. History is owner scoped and pageable.
+  Durable request receipts distinguish identical new turns from retries.
+  Off-history turns create no conversation/session/receipt with content.
+  Explicit consent creates memory plus consent evidence. Retrieval excludes expired,
+  revoked/deleted consent and does not assume consent for legacy memories.
+BE/src/modules/ai-providers/ai-providers.service.ts:
+  Legacy message receipts scoped by AI session/role, not entire conversation/role.
+  Default history on when privacy row absent; closed conversations cannot resume;
+  continuation uses most recent bounded messages in chronological order.
+BE modules: import/export existing authorization and PA services.
+AI_SERVER/app/services/n16r8_personal.py:
+  Local-only Backend client; 60-second confirmation, one pending request per connection;
+  explicit denial/disconnect/owner change cancels. Backend confirmation precedes success.
+  ID-based memory update/delete also asks confirmation. No task/calendar writes.
+  Personal prompts ignore stale orchestrator history and visibly report context limits.
+  RAM-only context while history off; eligibility prevents backfill after re-enable.
+AI_SERVER/app/n16r8_local.py:
+  Integrates existing STT/native Ollama/Piper with PersonalLLM. Backend device proof
+  can authorize WSS without treating the legacy transport token as a device credential.
+  Personal permissions rechecked each turn and every 5 seconds while active, plus heartbeat.
+  Backend outage removes personal context; generic chat remains possible on an already
+  admitted transport. A new proof-only connection cannot be admitted during Backend outage.
+Firmware board constructor: retain NVS URL/token instead of overwriting from build.
+Firmware WebSocket: N16R8 reads provisioned uid/credential, sends proof headers,
+  opens automatically and supports heartbeat without enabling whole LAN_BOOTSTRAP.
+Application: N16R8-only retry worker scheduling 5-60 seconds; existing task guard.
+No GPIO, TFT init, codec, model, GPU or Opus framing changes.
+
+DATABASE
+Migration 20261129_personal_ai.sql and explicit .down.sql are WRITTEN, NOT APPLIED.
+Sidecars: personal_ai_receipts, personal_ai_memory_consent,
+personal_ai_message_receipts. Existing data is not rewritten.
+Production migration is blocked; legacy turn endpoints now also need the sidecar.
+Schema runtime and compatibility are NOT VERIFIED.
+MySQL loopback root/no-password read probe was denied (1045). No test DB credentials.
+BE/.env absent. Dependency installation completed with npm ci --ignore-scripts.
+No test data was written to aiva_iot. Database integration remains BLOCKED.
+
+TEST EVIDENCE
+Backend final broad run: 567 PASS, 4 FAIL, 14 SKIPPED (585 collected).
+The four failures are existing Web-chat fixtures expecting an older contract without
+AuthService delegation; source AiService was not changed. Failures are retained.
+Changed legacy persistence fixtures were updated to verify two message inserts and
+session receipt replay; assertions were not removed.
+Python relevant suite: 64 PASS on final source (rerun after history-search/generic-prompt edit).
+Firmware NVS/proof source checks: 2 PASS. These are not power-cycle evidence.
+TypeScript noEmit: PASS on final source. Firmware N16R8 final rebuild: PASS,
+app binary 0x2aa770 bytes, not flashed.
+No real Ollama inference, Whisper recording, Piper playback, physical ESP tests or
+ST7789 regression build performed. Those are NOT RUN, not PASS.
+
+REMAINING BLOCKERS / LIMITATIONS
+1. Configure local Backend and approved service tokens through local secret storage;
+   never paste secrets into chat. No .env was created or edited.
+2. Validate actual schema, create independent test DB with existing operator credentials,
+   apply/test/rollback migration there. Approval still required for real aiva_iot.
+3. Real Backend-issued proof provisioning into N16R8 NVS remains BLOCKED; no fake
+   credential was created and no device was flashed. Existing ST7789 provisioning
+   code was not copied or changed. NVS encryption is not enabled by this work.
+4. Stable Cloudflare endpoint activation is not performed. An expired quick tunnel
+   still requires an operator update; persistence alone cannot repair a dead hostname.
+5. M3/K2 are pageable retrieval, not unlimited inference context. No original history
+   is summarized or deleted. Retrieval is deterministic Vietnamese pattern routing,
+   not a complete natural-language parser. Ambiguous dates/complex queries need
+   further clarification support; broad date/plan queries may require pagination.
+6. Voice ID-based memory management is implemented; full free-form target resolution
+   is not. Legacy memory consent is deliberately not inferred.
+7. D11 physical acceptance (10 cycles, router/restart/logout/revoke) and complete
+   D01-D11 end-to-end acceptance remain NOT VERIFIED.
+8. Backend Web chat has four unrelated contract-test failures; not hidden or disabled.
+
+SAFE OPERATOR NEXT STEPS
+Provide local configuration via approved secret mechanism, validate migration on test
+DB, complete physical provisioning path, then separately authorize real migration
+and flash. Do not deploy these source changes onto a real DB without sidecars.
+
+RECOVERY
+No Git rollback command is authorized. Review named files and preserve pre-existing
+workspace edits. The new migration's down script removes only sidecars but destroys
+idempotency/consent evidence; disable Personal AI before any operator rollback.

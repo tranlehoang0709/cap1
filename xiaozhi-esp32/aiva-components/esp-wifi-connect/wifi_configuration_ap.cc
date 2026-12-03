@@ -291,10 +291,27 @@ void WifiConfigurationAp::StartWebServer()
     config.send_wait_timeout = 15;
     // HTTP is only reachable through the protected AP, never the upstream STA LAN.
     config.open_fn = [](httpd_handle_t, int socket) -> esp_err_t {
-        sockaddr_in local{};
+        sockaddr_storage local{};
         socklen_t length = sizeof(local);
-        if (getsockname(socket, reinterpret_cast<sockaddr*>(&local), &length) != 0 ||
-            local.sin_family != AF_INET || local.sin_addr.s_addr != inet_addr("192.168.4.1")) {
+        int result = getsockname(socket, reinterpret_cast<sockaddr*>(&local), &length);
+        const auto expected = inet_addr("192.168.4.1");
+        bool on_ap = false;
+        if (result == 0 && local.ss_family == AF_INET) {
+            const auto* address = reinterpret_cast<const sockaddr_in*>(&local);
+            on_ap = address->sin_addr.s_addr == expected;
+        }
+#if CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A
+        if (result == 0 && local.ss_family == AF_INET6) {
+            const auto* address = reinterpret_cast<const sockaddr_in6*>(&local);
+            const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&address->sin6_addr);
+            static constexpr uint8_t mapped_prefix[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff};
+            on_ap = memcmp(bytes, mapped_prefix, sizeof(mapped_prefix)) == 0 &&
+                    memcmp(bytes + sizeof(mapped_prefix), &expected, sizeof(expected)) == 0;
+        }
+#endif
+        if (!on_ap) {
+            ESP_LOGW(TAG, "Reject HTTP socket: getsockname=%d errno=%d family=%d",
+                     result, errno, local.ss_family);
             return ESP_FAIL;
         }
         return ESP_OK;
@@ -307,6 +324,11 @@ void WifiConfigurationAp::StartWebServer()
         .handler = [](httpd_req_t *req) -> esp_err_t {
             auto* self = static_cast<WifiConfigurationAp*>(req->user_ctx);
             std::lock_guard<std::mutex> lock(self->mutex_);
+#if CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A
+            // The page requests this immediately before submit, even if the AP
+            // has been running longer than the provisioning session lifetime.
+            self->session_started_us_ = esp_timer_get_time();
+#endif
             httpd_resp_set_type(req, "application/json");
             httpd_resp_set_hdr(req, "Cache-Control", "no-store, max-age=0");
             httpd_resp_set_hdr(req, "Pragma", "no-cache");
@@ -819,6 +841,18 @@ void WifiConfigurationAp::StartWebServer()
         .user_ctx = this
     };
     ESP_ERROR_CHECK(httpd_register_uri_handler(server_, &advanced_submit));
+
+#if CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A
+    // Catch captive-portal probes whose paths vary across phone OS versions.
+    // Register last so the provisioning page and API routes keep precedence.
+    httpd_uri_t n16r8_captive_fallback = {
+        .uri = "/*",
+        .method = HTTP_GET,
+        .handler = captive_portal_handler,
+        .user_ctx = this
+    };
+    ESP_ERROR_CHECK(httpd_register_uri_handler(server_, &n16r8_captive_fallback));
+#endif
 
     ESP_LOGI(TAG, "Web server started");
 }

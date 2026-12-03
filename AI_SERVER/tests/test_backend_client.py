@@ -27,8 +27,7 @@ def context(seconds=2):
 TOKENS = ServiceTokens(SecretStr("A" * 43), SecretStr("B" * 43), SecretStr("C" * 43))
 PROOF = dto.DeviceProof(deviceUid="robot-42", credential=SecretStr("D" * 43))
 AUTH = {"allowed": True, "deviceId": "42", "ownerUserId": "7"}
-CONFIG = {"userId": "7", "userDisplayName": "Người Dùng Bảy",
-    "provider": {"id": "2", "code": "OPENAI", "name": "OpenAI"},
+CONFIG = {"userId": "7", "provider": {"id": "2", "code": "OPENAI", "name": "OpenAI"},
     "model": {"id": "21", "modelCode": "gpt-6-luna", "capability": "llm"},
     "profile": {"assistantName": "AIVA", "systemPrompt": "MOCK prompt", "preferredProviderId": "2",
                 "preferredLlmModelId": "21", "languageCode": "vi", "voiceCode": "mock-voice"},
@@ -61,14 +60,6 @@ class BackendFixture:
         if path == "/internal/ai/usage":
             return httpx.Response(200, json={"requestId": body["requestId"], "status": body["status"].upper(),
                 "recorded": True, "replayed": False, "budgetExceeded": False})
-        if path == "/internal/ai/memories/context":
-            return httpx.Response(200, json={"userId": body["userId"], "items": [
-                {"key": "profile.name", "value": "Fixture User", "category": "personal_information",
-                 "updatedAt": "2026-11-20T01:00:00.000Z"}]})
-        if path == "/internal/ai/memories/upsert":
-            return httpx.Response(200, json={"userId": body["userId"], "saved": [
-                {"key": item["key"], "updatedAt": "2026-11-20T01:00:00.000Z"}
-                for item in body["memories"]]})
         raise AssertionError("Unexpected route")
 
 
@@ -86,30 +77,12 @@ def test_auth_config_and_service_credentials_are_separate():
             assert (session.key.user_id, session.key.device_id) == ("7", "42")
             assert session.key.session_id != "42"  # Server-minted opaque internal identifier.
             assert cfg.credentialReference.id == "9" and not hasattr(cfg, "apiKey")
-            assert cfg.userDisplayName == "Người Dùng Bảy"
             assert fixture.calls[0].headers["authorization"] == "Bearer " + "A" * 43
             assert fixture.calls[1].headers["authorization"] == "Bearer " + "B" * 43
             assert json.loads(fixture.calls[0].content) == {"deviceUid": "robot-42", "credential": "D" * 43}
             assert json.loads(fixture.calls[1].content) == {"userId": "7", "deviceId": "42"}
         with pytest.raises(BackendError, match="backend_closed"):
             await api.authorize(PROOF, context())
-    asyncio.run(scenario())
-
-
-def test_memory_calls_use_config_service_auth_and_bind_owner_response():
-    async def scenario():
-        fixture = BackendFixture()
-        async with client(fixture) as api:
-            result = await api.memory_context("7", "42", context())
-            assert result.items[0].value == "Fixture User"
-            saved = await api.upsert_memories("7", "42",
-                [type("Fact", (), {"key": "profile.residence", "value": "Fixture City"})()], context())
-            assert saved.saved[0].key == "profile.residence"
-            assert all(call.headers["authorization"] == "Bearer " + "B" * 43 for call in fixture.calls)
-            assert all(json.loads(call.content)["userId"] == "7" for call in fixture.calls)
-            fixture.overrides["/internal/ai/memories/context"] = httpx.Response(200, json={"userId":"8","items":[]})
-            with pytest.raises(BackendError, match="identity_mismatch"):
-                await api.memory_context("7", "42", context())
     asyncio.run(scenario())
 
 

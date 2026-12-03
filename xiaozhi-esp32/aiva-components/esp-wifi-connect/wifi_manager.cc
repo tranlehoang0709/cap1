@@ -238,7 +238,7 @@ bool WifiManager::StartConfigAp() {
     }
 
     if (config_.ap_password.empty()) {
-        uint8_t random[16];
+        uint8_t random[8];
         esp_fill_random(random, sizeof(random));
         static constexpr char hex[] = "0123456789abcdef";
         config_.ap_password.resize(sizeof(random) * 2);
