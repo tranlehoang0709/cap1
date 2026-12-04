@@ -1,4 +1,5 @@
 #include <esp_mac.h>
+#include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <wifi_manager.h>
@@ -9,6 +10,9 @@
 #include "ili9341_init.h"
 #include "provisioning_display.h"
 #include "wifi_board.h"
+#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+#include "tls_diag.h"
+#endif
 #include "button.h"
 #include "application.h"
 #if CONFIG_AIVA_DEV_VOICE
@@ -16,6 +20,7 @@
 #include "local_connection.h"
 #include "settings.h"
 #include "usb_provision.h"
+#include "local_time_sync.h"
 #endif
 
 #include <driver/spi_common.h>
@@ -27,7 +32,8 @@
 
 class Esp32S3N16R8TftBoard : public WifiBoard {
 private:
-    Button boot_button_{GPIO_NUM_0};
+    Button boot_button_{GPIO_NUM_0, false, 5000};
+    int64_t boot_press_start_us_ = 0;
     LcdDisplay* display_ = nullptr;
 
     void InitializeDisplay() {
@@ -128,6 +134,12 @@ public:
             ESP_LOGE("N16R8", "Wi-Fi manager initialization failed");
             return;
         }
+#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+        n16r8diag::Register();
+#endif
+#if CONFIG_AIVA_DEV_VOICE && !CONFIG_AIVA_LAN_BOOTSTRAP
+        n16r8::RegisterLocalTimeSync();
+#endif
         WifiBoard::StartNetwork();
     }
 
@@ -147,9 +159,29 @@ public:
 #if CONFIG_AIVA_DEV_VOICE
         N16R8UsbProvision();
 #endif
-        boot_button_.OnClick([] {
+        boot_button_.OnPressDown([this] {
+            boot_press_start_us_ = esp_timer_get_time();
+        });
+        boot_button_.OnClick([this] {
+            // Legacy behavior: holds >= 1.5 s never toggled chat.
+            int64_t held_ms = (esp_timer_get_time() - boot_press_start_us_) / 1000;
+            if (held_ms >= 1500) {
+                ESP_LOGI("N16R8", "BOOT: click ignored (held %lld ms)", (long long)held_ms);
+                return;
+            }
             ESP_LOGI("N16R8", "BOOT: toggle chat");
             Application::GetInstance().ToggleChatState();
+        });
+        boot_button_.OnLongPress([this] {
+            auto& app = Application::GetInstance();
+            if (app.GetDeviceState() != kDeviceStateIdle) {
+                ESP_LOGI("N16R8", "BOOT: long press ignored (device not idle)");
+                return;
+            }
+            ESP_LOGI("N16R8", "BOOT: long press, entering Wi-Fi config mode");
+            app.Schedule([this] {
+                EnterWifiConfigMode();
+            });
         });
     }
 

@@ -12,6 +12,7 @@
                                                 "CONFIG_I2S_ISR_IRAM_SAFE=y",
                                                 "CONFIG_MBEDTLS_DEBUG=y",
                                                 "CONFIG_MBEDTLS_DEBUG_LEVEL_INFO=y",
+                                                "CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC=y",
                                                 "CONFIG_USE_CUSTOM_WAKE_WORD=y",
                                                 "CONFIG_CUSTOM_WAKE_WORD=\"hello\"",
                                                 "CONFIG_CUSTOM_WAKE_WORD_DISPLAY=\"hello\"",

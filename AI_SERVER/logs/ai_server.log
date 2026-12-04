@@ -18469,3 +18469,22 @@
 {"timestamp":"2026-12-03T09:21:55.961939+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"ef1f92c9949f32a0"}
 {"timestamp":"2026-12-03T09:21:56.247829+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"b0bcda8be5535531"}
 {"timestamp":"2026-12-03T09:21:56.536978+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"1d4b7574b5802b25"}
+{"timestamp":"2026-12-03T14:06:51.714039+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-03T14:06:51.827855+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-03T14:06:51.904345+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=13016 enabled=False effective_info=True modules=['F:\\\\codecapstone\\\\tichhopv5\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'F:\\\\codecapstone\\\\tichhopv5\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'F:\\\\codecapstone\\\\tichhopv5\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-03T14:07:28.514266+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"3289154842336e6f"}
+{"timestamp":"2026-12-03T14:07:28.518456+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"2694f3a9c776f2eb"}
+{"timestamp":"2026-12-03T14:07:28.521063+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"7a91e520b7259604"}
+{"timestamp":"2026-12-03T14:07:28.521835+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"7a91e520b7259604"}
+{"timestamp":"2026-12-03T14:07:28.522462+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","session_ref":"332d1d927d01ce38","device_ref":"dc937b59892604f5"}
+{"timestamp":"2026-12-03T14:07:30.395825+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"7a91e520b7259604"}
+{"timestamp":"2026-12-03T14:08:54.774051+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"03e32ac6bfb1c77e"}
+{"timestamp":"2026-12-03T14:08:55.060465+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"7d51570f20086590"}
+{"timestamp":"2026-12-03T14:09:24.289588+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"f5f72c73e264d9cf"}
+{"timestamp":"2026-12-03T14:09:24.290523+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"f5f72c73e264d9cf"}
+{"timestamp":"2026-12-03T14:09:24.372386+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","session_ref":"24a5355d495814b2","device_ref":"dc937b59892604f5"}
+{"timestamp":"2026-12-03T14:09:24.460409+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"f5f72c73e264d9cf"}
+{"timestamp":"2026-12-03T17:34:12.031941+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"c2ded3414478d6b4"}
+{"timestamp":"2026-12-03T17:34:12.032818+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"c2ded3414478d6b4"}
+{"timestamp":"2026-12-03T17:34:12.112932+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","session_ref":"26886d98687b8b1b","device_ref":"dc937b59892604f5"}
+{"timestamp":"2026-12-03T17:34:12.199785+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"c2ded3414478d6b4"}

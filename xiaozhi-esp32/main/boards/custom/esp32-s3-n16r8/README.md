@@ -18,7 +18,7 @@ Connect the 4-ohm, 2-W speaker across SPK+ and SPK-; **never ground SPK-**.
 GPIO45 is an ESP32-S3 strapping pin. Keep the tested RESET connection;
 verify its levels during power-up and reset. No substitute pin is assigned.
 No button, LED, touch controller, or battery pin was supplied, so none is added.
-Wi-Fi provisioning uses the existing hotspot flow; no BOOT button is assumed.
+Wi-Fi provisioning uses the existing hotspot flow; holding the BOOT button (GPIO0) for 5 s while idle enters Wi-Fi config mode (existing Xiaozhi portal); a short click still toggles chat, and holds of 1.5 s or longer do not toggle chat.
 
 ## Hardware integration
 

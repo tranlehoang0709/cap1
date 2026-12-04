@@ -28,6 +28,16 @@ config AIVA_I2S_TX_DRAIN_PROOF
           Requires ESP-IDF 6.0.2 or 6.0.3 and hardware/ISR validation before enabling.
         Unsupported drivers/SDKs fail closed; no delay or estimated duration ACK.
 
+config AIVA_N16R8_TLS_DIAGNOSTIC
+    bool "N16R8 WSS/TLS connection diagnostics (log only)"
+    depends on BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && AIVA_DEV_VOICE
+    default n
+    help
+        Adds ESP_LOGI-only diagnostics to the shared EspSsl layer and the N16R8
+        board: TLS state, verify flags, errno/SO_ERROR at failure, socket close
+        caller, heap, Wi-Fi RSSI/PS and disconnect reasons. Never logs tokens,
+        keys or passwords. Certificate/hostname verification is unchanged.
+
 config AIVA_LAN_BOOTSTRAP
     bool "AIVA authenticated LAN OTA bootstrap and control connection"
     depends on AIVA_DEV_VOICE && BOARD_TYPE_AIVA_IOT_S3_ST7789

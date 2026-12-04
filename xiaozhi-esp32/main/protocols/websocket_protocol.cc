@@ -6,6 +6,14 @@
 #include "secure_url.h"
 #include "secure_transport_config.h"
 #include "system_info.h"
+#if CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && CONFIG_AIVA_DEV_VOICE && !CONFIG_AIVA_LAN_BOOTSTRAP
+#include "boards/custom/esp32-s3-n16r8/local_time_policy.h"
+#include <ctime>
+#endif
+
+#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+#include "boards/custom/esp32-s3-n16r8/tls_diag.h"
+#endif
 
 #include <esp_log.h>
 #include <esp_system.h>
@@ -110,6 +118,10 @@ bool WebsocketProtocol::IsAudioChannelOpened() const {
 
 void WebsocketProtocol::CloseAudioChannel(bool send_goodbye) {
     (void)send_goodbye;  // Websocket doesn't need to send goodbye message
+#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+    ESP_LOGW("TLSDIAG", "[%lld ms] CloseAudioChannel: task=%s caller_pc=%p websocket=%p", n16r8diag::NowMs(),
+             pcTaskGetName(nullptr), __builtin_return_address(0), (void*)websocket_.get());
+#endif
     websocket_.reset();
 }
 
@@ -153,6 +165,13 @@ bool WebsocketProtocol::OpenAudioChannel() {
     }
 #endif
 
+#if CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && CONFIG_AIVA_DEV_VOICE && !CONFIG_AIVA_LAN_BOOTSTRAP
+    if (!n16r8::TimePolicy::AllowsWebsocket(url.c_str(), std::time(nullptr))) {
+        ESP_LOGW(TAG, "Local WSS blocked: waiting for valid UTC clock");
+        SetError(Lang::Strings::SERVER_NOT_CONNECTED);
+        return false;
+    }
+#endif
     error_occurred_ = false;
 
     WS_DIAG("before CreateWebSocket");
@@ -265,6 +284,10 @@ bool WebsocketProtocol::OpenAudioChannel() {
 
     websocket_->OnDisconnected([this]() {
         ESP_LOGI(TAG, "Websocket disconnected");
+#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+        ESP_LOGW("TLSDIAG", "[%lld ms] WebSocket OnDisconnected: task=%s", n16r8diag::NowMs(), pcTaskGetName(nullptr));
+        n16r8diag::Snap("ws disconnected");
+#endif
         if (on_audio_channel_closed_ != nullptr) {
             on_audio_channel_closed_();
         }
@@ -272,13 +295,26 @@ bool WebsocketProtocol::OpenAudioChannel() {
 
     WS_DIAG("before Connect");
     ESP_LOGI(TAG, "Connecting to configured websocket server, version: %d", version_);
+#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+    const long long diag_ws_t0 = n16r8diag::NowMs();
+    n16r8diag::Snap("ws Connect begin (TLS + HTTP upgrade)");
+#endif
     if (!websocket_->Connect(url.c_str())) {
+#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+        ESP_LOGE("TLSDIAG", "[%lld ms] ws Connect FAILED after %lld ms last_error=0x%x (elapsed ~10000 after TLS ok = upgrade/handshake timeout, 101 not received)",
+                 n16r8diag::NowMs(), n16r8diag::NowMs() - diag_ws_t0, (unsigned)websocket_->GetLastError());
+        n16r8diag::Snap("ws Connect failed");
+#endif
         ESP_LOGE(TAG, "Failed to connect to websocket server, code=%d", websocket_->GetLastError());
         SetError(Lang::Strings::SERVER_NOT_CONNECTED);
         return false;
     }
 
     WS_DIAG("after Connect (TLS+upgrade ok)");
+#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+    ESP_LOGI("TLSDIAG", "[%lld ms] ws upgrade OK (HTTP 101) in %lld ms", n16r8diag::NowMs(), n16r8diag::NowMs() - diag_ws_t0);
+    n16r8diag::Snap("ws upgrade ok");
+#endif
     // Send hello message to describe the client
     auto message = GetHelloMessage();
     if (!SendText(message)) {
@@ -291,6 +327,11 @@ bool WebsocketProtocol::OpenAudioChannel() {
                             pdFALSE, pdMS_TO_TICKS(10000));
     if (!(bits & WEBSOCKET_PROTOCOL_SERVER_HELLO_EVENT)) {
         ESP_LOGE(TAG, "Failed to receive server hello");
+#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+        ESP_LOGE("TLSDIAG", "[%lld ms] server hello timeout (10 s) connected=%d", n16r8diag::NowMs(),
+                 (int)websocket_->IsConnected());
+        n16r8diag::Snap("server hello timeout");
+#endif
         SetError(Lang::Strings::SERVER_TIMEOUT);
         return false;
     }
