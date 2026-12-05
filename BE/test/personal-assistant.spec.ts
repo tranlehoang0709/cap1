@@ -24,6 +24,12 @@ const {
   migratePersonalAssistant,
 } = require('../src/database/migrations/20261114_personal_assistant.cjs');
 const {
+  migrateGroupI,
+} = require('../src/database/migrations/20261115_group_i.cjs');
+const {
+  migrateV7CalendarColumns,
+} = require('../src/database/migrations/20261205_v7_calendar_columns.cjs');
+const {
   migratePa10Subtasks,
 } = require('../src/database/migrations/20261115_pa10_subtasks.cjs');
 
@@ -96,6 +102,21 @@ describe('Personal Assistant real-MySQL CRUD, task priority, progress and owners
     const pa10Statements = await migratePa10Subtasks(conn, { apply: true });
     expect(pa10Statements).toHaveLength(3);
     expect(await migratePa10Subtasks(conn, { apply: true })).toEqual([]);
+
+    await migrateGroupI(conn, { apply: true });
+    await conn.query(
+      "ALTER TABLE `personal_events` ADD COLUMN `timezone` VARCHAR(64) NOT NULL DEFAULT 'UTC', ADD COLUMN `deleted_at` DATETIME NULL"
+    );
+    await conn.query(
+      "ALTER TABLE `personal_reminders` ADD COLUMN `timezone` VARCHAR(64) NOT NULL DEFAULT 'UTC'"
+    );
+    await conn.query(
+      'ALTER TABLE `reminder_deliveries` ADD COLUMN `attempt_count` INT NOT NULL DEFAULT 0, ADD COLUMN `next_retry_at` DATETIME NULL, ADD COLUMN `idempotency_key` CHAR(64) NULL'
+    );
+
+    const v7CalendarStatements = await migrateV7CalendarColumns(conn, { apply: true });
+    expect(v7CalendarStatements).toHaveLength(6);
+    expect(await migrateV7CalendarColumns(conn, { apply: true })).toEqual([]);
 
     const [tables] = await conn.query<any[]>(
       `SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND (TABLE_NAME LIKE 'personal_%' OR TABLE_NAME = 'reminder_deliveries') ORDER BY TABLE_NAME`
@@ -382,16 +403,27 @@ describe('Personal Assistant real-MySQL CRUD, task priority, progress and owners
     expect(rem.body.deliveries).toHaveLength(1);
     expect(rem.body.deliveries[0].status).toBe('pending');
 
-    // Manual acknowledgment.
+    // Undelivered pending reminder cannot be acknowledged before delivery in V7.
+    const earlyAck = await request(`/user/reminders/${rem.body.id}/acknowledge`, 'POST', {});
+    expect(earlyAck.status).toBe(409);
+
+    // Complete V7 web delivery lifecycle (claim -> displayed -> acknowledge).
+    const claimed = await request('/user/reminders/web-deliveries/claim', 'POST', {});
+    expect(claimed.status).toBe(201);
+    const deliveryId = rem.body.deliveries[0].id;
+    const displayed = await request(`/user/reminders/web-deliveries/${deliveryId}/displayed`, 'POST', {});
+    expect(displayed.status).toBe(201);
+
+    // Manual acknowledgment after delivery.
     const ack = await request(`/user/reminders/${rem.body.id}/acknowledge`, 'POST', {});
     expect(ack.status).toBe(200);
     expect(ack.body.status).toBe('acknowledged');
     expect(ack.body.deliveries[0].status).toBe('acknowledged');
     expect(ack.body.deliveries[0].acknowledged_at).toBeTruthy();
 
-    // Cross-user isolation
+    // Cross-user isolation (V7 owner-scoped lookup returns 404 without leaking existence)
     const forbidden = await request(`/user/reminders/${rem.body.id}`, 'DELETE', undefined, '202');
-    expect(forbidden.status).toBe(403);
+    expect(forbidden.status).toBe(404);
 
     const del = await request(`/user/reminders/${rem.body.id}`, 'DELETE');
     expect(del.status).toBe(200);

@@ -1758,7 +1758,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
                WHERE r.user_id=? AND r.event_id=?
                AND (? IS NULL OR JSON_UNQUOTE(JSON_EXTRACT(e.recurrence_exceptions,CONCAT('$.bindings."',CAST(r.id AS CHAR),'".original_start_at')))=?)
                AND r.status IN ('scheduled','pending','delivered','acknowledged')
-               AND d.delivery_channel='WEB' AND d.status <> 'cancelled'
+               AND d.channel='WEB' AND d.status <> 'cancelled'
                AND (r.remind_at=? OR ?=1) LIMIT 1`,
             [userId, eventId,dto.occurrence_start ?? null,dto.occurrence_start ?? null, remindAt, voice.immediate ? 1 : 0]);
           if (equivalent.length) throw new ConflictException('An equivalent reminder already exists');

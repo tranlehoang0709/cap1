@@ -15,12 +15,12 @@ export function deadlineMinutes(value:unknown):number[] {
 }
 export async function deadlineConfig(conn:Pick<PoolConnection,'execute'>,user:string,task:string,_lock=false) {
   const [rows]=await conn.execute<RowDataPacket[]>(`SELECT * FROM personal_reminders
-    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE`,
+    WHERE user_id=? AND task_id=? AND event_id IS NULL AND message LIKE ? ORDER BY id FOR UPDATE`,
     [user,task,DEADLINE_CONFIG+'%']);
   if (rows.length>1) throw new ConflictException('Duplicate deadline configuration');
   let config:DeadlineConfig={enabled:true,minutes:[4320,1440],revision:0,timezone:'Asia/Ho_Chi_Minh'};
   if(rows[0]) {
-    try {const v=JSON.parse(String(rows[0].title).slice(DEADLINE_CONFIG.length));
+    try {const v=JSON.parse(String(rows[0].message ?? rows[0].title).slice(DEADLINE_CONFIG.length));
       if(typeof v.enabled!=='boolean'||!Number.isSafeInteger(v.revision)||v.revision<1) throw Error();
       config={enabled:v.enabled,minutes:deadlineMinutes(v.minutes),revision:v.revision,timezone:String(rows[0].timezone)};
       new Intl.DateTimeFormat('vi-VN',{timeZone:config.timezone});
@@ -45,10 +45,10 @@ export async function syncDeadlineWarnings(conn:PoolConnection,user:string,task:
   const valid=!!task.due_at && new Date(task.due_at).getTime()>now.getTime() && !task.deleted_at &&
     ['pending','in_progress','partial'].includes(task.status) && config.enabled;
   const [rows]=await conn.execute<RowDataPacket[]>(`SELECT * FROM personal_reminders
-    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE`,
+    WHERE user_id=? AND task_id=? AND event_id IS NULL AND message LIKE ? AND message NOT LIKE ? FOR UPDATE`,
     [user,String(task.id),DEADLINE_ALERT+'%',DEADLINE_CONFIG+'%']);
   for(const row of rows) {
-    const keep=valid && config.minutes.some(m=>String(row.title).startsWith(deadlineTag(new Date(task.due_at),m)));
+    const keep=valid && config.minutes.some(m=>String(row.message ?? row.title).startsWith(deadlineTag(new Date(task.due_at),m)));
     if(!keep) {
       await conn.execute(`UPDATE personal_reminders SET status='cancelled',updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=? AND status IN ('scheduled','pending','disabled')`,[row.id,user]);
       await conn.execute(`UPDATE reminder_deliveries SET status='cancelled',next_retry_at=NULL
@@ -58,7 +58,7 @@ export async function syncDeadlineWarnings(conn:PoolConnection,user:string,task:
   for(const item of deadlineSchedule(task,config,now)) {
     const tag=deadlineTag(new Date(task.due_at),item.minutes);
     // Every old outcome blocks replay, including cancelled, queued and unknown outcomes.
-    const existing=rows.find(r=>String(r.title).startsWith(tag));
+    const existing=rows.find(r=>String(r.message ?? r.title).startsWith(tag));
     if(existing) {
       if(existing.status==='cancelled') {
         const [deliveries]=await conn.execute<RowDataPacket[]>('SELECT * FROM reminder_deliveries WHERE reminder_id=? FOR UPDATE',[existing.id]);
@@ -86,10 +86,10 @@ export async function saveDeadlineConfig(conn:PoolConnection,user:string,task:Re
     throw new ConflictException('Task has no active future deadline');
   const title=DEADLINE_CONFIG+JSON.stringify({enabled,minutes,revision:config.revision});
   if(title.length>200) throw new BadRequestException('Configuration too large');
-  if(current.row) await conn.execute(`UPDATE personal_reminders SET title=?,timezone=?,updated_at=UTC_TIMESTAMP()
+  if(current.row) await conn.execute(`UPDATE personal_reminders SET message=?,timezone=?,updated_at=UTC_TIMESTAMP()
     WHERE id=? AND user_id=?`,[title,config.timezone,current.row.id,user]);
   else await conn.execute<ResultSetHeader>(`INSERT INTO personal_reminders
-    (user_id,task_id,event_id,title,remind_at,timezone,status) VALUES (?,?,NULL,?,UTC_TIMESTAMP(),?,'disabled')`,
+    (user_id,task_id,event_id,message,remind_at,timezone,status) VALUES (?,?,NULL,?,UTC_TIMESTAMP(),?,'disabled')`,
     [user,String(task.id),title,config.timezone]);
   await syncDeadlineWarnings(conn,user,task,now);
   const read=await deadlineConfig(conn,user,String(task.id));
@@ -98,15 +98,15 @@ export async function saveDeadlineConfig(conn:PoolConnection,user:string,task:Re
     ...config,revision:deadlineRevision(task,config)};
 }
 // Eligibility is rechecked at claim and ready, without waiting for the scheduler tick.
-export const deadlineDeliverySql=`(r.event_id IS NOT NULL OR r.title NOT LIKE '[PA-22:%' OR (
-  r.title NOT LIKE '[PA-22:config:v1]%' AND t.id IS NOT NULL AND t.deleted_at IS NULL
+export const deadlineDeliverySql=`(r.event_id IS NOT NULL OR r.message NOT LIKE '[PA-22:%' OR (
+  r.message NOT LIKE '[PA-22:config:v1]%' AND t.id IS NOT NULL AND t.deleted_at IS NULL
   AND t.status IN ('pending','in_progress','partial') AND t.due_at>UTC_TIMESTAMP()
   AND r.advance_minutes IS NOT NULL
   AND r.remind_at=TIMESTAMPADD(MINUTE,-r.advance_minutes,t.due_at)
   AND NOT EXISTS (SELECT 1 FROM personal_reminders cfg WHERE cfg.user_id=r.user_id
-    AND cfg.task_id=r.task_id AND cfg.event_id IS NULL AND cfg.title LIKE '[PA-22:config:v1]%'
-    AND (JSON_EXTRACT(SUBSTRING(cfg.title,${DEADLINE_CONFIG.length+1}),'$.enabled')=false
-      OR NOT JSON_CONTAINS(JSON_EXTRACT(SUBSTRING(cfg.title,${DEADLINE_CONFIG.length+1}),'$.minutes'),CAST(r.advance_minutes AS JSON))))))`;
+    AND cfg.task_id=r.task_id AND cfg.event_id IS NULL AND cfg.message LIKE '[PA-22:config:v1]%'
+    AND (JSON_EXTRACT(SUBSTRING(cfg.message,${DEADLINE_CONFIG.length+1}),'$.enabled')=false
+      OR NOT JSON_CONTAINS(JSON_EXTRACT(SUBSTRING(cfg.message,${DEADLINE_CONFIG.length+1}),'$.minutes'),CAST(r.advance_minutes AS JSON))))))`;
 
 export function deadlineMessage(title:string,due:string|Date,zone:string,now=new Date()) {
   const deadline=new Date(due),minutes=Math.max(1,Math.ceil((deadline.getTime()-now.getTime())/60000));

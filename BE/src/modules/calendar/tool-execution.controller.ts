@@ -753,13 +753,13 @@ export class ToolExecutionController {
   @Post('event-create')
   async eventCreate(@Headers('authorization') authorization: string | undefined, @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolDelegatedEventQueryDto, @Body() body: ToolDelegatedEventDto) {
     const owner = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'event.create');
+    const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
+    if (!secret || !query.device_id) throw new ForbiddenException('Calendar voice write proof is not configured');
     if (body.confirmed !== true) throw new BadRequestException('Calendar confirmation required');
     if (!body.confirmation_proof) throw new BadRequestException('Calendar confirmation proof required');
     if (typeof body.allow_conflict !== 'boolean' || !/^[a-f0-9]{64}$/.test(body.conflict_version ?? ''))
       throw new BadRequestException('Calendar conflict consent and snapshot are required');
     const quota = await this.assertCalendarWriteAllowed('create', owner.payload.sub, query.device_id, body, undefined, query.session_id);
-    const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
-    if (!secret || !query.device_id) throw new ForbiddenException('Calendar voice write proof is not configured');
     const operation = voiceMutationInput(owner.payload.sub,query.device_id,query.session_id,'event.create',body);
     verifyConfirmationProof(body.confirmation_proof, operation, secret);
     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');

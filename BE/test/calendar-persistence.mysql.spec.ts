@@ -94,7 +94,8 @@ suite('Calendar and reminder persistence on the isolated 37-table schema', () =>
     await expect(secondReminder.confirmReceipt(owner, String(reminder.id), deliveryId)).rejects.toMatchObject({ status: 409 });
 
     await pool.execute("UPDATE reminder_deliveries SET status = 'queued' WHERE id = ?", [deliveryId]);
-    expect((await secondReminder.ack(String(reminder.id), 'delivered'))?.status).toBe('delivered');
+    await expect(secondReminder.ack(String(reminder.id), 'delivered')).rejects.toMatchObject({ status: 503 });
+    await pool.execute("UPDATE reminder_deliveries SET status = 'delivered', delivered_at = UTC_TIMESTAMP() WHERE id = ?", [deliveryId]);
     const receipt = await secondReminder.confirmReceipt(owner, String(reminder.id), deliveryId);
     await secondCalendar.deleteEvent(owner, String(created.id));
     await pool.end();

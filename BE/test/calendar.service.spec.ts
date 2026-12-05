@@ -29,16 +29,19 @@ describe('CalendarService', () => {
     await expect(service.create(user, { device_id: '99', message: 'x', remind_at: '2030-01-01T10:00:00Z' })).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('uses a stable delivery key within the MySQL limit and checks the legacy key', async () => {
+  it('normalizes reminder message and maps duplicate reminder errors to ConflictException', async () => {
     const repository = repoMock();
-    repository.createReminder.mockResolvedValue('11');
+    repository.createReminder
+      .mockResolvedValueOnce('11')
+      .mockRejectedValueOnce(Object.assign(new Error('dup'), { code: 'REMINDER_DUPLICATE' }));
+    repository.findReminder.mockResolvedValue({ id: '11' } as never);
     const service = new ReminderService(repository);
-    const reminder = { message: 'x'.repeat(180), remind_at: '2099-01-01T10:00:00Z' };
+    const reminder = { message: '  ' + 'x'.repeat(180) + '  ', remind_at: '2099-01-01T10:00:00Z' };
     await service.create(user, reminder);
-    await service.create(user, reminder);
-    const [, , key, legacyKey] = repository.createReminder.mock.calls[0];
-    expect(key).toMatch(/^calendar:v1:[a-f0-9]{64}$/);
-    expect(repository.createReminder.mock.calls[1][2]).toBe(key);
-    expect(legacyKey?.endsWith(reminder.message)).toBe(true);
+    await expect(service.create(user, reminder)).rejects.toBeInstanceOf(ConflictException);
+    const [uid, payload] = repository.createReminder.mock.calls[0];
+    expect(uid).toBe(user.id);
+    expect(payload.message).toBe('x'.repeat(180));
+    expect(payload.remind_at).toBeInstanceOf(Date);
   });
 });

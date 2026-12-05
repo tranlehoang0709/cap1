@@ -64,11 +64,11 @@ mysqlSuite('PA alert sweep against a disposable 37-table MySQL clone', () => {
     }
     const [standalone] = await pool.execute<ResultSetHeader>(
       'INSERT INTO personal_tasks (user_id, title, due_at) VALUES (?, ?, ?)',
-      [owner, 'Deadline task '.repeat(13).trim(), new Date(first.getTime() + 12 * 3600_000)]
+      [owner, 'Deadline task '.repeat(13).trim(), new Date(first.getTime() + 96 * 3600_000)]
     );
     await pool.execute(
       "INSERT INTO personal_tasks (user_id, title, due_at, deleted_at) VALUES (?, 'Deleted task', ?, ?)",
-      [owner, first, first]
+      [owner, new Date(first.getTime() + 96 * 3600_000), first]
     );
 
     const readAlerts = async () => {
@@ -76,7 +76,7 @@ mysqlSuite('PA alert sweep against a disposable 37-table MySQL clone', () => {
         SELECT r.id, r.task_id, r.message, r.timezone, r.status AS reminder_status,
                d.${channelCol} AS delivery_channel, d.status AS delivery_status, d.idempotency_key
         FROM personal_reminders r JOIN reminder_deliveries d ON d.reminder_id = r.id
-        WHERE r.user_id = ? ORDER BY r.id
+        WHERE r.user_id = ? ORDER BY r.id, d.id
       `, [owner]);
       return rows;
     };
@@ -84,15 +84,18 @@ mysqlSuite('PA alert sweep against a disposable 37-table MySQL clone', () => {
     const repository = new PersonalAssistantRepository(pool);
     await repository.sweepTaskAlerts(first);
     const before = await readAlerts();
+    // V7 contract: future task (+4d) creates 2 PA-22 alerts (4320m & 1440m) x 2 channels (WEB + VOICE) = 4 deliveries + 1 PA-15 WEB delivery = 5 rows.
     expect(before).toHaveLength(5);
     expect(before.filter(row => String(row.message).includes('[PA-22:'))).toHaveLength(4);
     expect(before.filter(row => String(row.message).includes('[PA-15:'))).toHaveLength(1);
-    expect(before.find(row => String(row.task_id) === String(standalone.insertId))?.message).toContain('[PA-22:1d:');
+    expect(before.some(row => String(row.task_id) === String(standalone.insertId) && String(row.message).includes('[PA-22:4320:'))).toBe(true);
+    expect(before.some(row => String(row.task_id) === String(standalone.insertId) && String(row.message).includes('[PA-22:1440:'))).toBe(true);
     expect(new Set(before.map(row => row.idempotency_key)).size).toBe(5);
     for (const row of before) {
       expect(['UTC', 'Asia/Ho_Chi_Minh']).toContain(row.timezone);
+      expect(['WEB', 'VOICE']).toContain(row.delivery_channel);
       expect(row).toMatchObject({
-        delivery_channel: 'WEB', reminder_status: 'pending', delivery_status: 'pending',
+        reminder_status: 'pending', delivery_status: 'pending',
       });
       expect(row.idempotency_key).toMatch(/^.{1,100}$/);
     }

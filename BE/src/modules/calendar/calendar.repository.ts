@@ -323,9 +323,9 @@ export class CalendarRepository {
   }
 
   private readonly reminderProjection = `
-    r.id,d.id AS delivery_id,r.user_id,r.event_id AS calendar_event_id,d.device_id,r.title AS message,r.remind_at,
+    r.id,d.id AS delivery_id,r.user_id,r.event_id AS calendar_event_id,d.device_id,r.message,r.remind_at,
     r.timezone,d.status,d.attempt_count,d.next_retry_at AS next_attempt_at,
-    d.acknowledged_at,d.last_error,r.created_at,r.updated_at`;
+    d.acknowledged_at,d.error_message AS last_error,r.created_at,r.updated_at`;
 
   async listReminders(userId: string, status?: string): Promise<ReminderRow[]> {
     const [rows] = await this.pool.execute<ReminderRow[]>(`SELECT ${this.reminderProjection}

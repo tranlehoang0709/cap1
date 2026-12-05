@@ -94,9 +94,9 @@ describe('runtime schema transaction writes',()=>{
     const repo=new PersonalAssistantRepository({} as any);jest.spyOn(repo,'findReminderByIdRaw').mockResolvedValue(row);
     await repo.updateReminderFields({execute} as any,'21',{user_id:'7',message:'Lesson',remind_at:new Date(row.remind_at),timezone:'UTC',status:status as any,advance_minutes:10,reset_delivery:status==='pending'});
     const sql=execute.mock.calls.map((x:any)=>x[0]).join('\n');
-    expect(sql).toContain('title=?');expect(sql).not.toMatch(/SET message|SET channel|error_message|DELETE FROM/);
+    expect(sql).toContain('message=?');expect(sql).not.toMatch(/SET title|SET channel|DELETE FROM/);
     expect(sql).toContain('WHERE id=? AND user_id=?');
-    if(status==='pending'){expect(sql).toContain('attempt_count=0');expect(sql).toContain('last_error=NULL');}
+    if(status==='pending'){expect(sql).toContain('attempt_count=0');expect(sql).toContain('error_message=NULL');}
     else {expect(sql).toContain("status IN ('pending','failed')");expect(sql).not.toContain("'queued'");}
   });
 });

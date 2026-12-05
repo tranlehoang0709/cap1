@@ -191,9 +191,9 @@ function dateOnlyOrNull(value: unknown): string | null {
 }
 
 const TASK_SUBTASK_METRICS_SELECT = `
-  (SELECT COUNT(*) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id) AS subtask_count,
-  (SELECT COUNT(*) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.status <> 'cancelled') AS active_subtask_count,
-  (SELECT AVG(st.progress_percent) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.status <> 'cancelled') AS aggregated_progress_percent
+  (SELECT COUNT(*) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.deleted_at IS NULL) AS subtask_count,
+  (SELECT COUNT(*) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.deleted_at IS NULL AND st.status <> 'cancelled') AS active_subtask_count,
+  (SELECT AVG(st.progress_percent) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.deleted_at IS NULL AND st.status <> 'cancelled') AS aggregated_progress_percent
 `;
 
 function mapTaskRow(row: RowDataPacket): PersonalTaskRecord {
@@ -558,10 +558,10 @@ export class PersonalAssistantRepository {
         const missedPlans = await this.getMissedPlanSessions(userId, now, conn);
         const activeMisses = new Set(missedPlans.map(item => item.first_missed_task_id));
         const [oldAlerts] = await conn.execute<RowDataPacket[]>(
-          `SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at
+          `SELECT r.id, r.task_id, r.message, t.status, t.deleted_at, t.due_at
            FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id
            WHERE r.user_id = ? AND r.status IN ('scheduled','pending')
-             AND r.title LIKE '%[PA-15:%'`, [userId]
+             AND r.message LIKE '%[PA-15:%'`, [userId]
         );
         for (const alert of oldAlerts) {
           const active = !alert.deleted_at && ['pending', 'in_progress', 'partial'].includes(String(alert.status));
@@ -583,7 +583,7 @@ export class PersonalAssistantRepository {
   private async insertTaskAlertIfAbsent(conn: PoolConnection, userId: string, taskId: string,
     tag: string, message: string, now: Date): Promise<void> {
     const [existing] = await conn.execute<RowDataPacket[]>(
-      `SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1`,
+      `SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND message LIKE ? LIMIT 1`,
       [userId, taskId, `%${tag}`]
     );
     if (!existing[0]) await this.insertReminder(conn, {
@@ -1497,16 +1497,16 @@ export class PersonalAssistantRepository {
       id: String(row.id),
       reminder_id: String(row.reminder_id),
       device_id: row.device_id === null || row.device_id === undefined ? null : String(row.device_id),
-      channel: String(row.delivery_channel),
+      channel: String(row.channel ?? row.delivery_channel),
       status: String(row.status ?? 'pending'),
       attempt_count: Number(row.attempt_count ?? 0),
       next_retry_at: isoOrNull(row.next_retry_at),
       delivered_at: isoOrNull(row.delivered_at),
       acknowledged_at: isoOrNull(row.acknowledged_at),
       error_message:
-        row.last_error === null || row.last_error === undefined
+        (row.error_message ?? row.last_error) === null || (row.error_message ?? row.last_error) === undefined
           ? null
-          : String(row.last_error),
+          : String(row.error_message ?? row.last_error),
       created_at: isoOrNull(row.created_at) ?? new Date(0).toISOString(),
     };
   }
@@ -1518,6 +1518,7 @@ export class PersonalAssistantRepository {
     const remindAt = isoOrNull(row.remind_at) ?? new Date(0).toISOString();
     const status = (row.status === 'scheduled' ? 'pending' : String(row.status ?? 'pending')) as ReminderStatus;
     const isOverdue = status === 'pending' && new Date(remindAt).getTime() < Date.now();
+    const reminderText = row.message ?? row.title;
     let bound:Record<string,any>|undefined;
     if (row.event_recurrence_rule && occurrenceExceptions(row.event_recurrence_exceptions).bindings?.[String(row.id)])
       bound=boundReminderEvent({title:row.event_title,start_at:row.event_starts_at,end_at:row.event_ends_at,
@@ -1536,13 +1537,13 @@ export class PersonalAssistantRepository {
       is_overdue: isOverdue,
       advance_minutes: row.advance_minutes == null ? null : Number(row.advance_minutes),
       revision: createHash('sha256').update(JSON.stringify([
-        String(row.id), String(row.user_id), row.title, remindAt, row.status,
+        String(row.id), String(row.user_id), reminderText, remindAt, row.status,
         row.advance_minutes, row.timezone, row.event_id, row.task_id, row.updated_at,
         bound?.original_start_at,
         deliveries.map(d => [d.id, d.channel, d.device_id, d.status, d.attempt_count,
           d.delivered_at, d.acknowledged_at]),
       ])).digest('hex'),
-      message: String(row.title),
+      message: String(reminderText),
       channel: deliveries.some(d => d.channel === 'WEB')
         ? (deliveries.some(d => d.channel === 'VOICE') ? 'BOTH' : 'WEB')
         : 'VOICE',
@@ -1601,7 +1602,7 @@ export class PersonalAssistantRepository {
       overdue?: string;
     }
   ): Promise<{ items: PersonalReminderRecord[]; total: number }> {
-    const where: string[] = ['r.user_id = ?', `(r.event_id IS NOT NULL OR r.title NOT LIKE '[PA-22:config:v1]%')`];
+    const where: string[] = ['r.user_id = ?', `(r.event_id IS NOT NULL OR r.message NOT LIKE '[PA-22:config:v1]%')`];
     const params: (string | number)[] = [userId];
 
     if (filters.status?.trim()) {
@@ -1610,11 +1611,11 @@ export class PersonalAssistantRepository {
     }
     if (filters.channel?.trim()) {
       const channel = filters.channel.trim();
-      where.push(`(SELECT COUNT(DISTINCT d.delivery_channel) FROM reminder_deliveries d
-        WHERE d.reminder_id=r.id AND d.delivery_channel IN ('WEB','VOICE')) = ?`);
+      where.push(`(SELECT COUNT(DISTINCT d.channel) FROM reminder_deliveries d
+        WHERE d.reminder_id=r.id AND d.channel IN ('WEB','VOICE')) = ?`);
       params.push(channel === 'BOTH' ? 2 : 1);
       if (channel !== 'BOTH') {
-        where.push('EXISTS (SELECT 1 FROM reminder_deliveries d WHERE d.reminder_id=r.id AND d.delivery_channel=?)');
+        where.push('EXISTS (SELECT 1 FROM reminder_deliveries d WHERE d.reminder_id=r.id AND d.channel=?)');
         params.push(channel);
       }
     }
@@ -1757,7 +1758,7 @@ export class PersonalAssistantRepository {
     fields: { user_id: string; message: string; remind_at: Date; timezone: string;
       status: ReminderStatus; advance_minutes: number | null; reset_delivery: boolean },
   ): Promise<PersonalReminderRecord> {
-    await conn.execute(`UPDATE personal_reminders SET title=?,remind_at=?,timezone=?,
+    await conn.execute(`UPDATE personal_reminders SET message=?,remind_at=?,timezone=?,
       status=?,advance_minutes=?,updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=?`,
       [reminderTitle(fields.message), fields.remind_at, fields.timezone, fields.status,
         fields.advance_minutes, reminderId, fields.user_id]);
@@ -1767,7 +1768,7 @@ export class PersonalAssistantRepository {
         WHERE reminder_id=? AND status IN ('pending','failed')`, [reminderId]);
     } else if (fields.reset_delivery) {
       // Only never-attempted, explicitly re-authorized deliveries can be rearmed.
-      await conn.execute(`UPDATE reminder_deliveries SET status='pending',last_error=NULL,
+      await conn.execute(`UPDATE reminder_deliveries SET status='pending',error_message=NULL,
         next_retry_at=NULL WHERE reminder_id=? AND attempt_count=0
         AND status IN ('pending','cancelled','failed')`, [reminderId]);
     }
@@ -1781,8 +1782,8 @@ export class PersonalAssistantRepository {
     return this.withTransaction(async (conn) => {
       const [rows] = await conn.execute<RowDataPacket[]>(`
         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS id,
-               COALESCE(e.title,t.title,r.title) AS message, COALESCE(${reminderStartSql},t.due_at) AS start_at,
-               r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind,
+               COALESCE(e.title,t.title,r.message) AS message, COALESCE(${reminderStartSql},t.due_at) AS start_at,
+               r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.message LIKE '[PA-22:%','deadline','calendar') AS kind,
                e.title,e.start_at AS anchor_start_at,e.end_at,e.timezone,e.recurrence_rule,e.recurrence_exceptions
         FROM reminder_deliveries d
         JOIN personal_reminders r ON r.id=d.reminder_id
@@ -1790,14 +1791,14 @@ export class PersonalAssistantRepository {
         LEFT JOIN personal_tasks t ON t.id=r.task_id AND t.user_id=r.user_id
         LEFT JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=r.user_id
         WHERE r.user_id=? AND r.status IN ('scheduled','pending','delivered')
-          AND d.delivery_channel='WEB' AND d.status='pending'
+          AND d.channel='WEB' AND d.status='pending'
           AND NOT EXISTS (SELECT 1 FROM reminder_deliveries prior
-            WHERE prior.reminder_id=r.id AND prior.delivery_channel='WEB' AND prior.id<d.id
+            WHERE prior.reminder_id=r.id AND prior.channel='WEB' AND prior.id<d.id
               AND prior.status IN ('pending','queued','delivered','acknowledged'))
           AND r.remind_at <= UTC_TIMESTAMP() AND ${deadlineDeliverySql}
           AND (r.task_id IS NULL OR (t.id IS NOT NULL AND t.deleted_at IS NULL AND t.status<>'cancelled'))
-          AND (r.title NOT LIKE '%[PA-15:%' OR (p.id IS NOT NULL AND p.status<>'cancelled'${planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''}))
-          AND (r.event_id IS NOT NULL OR r.title NOT LIKE '[PA-22:%' OR d.acknowledged_at IS NULL)
+          AND (r.message NOT LIKE '%[PA-15:%' OR (p.id IS NOT NULL AND p.status<>'cancelled'${planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''}))
+          AND (r.event_id IS NOT NULL OR r.message NOT LIKE '[PA-22:%' OR d.acknowledged_at IS NULL)
           AND (r.event_id IS NULL OR (e.status='scheduled' AND e.deleted_at IS NULL
                AND ${reminderBindingSql} AND ${reminderOccurrenceActiveSql} AND ${reminderStartSql} > UTC_TIMESTAMP()))
         ORDER BY r.remind_at,d.id LIMIT 5 FOR UPDATE`, [userId]);
@@ -1816,14 +1817,14 @@ export class PersonalAssistantRepository {
       const [rows] = await conn.execute<RowDataPacket[]>(`
         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS reminder_id,
                COALESCE(e.title,t.title) AS title, COALESCE(${reminderStartSql},t.due_at) AS start_at,
-               r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind, e.start_at AS anchor_start_at,e.end_at,e.timezone,
+               r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.message LIKE '[PA-22:%','deadline','calendar') AS kind, e.start_at AS anchor_start_at,e.end_at,e.timezone,
                e.recurrence_rule,e.recurrence_exceptions, UTC_TIMESTAMP() AS checked_at
         FROM reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
         LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
         LEFT JOIN personal_tasks t ON t.id=r.task_id AND t.user_id=r.user_id
-        WHERE r.user_id=? AND (d.device_id=? OR (d.device_id IS NULL AND r.task_id IS NOT NULL AND r.title LIKE '[PA-22:%')) AND d.delivery_channel='VOICE' AND d.status=?
+        WHERE r.user_id=? AND (d.device_id=? OR (d.device_id IS NULL AND r.task_id IS NOT NULL AND r.message LIKE '[PA-22:%')) AND d.channel='VOICE' AND d.status=?
           AND r.status IN ('scheduled','pending','delivered') AND r.remind_at<=UTC_TIMESTAMP() AND ${deadlineDeliverySql}
-          AND (r.event_id IS NOT NULL OR r.title NOT LIKE '[PA-22:%' OR d.acknowledged_at IS NULL)
+          AND (r.event_id IS NOT NULL OR r.message NOT LIKE '[PA-22:%' OR d.acknowledged_at IS NULL)
           AND (r.event_id IS NULL OR (e.status='scheduled' AND e.deleted_at IS NULL
           AND ${reminderBindingSql} AND ${reminderOccurrenceActiveSql} AND ${reminderStartSql}>UTC_TIMESTAMP()))
           ${attempt ? 'AND d.id=? AND r.id=?' : ''}
@@ -1844,9 +1845,9 @@ export class PersonalAssistantRepository {
       UPDATE reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
       LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
       SET d.status='delivered', d.delivered_at=UTC_TIMESTAMP(),
-          d.last_error=NULL, d.next_retry_at=NULL
+          d.error_message=NULL, d.next_retry_at=NULL
       WHERE d.id=? AND r.id=? AND r.user_id=? AND d.device_id=?
-        AND (r.event_id IS NULL OR ${reminderBindingSql}) AND d.delivery_channel='VOICE' AND d.status='queued'`, [delivery, reminder, userId, deviceId]);
+        AND (r.event_id IS NULL OR ${reminderBindingSql}) AND d.channel='VOICE' AND d.status='queued'`, [delivery, reminder, userId, deviceId]);
     return result.affectedRows === 1;
   }
 
@@ -1855,8 +1856,8 @@ export class PersonalAssistantRepository {
       UPDATE reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
       LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
       SET d.status='delivered', d.delivered_at=UTC_TIMESTAMP(),
-          d.last_error=NULL, d.next_retry_at=NULL
-      WHERE d.id=? AND r.user_id=? AND (r.event_id IS NULL OR ${reminderBindingSql}) AND d.delivery_channel='WEB' AND d.status='queued'`, [deliveryId, userId]);
+          d.error_message=NULL, d.next_retry_at=NULL
+      WHERE d.id=? AND r.user_id=? AND (r.event_id IS NULL OR ${reminderBindingSql}) AND d.channel='WEB' AND d.status='queued'`, [deliveryId, userId]);
     return result.affectedRows === 1;
   }
 
@@ -1886,7 +1887,7 @@ export class PersonalAssistantRepository {
     deviceId: string | null
   ): Promise<PersonalReminderRecord> {
     const [existing] = await conn.execute<RowDataPacket[]>(
-      `SELECT id FROM reminder_deliveries WHERE reminder_id=? AND delivery_channel=?
+      `SELECT id FROM reminder_deliveries WHERE reminder_id=? AND channel=?
          AND status IN ('delivered','acknowledged') AND (? IS NULL OR device_id=?)
        ORDER BY id DESC LIMIT 1 FOR UPDATE`, [reminderId,channel,deviceId,deviceId]
     );

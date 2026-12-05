@@ -25,15 +25,15 @@ function fixture() {
       if(sql.startsWith('SELECT * FROM reminder_deliveries')) return [deliveries.filter(d=>d.reminder_id===p[0])];
       if(sql.startsWith('INSERT INTO personal_reminders')) {
         const id=String(reminders.length+31);
-        if(sql.includes("'disabled'")) reminders.push({id,user_id:p[0],task_id:p[1],event_id:null,title:p[2],timezone:p[3],status:'disabled'});
-        else reminders.push({id,user_id:p[0],task_id:p[1],event_id:p[2],remind_at:p[3],title:p[4],timezone:p[5],advance_minutes:p[6],status:'scheduled'});
+        if(sql.includes("'disabled'")) reminders.push({id,user_id:p[0],task_id:p[1],event_id:null,title:p[2],message:p[2],timezone:p[3],status:'disabled'});
+        else reminders.push({id,user_id:p[0],task_id:p[1],event_id:p[2],remind_at:p[3],title:p[4],message:p[4],channel:p[5],timezone:p[6],advance_minutes:p[7],status:'scheduled'});
         return [{insertId:id}];
       }
       if(sql.startsWith('INSERT INTO reminder_deliveries')) {
-        const id=String(deliveries.length+41);deliveries.push({id,reminder_id:p[0],device_id:p[1],delivery_channel:p[2],idempotency_key:p[3],status:'pending',attempt_count:0});return [{insertId:id}];
+        const id=String(deliveries.length+41);deliveries.push({id,reminder_id:p[0],device_id:p[1],delivery_channel:p[2],channel:p[2],idempotency_key:p[3],status:'pending',attempt_count:0});return [{insertId:id}];
       }
-      if(sql.startsWith('UPDATE personal_reminders SET title=')) {
-        const r=reminders.find(r=>r.id===p[2]&&r.user_id===p[3]);r.title=p[0];r.timezone=p[1];return [{affectedRows:1}];
+      if(sql.startsWith('UPDATE personal_reminders SET message=')||sql.startsWith('UPDATE personal_reminders SET title=')) {
+        const r=reminders.find(r=>r.id===p[2]&&r.user_id===p[3]);r.title=p[0];r.message=p[0];r.timezone=p[1];return [{affectedRows:1}];
       }
       if(sql.startsWith('UPDATE personal_reminders SET status=')) {
         const r=reminders.find(r=>r.id===p[0]&&r.user_id===p[1]);
