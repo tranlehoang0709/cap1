@@ -1108,6 +1108,13 @@ idf_component_register(SRCS ${SOURCES}
                         ${MAIN_PRIV_REQUIRES_EXTRA}
                     )
 
+# TLS handshake wire diagnostics: redirect esp_tls BIO calls to the logging wrappers in esp-ml307.
+if(CONFIG_AIVA_N16R8_TLS_WIRE_DIAG)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE
+        "-Wl,--wrap=mbedtls_net_send"
+        "-Wl,--wrap=mbedtls_net_recv")
+endif()
+
 # Optional approved public signing key. An absent anchor leaves OTA fail-closed.
 set(AIVA_OTA_TRUST_ANCHOR_FILE "" CACHE FILEPATH "Approved OTA ECDSA P-256 public PEM")
 if(AIVA_OTA_TRUST_ANCHOR_FILE)

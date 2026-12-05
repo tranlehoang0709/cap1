@@ -6,7 +6,7 @@ Unmodified source: ComponentManager cache ...\78__esp-ml307_3.6.7_b364afdf\src\e
 
 File: src/esp/esp_ssl.cc  (new file: src/esp/esp_ssl_diag.h)
 - original esp_ssl.cc SHA256  D37FFE4B1DCA5CDABA5059C44C606D93972ADC5ED0F1D1E5610FBDF4E7B2E700 (4078 B)
-- patched  esp_ssl.cc SHA256  27F6AD91EB471273B40ADC7EF8ECA53E4FC791D09B9B1AC0AC2DB346A3932BE9 (10805 B, LF)
+- patched  esp_ssl.cc SHA256  F0283FC370E560B30E193F90037057A7BDA10409BFF5379A342E99357256F9B9 (15404 B, LF); previous states: 27F6AD91...32BE9 (diag only, 10805 B), 3DD9A7E601749B805D731E7042EC11A31B830DA1E452867241DCA63443095FE4 (diag+FAST, 11601 B)
 - esp_ssl_diag.h      SHA256  4DC8B9204B7C1E383CB2DE7EEF5B04C2095CDA7ADD7FC96D59E704CFFF2DD5FF
 The patched state is what was built into firmware xiaozhi.bin 694e0f5e67dd0e4b75d91bf55f3ca3cebeb244e7a9153580df5cbe5349fe5e24.
 
@@ -18,3 +18,14 @@ Re-apply after any component re-download/update (managed_components is regenerat
 
 Flag: all diagnostics sit behind CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC, default off, intended only for board esp32-s3-n16r8.
 With the flag off, esp_ssl_diag.h is empty and behavior is unchanged from upstream.
+
+TLS_FAST_HANDSHAKE (2026-12-05): second flag CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE (default n; board N16R8 && AIVA_DEV_VOICE).
+When on, EspSsl sets esp_tls_cfg_t.ciphersuites_list to a static {MBEDTLS_TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, 0}
+so the edge sends its RSA chain. Cert bundle and hostname verification unchanged. Off = original behavior.
+Per-phase timing (TLSDIAG-T lines, diag flag): wraps the existing mbedtls INFO debug callback (chains the original) and prints ms since ClientHello for ClientHello, ServerHello, Certificate chain verify, ServerKeyExchange verify, CKE (ECDHE keygen + shared secret merged: one mbedtls function), ChangeCipherSpec, Finished; plus dns (first conn_new call), tcp_connect, handshake complete, HTTP 101.
+
+TLS_WIRE_DIAG (2026-12-05, firmware #6, diagnosis only): flag CONFIG_AIVA_N16R8_TLS_WIRE_DIAG (default n; depends N16R8 && AIVA_DEV_VOICE && AIVA_N16R8_TLS_DIAGNOSTIC).
+- patched esp_ssl.cc SHA256 FF44A7CFE67B099077CAC812F720B33B4C4440D0D5F4B3B77FA11D22D0FBF826 ; esp_ssl_diag.h SHA256 076CD83DCEDE826026C31DD53C0E841CAC8ECC86D294323E0C7E5C8C056BC762 (previous patch/header kept as *.prev-fast-20261205; previous patched hash F0283FC3...6F9B9, diag.h 4DC8B920...D5FF).
+- Needs the link flags -Wl,--wrap=mbedtls_net_send/recv, added in main/CMakeLists.txt under the flag (not part of this patch).
+- Why d= lines were missing in log #5: EspSsl uses a blocking socket, so the whole handshake runs inside the first esp_tls_conn_new_async() call; state HANDSHAKE was only observable after the handshake ended, so the dbg hook was never in place. Fix: wire::begin() before the call; the first wrapped send installs the dbg hook (idempotent) and prints a manual ClientHello mark.
+- Logs (tag TLSDIAG): TLSWIRE send/recv (ms, delta, len, record header, alert bytes if unencrypted, errno), ClientHello hex, ServerHello cipher suite + extension ids, ServerKeyExchange group id, 3x MSG_PEEK between CKE and CCS (<=40 ms pause), negotiated version/ciphersuite after handshake. No keys/payload.

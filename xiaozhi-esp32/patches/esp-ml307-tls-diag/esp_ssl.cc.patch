@@ -1,12 +1,20 @@
 diff --git a/src/esp/esp_ssl.cc b/src/esp/esp_ssl.cc
-index 6f541e7..86df5d1 100644
+index 6f541e7..081f883 100644
 --- a/src/esp/esp_ssl.cc
 +++ b/src/esp/esp_ssl.cc
-@@ -3,6 +3,18 @@
+@@ -1,11 +1,84 @@
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++#define MBEDTLS_ALLOW_PRIVATE_ACCESS  // read conf->f_dbg to chain the original esp-tls debug logger
++#endif
+ #include "esp_ssl.h"
+ #include <esp_log.h>
  #include <esp_crt_bundle.h>
  #include <cstring>
  #include <unistd.h>
 +#include "esp_ssl_diag.h"
++#if CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE
++#include <mbedtls/ssl_ciphersuites.h>
++#endif
 +
 +#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
 +#include <sys/socket.h>
@@ -21,9 +29,71 @@ index 6f541e7..86df5d1 100644
  
  static const char *TAG = "EspSsl";
  
-@@ -34,13 +46,58 @@ bool EspSsl::Connect(const std::string& host, int port) {
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++// Per-phase TLS timing from the existing mbedtls INFO debug lines (no new crypto hooks).
++// Format: "TLSDIAG-T +<ms since ClientHello write> d=<ms since previous mark> <phase>".
++// Only fixed phase names are logged; no handshake payload/keys.
++static int64_t s_t_ch = 0, s_t_prev = 0;
++static void (*s_orig_dbg)(void*, int, const char*, int, const char*) = nullptr;
++static void aiva_tls_dbg(void* ctx, int level, const char* file, int line, const char* str) {
++    if (s_orig_dbg) s_orig_dbg(ctx, level, file, line, str);
++    static const struct { const char* m; const char* name; } k[] = {
++        {"=> write client hello", "ClientHello begin"},
++        {"<= write client hello", "ClientHello sent"},
++        {"=> parse server hello", "ServerHello parse begin (received)"},
++        {"<= parse server hello", "ServerHello parsed"},
++        {"=> parse certificate", "Certificate parse+chain verify begin"},
++        {"<= parse certificate", "Certificate parse+chain verify end"},
++        {"=> parse server key exchange", "ServerKeyExchange parse+sig verify begin"},
++        {"<= parse server key exchange", "ServerKeyExchange parse+sig verify end"},
++        {"<= parse server hello done", "ServerHelloDone parsed"},
++        {"=> write client key exchange", "CKE begin (ECDHE keygen+shared secret merged)"},
++        {"<= write client key exchange", "CKE end"},
++        {"=> write change cipher spec", "ClientChangeCipherSpec begin"},
++        {"<= write change cipher spec", "ClientChangeCipherSpec sent"},
++        {"<= parse finished", "Server Finished parsed (handshake complete)"},
++    };
++    if (!str) return;
++    for (const auto& e : k) {
++        if (strstr(str, e.m)) {
++            int64_t t = tlsdiag::now_ms();
++            if (e.m[3] == 'w' && strstr(e.m, "client hello") && e.m[0] == '=') { s_t_ch = t; s_t_prev = t; }
++            ESP_LOGI(TLSDIAG_TAG, "TLSDIAG-T +%lldms d=%lldms %s", (long long)(t - s_t_ch), (long long)(t - s_t_prev), e.name);
++            s_t_prev = t;
++            return;
++        }
++    }
++}
++
++// Chain the TLSDIAG-T debug logger in front of the original esp-tls one (idempotent).
++static void aiva_tls_install_dbg(esp_tls_t* tls) {
++    auto* sctx = static_cast<mbedtls_ssl_context*>(esp_tls_get_ssl_context(tls));
++    if (sctx && sctx->MBEDTLS_PRIVATE(conf)) {
++        auto* conf = const_cast<mbedtls_ssl_config*>(sctx->MBEDTLS_PRIVATE(conf));
++        if (conf->MBEDTLS_PRIVATE(f_dbg) == aiva_tls_dbg) return;
++        s_orig_dbg = conf->MBEDTLS_PRIVATE(f_dbg);
++        mbedtls_ssl_conf_dbg(conf, aiva_tls_dbg, conf->MBEDTLS_PRIVATE(p_dbg));
++    }
++}
++#endif
++
++#if CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE
++// Offer only ECDHE-RSA-AES128-GCM so the edge sends its (faster to verify) RSA chain.
++// Must outlive the connection (esp_tls keeps the pointer); list is 0-terminated.
++// Cert bundle + hostname verification are untouched.
++static const int s_aiva_fast_ciphersuites[] = {MBEDTLS_TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, 0};
++#endif
++
+ EspSsl::EspSsl() {
+     event_group_ = xEventGroupCreate();
+ }
+@@ -33,14 +106,100 @@ bool EspSsl::Connect(const std::string& host, int port) {
+ 
      esp_tls_cfg_t cfg = {};
      cfg.crt_bundle_attach = esp_crt_bundle_attach;
++#if CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE
++    cfg.ciphersuites_list = s_aiva_fast_ciphersuites;
++#endif
  
 +#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
 +    // Same loop as esp_tls_conn_new_sync() with cfg.timeout_ms == 0 (no timeout),
@@ -32,13 +102,37 @@ index 6f541e7..86df5d1 100644
 +    ESP_LOGI(TLSDIAG_TAG, "connect begin host/SNI/verify-name=%s port=%d (esp_tls: cert bundle, hostname verified)",
 +             host.c_str(), port);
 +    tlsdiag::snap("connect begin");
++#if CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE
++    ESP_LOGI(TLSDIAG_TAG, "TLS_FAST_HANDSHAKE on: offering only ECDHE-RSA-AES128-GCM-SHA256 (negotiated suite/time logged at handshake end; mbedtls INFO lines timestamp ServerHello..CKE)");
++#endif
 +    int diag_last_state = -1;
 +    int diag_fd_logged = 0;
++    int diag_hooked = 0;
++    int diag_calls = 0;
++    int64_t diag_t_hs = 0;
++    s_t_ch = s_t_prev = diag_t0;
 +    int ret;
++#if CONFIG_AIVA_N16R8_TLS_WIRE_DIAG
++    // The handshake runs inside the first (blocking) conn_new_async call, so the dbg hook and the
++    // BIO wrappers must be armed before it: wire::begin() arms them, the first send installs the hook.
++    tlsdiag::wire::begin(tls_client_, aiva_tls_install_dbg);
++    ESP_LOGI(TLSDIAG_TAG, "TLSWIRE armed (BIO send/recv wrappers + dbg hook installed at first send)");
++#endif
 +    while (true) {
++        const int64_t diag_c0 = tlsdiag::now_ms();
 +        ret = esp_tls_conn_new_async(host.c_str(), host.length(), port, &cfg, tls_client_);
++        if (diag_calls++ == 0) {
++            ESP_LOGI(TLSDIAG_TAG, "TLSDIAG-T dns: first conn_new call (blocking getaddrinfo + socket + non-blocking connect start) took %lldms",
++                     (long long)(tlsdiag::now_ms() - diag_c0));
++        }
 +        esp_tls_conn_state_t st = ESP_TLS_INIT;
 +        esp_tls_get_conn_state(tls_client_, &st);
++        if (st == ESP_TLS_HANDSHAKE && !diag_hooked) {
++            diag_hooked = 1;
++            diag_t_hs = tlsdiag::now_ms();
++            ESP_LOGI(TLSDIAG_TAG, "TLSDIAG-T tcp_connect: state HANDSHAKE reached %lldms after connect begin (includes DNS above; TCP connect alone not separable in esp_tls API, = this minus dns)", (long long)(diag_t_hs - diag_t0));
++            aiva_tls_install_dbg(tls_client_);
++        }
 +        if ((int)st != diag_last_state) {
 +            diag_last_state = (int)st;
 +            ESP_LOGI(TLSDIAG_TAG, "[%lldms] +%lldms state=%s ret=%d", (long long)tlsdiag::now_ms(),
@@ -52,8 +146,22 @@ index 6f541e7..86df5d1 100644
 +        }
 +        if (ret != 0) break;
 +    }
++#if CONFIG_AIVA_N16R8_TLS_WIRE_DIAG
++    tlsdiag::wire::end();
++    {
++        auto* wssl = static_cast<const mbedtls_ssl_context*>(esp_tls_get_ssl_context(tls_client_));
++        if (wssl) {
++            const char* wname = mbedtls_ssl_get_ciphersuite(wssl);
++            const char* wver = mbedtls_ssl_get_version(wssl);
++            ESP_LOGI(TLSDIAG_TAG, "TLSWIRE negotiated (ret=%d): version=%s ciphersuite=%s (group: see TLSWIRE ServerKeyExchange line; mbedtls does not expose it after handshake)",
++                     ret, wver ? wver : "n/a", wname ? wname : "n/a");
++        }
++    }
++#endif
 +    ESP_LOGI(TLSDIAG_TAG, "[%lldms] conn_new finished ret=%d total=%lldms last_state=%s", (long long)tlsdiag::now_ms(),
 +             ret, (long long)(tlsdiag::now_ms() - diag_t0), tlsdiag::state_name(diag_last_state));
++    ESP_LOGI(TLSDIAG_TAG, "TLSDIAG-T handshake %s: %lldms since handshake start, %lldms since ClientHello write",
++             ret == 1 ? "complete" : "FAILED", (long long)(tlsdiag::now_ms() - diag_t_hs), (long long)(tlsdiag::now_ms() - s_t_ch));
 +    tlsdiag::tls_info(ret == 1 ? "handshake OK" : "handshake FAILED", tls_client_);
 +    if (ret != 1) {
 +        int fd_f = -1;
@@ -80,7 +188,7 @@ index 6f541e7..86df5d1 100644
              ESP_LOGE(TAG, "Failed to connect to %s:%d, code=0x%x", host.c_str(), port, err);
          } else {
              last_error_ = -1;
-@@ -52,6 +109,9 @@ bool EspSsl::Connect(const std::string& host, int port) {
+@@ -52,6 +211,9 @@ bool EspSsl::Connect(const std::string& host, int port) {
      }
  
      connected_ = true;
@@ -90,7 +198,7 @@ index 6f541e7..86df5d1 100644
  
      xEventGroupClearBits(event_group_, ESP_SSL_EVENT_RECEIVE_TASK_EXIT);
      xTaskCreate([](void* arg) {
-@@ -64,6 +124,15 @@ bool EspSsl::Connect(const std::string& host, int port) {
+@@ -64,6 +226,15 @@ bool EspSsl::Connect(const std::string& host, int port) {
  }
  
  void EspSsl::Disconnect() {
@@ -106,7 +214,7 @@ index 6f541e7..86df5d1 100644
      connected_ = false;
      
      // Close socket if it is open
-@@ -71,12 +140,19 @@ void EspSsl::Disconnect() {
+@@ -71,12 +242,19 @@ void EspSsl::Disconnect() {
          int sockfd;
          ESP_ERROR_CHECK(esp_tls_get_conn_sockfd(tls_client_, &sockfd));
          if (sockfd >= 0) {
@@ -126,7 +234,7 @@ index 6f541e7..86df5d1 100644
          }
  
          esp_tls_conn_destroy(tls_client_);
-@@ -105,6 +181,27 @@ int EspSsl::Send(const std::string& data) {
+@@ -105,6 +283,27 @@ int EspSsl::Send(const std::string& data) {
          }
  
          if (ret <= 0) {
@@ -154,7 +262,7 @@ index 6f541e7..86df5d1 100644
              ESP_LOGE(TAG, "SSL send failed: ret=%d, errno=%d", ret, errno);
              return ret;
          }
-@@ -117,9 +214,35 @@ int EspSsl::Send(const std::string& data) {
+@@ -117,9 +316,36 @@ int EspSsl::Send(const std::string& data) {
  
  void EspSsl::ReceiveTask() {
      std::string data;
@@ -184,6 +292,7 @@ index 6f541e7..86df5d1 100644
 +            char line[48] = {0};
 +            size_t n = (size_t)ret < sizeof(line) - 1 ? (size_t)ret : sizeof(line) - 1;
 +            for (size_t i = 0; i < n && data[i] != '\r' && data[i] != '\n'; ++i) line[i] = data[i];
++            ESP_LOGI(TLSDIAG_TAG, "TLSDIAG-T +%lldms since ClientHello: HTTP Upgrade response (101 status line) received", (long long)(tlsdiag::now_ms() - s_t_ch));
 +            ESP_LOGI(TLSDIAG_TAG, "[%lldms] first record %d bytes, status line: \"%s\"", (long long)tlsdiag::now_ms(), ret, line);
 +        }
 +#endif
