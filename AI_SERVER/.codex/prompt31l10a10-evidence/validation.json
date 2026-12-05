@@ -1,0 +1,14 @@
+{
+  "feature": "PA-01",
+  "action": "create",
+  "title": "ôn toán",
+  "arguments_json_valid": true,
+  "existing_validator": "PASS",
+  "workflow_invoked": false,
+  "mutation": false,
+  "gemma_template_marker": true,
+  "requests_total": 4,
+  "capture_error_requests": 2,
+  "usable_generation_results": 2,
+  "auto_reused_from_artifact": ".codex/prompt31l9c1c-evidence/raw.jsonl"
+}

@@ -1,0 +1,29 @@
+{
+  "status":"READY_FOR_DEVICE_TEST",
+  "connection":"permanent by user authorization; no automatic rollback or Funnel shutdown",
+  "endpoint":"wss://desktop-m27leua.tail022082.ts.net:8443/ws/robot",
+  "funnel":{"8443":"http://127.0.0.1:48081","443":"http://127.0.0.1:8081 unchanged"},
+  "services":{"gemma":{"port":8001,"pid":8236},"backend":{"port":43000,"pid":18092},"mysql":{"port":43316,"pid":10776},"ai":{"port":48002,"pid":5440},"gateway":{"port":48081,"pid":17860}},
+  "checks":{
+    "public_tls":"PASS: TLS1.3 certificate verified",
+    "public_ota":"PASS: HTTP200 and correct WSS8443 bootstrap",
+    "public_test_client":"PASS authenticated WSS hello, not a business test",
+    "real_device":"PASS: provisioned using existing USB proof/ws commands, rebooted and authenticated to owner fixture9/device6",
+    "authority_compatibility":"Firmware client sends hostname without :8443. Dedicated loopback Gateway accepts only this pinned hostname spelling and normalizes to its pinned8443 authority; device auth/path/origin checks remain. Production Gateway source unchanged.",
+    "ai_restart_reconnect":"PASS_RUNTIME: UART disconnected at firmware82813ms; schedules reconnect5s; new session1613d6ab650c4d4a986a8e8765def6fb at105083ms. Elapsed22270ms. Server transport session_ref b48d7d117ab538d9.",
+    "wifi_loss":"NOT TESTED physical WiFi loss; existing firmware reconnect retained",
+    "power_loss":"NOT TESTED unplug/replug; software reboot loaded new persistent NVS configuration and connected",
+    "read_only_guards":"12 targeted diagnostic checks PASS; eight native read tools, no proposal tools; direct business writes/delegation writes blocked by HTTP allowlist",
+    "database":"Existing isolated37table schema retained; no production business mutation",
+    "reminder_delivery":"Disabled intentionally: read-only smoke does not claim/ack deliveries; reminder query remains available",
+    "full_regression":"Not run, as requested"
+  },
+  "backup":{"directory":"C:/Users/troc/AIVA-backups/31l9b2c-permanent","nvs":"nvs-before.bin","bytes":16384,"sha256":"dcae1694ea70a96276c6568b577be94b40ac7b39b054237d22f11b27a8e7ef68","partition_backup":"partition-current.bin","configuration":"configuration-before.json (private, contains credential)","acl":"Current user and SYSTEM only","rollback":"Manual only if explicitly requested; no automated restore"},
+  "credentials":{"new":"Stored on device through existing proof command; fixture credential preserved outside repository under LOCALAPPDATA/AIVA-IoT/native-dev/credentials.json","logged":false},
+  "startup":{"command":"powershell -NoProfile -ExecutionPolicy Bypass -File E:\\learn\\AI_Project\\cap1\\AI_SERVER\\scripts\\start-native-dev.ps1","run_as":"Current user; elevation may be required for Tailscale daemon","behavior":"Reuse occupied ports, never stop unknown processes, restore missing isolated services, same local cached GGUF with same alias/context/offload, preserve approved8443 Funnel and443. No task scheduler/autostart installed.","verification":"Launcher syntax validated and executed successfully with existing listeners; full cold boot of Windows NOT TESTED","mysql_dependency":"Existing test datadir remains C:/Users/troc/AppData/Local/Temp/aiva-31i2-20261204-033354/data. Do not delete or clean it; launcher fails safely if it disappears rather than initialize an empty DB. Relocation to stable storage is not completed."},
+  "capture":{"uart":"uart-com3.jsonl; passive COM3 capture running up to15minutes","trace":"../prompt31l9b2-evidence/turn.jsonl with WAV siblings; device6 selector,20turn/15minute bound rearmed when AI restarted","ai_log":"../prompt31l9b2a-evidence/ai.err.log","gateway_log":"../prompt31l9b2a-evidence/gateway.err.log","window":"Realtime PowerShell log window opened","restart_note":"AI processes remain running after capture expires; renewed capture requires rearming only isolated diagnostics, not changing device configuration"},
+  "first_utterance":"Chào AIVA, vì sao nên ngủ sớm?",
+  "remaining_business_limits":"Tool selection limitations from31L.9B are unchanged. Connection READY is not proof of native business execution. No real voice business turn has been marked PASS here.",
+  "changed_files":["scripts/start-native-dev.ps1",".codex/prompt31l9b2a-evidence/start-gateway.py",".codex/prompt31l9b2a-evidence/start-backend.cjs",".codex/prompt31l9b2c-evidence/* diagnostic artifacts"],
+  "unchanged":"Model weights/runtime config, firmware image, STT/TTS/VAD, schema, business production source; no commit/push/reset"
+}

@@ -1,0 +1,112 @@
+--- a/AI_SERVER/app/robot_gateway.py
++++ b/AI_SERVER/app/robot_gateway.py
+@@ -124,6 +124,7 @@
+             await session.invalidate()
+ 
+     async def _proxy_local(self, scope, receive, send):
++        peer_disconnected = False
+         try:
+             async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
+                 ready = await client.get("http://127.0.0.1:8002/ready")
+@@ -144,10 +145,11 @@
+                 await send({"type": "websocket.accept"})
+ 
+                 async def to_local():
++                    nonlocal peer_disconnected
+                     while True:
+                         event = await receive()
+                         if event["type"] == "websocket.disconnect":
+-                            await upstream.close(code=event.get("code", 1000))
++                            peer_disconnected = True
+                             return
+                         if event.get("bytes") is not None:
+                             await upstream.send(event["bytes"])
+@@ -171,19 +173,29 @@
+                                         "bytes": message if isinstance(message, bytes) else None,
+                                         "text": message if isinstance(message, str) else None})
+                     except ConnectionClosed as closed:
+-                        await send({"type": "websocket.close", "code": closed.code,
+-                                    "reason": closed.reason})
++                        if closed.rcvd is not None:
++                            return closed.rcvd.code
+ 
+                 tasks = [asyncio.create_task(to_local()), asyncio.create_task(to_robot())]
+-                done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+-                for task in pending:
+-                    task.cancel()
+-                await asyncio.gather(*done, *pending, return_exceptions=True)
++                try:
++                    done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
++                finally:
++                    for task in tasks:
++                        if not task.done():
++                            task.cancel()
++                    await asyncio.gather(*tasks, return_exceptions=True)
++                # Normal upstream EOF also terminates the robot transport. Use
++                # a wire-safe code even when the upstream vanished without one.
++                if not peer_disconnected:
++                    reader = tasks[1]
++                    code = reader.result() if reader in done and not reader.exception() else None
++                    await send({"type": "websocket.close", "code": code if code not in (None, 1005, 1006, 1015) else 1013})
+         except Exception as error:
+             log_event(logger, logging.WARNING, "gateway.local_proxy.failed",
+                       "Gateway Local proxy failed", stage="websocket",
+                       error_type=type(error).__name__)
+-            await send({"type": "websocket.close", "code": 1013})
++            if not peer_disconnected:
++                await send({"type": "websocket.close", "code": 1013})
+ 
+ 
+ def create_gateway():
+--- a/AI_SERVER/tests/test_funnel_gateway.py
++++ b/AI_SERVER/tests/test_funnel_gateway.py
+@@ -136,3 +136,49 @@
+         worker.join(5)
+         listener.close()
+     assert not worker.is_alive()
++
++
++def test_local_upstream_eof_closes_robot_socket_and_cancels_receive(monkeypatch):
++    import asyncio
++    from contextlib import asynccontextmanager
++    from types import SimpleNamespace
++    from app import robot_gateway
++
++    @asynccontextmanager
++    async def ready(**kwargs):
++        async def get(url):
++            return SimpleNamespace(status_code=200, json=lambda: {'runtime': 'local', 'voice': 'READY'})
++        yield SimpleNamespace(get=get)
++
++    @asynccontextmanager
++    async def connect(*args, **kwargs):
++        async def upstream():
++            yield 'hello'
++        yield upstream()
++
++    async def run():
++        sent = []
++        receiving = asyncio.Event()
++        closed = asyncio.Event()
++
++        async def receive():
++            if not sent:
++                return {'type': 'websocket.connect'}
++            receiving.set()
++            try:
++                await asyncio.Future()
++            finally:
++                closed.set()
++
++        async def send(event):
++            sent.append(event)
++            if event['type'] == 'websocket.send':
++                await receiving.wait()
++
++        await asyncio.wait_for(RobotGateway(None)._proxy_local({'headers': []}, receive, send), 1)
++        assert closed.is_set()
++        assert sent[-1] == {'type': 'websocket.close', 'code': 1013}
++
++    monkeypatch.setattr(robot_gateway.httpx, 'AsyncClient', ready)
++    monkeypatch.setattr(robot_gateway, 'connect', connect)
++    asyncio.run(run())

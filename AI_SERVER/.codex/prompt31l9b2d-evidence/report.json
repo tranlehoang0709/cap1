@@ -1,0 +1,58 @@
+{
+  "status": "READY_FOR_BUSINESS_TEST",
+  "capture_runtime": "PASS_REAL_DEVICE_TURN",
+  "pid": 19768,
+  "session_ref": "2c31c044fb27fd51",
+  "turn_ref": "c2445e5613720398",
+  "capture_file": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\native-dev\\business-capture\\capture-20261204T194645Z-d7bcde2a\\turn.jsonl",
+  "raw_session_id": "eed310fac36e481195cf5a754fa3895d",
+  "raw_turn_id": "9565a747c502417da42b7fe1f42257e9",
+  "utterance": "Hello? B?n nh? g? v? t?i?",
+  "spoken_reply": "Ch?o b?n, t?i l? AIVA. Hi?n t?i t?i ch?a c? th?ng tin c? nh?n n?o ???c l?u v? b?n c?. B?n c? mu?n chia s? ?i?u g? v?i t?i kh?ng?",
+  "catalog_count": 8,
+  "tool_choice": "auto",
+  "actual_tool_calls": 0,
+  "finish_reason": "stop",
+  "native_validation_this_turn": "NOT_TRIGGERED_NO_TOOL_CALL",
+  "native_workflow_backend_this_turn": "NOT_TRIGGERED_NO_TOOL_CALL",
+  "memory_business": "FAIL: native query did not happen; independent isolated Backend readback contains1 Memory item, so absence of all saved information was not established by this turn.",
+  "independent_readback": "Read-only API after the turn; not counted as native execution. Full result saved only in private capture directory/independent-memory-readback.json.",
+  "usage": {
+    "prompt_tokens": 1348,
+    "completion_tokens": 36,
+    "cache_n": 0,
+    "prompt_eval_ms": 13986.277,
+    "generation_ms": 2934.922
+  },
+  "latency": {
+    "stt_ms": 669.9256,
+    "ttft_ms": 14057.4655,
+    "first_audio_after_input_end_ms": 19100.358,
+    "tts_first_audio_ms": 1229.5342,
+    "total_including_listening_playback_ms": 34147.4353,
+    "ack_wait_ms": 1208.7264
+  },
+  "playback": {
+    "frames": 107,
+    "frame_ms": 60,
+    "ack_accepted": true,
+    "matching_generation": true
+  },
+  "tests": "46 targeted PASS; no full regression",
+  "diagnostic_fixes": [
+    "Per-process unique capture directory avoids FileExistsError from gate mode x on fixed turn.jsonl.",
+    "Remove duplicated stage keyword from Backend diagnostic call.",
+    "Preserve provider keyword options including enable_thinking/response_schema and close wrapped stream.",
+    "Redact credential fields and configured secrets before capture, preserve token usage metrics.",
+    "Capture raw+hashed session/turn mapping, STT/WAV, full native catalog/request/SSE, parsed tool/finish, validation/workflow/readback, Piper input and existing ACK/latency."
+  ],
+  "privacy": {
+    "acl": "Current Windows user and SYSTEM only, verified",
+    "capture_limit": "20turn/15minutes, device6 only across reconnect",
+    "retention": "24hours; event-loop expiry while process lives and cleanup on next start if process stopped"
+  },
+  "invalid_stream_previous": "UNKNOWN exact cause: old raw SSE was never captured; do not infer mixed/truncation. Current verified turn completed without invalid_stream.",
+  "scope": "No Memory/Calendar/Planning business changes. No endpoint, credential, model, STT/TTS/VAD, firmware or schema changes; no mutation. Only isolated AI restarted.",
+  "startup_failures": "Three actual utterances before provider-wrapper signature correction failed with TypeError; explicitly not PASS. Fixed before the successfully captured turn.",
+  "log_command": "powershell -NoProfile -ExecutionPolicy Bypass -File E:\\learn\\AI_Project\\cap1\\AI_SERVER\\scripts\\start-native-dev.ps1 -BusinessTrace"
+}

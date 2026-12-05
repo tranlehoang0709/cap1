@@ -1,6 +1,6 @@
 """PA-06 entry point for authenticated callers. Drafts have no tool authority."""
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime, time, timedelta, timezone
 import re
 from zoneinfo import ZoneInfo
 
@@ -11,9 +11,9 @@ from app.personal_assistant.confirmation import (
 from app.personal_assistant.dialogue import DialogueManager, DialogueState
 from app.personal_assistant.planning_context import PlanningCommitError
 from app.personal_assistant.planning_engine import (
-    Activity, Allocation, PlanningContext, Schedule, allocate, planning_period,
+    Activity, Allocation, Interval, PlanningContext, Schedule, allocate, planning_period,
 )
-from app.personal_assistant.schema import Analysis
+from app.personal_assistant.schema import Analysis, Entities, Operation, Temporal
 
 
 @dataclass(frozen=True)
@@ -21,6 +21,9 @@ class PlanningDraft:
     dialogue: DialogueState
     schedule: Schedule
     allocation: Allocation
+    conflict_proposal: 'PlanningCommitProposal | None' = None
+    conflicting_sessions: int = 0
+    reminder_offset: int | None = None
 
     @property
     def revision(self):
@@ -38,10 +41,12 @@ class PlanningCommitProposal:
     period_start: datetime
     period_end: datetime
     sessions: tuple[tuple[str, datetime, datetime], ...]
+    conflict_pending_id: str | None = None
 
     def payload(self):
         return {
             'confirmed': True, 'operation_id': self.operation_id, 'revision': self.revision,
+            **({'conflict_pending_id': self.conflict_pending_id} if self.conflict_pending_id else {}),
             'context_version': self.context_version, 'title': self.title, 'goal': self.goal,
             'timezone': self.timezone, 'period_start': self.period_start.isoformat(),
             'period_end': self.period_end.isoformat(), 'sessions': [
@@ -64,6 +69,16 @@ def planning_control(text):
     return ConfirmationKind.OTHER
 
 
+def planning_conflict_consent(text):
+    from app.personal_assistant.confirmation import has_explicit_question_or_conditional_form
+    from app.services.calendar_voice import CalendarVoiceWorkflow
+    if has_explicit_question_or_conditional_form(text):
+        return False
+    normalized = normalize_confirmation(text)
+    normalized = re.sub(r'\bluu ke hoach(?= du trung lich$)','luu',normalized)
+    return CalendarVoiceWorkflow._is_conflict_specific_consent(normalized)
+
+
 class PlanningEngine:
     """One instance per authenticated conversation; the caller owns its lifecycle."""
 
@@ -76,11 +91,18 @@ class PlanningEngine:
         self._pending_commit = None
         self._saved = None
         self._saving = False
+        self.saved_events = ()
 
     @property
     def current(self):
         self._check_session()
         return self._snapshot() if self._draft else None
+
+    def set_reminder_offset(self, revision, offset):
+        draft = self._current(revision)
+        if type(offset) is not int or not 0 <= offset <= 10080:
+            raise ValueError('Invalid reminder offset')
+        self._draft = replace(draft, reminder_offset=offset)
 
     def _check_session(self):
         if not self.session.valid or self.session.key != self.key:
@@ -105,6 +127,19 @@ class PlanningEngine:
             raise ValueError('Planning semantic analysis is unavailable')
         return await self.semantic.analyze(transcript, key=self.key, reference_time=reference_time,
                                            timezone=timezone, context=request_context)
+
+    async def availability(self, operation, schedule, *, reference, zone, request_context):
+        self._check_session()
+        period, missing = planning_period(operation,schedule,reference,zone)
+        if missing:
+            return Allocation(missing=missing)
+        if period.end - period.start > timedelta(days=62):
+            return Allocation(missing=('shorter_range',))
+        context = await self.reader.read(self.session,period,request_context)
+        self._check_session()
+        if context.key != self.key:
+            raise PermissionError('Planning context owner mismatch')
+        return allocate(operation,schedule,context,reference=reference,zone=zone)
 
     async def revise_from_text(self, revision, activity_key, transcript, *, request_context,
                                reference_time):
@@ -139,6 +174,68 @@ class PlanningEngine:
             raise ValueError('No planning draft for that revision')
         return await self._propose(analysis, schedule, previous, (), request_context)
 
+    async def reschedule_saved(self, snapshot, *, reference, zone, from_day=None,
+                               preferred=None, required_period=None, request_context):
+        """Allocate existing sessions and return UPDATE slots keyed by verified task IDs."""
+        self._check_session()
+        active = {'pending', 'in_progress', 'partial'}
+
+        def instant(value):
+            parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+            return parsed.replace(tzinfo=zone) if parsed.tzinfo is None else parsed
+
+        start = max(reference, instant(snapshot['start']))
+        if from_day:
+            start = max(start, datetime.combine(date.fromisoformat(from_day), time.min, tzinfo=zone))
+        end = instant(snapshot['end'])
+        if snapshot['inclusive_end']:
+            end += timedelta(days=1)
+        activities, replacing = [], set()
+        for row in sorted(snapshot['sessions'], key=lambda item: item['number'] or 0):
+            if row['status'] not in active or not row['number']:
+                continue
+            event = row['event']
+            if not event or not event.get('end_at'):
+                return (), 'Có buổi chưa xác minh được lịch liên kết.'
+            old_start, old_end = instant(event['start_at']), instant(event['end_at'])
+            if from_day and old_start.astimezone(zone).date() < date.fromisoformat(from_day):
+                continue
+            seconds = (old_end.astimezone(timezone.utc)-old_start.astimezone(timezone.utc)).total_seconds()
+            if seconds <= 0 or seconds % 60 or event['id'] in replacing:
+                return (), 'Có buổi có thời lượng hoặc liên kết chưa hợp lệ.'
+            replacing.add(event['id'])
+            deadline = instant(row['due_at']) if row.get('due_at') else None
+            if deadline == old_end:
+                deadline = None  # A session deadline derived from its original slot moves with it.
+            activities.append(Activity(row['task_id'], row['title'], int(seconds//60), deadline=deadline))
+        if not activities:
+            return (), 'Không còn buổi nào cần xếp lại trong phạm vi này.'
+        if end <= start or end-start > timedelta(days=366):
+            return (), 'Khoảng thời gian còn lại không phù hợp. Bạn muốn chọn lại phạm vi ngày?'
+        window = Interval(start,end)
+        op = Operation(id='op1',intent='plan.update',feature='PA-06',action='update',
+                       source_text=snapshot['title'],entities=Entities(
+                           goal=snapshot.get('goal') or snapshot['title'], preferred_period=preferred,
+                           start=Temporal(raw='start',date=start.astimezone(zone).date().isoformat()),
+                           end=Temporal(raw='end',date=end.astimezone(zone).date().isoformat())))
+        schedule = Schedule('date_range',tuple(activities),required_window=window,required_period=required_period)
+        context = await self.reader.read(self.session,window,request_context,replacing=frozenset(replacing))
+        self._check_session()
+        if context.key != self.key:
+            raise PermissionError('Planning context owner mismatch')
+        goal = op.entities.goal.casefold()
+        matches = [habit for habit in context.habits if habit.content.casefold() == goal]
+        allocation = allocate(op,schedule,context,reference=reference,zone=zone,
+                              habit=matches[0] if len(matches)==1 else None,preserve_order=True)
+        if allocation.blockers:
+            return (), 'Chưa xác minh được lịch bận để xếp lại kế hoạch.'
+        if allocation.missing:
+            return (), 'Bạn hãy cung cấp khung giờ thức và ngủ để tôi xác định giờ có thể xếp lịch.'
+        if not allocation.feasible or len(allocation.slots) != len(activities):
+            return (), f'Còn {len(activities)-len(allocation.slots)} buổi chưa có chỗ. Bạn muốn mở rộng khung giờ hay gia hạn?'
+        return tuple({'task_id':slot.activity.key, 'starts_at':slot.interval.start.isoformat(),
+                      'ends_at':slot.interval.end.isoformat()} for slot in allocation.slots), None
+
     async def _propose(self, analysis, schedule, previous, retained, request_context):
         if self._saving or (self._pending_commit is not None and self._saved is None):
             raise ValueError('Resolve the pending planning save before revising')
@@ -159,8 +256,8 @@ class PlanningEngine:
             for activity in schedule.activities))
         if (goal and not operation.entities.preferred_period and self.semantic
                 and not context.blockers and needs_habit_hint):
-            habit = await self.semantic.habit(goal, context.habits, analysis.model,
-                                             self.key, request_context)
+            candidates = [item for item in context.habits if item.content.casefold()==goal.casefold()]
+            habit = candidates[0] if len(candidates)==1 else None
         allocation = allocate(operation, schedule, context, reference=analysis.reference_time,
                               zone=zone, habit=habit, retained=retained)
         if retained and (allocation.missing or allocation.blockers):
@@ -178,7 +275,26 @@ class PlanningEngine:
         else:
             state = DialogueState(owner_ref=DialogueManager._owner(self.key), analysis=analysis,
                                   status='PLANNING_DRAFT')
-        self._draft = PlanningDraft(state, schedule, allocation)
+        draft = PlanningDraft(state, schedule, allocation,
+                              reminder_offset=previous.reminder_offset if previous else None)
+        if (allocation.unscheduled and not allocation.missing and not allocation.blockers and context.busy
+                and context.source_version and getattr(self.reader,'prepare_conflict',None)):
+            alternative = allocate(operation,schedule,replace(context,busy=()),reference=analysis.reference_time,
+                                   zone=zone,habit=habit,retained=retained)
+            if alternative.feasible and alternative.slots:
+                proposal = self._commit_payload(replace(draft,allocation=alternative),context.source_version)
+                preview = await self.reader.prepare_conflict(self.session,proposal,request_context)
+                total, conflicts = preview.get('total_sessions'), preview.get('conflicting_sessions')
+                pending = preview.get('pending_id')
+                if (total != len(alternative.slots) or type(conflicts) is not int or not 0 < conflicts <= total
+                        or not isinstance(pending,str) or not re.fullmatch(r'[a-f0-9-]{36}',pending)):
+                    raise ValueError('Invalid Backend conflict preview')
+                draft = replace(draft,allocation=alternative,
+                    conflict_proposal=replace(proposal,conflict_pending_id=pending),conflicting_sessions=conflicts)
+        self._check_session()
+        if previous is not self._draft or self._saving:
+            raise ValueError('Planning revision changed during conflict preparation')
+        self._draft = draft
         self._pending_commit = None
         self._saved = None
         return self._snapshot()
@@ -210,11 +326,14 @@ class PlanningEngine:
 
     def confirm(self, revision: int, text: str):
         draft = self._current(revision)
+        conflict_consent = bool(draft.conflict_proposal and planning_conflict_consent(text))
+        if draft.conflict_proposal and not conflict_consent:
+            raise ValueError('Explicit consent to the displayed calendar conflicts is required')
         if draft.dialogue.confirmation == 'CONFIRMED':
             return self._snapshot()
         decision = planning_control(text)
         if (draft.dialogue.confirmation == 'DECLINED' or not draft.allocation.feasible
-                or decision != ConfirmationKind.CONFIRM):
+                or (decision != ConfirmationKind.CONFIRM and not (draft.conflict_proposal and conflict_consent))):
             raise ValueError('A feasible draft and explicit confirmation are required')
         self._draft = replace(draft, dialogue=draft.dialogue.model_copy(
             update={'confirmation': 'CONFIRMED'}))
@@ -249,6 +368,10 @@ class PlanningEngine:
             raise PermissionError('Planning context or confirmed revision changed')
         if not context.source_version or context.blockers:
             raise ValueError('Calendar coverage cannot be verified for commit')
+        if draft.conflict_proposal:
+            if context.source_version != draft.conflict_proposal.context_version:
+                raise PlanningCommitError('CONFLICT')
+            context = replace(context,busy=())
         operation = analysis.operations[0]
         slots = draft.allocation.slots
         schedule = replace(draft.schedule, activities=tuple(slot.activity for slot in slots))
@@ -256,15 +379,22 @@ class PlanningEngine:
                          zone=ZoneInfo(analysis.timezone), retained=slots)
         if not check.feasible:
             raise ValueError('Calendar or plan changed before commit')
+        return draft.conflict_proposal or self._commit_payload(draft,context.source_version)
+
+    @staticmethod
+    def _commit_payload(draft, context_version):
+        analysis = draft.dialogue.analysis
+        operation = analysis.operations[0]
+        period,slots = draft.allocation.period,draft.allocation.slots
         goal = operation.entities.goal or operation.entities.title or slots[0].activity.title
         return PlanningCommitProposal(
-            f'{draft.dialogue.correlation_id}-{revision}', revision, context.source_version,
+            f'{draft.dialogue.correlation_id}-{draft.revision}', draft.revision, context_version,
             operation.entities.title or goal, goal, analysis.timezone, period.start, period.end,
             tuple((slot.activity.title, slot.interval.start, slot.interval.end) for slot in slots),
         )
 
     async def save(self, revision, *, reference_time, request_context):
-        """Persist a confirmed draft. The same frozen payload is sent after an uncertain reply."""
+        """Persist once; reconcile the frozen execution before any further attempt."""
         draft = self._current(revision)
         if self._saved is not None:
             return self._saved
@@ -272,7 +402,19 @@ class PlanningEngine:
             raise ValueError('Planning save is in progress')
         self._saving = True
         try:
-            if self._pending_commit is None:
+            if self._pending_commit is not None:
+                reconcile=getattr(self.reader,'reconcile',None)
+                receipt=(await reconcile(self.session,self._pending_commit,request_context)
+                         if reconcile else {'status':'UNKNOWN'})
+                if receipt['status']=='SUCCESS':
+                    self._check_session()
+                    if self._draft is not draft:
+                        raise ValueError('Planning revision changed during reconciliation')
+                    self._saved=receipt['data']['plan_id']
+                    self.saved_events=getattr(self.reader,'saved_events',())
+                    return self._saved
+                raise PlanningCommitError('CONFLICT' if receipt['status']=='FAILED' else 'UNKNOWN')
+            else:
                 self._pending_commit = await self.prepare_commit(
                     revision, reference_time=reference_time, request_context=request_context)
             result = await self.reader.commit(self.session, self._pending_commit, request_context)
@@ -280,16 +422,21 @@ class PlanningEngine:
             if self._draft is not draft:
                 raise ValueError('Planning revision changed while saving')
             self._saved = result
+            self.saved_events = getattr(self.reader,'saved_events',())
             return result
         except PlanningCommitError as error:
             if error.status in ('CONFLICT', 'INVALID', 'FORBIDDEN', 'NOT_FOUND'):
                 self._pending_commit = None
+                if draft.conflict_proposal:
+                    self._draft = replace(draft,conflict_proposal=None,conflicting_sessions=0,
+                        allocation=replace(draft.allocation,blockers=('changed_conflicts',)),
+                        dialogue=draft.dialogue.model_copy(update={'confirmation':'UNCONFIRMED'}))
             raise
         finally:
             self._saving = False
 
 
-def format_draft(draft: PlanningDraft):
+def format_draft(draft: PlanningDraft, *, max_slots=None):
     if draft.dialogue.confirmation == 'DECLINED':
         return 'Đã hủy bản dự thảo kế hoạch.'
     allocation = draft.allocation
@@ -317,11 +464,13 @@ def format_draft(draft: PlanningDraft):
 
     scheduled = sum(not slot.activity.optional for slot in allocation.slots)
     lines = [f'{goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']
-    for slot in allocation.slots:
+    for slot in allocation.slots[:max_slots]:
         duration_note = ' đề xuất' if slot.proposed_duration else ''
         optional = ' (tùy chọn)' if slot.activity.optional else ''
         lines.append(f'{hours(slot.interval)} · {slot.activity.title}{optional} '
                      f'({slot.duration_minutes} phút{duration_note})')
+    if max_slots is not None and len(allocation.slots)>max_slots:
+        lines.append(f'Còn {len(allocation.slots)-max_slots} buổi trong phương án.')
     if draft.schedule.planning_type == 'free_time':
         lines.extend(hours(interval) for interval in allocation.free)
         if not allocation.free:
@@ -336,8 +485,14 @@ def format_draft(draft: PlanningDraft):
         lines.append(f'{hours(interval)} có lịch trùng và chỉ được đưa ra để bạn cân nhắc.')
     if allocation.unscheduled:
         lines.append(f'Còn thiếu {len(allocation.unscheduled)} buổi trong giới hạn hiện tại. '
-                     'Bạn muốn giảm số buổi, kéo dài khoảng thời gian, đổi khung giờ ưu tiên '
+                     'Bạn muốn thêm ngày, mở rộng khung giờ, gia hạn deadline '
                      'hay điều chỉnh thời lượng?')
+    elif draft.conflicting_sessions:
+        total = len(allocation.slots)
+        lines.append(f'{draft.conflicting_sessions}/{total} buổi trùng lịch.')
+        if draft.conflicting_sessions * 10 > total * 3:
+            lines.append('Tỷ lệ trùng vượt 30%. Bạn có thể chọn khung giờ khác.')
+        lines.append('Bạn có muốn lưu dù trùng lịch không?')
     elif draft.dialogue.confirmation == 'CONFIRMED':
         lines.append('Bạn đã xác nhận bản dự thảo này.')
     else:

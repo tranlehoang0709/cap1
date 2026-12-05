@@ -1,0 +1,32 @@
+[
+  {
+    "file": "AI_SERVER/app/personal_assistant/prompt.py",
+    "added": 1,
+    "removed": 1,
+    "concurrent_changes": false
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/schema.py",
+    "added": 1,
+    "removed": 1,
+    "concurrent_changes": false
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/dialogue.py",
+    "added": 66,
+    "removed": 25,
+    "concurrent_changes": false
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 3,
+    "removed": 2,
+    "concurrent_changes": true
+  },
+  {
+    "file": "AI_SERVER/tests/test_semantic_contract_31l8.py",
+    "added": 81,
+    "removed": 0,
+    "concurrent_changes": false
+  }
+]

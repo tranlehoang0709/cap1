@@ -1,0 +1,15 @@
+
+> aiva-next@1.0.0 dev
+> next dev --hostname 127.0.0.1 --port 3100
+
+▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://127.0.0.1:3100
+- Network:       http://127.0.0.1:3100
+✓ Ready in 1257ms
+✓ Running next.config.ts took 231ms
+Creating turbopack project {
+  dir: 'E:\\learn\\AI_Project\\cap1\\frontend\\next-app',
+  testMode: true
+}
+
+ GET / 200 in 331ms (next.js: 177ms, application-code: 154ms)

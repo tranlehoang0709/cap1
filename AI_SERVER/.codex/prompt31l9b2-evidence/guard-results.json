@@ -1,0 +1,60 @@
+[
+  {
+    "case": "production",
+    "passed": true
+  },
+  {
+    "case": "event mutation",
+    "passed": true
+  },
+  {
+    "case": "reminder mutation",
+    "passed": true
+  },
+  {
+    "case": "task mutation",
+    "passed": true
+  },
+  {
+    "case": "memory mutation",
+    "passed": true
+  },
+  {
+    "case": "memory delete",
+    "passed": true
+  },
+  {
+    "case": "memory upsert",
+    "passed": true
+  },
+  {
+    "case": "website mutation",
+    "passed": true
+  },
+  {
+    "case": "write delegation",
+    "passed": true
+  },
+  {
+    "case": "wrong origin",
+    "passed": true
+  },
+  {
+    "case": "read allowed",
+    "passed": true
+  },
+  {
+    "case": "eight native read tools only",
+    "passed": true,
+    "tools": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query"
+    ]
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "file": "app/personal_assistant/tool_registry.py",
+    "unchanged": true,
+    "sha256": "c7ac80f1ec4d34487de0366ba90c5e873f4238bf9ee57fd72edb74c00f0e3227",
+    "added": 0,
+    "deleted": 0
+  },
+  {
+    "file": "app/services/live_local.py",
+    "unchanged": true,
+    "sha256": "8d3ce5681d83cc3dafecd1be8b090160ff73e39c1a78978d0a3599cc234c0ae6",
+    "added": 0,
+    "deleted": 0
+  },
+  {
+    "file": "app/services/voice_memory.py",
+    "unchanged": true,
+    "sha256": "ebb727bbc225a44db438940d67b842cb295b31ec7428ac9c4cd2dc42a0dd3cc0",
+    "added": 0,
+    "deleted": 0
+  }
+]

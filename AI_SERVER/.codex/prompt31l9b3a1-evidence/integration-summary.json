@@ -1,0 +1,110 @@
+{
+  "native_e2e": false,
+  "results": [
+    {
+      "owner": "9",
+      "case": "general",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 1,
+      "workflow_status": "workflow_read"
+    },
+    {
+      "owner": "9",
+      "case": "personal",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 1,
+      "workflow_status": "workflow_read"
+    },
+    {
+      "owner": "9",
+      "case": "preference",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 1,
+      "workflow_status": "workflow_read"
+    },
+    {
+      "owner": "9",
+      "case": "habit",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 1,
+      "workflow_status": "workflow_read"
+    },
+    {
+      "owner": "9",
+      "case": "invalid_category",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 0,
+      "workflow_status": "validation_error"
+    },
+    {
+      "owner": "9",
+      "case": "invalid_fields",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 0,
+      "workflow_status": "validation_error"
+    },
+    {
+      "owner": "9",
+      "case": "forged_owner",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 0,
+      "workflow_status": "validation_error"
+    },
+    {
+      "owner": "10",
+      "case": "general",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 1,
+      "workflow_status": "workflow_read"
+    },
+    {
+      "owner": "10",
+      "case": "personal",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 1,
+      "workflow_status": "workflow_read"
+    },
+    {
+      "owner": "10",
+      "case": "preference",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 1,
+      "workflow_status": "workflow_read"
+    },
+    {
+      "owner": "10",
+      "case": "habit",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 1,
+      "workflow_status": "workflow_read"
+    },
+    {
+      "owner": "10",
+      "case": "invalid_category",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 0,
+      "workflow_status": "validation_error"
+    },
+    {
+      "owner": "10",
+      "case": "invalid_fields",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 0,
+      "workflow_status": "validation_error"
+    },
+    {
+      "owner": "10",
+      "case": "forged_owner",
+      "status": "PASS_INTEGRATION",
+      "backend_read_count": 0,
+      "workflow_status": "validation_error"
+    },
+    {
+      "case": "owner_mismatch",
+      "status": "PASS_INTEGRATION",
+      "http": 403
+    }
+  ],
+  "private_evidence": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\native-dev\\business-capture\\capture-memory-integration-3dd9b769\\results.json",
+  "memory_unchanged": true
+}

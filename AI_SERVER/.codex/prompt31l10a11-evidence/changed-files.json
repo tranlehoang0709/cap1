@@ -1,0 +1,103 @@
+[
+  {
+    "file": "AI_SERVER/app/models/llm.py",
+    "added": 2,
+    "removed": 1,
+    "hunks": [
+      "@@ -114,7 +114,8 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/clients/local/llama.py",
+    "added": 2,
+    "removed": 0,
+    "hunks": [
+      "@@ -246,6 +246,8 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/llm.py",
+    "added": 5,
+    "removed": 3,
+    "hunks": [
+      "@@ -168,7 +168,7 @@",
+      "@@ -192,7 +192,7 @@",
+      "@@ -226,6 +226,8 @@",
+      "@@ -242,7 +244,7 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/orchestrator.py",
+    "added": 4,
+    "removed": 2,
+    "hunks": [
+      "@@ -108,7 +108,7 @@",
+      "@@ -127,6 +127,7 @@",
+      "@@ -534,7 +535,8 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "added": 61,
+    "removed": 9,
+    "hunks": [
+      "@@ -176,7 +176,31 @@",
+      "@@ -204,6 +228,10 @@",
+      "@@ -216,17 +244,23 @@",
+      "@@ -242,21 +276,39 @@",
+      "@@ -279,9 +331,9 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 16,
+    "removed": 9,
+    "hunks": [
+      "@@ -2080,17 +2080,21 @@",
+      "@@ -2099,7 +2103,7 @@",
+      "@@ -2109,7 +2113,8 @@",
+      "@@ -2221,7 +2226,7 @@",
+      "@@ -2252,9 +2257,11 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/.codex/prompt31l9b2-evidence/start_isolated.py",
+    "added": 3,
+    "removed": 2,
+    "hunks": [
+      "@@ -163,13 +163,14 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/docs/native-tool-calling/verified-method.json",
+    "added": 19,
+    "removed": 1,
+    "hunks": [
+      "@@ -81,5 +81,23 @@"
+    ]
+  },
+  {
+    "file": "AGENTS.md",
+    "added": 3,
+    "removed": 0,
+    "hunks": [
+      "@@ -10,6 +10,9 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/tests/test_required_tools_31l10a11.py",
+    "added": 94,
+    "removed": 0,
+    "hunks": [
+      "@@ -0,0 +1,94 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/config/native-development.json",
+    "added": 2,
+    "removed": 1,
+    "hunks": [
+      "@@ -6,5 +6,6 @@"
+    ]
+  }
+]

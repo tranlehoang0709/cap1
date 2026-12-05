@@ -1,0 +1,119 @@
+{
+  "prompt": 21,
+  "status": "IMPLEMENTED_MOCK_VERIFIED_RUNTIME_NOT_TESTED",
+  "files": [
+    {
+      "file": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+      "added": 43,
+      "removed": 2
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/prompts/domains/tasks_plans_progress.md",
+      "added": 4,
+      "removed": 0
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/schema.py",
+      "added": 2,
+      "removed": 0
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_contracts.py",
+      "added": 14,
+      "removed": 2
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "file": "AI_SERVER/app/services/calendar_voice.py",
+      "added": 100,
+      "removed": 7
+    },
+    {
+      "file": "AI_SERVER/app/services/live_local.py",
+      "added": 10,
+      "removed": 1
+    },
+    {
+      "file": "AI_SERVER/app/services/reminder_voice.py",
+      "added": 10,
+      "removed": 4
+    },
+    {
+      "file": "BE/src/modules/calendar/confirmation.service.ts",
+      "added": 3,
+      "removed": 3
+    },
+    {
+      "file": "BE/src/modules/calendar/reminder-receipt.ts",
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "file": "BE/src/modules/calendar/tool-execution.controller.ts",
+      "added": 51,
+      "removed": 0
+    },
+    {
+      "file": "BE/src/modules/calendar/tool-execution.dto.ts",
+      "added": 12,
+      "removed": 1
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+      "added": 56,
+      "removed": 41
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+      "added": 9,
+      "removed": 1
+    },
+    {
+      "file": "frontend/next-app/src/components/user/PersonalAssistantTasks.tsx",
+      "added": 4,
+      "removed": 4
+    },
+    {
+      "file": "BE/test/fixtures/recurring-store.ts",
+      "added": 2,
+      "removed": 2
+    },
+    {
+      "file": "BE/src/modules/calendar/deadline-warning.ts",
+      "added": 116,
+      "removed": 0
+    },
+    {
+      "file": "BE/test/deadline-warning.spec.ts",
+      "added": 158,
+      "removed": 0
+    },
+    {
+      "file": "AI_SERVER/tests/test_deadline_warning.py",
+      "added": 104,
+      "removed": 0
+    }
+  ],
+  "added": 700,
+  "removed": 70,
+  "checks": {
+    "backend_build": "PASS",
+    "frontend_typecheck": "PASS",
+    "backend_mock_tests": 97,
+    "python_mock_tests": 112,
+    "mysql_readonly_sql_cases": 6,
+    "schema_tables": 37,
+    "ast": "PASS"
+  },
+  "limitations": [
+    "Default timezone uses existing application Asia/Ho_Chi_Minh fallback; task/users runtime has no timezone column. Explicit configuration uses authenticated session timezone.",
+    "User acknowledgement deliberately deferred to Prompt22.",
+    "No Xiaozhi or browser runtime delivery exercised; no real data mutation.",
+    "Legacy real-MySQL test was selected inadvertently; connection denied EACCES before fixture/migration execution; not rerun."
+  ],
+  "backup": "E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.codex\\prompt21-before"
+}

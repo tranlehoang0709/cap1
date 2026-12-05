@@ -1,0 +1,361 @@
+--- a/AI_SERVER/app/personal_assistant/dialogue.py
++++ b/AI_SERVER/app/personal_assistant/dialogue.py
+@@ -14,7 +14,7 @@
+ from app.models.audio import AudioError
+ from app.models.llm import LLMError, LLMErrorCode, LLMRequest, Message
+ from app.personal_assistant.config import UnderstandingSettings
+-from app.personal_assistant.prompt import domain_guidance
++from app.personal_assistant.prompt import compact_business_context, domain_guidance
+ from app.personal_assistant.planning_semantic import PlanningSemantic, _PlanningDetails
+ from app.personal_assistant.schema import (Action, Analysis, Entities, Feature, Interpretation, MemoryUnderstanding, Operation,
+     StrictModel, generation_schema)
+@@ -91,6 +91,45 @@
+                                 if name not in schema['$defs']})
+     schema['properties']['operation_id'] = {'type': 'string', 'pattern': r'^op[1-9][0-9]*$'}
+     return schema
++
++
++RECOVERY_FIELD_GUIDANCE = (
++    'supplement/correct chỉ có kind và entities; không có feature, action hay source_text. '
++    'Temporal.raw là đoạn liền mạch nguyên văn, không thêm buổi hoặc đơn vị vào raw. '
++    'Chỉ trích trường còn thiếu hoặc được sửa; không chép lại giá trị trong snapshot.'
++)
++
++
++def recovery_output_schema(schema):
++    """Constrain each disposition to fields accepted by the recovery validator."""
++    properties = schema['properties']
++    kinds = properties['kind']['enum']
++    groups = (
++        (('query',), ('feature', 'action', 'source_text', 'entities', 'memory', 'memory_matches')),
++        (('new',), ('feature', 'action', 'source_text', 'entities', 'memory', 'planning')),
++        (('supplement', 'correct'), ('entities',)),
++        (('confirm_conflict',), ('conflict_evidence',)),
++        (tuple(kind for kind in kinds if kind not in {
++            'query', 'new', 'supplement', 'correct', 'confirm_conflict',
++        }), ()),
++    )
++    branches = []
++    for group, fields in groups:
++        allowed = [kind for kind in group if kind in kinds]
++        if not allowed:
++            continue
++        branch = {'kind': {'type': 'string', 'enum': allowed}}
++        branch.update({field: properties[field] for field in fields if field in properties})
++        if allowed == ['query']:
++            branch['action'] = {'const': 'query'}
++        required = ['kind']
++        if allowed in (['query'], ['new']):
++            required.extend(('feature', 'action', 'source_text'))
++        elif allowed == ['confirm_conflict']:
++            required.append('conflict_evidence')
++        branches.append({'type': 'object', 'properties': branch, 'required': required,
++                         'additionalProperties': False})
++    return {'anyOf': branches, '$defs': schema['$defs']}
+ 
+ 
+ def explicit_memory_mode(content, *, choice_only=False):
+@@ -168,6 +207,8 @@
+             'Không viết giải thích trong JSON. Không chép dữ liệu cũ hoặc đoán ngày giờ, loại đối tượng, tên hay quyền. '
+             'Chỉ dùng PA-06 khi người dùng yêu cầu lập kế hoạch. Nếu loại đối tượng chưa rõ, chỉ trả kind clarify.'
+         )
++        prompt += ' ' + RECOVERY_FIELD_GUIDANCE + '\n' + compact_business_context(snapshot=snapshot)
++        schema = recovery_output_schema(schema)
+         request = LLMRequest(key, uuid4().hex, content, prompt, (Message('user', snapshot_text),),
+             LLMSettings(_env_file=None, model=model,
+                         max_output_tokens=UnderstandingSettings.output_tokens('context_compact'),
+--- a/AI_SERVER/app/personal_assistant/prompt.py
++++ b/AI_SERVER/app/personal_assistant/prompt.py
+@@ -73,12 +73,12 @@
+ 
+ 
+ CATALOG = {
+-    'PA-01': 'Quản lý lịch trình', 'PA-02': 'Quản lý nhắc nhở',
++    'PA-01': 'Lịch: query/create/update/delete', 'PA-02': 'Nhắc: query/create/update/delete',
+     'PA-04': 'Trí nhớ cá nhân, thông tin cá nhân, sở thích, thói quen',
+     'PA-05': 'Cá nhân hóa cách xưng hô, phong cách trả lời và đề xuất; chỉ đọc trí nhớ PA-04 hợp lệ',
+-    'PA-06': 'Lập kế hoạch học tập hoặc cá nhân', 'PA-08': 'Tóm tắt lịch trình',
++    'PA-06': 'Kế hoạch: query/create/update/cancel', 'PA-08': 'Đọc lịch theo tên và thời gian',
+     'PA-09': 'Hiểu ý định hội thoại (năng lực AI, không phải Backend API)',
+-    'PA-10': 'Quản lý công việc', 'PA-11': 'Xác định mức ưu tiên',
++    'PA-10': 'Công việc: query/create/update/cancel/set_status', 'PA-11': 'Xác định mức ưu tiên',
+     'PA-12': 'Theo dõi tiến độ', 'PA-14': 'Phát hiện xung đột lịch',
+     'PA-15': 'Xử lý công việc chưa hoàn thành', 'PA-18': 'Báo cáo ngày, tuần, tháng',
+     'PA-22': 'Theo dõi và cảnh báo thời hạn',
+@@ -101,6 +101,10 @@
+     memory_only = selected == {'PA-04'}
+     result = []
+     for spec in TOOLS.values():
++        # These aliases still have consumers in tool planning. Voice proposal
++        # execution uses task.update, so only advertise its current contract.
++        if spec.tool_id in {'task.cancel', 'task.set_status', 'task.update_priority'}:
++            continue
+         if calendar_only:
+             if spec.tool_id not in {'event.create', 'event.query', 'event.update',
+                                     'event.delete'}:
+@@ -114,6 +118,21 @@
+                        ('tool_id', 'pa_codes', 'purpose', 'access', 'status',
+                         'confirmation_required')})
+     return result
++
++
++def compact_business_context(features=(), snapshot=None, *, vocabulary=True):
++    selected = set(features)
++    if snapshot:
++        domain = snapshot.get('domain')
++        selected.update({
++            'calendar': ('PA-01', 'PA-08'), 'reminder': ('PA-02',),
++            'task': ('PA-10',), 'planning': ('PA-06',), 'memory': ('PA-04',),
++        }.get(domain, ()))
++    if selected:
++        return domain_guidance(selected, compact=True)
++    if not vocabulary:
++        return ''
++    return 'PA: ' + json.dumps(CATALOG, ensure_ascii=False, separators=(',', ':'))
+ 
+ 
+ def _compact_system_prompt(reference_time, timezone, selected, requested, advisory,
+@@ -153,7 +172,7 @@
+         if capabilities:
+             instructions += ('Công cụ [id, PA, quyền, hỗ trợ, cần xác nhận]: '
+                              + json.dumps(capabilities, ensure_ascii=False, separators=(',', ':')) + '\n')
+-    return (instructions + domain_guidance(requested, compact=True)
++    return (instructions + compact_business_context(requested, vocabulary=False)
+             + '\nreference_time=' + reference_time.isoformat() + '; timezone=' + timezone)
+ 
+ 
+--- a/AI_SERVER/app/personal_assistant/prompts/domains/tasks_plans_progress.md
++++ b/AI_SERVER/app/personal_assistant/prompts/domains/tasks_plans_progress.md
+@@ -11,7 +11,7 @@
+ 
+ ## Runtime PA-10
+ 
+-Phân biệt kế hoạch có mục tiêu và nhiều hoạt động, công việc riêng, và công việc con thuộc một công việc cha. Chỉ nhận diện quan hệ cha–con khi có bằng chứng; dùng mô tả nguyên văn để tra cứu, không bịa ID hoặc trường ngoài schema. Giữ deadline và trạng thái hiện có khi người dùng chỉ sửa thông tin khác. Chỉ đề xuất đổi deadline hoặc trạng thái khi được yêu cầu rõ; không suy ra đã hoàn thành từ việc deadline đã qua.
++Phân biệt kế hoạch có mục tiêu và nhiều hoạt động, công việc riêng, và công việc con thuộc một công việc cha. Chỉ nhận diện quan hệ cha–con khi có bằng chứng; dùng mô tả nguyên văn để tra cứu, không bịa ID hoặc trường ngoài schema. Giữ deadline và trạng thái hiện có khi người dùng chỉ sửa thông tin khác. Chỉ đề xuất đổi deadline hoặc trạng thái khi được yêu cầu rõ; không suy ra đã hoàn thành từ việc deadline đã qua. Hoàn thành và mở lại dùng set_status với status=completed hoặc not_started; hủy công việc đã lưu dùng cancel. Các thao tác này cần target_query nguyên văn và xác nhận do workflow quản lý.
+ 
+ ## Runtime PA-11
+ 
+@@ -33,11 +33,11 @@
+ 
+ ## Compact PA-06
+ 
+-Lập bản nháp kế hoạch theo mục tiêu và thời hạn. Tách tổng số buổi, số buổi/tuần và thời lượng mỗi buổi; phân biệt giờ rảnh, khung ưu tiên và khung bắt buộc. Dùng sở thích/thói quen liên quan được nêu hoặc đã xác minh; không tự thêm, dời hoặc lưu lịch. Lịch đơn là PA-01; công việc riêng là PA-10.
++query kế hoạch đã lưu; update/cancel cần target_query, trường đổi hoặc phạm vi hủy một buổi/phần còn lại. CREATE cần mục tiêu và thời hạn. Tách tổng số buổi, số buổi/tuần và thời lượng mỗi buổi; phân biệt giờ rảnh, khung ưu tiên và khung bắt buộc. Dùng sở thích/thói quen liên quan được nêu hoặc đã xác minh; không tự thêm, dời hoặc lưu lịch. Lịch đơn là PA-01; công việc riêng là PA-10.
+ 
+ ## Compact PA-10
+ 
+-Phân biệt công việc, công việc con và kế hoạch nhiều hoạt động. Quan hệ cha–con cần bằng chứng; giữ mô tả đối tượng để tra cứu. Chỉ đổi deadline/trạng thái nếu được yêu cầu; qua hạn không đồng nghĩa hoàn thành.
++query/create/update/cancel/set_status cho công việc. CREATE cần title, deadline; công việc con cần bằng chứng quan hệ cha–con. UPDATE chỉ điền trường mới; update/cancel/set_status cần target_query nguyên văn. Hoàn thành: set_status và status=completed. Mở lại: set_status và status=not_started. Hủy bản ghi dùng cancel; hủy đề xuất là quyết định hội thoại. Không suy ra hoàn thành từ deadline hoặc tiến độ một phần.
+ 
+ ## Compact PA-11
+ 
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -206,7 +206,8 @@
+             r'^(?:hay )?(?:xoa|huy|bo) buoi (?:hoc|hop|tap)\b', command)
+             and re.search(r'\b(?:hom nay|ngay mai|ngay kia|ngay \d)', command)
+             and not re.search(r'\bke hoach\b', command))
+-        if (explicit_delete or activity_delete) and command not in ('huy lich nhap', 'xoa lich nhap', 'bo lich nhap'):
++        if ((explicit_delete or activity_delete) and not calendar_query_tail(source)
++                and command not in ('huy lich nhap', 'xoa lich nhap', 'bo lich nhap')):
+             return None if question_utterance else 'delete'
+         schedule_noun = bool(re.search(r'\b(lich|lich trinh|su kien)\b', text))
+         query = schedule_noun and any((
+@@ -1284,6 +1285,10 @@
+             if field in payload: summary += f", {label} {payload[field]}"
+         return await self._prepare_saved_draft(revised, payload, summary, context, adapter, request_context)
+ 
++    def is_plan_list_query(self, transcript):
++        return bool(re.fullmatch(r'(?:xem|liet ke) (?:cac |danh sach )?ke hoach(?: cua toi)?',
++                                 self._command(transcript)))
++
+     async def query(self, transcript, context, adapter, request_context, *, preserve_pending=False):
+         reference = re.fullmatch(rf'(?:xem|doc|cho xem) lich ({self._RECENT_REFERENCE})',
+                                  self._command(transcript))
+@@ -1327,7 +1332,7 @@
+         transcript = folded
+         period = re.search(r'\b(hom nay|ngay mai|tuan nay)\b', transcript, re.I)
+         asks_plan = bool(re.search(r'\b(ke hoach|bao nhieu buoi|con bao nhieu buoi)\b', folded))
+-        lists_plans = bool(re.fullmatch(r'(?:xem|liet ke) (?:cac |danh sach )?ke hoach(?: cua toi)?', command))
++        lists_plans = self.is_plan_list_query(original)
+         if lists_plans or asks_plan and re.search(r'\b(tien do|hoan thanh|con)\b', folded):
+             self.forget_recent_query(context)
+             if not context.delegation_token:
+@@ -1492,7 +1497,7 @@
+             return 'Bạn muốn xem lịch tên gì?'
+         timing = calendar_query_tail(original)
+         attribute = timing.lastgroup if timing else None
+-        if timing and title_filter and not query_period:
++        if title_filter and not query_period and (timing or re.match(r'^tim\s+', command)):
+             start = self._local_now()
+             end = start + timedelta(days=30)
+             label = 'Trong 30 ng\u00e0y t\u1edbi'
+@@ -2159,6 +2164,7 @@
+             r'(?P<target>.+?)\s+(?:thành|thanh|sang)\s+(?P<value>.+)', text, re.I)
+         changes = {}
+         reference = None
++        require_exact_title = False
+         folded = self._fold(text)
+         semantic_transition = None
+         if operation is not None:
+@@ -2194,10 +2200,16 @@
+             field = {'ten': 'title', 'mo ta': 'content', 'noi dung': 'content', 'uu tien': 'priority', 'muc uu tien': 'priority'}.get(
+                 self._fold(match['field']), 'deadline')
+             changes[field] = match['value'].strip(' "\u201c\u201d')
+-            if field == 'priority':
+-                # The task name itself can contain a change delimiter.
++            if field in ('priority', 'title'):
+                 tail = text[match.start('target'):]
+-                boundary = list(re.finditer(r'\s+(?:sang|th[a\u00e0]nh)\s+', tail, re.I))[-1]
++                # Ignore separators inside explicitly quoted names.
++                separators = list(re.finditer(
++                    r'"[^"]*"|“[^”]*”|(?P<separator>\s+(?:sang|th[a\u00e0]nh)\s+)', tail, re.I))
++                boundaries = [entry for entry in separators if entry['separator']]
++                if not boundaries:
++                    return 'Bạn hãy tách rõ tên công việc cũ và giá trị mới.'
++                require_exact_title = field == 'title' and len(boundaries) > 1
++                boundary = boundaries[-1]
+                 reference = tail[:boundary.start()].strip(' "\u201c\u201d')
+                 changes[field] = tail[boundary.end():].strip(' "\u201c\u201d')
+             if field == 'deadline' and self._task_deadline(changes[field]) is None:
+@@ -2271,6 +2283,10 @@
+                 return 'Bạn hãy nói lại tên công việc.'
+             result = await self._read_task_tool(selector, context, adapter, request_context)
+             rows = (result.data or {}).get('items', [])
++            if require_exact_title and not (
++                    result.status == 'SUCCESS' and len(rows) == 1
++                    and self._fold(rows[0].get('title', '')) == self._fold(reference)):
++                return 'Bạn hãy đặt tên công việc cũ và tên mới trong dấu ngoặc kép.'
+             if result.status == 'CONFLICT' and rows:
+                 self.remember_recent_query(context, 'task', rows, read_tool='task.query')
+                 self._task_drafts[self._key(context)] = {
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -351,6 +351,10 @@
+     if receipt is not None:
+         return await handled('reminder', receipt)
+     calendar_intent = calendar_workflow._calendar_intent(transcript)
++    if (confirmation == ConfirmationKind.OTHER and not compound
++            and calendar_workflow.is_plan_list_query(transcript)):
++        return await handled('recent_reference', await calendar_workflow.query(
++            transcript, context, schedule, audio_context, preserve_pending=True))
+     reminder_timing_query = calendar_workflow.reminders.timing_query_target(normalized)
+     if (confirmation == ConfirmationKind.OTHER and not compound and not reminder_timing_query
+             and calendar_intent == 'query' and may_be_personal_memory_query(transcript)):
+@@ -513,8 +517,15 @@
+         if (op.feature == 'PA-06' and op.action == 'query' and planning_flow is not None
+                 and re.search(r'\branh\b', normalize_confirmation(transcript))):
+             return await planning_flow.read_availability(transcript,audio_context,operation=op)
++        if op.feature == 'PA-06' and op.action == 'query':
++            reply = await calendar_workflow.query(transcript, context, schedule, audio_context,
++                                                  preserve_pending=True)
++            remembered_read = calendar_workflow.recent_query_context(context) is not None
++            return reply or 'Bạn muốn xem danh sách hay tiến độ của kế hoạch nào?'
+         if op.feature == 'PA-06' and op.action in ('cancel','delete'):
+-            return 'Bạn muốn hủy một buổi hay phần còn lại của kế hoạch đã lưu? Hãy nêu rõ tên kế hoạch.'
++            reply = await calendar_workflow.start_saved_plan_cancellation(
++                transcript, context, schedule, audio_context)
++            return reply or 'Bạn muốn hủy một buổi hay phần còn lại của kế hoạch đã lưu? Hãy nêu rõ tên kế hoạch.'
+         if op.feature == 'PA-06' and op.action == 'update':
+             if planning_flow is not None and planning_flow.engine.current is not None and other_pending():
+                 return 'Bạn hãy hoàn tất hoặc hủy bản nháp kế hoạch đang chờ trước.'
+@@ -624,7 +635,7 @@
+             return 'Phiên giọng nói chưa hỗ trợ thực thi sửa hoặc xóa trí nhớ.'
+         if op.feature == 'PA-06' and op.action in ('cancel','delete'):
+             return await handle_validated_analysis(analysis, read_features=())
+-        if (op.feature, op.action) == ('PA-06', 'update'):
++        if op.feature == 'PA-06' and op.action in ('update', 'query'):
+             return await handle_validated_analysis(analysis, read_features=())
+         if (op.feature, op.action) == ('PA-06', 'create'):
+             if planning_flow is None or turn.planning_schedule is None:
+--- /dev/null
++++ b/AI_SERVER/tests/test_business_alignment_31k5.py
+@@ -0,0 +1,88 @@
++import asyncio
++
++import pytest
++
++from app.personal_assistant.dialogue import RecoveryTurn, recovery_output_schema, turn_schema
++from app.personal_assistant.prompt import compact_business_context
++from app.personal_assistant.tool_boundary import BackendToolReply
++from app.services.calendar_voice import CalendarVoiceWorkflow
++from tests.test_multi_intent_dispatch import Fixture, task
++
++
++VARIANTS = [
++    ('Xem lịch ngày kia', 'query'), ('Liệt kê lịch hôm nay', 'query'),
++    ('Tìm sự kiện bảo vệ đề cương', 'query'), ('Tìm lịch học vẽ', 'query'),
++    ('Khi nào tôi họp tổ kỹ thuật?', 'query'), ('Tôi tập guitar lúc nào?', 'query'),
++    ('Lịch chạy bộ kéo dài bao lâu?', 'query'), ('Lịch đọc sách kết thúc khi nào?', 'query'),
++    ('Tạo lịch gặp giảng viên', 'create'), ('Đặt lịch học đàn ngày mai', 'create'),
++    ('Tôi muốn tập yoga ngày mai', 'create'), ('Lên lịch chụp ảnh', 'create'),
++    ('Chuyển buổi đọc sách sang ngày kia', 'update'), ('Đổi tên lịch đá bóng thành tập thể lực', 'update'),
++    ('Dời lịch đứng lớp sang 10 giờ sáng', 'update'), ('Sửa ngày lịch luyện đàn sang ngày mai', 'update'),
++    ('Hủy lịch nộp bài', 'delete'), ('Bỏ buổi tập vẽ ngày mai', 'delete'),
++    ('Xóa sự kiện gặp cố vấn', 'delete'), ('Tôi thường học đàn vào buổi nào?', None),
++]
++
++
++@pytest.mark.parametrize(('text', 'expected'), VARIANTS)
++def test_calendar_variants(text, expected):
++    assert CalendarVoiceWorkflow._calendar_intent(text) == expected
++
++
++def test_recovery_patch_contract_and_domain_selection():
++    schema = recovery_output_schema(turn_schema(compact=True, turn_type=RecoveryTurn))
++    patch = next(branch for branch in schema['anyOf']
++                 if 'supplement' in branch['properties']['kind']['enum'])
++    assert set(patch['properties']) == {'kind', 'entities'}
++    assert patch['additionalProperties'] is False
++    query = next(branch for branch in schema['anyOf']
++                 if branch['properties']['kind']['enum'] == ['query'])
++    assert set(query['required']) == {'kind', 'feature', 'action', 'source_text'}
++    task_rules = compact_business_context(snapshot={'domain': 'task'})
++    assert 'status=not_started' in task_rules and 'PA-04' not in task_rules
++
++
++def test_plan_list_and_named_upcoming_queries_bypass_memory():
++    async def run():
++        fixture = Fixture([task(1, 'Report')])
++        calls = []
++
++        async def read(tool, args, *_, **kwargs):
++            calls.append((tool, args))
++            if tool == 'plan.query':
++                return BackendToolReply('SUCCESS', {'plans': [{'id': '81', 'title': 'Ôn thi'}]})
++            return BackendToolReply('SUCCESS', {'items': []})
++
++        fixture.adapter.execute = read
++        assert 'Ôn thi' in await fixture.say('Liệt kê kế hoạch của tôi')
++        assert 'Trong 30 ngày tới' in await fixture.say('Tìm lịch học vẽ')
++        assert 'Ngày mai' in await fixture.say('Tìm lịch học vẽ ngày mai')
++        assert [name for name, _ in calls] == ['plan.query', 'schedule.query', 'schedule.query']
++        assert fixture.analyzer_calls == 0
++
++    asyncio.run(run())
++
++
++def test_rename_requires_old_name_boundary_from_the_matched_task():
++    async def run():
++        fixture = Fixture([task(1, 'Report')])
++        row = {'id': '21', 'user_id': '7', 'title': 'Hoàn thành báo cáo',
++               'status': 'pending', 'version': 'a'*64}
++        refs = []
++
++        async def read(args, *_):
++            if args.reference:
++                refs.append(args.reference)
++            return BackendToolReply('SUCCESS', {'items': [row]})
++
++        async def prepare(action, payload, *_, **kwargs):
++            assert action == 'update-prepare'
++            assert payload['title'] == 'Báo cáo tốt nghiệp'
++            return {'pending_id': '11111111-1111-4111-8111-111111111111'}
++
++        fixture.calendar._read_task_tool = read
++        fixture.adapter._task_write_exchange = prepare
++        reply = await fixture.say('Đổi tên công việc Hoàn thành báo cáo thành Báo cáo tốt nghiệp')
++        assert 'đổi tên thành Báo cáo tốt nghiệp' in reply
++        assert refs == ['Hoàn thành báo cáo']
++
++    asyncio.run(run())

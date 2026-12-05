@@ -1,0 +1,18 @@
+{
+  "status": "PASS_INTEGRATION_WITH_LIMITS",
+  "single_event": 87,
+  "recurring_event": 88,
+  "occurrences": 7,
+  "test_passed": 23,
+  "safety_xfailed": 3,
+  "production_diff": "+5/-0 Calendar query admission",
+  "grant_revoked": true,
+  "native_runtime_pass": false,
+  "limits": [
+    "General Chat admission only; no inference tested",
+    "Execution-status followup uses existing reconciliation utterances; arbitrary da tao chua remains unresolved",
+    "Single-event workflow success preserved in checkpoint; status read verified with reconstructed session execution snapshot, recurring status verified in original session",
+    "Fixture titles contain question mark from diagnostic shell encoding; not production STT issue",
+    "No write grant for connected Xiaozhi; AI runtime not restarted"
+  ]
+}

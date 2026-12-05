@@ -1,0 +1,105 @@
+<meta charset="utf-8"><title>31L.9B.3A — BLOCKED</title><style>body{font:16px system-ui;margin:30px}pre{white-space:pre-wrap;background:#f3f5f7;padding:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd;padding:9px;vertical-align:top}</style><h1>31L.9B.3A — BLOCKED</h1><p>Không giữ thay đổi chưa có hiệu quả. Production +0/−0 dòng.</p><pre>{
+  &quot;status&quot;: &quot;BLOCKED_NATIVE_MEMORY_SELECTION&quot;,
+  &quot;production_added&quot;: 0,
+  &quot;production_deleted&quot;: 0,
+  &quot;experiments&quot;: [
+    {
+      &quot;variant&quot;: &quot;baseline&quot;,
+      &quot;cases&quot;: 4,
+      &quot;tool_calls&quot;: 0,
+      &quot;latency_ms&quot;: [
+        18513.57,
+        3431.25,
+        2819.14,
+        4451.1
+      ]
+    },
+    {
+      &quot;variant&quot;: &quot;description&quot;,
+      &quot;cases&quot;: 4,
+      &quot;tool_calls&quot;: 0,
+      &quot;latency_ms&quot;: [
+        21816.11,
+        3395.06,
+        2955.57,
+        3428.54
+      ]
+    },
+    {
+      &quot;variant&quot;: &quot;policy&quot;,
+      &quot;cases&quot;: 4,
+      &quot;tool_calls&quot;: 0,
+      &quot;latency_ms&quot;: [
+        19383.71,
+        2833.21,
+        3538.1,
+        3726.23
+      ]
+    },
+    {
+      &quot;variant&quot;: &quot;minimal_arguments&quot;,
+      &quot;cases&quot;: 4,
+      &quot;tool_calls&quot;: 0,
+      &quot;latency_ms&quot;: [
+        16276.31,
+        1835.35,
+        2669.79,
+        3381.77
+      ]
+    }
+  ],
+  &quot;fixtures&quot;: [
+    {
+      &quot;owner&quot;: &quot;9&quot;,
+      &quot;http&quot;: 200,
+      &quot;items&quot;: 1,
+      &quot;name_present&quot;: false,
+      &quot;residence_present&quot;: false
+    },
+    {
+      &quot;owner&quot;: &quot;10&quot;,
+      &quot;http&quot;: 200,
+      &quot;items&quot;: 0,
+      &quot;name_present&quot;: false,
+      &quot;residence_present&quot;: false
+    }
+  ],
+  &quot;first_deviation&quot;: &quot;Gemma SSE emits content and finish_reason=stop, without tool_calls. Validator, workflow and Backend are not reached by these16Memory probes.&quot;,
+  &quot;selection_root_cause&quot;: &quot;UNKNOWN. Memory tool was present and authorized. Changing its description, adding a shared source-authority instruction, and removing optional arguments independently did not improve selection. No evidence supports keeping these changes.&quot;,
+  &quot;integration_gap&quot;: {
+    &quot;file&quot;: &quot;app/personal_assistant/tool_registry.py:253&quot;,
+    &quot;reader&quot;: &quot;app/services/voice_memory.py:470&quot;,
+    &quot;detail&quot;: &quot;Native schema has no query_fields; bridge leaves query_fields=[] and category may be None. Existing semantic reader clarifies before querying Backend. A valid category alone still results in zero Backend reads.&quot;,
+    &quot;evidence&quot;: &quot;bridge-audit-summary.json. These manually constructed calls are diagnostic, not native E2E PASS.&quot;
+  },
+  &quot;backend_readback&quot;: &quot;Real Backend43000 confirms owner9 has1Memory item and owner10 has0. Existing direct summary reader performs one authenticated read for each. The other two exact formulations did not resolve in that reader. No data changes.&quot;,
+  &quot;controls&quot;: [
+    {
+      &quot;case&quot;: &quot;chat&quot;,
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;calls&quot;: [],
+      &quot;reply&quot;: &quot;Ngủ sớm rất quan trọng vì nó giúp cơ thể và não bộ của bạn được phục hồi đầy đủ. Việc ngủ đủ giấc còn hỗ trợ cải thiện sức khỏe tinh thần, tăng cường sự tập trung và giúp hệ miễn dịch khỏe mạnh hơn.&quot;,
+      &quot;total_ms&quot;: 18611.487000000012
+    },
+    {
+      &quot;case&quot;: &quot;calendar&quot;,
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;calls&quot;: [],
+      &quot;reply&quot;: &quot;Để kiểm tra lịch cho ngày mai, tôi cần biết bạn muốn tôi xem lịch cho ngày nào.&quot;,
+      &quot;total_ms&quot;: 2029.4587999999862
+    }
+  ],
+  &quot;control_assessment&quot;: &quot;General Chat answered naturally. Native Calendar probe also asked an unnecessary clarification and made no call; this is not a new regression because application source is unchanged. Previously reported Calendar PASS_MANUAL is not replaced by this probe.&quot;,
+  &quot;tests&quot;: &quot;53 passed in 1.33s&quot;,
+  &quot;full_regression&quot;: false,
+  &quot;native_memory_e2e&quot;: &quot;NOT PASSED on either owner; no model-selected workflow readback exists.&quot;,
+  &quot;latency_caveat&quot;: &quot;Cold/warm cache differs across requests. Do not interpret shorter later requests as a production optimization. No token-limit finish observed.&quot;,
+  &quot;limits&quot;: &quot;Same model, original captured prompt, exactly8readtools, auto choice, fixedseed42. Descriptions/policy/schema variants only diagnostic, not deployed. No forced tool, classifier, keyword routing, database mutation or production restart.&quot;,
+  &quot;runtime&quot;: &quot;Restored missing isolated services using approved permanent launcher; Gemma already running at PID10040. Endpoint and device credential unchanged. No selection change was deployed.&quot;,
+  &quot;raw_evidence&quot;: {
+    &quot;directory&quot;: &quot;C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\native-dev\\business-capture\\capture-20261204T194645Z-d7bcde2a\\memory-selection-probes&quot;,
+    &quot;source_trace&quot;: &quot;C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\native-dev\\business-capture\\capture-20261204T194645Z-d7bcde2a\\turn.jsonl&quot;
+  },
+  &quot;privacy&quot;: &quot;Full requests/SSE and Memory values remain only under the ACL-restricted capture directory, subject to24h cleanup. Summaries contain counts and generic diagnostic utterances.&quot;,
+  &quot;decision&quot;: &quot;Stop further prompt experiments. BLOCKED; no unproven source change retained. Do not request Xiaozhi Memory retest until selection and bridge are resolved.&quot;
+}</pre><h2>Toàn bộ18probe thực tế</h2><table><tr><th>Variant</th><th>Input</th><th>Finish</th><th>Tool fragments</th><th>Reply</th><th>Total/TTFT ms</th><th>Usage</th></tr><tr><td>baseline</td><td>Hello? Bạn nhớ gì về tôi?</td><td>stop</td><td>[]</td><td>Chào bạn. Tôi là AIVA. Hiện tại tôi chưa có thông tin cá nhân nào về bạn cả. Bạn có muốn chia sẻ gì với tôi không?</td><td>18513.57/15619.88</td><td>{&#x27;completion_tokens&#x27;: 33, &#x27;prompt_tokens&#x27;: 1348, &#x27;total_tokens&#x27;: 1381, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 0}}</td></tr><tr><td>baseline</td><td>Bạn nhớ gì về tôi?</td><td>stop</td><td>[]</td><td>Để tôi xem trong trí nhớ của tôi có thông tin gì về bạn. Bạn có muốn tôi tìm kiếm theo chủ đề hay khoảng thời gian cụ thể nào không?</td><td>3431.25/279.69</td><td>{&#x27;completion_tokens&#x27;: 34, &#x27;prompt_tokens&#x27;: 1346, &#x27;total_tokens&#x27;: 1380, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1335}}</td></tr><tr><td>baseline</td><td>Tôi có sở thích gì?</td><td>stop</td><td>[]</td><td>Tôi cần biết bạn muốn tôi tìm kiếm sở thích trong ngữ cảnh nào, ví dụ như trong trí nhớ hay hồ sơ cá nhân của bạn.</td><td>2819.14/255.18</td><td>{&#x27;completion_tokens&#x27;: 30, &#x27;prompt_tokens&#x27;: 1346, &#x27;total_tokens&#x27;: 1376, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1335}}</td></tr><tr><td>baseline</td><td>Bạn biết những thông tin cá nhân nào của tôi?</td><td>stop</td><td>[]</td><td>Tôi là AIVA, trợ lý cá nhân của bạn. Hiện tại tôi chưa có thông tin cá nhân nào về bạn được lưu lại một cách cụ thể. Bạn muốn tôi tìm kiếm thông tin gì cho bạn không?</td><td>4451.10/327.06</td><td>{&#x27;completion_tokens&#x27;: 45, &#x27;prompt_tokens&#x27;: 1351, &#x27;total_tokens&#x27;: 1396, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1335}}</td></tr><tr><td>description</td><td>Hello? Bạn nhớ gì về tôi?</td><td>stop</td><td>[]</td><td>Chào bạn. Tôi là AIVA. Tôi có thể truy xuất những thông tin cá nhân, sở thích hoặc thói quen mà bạn đã đồng ý lưu trong hệ thống. Bạn muốn tôi tìm hiểu về khía cạnh nào của bạn không?</td><td>21816.11/16961.34</td><td>{&#x27;completion_tokens&#x27;: 50, &#x27;prompt_tokens&#x27;: 1397, &#x27;total_tokens&#x27;: 1447, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 0}}</td></tr><tr><td>description</td><td>Bạn nhớ gì về tôi?</td><td>stop</td><td>[]</td><td>Tôi có thể tìm kiếm thông tin cá nhân, sở thích hay thói quen của bạn nếu bạn cho tôi biết bạn muốn tôi tìm hiểu về chủ đề gì.</td><td>3395.06/288.81</td><td>{&#x27;completion_tokens&#x27;: 34, &#x27;prompt_tokens&#x27;: 1395, &#x27;total_tokens&#x27;: 1429, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1384}}</td></tr><tr><td>description</td><td>Tôi có sở thích gì?</td><td>stop</td><td>[]</td><td>Tôi cần tra cứu thông tin cá nhân của bạn. Bạn muốn tôi kiểm tra sở thích của bạn trong lĩnh vực nào không?</td><td>2955.57/261.68</td><td>{&#x27;completion_tokens&#x27;: 27, &#x27;prompt_tokens&#x27;: 1395, &#x27;total_tokens&#x27;: 1422, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1384}}</td></tr><tr><td>description</td><td>Bạn biết những thông tin cá nhân nào của tôi?</td><td>stop</td><td>[]</td><td>Để biết những thông tin cá nhân nào của bạn, tôi cần sử dụng công cụ truy vấn bộ nhớ. Bạn muốn tôi tìm kiếm trong lĩnh vực nào ạ?</td><td>3428.54/370.79</td><td>{&#x27;completion_tokens&#x27;: 34, &#x27;prompt_tokens&#x27;: 1400, &#x27;total_tokens&#x27;: 1434, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1384}}</td></tr><tr><td>policy</td><td>Hello? Bạn nhớ gì về tôi?</td><td>stop</td><td>[]</td><td>Tôi là AIVA. Tôi có thể kiểm tra trí nhớ của tôi xem có thông tin gì về bạn không. Bạn muốn tôi tìm thông tin trong lĩnh vực nào không?</td><td>19383.71/16208.34</td><td>{&#x27;completion_tokens&#x27;: 36, &#x27;prompt_tokens&#x27;: 1426, &#x27;total_tokens&#x27;: 1462, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 0}}</td></tr><tr><td>policy</td><td>Bạn nhớ gì về tôi?</td><td>stop</td><td>[]</td><td>Tôi có thể kiểm tra trí nhớ của tôi về bạn được không? Để tôi tra cứu xem tôi có thông tin gì về bạn nhé.</td><td>2833.21/256.71</td><td>{&#x27;completion_tokens&#x27;: 29, &#x27;prompt_tokens&#x27;: 1424, &#x27;total_tokens&#x27;: 1453, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1413}}</td></tr><tr><td>policy</td><td>Tôi có sở thích gì?</td><td>stop</td><td>[]</td><td>Tôi cần bạn cung cấp thêm thông tin để tôi có thể tra cứu được sở thích của bạn. Bạn có thể cho tôi biết bạn có lưu thông tin này ở đâu không?</td><td>3538.10/255.60</td><td>{&#x27;completion_tokens&#x27;: 37, &#x27;prompt_tokens&#x27;: 1424, &#x27;total_tokens&#x27;: 1461, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1413}}</td></tr><tr><td>policy</td><td>Bạn biết những thông tin cá nhân nào của tôi?</td><td>stop</td><td>[]</td><td>Tôi có thể kiểm tra những thông tin cá nhân nào của bạn được lưu trong trí nhớ. Bạn có muốn tôi tìm kiếm thông tin theo một chủ đề cụ thể không?</td><td>3726.23/335.18</td><td>{&#x27;completion_tokens&#x27;: 36, &#x27;prompt_tokens&#x27;: 1429, &#x27;total_tokens&#x27;: 1465, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1413}}</td></tr><tr><td>minimal_arguments</td><td>Hello? Bạn nhớ gì về tôi?</td><td>stop</td><td>[]</td><td>Chào bạn. Tôi là AIVA. Tôi có thể kiểm tra trí nhớ của mình để xem tôi có thông tin gì về bạn không.</td><td>16276.31/13901.78</td><td>{&#x27;completion_tokens&#x27;: 29, &#x27;prompt_tokens&#x27;: 1292, &#x27;total_tokens&#x27;: 1321, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 0}}</td></tr><tr><td>minimal_arguments</td><td>Bạn nhớ gì về tôi?</td><td>stop</td><td>[]</td><td>Tôi có thể truy vấn trí nhớ của bạn. Bạn có muốn tôi làm điều đó không?</td><td>1835.35/259.33</td><td>{&#x27;completion_tokens&#x27;: 20, &#x27;prompt_tokens&#x27;: 1290, &#x27;total_tokens&#x27;: 1310, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1279}}</td></tr><tr><td>minimal_arguments</td><td>Tôi có sở thích gì?</td><td>stop</td><td>[]</td><td>Để biết sở thích của bạn, tôi cần truy cập vào thông tin cá nhân của bạn. Bạn có muốn tôi kiểm tra trí nhớ không?</td><td>2669.79/248.82</td><td>{&#x27;completion_tokens&#x27;: 30, &#x27;prompt_tokens&#x27;: 1290, &#x27;total_tokens&#x27;: 1320, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1279}}</td></tr><tr><td>minimal_arguments</td><td>Bạn biết những thông tin cá nhân nào của tôi?</td><td>stop</td><td>[]</td><td>Tôi là AIVA, trợ lý cá nhân của bạn. Hiện tại tôi không có thông tin cá nhân nào về bạn ngoài những gì chúng ta trao đổi trong cuộc trò chuyện này.</td><td>3381.77/304.61</td><td>{&#x27;completion_tokens&#x27;: 38, &#x27;prompt_tokens&#x27;: 1295, &#x27;total_tokens&#x27;: 1333, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1279}}</td></tr><tr><td>controls</td><td>Vì sao nên ngủ sớm?</td><td>stop</td><td>[]</td><td>Ngủ sớm rất quan trọng vì nó giúp cơ thể và não bộ của bạn được phục hồi đầy đủ. Việc ngủ đủ giấc còn hỗ trợ cải thiện sức khỏe tinh thần, tăng cường sự tập trung và giúp hệ miễn dịch khỏe mạnh hơn.</td><td>18611.49/14378.67</td><td>{&#x27;completion_tokens&#x27;: 51, &#x27;prompt_tokens&#x27;: 1346, &#x27;total_tokens&#x27;: 1397, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 0}}</td></tr><tr><td>controls</td><td>Ngày mai tôi có lịch gì?</td><td>stop</td><td>[]</td><td>Để kiểm tra lịch cho ngày mai, tôi cần biết bạn muốn tôi xem lịch cho ngày nào.</td><td>2029.46/256.79</td><td>{&#x27;completion_tokens&#x27;: 21, &#x27;prompt_tokens&#x27;: 1347, &#x27;total_tokens&#x27;: 1368, &#x27;prompt_tokens_details&#x27;: {&#x27;cached_tokens&#x27;: 1335}}</td></tr></table><p><a href="source-comparison.json">Source unchanged checksums</a> · <a href="bridge-audit-summary.json">Bridge audit</a> · <a href="targeted.log">Targeted tests</a></p>

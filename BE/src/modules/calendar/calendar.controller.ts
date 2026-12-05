@@ -13,7 +13,10 @@ export class CalendarController {
   @Post('events') @ApiOperation({ summary: 'Create a personal calendar event; set confirm_conflict=true to accept overlap' }) create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateCalendarEventDto) { return this.calendar.createEvent(user, dto as unknown as Record<string, unknown>, dto.confirm_conflict === true); }
   @Get('events/:id') get(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) { return this.calendar.getEvent(user, id); }
   @Patch('events/:id') update(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: UpdateCalendarEventDto) { return this.calendar.updateEvent(user, id, dto as unknown as Record<string, unknown>, dto.confirm_conflict === true); }
-  @Delete('events/:id') remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) { return this.calendar.deleteEvent(user, id); }
+  @Delete('events/:id') remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string,
+    @Query('scope') scope?:'single'|'series',@Query('original_start_at') original?:string,@Query('expected_version') version?:string) {
+    return this.calendar.deleteEvent(user,id,scope,original,version);
+  }
 }
 
 @ApiTags('reminders') @ApiBearerAuth() @Controller('user/calendar/reminders')

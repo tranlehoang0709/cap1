@@ -1,0 +1,167 @@
+{
+  "status": "IMPLEMENTED_DEPLOYED_AWAITING_USER_REQUIRED_NATIVE_E2E",
+  "root_causes": [
+    "Strict contiguous title/period grounding rejected minor title variants and independent reordered fragments",
+    "Calendar recurrence parser lacked repeated day-period plus number-of-days boundary",
+    "Day-query ambiguity terminated with a title question instead of letting existing native semantic resolution handle scope"
+  ],
+  "changes": [
+    "Shared grounded_native_value uses existing quoted_span and edit distance; approximate only unique>=3-word title with exactly1char difference and rest identical; preserves original user title evidence, no invented correction",
+    "Independent evidence validated by token multiplicity; numbers/new facts/duplicates fail; original transcript remains temporal authority",
+    "Extended existing recurrence and duration patterns rather than parallel parser; day count uses start+count-1; contradictory/zero/unbounded counts fail; recurring period supplies clock period only if endpoints omit explicit periods",
+    "Ambiguous dated query defers to existing required path; named queries and Backend unchanged"
+  ],
+  "confirmation": "Existing pending/proof/revision/session remain. Unclear transcript is not a confirmation. No model-produced agreement used to authorize. Required controls support clarification, not a new confirmation execution tool; unmatched pending can still use existing bounded confirmation recovery. No new STT substitutions.",
+  "matrix": [
+    {
+      "group": "CREATE clear",
+      "status": "PASS_DIRECT_RUNTIME_REUSED",
+      "required_e2e": "PENDING_USER",
+      "evidence": "event89 real committed receipt and MySQL from acceptance; prior live native proposal only"
+    },
+    {
+      "group": "Noisy STT",
+      "status": "PASS_TEST_GROUNDING; PENDING_DEVICE",
+      "evidence": "one-edit unique multiword title maps to original user evidence; unrelated/hallucinated values rejected; prior noisy native real proposal"
+    },
+    {
+      "group": "Recurring",
+      "status": "PASS_NATIVE_PROPOSAL; PENDING_E2E",
+      "evidence": "exact failing runtime transcript now real Gemma event_create_proposal, Backend conflict201, 7 occurrences06?12Dec,6/7conflicts, WAITING_CONFLICT_CONFIRMATION, no mutation"
+    },
+    {
+      "group": "Multi-turn",
+      "status": "PASS_PREVIOUS_LIVE_PROPOSAL; PENDING_DEVICE_E2E",
+      "evidence": "31L10A11 final context live reached Backend pending, decline clears; no automatic confirmation"
+    },
+    {
+      "group": "Missing information",
+      "status": "PASS_PREVIOUS_LIVE_CLARIFICATION; PENDING_DEVICE",
+      "evidence": "31L10A11 live missing case and followup; model asks extra subject sometimes"
+    },
+    {
+      "group": "Negation/cancel",
+      "status": "PASS_PREVIOUS_LIVE_NO_MUTATION; PENDING_DEVICE",
+      "evidence": "31L10A11 negated request uses conversation_reply, decline existing pending clears"
+    },
+    {
+      "group": "General Chat",
+      "status": "PASS_PREVIOUS_LIVE_NO_BACKEND; PENDING_DEVICE",
+      "evidence": "31L10A11 real conversation_reply, current source unchanged"
+    },
+    {
+      "group": "Calendar SELECT",
+      "status": "PASS_NATIVE_BACKEND; PENDING_DEVICE_AFTER_FIX",
+      "evidence": "exact failing day query -> real schedule_query -> Backend200 returns tomorrow events including89"
+    },
+    {
+      "group": "Calendar vs Planning",
+      "status": "PARTIAL",
+      "evidence": "31L10A11 planning_query correct domain,Backend200; requested progress still returned list, not fixed outside current Calendar scope"
+    }
+  ],
+  "targeted_tests": {
+    "pass": 111,
+    "unchanged_safety_xfail": 3,
+    "log": "tests-final.log"
+  },
+  "live": [
+    {
+      "case": "recurring_runtime",
+      "input": "Hello, tạo lịch trập thể dục mỗi sáng từ 6 giờ đến 7 giờ, trong vòng 7 ngày, bắt đầu từ ngày mai.",
+      "calls": [
+        {
+          "name": "event_create_proposal",
+          "arguments": "{\"period_text\":\"7 ngày, bắt đầu từ ngày mai\",\"query\":\"tập thể dục mỗi sáng từ 6 giờ đến 7 giờ\",\"title\":\"Tập thể dục\"}"
+        }
+      ],
+      "workflow": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Khung giờ này trùng lịch. Có 6/7 buổi trùng. Chuỗi kết thúc ngày 2026-12-12. Tỷ lệ trùng vượt 30%. Bạn nên chọn khung giờ khác. Bạn có muốn lưu lịch trập thể dục ngày mai, từ 6 giờ đến 7 giờ dù trùng không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "reply": "Khung giờ này trùng lịch. Có 6/7 buổi trùng. Chuỗi kết thúc ngày 2026-12-12. Tỷ lệ trùng vượt 30%. Bạn nên chọn khung giờ khác. Bạn có muốn lưu lịch trập thể dục ngày mai, từ 6 giờ đến 7 giờ dù trùng không?",
+      "complete": true,
+      "elapsed_s": 25.738468799999964,
+      "inferences": 1,
+      "ttft_s": [
+        21.212135800000055
+      ],
+      "http_trace": [
+        [
+          "event.check_conflict",
+          201
+        ]
+      ],
+      "drafts": [
+        {
+          "state": "WAITING_CONFLICT_CONFIRMATION",
+          "starts_at": "2026-12-06T06:00:00+07:00",
+          "ends_at": "2026-12-06T07:00:00+07:00",
+          "title": "trập thể dục",
+          "recurrence_rule": "FREQ=DAILY;UNTIL=20261212T165959Z"
+        }
+      ]
+    },
+    {
+      "case": "query_runtime",
+      "input": "Hello! Kiểm tra xem ngày mai cho có lịch gì không?",
+      "calls": [
+        {
+          "name": "schedule_query",
+          "arguments": "{\"period_text\":\"ngày mai\",\"query\":\"Lịch trình\"}"
+        }
+      ],
+      "workflow": [
+        {
+          "status": "workflow_read",
+          "reply": "Ngày mai bạn có lịch 1. học tiếng Anh, từ 9 giờ đến 10 giờ; 2. NativeDiagnosisMeeting, từ 10 giờ đến 11 giờ; 3. học tiếng Anh 881a7, từ 19 giờ đến 20 giờ.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "reply": "Ngày mai bạn có lịch 1. học tiếng Anh, từ 9 giờ đến 10 giờ; 2. NativeDiagnosisMeeting, từ 10 giờ đến 11 giờ; 3. học tiếng Anh 881a7, từ 19 giờ đến 20 giờ.",
+      "complete": true,
+      "elapsed_s": 46.15607780000005,
+      "inferences": 1,
+      "ttft_s": [
+        44.287561499999924
+      ],
+      "http_trace": [
+        [
+          "schedule.query",
+          200
+        ]
+      ],
+      "drafts": []
+    }
+  ],
+  "runtime": {
+    "ai_pid": 12120,
+    "ai_port": 48002,
+    "owner": "9",
+    "device": "6",
+    "session": "f2cf9ffbe4e74742937ee98918d107bd",
+    "handshake_local": "2026-12-05 10:41:16 +07:00",
+    "capture": "../prompt31l9b2-evidence/active-capture.json:20turns/60min",
+    "model_prompt_endpoint_credential_unchanged": true,
+    "backend_and_grant_unchanged": true
+  },
+  "execution": "No new CREATE executed by agent. Required Native mutation/receipt/readback must come from actual device user confirmation; pending, not PASS.",
+  "limitations": [
+    "Planning progress attribute remains incomplete",
+    "Response latency25.74s recurring/46.16squery,oneinferenceeach; no timeout change",
+    "Original STT title retained in proposal rather than silently changing user value",
+    "3 safety xfail unchanged",
+    "No blanket PA tool execution acceptance"
+  ],
+  "reused_baselines": [
+    "31L10A11-acceptance event89 DIRECT E2E",
+    "31L10A10 required constrained call",
+    "31L10A11 shared required profile/Registry/Bridge"
+  ],
+  "new_official_required_e2e_baseline": false
+}

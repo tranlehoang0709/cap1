@@ -1,0 +1,1359 @@
+[
+  {
+    "file": "BE/src/modules/calendar/planning-commit.ts",
+    "kind": "production",
+    "added": 7,
+    "deleted": 4,
+    "hunks": [
+      {
+        "old_start": 123,
+        "old_count": 1,
+        "new_start": 123,
+        "new_count": 1
+      },
+      {
+        "old_start": 207,
+        "old_count": 0,
+        "new_start": 207,
+        "new_count": 3
+      },
+      {
+        "old_start": 210,
+        "old_count": 2,
+        "new_start": 213,
+        "new_count": 2
+      },
+      {
+        "old_start": 213,
+        "old_count": 1,
+        "new_start": 216,
+        "new_count": 1
+      }
+    ],
+    "functions": [],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "86f38cd329080bd88b171642b05fa5bf5ceaec6c3c03deee0abbee52fd0bab92",
+    "after_sha256": "075988f5abf86acb2a0ae56035a42c70a1d602348f10108af8eb99be705656a7"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/planning_context.py",
+    "kind": "production",
+    "added": 12,
+    "deleted": 0,
+    "hunks": [
+      {
+        "old_start": 192,
+        "old_count": 0,
+        "new_start": 192,
+        "new_count": 12
+      }
+    ],
+    "functions": [
+      {
+        "name": "commit",
+        "line": 179
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "ff394275c951193fcbdcf87af185d08e3030afe83bd92d80ef93870032fe1d80",
+    "after_sha256": "9dab756c882bbd3f32703d603f750d5197bd08e51efe3e126f42531f1cf4b357"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/planning.py",
+    "kind": "production",
+    "added": 11,
+    "deleted": 1,
+    "hunks": [
+      {
+        "old_start": 26,
+        "old_count": 0,
+        "new_start": 26,
+        "new_count": 1
+      },
+      {
+        "old_start": 93,
+        "old_count": 0,
+        "new_start": 94,
+        "new_count": 1
+      },
+      {
+        "old_start": 98,
+        "old_count": 0,
+        "new_start": 100,
+        "new_count": 6
+      },
+      {
+        "old_start": 270,
+        "old_count": 1,
+        "new_start": 278,
+        "new_count": 2
+      },
+      {
+        "old_start": 404,
+        "old_count": 0,
+        "new_start": 413,
+        "new_count": 1
+      }
+    ],
+    "functions": [
+      {
+        "name": "__init__",
+        "line": 85
+      },
+      {
+        "name": "set_reminder_offset",
+        "line": 101
+      },
+      {
+        "name": "_propose",
+        "line": 239
+      },
+      {
+        "name": "save",
+        "line": 396
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "08e998b28e4fcb6cf0e7ea43ba9d7818c5e7520b8473e371fd2720ec8843642b",
+    "after_sha256": "6041b52647dac6b2f59f33c1f6db44a94825d6be97d7e0e8fdd3980854a01388"
+  },
+  {
+    "file": "AI_SERVER/app/services/planning_voice.py",
+    "kind": "production",
+    "added": 26,
+    "deleted": 3,
+    "hunks": [
+      {
+        "old_start": 124,
+        "old_count": 1,
+        "new_start": 124,
+        "new_count": 2
+      },
+      {
+        "old_start": 131,
+        "old_count": 1,
+        "new_start": 132,
+        "new_count": 1
+      },
+      {
+        "old_start": 133,
+        "old_count": 0,
+        "new_start": 134,
+        "new_count": 3
+      },
+      {
+        "old_start": 161,
+        "old_count": 0,
+        "new_start": 165,
+        "new_count": 3
+      },
+      {
+        "old_start": 168,
+        "old_count": 0,
+        "new_start": 175,
+        "new_count": 2
+      },
+      {
+        "old_start": 169,
+        "old_count": 0,
+        "new_start": 178,
+        "new_count": 10
+      },
+      {
+        "old_start": 171,
+        "old_count": 0,
+        "new_start": 190,
+        "new_count": 2
+      },
+      {
+        "old_start": 192,
+        "old_count": 0,
+        "new_start": 213,
+        "new_count": 2
+      },
+      {
+        "old_start": 194,
+        "old_count": 1,
+        "new_start": 217,
+        "new_count": 1
+      }
+    ],
+    "functions": [
+      {
+        "name": "handle",
+        "line": 124
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "8d9878c9573daede8ab47fcf194861defc93da76af6dec25972bfa15480b3a30",
+    "after_sha256": "3fe429514497f20895ae2f44fc9c684ff83481f5d207da5175aadd5df9a32e93"
+  },
+  {
+    "file": "AI_SERVER/app/services/reminder_voice.py",
+    "kind": "production",
+    "added": 103,
+    "deleted": 3,
+    "hunks": [
+      {
+        "old_start": 177,
+        "old_count": 0,
+        "new_start": 177,
+        "new_count": 3
+      },
+      {
+        "old_start": 281,
+        "old_count": 0,
+        "new_start": 284,
+        "new_count": 3
+      },
+      {
+        "old_start": 287,
+        "old_count": 0,
+        "new_start": 293,
+        "new_count": 1
+      },
+      {
+        "old_start": 293,
+        "old_count": 0,
+        "new_start": 300,
+        "new_count": 1
+      },
+      {
+        "old_start": 307,
+        "old_count": 0,
+        "new_start": 315,
+        "new_count": 1
+      },
+      {
+        "old_start": 319,
+        "old_count": 0,
+        "new_start": 328,
+        "new_count": 2
+      },
+      {
+        "old_start": 328,
+        "old_count": 2,
+        "new_start": 339,
+        "new_count": 9
+      },
+      {
+        "old_start": 332,
+        "old_count": 0,
+        "new_start": 350,
+        "new_count": 3
+      },
+      {
+        "old_start": 342,
+        "old_count": 0,
+        "new_start": 363,
+        "new_count": 3
+      },
+      {
+        "old_start": 343,
+        "old_count": 1,
+        "new_start": 367,
+        "new_count": 7
+      },
+      {
+        "old_start": 346,
+        "old_count": 0,
+        "new_start": 376,
+        "new_count": 3
+      },
+      {
+        "old_start": 347,
+        "old_count": 0,
+        "new_start": 380,
+        "new_count": 1
+      },
+      {
+        "old_start": 348,
+        "old_count": 0,
+        "new_start": 382,
+        "new_count": 2
+      },
+      {
+        "old_start": 349,
+        "old_count": 0,
+        "new_start": 385,
+        "new_count": 46
+      },
+      {
+        "old_start": 433,
+        "old_count": 0,
+        "new_start": 515,
+        "new_count": 18
+      }
+    ],
+    "functions": [
+      {
+        "name": "_prepare",
+        "line": 134
+      },
+      {
+        "name": "_reject",
+        "line": 269
+      },
+      {
+        "name": "_confirm_change",
+        "line": 289
+      },
+      {
+        "name": "_confirm",
+        "line": 322
+      },
+      {
+        "name": "_finish_plan_reminder",
+        "line": 386
+      },
+      {
+        "name": "prepare_plan_reminder",
+        "line": 393
+      },
+      {
+        "name": "handle",
+        "line": 512
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "69ae8d85d0cff6f04d2085d13c50f0aa409656c1a7f7e3537642698a26314439",
+    "after_sha256": "b10da3a89b590750e44e03a0ca39428fa7667a028a74ec26ad80ba663812bfe3"
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "kind": "production",
+    "added": 306,
+    "deleted": 121,
+    "hunks": [
+      {
+        "old_start": 174,
+        "old_count": 0,
+        "new_start": 174,
+        "new_count": 1
+      },
+      {
+        "old_start": 186,
+        "old_count": 1,
+        "new_start": 187,
+        "new_count": 1
+      },
+      {
+        "old_start": 195,
+        "old_count": 0,
+        "new_start": 196,
+        "new_count": 34
+      },
+      {
+        "old_start": 203,
+        "old_count": 0,
+        "new_start": 238,
+        "new_count": 34
+      },
+      {
+        "old_start": 236,
+        "old_count": 1,
+        "new_start": 305,
+        "new_count": 2
+      },
+      {
+        "old_start": 250,
+        "old_count": 1,
+        "new_start": 320,
+        "new_count": 1
+      },
+      {
+        "old_start": 260,
+        "old_count": 1,
+        "new_start": 330,
+        "new_count": 1
+      },
+      {
+        "old_start": 263,
+        "old_count": 19,
+        "new_start": 333,
+        "new_count": 1
+      },
+      {
+        "old_start": 287,
+        "old_count": 1,
+        "new_start": 339,
+        "new_count": 1
+      },
+      {
+        "old_start": 290,
+        "old_count": 1,
+        "new_start": 342,
+        "new_count": 1
+      },
+      {
+        "old_start": 292,
+        "old_count": 1,
+        "new_start": 344,
+        "new_count": 1
+      },
+      {
+        "old_start": 299,
+        "old_count": 1,
+        "new_start": 351,
+        "new_count": 1
+      },
+      {
+        "old_start": 303,
+        "old_count": 1,
+        "new_start": 355,
+        "new_count": 1
+      },
+      {
+        "old_start": 305,
+        "old_count": 1,
+        "new_start": 357,
+        "new_count": 1
+      },
+      {
+        "old_start": 312,
+        "old_count": 1,
+        "new_start": 364,
+        "new_count": 1
+      },
+      {
+        "old_start": 316,
+        "old_count": 1,
+        "new_start": 368,
+        "new_count": 1
+      },
+      {
+        "old_start": 321,
+        "old_count": 2,
+        "new_start": 373,
+        "new_count": 2
+      },
+      {
+        "old_start": 327,
+        "old_count": 1,
+        "new_start": 379,
+        "new_count": 2
+      },
+      {
+        "old_start": 336,
+        "old_count": 0,
+        "new_start": 389,
+        "new_count": 27
+      },
+      {
+        "old_start": 361,
+        "old_count": 1,
+        "new_start": 441,
+        "new_count": 1
+      },
+      {
+        "old_start": 396,
+        "old_count": 0,
+        "new_start": 476,
+        "new_count": 12
+      },
+      {
+        "old_start": 564,
+        "old_count": 0,
+        "new_start": 656,
+        "new_count": 87
+      },
+      {
+        "old_start": 579,
+        "old_count": 1,
+        "new_start": 758,
+        "new_count": 1
+      },
+      {
+        "old_start": 585,
+        "old_count": 2,
+        "new_start": 764,
+        "new_count": 2
+      },
+      {
+        "old_start": 592,
+        "old_count": 1,
+        "new_start": 771,
+        "new_count": 1
+      },
+      {
+        "old_start": 620,
+        "old_count": 1,
+        "new_start": 799,
+        "new_count": 1
+      },
+      {
+        "old_start": 640,
+        "old_count": 2,
+        "new_start": 819,
+        "new_count": 2
+      },
+      {
+        "old_start": 646,
+        "old_count": 2,
+        "new_start": 825,
+        "new_count": 2
+      },
+      {
+        "old_start": 649,
+        "old_count": 1,
+        "new_start": 828,
+        "new_count": 1
+      },
+      {
+        "old_start": 652,
+        "old_count": 1,
+        "new_start": 831,
+        "new_count": 1
+      },
+      {
+        "old_start": 657,
+        "old_count": 1,
+        "new_start": 836,
+        "new_count": 1
+      },
+      {
+        "old_start": 659,
+        "old_count": 0,
+        "new_start": 838,
+        "new_count": 3
+      },
+      {
+        "old_start": 686,
+        "old_count": 1,
+        "new_start": 868,
+        "new_count": 3
+      },
+      {
+        "old_start": 698,
+        "old_count": 2,
+        "new_start": 882,
+        "new_count": 2
+      },
+      {
+        "old_start": 703,
+        "old_count": 1,
+        "new_start": 887,
+        "new_count": 1
+      },
+      {
+        "old_start": 711,
+        "old_count": 1,
+        "new_start": 895,
+        "new_count": 1
+      },
+      {
+        "old_start": 736,
+        "old_count": 1,
+        "new_start": 920,
+        "new_count": 1
+      },
+      {
+        "old_start": 744,
+        "old_count": 1,
+        "new_start": 928,
+        "new_count": 1
+      },
+      {
+        "old_start": 749,
+        "old_count": 1,
+        "new_start": 933,
+        "new_count": 1
+      },
+      {
+        "old_start": 759,
+        "old_count": 1,
+        "new_start": 943,
+        "new_count": 1
+      },
+      {
+        "old_start": 769,
+        "old_count": 1,
+        "new_start": 953,
+        "new_count": 1
+      },
+      {
+        "old_start": 774,
+        "old_count": 1,
+        "new_start": 958,
+        "new_count": 1
+      },
+      {
+        "old_start": 793,
+        "old_count": 1,
+        "new_start": 977,
+        "new_count": 1
+      },
+      {
+        "old_start": 795,
+        "old_count": 1,
+        "new_start": 979,
+        "new_count": 1
+      },
+      {
+        "old_start": 799,
+        "old_count": 1,
+        "new_start": 983,
+        "new_count": 1
+      },
+      {
+        "old_start": 807,
+        "old_count": 1,
+        "new_start": 991,
+        "new_count": 1
+      },
+      {
+        "old_start": 809,
+        "old_count": 2,
+        "new_start": 993,
+        "new_count": 2
+      },
+      {
+        "old_start": 889,
+        "old_count": 1,
+        "new_start": 1073,
+        "new_count": 1
+      },
+      {
+        "old_start": 891,
+        "old_count": 2,
+        "new_start": 1075,
+        "new_count": 2
+      },
+      {
+        "old_start": 900,
+        "old_count": 1,
+        "new_start": 1084,
+        "new_count": 1
+      },
+      {
+        "old_start": 905,
+        "old_count": 1,
+        "new_start": 1089,
+        "new_count": 1
+      },
+      {
+        "old_start": 911,
+        "old_count": 1,
+        "new_start": 1095,
+        "new_count": 1
+      },
+      {
+        "old_start": 916,
+        "old_count": 1,
+        "new_start": 1100,
+        "new_count": 1
+      },
+      {
+        "old_start": 920,
+        "old_count": 1,
+        "new_start": 1104,
+        "new_count": 1
+      },
+      {
+        "old_start": 923,
+        "old_count": 1,
+        "new_start": 1107,
+        "new_count": 1
+      },
+      {
+        "old_start": 929,
+        "old_count": 1,
+        "new_start": 1113,
+        "new_count": 1
+      },
+      {
+        "old_start": 937,
+        "old_count": 1,
+        "new_start": 1121,
+        "new_count": 1
+      },
+      {
+        "old_start": 942,
+        "old_count": 1,
+        "new_start": 1126,
+        "new_count": 1
+      },
+      {
+        "old_start": 973,
+        "old_count": 2,
+        "new_start": 1157,
+        "new_count": 2
+      },
+      {
+        "old_start": 982,
+        "old_count": 1,
+        "new_start": 1166,
+        "new_count": 1
+      },
+      {
+        "old_start": 984,
+        "old_count": 1,
+        "new_start": 1168,
+        "new_count": 1
+      },
+      {
+        "old_start": 988,
+        "old_count": 1,
+        "new_start": 1172,
+        "new_count": 1
+      },
+      {
+        "old_start": 1020,
+        "old_count": 1,
+        "new_start": 1204,
+        "new_count": 1
+      },
+      {
+        "old_start": 1031,
+        "old_count": 1,
+        "new_start": 1215,
+        "new_count": 1
+      },
+      {
+        "old_start": 1060,
+        "old_count": 1,
+        "new_start": 1244,
+        "new_count": 1
+      },
+      {
+        "old_start": 1078,
+        "old_count": 1,
+        "new_start": 1262,
+        "new_count": 1
+      },
+      {
+        "old_start": 1088,
+        "old_count": 1,
+        "new_start": 1272,
+        "new_count": 1
+      },
+      {
+        "old_start": 1134,
+        "old_count": 1,
+        "new_start": 1318,
+        "new_count": 1
+      },
+      {
+        "old_start": 1146,
+        "old_count": 1,
+        "new_start": 1330,
+        "new_count": 1
+      },
+      {
+        "old_start": 1156,
+        "old_count": 1,
+        "new_start": 1340,
+        "new_count": 1
+      },
+      {
+        "old_start": 1165,
+        "old_count": 1,
+        "new_start": 1349,
+        "new_count": 1
+      },
+      {
+        "old_start": 1168,
+        "old_count": 1,
+        "new_start": 1352,
+        "new_count": 1
+      },
+      {
+        "old_start": 1194,
+        "old_count": 1,
+        "new_start": 1378,
+        "new_count": 1
+      },
+      {
+        "old_start": 1200,
+        "old_count": 1,
+        "new_start": 1384,
+        "new_count": 1
+      },
+      {
+        "old_start": 1202,
+        "old_count": 1,
+        "new_start": 1386,
+        "new_count": 1
+      },
+      {
+        "old_start": 1222,
+        "old_count": 1,
+        "new_start": 1406,
+        "new_count": 1
+      },
+      {
+        "old_start": 1225,
+        "old_count": 1,
+        "new_start": 1409,
+        "new_count": 1
+      },
+      {
+        "old_start": 1233,
+        "old_count": 1,
+        "new_start": 1417,
+        "new_count": 1
+      },
+      {
+        "old_start": 1239,
+        "old_count": 1,
+        "new_start": 1423,
+        "new_count": 1
+      },
+      {
+        "old_start": 1241,
+        "old_count": 2,
+        "new_start": 1425,
+        "new_count": 2
+      },
+      {
+        "old_start": 1246,
+        "old_count": 1,
+        "new_start": 1430,
+        "new_count": 1
+      },
+      {
+        "old_start": 1249,
+        "old_count": 1,
+        "new_start": 1433,
+        "new_count": 1
+      },
+      {
+        "old_start": 1253,
+        "old_count": 0,
+        "new_start": 1437,
+        "new_count": 1
+      },
+      {
+        "old_start": 1255,
+        "old_count": 1,
+        "new_start": 1440,
+        "new_count": 1
+      },
+      {
+        "old_start": 1258,
+        "old_count": 1,
+        "new_start": 1443,
+        "new_count": 1
+      },
+      {
+        "old_start": 1266,
+        "old_count": 1,
+        "new_start": 1451,
+        "new_count": 1
+      },
+      {
+        "old_start": 1270,
+        "old_count": 1,
+        "new_start": 1455,
+        "new_count": 1
+      },
+      {
+        "old_start": 1272,
+        "old_count": 1,
+        "new_start": 1457,
+        "new_count": 1
+      },
+      {
+        "old_start": 1310,
+        "old_count": 1,
+        "new_start": 1495,
+        "new_count": 1
+      },
+      {
+        "old_start": 1312,
+        "old_count": 1,
+        "new_start": 1497,
+        "new_count": 1
+      },
+      {
+        "old_start": 1318,
+        "old_count": 1,
+        "new_start": 1503,
+        "new_count": 1
+      },
+      {
+        "old_start": 1325,
+        "old_count": 1,
+        "new_start": 1510,
+        "new_count": 1
+      },
+      {
+        "old_start": 1328,
+        "old_count": 1,
+        "new_start": 1513,
+        "new_count": 1
+      },
+      {
+        "old_start": 1338,
+        "old_count": 1,
+        "new_start": 1523,
+        "new_count": 1
+      },
+      {
+        "old_start": 1341,
+        "old_count": 2,
+        "new_start": 1526,
+        "new_count": 2
+      },
+      {
+        "old_start": 1345,
+        "old_count": 1,
+        "new_start": 1530,
+        "new_count": 1
+      },
+      {
+        "old_start": 1350,
+        "old_count": 1,
+        "new_start": 1535,
+        "new_count": 1
+      },
+      {
+        "old_start": 1353,
+        "old_count": 1,
+        "new_start": 1538,
+        "new_count": 1
+      },
+      {
+        "old_start": 1367,
+        "old_count": 1,
+        "new_start": 1552,
+        "new_count": 1
+      },
+      {
+        "old_start": 1369,
+        "old_count": 1,
+        "new_start": 1554,
+        "new_count": 1
+      },
+      {
+        "old_start": 1372,
+        "old_count": 1,
+        "new_start": 1557,
+        "new_count": 1
+      }
+    ],
+    "functions": [
+      {
+        "name": "handle_local_voice_transcript",
+        "line": 165
+      },
+      {
+        "name": "handled",
+        "line": 187
+      },
+      {
+        "name": "multi_pending",
+        "line": 238
+      },
+      {
+        "name": "detach_multi_pending",
+        "line": 252
+      },
+      {
+        "name": "other_pending",
+        "line": 299
+      },
+      {
+        "name": "handle_validated_analysis",
+        "line": 381
+      },
+      {
+        "name": "advance_multi",
+        "line": 656
+      },
+      {
+        "name": "resolve_reminder",
+        "line": 725
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "69a6468b61b65d232fb67c32765164fff339e4a7a95fcf63f9a0901af5e96432",
+    "after_sha256": "b57008b084ffd2200a5415080d82492a1b614d50f6d22c4feeecc39e892707e7"
+  },
+  {
+    "file": "BE/test/planning-commit.spec.ts",
+    "kind": "test",
+    "added": 6,
+    "deleted": 4,
+    "hunks": [
+      {
+        "old_start": 28,
+        "old_count": 1,
+        "new_start": 28,
+        "new_count": 1
+      },
+      {
+        "old_start": 52,
+        "old_count": 2,
+        "new_start": 52,
+        "new_count": 4
+      },
+      {
+        "old_start": 84,
+        "old_count": 1,
+        "new_start": 86,
+        "new_count": 1
+      }
+    ],
+    "functions": [],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "7ca77dd85a8e94066a45b43b80e545e9b76524ebc3b0111abd773d19ec415b60",
+    "after_sha256": "100dd770d4beccbaa457c2e0dd4c8bd8b43c1d061a9c47ad6d2dd7b22b090521"
+  },
+  {
+    "file": "AI_SERVER/app/services/calendar_voice.py",
+    "kind": "production",
+    "added": 37,
+    "deleted": 2,
+    "hunks": [
+      {
+        "old_start": 115,
+        "old_count": 0,
+        "new_start": 115,
+        "new_count": 1
+      },
+      {
+        "old_start": 1234,
+        "old_count": 1,
+        "new_start": 1235,
+        "new_count": 2
+      },
+      {
+        "old_start": 2340,
+        "old_count": 0,
+        "new_start": 2342,
+        "new_count": 2
+      },
+      {
+        "old_start": 2345,
+        "old_count": 0,
+        "new_start": 2349,
+        "new_count": 2
+      },
+      {
+        "old_start": 2350,
+        "old_count": 0,
+        "new_start": 2356,
+        "new_count": 5
+      },
+      {
+        "old_start": 2351,
+        "old_count": 0,
+        "new_start": 2362,
+        "new_count": 2
+      },
+      {
+        "old_start": 2355,
+        "old_count": 0,
+        "new_start": 2368,
+        "new_count": 4
+      },
+      {
+        "old_start": 2358,
+        "old_count": 0,
+        "new_start": 2375,
+        "new_count": 2
+      },
+      {
+        "old_start": 2822,
+        "old_count": 0,
+        "new_start": 2841,
+        "new_count": 3
+      },
+      {
+        "old_start": 2832,
+        "old_count": 0,
+        "new_start": 2854,
+        "new_count": 1
+      },
+      {
+        "old_start": 2843,
+        "old_count": 0,
+        "new_start": 2866,
+        "new_count": 3
+      },
+      {
+        "old_start": 2865,
+        "old_count": 0,
+        "new_start": 2891,
+        "new_count": 2
+      },
+      {
+        "old_start": 2906,
+        "old_count": 0,
+        "new_start": 2934,
+        "new_count": 2
+      },
+      {
+        "old_start": 3542,
+        "old_count": 0,
+        "new_start": 3572,
+        "new_count": 2
+      },
+      {
+        "old_start": 3578,
+        "old_count": 0,
+        "new_start": 3610,
+        "new_count": 2
+      },
+      {
+        "old_start": 3580,
+        "old_count": 1,
+        "new_start": 3614,
+        "new_count": 2
+      }
+    ],
+    "functions": [
+      {
+        "name": "__init__",
+        "line": 110
+      },
+      {
+        "name": "_continue_saved",
+        "line": 1086
+      },
+      {
+        "name": "continue_task_creation",
+        "line": 2265
+      },
+      {
+        "name": "cleanup",
+        "line": 2839
+      },
+      {
+        "name": "disconnect",
+        "line": 2853
+      },
+      {
+        "name": "mutate_saved",
+        "line": 2860
+      },
+      {
+        "name": "_handle",
+        "line": 3261
+      }
+    ],
+    "baseline": "reconstructed-own-edits",
+    "before_sha256": "5c0d8ef45fd5c22380fe94f2079ad2c659ddb675173bbbfb4542b0a868765a36",
+    "after_sha256": "0b510bca1be2415cd343bdffe43f310613e8eb23b0223d61aafeadf19cac496e"
+  },
+  {
+    "file": "AI_SERVER/tests/test_multi_intent_dispatch.py",
+    "kind": "test",
+    "added": 423,
+    "deleted": 0,
+    "hunks": [
+      {
+        "old_start": 1,
+        "old_count": 0,
+        "new_start": 1,
+        "new_count": 423
+      }
+    ],
+    "functions": [
+      {
+        "name": "task",
+        "line": 126
+      },
+      {
+        "name": "plan_operations",
+        "line": 133
+      },
+      {
+        "name": "test_sequential_mutations_through_dispatcher",
+        "line": 147
+      },
+      {
+        "name": "test_unknown_mutation_advances_independent_step_without_replay",
+        "line": 166
+      },
+      {
+        "name": "test_plan_many_reminders_through_dispatcher_with_partial_failure",
+        "line": 180
+      },
+      {
+        "name": "test_failed_plan_never_prepares_reminder",
+        "line": 200
+      },
+      {
+        "name": "test_other_owner_cannot_confirm_or_replace_original_chain",
+        "line": 208
+      },
+      {
+        "name": "test_plan_reminder_rejection_or_unknown_keeps_plan_and_continues",
+        "line": 219
+      },
+      {
+        "name": "test_existing_pending_blocks_new_chain_without_overwrite",
+        "line": 234
+      },
+      {
+        "name": "test_cancelling_remaining_chain_keeps_first_verified_result",
+        "line": 246
+      },
+      {
+        "name": "test_plan_reminder_whole_chain_cancel_keeps_plan",
+        "line": 257
+      },
+      {
+        "name": "test_mixed_independent_plan_and_task_share_dispatcher",
+        "line": 267
+      },
+      {
+        "name": "test_failed_independent_plan_continues_task_without_reminders",
+        "line": 280
+      },
+      {
+        "name": "test_unrelated_pending_is_preserved_when_chain_advances",
+        "line": 291
+      },
+      {
+        "name": "test_plan_saved_before_prepare_deadline_resumes_only_reminders",
+        "line": 305
+      },
+      {
+        "name": "test_replaced_pending_survives_previous_mutation_readback",
+        "line": 324
+      },
+      {
+        "name": "test_task_priority_warning_dependency_dispatch_regression",
+        "line": 341
+      },
+      {
+        "name": "test_calendar_reminder_dependency_dispatch_regression",
+        "line": 385
+      },
+      {
+        "name": "__init__",
+        "line": 31
+      },
+      {
+        "name": "analyze",
+        "line": 75
+      },
+      {
+        "name": "token",
+        "line": 80
+      },
+      {
+        "name": "say",
+        "line": 83
+      },
+      {
+        "name": "task_exchange",
+        "line": 88
+      },
+      {
+        "name": "reminder_exchange",
+        "line": 102
+      },
+      {
+        "name": "run",
+        "line": 148
+      },
+      {
+        "name": "run",
+        "line": 167
+      },
+      {
+        "name": "run",
+        "line": 181
+      },
+      {
+        "name": "run",
+        "line": 201
+      },
+      {
+        "name": "run",
+        "line": 209
+      },
+      {
+        "name": "run",
+        "line": 220
+      },
+      {
+        "name": "run",
+        "line": 235
+      },
+      {
+        "name": "run",
+        "line": 247
+      },
+      {
+        "name": "run",
+        "line": 258
+      },
+      {
+        "name": "run",
+        "line": 268
+      },
+      {
+        "name": "run",
+        "line": 281
+      },
+      {
+        "name": "run",
+        "line": 292
+      },
+      {
+        "name": "run",
+        "line": 306
+      },
+      {
+        "name": "run",
+        "line": 325
+      },
+      {
+        "name": "run",
+        "line": 342
+      },
+      {
+        "name": "run",
+        "line": 386
+      },
+      {
+        "name": "expire",
+        "line": 309
+      },
+      {
+        "name": "replace",
+        "line": 329
+      },
+      {
+        "name": "configuration",
+        "line": 352
+      },
+      {
+        "name": "prepare",
+        "line": 356
+      },
+      {
+        "name": "execute",
+        "line": 360
+      },
+      {
+        "name": "prepare",
+        "line": 394
+      },
+      {
+        "name": "confirm",
+        "line": 398
+      },
+      {
+        "name": "execute",
+        "line": 402
+      },
+      {
+        "name": "read",
+        "line": 57
+      },
+      {
+        "name": "commit",
+        "line": 61
+      }
+    ],
+    "baseline": "absent-new-file",
+    "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "after_sha256": "0418738587749e932ce99e7f25962d5ac5ee1a9973ed27391526f05146a99b3e"
+  }
+]

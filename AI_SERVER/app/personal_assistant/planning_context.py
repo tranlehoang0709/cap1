@@ -49,6 +49,7 @@ def _memory(result):
         if key and value:
             values.setdefault(key, value)
     habits = []
+    daily_times = {'wake_time': set(), 'sleep_time': set()}
     for key, value in values.items():
         if key.startswith('habit.item.'):
             details = metadata.get(key, {})
@@ -56,13 +57,28 @@ def _memory(result):
             habits.append(Habit(key, value, period if period in PERIODS else None,
                                 _time(details.get('time')), details.get('frequency'),
                                 details.get('recurrence')))
+            # Voice memories already store these routines as consented habits.
+            # Reuse the time reader rather than expecting unwriteable profile keys.
+            routine = re.fullmatch(r'(thức dậy|ngủ dậy|dậy|đi ngủ|ngủ)\s+(?:lúc\s+)?(.+?)[.!]?', value, re.I)
+            if routine:
+                from app.services.calendar_voice import CalendarVoiceWorkflow
+                clock = re.fullmatch(CalendarVoiceWorkflow._CLOCK,routine[2],re.I)
+                parsed = CalendarVoiceWorkflow._clock_value(*clock.groups()) if clock else None
+                explicit_clock = _time(routine[2])
+                if explicit_clock is not None:
+                    parsed = (explicit_clock.hour,explicit_clock.minute)
+                field = 'wake_time' if routine[1].casefold() in ('thức dậy', 'ngủ dậy', 'dậy') else 'sleep_time'
+                if parsed:
+                    daily_times[field].add(time(*parsed))
     return dict(habits=tuple(habits),
                 preferences=tuple(value for key, value in values.items()
                                   if key.startswith('preference.item.')),
                 profile=tuple((key, value) for key, value in values.items()
                               if key.startswith('profile.')),
-                wake_time=_time(values.get('profile.wake_time')),
-                sleep_time=_time(values.get('profile.sleep_time')))
+                wake_time=_time(values.get('profile.wake_time')) or (
+                    next(iter(daily_times['wake_time'])) if len(daily_times['wake_time']) == 1 else None),
+                sleep_time=_time(values.get('profile.sleep_time')) or (
+                    next(iter(daily_times['sleep_time'])) if len(daily_times['sleep_time']) == 1 else None))
 
 
 def _datetime(value):
@@ -84,7 +100,7 @@ class PlanningContextReader:
             backend_url, tool_service_token, delegation_provider=session.calendar_delegation),
             planning_context_api=True)
 
-    async def read(self, session, period: Interval | None, request_context) -> PlanningContext:
+    async def read(self, session, period: Interval | None, request_context, *, replacing=frozenset()) -> PlanningContext:
         if not session.valid:
             raise PermissionError('Planning context requires an authorized session')
         key: ConversationKey = session.key
@@ -159,9 +175,22 @@ class PlanningContextReader:
         version = summary.get('version') if self.planning_context_api else None
         if self.planning_context_api and (not isinstance(version, str) or not re.fullmatch('[a-f0-9]{64}', version)):
             blockers.append('planning_context_version')
-        return PlanningContext(key, busy=busy_occurrences(period, occurrences), tasks=tasks,
+        return PlanningContext(key, busy=busy_occurrences(period, [item for item in occurrences if item.key not in replacing]), tasks=tasks,
                                plans=tuple(plans), blockers=tuple(dict.fromkeys(blockers)),
                                source_version=version, **facts)
+
+    async def prepare_conflict(self, session, proposal, request_context):
+        if not self.planning_context_api or not session.valid:
+            raise PermissionError('Planning conflict preview requires an authorized device session')
+        key = session.key
+        context = TrustedToolContext(key.user_id,key.session_id,proposal.operation_id,
+                                     device_id=key.device_id,dialogue_ready=True)
+        result = await self.adapter.prepare_planning_conflict(proposal.payload(),context,request_context)
+        if not session.valid or session.key != key:
+            raise PermissionError('Planning session changed')
+        if not result or result.get('conflict'):
+            raise PlanningCommitError('CONFLICT')
+        return result
 
     async def commit(self, session, proposal, request_context):
         if not self.planning_context_api or not session.valid:
@@ -176,4 +205,34 @@ class PlanningContextReader:
                 or (receipt.tool_id, receipt.user_id, receipt.session_id, receipt.correlation_id)
                 != ('planning.commit', key.user_id, key.session_id, proposal.operation_id)):
             raise PlanningCommitError(reply.status if reply.status != 'SUCCESS' else 'UNVERIFIED')
+        self.saved_events = self.verified_events(proposal,reply.data)
         return reply.data['plan_id']
+
+    @staticmethod
+    def verified_events(proposal,data):
+        if not isinstance(data,dict) or not str(data.get('plan_id','')).isdecimal():
+            raise PlanningCommitError('UNVERIFIED')
+        events = data.get('events', [])
+        try:
+            expected = proposal.sessions
+            if not isinstance(events, list) or (events and (
+                    len(events)!=len(expected) or any(not isinstance(row, dict) or not row.get('id') for row in events)
+                    or len({row['id'] for row in events})!=len(events)
+                    or any(row['title']!=slot[0] or _datetime(row['starts_at'])!=slot[1]
+                           or _datetime(row['ends_at'])!=slot[2] for row,slot in zip(events,expected)))):
+                raise PlanningCommitError('UNVERIFIED')
+        except (KeyError, TypeError, ValueError) as error:
+            raise PlanningCommitError('UNVERIFIED') from error
+        return tuple(events)
+
+    async def reconcile(self,session,proposal,request_context):
+        if not session.valid:
+            raise PermissionError('Planning session expired')
+        key=session.key
+        context=TrustedToolContext(key.user_id,key.session_id,proposal.operation_id,
+                                   device_id=key.device_id,dialogue_ready=True)
+        result=await self.adapter.execution_receipt('planning.commit',proposal.payload(),context,request_context)
+        if result['status']=='SUCCESS':
+            try:self.saved_events=self.verified_events(proposal,result['data'])
+            except PlanningCommitError:return {'status':'UNKNOWN'}
+        return result

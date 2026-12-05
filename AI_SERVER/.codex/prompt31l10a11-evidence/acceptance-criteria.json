@@ -1,0 +1,14 @@
+{
+  "AC-01": "auto remains default; required only with tool catalog; named function objects rejected",
+  "AC-02": "Required complete call parsed; text-only/truncated/mixed invalid output cannot reach execution/TTS",
+  "AC-03": "Conversation, clarification and unsupported choices validated, terminal, no Backend authority",
+  "AC-04": "Real Gemma clear CREATE selects event_create_proposal, grounded arguments, real Backend pending; no mutation",
+  "AC-05": "Real Gemma recurring CREATE prepares correct 7-occurrence proposal",
+  "AC-06": "Noisy transcript either correct proposal with grounded data or focused clarification, never mutation/false success",
+  "AC-07": "Missing fields create collecting draft; follow-up fills existing draft; decline clears without mutation",
+  "AC-08": "Negated/cancel request never prepares or executes a new CREATE",
+  "AC-09": "General Chat meaningful without Backend; query reads actual Backend; Planning not mistaken for Calendar CREATE",
+  "AC-10": "One inference per controlled decision; current direct path and auto regressions preserved",
+  "AC-11": "Deploy required development only after functional gate; same authorization expiry/owner/device, no Backend change",
+  "AC-12": "Keep 3 safety xfails and separate proposal from mutation receipt/readback"
+}

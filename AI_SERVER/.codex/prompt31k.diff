@@ -1,0 +1,300 @@
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -1746,7 +1746,31 @@
+ 
+     async def query_tasks(self, transcript, context, adapter, request_context, *, operation=None):
+         original = normalize_utterance(transcript).strip(' ,.!?:;')
++        attribute, target_id, priority = None, None, None
+         if operation is None:
++            ranked = re.fullmatch(r'(?:cong viec|nhiem vu) nao co (?:muc )?uu tien '
++                                  r'(thap|trung binh|cao|khan cap)', self._command(original))
++            if ranked:
++                if ranked[1] == 'khan cap':
++                    return 'Backend hi\u1ec7n ch\u1ec9 h\u1ed7 tr\u1ee3 \u01b0u ti\u00ean th\u1ea5p, trung b\u00ecnh v\u00e0 cao.'
++                priority = {'thap':'LOW','trung binh':'MEDIUM','cao':'HIGH'}[ranked[1]]
++                attribute, reference = 'priority', None
++            progress = re.fullmatch(
++                r'ti[e\u1ebf]n\s+[d\u0111][o\u1ed9]\s+(?:c[u\u1ee7]a\s+)?c[o\u00f4]ng\s+vi[e\u1ec7]c\s+(.+?)\s+(?:l[a\u00e0]\s+)?bao\s+nhi[e\u00ea]u',
++                original, re.I)
++            if progress:
++                attribute, reference = 'progress', progress[1]
++            else:
++                context_query = re.fullmatch(
++                    r'(?:(?:deadline|han) cua cong viec (do|nay) (?:la )?khi nao|'
++                    r'cong viec (do|nay) con (?:nhung )?phan nao chua hoan thanh)', self._command(original))
++                if context_query:
++                    attribute = 'deadline' if context_query[1] else 'remaining'
++                    _, row = self._recent_item(context, context_query[1] or context_query[2], 'task')
++                    if row is None:
++                        return 'B\u1ea1n mu\u1ed1n h\u1ecfi c\u00f4ng vi\u1ec7c n\u00e0o?'
++                    target_id, reference = row['id'], None
++        if operation is None and attribute is None:
+             match = re.fullmatch(
+                 r'(?:(?:hãy|hay|cho tôi|cho toi|cho mình|cho minh)\s+)*'
+                 r'(?:xem|đọc|doc|liệt kê|liet ke)\s+'
+@@ -1755,7 +1779,7 @@
+             if not match:
+                 return None
+             reference = match[1]
+-        else:
++        elif operation is not None:
+             if operation.entities.start or operation.entities.end or operation.entities.status:
+                 return 'Bạn muốn xem danh sách công việc hay xem một công việc theo tên?'
+             reference = operation.entities.target_query or operation.entities.title
+@@ -1767,9 +1791,8 @@
+                 r'\b(?:hom nay|ngay mai|tuan nay|thang nay|chua hoan thanh|qua han|uu tien|tien do)\b',
+                 self._fold(reference)):
+             return None  # Existing time/status/priority routes own these requests.
+-        self.forget_recent_query(context)
+         try:
+-            reply = await self._read_task_tool(TaskQueryArgs(reference=reference), context, adapter, request_context)
++            reply = await self._read_task_tool(TaskQueryArgs(reference=reference, task_id=target_id, priority=priority), context, adapter, request_context)
+         except ValueError:
+             return 'Bạn hãy nói lại tên công việc ngắn gọn hơn.'
+         if reply.status == 'NOT_FOUND':
+@@ -1779,10 +1802,24 @@
+         data = reply.data or {}
+         rows = data.get('items', [])
+         if not rows:
+-            return 'Bạn chưa có công việc trong danh sách.'
++            if priority:
++                return 'Kh\u00f4ng t\u00ecm th\u1ea5y c\u00f4ng vi\u1ec7c c\u00f3 m\u1ee9c \u01b0u ti\u00ean n\u00e0y.'
++            return 'B\u1ea1n ch\u01b0a c\u00f3 c\u00f4ng vi\u1ec7c trong danh s\u00e1ch.'
+         self.remember_recent_query(context, 'task', rows, read_tool='task.query')
+-        if reference and reply.status == 'SUCCESS' and len(rows) == 1:
+-            return self._task_details(rows[0])
++        if (reference or target_id) and reply.status == 'SUCCESS' and len(rows) == 1:
++            row = rows[0]
++            if attribute == 'progress' and row.get('effective_progress_percent') is not None:
++                return f"{row['title']} đạt {row['effective_progress_percent']}%."
++            if attribute == 'deadline':
++                due = row.get('due_at')
++                return (f"{row['title']} đến hạn {self._spoken_day(self._event_time({'due_at':due}, 'due_at'))}, "
++                        f"lúc {self._spoken_time(self._event_time({'due_at':due}, 'due_at'))}.") if due else 'Công việc này chưa có hạn.'
++            if attribute == 'remaining':
++                children = [child['title'] for child in row.get('subtasks', [])
++                            if child.get('status') not in ('cancelled','completed')]
++                return (f"{row['title']} còn: " + '; '.join(children) + '.' if children else
++                        f"{row['title']} không còn công việc con chưa hoàn thành.")
++            return self._task_details(row)
+         choices = '; '.join(f"{index}. {self._task_details(row, brief=True)}"
+                             for index, row in enumerate(rows, 1))
+         if reply.status == 'CONFLICT':
+@@ -2100,6 +2137,15 @@
+             field = {'ten': 'title', 'mo ta': 'content', 'noi dung': 'content'}.get(
+                 self._fold(match['field']), 'deadline')
+             changes[field] = match['value'].strip(' "\u201c\u201d')
++            if field == 'deadline' and self._task_deadline(changes[field]) is None:
++                # The title may contain a rename delimiter (for example, a verb).
++                target_tail = text[match.start('target'):]
++                for boundary in re.finditer(r'\s+(?:sang|th[a\u00e0]nh)\s+', target_tail, re.I):
++                    value = target_tail[boundary.end():]
++                    if self._task_deadline(value) is not None:
++                        reference = target_tail[:boundary.start()].strip(' "\u201c\u201d')
++                        changes[field] = value
++                        break
+         else:
+             entities = operation.entities
+             reference = entities.target_query or (match['target'] if match else None)
+@@ -2223,9 +2269,19 @@
+             original, re.I)
+         if not match and operation is None:
+             return None
+-        if operation is None and re.search(r'[,;\n]|\b(?:noi dung|uu tien|mo ta|dong thoi|neu)\b',
+-                                          self._fold(original)):
+-            return None
++        priority = None
++        if operation is None:
++            priority_suffix = re.search(
++                r'\s+(?:[u\u01b0]u\s+ti[e\u00ea]n)\s+(th[a\u1ea5]p|trung\s+b[i\u00ec]nh|cao|kh[a\u1ea9]n\s+c[a\u1ea5]p)$',
++                original, re.I)
++            if priority_suffix:
++                priority = {'thap':'low','trung binh':'medium','cao':'high','khan cap':'urgent'}[
++                    self._fold(priority_suffix[1])]
++                if priority == 'urgent':
++                    return 'Backend hi\u1ec7n ch\u1ec9 h\u1ed7 tr\u1ee3 \u01b0u ti\u00ean th\u1ea5p, trung b\u00ecnh v\u00e0 cao.'
++            command_text = original[:priority_suffix.start()] if priority_suffix else original
++            if re.search(r'[,;\n]|\b(?:noi dung|uu tien|mo ta|dong thoi|neu)\b', self._fold(command_text)):
++                return None
+         if self.has_task_draft(context):
+             return 'Bạn muốn tiếp tục bản nháp công việc đang chờ hay hủy bản nháp đó?'
+         if not adapter.supports('task.create'):
+@@ -2235,7 +2291,8 @@
+             r'\b(?:(?:cong viec|nhiem vu) con|thuoc cong viec|cho cong viec cha)\b',
+             self._fold(original)))
+         if match:
+-            details = match['details']
++            details = (original[match.start('details'):priority_suffix.start()]
++                       if operation is None and priority_suffix else match['details'])
+             if is_child:
+                 parent_match = re.search(
+                     r'\s+(?:cho|thuộc|thuoc|của|cua)\s+(?:công việc|cong viec)(?:\s+cha)?\s+'
+@@ -2264,7 +2321,7 @@
+         key = self._key(context)
+         draft = {'created': self._now(), 'title': title, 'deadline': self._task_deadline(deadline_text),
+                  'parent': parent, 'child': is_child, 'content': content,
+-                 'priority':operation.entities.priority if operation is not None else None,
++                 'priority':operation.entities.priority if operation is not None else priority,
+                  'source_text':transcript,'source_operation':operation}
+         self._task_drafts[key] = draft
+         return await self._prepare_task_draft(draft, context, adapter, request_context)
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -1332,7 +1332,7 @@
+         if plan_update is not None:
+             return await handled('plan_update',plan_update)
+ 
+-    if confirmation == ConfirmationKind.OTHER and (not features or features == ('PA-10',)):
++    if confirmation == ConfirmationKind.OTHER and not compound:
+         task_reply = await calendar_workflow.start_task_update(transcript, context, schedule, audio_context)
+         if task_reply is not None:
+             return await handled('task_creation', task_reply)
+@@ -1340,6 +1340,7 @@
+                 r'^(?:hay )?(?:doi|sua|cap nhat) (?:ten|mo ta|noi dung|han|deadline) cong viec\b',
+                 normalized):
+             return await handled('scoped_fallback', await semantic_fallback())
++    if confirmation == ConfirmationKind.OTHER and not compound:
+         task_reply = await calendar_workflow.start_task_creation(transcript, context, schedule, audio_context)
+         if task_reply is not None:
+             return await handled('task_creation', task_reply)
+@@ -1357,7 +1358,7 @@
+             has_other_pending=other_pending)
+         if reference_reply is not None:
+             return await handled('recent_reference', reference_reply)
+-        if not features or features == ('PA-10',):
++        if not compound:
+             task_reply = await calendar_workflow.query_tasks(transcript, context, schedule, audio_context)
+             if task_reply is not None:
+                 remembered_read = calendar_workflow.recent_query_context(context) is not None
+--- a/AI_SERVER/app/personal_assistant/tool_contracts.py
++++ b/AI_SERVER/app/personal_assistant/tool_contracts.py
+@@ -39,6 +39,7 @@
+ 
+ 
+ class TaskQueryArgs(StrictModel):
++    priority: Literal['LOW','MEDIUM','HIGH'] | None = None
+     reference: str | None = Field(default=None, min_length=1, max_length=500)
+     task_id: str | None = Field(default=None, pattern=r'^[1-9]\d{0,18}$')
+ 
+@@ -348,6 +349,8 @@
+     parent_task_title: str | None = None
+     due_at: str | None = None
+     version: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
++    priority: Literal['LOW','MEDIUM','HIGH'] | None = None
++    effective_progress_percent: int | None = Field(default=None, ge=0, le=100)
+     subtasks: list['TaskReadRecord'] = Field(default_factory=list)
+ 
+ 
+--- a/AI_SERVER/app/personal_assistant/backend_schedule.py
++++ b/AI_SERVER/app/personal_assistant/backend_schedule.py
+@@ -662,6 +662,8 @@
+         params = {'session_id': context.session_id, 'device_id': context.device_id}
+         if args.task_id is not None:
+             params['task_id'] = args.task_id
++        if args.priority is not None:
++            params['priority'] = args.priority
+         url = self.base_url + '/internal/tool-execution/tasks'
+         try:
+             async with httpx.AsyncClient(timeout=self.timeout_seconds, trust_env=False) as client:
+@@ -685,7 +687,8 @@
+                 if row.get('user_id', context.user_id) != context.user_id:
+                     raise ValueError('Task owner mismatch')
+                 return {**{name: row[name] for name in (
+-                    'id', 'title', 'status', 'parent_task_id', 'parent_task_title', 'due_at', 'version') if name in row},
++                    'id', 'title', 'status', 'parent_task_id', 'parent_task_title', 'due_at', 'version',
++                    'priority', 'effective_progress_percent') if name in row},
+                     'subtasks': [project(child) for child in (row.get('subtasks') or [])]}
+             result = TaskReadOutput.model_validate({
+                 'items': [project(row) for row in rows],
+--- a/BE/src/modules/calendar/tool-execution.dto.ts
++++ b/BE/src/modules/calendar/tool-execution.dto.ts
+@@ -135,6 +135,7 @@
+ }
+ 
+ export class ToolTaskLookupQueryDto extends ToolTaskReadQueryDto {
++  @IsOptional() @IsIn(['LOW','MEDIUM','HIGH']) priority?: 'LOW'|'MEDIUM'|'HIGH';
+   @IsOptional() @IsString() @Matches(/^[1-9]\d{0,18}$/)
+   task_id?: string;
+ }
+--- a/BE/src/modules/calendar/tool-execution.controller.ts
++++ b/BE/src/modules/calendar/tool-execution.controller.ts
+@@ -405,6 +405,7 @@
+     if (!query.task_id) {
+       const page = new ListTasksQueryDto();
+       page.limit = 10;
++      page.priority = query.priority;
+       return this.personalAssistant.listTasks(user.id, page);
+     }
+     try {
+--- a/BE/src/modules/personal-assistant/personal-assistant.repository.ts
++++ b/BE/src/modules/personal-assistant/personal-assistant.repository.ts
+@@ -306,13 +306,14 @@
+     conn?: PoolConnection
+   ): Promise<PersonalTaskRecord[]> {
+     const executor = conn ?? this.pool;
++    const schema = await this.taskPlanSchema();
+     const [rows] = await executor.execute<RowDataPacket[]>(
+-      `SELECT t.*, p.title AS plan_title, pt.title AS parent_task_title, ev.title AS event_title,
++      `SELECT t.*, p.title AS plan_title, pt.title AS parent_task_title, ${schema.taskHasEventId ? 'ev.title' : 'NULL'} AS event_title,
+               ${TASK_SUBTASK_METRICS_SELECT}
+        FROM personal_tasks t
+-       LEFT JOIN personal_plans p ON p.id = t.plan_id AND p.deleted_at IS NULL
++       LEFT JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id${schema.planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''}
+        LEFT JOIN personal_tasks pt ON pt.id = t.parent_task_id AND pt.deleted_at IS NULL
+-       LEFT JOIN personal_events ev ON ev.id = t.event_id
++       ${schema.taskHasEventId ? 'LEFT JOIN personal_events ev ON ev.id = t.event_id AND ev.user_id = t.user_id' : ''}
+        WHERE t.parent_task_id = ? AND t.user_id = ? AND t.deleted_at IS NULL
+        ORDER BY
+          CASE t.status WHEN 'cancelled' THEN 3 WHEN 'completed' THEN 2 ELSE 1 END ASC,
+@@ -395,13 +396,14 @@
+     );
+     const total = Number(countRows[0]?.total ?? 0);
+ 
++    const schema = await this.taskPlanSchema();
+     const [rows] = await this.pool.execute<RowDataPacket[]>(
+-      `SELECT t.*, p.title AS plan_title, pt.title AS parent_task_title, ev.title AS event_title,
++      `SELECT t.*, p.title AS plan_title, pt.title AS parent_task_title, ${schema.taskHasEventId ? 'ev.title' : 'NULL'} AS event_title,
+               ${TASK_SUBTASK_METRICS_SELECT}
+        FROM personal_tasks t
+-       LEFT JOIN personal_plans p ON p.id = t.plan_id AND p.deleted_at IS NULL
++       LEFT JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id${schema.planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''}
+        LEFT JOIN personal_tasks pt ON pt.id = t.parent_task_id AND pt.deleted_at IS NULL
+-       LEFT JOIN personal_events ev ON ev.id = t.event_id
++       ${schema.taskHasEventId ? 'LEFT JOIN personal_events ev ON ev.id = t.event_id AND ev.user_id = t.user_id' : ''}
+        WHERE ${whereSql}
+        ORDER BY ${orderBySql}
+        LIMIT ? OFFSET ?`,
+@@ -449,11 +451,12 @@
+     const [counts] = await this.pool.execute<RowDataPacket[]>(
+       `SELECT COUNT(*) AS total FROM personal_tasks t WHERE ${where}`, [userId]
+     );
++    const schema = await this.taskPlanSchema();
+     const [rows] = await this.pool.execute<RowDataPacket[]>(
+-      `SELECT t.*, p.title AS plan_title, ev.title AS event_title
++      `SELECT t.*, p.title AS plan_title, ${schema.taskHasEventId ? 'ev.title' : 'NULL'} AS event_title
+        FROM personal_tasks t
+-       LEFT JOIN personal_plans p ON p.id = t.plan_id AND p.deleted_at IS NULL
+-       LEFT JOIN personal_events ev ON ev.id = t.event_id
++       LEFT JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id${schema.planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''}
++       ${schema.taskHasEventId ? 'LEFT JOIN personal_events ev ON ev.id = t.event_id AND ev.user_id = t.user_id' : ''}
+        WHERE ${where}
+        ORDER BY t.due_at IS NULL, t.due_at, t.id DESC LIMIT ? OFFSET ?`,
+       [userId, limit, (page - 1) * limit]
+@@ -893,13 +896,14 @@
+     reference: string
+   ): Promise<PersonalTaskRecord[]> {
+     const trimmed = reference.trim();
++    const schema = await this.taskPlanSchema();
+     const [rows] = await this.pool.execute<RowDataPacket[]>(
+-      `SELECT t.*, p.title AS plan_title, pt.title AS parent_task_title, ev.title AS event_title,
++      `SELECT t.*, p.title AS plan_title, pt.title AS parent_task_title, ${schema.taskHasEventId ? 'ev.title' : 'NULL'} AS event_title,
+               ${TASK_SUBTASK_METRICS_SELECT}
+        FROM personal_tasks t
+-       LEFT JOIN personal_plans p ON p.id = t.plan_id AND p.deleted_at IS NULL
++       LEFT JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id${schema.planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''}
+        LEFT JOIN personal_tasks pt ON pt.id = t.parent_task_id AND pt.deleted_at IS NULL
+-       LEFT JOIN personal_events ev ON ev.id = t.event_id
++       ${schema.taskHasEventId ? 'LEFT JOIN personal_events ev ON ev.id = t.event_id AND ev.user_id = t.user_id' : ''}
+        WHERE t.user_id = ?
+          AND t.deleted_at IS NULL
+          AND t.status != 'cancelled'

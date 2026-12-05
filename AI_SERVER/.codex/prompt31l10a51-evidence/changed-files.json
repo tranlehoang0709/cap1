@@ -1,0 +1,87 @@
+[
+  {
+    "file": "AI_SERVER/app/services/device_auth.py",
+    "kind": "production",
+    "added": 2,
+    "removed": 3,
+    "hunks": [
+      "@@ -84,11 +84,10 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/.codex/prompt31l9b2-evidence/start_isolated.py",
+    "kind": "development configuration",
+    "added": 2,
+    "removed": 1,
+    "hunks": [
+      "@@ -166,6 +166,7 @@",
+      "@@ -195,7 +196,7 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/devices/devices.service.ts",
+    "kind": "production",
+    "added": 34,
+    "removed": 0,
+    "hunks": [
+      "@@ -4,9 +4,43 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/auth/auth.service.ts",
+    "kind": "production",
+    "added": 10,
+    "removed": 2,
+    "hunks": [
+      "@@ -17,7 +17,7 @@",
+      "@@ -407,7 +407,15 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/calendar/tool-execution.controller.ts",
+    "kind": "production",
+    "added": 13,
+    "removed": 7,
+    "hunks": [
+      "@@ -12,7 +12,7 @@",
+      "@@ -804,7 +804,12 @@",
+      "@@ -824,11 +829,12 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/calendar/voice-mutation.ts",
+    "kind": "production",
+    "added": 2,
+    "removed": 2,
+    "hunks": [
+      "@@ -251,8 +251,8 @@"
+    ]
+  },
+  {
+    "file": "BE/test/calendar-natural-create-quota.spec.ts",
+    "kind": "test",
+    "added": 5,
+    "removed": 2,
+    "hunks": [
+      "@@ -12,11 +12,14 @@"
+    ]
+  },
+  {
+    "file": "BE/test/reconnect-authorization.spec.ts",
+    "kind": "test",
+    "added": 57,
+    "removed": 0,
+    "hunks": [
+      "@@ -0,0 +1,57 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/tests/test_reconnect_authorization_31l10a51.py",
+    "kind": "test",
+    "added": 25,
+    "removed": 0,
+    "hunks": [
+      "@@ -0,0 +1,25 @@"
+    ]
+  }
+]

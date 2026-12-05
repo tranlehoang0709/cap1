@@ -1,0 +1,147 @@
+{
+  "status": "BLOCKED_NO_PRODUCTION_CHANGE",
+  "request_count": 12,
+  "source_added": 0,
+  "source_deleted": 0,
+  "results": [
+    {
+      "case": "remove_base",
+      "calls": [],
+      "text": "Bạn cho tôi biết bạn muốn kiểm tra lịch trình của ngày nào được không?",
+      "finish": [
+        "stop"
+      ],
+      "total_s": 7.4354363000002195
+    },
+    {
+      "case": "remove_voice",
+      "calls": [],
+      "text": "Để kiểm tra xem hôm nay bạn có bận không, tôi cần biết bạn muốn xem lịch của ngày nào. Bạn có muốn tôi kiểm tra lịch cho hôm nay, Thứ Bảy, ngày 05 tháng 12 năm 2026 không?",
+      "finish": [
+        "stop"
+      ],
+      "total_s": 11.06711770000038
+    },
+    {
+      "case": "remove_native",
+      "calls": [],
+      "text": "Để kiểm tra xem hôm nay bạn có bận không, tôi cần biết bạn muốn xem lịch trình của ngày nào. Bạn có thể cho tôi biết ngày cụ thể không?",
+      "finish": [
+        "stop"
+      ],
+      "total_s": 7.227774099999806
+    },
+    {
+      "case": "remove_identity",
+      "calls": [],
+      "text": "Tôi có thể kiểm tra lịch của bạn được không? Bạn muốn xem lịch cho ngày nào ạ?",
+      "finish": [
+        "stop"
+      ],
+      "total_s": 5.184946299999865
+    },
+    {
+      "case": "remove_time",
+      "calls": [],
+      "text": "Tôi sẽ kiểm tra lịch của bạn xem hôm nay bạn có bận không nhé.",
+      "finish": [
+        "stop"
+      ],
+      "total_s": 5.474606199999471
+    },
+    {
+      "case": "legacy_add_voice",
+      "calls": [
+        {
+          "name": "schedule_query",
+          "arguments": "{\"query\":\"Hôm nay tôi có bận không?\"}"
+        }
+      ],
+      "text": "",
+      "finish": [
+        "tool_calls"
+      ],
+      "total_s": 4.165740299999015
+    },
+    {
+      "case": "legacy_add_native",
+      "calls": [
+        {
+          "name": "schedule_query",
+          "arguments": "{\"query\":\"hôm nay tôi có bận không\"}"
+        }
+      ],
+      "text": "",
+      "finish": [
+        "tool_calls"
+      ],
+      "total_s": 4.349532700000054
+    },
+    {
+      "case": "legacy_add_identity",
+      "calls": [
+        {
+          "name": "schedule_query",
+          "arguments": "{\"query\":\"Hôm nay tôi có bận không?\"}"
+        }
+      ],
+      "text": "",
+      "finish": [
+        "tool_calls"
+      ],
+      "total_s": 5.2578395000000455
+    },
+    {
+      "case": "memory_current_control",
+      "calls": [],
+      "text": "Tôi là AIVA, trợ lý cá nhân của bạn. Tôi có thể giúp gì cho bạn hôm nay?",
+      "finish": [
+        "stop"
+      ],
+      "total_s": 2.2325898999988567
+    },
+    {
+      "case": "create_current_control",
+      "calls": [],
+      "text": "Để tạo lịch cho bạn, tôi cần biết nội dung cụ thể của sự kiện đó là gì. Bạn vui lòng cho tôi biết chi tiết nhé.",
+      "finish": [
+        "stop"
+      ],
+      "total_s": 3.166528499999913
+    },
+    {
+      "case": "chat_current_control",
+      "calls": [],
+      "text": "Tôi xin lỗi, tôi chưa hiểu rõ ý bạn muốn hỏi. Bạn có thể vui lòng nói rõ hơn được không?",
+      "finish": [
+        "stop"
+      ],
+      "total_s": 2.3561680000002525
+    },
+    {
+      "case": "context_current_control",
+      "calls": [],
+      "text": "Tôi có thể lập kế hoạch học tiếng Anh cho bạn gồm ba giai đoạn: học ngữ pháp, học nghe và học viết. Tuy nhiên, để kế hoạch được chi tiết hơn, bạn cho tôi biết bạn muốn mỗi giai đoạn kéo dài bao nhiêu buổi trong tổng số 10 buổi không?",
+      "finish": [
+        "stop"
+      ],
+      "total_s": 6.470145400000547
+    }
+  ],
+  "findings": [
+    "Removing one of base/voice/native/identity/time never restored Calendar tool calling.",
+    "Adding voice/native/identity individually to working legacy prompt preserved calls.",
+    "No individual block proven causally sufficient to explain full prompt failure; interactions remain unresolved.",
+    "Current-control Memory and CREATE returned text, no calls. General Chat clarification was inappropriate; context changed speaking to grammar while retaining ten sessions. These are probe results, not a deployed regression."
+  ],
+  "unchanged": [
+    "production prompt",
+    "conversation context",
+    "Xiaozhi read-only",
+    "3 safety xfail",
+    "model",
+    "services",
+    "database"
+  ],
+  "next_step": "No experimental production change retained. Any further interaction diagnosis requires a separately bounded test, not an asserted fix."
+}

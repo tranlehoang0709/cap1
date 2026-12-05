@@ -17,7 +17,7 @@ import { UsersService } from '../users/users.service';
 import { AuthRepository, OtpPurpose } from './auth.repository';
 import { AccessTokenPayload, RefreshTokenPayload, ToolDelegationPayload, TokenPair } from './auth.types';
 import { SmtpMailerService } from './smtp-mailer.service';
-import { DevicesService } from '../devices/devices.service';
+import { DevicesService, isolatedDeviceGrant } from '../devices/devices.service';
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
@@ -404,10 +404,18 @@ export class AuthService {
       if (!principal || principal.deviceUid !== input.deviceUid) throw new UnauthorizedException('Device proof invalid');
       const owner = await this.devices?.ownerForDevice(principal.deviceId);
       if (!owner) throw new UnauthorizedException('Device is not assigned');
-      if (['task.query', 'task.create', 'task.update', 'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.delivery'].includes(input.scope) && owner !== input.expectedOwner) {
+      if ((input.expectedOwner !== undefined || ['task.query', 'task.create', 'task.update', 'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.delivery'].includes(input.scope)) && owner !== input.expectedOwner) {
         throw new UnauthorizedException('Device owner does not match the active session');
       }
-      return await this.issueToolDelegation(owner, input.scope, input.sessionId, principal.deviceId);
+      const grant = isolatedDeviceGrant(this.config, owner, principal.deviceId);
+      if (grant?.allowReconnect === true && input.scope === 'event.create') {
+        if (input.expectedOwner !== owner) throw new UnauthorizedException('Expected owner required');
+        this.devices!.assertToolSession(owner, principal.deviceId, input.sessionId, grant.expiresAt);
+      }
+      const result = await this.issueToolDelegation(owner, input.scope, input.sessionId, principal.deviceId);
+      if (grant?.allowReconnect === true && input.scope === 'schedule.query')
+        this.devices!.activateToolSession(owner, principal.deviceId, input.sessionId, grant.expiresAt);
+      return result;
     } catch (error) {
       this.consumedDeviceProofNonces.delete(input.proofNonce);
       const detail = error instanceof Error

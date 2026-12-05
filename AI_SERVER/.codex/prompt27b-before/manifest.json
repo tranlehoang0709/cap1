@@ -1,0 +1,13 @@
+[
+  "BE/src/modules/calendar/planning-commit.ts",
+  "BE/src/modules/calendar/calendar.repository.ts",
+  "BE/src/modules/calendar/tool-execution.controller.ts",
+  "BE/src/modules/calendar/confirmation.service.ts",
+  "BE/test/planning-commit.spec.ts",
+  "AI_SERVER/app/personal_assistant/planning.py",
+  "AI_SERVER/app/personal_assistant/planning_context.py",
+  "AI_SERVER/app/personal_assistant/backend_schedule.py",
+  "AI_SERVER/app/services/planning_voice.py",
+  "AI_SERVER/app/services/live_local.py",
+  "AI_SERVER/tests/test_planning_engine.py"
+]

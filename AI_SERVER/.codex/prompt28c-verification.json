@@ -1,0 +1,56 @@
+{
+  "scope": "Prompt28C isolated mocks only, no live inference or Backend/database mutation",
+  "python": {
+    "passed": 108,
+    "failed": 0,
+    "dispatcher_acceptance_cases": 20
+  },
+  "backend": {
+    "passed": 39,
+    "suites": 4,
+    "build": "PASS tsc tsconfig.build.json isolated output"
+  },
+  "gemma_real_calls": 0,
+  "mock_analyzer_calls": "1 for initial multi-intent request; 0 additional for confirmation/continuation",
+  "mutation_counts": {
+    "plan_two_reminders": {
+      "plan": 1,
+      "reminder": 2
+    },
+    "partial_reminder_conflict": {
+      "plan": 1,
+      "reminder_attempts": 2,
+      "verified_reminders": 1
+    },
+    "plan_failure": {
+      "plan_attempts": 1,
+      "reminder": 0
+    },
+    "two_tasks": 2,
+    "reject_first_task": 1,
+    "cancel_before_first": 0,
+    "calendar_reminder": {
+      "event": 1,
+      "reminder": 1
+    },
+    "task_priority_warning": {
+      "task": 1,
+      "warning": 1
+    }
+  },
+  "legacy_regression": {
+    "file": "tests/test_calendar_voice.py",
+    "passed": 5,
+    "failed": 4,
+    "baseline_source_loaded_in_memory": true,
+    "same_four_failures_before_and_after": true,
+    "failures": [
+      "test_create_tomorrow_uses_current_vietnam_date_and_reads_date_back",
+      "test_create_confirm_cancel_and_session_isolation",
+      "test_missing_information_and_modify_draft",
+      "test_conflict_and_expired_draft_are_safe"
+    ]
+  },
+  "runtime": "NOT TESTED",
+  "snapshot_limit": "calendar_voice.py baseline reconstructed by reversing only this turn's initial task-only additions; no contemporaneous pre-edit hash exists for that file."
+}

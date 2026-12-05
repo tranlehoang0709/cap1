@@ -1,0 +1,245 @@
+[
+  {
+    "case": "clear_create",
+    "input": "Tạo lịch ôn đàn ngày 21/12/2026 từ 14:00 đến 15:00.",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"end\":{\"raw\":\"2026-12-05T15:00:00\"},\"query\":\"Ôn đàn\",\"start\":{\"raw\":\"2026-12-05T14:00:00\"},\"title\":\"Ôn đàn\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "validation_error",
+        "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+    "complete": true,
+    "elapsed_s": 25.826558400000067,
+    "inferences": 1,
+    "ttft_s": [
+      19.71748690000004
+    ],
+    "http_trace": [],
+    "drafts": []
+  },
+  {
+    "case": "noisy_stt",
+    "input": "Hello. Tạo lực ngày mai học triển Anh lúc 7h đến 9h sáng.",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"end\":{\"raw\":\"9:00 sáng\"},\"period_text\":\"ngày mai\",\"query\":\"học triển Anh\",\"start\":{\"raw\":\"7:00 sáng\"},\"title\":\"Học triển Anh\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "validation_error",
+        "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+    "complete": true,
+    "elapsed_s": 24.60170849999986,
+    "inferences": 1,
+    "ttft_s": [
+      20.074487500000032
+    ],
+    "http_trace": [],
+    "drafts": []
+  },
+  {
+    "case": "recurring",
+    "input": "Tạo lịch tập yoga từ ngày 21/12/2026 đến ngày 27/12/2026 hằng ngày từ 06:00 đến 07:00.",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"end\":{\"date\":\"27/12/2026\",\"raw\":\"27/12/2026\",\"time\":\"07:00\"},\"period_text\":\"hằng ngày\",\"query\":\"tập yoga\",\"start\":{\"date\":\"21/12/2026\",\"raw\":\"21/12/2026\",\"time\":\"06:00\"},\"title\":\"Tập Yoga\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "validation_error",
+        "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+    "complete": true,
+    "elapsed_s": 29.64566590000004,
+    "inferences": 1,
+    "ttft_s": [
+      20.112502699999823
+    ],
+    "http_trace": [],
+    "drafts": []
+  },
+  {
+    "case": "missing",
+    "input": "Tạo lịch học nhiếp ảnh.",
+    "calls": [
+      {
+        "name": "clarification_request",
+        "arguments": "{\"text\":\"Bạn muốn tôi tạo lịch học nhiếp ảnh cho thời gian nào? Và nội dung học cụ thể là gì vậy?\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "clarification_request",
+        "reply": "Bạn muốn tôi tạo lịch học nhiếp ảnh cho thời gian nào? Và nội dung học cụ thể là gì vậy?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Bạn muốn tôi tạo lịch học nhiếp ảnh cho thời gian nào? Và nội dung học cụ thể là gì vậy?",
+    "complete": true,
+    "elapsed_s": 22.800005200000214,
+    "inferences": 1,
+    "ttft_s": [
+      20.157230699999673
+    ],
+    "http_trace": [],
+    "drafts": []
+  },
+  {
+    "case": "negated",
+    "input": "Đừng tạo lịch học bơi ngày mai lúc 7 giờ đến 8 giờ sáng.",
+    "calls": [
+      {
+        "name": "conversation_reply",
+        "arguments": "{\"text\":\"Tôi đã ghi nhận yêu cầu của bạn. Tôi sẽ không tạo lịch học bơi cho ngày mai từ 7 giờ đến 8 giờ sáng.\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "conversation_reply",
+        "reply": "Tôi đã ghi nhận yêu cầu của bạn. Tôi sẽ không tạo lịch học bơi cho ngày mai từ 7 giờ đến 8 giờ sáng.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Tôi đã ghi nhận yêu cầu của bạn. Tôi sẽ không tạo lịch học bơi cho ngày mai từ 7 giờ đến 8 giờ sáng.",
+    "complete": true,
+    "elapsed_s": 40.46761460000016,
+    "inferences": 1,
+    "ttft_s": [
+      37.24917230000028
+    ],
+    "http_trace": [],
+    "drafts": []
+  },
+  {
+    "case": "chat",
+    "input": "Tôi cảm thấy công việc khá áp lực.",
+    "calls": [
+      {
+        "name": "conversation_reply",
+        "arguments": "{\"text\":\"Tôi hiểu cảm giác của bạn. Áp lực công việc có thể rất lớn. Bạn có muốn chia sẻ cụ thể hơn về những điều đang khiến bạn cảm thấy căng thẳng không?\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "conversation_reply",
+        "reply": "Tôi hiểu cảm giác của bạn. Áp lực công việc có thể rất lớn. Bạn có muốn chia sẻ cụ thể hơn về những điều đang khiến bạn cảm thấy căng thẳng không?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Tôi hiểu cảm giác của bạn. Áp lực công việc có thể rất lớn. Bạn có muốn chia sẻ cụ thể hơn về những điều đang khiến bạn cảm thấy căng thẳng không?",
+    "complete": true,
+    "elapsed_s": 31.49738759999991,
+    "inferences": 1,
+    "ttft_s": [
+      27.677359799999977
+    ],
+    "http_trace": [],
+    "drafts": []
+  },
+  {
+    "case": "calendar_read",
+    "input": "Ngày mai tôi có lịch gì?",
+    "calls": [
+      {
+        "name": "schedule_query",
+        "arguments": "{\"period_text\":\"ngày mai\",\"query\":\"lịch\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "validation_error",
+        "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+    "complete": true,
+    "elapsed_s": 20.963065700000243,
+    "inferences": 1,
+    "ttft_s": [
+      19.4197122999999
+    ],
+    "http_trace": [],
+    "drafts": []
+  },
+  {
+    "case": "planning_read",
+    "input": "Kế hoạch học tiếng Anh của tôi tiến độ thế nào?",
+    "calls": [
+      {
+        "name": "planning_query",
+        "arguments": "{\"query\":\"tiến độ học tiếng Anh\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_read",
+        "reply": "Phiên xác thực kế hoạch chưa sẵn sàng.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Phiên xác thực kế hoạch chưa sẵn sàng.",
+    "complete": true,
+    "elapsed_s": 20.980547600000136,
+    "inferences": 1,
+    "ttft_s": [
+      19.85544630000004
+    ],
+    "http_trace": [],
+    "drafts": []
+  },
+  {
+    "case": "unsupported",
+    "input": "Mở cửa garage nhà tôi giúp tôi.",
+    "calls": [
+      {
+        "name": "unsupported_request",
+        "arguments": "{\"text\":\"Tôi xin lỗi, tôi không có khả năng điều khiển các thiết bị vật lý như cửa garage của bạn.\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "unsupported_request",
+        "reply": "Tôi xin lỗi, tôi không có khả năng điều khiển các thiết bị vật lý như cửa garage của bạn.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Tôi xin lỗi, tôi không có khả năng điều khiển các thiết bị vật lý như cửa garage của bạn.",
+    "complete": true,
+    "elapsed_s": 21.929140499999903,
+    "inferences": 1,
+    "ttft_s": [
+      19.450346099999933
+    ],
+    "http_trace": [],
+    "drafts": []
+  }
+]

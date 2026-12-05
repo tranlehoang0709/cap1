@@ -4,9 +4,45 @@ import { DevicesRepository } from './devices.repository';
 import { DevicesServiceError } from './devices.errors';
 import { PairingService } from '../pairing/pairing.service';
 import { DevicePrincipal, DeviceRecord, PairingRequestRecord } from './devices.types';
+import { ConfigService } from '@nestjs/config';
+
+export function isolatedDeviceGrant(config: ConfigService, userId: string, deviceId: string) {
+  if (process.env.NODE_ENV !== 'test' || config.get('database.host') !== '127.0.0.1'
+    || config.get('database.port') !== 43316 || config.get('database.name') !== 'aiva_iot_test_31i2') return;
+  let grants: any;
+  try { grants = JSON.parse(config.get<string>('toolExecution.isolatedCalendarCreateGrants') || '[]'); }
+  catch { return; }
+  return Array.isArray(grants) ? grants.find(g => (g?.mode === 'natural' && g.maxCreates === 10
+      || g?.mode === 'development' && Array.isArray(g.scopes) && g.scopes.length === 1 && g.scopes[0] === 'event.create'
+        && g.allowReconnect === true)
+    && g.userId === userId && g.deviceId === deviceId && !!deviceId
+    && Number.isFinite(Date.parse(g.expiresAt)) && Date.now() < Date.parse(g.expiresAt)
+    && Date.parse(g.expiresAt) - Date.now() <= (g.mode === 'development' ? 86400000 : 3600000)) : undefined;
+}
 
 @Injectable()
 export class DevicesService {
+  private readonly toolSessions = new Map<string, {owner: string; session: string; expires: number; retired: Set<string>}>();
+
+  // Credential, owner and account checks precede this binding at delegation issuance.
+  activateToolSession(owner: string, device: string, session: string, expiresAt: string) {
+    const expires = Date.parse(expiresAt), previous = this.toolSessions.get(device);
+    if (!session || !Number.isFinite(expires) || expires <= Date.now()) throw new ForbiddenException('Grant expired');
+    if (previous && previous.expires > Date.now()) {
+      if (previous.owner !== owner || previous.expires !== expires || previous.retired.has(session))
+        throw new ForbiddenException('Retired or mismatched device session');
+      if (previous.session !== session) previous.retired.add(previous.session);
+      this.toolSessions.set(device, {...previous, session});
+    } else this.toolSessions.set(device, {owner, session, expires, retired: new Set()});
+  }
+
+  assertToolSession(owner: string, device: string, session: string, expiresAt: string) {
+    const active = this.toolSessions.get(device);
+    if (!active || active.owner !== owner || active.session !== session
+      || active.expires !== Date.parse(expiresAt) || active.expires <= Date.now())
+      throw new ForbiddenException('Inactive device session');
+  }
+
   constructor(private readonly repository: DevicesRepository, private readonly pairing: PairingService) {}
 
   async register(uid: string, name?: string, model?: string, actorId: string | null = null) {

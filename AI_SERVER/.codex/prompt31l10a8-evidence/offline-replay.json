@@ -1,0 +1,14 @@
+{
+  "replay_not_native_e2e": true,
+  "wire_equal_to_success": true,
+  "wire_different_keys": [],
+  "calls": [
+    {
+      "name": "event_create_proposal",
+      "arguments": "{\"period_text\":\"21/12/2026\",\"query\":\"\u00f4n to\u00e1n\",\"title\":\"\u00d4n To\u00e1n\"}"
+    }
+  ],
+  "validation": [
+    "create"
+  ]
+}

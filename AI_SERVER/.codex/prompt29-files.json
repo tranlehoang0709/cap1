@@ -1,0 +1,1165 @@
+[
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "kind": "production",
+    "added": 218,
+    "deleted": 13,
+    "hunks": [
+      {
+        "old_start": 394,
+        "old_count": 6,
+        "new_start": 394,
+        "new_count": 1
+      },
+      {
+        "old_start": 470,
+        "old_count": 1,
+        "new_start": 465,
+        "new_count": 3
+      },
+      {
+        "old_start": 656,
+        "old_count": 0,
+        "new_start": 653,
+        "new_count": 12
+      },
+      {
+        "old_start": 663,
+        "old_count": 0,
+        "new_start": 672,
+        "new_count": 13
+      },
+      {
+        "old_start": 665,
+        "old_count": 2,
+        "new_start": 687,
+        "new_count": 0
+      },
+      {
+        "old_start": 672,
+        "old_count": 1,
+        "new_start": 692,
+        "new_count": 39
+      },
+      {
+        "old_start": 678,
+        "old_count": 1,
+        "new_start": 736,
+        "new_count": 2
+      },
+      {
+        "old_start": 685,
+        "old_count": 1,
+        "new_start": 744,
+        "new_count": 1
+      },
+      {
+        "old_start": 687,
+        "old_count": 1,
+        "new_start": 746,
+        "new_count": 2
+      },
+      {
+        "old_start": 689,
+        "old_count": 0,
+        "new_start": 749,
+        "new_count": 145
+      }
+    ],
+    "functions": [
+      {
+        "name": "handle_local_voice_transcript",
+        "line": 165
+      },
+      {
+        "name": "handle_validated_analysis",
+        "line": 381
+      },
+      {
+        "name": "begin_multi",
+        "line": 653
+      },
+      {
+        "name": "advance_multi",
+        "line": 665
+      },
+      {
+        "name": "reconcile_step",
+        "line": 750
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "b57008b084ffd2200a5415080d82492a1b614d50f6d22c4feeecc39e892707e7",
+    "after_sha256": "b5875001254f1c4906d4001358dfad0c0e64711a311f993705e36a270ac2878f"
+  },
+  {
+    "file": "AI_SERVER/app/services/calendar_voice.py",
+    "kind": "production",
+    "added": 23,
+    "deleted": 9,
+    "hunks": [
+      {
+        "old_start": 1236,
+        "old_count": 1,
+        "new_start": 1236,
+        "new_count": 4
+      },
+      {
+        "old_start": 2039,
+        "old_count": 0,
+        "new_start": 2042,
+        "new_count": 7
+      },
+      {
+        "old_start": 2219,
+        "old_count": 1,
+        "new_start": 2229,
+        "new_count": 2
+      },
+      {
+        "old_start": 2296,
+        "old_count": 0,
+        "new_start": 2307,
+        "new_count": 1
+      },
+      {
+        "old_start": 2304,
+        "old_count": 1,
+        "new_start": 2316,
+        "new_count": 3
+      },
+      {
+        "old_start": 2310,
+        "old_count": 1,
+        "new_start": 2324,
+        "new_count": 3
+      },
+      {
+        "old_start": 2379,
+        "old_count": 5,
+        "new_start": 2395,
+        "new_count": 1
+      },
+      {
+        "old_start": 3574,
+        "old_count": 0,
+        "new_start": 3586,
+        "new_count": 1
+      },
+      {
+        "old_start": 3613,
+        "old_count": 0,
+        "new_start": 3626,
+        "new_count": 1
+      }
+    ],
+    "functions": [
+      {
+        "name": "_continue_saved",
+        "line": 1086
+      },
+      {
+        "name": "prepare_requested_deadline_warning",
+        "line": 2042
+      },
+      {
+        "name": "start_task_creation",
+        "line": 2180
+      },
+      {
+        "name": "continue_task_creation",
+        "line": 2276
+      },
+      {
+        "name": "_handle",
+        "line": 3273
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "0b510bca1be2415cd343bdffe43f310613e8eb23b0223d61aafeadf19cac496e",
+    "after_sha256": "08b27852ef2e59db81c419fb331cfb18cb354cba679c95157c22b6f5a7c6a578"
+  },
+  {
+    "file": "AI_SERVER/app/services/reminder_voice.py",
+    "kind": "production",
+    "added": 86,
+    "deleted": 43,
+    "hunks": [
+      {
+        "old_start": 289,
+        "old_count": 0,
+        "new_start": 289,
+        "new_count": 25
+      },
+      {
+        "old_start": 303,
+        "old_count": 11,
+        "new_start": 328,
+        "new_count": 2
+      },
+      {
+        "old_start": 354,
+        "old_count": 9,
+        "new_start": 370,
+        "new_count": 1
+      },
+      {
+        "old_start": 366,
+        "old_count": 14,
+        "new_start": 374,
+        "new_count": 1
+      },
+      {
+        "old_start": 389,
+        "old_count": 2,
+        "new_start": 384,
+        "new_count": 4
+      },
+      {
+        "old_start": 392,
+        "old_count": 0,
+        "new_start": 389,
+        "new_count": 43
+      },
+      {
+        "old_start": 398,
+        "old_count": 0,
+        "new_start": 438,
+        "new_count": 2
+      },
+      {
+        "old_start": 402,
+        "old_count": 1,
+        "new_start": 444,
+        "new_count": 1
+      },
+      {
+        "old_start": 408,
+        "old_count": 1,
+        "new_start": 450,
+        "new_count": 1
+      },
+      {
+        "old_start": 410,
+        "old_count": 1,
+        "new_start": 452,
+        "new_count": 1
+      },
+      {
+        "old_start": 415,
+        "old_count": 0,
+        "new_start": 457,
+        "new_count": 1
+      },
+      {
+        "old_start": 416,
+        "old_count": 1,
+        "new_start": 459,
+        "new_count": 1
+      },
+      {
+        "old_start": 418,
+        "old_count": 1,
+        "new_start": 461,
+        "new_count": 1
+      },
+      {
+        "old_start": 425,
+        "old_count": 2,
+        "new_start": 468,
+        "new_count": 2
+      }
+    ],
+    "functions": [
+      {
+        "name": "verify_receipt",
+        "line": 289
+      },
+      {
+        "name": "_confirm_change",
+        "line": 314
+      },
+      {
+        "name": "_confirm",
+        "line": 338
+      },
+      {
+        "name": "_finish_plan_reminder",
+        "line": 381
+      },
+      {
+        "name": "reconcile_draft",
+        "line": 390
+      },
+      {
+        "name": "reconcile_plan_results",
+        "line": 398
+      },
+      {
+        "name": "prepare_plan_reminder",
+        "line": 433
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "b10da3a89b590750e44e03a0ca39428fa7667a028a74ec26ad80ba663812bfe3",
+    "after_sha256": "64f19792f7d7a642a31fc7ce37a001066c57207ea66d1b093effb0d44c8ccc56"
+  },
+  {
+    "file": "AI_SERVER/app/services/planning_voice.py",
+    "kind": "production",
+    "added": 12,
+    "deleted": 9,
+    "hunks": [
+      {
+        "old_start": 124,
+        "old_count": 0,
+        "new_start": 124,
+        "new_count": 11
+      },
+      {
+        "old_start": 180,
+        "old_count": 9,
+        "new_start": 191,
+        "new_count": 1
+      }
+    ],
+    "functions": [
+      {
+        "name": "saved_response",
+        "line": 124
+      },
+      {
+        "name": "handle",
+        "line": 135
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "3fe429514497f20895ae2f44fc9c684ff83481f5d207da5175aadd5df9a32e93",
+    "after_sha256": "fe8ba7877cc79a40e45d74904062c05414c8714bdf265d0355370d58ccb608b7"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/planning.py",
+    "kind": "production",
+    "added": 14,
+    "deleted": 2,
+    "hunks": [
+      {
+        "old_start": 397,
+        "old_count": 1,
+        "new_start": 397,
+        "new_count": 1
+      },
+      {
+        "old_start": 405,
+        "old_count": 1,
+        "new_start": 405,
+        "new_count": 13
+      }
+    ],
+    "functions": [
+      {
+        "name": "save",
+        "line": 396
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "6041b52647dac6b2f59f33c1f6db44a94825d6be97d7e0e8fdd3980854a01388",
+    "after_sha256": "ebe855dd0ec891da24a4925d16482c30ce0b52d1e4c1d0cffcbc1ac095e0cb20"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/planning_context.py",
+    "kind": "production",
+    "added": 21,
+    "deleted": 3,
+    "hunks": [
+      {
+        "old_start": 192,
+        "old_count": 1,
+        "new_start": 192,
+        "new_count": 8
+      },
+      {
+        "old_start": 203,
+        "old_count": 2,
+        "new_start": 210,
+        "new_count": 13
+      }
+    ],
+    "functions": [
+      {
+        "name": "commit",
+        "line": 179
+      },
+      {
+        "name": "verified_events",
+        "line": 196
+      },
+      {
+        "name": "reconcile",
+        "line": 212
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "9dab756c882bbd3f32703d603f750d5197bd08e51efe3e126f42531f1cf4b357",
+    "after_sha256": "e054a12fb6e82aa8a343da33bac2788ea6cde50b18741d6572ebbb6776193b6c"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+    "kind": "production",
+    "added": 44,
+    "deleted": 7,
+    "hunks": [
+      {
+        "old_start": 16,
+        "old_count": 0,
+        "new_start": 16,
+        "new_count": 1
+      },
+      {
+        "old_start": 142,
+        "old_count": 0,
+        "new_start": 143,
+        "new_count": 34
+      },
+      {
+        "old_start": 170,
+        "old_count": 1,
+        "new_start": 205,
+        "new_count": 1
+      },
+      {
+        "old_start": 459,
+        "old_count": 0,
+        "new_start": 494,
+        "new_count": 2
+      },
+      {
+        "old_start": 500,
+        "old_count": 1,
+        "new_start": 537,
+        "new_count": 1
+      },
+      {
+        "old_start": 505,
+        "old_count": 1,
+        "new_start": 542,
+        "new_count": 1
+      },
+      {
+        "old_start": 533,
+        "old_count": 1,
+        "new_start": 570,
+        "new_count": 1
+      },
+      {
+        "old_start": 538,
+        "old_count": 1,
+        "new_start": 575,
+        "new_count": 1
+      },
+      {
+        "old_start": 583,
+        "old_count": 1,
+        "new_start": 620,
+        "new_count": 1
+      },
+      {
+        "old_start": 589,
+        "old_count": 1,
+        "new_start": 626,
+        "new_count": 1
+      }
+    ],
+    "functions": [
+      {
+        "name": "execution_receipt",
+        "line": 143
+      },
+      {
+        "name": "reminder_exchange",
+        "line": 181
+      },
+      {
+        "name": "_task_write_exchange",
+        "line": 480
+      },
+      {
+        "name": "_configure_deadline",
+        "line": 537
+      },
+      {
+        "name": "_create_task",
+        "line": 570
+      },
+      {
+        "name": "_update_task",
+        "line": 620
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "e21bc80969c7d7f470009aedcbf43c236f0bb1ea058fdf8cc2628cc76ae91842",
+    "after_sha256": "12f875f5ef96db442243c696e810005c409e34e9c0799fac653fcb8f5ab14086"
+  },
+  {
+    "file": "BE/src/modules/calendar/confirmation.service.ts",
+    "kind": "production",
+    "added": 59,
+    "deleted": 4,
+    "hunks": [
+      {
+        "old_start": 6,
+        "old_count": 1,
+        "new_start": 6,
+        "new_count": 2
+      },
+      {
+        "old_start": 12,
+        "old_count": 1,
+        "new_start": 13,
+        "new_count": 5
+      },
+      {
+        "old_start": 43,
+        "old_count": 1,
+        "new_start": 48,
+        "new_count": 1
+      },
+      {
+        "old_start": 54,
+        "old_count": 1,
+        "new_start": 59,
+        "new_count": 51
+      }
+    ],
+    "functions": [
+      {
+        "name": "hash",
+        "line": 13
+      },
+      {
+        "name": "prepare",
+        "line": 18
+      },
+      {
+        "name": "consumeTask",
+        "line": 51
+      },
+      {
+        "name": "executeTask",
+        "line": 61
+      },
+      {
+        "name": "bound",
+        "line": 85
+      },
+      {
+        "name": "executionReceipt",
+        "line": 90
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "2b169711f3402b6d9d96edf0f0ddaf769e09fa376bb2c5376c0676b9be09f460",
+    "after_sha256": "a232ed0f26355f16ea7b51686ddebd5b62f037734e9be33ea4e1717bf797c9cc"
+  },
+  {
+    "file": "BE/src/modules/calendar/tool-execution.controller.ts",
+    "kind": "production",
+    "added": 49,
+    "deleted": 28,
+    "hunks": [
+      {
+        "old_start": 10,
+        "old_count": 1,
+        "new_start": 10,
+        "new_count": 1
+      },
+      {
+        "old_start": 17,
+        "old_count": 0,
+        "new_start": 17,
+        "new_count": 1
+      },
+      {
+        "old_start": 25,
+        "old_count": 0,
+        "new_start": 26,
+        "new_count": 23
+      },
+      {
+        "old_start": 80,
+        "old_count": 2,
+        "new_start": 104,
+        "new_count": 2
+      },
+      {
+        "old_start": 86,
+        "old_count": 1,
+        "new_start": 110,
+        "new_count": 1
+      },
+      {
+        "old_start": 116,
+        "old_count": 1,
+        "new_start": 140,
+        "new_count": 1
+      },
+      {
+        "old_start": 118,
+        "old_count": 1,
+        "new_start": 142,
+        "new_count": 1
+      },
+      {
+        "old_start": 120,
+        "old_count": 1,
+        "new_start": 144,
+        "new_count": 2
+      },
+      {
+        "old_start": 255,
+        "old_count": 2,
+        "new_start": 280,
+        "new_count": 2
+      },
+      {
+        "old_start": 289,
+        "old_count": 2,
+        "new_start": 314,
+        "new_count": 2
+      },
+      {
+        "old_start": 346,
+        "old_count": 2,
+        "new_start": 371,
+        "new_count": 2
+      },
+      {
+        "old_start": 529,
+        "old_count": 6,
+        "new_start": 554,
+        "new_count": 8
+      },
+      {
+        "old_start": 608,
+        "old_count": 4,
+        "new_start": 635,
+        "new_count": 1
+      },
+      {
+        "old_start": 626,
+        "old_count": 3,
+        "new_start": 650,
+        "new_count": 1
+      },
+      {
+        "old_start": 642,
+        "old_count": 2,
+        "new_start": 664,
+        "new_count": 1
+      }
+    ],
+    "functions": [
+      {
+        "name": "executionReceipt",
+        "line": 27
+      },
+      {
+        "name": "confirmReminder",
+        "line": 95
+      },
+      {
+        "name": "confirmReminderChange",
+        "line": 130
+      },
+      {
+        "name": "confirmDeadlineConfig",
+        "line": 272
+      },
+      {
+        "name": "confirmTaskCreate",
+        "line": 305
+      },
+      {
+        "name": "confirmTaskUpdate",
+        "line": 362
+      },
+      {
+        "name": "confirmSavedPlan",
+        "line": 546
+      },
+      {
+        "name": "eventCreate",
+        "line": 624
+      },
+      {
+        "name": "eventUpdate",
+        "line": 641
+      },
+      {
+        "name": "eventDelete",
+        "line": 656
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "5b90e3f5009595305afd02ff417a2c47722d7e49c718a6738f8def419fb0f4a5",
+    "after_sha256": "1bbf3328745f9b660b9269904a5ca73d78a61142391a21caf925a030370bf18c"
+  },
+  {
+    "file": "BE/src/modules/calendar/tool-execution.dto.ts",
+    "kind": "production",
+    "added": 7,
+    "deleted": 1,
+    "hunks": [
+      {
+        "old_start": 2,
+        "old_count": 1,
+        "new_start": 2,
+        "new_count": 1
+      },
+      {
+        "old_start": 23,
+        "old_count": 0,
+        "new_start": 23,
+        "new_count": 6
+      }
+    ],
+    "functions": [],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "46e9547730a7b500268069a5bc15c4c3912a4c7a6e39a013f77d91c038d3725b",
+    "after_sha256": "19ea04f1b9e021a1522236df2b903e2690da6cf142fcdd7e8bc17074ac5432f3"
+  },
+  {
+    "file": "BE/src/modules/calendar/calendar.repository.ts",
+    "kind": "production",
+    "added": 10,
+    "deleted": 0,
+    "hunks": [
+      {
+        "old_start": 29,
+        "old_count": 0,
+        "new_start": 29,
+        "new_count": 10
+      }
+    ],
+    "functions": [
+      {
+        "name": "executionReceipt",
+        "line": 29
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "b31797f00bc9afabb1681787bb8a223bfe87da13fc5088ec9975bdf5496f3d9e",
+    "after_sha256": "8f877f9696dc7e5eeb2be5a0989feda2e0840e7e8ddf174aef4b83402a69e889"
+  },
+  {
+    "file": "BE/src/modules/calendar/voice-mutation.ts",
+    "kind": "production",
+    "added": 34,
+    "deleted": 0,
+    "hunks": [
+      {
+        "old_start": 18,
+        "old_count": 0,
+        "new_start": 18,
+        "new_count": 34
+      }
+    ],
+    "functions": [
+      {
+        "name": "voiceMutationInput",
+        "line": 19
+      },
+      {
+        "name": "readVoiceReceipt",
+        "line": 30
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "6e001764e0a8ea6a9becabd2ff39b3cb820279163ff736cff3e9ff063e52e6be",
+    "after_sha256": "e41a235dedcd3c27b946882b7bcb4ff0b6908dd51edb0541efe84bf5ca61cc18"
+  },
+  {
+    "file": "BE/src/modules/calendar/planning-commit.ts",
+    "kind": "production",
+    "added": 60,
+    "deleted": 27,
+    "hunks": [
+      {
+        "old_start": 95,
+        "old_count": 0,
+        "new_start": 95,
+        "new_count": 29
+      },
+      {
+        "old_start": 122,
+        "old_count": 0,
+        "new_start": 151,
+        "new_count": 3
+      },
+      {
+        "old_start": 185,
+        "old_count": 25,
+        "new_start": 217,
+        "new_count": 1
+      },
+      {
+        "old_start": 213,
+        "old_count": 2,
+        "new_start": 221,
+        "new_count": 3
+      },
+      {
+        "old_start": 224,
+        "old_count": 0,
+        "new_start": 233,
+        "new_count": 24
+      }
+    ],
+    "functions": [
+      {
+        "name": "readback",
+        "line": 95
+      },
+      {
+        "name": "commitPlanningDraft",
+        "line": 124
+      },
+      {
+        "name": "readPlanningReceipt",
+        "line": 234
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "075988f5abf86acb2a0ae56035a42c70a1d602348f10108af8eb99be705656a7",
+    "after_sha256": "f377362189249ea2aee7d73f229f861bb8165136dee6df2eeb24a9d2606132ae"
+  },
+  {
+    "file": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+    "kind": "production",
+    "added": 4,
+    "deleted": 0,
+    "hunks": [
+      {
+        "old_start": 262,
+        "old_count": 0,
+        "new_start": 262,
+        "new_count": 1
+      },
+      {
+        "old_start": 265,
+        "old_count": 0,
+        "new_start": 266,
+        "new_count": 1
+      },
+      {
+        "old_start": 269,
+        "old_count": 0,
+        "new_start": 271,
+        "new_count": 2
+      }
+    ],
+    "functions": [
+      {
+        "name": "withTransaction",
+        "line": 260
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "65a0b7123d8e28d301bb51451002990f31e7d71fac5b8a6b1d4dd730b6231f44",
+    "after_sha256": "15cabdd038d2adb4ebf95ebef9d81ba372749dcf46e6dc15213e3b6cee97c273"
+  },
+  {
+    "file": "BE/test/planning-commit.spec.ts",
+    "kind": "test",
+    "added": 14,
+    "deleted": 2,
+    "hunks": [
+      {
+        "old_start": 1,
+        "old_count": 1,
+        "new_start": 1,
+        "new_count": 1
+      },
+      {
+        "old_start": 28,
+        "old_count": 1,
+        "new_start": 28,
+        "new_count": 2
+      },
+      {
+        "old_start": 63,
+        "old_count": 0,
+        "new_start": 64,
+        "new_count": 11
+      }
+    ],
+    "functions": [
+      {
+        "name": "setup",
+        "line": 14
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "100dd770d4beccbaa457c2e0dd4c8bd8b43c1d061a9c47ad6d2dd7b22b090521",
+    "after_sha256": "ae1c6a436ed90aeedc119ba355ac9f0635ca5d466b018a3e78a14d93e2dabac2"
+  },
+  {
+    "file": "AI_SERVER/tests/test_planning_engine.py",
+    "kind": "test",
+    "added": 7,
+    "deleted": 3,
+    "hunks": [
+      {
+        "old_start": 547,
+        "old_count": 1,
+        "new_start": 547,
+        "new_count": 1
+      },
+      {
+        "old_start": 562,
+        "old_count": 0,
+        "new_start": 562,
+        "new_count": 4
+      },
+      {
+        "old_start": 582,
+        "old_count": 1,
+        "new_start": 586,
+        "new_count": 1
+      },
+      {
+        "old_start": 584,
+        "old_count": 1,
+        "new_start": 588,
+        "new_count": 1
+      }
+    ],
+    "functions": [
+      {
+        "name": "test_voice_planning_routes_explicit_input_then_reconciles_without_replay",
+        "line": 547
+      },
+      {
+        "name": "run",
+        "line": 574
+      },
+      {
+        "name": "reconcile",
+        "line": 563
+      }
+    ],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "76957db439ac00bd71d1fdb46e859d5482a7b28bbf1719ab588363da8f90421f",
+    "after_sha256": "7c50f07f9eda421a2615a06a2e01c50a57e7fc775729c54c14fa816fcd7a3788"
+  },
+  {
+    "file": "BE/test/reminder-mutations.spec.ts",
+    "kind": "test",
+    "added": 4,
+    "deleted": 1,
+    "hunks": [
+      {
+        "old_start": 127,
+        "old_count": 0,
+        "new_start": 127,
+        "new_count": 1
+      },
+      {
+        "old_start": 133,
+        "old_count": 1,
+        "new_start": 134,
+        "new_count": 3
+      }
+    ],
+    "functions": [],
+    "baseline": "pre-edit-snapshot",
+    "before_sha256": "feaafc3a3f3f04f8e7ec2dabe39042e5d215ad1d4a45c41d28b8a4e9582569c8",
+    "after_sha256": "7b75f685b5c17d87ae1867d092f7e737fe96361ec4aa645766df433ee30fa7a6"
+  },
+  {
+    "file": "AI_SERVER/tests/test_execution_reconciliation_dispatch.py",
+    "kind": "test",
+    "added": 260,
+    "deleted": 0,
+    "hunks": [
+      {
+        "old_start": 1,
+        "old_count": 0,
+        "new_start": 1,
+        "new_count": 260
+      }
+    ],
+    "functions": [
+      {
+        "name": "receipt_fixture",
+        "line": 10
+      },
+      {
+        "name": "test_reconcile_lost_response_never_resends_success_or_unknown",
+        "line": 38
+      },
+      {
+        "name": "test_retry_only_proven_failed_step_prepares_fresh_confirmation",
+        "line": 57
+      },
+      {
+        "name": "test_cancelled_http_request_is_reconciled_without_replaying_mutation",
+        "line": 79
+      },
+      {
+        "name": "test_reconnect_or_other_binding_does_not_guess_chain",
+        "line": 98
+      },
+      {
+        "name": "test_retry_failed_reminder_keeps_plan_and_successful_sibling",
+        "line": 111
+      },
+      {
+        "name": "test_unknown_reminder_requires_receipt_before_retry",
+        "line": 129
+      },
+      {
+        "name": "test_lost_plan_response_reconciles_then_prepares_reminders_without_second_commit",
+        "line": 142
+      },
+      {
+        "name": "test_retry_reminder_reads_new_snapshot_and_waits_for_confirmation",
+        "line": 164
+      },
+      {
+        "name": "test_malformed_receipt_never_falls_back_to_confirm_endpoint",
+        "line": 182
+      },
+      {
+        "name": "test_unknown_calendar_skips_dependency_runs_independent_then_resumes_from_receipt",
+        "line": 193
+      },
+      {
+        "name": "test_adapter_receipt_binding_and_read_only_transport",
+        "line": 232
+      },
+      {
+        "name": "lose_response",
+        "line": 15
+      },
+      {
+        "name": "lookup",
+        "line": 22
+      },
+      {
+        "name": "run",
+        "line": 39
+      },
+      {
+        "name": "run",
+        "line": 58
+      },
+      {
+        "name": "run",
+        "line": 80
+      },
+      {
+        "name": "run",
+        "line": 101
+      },
+      {
+        "name": "run",
+        "line": 112
+      },
+      {
+        "name": "run",
+        "line": 130
+      },
+      {
+        "name": "run",
+        "line": 144
+      },
+      {
+        "name": "run",
+        "line": 165
+      },
+      {
+        "name": "run",
+        "line": 183
+      },
+      {
+        "name": "run",
+        "line": 196
+      },
+      {
+        "name": "respond",
+        "line": 240
+      },
+      {
+        "name": "token",
+        "line": 253
+      },
+      {
+        "name": "run",
+        "line": 254
+      },
+      {
+        "name": "cancel",
+        "line": 82
+      },
+      {
+        "name": "missing",
+        "line": 134
+      },
+      {
+        "name": "lose",
+        "line": 147
+      },
+      {
+        "name": "lookup",
+        "line": 151
+      },
+      {
+        "name": "malformed",
+        "line": 185
+      },
+      {
+        "name": "prepare",
+        "line": 202
+      },
+      {
+        "name": "confirm",
+        "line": 203
+      },
+      {
+        "name": "execute",
+        "line": 204
+      },
+      {
+        "name": "lookup",
+        "line": 212
+      }
+    ],
+    "baseline": "new-file",
+    "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "after_sha256": "2b9c2d905a6ff0bdc52aee4737ab1b32f8028647b3c16bdde222805ae1e33c51"
+  },
+  {
+    "file": "BE/test/execution-reconciliation.spec.ts",
+    "kind": "test",
+    "added": 113,
+    "deleted": 0,
+    "hunks": [
+      {
+        "old_start": 1,
+        "old_count": 0,
+        "new_start": 1,
+        "new_count": 113
+      }
+    ],
+    "functions": [
+      {
+        "name": "fixture",
+        "line": 10
+      }
+    ],
+    "baseline": "new-file",
+    "before_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "after_sha256": "7a1208105b95690f5c62671e939f9e04279dce7a7d2fa251af4b2bdf71e665e9"
+  }
+]

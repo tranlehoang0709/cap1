@@ -1,0 +1,201 @@
+--- before/AGENTS.md
++++ after/AGENTS.md
+@@ -7,6 +7,9 @@
+ - Preserve General Chat and Conversation Profile. Keep experimental conversation recovery disabled for acceptance unless separately verified and explicitly enabled.
+ - Tool calls prepare proposals; only authenticated user confirmation bound to pending/revision permits execution. Report success only from verified Backend receipt/readback. Assistant history is not execution evidence.
+ - Keep scoped authorization, idempotency and resource isolation. Single-agent requests override delegation defaults for that task.
++- Native replay discipline (31L.10A.8): `create_9` in the verified baseline contains a real auto-selected Calendar CREATE call, but proves selection/validation only, not mutation or reliability across utterances. Reuse the shared Provider/Runner/Registry/Bridge for every domain.
++- Build `LLMRequest.system_prompt` from the Backend profile through `local_voice_prompt`; never feed an already serialized wire system message back into the Provider. The Provider owns its language/time additions. Pin trusted reference time only in offline golden-request tests.
++- Keep wire parity and recorded SSE replay tests separate from live selection, proposal, user confirmation, execution and receipt/readback acceptance. Current regression: `AI_SERVER/tests/test_native_proven_request_31l10a8.py`. Technical method: `AI_SERVER/docs/native-tool-calling/verified-method.json`.
+ 
+ Phiên Codex chính là Manager. Với nhiệm vụ triển khai, Manager giữ nguyên yêu cầu gốc, xác định phạm vi và phân công cho hai custom subagent của dự án. Manager không sửa source nghiệp vụ.
+ 
+--- before/AI_SERVER/.codex/prompt31l10a7-evidence/native-smoke.py
++++ after/AI_SERVER/.codex/prompt31l10a7-evidence/native-smoke.py
+@@ -9,7 +9,7 @@
+ from app.models.llm import LLMRequest,ProviderToolCall,ProviderDelta,ProviderDone,ConversationKey
+ from app.personal_assistant.tool_registry import native_tool_definitions
+ from app.services.audio_context import AudioContext
+-from app.services.live_local import handle_native_tool_calls
++from app.services.live_local import handle_native_tool_calls, local_voice_prompt
+ from app.services.calendar_voice import CalendarVoiceWorkflow
+ from app.clients.backend import BackendClient,ServiceTokens,ClientLimits
+ from app.services.device_auth import AuthorizedSession
+@@ -18,10 +18,8 @@
+ from pydantic import SecretStr
+ OUT=Path(__file__).parent
+ async def main():
+- old=Path(os.environ['LOCALAPPDATA'])/'AIVA-IoT/native-dev/business-capture/capture-20261205T013758Z-74c9563a/turn.jsonl'
+- rows=[json.loads(l) for l in old.read_text(encoding='utf-8').splitlines()]
+- body=next(r['body'] for r in rows if r.get('stage')=='native.request')
+- system=body['messages'][0]['content'];allowed={'schedule.query','memory.query','task.query','task.unfinished_query','reminder.query','plan.query','report.generate','event.create'}
++ output_file=OUT/('native-smoke-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')+'.json')
++ allowed={'schedule.query','memory.query','task.query','task.unfinished_query','reminder.query','plan.query','report.generate','event.create'}
+  tools=native_tool_definitions(allowed,proposals=True)
+  settings=LocalLLMSettings();adapter=LlamaServerAdapter(settings);results=[]
+  b=json.loads((ROOT/'.codex/prompt31l9b2-evidence/calendar-create-session.json').read_text())
+@@ -29,10 +27,14 @@
+  async with BackendClient('http://127.0.0.1:43000',ServiceTokens(SecretStr('c'*43),SecretStr('d'*43),SecretStr('e'*43)),ClientLimits(8,2,65536),allow_local_http=True) as backend:
+   session=AuthorizedSession(backend,DeviceProof(deviceUid=creds['deviceUid'],credential=SecretStr(creds['credential'])),Authorization(allowed=True,ownerUserId='9',deviceId='6'))
+   session.key=ConversationKey('9',b['session'],'6')
++  config=await session.resolve(AudioContext(deadline=time.monotonic()+10))
++  # LLMRequest owns the base prompt. Only Provider owns wire language/time additions.
++  system=local_voice_prompt(config.profile.systemPrompt or settings.system_prompt,
++                           config.userDisplayName,native_tools=True)
+   schedule=BackendScheduleAdapter('http://127.0.0.1:43000','b'*43,delegation_provider=session.calendar_delegation)
+   cases=['Tạo lịch học đàn ngày 07/12/2026 từ 11:00 đến 12:00','Tạo lịch tập yoga ngày 07/12/2026 từ 06:00 đến 07:00 hằng ngày đến ngày 13/12/2026','Làm sao để học tiếng Anh hiệu quả?']
+   for i,text in enumerate(cases):
+-   req=LLMRequest(session.key,'smoke-'+str(i),text,system,(),LLMSettings(model=body['model'],max_output_tokens=body['max_tokens'],max_output_chars=4000,voice_chat_streaming=True),tools=tools)
++   req=LLMRequest(session.key,'smoke-'+str(i),text,system,(),LLMSettings(model=config.model.modelCode,max_output_tokens=settings.voice_chat_max_output_tokens,max_output_chars=settings.voice_chat_max_output_chars,voice_chat_streaming=True),tools=tools)
+    start=time.monotonic();first=None;calls=[];textout=[];done=None;error=None
+    try:
+     async for event in adapter.stream(req,AudioContext(deadline=time.monotonic()+settings.timeout_seconds)):
+@@ -46,6 +48,6 @@
+     flow=CalendarVoiceWorkflow()
+     result['workflow']=await handle_native_tool_calls(req,tuple(calls),AudioContext(deadline=time.monotonic()+20),session=session,schedule=schedule,calendar_workflow=flow,voice_session_id=b['websocket_session'],allowed_tools=allowed,proposals=True)
+     result['drafts']=[{k:v for k,v in d.items() if k in ('state','title','starts_at','ends_at','recurrence_rule','pending_id')} for d in flow._drafts.values()]
+-   results.append(result);(OUT/'native-smoke.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(result,ensure_ascii=False),flush=True)
++   results.append(result);output_file.write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(result,ensure_ascii=False),flush=True)
+  await adapter.aclose()
+ asyncio.run(main())
+--- before/AI_SERVER/tests/test_native_proven_request_31l10a8.py
++++ after/AI_SERVER/tests/test_native_proven_request_31l10a8.py
+@@ -0,0 +1,50 @@
++"""Recorded real SSE replay is protocol evidence, not live Native E2E."""
++import asyncio
++import json
++from datetime import datetime
++from pathlib import Path
++
++import httpx
++from pydantic import SecretStr
++from app.clients.local.llama import LlamaServerAdapter
++from app.core.runtime_config import LocalLLMSettings
++from app.core.llm_config import LLMSettings
++from app.models.llm import ConversationKey, LLMRequest, ProviderToolCall, ProviderDone
++from app.personal_assistant.prompt import foundation_chat_prompt
++from app.personal_assistant.tool_registry import native_tool_analysis
++from app.services.audio_context import AudioContext
++from app.services.live_local import local_voice_prompt
++
++
++def test_proven_create_wire_and_real_fragments_remain_compatible():
++    async def check():
++        records = json.loads((Path(__file__).parents[1] / 'docs/native-tool-calling/verified-baselines.json').read_text(encoding='utf-8'))
++        record = next(r for r in records['records'] if r['case'] == 'create_9')
++        wire = record['request']
++        seen = []
++
++        async def respond(request):
++            seen.append(json.loads(request.content))
++            return httpx.Response(200, text=''.join('data: '+json.dumps(packet)+'\n\n'
++                for packet in record['raw_packets'])+'data: [DONE]\n\n')
++
++        adapter = LlamaServerAdapter(LocalLLMSettings(api_key=SecretStr('offline-replay')))
++        adapter._model_id = wire['model']
++        adapter._client = httpx.AsyncClient(transport=httpx.MockTransport(respond))
++        request = LLMRequest(ConversationKey('9','offline','6'), 'replay',
++            wire['messages'][-1]['content'],
++            local_voice_prompt(foundation_chat_prompt(), 'owner', native_tools=True), (),
++            LLMSettings(model=wire['model'], max_output_tokens=wire['max_tokens'],
++                        max_output_chars=4000, voice_chat_streaming=True),
++            tools=tuple(wire['tools']), reference_time=datetime.fromisoformat('2026-12-05T03:17:10+07:00'))
++        try:
++            events = [event async for event in adapter.stream(request, AudioContext(deadline=None))]
++            assert seen == [wire]
++            calls = [event.call for event in events if isinstance(event, ProviderToolCall)]
++            assert [{'name':call.name,'arguments':call.arguments} for call in calls] == record['assembled_calls']
++            assert isinstance(events[-1], ProviderDone) and events[-1].reason == 'tool_calls'
++            operation = native_tool_analysis(calls[0], request, {'event.create'}, proposals=True).operations[0]
++            assert operation.action == 'create' and operation.entities.title == 'ôn toán'
++        finally:
++            await adapter.aclose()
++    asyncio.run(check())
+--- before/AI_SERVER/docs/native-tool-calling/verified-method.json
++++ after/AI_SERVER/docs/native-tool-calling/verified-method.json
+@@ -0,0 +1,85 @@
++{
++  "scope": "Shared native transport and grounded workflow bridge; not proof of stable automatic selection",
++  "historical_success": {
++    "artifact": "verified-baselines.json",
++    "case": "create_9",
++    "tool": "event_create_proposal",
++    "choice": "auto",
++    "finish_reason": "tool_calls",
++    "raw_arguments": {
++      "period_text": "21/12/2026",
++      "query": "?n to?n",
++      "title": "?n To?n"
++    },
++    "ttft_s": 12.6756744,
++    "total_s": 15.619959,
++    "validation": "accepted",
++    "proposal_confirmation_execution_receipt": "Not established by historical probe"
++  },
++  "canonical_flow": [
++    "Authenticated Backend configuration -> local_voice_prompt(base profile, display name, native_tools=True)",
++    "LLMRequest: original user text, isolated conversation history, allowed tools, auto choice, trusted reference time",
++    "LlamaServerAdapter: one serialization; single language/time augmentation; tools and tool_choice at payload top level; stream=True; enable_thinking=False",
++    "Provider assembles native tool_calls fragments by index/id; accepts complete tool_calls finish only; no argument extraction from text",
++    "LLMRunner: bound conversation, bounded tool rounds, mixed-stream safety, role=tool/tool_call_id continuation or terminal server reply",
++    "Registry.native_tool_analysis: named allowed tool, grounded original text, Interpretation/Operation validation",
++    "Existing dispatcher -> domain workflow -> lookup/conflict -> proposal/pending",
++    "Authenticated user confirmation bound to pending/revision -> Backend authorization/mutation -> receipt/readback -> server terminal response"
++  ],
++  "request_contract": {
++    "model": "Gemma Q4_0 unchanged",
++    "temperature": 0.7,
++    "top_p": 0.95,
++    "top_k": 64,
++    "max_tokens": 768,
++    "tool_choice": "auto",
++    "stream": true,
++    "stream_options": {
++      "include_usage": true
++    },
++    "chat_template_kwargs": {
++      "enable_thinking": false
++    },
++    "do_not_change_production_prompt": true
++  },
++  "reuse_domains": [
++    "Calendar",
++    "Planning",
++    "Memory",
++    "Task",
++    "Task Progress",
++    "Reminder",
++    "Reporting",
++    "PA-23"
++  ],
++  "extension_rule": "Expose only existing authorized workflow aliases. Reuse shared transport/validator/dispatcher; never create per-domain native routers or claim the model reliably selects a tool for every domain.",
++  "integration_bug_fixed": "31L.10A.7 smoke harness fed a captured wire system message back into Provider, duplicating language/time additions. Harness now resolves Backend base profile and uses the same builder as runtime; historical outputs preserved.",
++  "evidence_31l10a8": {
++    "offline_wire_parity": true,
++    "recorded_sse_reassembled": true,
++    "validator_create": true,
++    "offline_is_native_e2e": false,
++    "corrected_smoke_requests": 2,
++    "corrected_smoke_input": "T?o l?ch h?c ??n ng?y 07/12/2026 t? 11:00 ??n 12:00",
++    "old_catalog_calls": 0,
++    "current_catalog_calls": 0,
++    "schema_difference": [
++      "start",
++      "end"
++    ],
++    "schema_difference_not_proven_causal": true,
++    "generation_s": [
++      22.5563286,
++      22.5588962
++    ],
++    "raw_current_smoke_artifact": "../../.codex/prompt31l10a8-evidence/corrected-native-smoke.json"
++  },
++  "limitations": [
++    "Historical single CREATE success is capability evidence, not stability evidence",
++    "Old short-system Calendar query successes cannot be deployed by replacing the active Conversation Profile",
++    "Current two smoke utterances differ from the historical CREATE utterance; they do not prove exact historical request now fails",
++    "Long-profile/system interaction observed in earlier Calendar query A/B is not proof of a specific offending instruction across domains",
++    "Three free-text execution-safety xfails remain",
++    "Do not keep probing/prompts indefinitely; no Provider/runtime change without evidence"
++  ]
++}

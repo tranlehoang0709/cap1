@@ -1,0 +1,155 @@
+{
+  "prompt": 20,
+  "branch": "tichhopv7",
+  "baseline": "cfac4951",
+  "files": [
+    {
+      "file": "BE/src/modules/personal-assistant/recurrence.ts",
+      "added": 12,
+      "removed": 8
+    },
+    {
+      "file": "BE/src/modules/calendar/reminder-storage.ts",
+      "added": 37,
+      "removed": 1
+    },
+    {
+      "file": "BE/src/modules/calendar/voice-mutation.ts",
+      "added": 58,
+      "removed": 6
+    },
+    {
+      "file": "BE/src/modules/calendar/calendar.repository.ts",
+      "added": 4,
+      "removed": 4
+    },
+    {
+      "file": "BE/src/modules/calendar/calendar.service.ts",
+      "added": 3,
+      "removed": 1
+    },
+    {
+      "file": "BE/src/modules/calendar/confirmation.service.ts",
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "file": "BE/src/modules/calendar/tool-execution.controller.ts",
+      "added": 10,
+      "removed": 2
+    },
+    {
+      "file": "BE/src/modules/calendar/tool-execution.dto.ts",
+      "added": 6,
+      "removed": 0
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+      "added": 11,
+      "removed": 22
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+      "added": 4,
+      "removed": 85
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.controller.ts",
+      "added": 4,
+      "removed": 12
+    },
+    {
+      "file": "AI_SERVER/app/services/calendar_voice.py",
+      "added": 65,
+      "removed": 24
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+      "added": 3,
+      "removed": 1
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/schema.py",
+      "added": 4,
+      "removed": 0
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/delete_semantics.py",
+      "added": 5,
+      "removed": 1
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/prompts/domains/calendar_reminders.md",
+      "added": 2,
+      "removed": 0
+    },
+    {
+      "file": "frontend/next-app/src/lib/personal-assistant.ts",
+      "added": 3,
+      "removed": 1
+    },
+    {
+      "file": "frontend/next-app/src/components/user/PersonalAssistantTasks.tsx",
+      "added": 16,
+      "removed": 16
+    },
+    {
+      "file": "BE/src/modules/calendar/calendar.controller.ts",
+      "added": 4,
+      "removed": 1
+    },
+    {
+      "file": "BE/test/occurrence-binding.spec.ts",
+      "added": 1,
+      "removed": 64
+    },
+    {
+      "file": "BE/test/occurrence-json.spec.ts",
+      "added": 2,
+      "removed": 2
+    },
+    {
+      "file": "BE/test/fixtures/recurring-store.ts",
+      "added": 85,
+      "removed": 0
+    },
+    {
+      "file": "BE/test/recurring-delete.spec.ts",
+      "added": 121,
+      "removed": 0
+    },
+    {
+      "file": "AI_SERVER/tests/test_recurring_delete.py",
+      "added": 132,
+      "removed": 0
+    },
+    {
+      "file": "frontend/next-app/tests/recurring-delete.test.ts",
+      "added": 16,
+      "removed": 0
+    }
+  ],
+  "added": 609,
+  "removed": 252,
+  "checks": {
+    "backend_build": "PASS",
+    "frontend_typecheck": "PASS",
+    "backend_tests": 95,
+    "ai_tests": 166,
+    "frontend_tests": 15,
+    "mysql_readonly_contract_cases": 3,
+    "ast": "PASS",
+    "git_diff_check": "PASS"
+  },
+  "runtime": "NOT TESTED",
+  "limitations": [
+    "Single occurrence deletion fails closed for active legacy reminders without authoritative occurrence binding.",
+    "Queued or sent deliveries are preserved; recall is not asserted."
+  ],
+  "unchanged": [
+    "37-table schema",
+    "firmware/audio",
+    "real user data",
+    "running services"
+  ]
+}

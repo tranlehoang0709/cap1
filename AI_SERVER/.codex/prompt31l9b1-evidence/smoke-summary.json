@@ -1,0 +1,80 @@
+[
+  {
+    "case": "general_chat",
+    "runner": "before",
+    "passed": true,
+    "first_sentence_available_ms": 3382.038499999908,
+    "first_tts_safe_ms": 3382.4632000000747,
+    "total_ms": 5611.368599999878,
+    "finish_ms": 5609.911099999863,
+    "calls": [],
+    "backend": [],
+    "answer": "Bầu trời có màu xanh là do hiện tượng tán xạ Rayleigh. Khi ánh sáng mặt trời đi vào bầu khí quyển, các phân tử không khí sẽ tán xạ ánh sáng xanh nhiều hơn các màu khác."
+  },
+  {
+    "case": "general_chat",
+    "runner": "after",
+    "passed": true,
+    "first_sentence_available_ms": 1860.8124000002135,
+    "first_tts_safe_ms": 1861.028300000271,
+    "total_ms": 3770.747200000187,
+    "finish_ms": 3769.4784000000254,
+    "calls": [],
+    "backend": [],
+    "answer": "Bầu trời có màu xanh là do hiện tượng tán xạ ánh sáng trong khí quyển Trái Đất. Các phân tử khí trong không khí tán xạ ánh sáng mặt trời, và ánh sáng xanh bị tán xạ nhiều nhất."
+  },
+  {
+    "case": "native_chat",
+    "runner": "before",
+    "passed": true,
+    "first_sentence_available_ms": 19617.218900000353,
+    "first_tts_safe_ms": 19617.402400000174,
+    "total_ms": 21929.339900000286,
+    "finish_ms": 21928.162000000157,
+    "calls": [],
+    "backend": [],
+    "answer": "Bầu trời có màu xanh là do hiện tượng tán xạ ánh sáng trong khí quyển Trái Đất. Khi ánh sáng mặt trời chiếu vào khí quyển, các phân tử không khí sẽ tán xạ ánh sáng xanh nhiều hơn các màu khác."
+  },
+  {
+    "case": "native_chat",
+    "runner": "after",
+    "passed": true,
+    "first_sentence_available_ms": 2014.4736000002013,
+    "first_tts_safe_ms": 6125.422300000082,
+    "total_ms": 6125.495300000239,
+    "finish_ms": 6124.30650000033,
+    "calls": [],
+    "backend": [],
+    "answer": "Bầu trời có màu xanh là do hiện tượng tán xạ ánh sáng trong khí quyển Trái Đất. Khi ánh sáng từ Mặt Trời đi vào bầu khí quyển, các phân tử không khí sẽ tán xạ ánh sáng này theo mọi hướng. Ánh sáng xanh bị tán xạ nhiều nhất, nên chúng ta nhìn thấy bầu trời có màu xanh."
+  },
+  {
+    "case": "native_reminder",
+    "runner": "before",
+    "passed": false,
+    "first_sentence_available_ms": 5742.661899999803,
+    "first_tts_safe_ms": 5742.781699999796,
+    "total_ms": 6840.336999999636,
+    "finish_ms": 6838.79829999978,
+    "calls": [
+      {
+        "id": "krSO2FofE3aDxHajMEhZ9voWYLzhJ5dq",
+        "name": "schedule_query",
+        "arguments": "{\"query\":\"thời điểm nhắc của lịch NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+      }
+    ],
+    "backend": [],
+    "answer": "Tôi không tìm thấy lịch nào có tên NativeDiagnosisMeeting cả. Bạn vui lòng kiểm tra lại tên lịch giúp tôi nhé."
+  },
+  {
+    "case": "native_reminder",
+    "runner": "after",
+    "passed": false,
+    "first_sentence_available_ms": null,
+    "first_tts_safe_ms": 1503.506699999889,
+    "total_ms": 1503.5788999998658,
+    "finish_ms": 1502.4373999999625,
+    "calls": [],
+    "backend": [],
+    "answer": "Bạn muốn tôi đọc thời điểm nhắc của sự kiện nào trong lịch vậy?"
+  }
+]

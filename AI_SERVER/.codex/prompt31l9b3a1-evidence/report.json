@@ -1,0 +1,67 @@
+{
+  "status": "PASS_MEMORY_INTEGRATION",
+  "native_e2e": "NOT_TESTED; injected calls are not native E2E",
+  "tool_selection": "BLOCKED_UNCHANGED; no Gemma requests or prompt experiments in this task",
+  "cause": "Native bridge omitted query_fields and category for broad recall. Semantic reader consequently asked for internal scope instead of reading Backend.",
+  "contract": {
+    "category": [
+      "all",
+      "personal_information",
+      "addressing",
+      "preference",
+      "habit"
+    ],
+    "default_category": "all",
+    "query_fields": [
+      "content",
+      "period",
+      "time",
+      "frequency",
+      "recurrence"
+    ],
+    "default_query_fields": [
+      "content"
+    ],
+    "attribute_rule": "Time/period/frequency/recurrence only for habit; other scopes content only. Targeted query requires a category.",
+    "validation": "Unknown/empty/ill-typed/duplicate fields and forged owner arguments rejected before Backend."
+  },
+  "reuse": "Existing native registry -> validated Operation/MemoryUnderstanding -> existing authenticated Memory reader. General scope reuses _read_voice_memory(summary); existing category handlers unchanged. No workflow/parser/router added.",
+  "tests": {
+    "targeted": "75 passed (22 new cases)",
+    "real_backend_injected": "15 checks passed: 7 cases x2owners plus owner mismatch403",
+    "owner9": "1 existing item; general/habit return verified content, profile/preference do not expose unrelated habit",
+    "owner10": "0 items; verified empty responses without owner9 data",
+    "readback": "Memory values unchanged before/after; valid query exactly1Backend read; invalid arguments0reads"
+  },
+  "consent": "No new storage/mutation authority. Existing device-owned Backend READ and consent filtering/validation retained.",
+  "deployment": "Not restarted or deployed to Xiaozhi during this integration task. Running AI retains previous imported source until approved development restart.",
+  "unchanged": "Endpoint/device credential,8readonlytool names,mutation guard,model,firmware,STT/TTS/VAD and37table schema. No production restart/commit/push.",
+  "changes": [
+    {
+      "file": "app/personal_assistant/tool_registry.py",
+      "added": 24,
+      "deleted": 1,
+      "hunks": [
+        "@@ -178,7 +178,7 @@",
+        "@@ -192,6 +192,13 @@",
+        "@@ -253,6 +260,22 @@"
+      ]
+    },
+    {
+      "file": "app/services/voice_memory.py",
+      "added": 5,
+      "deleted": 0,
+      "hunks": [
+        "@@ -467,6 +467,11 @@"
+      ]
+    },
+    {
+      "file": "tests/test_memory_native_integration_31l9b3a1.py",
+      "added": 52,
+      "deleted": 0,
+      "hunks": [
+        "@@ -0,0 +1,52 @@"
+      ]
+    }
+  ]
+}

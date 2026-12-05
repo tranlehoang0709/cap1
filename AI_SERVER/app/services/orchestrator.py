@@ -108,6 +108,7 @@ class AIOrchestrator:
                  chat_generation_seconds: float = 90,
                  chat_playback_seconds: float = 180,
                  chat_segment_chars: int | None = None,
+                 native_tools=(), native_tool_handler=None, native_tool_choice='auto',
                  clock_ms: Callable[[], float] = lambda: time.monotonic() * 1000):
         self.key = key  # Must come from trusted auth, never wire session_id.
         self.stt, self.llm, self.tts, self.output = stt, llm, tts, output
@@ -124,6 +125,9 @@ class AIOrchestrator:
         self.chat_generation_seconds = chat_generation_seconds
         self.chat_playback_seconds = chat_playback_seconds
         self.chat_segment_chars = chat_segment_chars
+        self.native_tools = tuple(native_tools)
+        self.native_tool_handler = native_tool_handler
+        self.native_tool_choice = native_tool_choice
         self.clock = clock_ms
         self.conversation = Conversation(key, max_turns=limits.history_turns, max_history_chars=limits.history_chars)
         self.playback = PlaybackScheduler(key, playback_limits)
@@ -531,7 +535,11 @@ class AIOrchestrator:
                     context.deadline = context.response_started_at + (
                         self.chat_playback_seconds if self.chat_runner else self.limits.turn_deadline_seconds)
                 runner = self.chat_runner or self.runner
-                texts = runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt, turn.audio.context)
+                native_options = ({'tools': self.native_tools, 'tool_handler': self.native_tool_handler,
+                                   'tool_choice': self.native_tool_choice}
+                                  if self.native_tools else {})
+                texts = runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt,
+                                      turn.audio.context, **native_options)
             phase = "playback" if direct is not None else "chat_playback"
             diagnostic_token = pa01_diagnostic_session_ref.set(self.pa01_session_ref)
             voice_token = voice_turn_ref.set(self._ref())

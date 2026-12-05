@@ -1,0 +1,12 @@
+--- before/live_local.py
++++ after/live_local.py
+@@ -346,7 +346,8 @@
+                         return await handled('calendar_workflow', reply)
+             # Only authenticated user utterances supply facts. Assistant
+             # promises and confirmations are never proposal/execution evidence.
+-            source = [message.text for message in history[-12:] if message.role == 'user'] + [transcript]
++            source = ([message.text for message in history[-12:] if message.role == 'user'] + [transcript]
++                      if os.getenv('AIVA_EXPERIMENTAL_CONVERSATION_RECOVERY') == 'true' else [transcript])
+             for index, text in enumerate(source[:-1]):
+                 if classify_confirmation(text) in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
+                     source = source[index + 1:]

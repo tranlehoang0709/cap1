@@ -1,0 +1,28 @@
+{
+  "receipt": {
+    "status": "SUCCESS",
+    "execution_id": "voice-d60c3f240d6645489aab846c0cc9193c",
+    "data": {
+      "id": "86",
+      "replay": true
+    },
+    "user_id": "9",
+    "device_id": "4",
+    "session_id": "c1a-fe2e7b4644fc4f94ad03f8c3277e94ac",
+    "scope": "event.create"
+  },
+  "expired_grant_replay_status": "FORBIDDEN",
+  "http_trace": [
+    [
+      "event.create",
+      403
+    ],
+    [
+      "event-confirm",
+      409
+    ]
+  ],
+  "invalid_pending_rejected": true,
+  "real_expired_confirmation": "NOT_TESTED: old pending cannot distinguish expiry from process restart; no TTL override",
+  "grant_unchanged": true
+}

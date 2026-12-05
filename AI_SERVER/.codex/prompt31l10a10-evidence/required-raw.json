@@ -1,0 +1,841 @@
+{
+  "case": "required",
+  "changed_fields": [
+    "tool_choice"
+  ],
+  "packets": [
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "role": "assistant",
+            "content": null
+          }
+        }
+      ],
+      "created": 1796438955,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "id": "td83M7DSbyswgaVOECjd1ULNivqtDBZ7",
+                "type": "function",
+                "function": {
+                  "name": "event_create_proposal",
+                  "arguments": "{"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438956,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\"period"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438956,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "_"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438956,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "text"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438956,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\":"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438956,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\""
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438956,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "2"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438956,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "1"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438956,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "/"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438956,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "1"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438956,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "2"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438956,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "/"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "2"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "0"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "2"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "6"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\""
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": ","
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\"query"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\":"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\""
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "ôn"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": " toán"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438957,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\""
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": ","
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\"title"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\":"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\""
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "Ô"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "n"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": " Toán"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\""
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "}"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": "tool_calls",
+          "index": 0,
+          "delta": {}
+        }
+      ],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [],
+      "created": 1796438958,
+      "id": "chatcmpl-upjJ9RmTXpvzFLCv0sMvoOqfY4jLf7Ku",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk",
+      "usage": {
+        "completion_tokens": 43,
+        "prompt_tokens": 1529,
+        "total_tokens": 1572,
+        "prompt_tokens_details": {
+          "cached_tokens": 1528
+        }
+      },
+      "timings": {
+        "cache_n": 1528,
+        "prompt_n": 1,
+        "prompt_ms": 132.745,
+        "prompt_per_token_ms": 132.745,
+        "prompt_per_second": 7.533240423368111,
+        "predicted_n": 43,
+        "predicted_ms": 3540.604,
+        "predicted_per_token_ms": 84.30009523809524,
+        "predicted_per_second": 11.862382802482289
+      }
+    }
+  ],
+  "first_event_s": 0.8653023000001667,
+  "http": 200,
+  "total_s": 3.725349900000083,
+  "text": "",
+  "finish_reason": [
+    "tool_calls"
+  ],
+  "calls": [
+    {
+      "name": "event_create_proposal",
+      "arguments": "{\"period_text\":\"21/12/2026\",\"query\":\"ôn toán\",\"title\":\"Ôn Toán\"}"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 31,
+    "deleted": 0,
+    "lines": [
+      "@@ -333,6 +333,37 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/calendar_voice.py",
+    "added": 14,
+    "deleted": 4,
+    "lines": [
+      "@@ -2201,8 +2201,8 @@",
+      "@@ -2213,7 +2213,8 @@",
+      "@@ -2241,7 +2242,7 @@",
+      "@@ -2254,6 +2255,8 @@",
+      "@@ -2353,6 +2356,13 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+    "added": 4,
+    "deleted": 2,
+    "lines": [
+      "@@ -521,10 +521,11 @@",
+      "@@ -532,7 +533,7 @@",
+      "@@ -540,6 +541,7 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/calendar/tool-execution.dto.ts",
+    "added": 1,
+    "deleted": 0,
+    "lines": [
+      "@@ -124,6 +124,7 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/calendar/tool-execution.controller.ts",
+    "added": 1,
+    "deleted": 1,
+    "lines": [
+      "@@ -273,7 +273,7 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/tests/test_task_priority_create.py",
+    "added": 30,
+    "deleted": 0,
+    "lines": [
+      "@@ -0,0 +1,30 @@"
+    ]
+  }
+]

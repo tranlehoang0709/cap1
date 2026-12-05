@@ -1,4 +1,4 @@
-"""Backend-authorized Local STT, llama.cpp LLM and Piper TTS robot pipeline."""
+﻿"""Backend-authorized Local STT, llama.cpp LLM and Piper TTS robot pipeline."""
 import json
 import time
 import os
@@ -8,7 +8,7 @@ import re
 from app.clients.local.voice import OPUS_FORMAT
 from app.core.llm_config import LLMSettings
 from app.models.llm import Message
-from app.clients.backend import BackendError
+from app.clients.backend import BackendCode, BackendError
 from app.models.tts import PlaybackLimits, TTSConfig
 from app.services.audio_context import AudioContext, VoiceDeadlines
 from app.services.backend_execution import QuotaLLMAdapter
@@ -24,12 +24,15 @@ from app.services.voice_memory import (
     _memory_read_error,
     voice_memory_consent_prompt, voice_memory_create,
     voice_memory_create_from_semantic_analysis,
+    voice_memory_change,
+    existing_memory_change,
+    unresolved_memory_statement,
 )
-from app.services.reminder_voice import handle_reminder_receipt
+from app.services.reminder_voice import handle_deadline_receipt, handle_reminder_receipt
 from app.personal_assistant.backend_schedule import BackendScheduleAdapter
 from app.personal_assistant.tool_boundary import TrustedToolContext
 from app.personal_assistant.dialogue import DialogueManager
-from app.models.llm import LLMError
+from app.models.llm import LLMError, LLMErrorCode
 from app.models.audio import AudioError
 from app.personal_assistant.confirmation import (
     ConfirmationKind, classify_confirmation, confirmation_scope, normalize_confirmation,
@@ -42,7 +45,7 @@ from app.personal_assistant.tool_registry import get_tool
 from app.personal_assistant.personalization import voice_addressing_turn
 from app.services.calendar_voice import CalendarVoiceWorkflow
 from app.services.planning_voice import activated_planning
-from app.personal_assistant.planning import planning_control
+from app.personal_assistant.planning import planning_conflict_consent, planning_control
 from app.core.logging import (
     get_logger, log_event, pa01_delete_diagnostic, pa01_delete_diagnostic_status, pa01_voice_session_ref,
     trace_event,
@@ -77,9 +80,6 @@ def _known_unavailable_voice_action(features, text):
     elif features == ('PA-11',):
         if re.fullmatch(r'muc uu tien cua (?:cong viec|viec) .+? (?:hien )?la gi', text):
             tool_id = 'task.priority_query'
-        elif re.fullmatch(r'(?:hay )?doi muc uu tien cua (?:cong viec|viec) .+? '
-                          r'(?:thanh|sang) (?:thap|trung binh|cao|khan cap)(?: nhe| nha| a)?', text):
-            tool_id = 'task.update_priority'
     spec = get_tool(tool_id) if tool_id else None
     return tool_id if spec is not None and spec.status in ('NOT_IMPLEMENTED', 'DISABLED') else None
 
@@ -136,7 +136,7 @@ def _memory_pending_confirmation_context(pending):
             'status': 'AWAITING_CONFIRMATION'}
 
 
-def local_voice_prompt(base_prompt: str, user_display_name: str | None) -> str:
+def local_voice_prompt(base_prompt: str, user_display_name: str | None, *, native_tools=False) -> str:
     """Bind first-person identity to the Backend-authorized device owner."""
     if not isinstance(base_prompt, str):
         raise TypeError("base_prompt must be text")
@@ -145,12 +145,18 @@ def local_voice_prompt(base_prompt: str, user_display_name: str | None) -> str:
     return (base_prompt.rstrip() + "\n\nVoice response policy:\n"
         "- Trả lời bằng tiếng Việt và văn bản thuần. Ưu tiên 1–3 câu cho câu hỏi thông thường. "
         "Khi người dùng muốn nghe kể chuyện hoặc giải thích, có thể trả lời dài hơn. "
-        "Dùng các câu ngắn, kết thúc từng câu bằng dấu câu. Không xuất Markdown hoặc JSON.\n"
+        "Dùng các câu ngắn, kết thúc từng câu bằng dấu câu. Không xuất Markdown hoặc JSON.\n" +
+        ("- Bạn có các công cụ do Server cấp. Khi cần dữ liệu đã lưu, dùng công cụ đọc phù hợp; "
+        "không cần xin thêm quyền đọc dữ liệu của chính người dùng. Chỉ công cụ hiện có mới khả dụng. "
+        "Gọi công cụ qua tool_calls, không viết arguments vào nội dung trả lời. "
+        "Công cụ thay đổi chỉ chuẩn bị đề xuất; Server xử lý consent, confirmation và ghi dữ liệu. "
+        "Chỉ trả lời kết quả từ công cụ; không tự tuyên bố đã thay đổi dữ liệu.\n"
+        if native_tools else
         "- Phân tích ý định nghiệp vụ thuộc tầng ngữ nghĩa. Kết quả Calendar, Reminder, "
         "Task, Memory và Planning do handler dựng từ bằng chứng Backend. "
         "Bạn chỉ tạo nội dung hội thoại, không có quyền thực thi hoặc xác nhận kết quả nghiệp vụ. "
         "Không tuyên bố đã tạo, sửa, xóa, lưu hay hoàn thành nghiệp vụ từ lời yêu cầu hoặc lịch sử. "
-        "Khi chưa hiểu ý định hoặc thiếu căn cứ, yêu cầu làm rõ.\n"
+        "Khi chưa hiểu ý định hoặc thiếu căn cứ, yêu cầu làm rõ.\n") +
         "\nAuthenticated voice identity policy:\n"
         "- Trợ lý là AIVA. Khi người dùng hỏi 'Bạn tên gì?', hãy tự giới thiệu là AIVA.\n"
         "- Đại từ 'tôi' trong lời người dùng chỉ người dùng đã được Backend xác thực, không chỉ trợ lý.\n"
@@ -165,12 +171,13 @@ def local_voice_prompt(base_prompt: str, user_display_name: str | None) -> str:
 async def handle_local_voice_transcript(session, transcript, audio_context, schedule,
                                        calendar_workflow, voice_session_id, memory_dialogue=None,
                                        memory_sessions=None, planning_flow=None, *, understanding=None,
-                                       history=()):
+                                       history=(), native_mode=False, native_analysis=None):
     """Shared post-STT conversation entrypoint used by robot and PC text tests."""
     pa01_delete_diagnostic('CREATE.post_stt_input', text=transcript)
     remembered_read = False
     # Admission belongs to this authenticated turn, never to a previous reply.
     audio_context.general_chat_admission = None
+    audio_context.business_result = None
 
     def admit_general_chat():
         if not getattr(session, 'valid', False):
@@ -183,15 +190,57 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         calendar_workflow.remember_recent_query(context, domain, rows)
         remembered_read = True
 
-    def handled(handler, reply):
+    async def handled(handler, reply):
         if handler not in ('calendar_query', 'calendar_workflow', 'recent_reference', 'task_creation',
-                           'pending_stop') and not remembered_read:
+                           'pending_stop', 'create_clarification') and not remembered_read:
             calendar_workflow.forget_recent_query(context)
         pa01_delete_diagnostic('CREATE.post_stt_handler', handler=handler, response=reply)
         if handler == 'memory_workflow':
             trace_event('pa04.memory.response_mapping', 'END', context=audio_context,
                         operation='memory.create', response_status=handler,
                         reply_type=type(reply).__name__, reply_chars=len(reply) if isinstance(reply, str) else 0)
+        result = audio_context.business_result
+        if (result and isinstance(result.get('reference'), dict)
+                and result['reference'].get('operation') == 'create'):
+            # Preserve only workflow-owned evidence, never assistant prose.
+            # The session key prevents reuse after owner/device/session changes.
+            session.calendar_execution = {
+                'key': session.key, 'status': result['status'],
+                'reference': result['reference'], 'backend': result.get('backend'),
+            }
+        audio_context.business_result = None
+        chain = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
+        if result and chain and chain['status'] == 'RUNNING':
+            step = chain['steps'][chain['index']]
+            if result['reference'] is step['pending'] or (
+                    isinstance(result['reference'], tuple) and result['reference'] == step['pending']):
+                step.update(status=result['status'], backend=result.get('backend'))
+                if result['status'] in ('UNKNOWN','FAILED'):
+                    # Retain the uncertain draft in the step, never replay it. Free
+                    # only its own slot so independent operations may continue.
+                    step['retired_pending'] = detach_multi_pending(step['pending'])
+                chain['index'] += 1
+                try:
+                    return (reply or '') + ' ' + await advance_multi(chain)
+                except AudioError:
+                    return reply
+            elif step['status']=='NOT_STARTED' and multi_pending() is None:
+                # An existing proactive reminder may temporarily own the slot
+                # between two chain steps. Its proof never confirms the next
+                # mutation; resume preparation only after that workflow ends.
+                try:
+                    return (reply or '') + ' ' + await advance_multi(chain)
+                except AudioError:
+                    return reply
+        elif chain is turn_chain and chain and chain['status']=='RUNNING':
+            step = chain['steps'][chain['index']]
+            if (turn_reference is step['pending'] or
+                    (isinstance(turn_reference,tuple) and turn_reference==step['pending'])):
+                current = multi_pending()
+                # Existing handlers validate corrections and replace their own
+                # draft snapshot. Carry that new reference, never a new request.
+                if current is not None:
+                    step['pending'] = current
         return reply
 
     proof = getattr(session, '_proof', None)
@@ -200,6 +249,40 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         device_id=session.key.device_id, dialogue_ready=True,
         device_uid=getattr(proof, 'deviceUid', None),
         device_credential=(proof.credential.get_secret_value() if proof is not None else None))
+    def multi_pending():
+        key = calendar_workflow._key(context)
+        for drafts in (calendar_workflow._task_drafts, calendar_workflow._drafts):
+            if key in drafts:
+                return drafts[key]
+        reminder = calendar_workflow.reminders.pending(context)
+        if reminder:
+            return reminder
+        if planning_flow and planning_flow.engine.current and planning_flow.engine._saved is None:
+            draft = planning_flow.engine.current
+            if draft.dialogue.confirmation != 'DECLINED':
+                return ('planning', draft.dialogue.correlation_id,draft.revision)
+        return None
+
+    def detach_multi_pending(reference):
+        key = calendar_workflow._key(context)
+        for drafts in (calendar_workflow._task_drafts, calendar_workflow._drafts,
+                       calendar_workflow.reminders._pending):
+            if drafts.get(key) is reference:
+                drafts.pop(key)
+        if isinstance(reference, tuple) and planning_flow:
+            draft = planning_flow.engine.current
+            if draft and reference == ('planning', draft.dialogue.correlation_id,draft.revision):
+                # The frozen proposal remains in the UNKNOWN step for readback.
+                retained = (draft,planning_flow.engine._pending_commit)
+                planning_flow.engine._draft = None
+                planning_flow.engine._pending_commit = None
+                return retained
+        return reference
+
+    calendar_workflow.cleanup()
+    turn_chain = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
+    turn_reference = multi_pending()
+
     semantic_confirmation = None
     # These values are also needed by Calendar when the optional memory
     # dialogue services are not installed (for example in direct routing
@@ -233,109 +316,312 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         if planning_flow is None:
             return False
         draft = planning_flow.engine.current
-        return draft is not None and draft.dialogue.confirmation != 'DECLINED'
+        return (draft is not None and draft.dialogue.confirmation != 'DECLINED'
+                and planning_flow.engine._saved is None)
+
+    normalized = normalize_confirmation(transcript)
+    reconciliation_control=re.fullmatch(
+        r'(thu lai|kiem tra(?: lai)? ket qua|xac minh(?: lai)? ket qua|tiep tuc chuoi)'
+        r'(?: (?:chuoi|yeu cau|cac buoc|buoc|nhac nho|con lai|con thieu|chua thanh cong))*',normalized)
+    conversation_create = None
+    if native_mode and native_analysis is None and not (
+            pending or multi_pending() or calendar_pending or other_pending()
+            or turn_chain and turn_chain.get('status') == 'RUNNING'):
+        # Native chat gets first interpretation; established pending controls
+        # retain their authoritative direct route.
+        if confirmation == ConfirmationKind.OTHER and not reconciliation_control:
+            if calendar_workflow._calendar_intent(transcript) == 'query':
+                reply = await calendar_workflow.query(
+                    transcript, context, schedule, audio_context, preserve_pending=True)
+                if reply is not None:
+                    return await handled('calendar_query', reply)
+            if calendar_workflow._calendar_intent(transcript) == 'create':
+                parsed = calendar_workflow._parse(transcript, partial=True)
+                if (not parsed.get('invalid') and not parsed.get('negated')
+                        and parsed.get('title') and parsed.get('starts_at')
+                        and parsed.get('ends_at')):
+                    reply = await calendar_workflow.handle(
+                        transcript, context, schedule, audio_context)
+                    if reply is not None:
+                        return await handled('calendar_workflow', reply)
+            # Only authenticated user utterances supply facts. Assistant
+            # promises and confirmations are never proposal/execution evidence.
+            if os.getenv('AIVA_EXPERIMENTAL_CONVERSATION_RECOVERY') != 'true':
+                return admit_general_chat()
+            source = ([message.text for message in history[-12:] if message.role == 'user'] + [transcript]
+                      if os.getenv('AIVA_EXPERIMENTAL_CONVERSATION_RECOVERY') == 'true' else [transcript])
+            for index, text in enumerate(source[:-1]):
+                if classify_confirmation(text) in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
+                    source = source[index + 1:]
+                    break
+            evidence = '\n'.join(source)
+            signals, compound_evidence = IntentUnderstanding.business_prompt_signals(evidence)
+            current_signals, _ = IntentUnderstanding.business_prompt_signals(transcript)
+            clocks = [calendar_workflow._parse(text, partial=True) for text in source]
+            if (len(source)>1 and len(evidence)<=6000
+                    and not has_explicit_question_or_conditional_form(transcript)
+                    and not compound_evidence and not getattr(session, 'calendar_execution', None)
+                    and not set(current_signals)-{'PA-01'}
+                    and any(p.get('date') and p.get('starts_at') and p.get('ends_at')
+                            and not p.get('invalid') and not p.get('negated') for p in clocks)):
+                conversation_create = evidence
+            else:
+                return admit_general_chat()
 
     analyzer = understanding or (memory_dialogue.understanding if memory_dialogue is not None else None)
     features, compound = IntentUnderstanding.business_prompt_signals(transcript)
-    normalized = normalize_confirmation(transcript)
     pa01_delete_diagnostic('confirmation.direct', normalized=normalized,
                            decision=confirmation.value, scope=scope,
                            operation=calendar_pending['operation'] if calendar_pending else None)
     weak_features = _weak_business_features(normalized)
-    # Reuse the established independent-chat boundary for both pending and IDLE.
-    ordinary_chat = (not features and not weak_features and (
-        re.fullmatch(r'(?:cam on(?: ban)?|chao ban|tam biet|ban khoe khong)(?: nhe| nha| a)?', normalized)
-        or (not normalized and re.fullmatch(
-            r'(?:xin chào|hello|alo)[.!\s]*', transcript.strip(), re.IGNORECASE))
-        or re.match(r'^(?:giai thich|dinh nghia|cho vi du|ke chuyen)\s+\S+', normalized)))
-    receipt = await handle_reminder_receipt(session, transcript, audio_context)
-    if receipt is not None:
-        return handled('reminder', receipt)
-    if getattr(session, 'valid', False) and not compound:
-        async def resolve_reminder(snapshot):
-            if analyzer is None:
-                return None
+    calendar_intent = None
+    if native_analysis is None:
+        if planning_flow is not None and not compound:
+            availability = getattr(planning_flow,'read_availability',None)
+            if availability is not None:
+                answer = await availability(transcript,audio_context)
+                if answer is not None:
+                    return await handled('planning_availability',answer)
+        # Reuse the established independent-chat boundary for both pending and IDLE.
+        ordinary_chat = (not features and not weak_features and (
+            re.fullmatch(r'(?:cam on(?: ban)?|chao ban|tam biet|ban khoe khong)(?: nhe| nha| a)?', normalized)
+            or (not normalized and re.fullmatch(
+                r'(?:xin chào|hello|alo)[.!\s]*', transcript.strip(), re.IGNORECASE))
+            or re.match(r'^(?:giai thich|dinh nghia|cho vi du|ke chuyen)\s+\S+', normalized)
+            or re.fullmatch(
+                r'(?:ban|tro ly) (?:co the |biet )?(?:lam|giup|ho tro) '
+                r'(?:duoc )?(?:nhung )?gi(?: duoc)?(?: (?:cho )?(?:toi|minh))?'
+                r'(?: (?:vay|a))?', normalized)))
+        recent = calendar_workflow.recent_query_context(context)
+        if recent and recent['domain'] == 'create_clarification' and getattr(session, 'valid', False):
+            saved = calendar_workflow._recent_queries[calendar_workflow._key(context)][4]
+            if confirmation in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
+                calendar_workflow.forget_recent_query(context)
+                return await handled('pending_stop', 'Đã dừng yêu cầu đang làm rõ.')
+            calendar_target = re.fullmatch(
+                r'(?:(?:la|tao|dat) )?(?:lich|su kien)(?: (?:do|nay))?', normalized)
+            if calendar_target and not (calendar_workflow.schedule_query_only or calendar_pending
+                                        or calendar_workflow.active_draft_context(context) or other_pending()
+                                        or calendar_workflow.has_task_draft(context)
+                                        or calendar_workflow.reminders.pending(context)):
+                calendar_workflow.forget_recent_query(context)
+                draft = {**saved, 'operation': 'create', 'state': 'COLLECTING_INFO',
+                         'created': calendar_workflow._now(), 'timezone': calendar_workflow.timezone}
+                return await handled('calendar_workflow', await calendar_workflow._advance_create_draft(
+                    draft, calendar_workflow._key(context), context, schedule, audio_context))
+            calendar_workflow.forget_recent_query(context)
+        if not compound and getattr(session, 'valid', False):
+            receipt = await handle_deadline_receipt(transcript, calendar_workflow, schedule, context, audio_context)
+            if receipt is not None:
+                return await handled('deadline_receipt', receipt)
+        receipt = await handle_reminder_receipt(session, transcript, audio_context)
+        if receipt is not None:
+            return await handled('reminder', receipt)
+        calendar_intent = calendar_workflow._calendar_intent(transcript)
+        if (confirmation == ConfirmationKind.OTHER and not compound
+                and calendar_workflow.is_plan_list_query(transcript)):
+            return await handled('recent_reference', await calendar_workflow.query(
+                transcript, context, schedule, audio_context, preserve_pending=True))
+        reminder_timing_query = calendar_workflow.reminders.timing_query_target(normalized)
+        if (confirmation == ConfirmationKind.OTHER and not compound and not reminder_timing_query
+                and calendar_intent == 'query' and may_be_personal_memory_query(transcript)):
+            reply = await calendar_workflow.query(
+                transcript, context, schedule, audio_context, preserve_pending=True)
+            if reply is not None:
+                return await handled('calendar_query', reply)
+        if (confirmation == ConfirmationKind.OTHER and not reminder_timing_query
+                and may_be_personal_memory_query(transcript)
+                and calendar_intent is None
+                and (not compound or set(features) <= {'PA-04', 'PA-05'})):
             key = session.key
+            if not getattr(session, 'valid', False):
+                return await handled('memory_read', 'Phiên thiết bị chưa được xác thực để đọc trí nhớ.')
+            reply = await handle_voice_memory(session, transcript, audio_context, on_rows=remember_memory)
+            if reply is not None:
+                return await handled('memory_read', reply)
+            if analyzer is None:
+                return await handled('memory_read', 'Bạn muốn tra cứu mục thông tin đã lưu nào?')
             resolver = (memory_dialogue if memory_dialogue is not None
                         and memory_dialogue.understanding is analyzer else DialogueManager(analyzer, None))
-            turn = await resolver.resolve_recovery(transcript, snapshot, key, audio_context)
-            audio_context.check()
-            return turn if session.key == key and getattr(session, 'valid', False) else None
-
-        reminder_reply = await calendar_workflow.reminders.handle(
-            transcript, context, schedule, audio_context,
-            other_pending=bool(calendar_workflow.stop_snapshot(context, 'calendar')
-                               or calendar_workflow.has_task_draft(context) or other_pending()),
-            resolve=resolve_reminder)
-        if reminder_reply is not None:
-            return handled('reminder', reminder_reply)
-    if (confirmation == ConfirmationKind.OTHER and may_be_personal_memory_query(transcript)
-            and calendar_workflow._calendar_intent(transcript) not in ('create', 'update', 'delete')
-            and (not compound or set(features) <= {'PA-04', 'PA-05'})):
-        key = session.key
-        if not getattr(session, 'valid', False):
-            return handled('memory_read', 'Phiên thiết bị chưa được xác thực để đọc trí nhớ.')
-        reply = await handle_voice_memory(session, transcript, audio_context, on_rows=remember_memory)
-        if reply is not None:
-            return handled('memory_read', reply)
-        if analyzer is None:
-            return handled('memory_read', 'Bạn muốn tra cứu mục thông tin đã lưu nào?')
-        resolver = (memory_dialogue if memory_dialogue is not None
-                    and memory_dialogue.understanding is analyzer else DialogueManager(analyzer, None))
-        try:
-            snapshot, read_result, keys = await memory_read_recovery_context(session, transcript, audio_context)
-            audio_context.check()
-            if session.key != key or not getattr(session, 'valid', False):
-                return handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
-            turn = await resolver.resolve_recovery(transcript, snapshot, key, audio_context)
-            audio_context.check()
-            if session.key != key or not getattr(session, 'valid', False):
-                return handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
-            if turn is not None and turn.kind == 'chat':
-                return handled('general_chat', admit_general_chat())
-            analysis = turn.independent_analysis if turn is not None else None
-            if turn is not None and turn.kind == 'query' and analysis is not None:
-                op = analysis.operations[0]
-                if op.feature == 'PA-04' and op.action == 'query':
-                    matches = (tuple(keys[index] for index in turn.memory_matches)
-                               if turn.memory_matches is not None else None)
-                    return handled('memory_read', await handle_semantic_memory_query(
-                        session, op, audio_context, on_rows=remember_memory,
-                        read_result=read_result, selected_keys=matches))
-        except BackendError as error:
-            return handled('memory_read', _memory_read_error(error))
-        except Exception as error:
-            audio_context.check()
-            trace_event('pa04.memory.semantic_read', 'ERROR', context=audio_context,
-                        operation='memory.query', error_type=type(error).__name__)
-            return handled('memory_read', 'Tôi chưa thể xác minh thông tin ghi nhớ phù hợp lúc này.')
-        return handled('memory_read', 'Bạn muốn tra cứu mục thông tin đã lưu nào?')
+            try:
+                snapshot, read_result, keys = await memory_read_recovery_context(session, transcript, audio_context)
+                audio_context.check()
+                if session.key != key or not getattr(session, 'valid', False):
+                    return await handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
+                turn = await resolver.resolve_recovery(transcript, snapshot, key, audio_context)
+                audio_context.check()
+                if session.key != key or not getattr(session, 'valid', False):
+                    return await handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
+                if turn is not None and turn.kind == 'chat':
+                    return await handled('general_chat', admit_general_chat())
+                analysis = turn.independent_analysis if turn is not None else None
+                if turn is not None and turn.kind == 'query' and analysis is not None:
+                    op = analysis.operations[0]
+                    if op.feature == 'PA-04' and op.action == 'query':
+                        matches = (tuple(keys[index] for index in turn.memory_matches)
+                                   if turn.memory_matches is not None else None)
+                        return await handled('memory_read', await handle_semantic_memory_query(
+                            session, op, audio_context, on_rows=remember_memory,
+                            read_result=read_result, selected_keys=matches))
+            except BackendError as error:
+                return await handled('memory_read', _memory_read_error(error))
+            except Exception as error:
+                audio_context.check()
+                trace_event('pa04.memory.semantic_read', 'ERROR', context=audio_context,
+                            operation='memory.query', error_type=type(error).__name__)
+                return await handled('memory_read', 'Tôi chưa thể xác minh thông tin ghi nhớ phù hợp lúc này.')
+            return await handled('memory_read', 'Bạn muốn tra cứu mục thông tin đã lưu nào?')
     calendar_draft = calendar_workflow.active_draft_context(context)
     memory_active = pending is not None and pending.status != 'CANCELLED'
     planning_draft = planning_flow.engine.current if planning_flow is not None else None
     planning_active = (planning_draft is not None
-                       and planning_draft.dialogue.confirmation != 'DECLINED')
+                       and planning_draft.dialogue.confirmation != 'DECLINED'
+                       and planning_flow.engine._saved is None)
+    async def read_calendar_operation(op):
+        reply = await calendar_workflow.query(
+            op.source_text, context, schedule, audio_context, preserve_pending=True)
+        if reply is not None:
+            return reply
+        return await calendar_workflow.scoped_read(
+            op.model_copy(update={'feature': 'PA-08'}), op.source_text, context, schedule, audio_context)
+
     async def handle_validated_analysis(analysis, *, multi=False, read_features=()):
         nonlocal remembered_read
         if analysis.scope == 'ambiguous' or not analysis.operations:
             return 'Bạn muốn thực hiện thao tác nào, với đối tượng nào?'
         if multi and len(analysis.operations) < 2:
             return 'Bạn muốn thay đổi nhiều thông tin của một mục hay thao tác với các mục riêng? Hãy nói rõ từng mục.'
-        if multi or len(analysis.operations) != 1:
-            return 'Phiên giọng nói chưa hỗ trợ thực hiện cả chuỗi yêu cầu này. Bạn muốn xử lý bước nào trước?'
+        if len(analysis.operations) > 1:
+            operations = analysis.operations
+            if all(not op.depends_on for op in operations) and any(op.action!='query' for op in operations):
+                active_chain = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
+                if (pending_routes() or calendar_workflow.reminders.pending(context)
+                        or (active_chain and active_chain['status']=='RUNNING')):
+                    return 'Bạn hãy xử lý bản nháp đang chờ trước khi bắt đầu chuỗi thao tác độc lập.'
+                return await begin_multi(analysis)
+            if (len(operations)==2 and (operations[0].feature,operations[0].action)==('PA-06','create')
+                    and (operations[1].feature,operations[1].action)==('PA-02','create')
+                    and not operations[0].depends_on and operations[1].depends_on==[operations[0].id]):
+                offset = operations[1].entities.reminder_offset_minutes
+                if type(offset) is not int or not 0<=offset<=10080:
+                    return 'Bạn muốn nhắc trước mỗi buổi bao nhiêu phút?'
+                if planning_flow is None or pending_routes() or calendar_workflow.reminders.pending(context):
+                    return 'Bạn hãy hoàn tất yêu cầu đang chờ trước khi lập kế hoạch kèm nhắc nhở.'
+                plan_analysis = analysis.model_copy(update={'operations':[operations[0]]})
+                from app.personal_assistant.planning_engine import Schedule
+                entities = operations[0].entities
+                if entities.reschedule_requested or entities.recurrence:
+                    return 'Bạn hãy làm rõ phạm vi lập kế hoạch mới trước khi đặt nhắc nhở.'
+                return await planning_flow.handle(
+                    transcript,audio_context,proposal=(plan_analysis,Schedule('date_range')),
+                    reminder_offset=offset,tool_context=context,adapter=schedule)
+            if ((operations[0].feature,operations[0].action)==('PA-10','create')
+                    and all(op.depends_on==[operations[0].id] for op in operations[1:])
+                    and all((op.feature,op.action) in {
+                        ('PA-11','update'),('PA-11','propose'),('PA-22','create'),('PA-22','update'),
+                    } for op in operations[1:])):
+                if len({op.feature for op in operations[1:]})!=len(operations)-1:
+                    return 'Bạn hãy chọn một mức ưu tiên và một cấu hình cảnh báo cho công việc.'
+                entities = operations[0].entities.model_copy(deep=True)
+                warning = None
+                for op in operations[1:]:
+                    if op.feature=='PA-11':
+                        if not op.entities.priority:
+                            return 'Bạn muốn đặt mức ưu tiên nào?'
+                        entities.priority = op.entities.priority
+                    else:
+                        warning = {'minutes':op.entities.deadline_warning_minutes,
+                                   'enabled':op.entities.deadline_warning_enabled}
+                        if warning['minutes'] is None and warning['enabled'] is None:
+                            return 'Bạn muốn cảnh báo trước deadline bao lâu hoặc bật hay tắt?'
+                        values = warning['minutes']
+                        if values is not None and (len(set(values))!=len(values)
+                                or any(type(value) is not int or not 1<=value<=525600 for value in values)):
+                            return 'Mốc cảnh báo phải là các số phút dương khác nhau trong giới hạn một năm.'
+                merged = operations[0].model_copy(update={'entities':entities})
+                reply = await calendar_workflow.start_task_creation(
+                    operations[0].source_text,context,schedule,audio_context,operation=merged)
+                draft = calendar_workflow._task_drafts.get(calendar_workflow._key(context))
+                if draft and warning is not None:
+                    draft['requested_deadline_warning'] = warning
+                    return (reply or 'Bạn hãy bổ sung thông tin công việc.') + ' Sau khi lưu, sẽ chuẩn bị cấu hình cảnh báo đã yêu cầu để bạn xác nhận.'
+                return reply or 'Chưa chuẩn bị được công việc.'
+            if all(op.action == 'query' and not op.depends_on for op in operations):
+                replies = []
+                for op in operations:
+                    audio_context.check()
+                    single = analysis.model_copy(update={'operations':[op]})
+                    replies.append(await handle_validated_analysis(single,read_features=read_features))
+                return ' '.join(reply for reply in replies if reply)
+            if (len(operations)==2 and (operations[0].feature,operations[0].action)==('PA-01','create')
+                    and (operations[1].feature,operations[1].action)==('PA-02','create')
+                    and not operations[0].depends_on and operations[1].depends_on==[operations[0].id]):
+                offset = operations[1].entities.reminder_offset_minutes
+                if type(offset) is not int or not 0<=offset<=10080:
+                    return 'Bạn muốn nhắc trước lịch bao nhiêu phút? Chưa tạo lịch hoặc nhắc nhở.'
+                if (calendar_workflow.stop_snapshot(context,'calendar') or calendar_workflow.reminders.pending(context)
+                        or calendar_workflow.has_task_draft(context) or other_pending()):
+                    return 'Bạn hãy hoàn tất hoặc hủy yêu cầu đang chờ trước khi tạo lịch kèm nhắc nhở.'
+                reply = await calendar_workflow.start_recovered_create(
+                    operations[0],context,schedule,audio_context)
+                draft = calendar_workflow._drafts.get(calendar_workflow._key(context))
+                if draft and draft.get('operation')=='create':
+                    draft['requested_reminder_offset'] = offset
+                    return (reply or 'Bạn hãy bổ sung thông tin lịch còn thiếu.') + f' Sau khi lưu lịch, sẽ chuẩn bị nhắc trước {offset} phút để bạn xác nhận.'
+                return reply or 'Chưa chuẩn bị được lịch. Nhắc nhở chưa được thực hiện.'
+            if pending_routes() or calendar_workflow.reminders.pending(context):
+                return 'Hãy xử lý bản nháp đang chờ trước khi bắt đầu chuỗi khác.'
+            return await begin_multi(analysis)
         op = analysis.operations[0]
         trace_event('intent.validated_scope', 'END', context=audio_context,
                     feature=op.feature, action=op.action)
         if op.feature == 'PA-02':
             return await calendar_workflow.reminders.from_operation(op, context, schedule, audio_context)
+        if op.feature == 'PA-01' and op.action == 'query':
+            return await read_calendar_operation(op)
+        if op.feature == 'PA-01' and op.action in ('create','update','delete'):
+            if calendar_workflow.stop_snapshot(context,'calendar'):
+                return 'Bạn hãy xử lý bản nháp lịch đang chờ trước.'
+            if op.action == 'create':
+                return await calendar_workflow.start_recovered_create(op,context,schedule,audio_context)
+            return await calendar_workflow.start_recovered_saved(op,context,schedule,audio_context)
+        if op.feature == 'PA-06' and op.action == 'create':
+            if planning_flow is None:
+                return 'Phiên này chưa hỗ trợ lập kế hoạch.'
+            from app.personal_assistant.planning_engine import Schedule
+            return await planning_flow.handle(transcript,audio_context,
+                proposal=(analysis,Schedule('date_range')),tool_context=context,adapter=schedule)
+        if (op.feature == 'PA-06' and op.action == 'query' and planning_flow is not None
+                and re.search(r'\branh\b', normalize_confirmation(transcript))):
+            return await planning_flow.read_availability(transcript,audio_context,operation=op)
+        if op.feature == 'PA-06' and op.action == 'query':
+            reply = await calendar_workflow.query_plans(transcript, context, schedule, audio_context,
+                                                        target=op.entities.target_query)
+            remembered_read = calendar_workflow.recent_query_context(context) is not None
+            return reply or 'Bạn muốn xem danh sách hay tiến độ của kế hoạch nào?'
+        if op.feature == 'PA-06' and op.action in ('cancel','delete'):
+            reply = await calendar_workflow.start_saved_plan_cancellation(
+                transcript, context, schedule, audio_context)
+            return reply or 'Bạn muốn hủy một buổi hay phần còn lại của kế hoạch đã lưu? Hãy nêu rõ tên kế hoạch.'
+        if op.feature == 'PA-06' and op.action == 'update':
+            if planning_flow is not None and planning_flow.engine.current is not None and other_pending():
+                return 'Bạn hãy hoàn tất hoặc hủy bản nháp kế hoạch đang chờ trước.'
+            return await calendar_workflow.start_saved_plan_update(
+                transcript,context,schedule,audio_context,operation=op,
+                planning_engine=planning_flow.engine if planning_flow else None)
         if (analysis.scope == 'pa' and op.feature == 'PA-10' and op.action == 'create'
                 and op.state != 'unsupported'):
             reply = await calendar_workflow.start_task_creation(
                 transcript, context, schedule, audio_context, operation=op)
             remembered_read = calendar_workflow.recent_query_context(context) is not None
             return reply
-        if (analysis.scope == 'pa' and op.feature == 'PA-10' and op.action == 'update'
+        if (analysis.scope == 'pa' and op.feature == 'PA-10' and op.action == 'delete'
                 and op.state != 'unsupported'):
+            return await calendar_workflow.start_task_update(
+                transcript, context, schedule, audio_context, operation=op)
+        if (analysis.scope == 'pa' and op.state != 'unsupported'
+                and (op.feature, op.action) in {('PA-10', 'update'), ('PA-10', 'cancel'),
+                    ('PA-10', 'set_status'), ('PA-12', 'set_status'), ('PA-11', 'update')}):
             reply = await calendar_workflow.start_task_update(
                 transcript, context, schedule, audio_context, operation=op)
             remembered_read = calendar_workflow.recent_query_context(context) is not None
@@ -354,6 +640,13 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             if op.feature == 'PA-08':
                 remembered_read = calendar_workflow.recent_query_context(context) is not None
             return reply
+        if op.feature == 'PA-22' and op.action == 'confirm':
+            return await handle_deadline_receipt(
+                transcript,calendar_workflow,schedule,context,audio_context,operation=op) or 'Bạn muốn xác nhận cảnh báo deadline nào?'
+        if op.feature == 'PA-22' and (op.action != 'query' or op.entities.deadline_warning_minutes is not None
+                or op.entities.deadline_warning_enabled is not None or re.search(r'cảnh báo|canh bao', op.source_text, re.I)):
+            return await calendar_workflow.configure_deadline_warning(
+                transcript,context,schedule,audio_context,operation=op)
         if op.feature == 'PA-22' and op.action == 'query':
             reply = await calendar_workflow.query_deadlines(
                 transcript, context, schedule, audio_context, validated=True)
@@ -366,6 +659,15 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                     on_rows=remember_memory)
             if op.feature == 'PA-18':
                 return await calendar_workflow.scoped_read(op, transcript, context, schedule, audio_context)
+        if op.feature == 'PA-11' and op.action == 'query':
+            return await calendar_workflow.query_task_priority(
+                transcript, context, schedule, audio_context, operation=op)
+        if op.feature == 'PA-12' and op.action in ('query', 'propose'):
+            return await calendar_workflow.query_progress(
+                transcript, context, schedule, audio_context, operation=op)
+        if op.feature == 'PA-15' and op.action == 'query':
+            return await calendar_workflow.query_unfinished_tasks(
+                transcript, context, schedule, audio_context, operation=op)
         if op.feature in ('PA-11', 'PA-12', 'PA-15', 'PA-22'):
             return 'Yêu cầu này chưa có đường xử lý phù hợp trong phiên giọng nói. Chưa thực hiện thay đổi nào.'
         return 'Tôi nhận ra đây là yêu cầu nghiệp vụ nhưng chưa có đường xử lý phù hợp cho câu này. Bạn hãy nêu rõ thao tác và đối tượng.'
@@ -376,6 +678,8 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         analysis = turn.independent_analysis
         if analysis is None:
             return 'Bạn hãy nói rõ yêu cầu độc lập cần xử lý.'
+        if len(analysis.operations) > 1:
+            return await handle_validated_analysis(analysis, multi=True)
         op = analysis.operations[0]
         if op.feature == 'PA-02':
             return await calendar_workflow.reminders.from_operation(op, context, schedule, audio_context)
@@ -392,6 +696,13 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 return 'Nội dung này không được phép lưu vào trí nhớ.'
             if proof is None or not getattr(session, 'valid', False):
                 return 'Phiên thiết bị chưa được xác thực để chuẩn bị ghi nhớ.'
+            try:
+                existing = await existing_memory_change(voice_create, session, audio_context)
+            except (BackendError, HTTPError):
+                return 'Chưa xác minh được thông tin đã lưu. Chưa có thay đổi nào được ghi.'
+            if existing is not None:
+                turn._independent_analysis = existing
+                return await dispatch_recovered(turn)
             try:
                 await memory_sessions.claim(*memory_key, **memory_device)
             except LLMError:
@@ -420,7 +731,27 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             finally:
                 await memory_sessions.finish(*memory_key, transcript, None, **memory_device)
         if op.feature == 'PA-04' and op.action in ('update', 'delete'):
-            return 'Phiên giọng nói chưa hỗ trợ thực thi sửa hoặc xóa trí nhớ.'
+            if memory_dialogue is None or memory_sessions is None or proof is None:
+                return 'Phiên thiết bị chưa sẵn sàng để thay đổi trí nhớ.'
+            if not op.entities.target_query or (op.action=='update' and not op.entities.content):
+                return 'Bạn muốn thay đổi thông tin hay thói quen nào, và giá trị mới là gì? Chưa có thay đổi nào được ghi.'
+            await memory_sessions.claim(*memory_key, **memory_device)
+            try:
+                if await memory_sessions.pending(*memory_key, **memory_device) is not None:
+                    return 'Phiên đang có yêu cầu ghi nhớ chờ xử lý.'
+                result = await memory_dialogue.turn(transcript,key=session.key,timezone=analysis.timezone,
+                    context=audio_context,analysis=analysis,trusted_context=memory_write_context(),
+                    classified_confirmation=ConfirmationKind.OTHER)
+                await memory_sessions.save_pending(*memory_key,result,**memory_device)
+                return ' '.join(result.questions)
+            finally:
+                await memory_sessions.finish(*memory_key, transcript, None, **memory_device)
+        if op.feature == 'PA-06' and op.action in ('cancel', 'delete'):
+            return await handle_validated_analysis(analysis, read_features=())
+        if op.feature in ('PA-11', 'PA-12', 'PA-15'):
+            return await handle_validated_analysis(analysis, read_features=())
+        if op.feature == 'PA-06' and op.action in ('update', 'query'):
+            return await handle_validated_analysis(analysis, read_features=())
         if (op.feature, op.action) == ('PA-06', 'create'):
             if planning_flow is None or turn.planning_schedule is None:
                 return 'Phiên này chưa có dữ liệu hoặc handler để lập bản nháp kế hoạch.'
@@ -428,11 +759,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 transcript, audio_context, proposal=(analysis, turn.planning_schedule))
         if op.feature in ('PA-01', 'PA-08', 'PA-14', 'PA-18') and op.action == 'query':
             if op.feature == 'PA-01':
-                reply = await calendar_workflow.query(
-                    transcript, context, schedule, audio_context, preserve_pending=True)
-                if reply is not None:
-                    return reply
-                op = op.model_copy(update={'feature': 'PA-08'})
+                return await read_calendar_operation(op)
             return await calendar_workflow.scoped_read(op, transcript, context, schedule, audio_context)
         if op.feature == 'PA-01' and op.action in ('create', 'update', 'delete'):
             if calendar_workflow.stop_snapshot(context, 'calendar'):
@@ -442,19 +769,30 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 return reply or 'Chưa đủ thông tin để chuẩn bị lịch mới.'
             return await calendar_workflow.start_recovered_saved(op, context, schedule, audio_context)
         if (op.feature, op.action) in {
-            ('PA-10', 'create'), ('PA-10', 'update'),
-            ('PA-10', 'query'), ('PA-22', 'query'),
+            ('PA-10', 'create'), ('PA-10', 'update'), ('PA-10', 'cancel'),
+            ('PA-10', 'set_status'), ('PA-12', 'set_status'), ('PA-11', 'update'),
+            ('PA-10', 'query'), ('PA-22', 'query'), ('PA-22', 'create'), ('PA-22', 'update'), ('PA-22', 'propose'), ('PA-22', 'confirm'),
         }:
             return await handle_validated_analysis(analysis, read_features=('PA-04',))
         return 'Phiên này chưa hỗ trợ chuyển yêu cầu đã phân tích sang thao tác đó.'
 
     def memory_write_context():
+        bound_key = session.key
+        async def verified_memory(request_context, *, write=None, habit_metadata=None):
+            if (not getattr(session,'valid',False) or session.key != bound_key
+                    or (bound_key.user_id,bound_key.session_id) != memory_key):
+                raise BackendError(BackendCode.BINDING)
+            result = await session.personal_memory(request_context,write=write,habit_metadata=habit_metadata)
+            request_context.check()
+            if session.key != bound_key or not getattr(session,'valid',False):
+                raise BackendError(BackendCode.BINDING)
+            return result
         return TrustedToolContext(*memory_key, voice_session_id,
-            device_id=session.key.device_id, allowed_tools=frozenset({'memory.create'}),
+            device_id=session.key.device_id, allowed_tools=frozenset({'memory.create','memory.query','memory.update','memory.delete'}),
             device_uid=getattr(proof, 'deviceUid', None),
             device_credential=proof.credential.get_secret_value() if proof is not None else None,
-            voice_memory_writer=(getattr(session, 'personal_memory', None)
-                                 if proof is not None and getattr(session, 'valid', False) else None))
+            voice_memory_writer=(verified_memory if callable(getattr(session,'personal_memory',None))
+                                 and proof is not None and getattr(session, 'valid', False) else None))
 
     def pending_routes():
         targets = {domain: snapshot for domain in ('calendar', 'task')
@@ -474,6 +812,377 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             }
         return targets
 
+    async def begin_multi(analysis):
+        previous=calendar_workflow._multi_intent.get(calendar_workflow._key(context))
+        history=[]
+        if previous:
+            history=[*previous.get('history',[]),{name:value for name,value in previous.items() if name!='history'}]
+            history=[row for row in history if calendar_workflow._now()-row['created']<=calendar_workflow.ttl]
+        chain={'created':calendar_workflow._now(),'status':'RUNNING','analysis':analysis,'index':0,
+               'steps':[{'operation':op,'status':'NOT_STARTED','pending':None,'backend':None}
+                        for op in analysis.operations],'history':history}
+        calendar_workflow._multi_intent[calendar_workflow._key(context)]=chain
+        return await advance_multi(chain)
+
+    async def advance_multi(chain):
+        nonlocal transcript
+        replies = []
+        while chain['index'] < len(chain['steps']):
+            audio_context.check()
+            if not getattr(session, 'valid', False):
+                return 'Phiên thiết bị đã thay đổi. Các bước chưa thực hiện được giữ lại.'
+            step = chain['steps'][chain['index']]
+            operation = step['operation']
+            by_id={row['operation'].id:row for row in chain['steps']}
+            if (step['status']=='SKIPPED' and step.get('reason')=='dependency_not_verified'
+                    and all(by_id.get(parent,{}).get('status')=='SUCCESS' for parent in operation.depends_on)):
+                step['status']='NOT_STARTED'
+            if step['status'] in ('SUCCESS','FAILED','UNKNOWN','SKIPPED','CANCELLED','REJECTED','READ','NOT_EXECUTED'):
+                chain['index']+=1
+                continue
+            if any(by_id.get(parent,{}).get('status')!='SUCCESS' for parent in operation.depends_on):
+                step.update(status='SKIPPED',reason='dependency_not_verified')
+                chain['index']+=1
+                continue
+            if multi_pending() is not None:
+                return 'Hãy xử lý bản nháp độc lập đang chờ trước khi tiếp tục chuỗi.'
+            original = transcript
+            try:
+                transcript = operation.source_text
+                single = chain['analysis'].model_copy(update={'operations':[operation],
+                                                               'raw_input':transcript})
+                retry_pending=step.pop('retry_pending',None)
+                if isinstance(retry_pending,dict) and operation.feature in ('PA-10','PA-22'):
+                    draft={name:value for name,value in retry_pending.items()
+                           if name not in ('args','state','pending_id','execution_status')}
+                    draft['created']=calendar_workflow._now()
+                    calendar_workflow._task_drafts[calendar_workflow._key(context)]=draft
+                    previous=retry_pending.get('args')
+                    if 'deadline_warning' in draft and previous:
+                        reply=await calendar_workflow._prepare_deadline_warning(draft,previous.target_id,context,schedule,audio_context)
+                    elif 'update' in draft and previous:
+                        reply=await calendar_workflow._prepare_task_update(draft,previous.target_id,context,schedule,audio_context)
+                    else:
+                        reply=await calendar_workflow._prepare_task_draft(draft,context,schedule,audio_context)
+                elif isinstance(retry_pending,dict) and operation.feature=='PA-01' and retry_pending.get('operation')=='create':
+                    draft={name:value for name,value in retry_pending.items() if name not in (
+                        'pending_id','confirmation_proof','idempotency_key','execution_status','failure_message',
+                        'conflict_version','allow_conflict','has_conflict')}
+                    draft.update(created=calendar_workflow._now(),state='COLLECTING_INFO',confirmed=False)
+                    reply=await calendar_workflow._advance_create_draft(draft,calendar_workflow._key(context),context,schedule,audio_context)
+                elif isinstance(retry_pending,tuple) and len(retry_pending)==2 and operation.feature=='PA-06' and planning_flow:
+                    from app.personal_assistant.planning import format_draft
+                    old=retry_pending[0]
+                    updated=await planning_flow.engine.propose(old.dialogue.analysis.model_copy(
+                        update={'reference_time':planning_flow.clock()}),old.schedule,request_context=audio_context)
+                    reply=format_draft(updated,max_slots=3)
+                elif operation.depends_on:
+                    parent=by_id[operation.depends_on[0]] if len(operation.depends_on)==1 else None
+                    offset=operation.entities.reminder_offset_minutes
+                    if (parent and (operation.feature,operation.action)==('PA-02','create')
+                            and parent['operation'].feature=='PA-01' and parent.get('backend',{}).get('id')
+                            and type(offset) is int and 0<=offset<=10080):
+                        reply=await calendar_workflow.reminders.offer(str(parent['backend']['id']),context,schedule,
+                                                                     audio_context,offset=offset)
+                    else:
+                        step.update(status='SKIPPED',reason='unsupported_dependency_contract')
+                        chain['index']+=1
+                        continue
+                else:
+                    reply = await handle_validated_analysis(single,read_features=('PA-04','PA-18'))
+            finally:
+                transcript = original
+            reference = multi_pending()
+            step['response'] = reply
+            if reference is not None:
+                ready=isinstance(reference,tuple) or bool(reference.get('pending_id') or getattr(reference.get('args'),'pending_id',None))
+                step.update(status='WAITING_CONFIRMATION' if ready else 'WAITING', pending=reference)
+                return ' '.join([*replies,reply or 'Bạn hãy bổ sung thông tin cho bước đang chờ.'])
+            step['status'] = 'READ' if operation.action == 'query' else 'NOT_EXECUTED'
+            replies.append(reply or 'Bước này chưa được thực hiện.')
+            chain['index'] += 1
+        chain['status'] = 'FINISHED'
+        counts = {status:sum(step['status']==status for step in chain['steps'])
+                  for status in ('SUCCESS','REJECTED','UNKNOWN','FAILED','NOT_EXECUTED','SKIPPED')}
+        replies.append(f"Kết quả: {counts['SUCCESS']} thao tác đã xác minh, {counts['REJECTED']} bị từ chối, "
+                       f"{counts['UNKNOWN']} chưa rõ kết quả, {counts['FAILED']+counts['NOT_EXECUTED']} chưa thực hiện được, "
+                       f"{counts['SKIPPED']} bước phụ thuộc chưa thực hiện.")
+        return ' '.join(replies)
+
+    async def reconcile_step(step):
+        reference=step.get('retired_pending') or step.get('pending')
+        feature=step['operation'].feature
+        if feature=='PA-06':
+            if isinstance(reference,dict) and 'saved_plan' in reference and reference.get('pending_id'):
+                result=await schedule.execution_receipt('plan.update',{'pending_id':reference['pending_id']},context,audio_context)
+                if result['status']=='SUCCESS' and (str(result['data'].get('id'))!=str(reference['preview']['id'])
+                        or str(result['data'].get('user_id'))!=str(context.user_id)):
+                    return {'status':'UNKNOWN'}
+                return result
+            from app.personal_assistant.planning_context import PlanningContextReader, PlanningCommitError
+            if not isinstance(reference,tuple) or len(reference)!=2:
+                return {'status':'UNKNOWN'}
+            draft,proposal=reference
+            if proposal is None:return {'status':'UNKNOWN'}
+            result=await schedule.execution_receipt('planning.commit',proposal.payload(),context,audio_context)
+            if result['status']=='SUCCESS':
+                try:PlanningContextReader.verified_events(proposal,result['data'])
+                except PlanningCommitError:return {'status':'UNKNOWN'}
+            return result
+        if not isinstance(reference,dict):return {'status':'UNKNOWN'}
+        if feature in ('PA-10','PA-22'):
+            args=reference.get('args')
+            if args is None:return {'status':'UNKNOWN'}
+            scope='deadline.configure' if 'deadline_warning' in reference else 'task.update' if 'update' in reference else 'task.create'
+            result=await schedule.execution_receipt(scope,{'pending_id':args.pending_id},context,audio_context)
+            if result['status']=='SUCCESS':
+                verify={'task.create':schedule._create_task,'task.update':schedule._update_task,
+                        'deadline.configure':schedule._configure_deadline}[scope]
+                checked=await verify(args,context,'op1',audio_context,readback=result['data'])
+                if checked.status!='SUCCESS' or not checked.backend_confirmed or not checked.receipt:
+                    return {'status':'UNKNOWN'}
+                result['data']=checked.data
+            return result
+        if feature=='PA-02':
+            return await calendar_workflow.reminders.reconcile_draft(reference,context,schedule,audio_context)
+        if feature=='PA-01':
+            operation=reference['operation']
+            payload=reference.get('payload') or calendar_workflow._create_payload(reference)
+            return await schedule.execution_receipt('event.'+operation,payload,context,audio_context)
+        return {'status':'UNKNOWN'}
+
+    if conversation_create is not None:
+        if analyzer is None:
+            return await handled('calendar_workflow', 'Tôi chưa chuyển được nội dung hội thoại thành lịch nháp. Lịch chưa được tạo.')
+        original_key = session.key
+        resolver = DialogueManager(analyzer, None)
+        snapshot = {'domain':'calendar','operation':'route','state':'IDLE',
+                    'timezone':calendar_workflow.timezone}
+        try:
+            recovered = await resolver.resolve_recovery(conversation_create, snapshot, original_key, audio_context)
+            audio_context.check()
+            if not session.valid or session.key != original_key:
+                return 'Phiên đã thay đổi. Lịch chưa được tạo.'
+            analysis = recovered.independent_analysis if recovered is not None else None
+            if recovered is not None and recovered.kind == 'chat':
+                return admit_general_chat()
+            if (analysis is not None and len(analysis.operations)==1
+                    and analysis.operations[0].feature=='PA-01' and analysis.operations[0].action=='create'):
+                from app.personal_assistant.schema import Entities, Temporal
+                op = analysis.operations[0]
+                values = op.entities.model_dump(exclude_none=True, exclude_defaults=True)
+                # Preserve temporal evidence from the same user utterance;
+                # never concatenate clocks from separate days/turns.
+                clocks = [calendar_workflow._parse(text, partial=True) for text in conversation_create.splitlines()]
+                valid = [p for p in clocks if p.get('date') and p.get('starts_at') and p.get('ends_at')
+                         and not p.get('invalid') and not p.get('negated')]
+                if len({(p['starts_at'],p['ends_at']) for p in valid})>1:
+                    return await handled('calendar_workflow', 'Có nhiều ngày hoặc khung giờ trong hội thoại. Bạn muốn dùng ngày và khung giờ nào? Lịch chưa được tạo.')
+                if valid and len({(p['starts_at'],p['ends_at']) for p in valid})==1:
+                    text = next(t for t in conversation_create.splitlines()
+                                if calendar_workflow._parse(t, partial=True).get('starts_at')==valid[0]['starts_at'])
+                    values.setdefault('start', Temporal(raw=text,date=valid[0]['date'],time=valid[0]['starts_at'][11:16]).model_dump())
+                    values.setdefault('end', Temporal(raw=text,date=valid[0]['date'],time=valid[0]['ends_at'][11:16]).model_dump())
+                op.entities = Entities.model_validate(values)
+                reply = await calendar_workflow.start_recovered_create(op, context, schedule, audio_context)
+                return await handled('calendar_workflow', reply or 'Chưa đủ căn cứ để chuẩn bị lịch nháp; lịch chưa được tạo.')
+        except (UnderstandingError, LLMError, ValueError):
+            audio_context.check()
+        return await handled('calendar_workflow', 'Tôi chưa xác minh đủ thông tin để tạo lịch nháp. Bạn hãy làm rõ tên lịch, ngày và giờ; lịch chưa được tạo.')
+
+    if native_analysis is not None:
+        from app.personal_assistant.dialogue import RecoveryTurn
+        if (not getattr(session, 'valid', False) or native_analysis.raw_input != transcript
+                or any(op.action in ('confirm', 'acknowledge') for op in native_analysis.operations)):
+            raise ValueError('Invalid native interpretation')
+        if any(op.action != 'query' for op in native_analysis.operations) and (
+                pending or multi_pending() or other_pending()):
+            return 'Bạn hãy xác nhận hoặc hủy yêu cầu đang chờ trước.'
+        for operation in native_analysis.operations:
+            if operation.feature == 'PA-08' and operation.action == 'query' and operation.entities.start is None:
+                # The same adapter used by the verified read probe: Server
+                # owns temporal scope, even when the model omits that field.
+                from app.personal_assistant.schema import Temporal
+                try:
+                    window = calendar_workflow._pa08_window(
+                        calendar_workflow._fold(transcript), transcript, default_today=False)
+                except ValueError as error:
+                    return str(error)
+                if window:
+                    operation.entities.start = Temporal(raw=transcript)
+        turn = RecoveryTurn(kind='new')
+        turn._independent_analysis = native_analysis
+        return await dispatch_recovered(turn)
+
+    if reconciliation_control and getattr(session,'valid',False):
+        retry=reconciliation_control[1]=='thu lai'
+        chain=calendar_workflow._multi_intent.get(calendar_workflow._key(context))
+        execution = getattr(session, 'calendar_execution', None)
+        if not chain and execution and execution['key'] == session.key:
+            reference = execution['reference']
+            if execution['status'] in ('SUCCESS', 'UNKNOWN'):
+                receipt = await schedule.execution_receipt(
+                    'event.create', calendar_workflow._create_payload(reference) | {'operation': 'create'},
+                    context, audio_context)
+                if receipt.get('status') == 'SUCCESS':
+                    execution.update(status='SUCCESS', backend=receipt.get('data'))
+                    return await handled('execution_status', 'Backend đã xác minh lịch được lưu.')
+                return await handled('execution_status', 'Chưa xác minh được kết quả tạo lịch; tôi chưa thực hiện lại.')
+            return await handled('execution_status', 'Yêu cầu tạo lịch chưa thành công; tôi chưa thực hiện lại.')
+        if not chain and calendar_workflow.active_draft_context(context):
+            return await handled('execution_status', 'Lịch đang ở bước đề xuất, chưa được xác minh đã lưu.')
+        if chain:
+            for previous in chain.get('history',[]):
+                if calendar_workflow._now()-previous['created']>calendar_workflow.ttl:
+                    continue
+                for step in previous.get('steps',[]):
+                    if step['status']=='UNKNOWN':
+                        result=await reconcile_step(step)
+                        step.update(status=result['status'],backend=result.get('data'))
+                for row in previous.get('reminder_results',[]):
+                    if row['status']=='UNKNOWN' and row.get('draft'):
+                        result=await calendar_workflow.reminders.reconcile_draft(row['draft'],context,schedule,audio_context)
+                        row.update(status=result['status'],backend=result.get('data'))
+        if chain and 'reminder_results' in chain:
+            return await handled('reminder',await calendar_workflow.reminders.reconcile_plan_results(
+                context,schedule,audio_context,retry=retry))
+        if chain and 'steps' in chain:
+            for step in chain['steps']:
+                ref=step.get('pending')
+                interrupted=(isinstance(ref,dict) and ref.get('state') in ('EXECUTING','RECONCILING'))
+                interrupted = interrupted or (isinstance(ref,tuple) and planning_flow is not None
+                    and planning_flow.engine._pending_commit is not None and planning_flow.engine._saved is None)
+                if step['status'] in ('WAITING','WAITING_CONFIRMATION') and interrupted:
+                    step['status']='UNKNOWN'
+                    step['retired_pending']=detach_multi_pending(ref)
+                if step['status']=='UNKNOWN':
+                    result=await reconcile_step(step)
+                    step.update(status=result['status'],backend=result.get('data'))
+            eligible=[i for i,step in enumerate(chain['steps'])
+                      if step['status'] in ('FAILED','SKIPPED','NOT_EXECUTED')]
+            if (calendar_workflow._multi_intent.get(calendar_workflow._key(context)) is not chain
+                    or not getattr(session,'valid',False)
+                    or (session.key.user_id,session.key.session_id,session.key.device_id)
+                       != (context.user_id,context.session_id,context.device_id)):
+                return await handled('compound_request','Phiên hoặc chuỗi đã thay đổi; chưa tiếp tục thao tác nào.')
+            by_id={row['operation'].id:row for row in chain['steps']}
+            for step in chain['steps']:
+                if (step['status']=='SKIPPED' and step.get('reason')=='dependency_not_verified'
+                        and all(by_id.get(parent,{}).get('status')=='SUCCESS' for parent in step['operation'].depends_on)):
+                    step['status']='NOT_STARTED'
+            if retry and eligible:
+                for i in eligible:
+                    chain['steps'][i]['retry_pending']=chain['steps'][i].get('retired_pending') or chain['steps'][i].get('pending')
+                    chain['steps'][i].update(status='NOT_STARTED',pending=None)
+                chain.update(index=eligible[0],status='RUNNING')
+                return await handled('compound_request',await advance_multi(chain))
+            if any(s['status']=='NOT_STARTED' for s in chain['steps']):
+                chain.update(index=next(i for i,s in enumerate(chain['steps']) if s['status']=='NOT_STARTED'),status='RUNNING')
+                return await handled('compound_request',await advance_multi(chain))
+            return await handled('compound_request',
+                f"Đã xác minh {sum(s['status']=='SUCCESS' for s in chain['steps'])} thao tác; "
+                f"{sum(s['status']=='FAILED' for s in chain['steps'])} thất bại, "
+                f"{sum(s['status']=='UNKNOWN' for s in chain['steps'])} chưa rõ kết quả. Tôi không gửi lại bước đã thành công hoặc chưa rõ.")
+        ref=multi_pending()
+        if isinstance(ref,dict) and (ref.get('state') in ('EXECUTING','RECONCILING') or ref.get('execution_status')=='UNKNOWN'):
+            from types import SimpleNamespace
+            feature=('PA-06' if 'saved_plan' in ref else 'PA-02' if 'row' in ref else 'PA-01' if 'operation' in ref else
+                     'PA-22' if 'deadline_warning' in ref else 'PA-10')
+            result=await reconcile_step({'operation':SimpleNamespace(feature=feature),'pending':ref})
+            if result['status']=='UNKNOWN':
+                return await handled('compound_request','Kết quả vẫn chưa xác định. Tôi không gửi lại mutation.')
+            if multi_pending() is not ref:
+                return await handled('compound_request','Bản nháp đã thay đổi trong lúc xác minh; giữ yêu cầu mới.')
+            detach_multi_pending(ref)
+            if result['status']=='SUCCESS':
+                if feature=='PA-10' and ref.get('requested_deadline_warning') is not None:
+                    reply=await calendar_workflow.prepare_requested_deadline_warning(
+                        ref,result['data']['id'],context,schedule,audio_context)
+                    return await handled('task_creation','Đã xác minh công việc đã lưu. '+reply)
+                if feature=='PA-01' and ref.get('operation')=='create':
+                    reply=await calendar_workflow.reminders.offer(result['data']['id'],context,schedule,audio_context,
+                        offset=ref.get('requested_reminder_offset'))
+                    return await handled('calendar_workflow','Đã xác minh lịch đã lưu. '+(reply or ''))
+                return await handled('compound_request','Backend đã xác minh thao tác thành công. Tôi không thực hiện lại.')
+            if retry and feature=='PA-10' and ref.get('source_text') and 'update' not in ref:
+                reply=await calendar_workflow.start_task_creation(ref['source_text'],context,schedule,audio_context,
+                                                                 operation=ref.get('source_operation'))
+                current=calendar_workflow._task_drafts.get(calendar_workflow._key(context))
+                if current and ref.get('requested_deadline_warning') is not None:
+                    current['requested_deadline_warning']=ref['requested_deadline_warning']
+                return await handled('task_creation',reply)
+            return await handled('compound_request','Backend xác minh thao tác chưa được thực hiện. Hãy nêu yêu cầu để chuẩn bị và xác nhận lại.')
+        if planning_flow and planning_flow.engine._pending_commit is not None and planning_flow.engine._saved is None:
+            from app.personal_assistant.planning_context import PlanningCommitError
+            from app.personal_assistant.planning import format_draft
+            engine=planning_flow.engine
+            draft=engine.current
+            try:
+                plan_id=await engine.save(draft.revision,reference_time=planning_flow.clock(),request_context=audio_context)
+                return await handled('planning',await planning_flow.saved_response(draft,plan_id,audio_context,context,schedule))
+            except PlanningCommitError as error:
+                if error.status=='CONFLICT' and retry:
+                    updated=await engine.propose(draft.dialogue.analysis,draft.schedule,request_context=audio_context,
+                                                 expected_revision=draft.revision)
+                    return await handled('planning',format_draft(updated,max_slots=3))
+                return await handled('planning','Kết quả kế hoạch chưa được xác minh. Tôi không gửi lại mutation.')
+        return await handled('compound_request','Chưa có execution context đáng tin cậy để tiếp tục. Tôi chưa gửi lại thao tác nào.')
+
+    # A completed previous step may have consumed the turn budget before the
+    # next prepare. Resume preparation only; this confirmation executes nothing.
+    continuation = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
+    if (continuation and continuation['status']=='RUNNING'
+            and continuation['index'] < len(continuation['steps'])
+            and continuation['steps'][continuation['index']]['status']=='NOT_STARTED'
+            and (confirmation==ConfirmationKind.CONFIRM or normalized in ('tiep tuc','tiep tuc chuoi'))):
+        return await handled('compound_request',await advance_multi(continuation))
+
+    chain = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
+    if (chain and chain['status'] == 'RUNNING' and getattr(session,'valid',False)
+            and re.fullmatch(r'(?:huy|dung) (?:toan bo|ca) (?:chuoi|cac yeu cau)(?: dang cho)?',normalized)):
+        current = chain['steps'][chain['index']]
+        reference = current['pending']
+        if multi_pending() is not reference and multi_pending() != reference:
+            return await handled('pending_stop','Bản nháp đã thay đổi; tôi chưa hủy chuỗi.')
+        if isinstance(reference,dict) and reference.get('state') in ('EXECUTING','RECONCILING'):
+            return await handled('pending_stop','Kết quả ghi đang chưa rõ. Tôi không hủy hoặc gửi lại thao tác đó.')
+        if reference is calendar_workflow.reminders.pending(context):
+            await calendar_workflow.reminders._reject(reference,context,schedule,audio_context)
+        elif isinstance(reference,tuple) and planning_flow:
+            planning_flow.engine.decline_pending(planning_flow.engine.current.revision,ConfirmationKind.CANCEL)
+        else:
+            for domain in ('calendar','task'):
+                snapshot = calendar_workflow.stop_snapshot(context,domain)
+                if snapshot and reference is (calendar_workflow._drafts if domain=='calendar'
+                                              else calendar_workflow._task_drafts).get(calendar_workflow._key(context)):
+                    calendar_workflow.stop_draft(context,snapshot)
+        for step in chain['steps'][chain['index']:]:
+            step['status'] = 'CANCELLED'
+        chain['status'] = 'CANCELLED'
+        audio_context.business_result = None
+        return await handled('pending_stop','Đã dừng các bước chưa thực hiện. Giữ nguyên kết quả đã lưu.')
+
+    recurring_create = calendar_intent == 'create' and calendar_workflow._CREATE_REPEAT.search(
+        calendar_workflow.routing_source(transcript))
+    if getattr(session, 'valid', False) and not compound and not recurring_create:
+        async def resolve_reminder(snapshot):
+            if analyzer is None:
+                return None
+            key = session.key
+            resolver = (memory_dialogue if memory_dialogue is not None
+                        and memory_dialogue.understanding is analyzer else DialogueManager(analyzer, None))
+            turn = await resolver.resolve_recovery(transcript, snapshot, key, audio_context)
+            audio_context.check()
+            return turn if session.key == key and getattr(session, 'valid', False) else None
+
+        reminder_reply = await calendar_workflow.reminders.handle(
+            transcript, context, schedule, audio_context,
+            other_pending=bool(calendar_workflow.stop_snapshot(context, 'calendar')
+                               or calendar_workflow.has_task_draft(context) or other_pending()),
+            resolve=resolve_reminder)
+        if reminder_reply is not None:
+            return await handled('reminder', reminder_reply)
+
     domain_terms = {'calendar': r'lich|su kien', 'task': r'cong viec',
                     'memory': r'ghi nho|so thich|thoi quen', 'planning': r'ke hoach'}
     resume = re.fullmatch(
@@ -489,15 +1198,20 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                     and target['state'] not in {'EXECUTING', 'RECONCILING', 'CONFIRMED',
                                                  'READY_FOR_EXECUTION', 'RUNNING'}}
         if len(eligible) != 1:
-            return handled('pending_stop', 'Bạn muốn tiếp tục bản nháp nào?' if eligible else
+            return await handled('pending_stop', 'Bạn muốn tiếp tục bản nháp nào?' if eligible else
                            'Phiên này không có bản nháp phù hợp còn chờ xử lý.')
         domain, target = next(iter(eligible.items()))
         if domain == 'calendar':
             current = calendar_workflow.collection_recovery_context(context)
             if current:
-                return handled('calendar_workflow', current['question'])
-        return handled('pending_stop', target.get('question') or
+                return await handled('calendar_workflow', current['question'])
+        return await handled('pending_stop', target.get('question') or
                        'Bản nháp vẫn còn hiệu lực. Bạn muốn bổ sung, sửa hay dừng yêu cầu?')
+
+    if not compound and getattr(session,'valid',False):
+        plan_cancel = await calendar_workflow.start_saved_plan_cancellation(transcript,context,schedule,audio_context)
+        if plan_cancel is not None:
+            return await handled('plan_cancellation',plan_cancel)
 
     stop = pending_stop_control(transcript)
     routing_text = normalize_confirmation(calendar_workflow.routing_source(transcript))
@@ -525,7 +1239,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             if not snapshot:
                 reply = ('Bạn muốn dừng bản nháp nào? Hãy nêu rõ nghiệp vụ đang chờ.'
                          if targets else 'Phiên này không có bản nháp tương ứng đang chờ.')
-                return handled('pending_stop', reply)
+                return await handled('pending_stop', reply)
             original_key = session.key
             if stop == ConfirmationKind.OTHER and analyzer is not None:
                 resolver = (memory_dialogue if memory_dialogue is not None
@@ -545,25 +1259,28 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                                 reply = await calendar_workflow.apply_collection_recovery(
                                     turn, collection, transcript, context, schedule, audio_context)
                                 if reply is not None:
-                                    return handled('calendar_workflow', reply)
-                    return handled('pending_stop', 'Bản nháp vẫn đang chờ. Bạn muốn thay đổi thông tin nào?')
+                                    return await handled('calendar_workflow', reply)
+                    return await handled('pending_stop', 'Bản nháp vẫn đang chờ. Bạn muốn thay đổi thông tin nào?')
                 elif turn is not None and turn.kind in ('new', 'query', 'chat'):
                     if (session.key == original_key and getattr(session, 'valid', False)
                             and (selected not in ('calendar', 'task')
                                  or calendar_workflow.stop_snapshot(context, selected) == snapshot)):
-                        return handled('pending_stop', await dispatch_recovered(turn))
-                    return handled('pending_stop', 'Yêu cầu đang chờ đã thay đổi. Bạn hãy nói lại.')
+                        return await handled('pending_stop', await dispatch_recovered(turn))
+                    return await handled('pending_stop', 'Yêu cầu đang chờ đã thay đổi. Bạn hãy nói lại.')
                 elif turn is not None and turn.kind == 'decline_option':
-                    return handled('pending_stop', snapshot.get('question') or
+                    return await handled('pending_stop', snapshot.get('question') or
                                    'Bản nháp vẫn đang chờ. Bạn muốn tiếp tục theo phương án nào?')
             if stop == ConfirmationKind.OTHER:
-                return handled('pending_stop', snapshot.get('question') or
+                return await handled('pending_stop', snapshot.get('question') or
                                'Bản nháp vẫn đang chờ. Bạn muốn đổi phương án hay dừng yêu cầu?')
             if stop != ConfirmationKind.OTHER:
                 audio_context.check()
                 if session.key != original_key or not getattr(session, 'valid', False):
-                    return handled('pending_stop', 'Phiên đã thay đổi. Bản nháp chưa được hủy.')
+                    return await handled('pending_stop', 'Phiên đã thay đổi. Bản nháp chưa được hủy.')
                 stopped = False
+                stopped_reference = (calendar_workflow._drafts.get(calendar_workflow._key(context)) if selected=='calendar' else
+                    calendar_workflow._task_drafts.get(calendar_workflow._key(context)) if selected=='task' else
+                    ('planning',snapshot['pending_id'],snapshot['revision']) if selected=='planning' else None)
                 if selected in ('calendar', 'task'):
                     stopped = calendar_workflow.stop_draft(context, snapshot)
                 elif selected == 'planning':
@@ -591,7 +1308,9 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                             await memory_sessions.finish(*memory_key, transcript, None, **memory_device)
                     except (KeyError, PermissionError, ValueError, LLMError):
                         pass
-                return handled('pending_stop', 'Đã dừng yêu cầu đang chờ.' if stopped else
+                if stopped:
+                    audio_context.business_result = {'reference':stopped_reference,'status':'REJECTED','backend':None}
+                return await handled('pending_stop', 'Đã dừng yêu cầu đang chờ.' if stopped else
                                'Chưa thể xác nhận đã dừng yêu cầu. Bản nháp có thể đã đổi hoặc thao tác đang được xử lý.')
     preserve_calendar = False
     bypass_memory = False
@@ -600,10 +1319,15 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
     named_plan_control = bool(planning_active and re.search(r'\bke hoach\b', normalized)
                               and planning_control(transcript) == ConfirmationKind.CONFIRM
                               and not has_explicit_question_or_conditional_form(transcript))
+    if (planning_active and getattr(planning_draft,'conflict_proposal',None)
+            and not compound and planning_conflict_consent(transcript)):
+        if len(pending_routes())>1 and not re.search(r'\bke hoach\b', normalized):
+            return await handled('confirmation_disambiguation','Bạn muốn lưu kế hoạch hay lịch đang chờ dù bị trùng?')
+        return await handled('planning',await planning_flow.handle(transcript,audio_context))
     if (confirmation == ConfirmationKind.CONFIRM and len(pending_routes()) > 1
             and not confirmation_scope(transcript, classified=confirmation)
             and not named_plan_control):
-        return handled('pending_stop', 'Bạn muốn xác nhận bản nháp nào? Hãy nêu rõ nghiệp vụ đang chờ.')
+        return await handled('pending_stop', 'Bạn muốn xác nhận bản nháp nào? Hãy nêu rõ nghiệp vụ đang chờ.')
 
     if calendar_draft or memory_active or planning_active:
         # Conditions attached to consent are not actionable, even when the
@@ -611,7 +1335,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         if re.search(r'\b(?:neu|mien la|voi dieu kien|nhung)\b', normalized) and (
                 re.search(r'\b(?:dong y|xac nhan|ok(?:ay)?|duoc|dung roi|luu di)\b', normalized)
                 or re.match(r'^(?:u|uh|um|vang|da)\b', normalized)):
-            return handled('confirmation_clarification',
+            return await handled('confirmation_clarification',
                            'Bạn muốn xác nhận ngay hay cần làm rõ điều kiện trước?')
 
         calendar_intent = calendar_workflow._calendar_intent(transcript)
@@ -636,7 +1360,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         if separate:
             if ((calendar_draft and calendar_intent in {'create', 'update', 'delete'} and not new_plan)
                     or (memory_active and memory_write) or (planning_active and new_plan)):
-                return handled('confirmation_disambiguation',
+                return await handled('confirmation_disambiguation',
                                'Nghiệp vụ này đang có bản nháp. Bạn muốn giữ bản nháp hay hủy nó trước khi bắt đầu yêu cầu mới?')
             preserve_calendar = bool(calendar_draft)
             bypass_memory = not (memory_write or memory_read)
@@ -644,12 +1368,12 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         elif confirmation == ConfirmationKind.OTHER and calendar_workflow.is_pending_supplement(
                 transcript, calendar_draft):
             if memory_active or planning_active:
-                return handled('confirmation_disambiguation',
+                return await handled('confirmation_disambiguation',
                                'Bạn muốn bổ sung cho yêu cầu lịch hay yêu cầu đang chờ khác?')
             bypass_memory = True
 
     if named_plan_control:
-        return handled('planning', await planning_flow.handle(transcript, audio_context))
+        return await handled('planning', await planning_flow.handle(transcript, audio_context))
 
     if (calendar_draft and calendar_draft['operation'] == 'calendar.update'
             and calendar_draft['state'] in ('COLLECTING_UPDATE', 'WAITING_CONFIRMATION')
@@ -659,7 +1383,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             and confirmation == ConfirmationKind.OTHER
             and calendar_workflow._calendar_intent(transcript) is None
             and re.match(r'^(?:hay )?(?:doi|sua|lui|chuyen|keo dai)\b', normalized)):
-        return handled('calendar_workflow', await calendar_workflow.handle(
+        return await handled('calendar_workflow', await calendar_workflow.handle(
             transcript, context, schedule, audio_context, update_analyzer=analyzer))
 
     if (calendar_pending and calendar_pending['conflict'] and not preserve_calendar
@@ -669,12 +1393,12 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             and scope != 'memory'
             and not has_explicit_question_or_conditional_form(transcript)):
         if calendar_workflow.direct_conflict_consent(transcript, calendar_pending):
-            return handled('calendar_workflow', await calendar_workflow.handle(
+            return await handled('calendar_workflow', await calendar_workflow.handle(
                 transcript, context, schedule, audio_context,
                 conflict_revision=calendar_pending['revision']))
         if (confirmation == ConfirmationKind.OTHER
                 and calendar_workflow.direct_conflict_revision(transcript, calendar_pending)):
-            return handled('calendar_workflow', await calendar_workflow.handle(
+            return await handled('calendar_workflow', await calendar_workflow.handle(
                 transcript, context, schedule, audio_context))
         if confirmation == ConfirmationKind.OTHER and analyzer is not None:
             pa01_delete_diagnostic('confirmation.fallback', route='conflict_recovery',
@@ -693,13 +1417,13 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             audio_context.check()
             if (session.key != original_key or not getattr(session, 'valid', False)
                     or calendar_workflow.pending_confirmation_context(context) != calendar_pending):
-                return handled('calendar_workflow', 'Lịch nháp đã thay đổi. Bạn hãy nói lại quyết định.')
+                return await handled('calendar_workflow', 'Lịch nháp đã thay đổi. Bạn hãy nói lại quyết định.')
             if turn is not None and turn.kind == 'confirm_conflict':
-                return handled('calendar_workflow', await calendar_workflow.handle(
+                return await handled('calendar_workflow', await calendar_workflow.handle(
                     transcript, context, schedule, audio_context,
                     conflict_revision=calendar_pending['revision']))
             if turn is not None and turn.kind in ('reject', 'cancel'):
-                return handled('calendar_workflow', await calendar_workflow.handle(
+                return await handled('calendar_workflow', await calendar_workflow.handle(
                     transcript, context, schedule, audio_context,
                     classified_confirmation=ConfirmationKind(turn.kind.upper()),
                     resolved_confirmation_scope='calendar'))
@@ -707,10 +1431,10 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 reply = await calendar_workflow.apply_conflict_correction(
                     turn, calendar_pending, transcript, context, schedule, audio_context)
                 if reply is not None:
-                    return handled('calendar_workflow', reply)
+                    return await handled('calendar_workflow', reply)
             if turn is not None and turn.kind in ('new', 'query', 'chat'):
-                return handled('calendar_workflow', await dispatch_recovered(turn))
-            return handled('calendar_workflow', 'Bạn muốn lưu lịch dù trùng, đổi giờ hay từ chối lịch nháp?')
+                return await handled('calendar_workflow', await dispatch_recovered(turn))
+            return await handled('calendar_workflow', 'Bạn muốn lưu lịch dù trùng, đổi giờ hay từ chối lịch nháp?')
 
     async def semantic_fallback(*, multi=False, candidates=None, routing_context=None,
                                 explicit_report=False):
@@ -777,33 +1501,60 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
 
     # Compound requests must not accidentally execute just the first clause.
     if compound:
-        return handled('compound_request', await semantic_fallback(multi=True))
+        linked = re.fullmatch(
+            r'(?P<calendar>.+?)(?:,?\s+)(?:và|va|rồi|roi)\s+'
+            r'(?:nhắc|nhac)(?:\s+(?:tôi|minh|toi))?(?:\s+(?:trước|truoc))?\s+'
+            r'(?P<value>\d{1,5})\s*(?P<unit>phút|phut|giờ|gio)[.!]?', transcript.strip(),re.I)
+        if (linked and calendar_workflow._calendar_intent(linked['calendar'])=='create'
+                and not pending_routes() and not calendar_workflow.reminders.pending(context)):
+            offset = int(linked['value']) * (60 if calendar_workflow._fold(linked['unit'])=='gio' else 1)
+            if 0<=offset<=10080:
+                reply = await calendar_workflow.handle(linked['calendar'],context,schedule,audio_context)
+                draft = calendar_workflow._drafts.get(calendar_workflow._key(context))
+                if draft and draft.get('operation')=='create':
+                    draft['requested_reminder_offset'] = offset
+                    return await handled('compound_request',(reply or 'Bạn hãy bổ sung thông tin lịch.') +
+                                   f' Sau khi lưu lịch, sẽ chuẩn bị nhắc trước {offset} phút để bạn xác nhận.')
+                return await handled('compound_request',reply or 'Chưa tạo lịch và nhắc nhở.')
+        return await handled('compound_request', await semantic_fallback(multi=True))
 
     if calendar_workflow.has_task_draft(context):
         task_reply = await calendar_workflow.continue_task_creation(
             transcript, context, schedule, audio_context,
             other_pending=bool(calendar_pending or calendar_workflow.active_draft_context(context)
-                               or other_pending()))
+                               or other_pending()), planning_engine=planning_flow.engine if planning_flow else None)
         if task_reply is not None:
-            return handled('task_creation', task_reply)
+            return await handled('task_creation', task_reply)
 
-    if confirmation == ConfirmationKind.OTHER and (not features or features == ('PA-10',)):
+    if confirmation == ConfirmationKind.OTHER:
+        deadline_config = await calendar_workflow.configure_deadline_warning(transcript,context,schedule,audio_context)
+        if deadline_config is not None:
+            return await handled('deadline_configuration',deadline_config)
+
+    if confirmation == ConfirmationKind.OTHER and not other_pending():
+        plan_update = await calendar_workflow.start_saved_plan_update(
+            transcript,context,schedule,audio_context,planning_engine=planning_flow.engine if planning_flow else None)
+        if plan_update is not None:
+            return await handled('plan_update',plan_update)
+
+    if confirmation == ConfirmationKind.OTHER and not compound:
         task_reply = await calendar_workflow.start_task_update(transcript, context, schedule, audio_context)
         if task_reply is not None:
-            return handled('task_creation', task_reply)
+            return await handled('task_creation', task_reply)
         if features == ('PA-10',) and re.match(
                 r'^(?:hay )?(?:doi|sua|cap nhat) (?:ten|mo ta|noi dung|han|deadline) cong viec\b',
                 normalized):
-            return handled('scoped_fallback', await semantic_fallback())
+            return await handled('scoped_fallback', await semantic_fallback())
+    if confirmation == ConfirmationKind.OTHER and not compound:
         task_reply = await calendar_workflow.start_task_creation(transcript, context, schedule, audio_context)
         if task_reply is not None:
-            return handled('task_creation', task_reply)
+            return await handled('task_creation', task_reply)
 
     if confirmation == ConfirmationKind.OTHER and not _contextual_request(normalized):
         deadline_reply = await calendar_workflow.query_deadlines(transcript, context, schedule, audio_context)
         if deadline_reply is not None:
             remembered_read = calendar_workflow.recent_query_context(context) is not None
-            return handled('deadline_query', deadline_reply)
+            return await handled('deadline_query', deadline_reply)
 
     if confirmation == ConfirmationKind.OTHER:
         reference_reply = await calendar_workflow.related_reference(
@@ -811,12 +1562,12 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             read_memory=lambda key: read_referenced_memory(session, key, audio_context),
             has_other_pending=other_pending)
         if reference_reply is not None:
-            return handled('recent_reference', reference_reply)
-        if not features or features == ('PA-10',):
+            return await handled('recent_reference', reference_reply)
+        if not compound:
             task_reply = await calendar_workflow.query_tasks(transcript, context, schedule, audio_context)
             if task_reply is not None:
                 remembered_read = calendar_workflow.recent_query_context(context) is not None
-                return handled('task_query', task_reply)
+                return await handled('task_query', task_reply)
 
     if (not separate and confirmation == ConfirmationKind.OTHER and analyzer is not None
             and (features or weak_features) and _contextual_request(normalized)
@@ -847,8 +1598,8 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                                            and current.dialogue.confirmation == snapshot['confirmation'])
                 audio_context.check()
                 if current_matches and session.key == original_key and getattr(session, 'valid', False):
-                    return handled('pending_stop', await dispatch_recovered(turn))
-                return handled('pending_stop', 'Yêu cầu đang chờ đã thay đổi. Bạn hãy nói lại.')
+                    return await handled('pending_stop', await dispatch_recovered(turn))
+                return await handled('pending_stop', 'Yêu cầu đang chờ đã thay đổi. Bạn hãy nói lại.')
             if turn is not None and turn.kind in ('supplement', 'correct') and domain == 'calendar':
                 collection = calendar_workflow.collection_recovery_context(context)
                 if (collection and session.key == original_key and getattr(session, 'valid', False)
@@ -856,13 +1607,13 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                     reply = await calendar_workflow.apply_collection_recovery(
                         turn, collection, transcript, context, schedule, audio_context)
                     if reply is not None:
-                        return handled('calendar_workflow', reply)
+                        return await handled('calendar_workflow', reply)
             if turn is not None:
-                return handled('pending_stop', 'Bạn muốn tiếp tục bản nháp hay xử lý một yêu cầu khác?')
+                return await handled('pending_stop', 'Bạn muốn tiếp tục bản nháp hay xử lý một yêu cầu khác?')
 
     if memory_dialogue is not None and memory_sessions is not None and not bypass_memory:
         if pending is None and scope == 'memory':
-            return handled('memory_confirmation_unmatched',
+            return await handled('memory_confirmation_unmatched',
                            'Hiện không có yêu cầu ghi nhớ nào đang chờ xác nhận.')
         timezone = 'Asia/Ho_Chi_Minh'
         memory_mutation = asks_to_manage_memory(transcript)
@@ -870,7 +1621,21 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         read_memory = (not memory_mutation and not explicit_memory_save
                        and may_be_personal_memory_query(transcript))
         voice_create = voice_memory_create(transcript, timezone)
-        semantic_analysis = None
+        semantic_analysis = voice_memory_change(transcript, timezone) if memory_mutation else None
+        if voice_create and voice_create[1] and pending is None and getattr(session,'valid',False):
+            try:
+                existing_change = await existing_memory_change(voice_create,session,audio_context)
+            except BackendError as error:
+                return await handled('memory_workflow',_memory_read_error(error))
+            if existing_change is not None:
+                semantic_analysis,voice_create,memory_mutation = existing_change,None,True
+        if semantic_analysis and re.search(r'\bthông tin đó\b',transcript,re.I):
+            previous = calendar_workflow._recent_queries.get(calendar_workflow._key(context))
+            if (not previous or previous[1] not in ('memory','habit','preference') or len(previous[2]) != 1
+                    or not previous[2][0] or not (previous[2][0].get('id') or previous[2][0].get('key'))):
+                return await handled('memory_workflow','Bạn muốn quên thông tin nào đã ghi nhớ?')
+            record = previous[2][0]
+            semantic_analysis.operations[0].entities.target_query = ('id:'+record['id'] if record.get('id') else 'key:'+record['key'])
         semantic_key = session.key
         semantic_memory_create = (
             voice_create is None
@@ -894,7 +1659,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                             context=audio_context, operation='memory.create',
                             error_type=type(error).__name__)
                 audio_context.check()
-                return handled('memory_workflow',
+                return await handled('memory_workflow',
                                'Bạn hãy nói rõ thông tin muốn ghi nhớ. Chưa có thông tin nào được lưu.')
             trace_event('pa04.memory.semantic_create', 'END', started_at=semantic_started,
                         context=audio_context, operation='memory.create',
@@ -905,7 +1670,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                            for op in semantic_analysis.operations)):
                 # An advisory result cannot be consumed by the memory writer
                 # just because the initial phrase looked like a save request.
-                return handled('memory_scope_reclassified',
+                return await handled('memory_scope_reclassified',
                                await handle_validated_analysis(semantic_analysis))
             # The semantic analysis is already complete and evidence checked;
             # the established consent workflow receives it without reinference.
@@ -934,7 +1699,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                                normalized=normalized, decision=confirmation.value, scope=scope,
                                operation=confirmation_candidate['operation'] if confirmation_candidate else None)
         if pending is None and scope == 'memory':
-            return handled('memory_confirmation_unmatched',
+            return await handled('memory_confirmation_unmatched',
                            '\u0048\u0069\u1ec7\u006e \u006b\u0068\u00f4\u006e\u0067 \u0063\u00f3 \u0079\u00ea\u0075 \u0063\u1ea7\u0075 \u0067\u0068\u0069 \u006e\u0068\u1edb \u006e\u00e0\u006f \u0111\u0061\u006e\u0067 \u0063\u0068\u1edd \u0078\u00e1\u0063 \u006e\u0068\u1ead\u006e.')
         calendar_intent = None
         if (pending is not None and confirmation == ConfirmationKind.OTHER
@@ -952,7 +1717,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 if scope == 'calendar':
                     use_memory_workflow = False
                 elif scope != 'memory':
-                    return handled(
+                    return await handled(
                         'confirmation_disambiguation',
                         'Bạn đang có một yêu cầu lịch và một yêu cầu ghi nhớ cùng chờ. '
                         'Bạn muốn xác nhận yêu cầu nào: lịch hay ghi nhớ?'
@@ -962,7 +1727,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 if calendar_intent in {'create', 'query', 'update', 'delete'}:
                     use_memory_workflow = False
                 else:
-                    return handled(
+                    return await handled(
                         'confirmation_disambiguation',
                         'Bạn đang có một yêu cầu lịch và một yêu cầu ghi nhớ cùng chờ. '
                         'Bạn muốn tiếp tục yêu cầu nào: lịch hay ghi nhớ?'
@@ -1008,7 +1773,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                         if pending is not None and pending.voice_memory_facts
                         else '\u0042\u1ea1n mu\u1ed1n x\u00e1c nh\u1eadn, t\u1eeb ch\u1ed1i hay h\u1ee7y y\u00eau c\u1ea7u \u0111ang ch\u1edd?'
                     )
-                    return handled(
+                    return await handled(
                         'confirmation_clarification',
                         clarification
                     )
@@ -1020,7 +1785,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                         if pending is not None and pending.voice_memory_facts
                         else '\u0042\u1ea1n mu\u1ed1n x\u00e1c nh\u1eadn, t\u1eeb ch\u1ed1i hay h\u1ee7y y\u00eau c\u1ea7u \u0111ang ch\u1edd?'
                     )
-                return handled(
+                return await handled(
                     'confirmation_clarification',
                     clarification
                 )
@@ -1030,7 +1795,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                         context=audio_context, operation='memory.create', status='ROUTED',
                         expected_count=len(voice_create[1]) if voice_create[1] else 0)
         if voice_create is not None and not voice_create[1]:
-            return handled('memory_workflow', 'Nội dung này không được phép lưu vào trí nhớ.')
+            return await handled('memory_workflow', 'Nội dung này không được phép lưu vào trí nhớ.')
         if use_memory_workflow and (pending is not None or voice_create is not None
                                     or semantic_memory_create or memory_mutation):
             await memory_sessions.claim(*memory_key, **memory_device)
@@ -1039,10 +1804,10 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 if semantic_analysis is not None:
                     audio_context.check()
                     if session.key != semantic_key or not getattr(session, 'valid', False):
-                        return handled('memory_workflow',
+                        return await handled('memory_workflow',
                                        'Phiên ghi nhớ không còn hiệu lực. Bạn hãy nhắc lại yêu cầu.')
                 if pending and pending.voice_memory_facts and pending.voice_memory_device != session.key.device_id:
-                    return handled('memory_workflow', 'Yêu cầu ghi nhớ đang chờ thuộc phiên thiết bị khác.')
+                    return await handled('memory_workflow', 'Yêu cầu ghi nhớ đang chờ thuộc phiên thiết bị khác.')
                 if (pending is not None or voice_create is not None
                         or semantic_memory_create or memory_mutation):
                     trusted = memory_write_context()
@@ -1061,22 +1826,23 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                                     context=audio_context, operation='memory.create',
                                     workflow_state=getattr(result, 'workflow_status', None) or result.status,
                                     confirmation=result.confirmation or 'UNCONFIRMED')
-                    except (KeyError, PermissionError, ValueError):
+                    except (KeyError, PermissionError, ValueError, RuntimeError):
                         trace_event('pa04.memory.workflow', 'ERROR', started_at=workflow_started,
                                     context=audio_context, operation='memory.create',
                                     error_category='workflow_rejected')
-                        if voice_create is None and not (pending and pending.voice_memory_facts):
+                        if (voice_create is None and not (pending and pending.voice_memory_facts)
+                                and not (pending and all(op.feature=='PA-04' and op.action in ('update','delete') for op in pending.analysis.operations))):
                             raise
                         await memory_sessions.save_pending(*memory_key, None, **memory_device)
-                        return handled('memory_workflow', 'Yêu cầu ghi nhớ chưa sẵn sàng. Chưa có xác nhận lưu.')
+                        return await handled('memory_workflow', 'Yêu cầu ghi nhớ chưa sẵn sàng. Chưa có xác nhận lưu.')
                     unchanged_memory = (result is pending and result.voice_memory_facts
                                         and voice_create is None and not memory_mutation)
                     if unchanged_memory:
                         # The pending action did not consume the turn. Keep its exact revision.
                         if read_memory:
-                            return handled('memory', await handle_voice_memory(
+                            return await handled('memory', await handle_voice_memory(
                                 session, transcript, audio_context, on_rows=remember_memory))
-                        return handled(
+                        return await handled(
                             'memory_workflow',
                             'Bạn nói “Đồng ý” để lưu hoặc “Không đồng ý” để hủy nhé.'
                         )
@@ -1096,10 +1862,16 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                             reply = voice_memory_consent_prompt(result.voice_memory_facts)
                         else:
                             reply = ' '.join(result.questions)
-                        return handled('memory_workflow', reply)
+                        return await handled('memory_workflow', reply)
                     else:
-                        await memory_sessions.save_pending(*memory_key, result, **memory_device)
-                        return handled('memory_workflow', ' '.join(result.questions) or None)
+                        terminal = result.status == 'CANCELLED' or result.confirmation == 'CONFIRMED'
+                        await memory_sessions.save_pending(*memory_key, None if terminal else result, **memory_device)
+                        if result.workflow_status == 'COMPLETED':
+                            return await handled('memory_workflow', 'Đã cập nhật thông tin ghi nhớ.' if
+                                result.analysis.operations[0].action == 'update' else 'Đã xóa thông tin ghi nhớ.')
+                        if result.confirmation == 'CONFIRMED':
+                            return await handled('memory_workflow','Chưa xác minh được thay đổi. Tôi không gửi lại thao tác.')
+                        return await handled('memory_workflow', ' '.join(result.questions) or None)
             finally:
                 cleanup_started = time.monotonic()
                 await memory_sessions.finish(*memory_key, transcript, None, **memory_device)
@@ -1107,32 +1879,48 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                             context=audio_context, operation='memory.create', status='FINISHED')
 
     if pending is None and scope == 'memory':
-        return handled('memory_confirmation_unmatched',
+        return await handled('memory_confirmation_unmatched',
                        'Hiện không có yêu cầu ghi nhớ nào đang chờ xác nhận.')
 
     if features in (('PA-02',), ('PA-11',)) and confirmation == ConfirmationKind.OTHER:
         unavailable = _known_unavailable_voice_action(features, normalized)
         if unavailable == 'task.priority_query':
-            return handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ xem mức ưu tiên công việc.')
-        if unavailable == 'task.update_priority':
-            return handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ đổi mức ưu tiên. Công việc chưa thay đổi.')
-        return handled('scoped_fallback', await semantic_fallback())
+            return await handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ xem mức ưu tiên công việc.')
+        return await handled('scoped_fallback', await semantic_fallback())
     if confirmation == ConfirmationKind.OTHER and (
             features == ('PA-22',)
             or (features == ('PA-12',) and 'ke hoach' not in normalized)):
-        return handled('scoped_fallback', await semantic_fallback())
+        return await handled('scoped_fallback', await semantic_fallback())
+    if (confirmation == ConfirmationKind.OTHER and unresolved_memory_statement(transcript)
+            and not pending_routes() and not other_pending()
+            and analyzer is not None and getattr(session,'valid',False)):
+        snapshot = dict(domain='memory', state='IDLE', timezone=calendar_workflow.timezone)
+        key = session.key
+        resolver = memory_dialogue if memory_dialogue is not None and memory_dialogue.understanding is analyzer else DialogueManager(analyzer,None)
+        try:
+            turn = await resolver.resolve_recovery(transcript,snapshot,key,audio_context)
+            audio_context.check()
+            if session.key != key or not getattr(session,'valid',False):
+                return await handled('memory_workflow','Phiên đã thay đổi. Chưa có thông tin nào được lưu.')
+            if turn is not None and turn.kind in ('new','query','chat'):
+                return await handled('memory_workflow',await dispatch_recovered(turn))
+        except Exception as error:
+            audio_context.check()
+            trace_event('memory.statement_recovery','ERROR',context=audio_context,error_type=type(error).__name__)
+        return await handled('memory_workflow','Bạn muốn thay đổi thông tin hay thói quen nào đã lưu? Chưa có thay đổi nào được ghi.')
     memory_reply = await handle_voice_memory(session, transcript, audio_context, on_rows=remember_memory)
     if memory_reply is not None:
-        return handled('memory', memory_reply)
+        return await handled('memory', memory_reply)
     if planning_flow is not None and not bypass_planning:
         planning_reply = await planning_flow.handle(
             transcript, audio_context,
+            tool_context=context,adapter=schedule,
             other_pending=bool(calendar_pending or _memory_pending_confirmation_context(pending)))
         if planning_reply is not None:
-            return handled('planning', planning_reply)
+            return await handled('planning', planning_reply)
     if features in (('PA-10',), ('PA-06',)) and confirmation == ConfirmationKind.OTHER and (
             features == ('PA-10',) or not normalized.startswith('xem ')):
-        return handled('scoped_fallback', await semantic_fallback())
+        return await handled('scoped_fallback', await semantic_fallback())
     if features == ('PA-14',) and confirmation == ConfirmationKind.OTHER:
         clear_check = (normalized.startswith(('kiem tra ', 'xem ', 'cho toi kiem tra '))
                        or (' co ' in f' {normalized} ' and normalized.endswith(' khong')))
@@ -1140,13 +1928,13 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                  if clear_check else None)
         if reply is None and clear_check:
             reply = calendar_workflow.conflict_clarification(transcript)
-        return handled('scoped_read', reply if reply is not None else await semantic_fallback())
+        return await handled('scoped_read', reply if reply is not None else await semantic_fallback())
     reply = await calendar_workflow.query(
         transcript, context, schedule, audio_context, preserve_pending=True)
     if reply is not None:
-        return handled('calendar_query', reply)
+        return await handled('calendar_query', reply)
     if features == ('PA-18',) and confirmation == ConfirmationKind.OTHER:
-        return handled('scoped_fallback', await semantic_fallback(
+        return await handled('scoped_fallback', await semantic_fallback(
             explicit_report=calendar_workflow.is_explicit_report(transcript)))
 
     # The Calendar handler may retire the last read context on a topic change.
@@ -1169,8 +1957,28 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         elif planning_flow is not None and other_pending():
             routing_context['pending_features'] = ('PA-06',)
             contextual_features += ('PA-06',)
+    if (confirmation == ConfirmationKind.CONFIRM and scope in (None, 'task')
+            and not pending_routes() and not other_pending()
+            and not calendar_workflow.reminders.pending(context)
+            and (reference := calendar_workflow.recent_query_context(context))
+            and reference['domain'] == 'task'):
+        return await handled('task_creation', 'Hiện không có công việc nào đang chờ xác nhận.')
     reply = None
     if not preserve_calendar:
+        if (calendar_pending and confirmation == ConfirmationKind.OTHER and analyzer is not None
+                and calendar_workflow._calendar_intent(transcript) is None):
+            original_key = session.key
+            resolver = DialogueManager(analyzer, None)
+            try:
+                recovery = await resolver.resolve_recovery(transcript, calendar_pending, original_key, audio_context)
+                audio_context.check()
+                if session.valid and session.key == original_key:
+                    reply = await calendar_workflow.recover_pending_create(
+                        recovery, calendar_pending, transcript, context, schedule, audio_context)
+                    if reply is not None:
+                        return await handled('calendar_workflow', reply)
+            except (UnderstandingError, LLMError, ValueError):
+                audio_context.check()
         collection = calendar_workflow.collection_recovery_context(context)
         reply = await calendar_workflow.handle(
             transcript, context, schedule, audio_context,
@@ -1179,30 +1987,34 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             resolved_confirmation_scope=(scope if calendar_pending is not None else None),
             update_analyzer=analyzer)
         if (collection and confirmation == ConfirmationKind.OTHER
-                and not calendar_workflow.schedule_query_only
                 and reply == collection['question']
-                and (features or _contextual_request(normalized)
-                     or calendar_workflow.has_collection_recovery_evidence(transcript))
                 and calendar_workflow.collection_recovery_context(context) == collection):
-            return handled('calendar_workflow', await recover_calendar_collection(collection))
+            if (not calendar_workflow.schedule_query_only
+                    and (features or _contextual_request(normalized)
+                         or calendar_workflow.has_collection_recovery_evidence(transcript))):
+                recovered = await recover_calendar_collection(collection)
+                if recovered != collection['question']:
+                    return await handled('calendar_workflow', recovered)
+            return await handled('calendar_workflow',
+                                 'Tôi chưa hiểu phần bạn vừa nói. Bạn muốn bổ sung hay hủy lịch nháp?')
     if reply is not None:
-        return handled('calendar_workflow', reply)
+        return await handled('calendar_workflow', reply)
     # A memory-shaped request must terminate in the memory workflow. Falling
     # through to the general LLM lets it fabricate a successful save response
     # without a Backend commit or readback. Calendar routing has already had
     # the opportunity to handle calendar operations above.
     if asks_to_manage_memory(transcript) or is_unresolved_explicit_memory_create(transcript):
-        return handled('memory_workflow',
+        return await handled('memory_workflow',
                        'Tôi chưa thể xác định hoặc lưu thông tin ghi nhớ. Chưa có dữ liệu nào được lưu.')
     # Calendar-looking requests must fail closed.  Do not hand an unhandled
     # mutation to Gemma, which could produce a natural-language success claim
     # without a Backend event ID or MySQL write receipt.
     intent = calendar_workflow._calendar_intent(transcript)
     if intent == 'create':
-        return handled('calendar_create_fallback',
+        return await handled('calendar_create_fallback',
                        'Lịch chưa được tạo vì hệ thống chưa xử lý được yêu cầu Calendar qua Backend.')
     if intent == 'query':
-        return handled('calendar_query_fallback', 'Hiện không thể truy vấn lịch qua Backend.')
+        return await handled('calendar_query_fallback', 'Hiện không thể truy vấn lịch qua Backend.')
     candidates = tuple(dict.fromkeys(features + _weak_business_features(
         normalized, context_features=contextual_features)))
     if (confirmation == ConfirmationKind.OTHER and not preserve_calendar and not calendar_draft
@@ -1212,44 +2024,97 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             and not has_explicit_question_or_conditional_form(transcript)):
         reply = await calendar_workflow.recover_update(
             transcript, context, schedule, audio_context, analyzer)
-        return handled('calendar_workflow', reply or 'Bạn muốn sửa lịch nào và thay đổi thông tin gì?')
+        return await handled('calendar_workflow', reply or 'Bạn muốn sửa lịch nào và thay đổi thông tin gì?')
     if candidates and confirmation == ConfirmationKind.OTHER:
         if candidates == features and not routing_context:
-            return handled('scoped_fallback', await semantic_fallback())
-        return handled('scoped_fallback', await semantic_fallback(
+            return await handled('scoped_fallback', await semantic_fallback())
+        return await handled('scoped_fallback', await semantic_fallback(
             candidates=candidates, routing_context=routing_context))
     if ordinary_chat and confirmation == ConfirmationKind.OTHER:
-        return handled('general_chat', admit_general_chat())
+        return await handled('general_chat', admit_general_chat())
     # Never replace an authoritative pending with an invented IDLE snapshot.
     targets = pending_routes()
     if targets:
         question = next(iter(targets.values())).get('question') if len(targets) == 1 else None
-        return handled('pending_clarification', question or
+        return await handled('pending_clarification', question or
                        'Bạn muốn xác nhận, sửa hay hủy yêu cầu nào đang chờ?')
     if confirmation != ConfirmationKind.OTHER:
-        return handled('confirmation_without_pending', 'Bạn muốn xác nhận yêu cầu nào?')
+        return await handled('confirmation_without_pending', 'Bạn muốn xác nhận yêu cầu nào?')
     # Absence of a business match is insufficient evidence for General Chat.
     # Reuse the same scoped analyzer and turn budget used by pending recovery.
+    timed_create = None
+    if getattr(session, 'valid', False) and re.match(
+            r'^(?:(?:hay|giup toi|toi muon|vui long) )*(?:tao|them|dat|lap)\b', normalized):
+        parsed = calendar_workflow._parse(transcript, partial=True)
+        if parsed.get('date') and not parsed.get('invalid') and not parsed.get('negated'):
+            timed_create = {field: parsed[field] for field in ('date', 'starts_at', 'ends_at')
+                            if parsed.get(field)}
     if analyzer is not None and getattr(session, 'valid', False):
         resolver = (memory_dialogue if memory_dialogue is not None
                     and memory_dialogue.understanding is analyzer else DialogueManager(analyzer, None))
         original_key = session.key
         snapshot = {'domain': 'dialogue', 'operation': 'route',
                     'state': 'IDLE', 'timezone': calendar_workflow.timezone}
+        if timed_create:
+            snapshot.update(fields=timed_create, missing=['object_type'])
         try:
             turn = await resolver.resolve_recovery(transcript, snapshot, original_key, audio_context)
             audio_context.check()
             if session.key == original_key and session.valid and turn is not None:
                 if turn.kind == 'chat':
-                    return handled('general_chat', admit_general_chat())
+                    return await handled('general_chat', admit_general_chat())
                 if turn.kind in ('new', 'query'):
-                    return handled('recovered_request', await dispatch_recovered(turn))
+                    return await handled('recovered_request', await dispatch_recovered(turn))
         except (UnderstandingError, LLMError, AudioError, ValueError):
             audio_context.check()
-    return handled('unresolved_request', 'Tôi chưa hiểu rõ. Bạn muốn tôi làm gì?')
+    if timed_create:
+        calendar_workflow.remember_recent_query(context, 'create_clarification', [], read_args=timed_create)
+        return await handled('create_clarification', 'Bạn muốn tạo lịch, công việc hay mục nào khác?')
+    if (calendar_intent is None and re.search(r'\b(?:lich|su kien)\b', normalized)
+            and calendar_workflow.has_collection_recovery_evidence(transcript)):
+        return await handled('unresolved_request',
+                             'Bạn muốn xem giờ hiện tại hay dời lịch? Hãy nói rõ tên lịch và hành động cần làm.')
+    return await handled('unresolved_request', 'Tôi chưa hiểu rõ. Bạn muốn tôi làm gì?')
 
 
-def create_local_robot(state, ws, session, session_id, version):
+async def handle_native_tool_calls(request, calls, audio_context, *, session, schedule,
+                                   calendar_workflow, voice_session_id, allowed_tools,
+                                   proposals=False, memory_dialogue=None, memory_sessions=None,
+                                   planning_flow=None, understanding=None, history=(), controls=False):
+    """Native transport adapter into the same post-STT workflows, not execution rights."""
+    from app.personal_assistant.tool_registry import native_tool_analysis, native_conversation_result
+    results = []
+    for call in calls:
+        audio_context.check()
+        if not session.valid or session.key != request.key:
+            raise ValueError('Native session changed')
+        try:
+            choice = native_conversation_result(call, enabled=controls)
+            if choice is not None:
+                results.append(choice)
+                continue
+            analysis = native_tool_analysis(call, request, allowed_tools, proposals=proposals, controls=controls)
+            reply = await handle_local_voice_transcript(session, analysis.raw_input, audio_context,
+                schedule, calendar_workflow, voice_session_id, memory_dialogue, memory_sessions,
+                planning_flow, understanding=understanding, history=history, native_analysis=analysis)
+            audio_context.check()
+            if not session.valid or session.key != request.key:
+                raise LLMError(LLMErrorCode.CANCELLED)
+            write = any(op.action != 'query' for op in analysis.operations)
+            results.append({'status': 'workflow_proposal' if write else 'workflow_read',
+                            'reply': reply or 'Bạn hãy làm rõ yêu cầu.',
+                            'terminal': write or request.tool_choice == 'required', 'mutated': False})
+        except (ValueError, UnderstandingError):
+            results.append({'status': 'validation_error', 'reply': 'Bạn hãy nói rõ đối tượng và thông tin cần xử lý.',
+                            'terminal': True, 'mutated': False})
+        finally:
+            if session.valid and session.key == request.key:
+                audio_context.general_chat_admission = (request.key, request.transcript)
+    return results
+
+
+def create_local_robot(state, ws, session, session_id, version, *, enable_native_tools=False,
+                       native_tool_choice='auto'):
     from app.personal_assistant.planning import PlanningEngine
     from app.personal_assistant.planning_context import PlanningContextReader
     from app.personal_assistant.planning_semantic import PlanningSemantic
@@ -1261,6 +2126,7 @@ def create_local_robot(state, ws, session, session_id, version):
     prompt = local_voice_prompt(
         config.profile.systemPrompt or state.local_llm_settings.system_prompt,
         config.userDisplayName,
+        native_tools=enable_native_tools,
     )
     limits = LLMSettings(_env_file=None, model=config.model.modelCode,
         max_output_tokens=state.local_llm_settings.max_output_tokens,
@@ -1290,7 +2156,7 @@ def create_local_robot(state, ws, session, session_id, version):
         timeout_seconds=getattr(state.local_llm_settings, 'timeout_seconds', 15.0))
     planning_flow = PlanningVoiceFlow(PlanningEngine(
         session, PlanningContextReader(schedule, planning_context_api=True),
-        PlanningSemantic(understanding)))
+        PlanningSemantic(understanding)), calendar=calendar_workflow)
     memory_dialogue = None
     memory_sessions = getattr(state, 'pa_analysis_sessions', None)
     if memory_sessions is not None and getattr(state, 'pa_workflows', None) is not None:
@@ -1330,7 +2196,7 @@ def create_local_robot(state, ws, session, session_id, version):
             reply = await handle_local_voice_transcript(
                 session, transcript, audio_context, schedule, calendar_workflow, session_id,
                 memory_dialogue, memory_sessions, planning_flow, understanding=understanding,
-                history=orch.conversation.history)
+                history=orch.conversation.history, native_mode=enable_native_tools)
         except Exception:
             if not audio_context.inference_timeout:
                 raise
@@ -1342,6 +2208,26 @@ def create_local_robot(state, ws, session, session_id, version):
             if reply is None:
                 return 'Tôi cần thêm thời gian để hiểu yêu cầu. Bạn hãy chia nhỏ và nói từng phần nhé.'
         return reply
+    from app.personal_assistant.tool_registry import native_tool_definitions
+    # Explicit deployment gate. No production configuration is changed here.
+    native_capabilities = frozenset(tool for tool in (
+        'schedule.query', 'memory.query', 'task.query', 'task.unfinished_query',
+        'reminder.query', 'plan.query', 'report.generate', 'memory.create',
+        'memory.update', 'memory.delete', 'event.create', 'event.update', 'event.delete',
+        'task.create', 'task.update', 'reminder.update') if schedule.supports(tool))
+    native_proposals = bool(getattr(session, '_proof', None))
+    if calendar_workflow.schedule_query_only:
+        native_capabilities -= {'event.create', 'event.update', 'event.delete'}
+
+    async def native_handler(request, calls, audio_context):
+        if session.orchestrator is not orch:
+            raise ValueError('Native orchestrator changed')
+        return await handle_native_tool_calls(request, calls, audio_context, session=session,
+            schedule=schedule, calendar_workflow=calendar_workflow, voice_session_id=session_id,
+            allowed_tools=native_capabilities, proposals=native_proposals, memory_dialogue=memory_dialogue,
+            memory_sessions=memory_sessions, planning_flow=planning_flow, understanding=understanding,
+            history=orch.conversation.history, controls=native_tool_choice == 'required')
+
     input_bytes = state.local_stt.settings.pcm_input_limit_bytes
     frames = max(1, input_bytes // 1920)
     codec = OpusCodec(16000, 60)
@@ -1370,7 +2256,12 @@ def create_local_robot(state, ws, session, session_id, version):
                 ambiguous=robot.business_ambiguous_seconds,
                 complex=robot.business_complex_seconds),
             transcript_handler=transcript_handler, require_chat_admission=True,
-            pa01_session_ref=diagnostic_session_ref)
+            pa01_session_ref=diagnostic_session_ref,
+            native_tools=(native_tool_definitions(native_capabilities, proposals=native_proposals,
+                                                 controls=native_tool_choice == 'required')
+                          if enable_native_tools else ()),
+            native_tool_handler=native_handler if enable_native_tools else None,
+            native_tool_choice=native_tool_choice)
         session.bind(orch)
         # Coalesce direct replies; General Chat opts into sentence streaming.
         orch.playback.coalesce_segments = True

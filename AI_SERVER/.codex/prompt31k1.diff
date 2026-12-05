@@ -1,0 +1,552 @@
+--- a/AI_SERVER/app/personal_assistant/backend_schedule.py
++++ b/AI_SERVER/app/personal_assistant/backend_schedule.py
+@@ -595,9 +595,17 @@
+     @staticmethod
+     def _task_update_payload(args):
+         fields = args.changes.model_dump(exclude_none=True, exclude_defaults=True)
+-        if not fields or fields.keys() - {'title', 'content', 'deadline'}:
++        if not fields or fields.keys() - {'title', 'content', 'deadline', 'priority', 'transition'}:
+             raise ValueError('Unsupported task update')
+         result = {}
++        if 'transition' in fields:
++            if len(fields) != 1:
++                raise ValueError('Task transition requires separate confirmation')
++            result['transition'] = fields['transition']
++        if 'priority' in fields:
++            if len(fields) != 1 or fields['priority'] == 'urgent':
++                raise ValueError('URGENT is unsupported')
++            result['priority'] = fields['priority'].upper()
+         if 'title' in fields:
+             result['title'] = args.changes.title.strip()
+         if 'content' in fields:
+@@ -633,7 +641,9 @@
+                     or not isinstance(row.get('title'), str) or not isinstance(row.get('status'), str)):
+                 return BackendToolReply('UNAVAILABLE')
+             for field, value in changes.items():
+-                if field == 'due_at':
++                if field == 'transition':
++                    matches = row['status'] == {'complete': 'completed', 'reopen': 'pending', 'cancel': 'cancelled'}[value]
++                elif field == 'due_at':
+                     matches = (datetime.fromisoformat(row[field].replace('Z', '+00:00'))
+                                == datetime.fromisoformat(value))
+                 else:
+@@ -679,8 +689,8 @@
+             if response.status_code not in (200, 409):
+                 return BackendToolReply('UNAVAILABLE')
+             payload = response.json()
+-            ambiguous = response.status_code == 409
+-            if ambiguous and payload.get('error') != 'AMBIGUOUS_TASK_REFERENCE':
++            ambiguous = args.reference is not None and payload.get('error') == 'AMBIGUOUS_TASK_REFERENCE'
++            if response.status_code == 409 and not ambiguous:
+                 return BackendToolReply('UNAVAILABLE')
+             rows = payload['candidates' if ambiguous else 'items']
+             def project(row):
+--- a/AI_SERVER/app/personal_assistant/tool_contracts.py
++++ b/AI_SERVER/app/personal_assistant/tool_contracts.py
+@@ -142,6 +142,7 @@
+ 
+ 
+ class TaskChanges(EventChanges):
++    transition: Literal["complete", "reopen", "cancel"] | None = None
+     deadline: Deadline | None = None
+     priority: Literal['low', 'medium', 'high', 'urgent'] | None = None
+ 
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -2123,20 +2123,58 @@
+ 
+     async def start_task_update(self, transcript, context, adapter, request_context, *, operation=None):
+         text = normalize_utterance(transcript).strip(' .!?')
+-        field_pattern = r'tên|ten|mô tả|mo ta|nội dung|noi dung|deadline|hạn|han'
++        field_pattern = r'tên|ten|mô tả|mo ta|nội dung|noi dung|deadline|hạn|han|(?:mức )?ưu tiên|(?:muc )?uu tien'
++        transition = re.fullmatch(
++            r'(?:(?:hãy|hay)\s+)?(?P<verb>đánh dấu hoàn thành|danh dau hoan thanh|hoàn thành|hoan thanh|'
++            r'mở lại|mo lai|hủy|huỷ|huy)\s+(?:công việc|cong viec|việc|viec)\s+(?P<target>.+)',
++            text, re.I)
+         match = re.fullmatch(
+             rf'(?:(?:hãy|hay)\s+)?(?:đổi|doi|sửa|sua|cập nhật|cap nhat)\s+'
+-            rf'(?P<field>{field_pattern})\s+(?:công việc|cong viec)\s+'
++            rf'(?P<field>{field_pattern})\s+(?:(?:của|cua)\s+)?(?:công việc|cong viec|việc|viec)\s+'
+             r'(?P<target>.+?)\s+(?:thành|thanh|sang)\s+(?P<value>.+)', text, re.I)
+         changes = {}
+         reference = None
+-        if operation is None:
++        folded = self._fold(text)
++        semantic_transition = None
++        if operation is not None:
++            if operation.action == 'cancel' and re.search(r'\bhuy\b', folded):
++                semantic_transition = 'cancel'
++            elif operation.action == 'set_status':
++                status = operation.entities.status
++                if status == 'completed' and re.search(r'\bhoan thanh\b', folded):
++                    semantic_transition = 'complete'
++                elif status in ('not_started', 'in_progress') and re.search(r'\bmo lai\b', folded):
++                    semantic_transition = 'reopen'
++            if operation.action in ('cancel', 'set_status') and semantic_transition is None:
++                return 'Bạn muốn đánh dấu hoàn thành, mở lại hay hủy công việc nào?'
++        if transition or semantic_transition:
++            if (re.search(r'\b(?:chua|chua xong|mot phan|khong|dung)\b|%', folded)
++                    or has_explicit_question_or_conditional_form(transcript)):
++                return None
++            if not transition:
++                reference = operation.entities.target_query
++                if not reference or reference.casefold() not in operation.source_text.casefold():
++                    return 'Bạn muốn thao tác với công việc nào?'
++                changes['transition'] = semantic_transition
++            else:
++                reference = transition['target'].strip(' "\u201c\u201d')
++                if re.search(r'\b(?:va|hoac|sau do|dong thoi|neu)\b|[,;]', self._fold(reference)):
++                    return None
++                changes['transition'] = {'mo lai': 'reopen', 'huy': 'cancel'}.get(
++                    self._fold(transition['verb']), 'complete')
++        elif operation is None:
+             if not match or re.search(r'[,;\n]|\b(?:va|roi|dong thoi|neu)\b', self._fold(match['value'])):
+                 return None
+             reference = match['target'].strip(' "\u201c\u201d')
+-            field = {'ten': 'title', 'mo ta': 'content', 'noi dung': 'content'}.get(
++            field = {'ten': 'title', 'mo ta': 'content', 'noi dung': 'content', 'uu tien': 'priority', 'muc uu tien': 'priority'}.get(
+                 self._fold(match['field']), 'deadline')
+             changes[field] = match['value'].strip(' "\u201c\u201d')
++            if field == 'priority':
++                # The task name itself can contain a change delimiter.
++                tail = text[match.start('target'):]
++                boundary = list(re.finditer(r'\s+(?:sang|th[a\u00e0]nh)\s+', tail, re.I))[-1]
++                reference = tail[:boundary.start()].strip(' "\u201c\u201d')
++                changes[field] = tail[boundary.end():].strip(' "\u201c\u201d')
+             if field == 'deadline' and self._task_deadline(changes[field]) is None:
+                 # The title may contain a rename delimiter (for example, a verb).
+                 target_tail = text[match.start('target'):]
+@@ -2149,26 +2187,39 @@
+         else:
+             entities = operation.entities
+             reference = entities.target_query or (match['target'] if match else None)
+-            if any((entities.priority, entities.status, entities.start, entities.end, entities.recurrence,
++            if any((entities.status, entities.start, entities.end, entities.recurrence,
+                     entities.duration_minutes, entities.category, entities.session_count,
+                     entities.sessions_per_week, entities.reschedule_requested)):
+                 return 'Phiên này hỗ trợ sửa tên, mô tả và hạn công việc. Bạn muốn sửa trường nào?'
+             changes = {key: value for key, value in (
+-                ('title', entities.title), ('content', entities.content),
++                ('title', entities.title), ('content', entities.content), ('priority', entities.priority),
+                 ('deadline', entities.deadline.raw if entities.deadline else None),
+             ) if value is not None}
+             folded = self._fold(text)
+             requested = {key for key, label in (
+-                ('title', r'ten'), ('content', r'mo ta|noi dung'), ('deadline', r'han|deadline'),
++                ('title', r'ten'), ('content', r'mo ta|noi dung'), ('deadline', r'han|deadline'), ('priority', r'(?:muc )?uu tien'),
+             ) if re.search(rf'\b(?:doi|sua|cap nhat) (?:{label})\b', folded)}
+             if not requested or set(changes) != requested:
+                 return 'Bạn hãy nói rõ từng trường cần sửa và giá trị mới tương ứng.'
+             if any(value and value.casefold() not in operation.source_text.casefold()
+-                   for value in [reference, *changes.values()]):
++                   for value in [reference, *(value for key, value in changes.items() if key != 'priority')]):
+                 return 'Bạn hãy nói rõ công việc cần sửa và giá trị mới.'
+-        if re.search(r'\b(?:doi cong viec cha|chuyen sang cong viec cha|doi ke hoach|doi trang thai|uu tien)\b',
++        if re.search(r'\b(?:doi cong viec cha|chuyen sang cong viec cha|doi ke hoach|doi trang thai)\b',
+                      self._fold(text)):
+             return 'Phiên này hỗ trợ sửa tên, mô tả và hạn công việc. Bạn muốn sửa trường nào?'
++        if 'priority' in changes:
++            value = self._fold(changes['priority'])
++            levels = {'thap': 'low', 'trung binh': 'medium', 'cao': 'high', 'khan cap': 'urgent'}
++            if operation is not None and not any(
++                    mapped == value and re.search(rf'\b{label}\b', self._fold(text))
++                    for label, mapped in levels.items()) and not re.search(rf'\b{value}\b', self._fold(text)):
++                return 'Bạn muốn đặt mức ưu tiên nào?'
++            level = levels.get(value, value)
++            if level not in ('low', 'medium', 'high'):
++                return 'Hệ thống hỗ trợ mức ưu tiên thấp, trung bình và cao. Bạn muốn chọn mức nào?'
++            if len(changes) != 1:
++                return 'Bạn hãy xác nhận đổi mức ưu tiên riêng.'
++            changes['priority'] = level
+         if not reference or not changes or any(value == '' for key, value in changes.items() if key != 'content'):
+             return 'Bạn muốn sửa công việc nào và đổi tên, mô tả hoặc hạn thành gì?'
+         if 'deadline' in changes:
+@@ -2226,6 +2277,12 @@
+                     draft['title'] = row['title']
+                     changes = draft['update']
+                     spoken = []
++                    if 'transition' in changes:
++                        action = {'complete': 'đánh dấu hoàn thành', 'reopen': 'mở lại', 'cancel': 'hủy'}
++                        return f"Bạn có đồng ý {action[changes['transition']]} công việc {row['title']} không?"
++                    if 'priority' in changes:
++                        level = {'low': 'thấp', 'medium': 'trung bình', 'high': 'cao'}
++                        spoken.append(f"đổi mức ưu tiên thành {level[changes['priority']]}")
+                     if 'title' in changes:
+                         spoken.append(f"đổi tên thành {changes['title']}")
+                     if 'content' in changes:
+@@ -2483,6 +2540,13 @@
+                 action = 'cập nhật cảnh báo deadline cho' if warning else 'cập nhật' if updating else 'tạo'
+                 return f'Chưa xác minh được kết quả {action} công việc. Tôi sẽ không tự gửi lại yêu cầu.'
+             action = 'cập nhật' if updating else 'tạo'
++            if updating:
++                action = {'complete': 'đánh dấu hoàn thành', 'reopen': 'mở lại', 'cancel': 'hủy'}.get(
++                    draft['update'].get('transition'), action)
++                if draft['update'].get('transition') == 'cancel':
++                    self._recent_queries.pop(key, None)
++                else:
++                    self.remember_recent_query(context, 'task', [result.data], read_tool='task.query')
+             if request_context is not None:
+                 request_context.business_result.update(status='SUCCESS', backend=result.data)
+             self._task_drafts.pop(key, None)
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -77,9 +77,6 @@
+     elif features == ('PA-11',):
+         if re.fullmatch(r'muc uu tien cua (?:cong viec|viec) .+? (?:hien )?la gi', text):
+             tool_id = 'task.priority_query'
+-        elif re.fullmatch(r'(?:hay )?doi muc uu tien cua (?:cong viec|viec) .+? '
+-                          r'(?:thanh|sang) (?:thap|trung binh|cao|khan cap)(?: nhe| nha| a)?', text):
+-            tool_id = 'task.update_priority'
+     spec = get_tool(tool_id) if tool_id else None
+     return tool_id if spec is not None and spec.status in ('NOT_IMPLEMENTED', 'DISABLED') else None
+ 
+@@ -530,8 +527,9 @@
+                 transcript, context, schedule, audio_context, operation=op)
+             remembered_read = calendar_workflow.recent_query_context(context) is not None
+             return reply
+-        if (analysis.scope == 'pa' and op.feature == 'PA-10' and op.action == 'update'
+-                and op.state != 'unsupported'):
++        if (analysis.scope == 'pa' and op.state != 'unsupported'
++                and (op.feature, op.action) in {('PA-10', 'update'), ('PA-10', 'cancel'),
++                    ('PA-10', 'set_status'), ('PA-12', 'set_status'), ('PA-11', 'update')}):
+             reply = await calendar_workflow.start_task_update(
+                 transcript, context, schedule, audio_context, operation=op)
+             remembered_read = calendar_workflow.recent_query_context(context) is not None
+@@ -649,7 +647,8 @@
+                 return reply or 'Chưa đủ thông tin để chuẩn bị lịch mới.'
+             return await calendar_workflow.start_recovered_saved(op, context, schedule, audio_context)
+         if (op.feature, op.action) in {
+-            ('PA-10', 'create'), ('PA-10', 'update'),
++            ('PA-10', 'create'), ('PA-10', 'update'), ('PA-10', 'cancel'),
++            ('PA-10', 'set_status'), ('PA-12', 'set_status'), ('PA-11', 'update'),
+             ('PA-10', 'query'), ('PA-22', 'query'), ('PA-22', 'create'), ('PA-22', 'update'), ('PA-22', 'propose'), ('PA-22', 'confirm'),
+         }:
+             return await handle_validated_analysis(analysis, read_features=('PA-04',))
+@@ -1660,8 +1659,6 @@
+         unavailable = _known_unavailable_voice_action(features, normalized)
+         if unavailable == 'task.priority_query':
+             return await handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ xem mức ưu tiên công việc.')
+-        if unavailable == 'task.update_priority':
+-            return await handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ đổi mức ưu tiên. Công việc chưa thay đổi.')
+         return await handled('scoped_fallback', await semantic_fallback())
+     if confirmation == ConfirmationKind.OTHER and (
+             features == ('PA-22',)
+@@ -1716,6 +1713,12 @@
+         elif planning_flow is not None and other_pending():
+             routing_context['pending_features'] = ('PA-06',)
+             contextual_features += ('PA-06',)
++    if (confirmation == ConfirmationKind.CONFIRM and scope in (None, 'task')
++            and not pending_routes() and not other_pending()
++            and not calendar_workflow.reminders.pending(context)
++            and (reference := calendar_workflow.recent_query_context(context))
++            and reference['domain'] == 'task'):
++        return await handled('task_creation', 'Hiện không có công việc nào đang chờ xác nhận.')
+     reply = None
+     if not preserve_calendar:
+         collection = calendar_workflow.collection_recovery_context(context)
+--- a/AI_SERVER/tests/test_task_priority_create.py
++++ b/AI_SERVER/tests/test_task_priority_create.py
+@@ -1,7 +1,9 @@
+ import asyncio
+ from types import SimpleNamespace
+ from app.personal_assistant.backend_schedule import BackendScheduleAdapter
+-from app.personal_assistant.tool_contracts import TaskCreateArgs
++import pytest
++
++from app.personal_assistant.tool_contracts import TaskCreateArgs, TaskUpdateArgs
+ from app.services.audio_context import AudioContext
+ 
+ 
+@@ -28,3 +30,38 @@
+         result=await adapter._create_task(args,context,'op1',AudioContext(deadline=None))
+         assert result.status!='SUCCESS'
+     asyncio.run(run())
++
++
++@pytest.mark.parametrize(('changes', 'expected', 'actual'), [
++    ({'transition': 'complete'}, {'transition': 'complete'}, {'status': 'completed'}),
++    ({'transition': 'reopen'}, {'transition': 'reopen'}, {'status': 'pending'}),
++    ({'transition': 'cancel'}, {'transition': 'cancel'}, {'status': 'cancelled'}),
++    ({'priority': 'low'}, {'priority': 'LOW'}, {'priority': 'LOW'}),
++])
++def test_task_update_requires_matching_readback(changes, expected, actual):
++    async def run():
++        adapter = BackendScheduleAdapter('http://fixture', 'fixture')
++        args = TaskUpdateArgs(target_id='21', timezone='Asia/Ho_Chi_Minh',
++                              expected_version='a' * 64, changes=changes)
++        pending_id = '11111111-1111-4111-8111-111111111111'
++        row = {'id': '21', 'user_id': '7', 'title': 'Report', 'status': 'in_progress', **actual}
++
++        async def exchange(action, payload, *_, **kwargs):
++            assert kwargs['scope'] == 'task.update'
++            if action == 'update-prepare':
++                assert payload == {'task_id': '21', 'expected_version': 'a' * 64, **expected}
++                return {'pending_id': pending_id}
++            assert action == 'update-confirm' and payload == {'pending_id': pending_id}
++            return row
++
++        adapter._task_write_exchange = exchange
++        context = SimpleNamespace(user_id='7', session_id='s', correlation_id='c')
++        request = AudioContext(deadline=None)
++        assert (await adapter.prepare_task_update(args, context, request))['pending_id'] == pending_id
++        args = args.model_copy(update={'pending_id': pending_id})
++        result = await adapter._update_task(args, context, 'op1', request)
++        assert result.status == 'SUCCESS' and result.receipt
++        row.update({key: 'mismatch' for key in actual})
++        assert (await adapter._update_task(args, context, 'op1', request)).status == 'UNAVAILABLE'
++
++    asyncio.run(run())
+--- /dev/null
++++ b/AI_SERVER/tests/test_task_update_31k1.py
+@@ -0,0 +1,53 @@
++import asyncio
++
++from app.personal_assistant.tool_boundary import BackendToolReply
++from tests.test_multi_intent_dispatch import Fixture, task
++
++
++def test_dispatcher_task_mutation_uses_confirmed_reference_without_replay():
++    async def run():
++        fixture = Fixture([task(1, 'Report')])
++        pending_id = '11111111-1111-4111-8111-111111111111'
++        row = {'id': '21', 'user_id': '7', 'title': 'Report', 'status': 'pending', 'version': 'a' * 64}
++        calls = []
++
++        async def read(*args):
++            return BackendToolReply('SUCCESS', {'items': [dict(row)]})
++
++        async def exchange(action, payload, *args, **kwargs):
++            calls.append((action, payload))
++            if action == 'update-prepare':
++                return {'pending_id': pending_id}
++            transition = calls[-2][1]['transition']
++            row['status'] = {'complete': 'completed', 'reopen': 'pending'}[transition]
++            return dict(row)
++
++        fixture.calendar._read_task_tool = read
++        fixture.adapter._task_write_exchange = exchange
++        assert 'Report' in await fixture.say('Đánh dấu hoàn thành công việc Report')
++        assert [action for action, _ in calls] == ['update-prepare']
++        assert (await fixture.say('Xác nhận')).startswith('Đã đánh dấu hoàn thành')
++        assert 'không có công việc' in await fixture.say('Xác nhận')
++        assert (await fixture.say('Mở lại công việc đó')).startswith('Bạn có đồng ý mở lại')
++        assert (await fixture.say('Xác nhận')).startswith('Đã mở lại')
++        assert [action for action, _ in calls] == ['update-prepare', 'update-confirm'] * 2
++        assert fixture.analyzer_calls == 0
++
++    asyncio.run(run())
++
++
++def test_task_priority_target_can_include_change_delimiter():
++    async def run():
++        fixture = Fixture([task(1, 'Report')])
++        lookups = []
++
++        async def read(args, *rest):
++            lookups.append(args.reference)
++            return BackendToolReply('SUCCESS', {'items': []})
++
++        fixture.calendar._read_task_tool = read
++        await fixture.say('Đổi mức ưu tiên của công việc Hoàn thành báo cáo sang thấp')
++        assert lookups == ['Hoàn thành báo cáo']
++        assert fixture.analyzer_calls == 0
++
++    asyncio.run(run())
+--- a/BE/src/modules/calendar/confirmation.service.ts
++++ b/BE/src/modules/calendar/confirmation.service.ts
+@@ -102,7 +102,7 @@
+            ...(scope==='reminder.create'?[]:['status'])]
+         : scope==='deadline.configure' ? ['id','user_id','minutes','enabled','revision']
+         : scope==='plan.update' ? ['id','user_id','title','goal','start_at','target_end_at','status','total_sessions']
+-        : ['id','user_id','title','description','due_at','parent_task_id','priority'];
++        : ['id','user_id','title','description','due_at','parent_task_id','priority', ...(scope === 'task.update' ? ['status'] : [])];
+       if (!current || fields.some(key=>JSON.stringify(current[key])!==JSON.stringify(p.execution!.result[key])))
+         return {status:'UNKNOWN' as const};
+       return {status:'SUCCESS' as const,execution_id:id,data:structuredClone(current)};
+--- a/BE/src/modules/calendar/tool-execution.controller.ts
++++ b/BE/src/modules/calendar/tool-execution.controller.ts
+@@ -435,9 +435,15 @@
+       ...(typeof body.description === 'string' ? { description: body.description.trim() } : {}),
+       ...(typeof body.due_at === 'string' ? { due_at: body.due_at } : {}),
+     };
+-    if (!Object.keys(changes).length || changes.title === '') throw new BadRequestException('Valid task changes required');
++    if ((body.transition || body.priority) && (Object.keys(changes).length || (body.transition && body.priority))) {
++      throw new BadRequestException('Task transition or priority requires separate confirmation');
++    }
++    if ((!Object.keys(changes).length && !body.priority && !body.transition) || changes.title === '') throw new BadRequestException('Valid task changes required');
+     return this.confirmations.prepare({userId: user.id, deviceId: payload.did, sessionId: query.session_id,
+-      operation: 'task.update', payload: {task_id: current.id, expected_version: body.expected_version, changes}});
++      operation: 'task.update', payload: {task_id: current.id, expected_version: body.expected_version, changes: { ...changes,
++        ...(body.priority ? { priority: body.priority } : {}),
++        ...(body.transition ? { transition: body.transition } : {}),
++      }}});
+   }
+ 
+   @Public()
+@@ -450,7 +456,17 @@
+     if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
+     if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Task updates unavailable');
+     return this.confirmations.executeTask(body.pending_id,user.id,payload.did,query.session_id,'task.update',
+-      draft=>this.personalAssistant!.updateTask(user.id,draft.task_id,draft.changes,draft.expected_version));
++      draft => {
++        const service = this.personalAssistant!;
++        const { task_id: id, expected_version: version, changes } = draft;
++        if (changes.priority) return service.updateTaskPriority(user.id, id, { priority: changes.priority }, version);
++        switch (changes.transition) {
++          case 'complete': return service.completeTask(user.id, id, undefined, version);
++          case 'reopen': return service.reopenTask(user.id, id, undefined, version);
++          case 'cancel': return service.cancelTask(user.id, id, undefined, version);
++          default: return service.updateTask(user.id, id, changes, version);
++        }
++      });
+   }
+ 
+   @Public()
+@@ -462,9 +478,20 @@
+     const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.query');
+     if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
+     if (!this.personalAssistant) throw new ServiceUnavailableException('Task reads unavailable');
+-    const match = await this.personalAssistant.resolveTaskReference(user.id, body.reference, true);
+-    const task = await this.personalAssistant.getTask(user.id, match.id);
+-    return { items: [task], total: 1 };
++    try {
++      const match = await this.personalAssistant.resolveTaskReference(user.id, body.reference, true);
++      const task = await this.personalAssistant.getTask(user.id, match.id);
++      return { items: [task], total: 1 };
++    } catch (error) {
++      if (error instanceof ConflictException) {
++        const detail = error.getResponse();
++        if (typeof detail === 'object' && 'error' in detail && detail.error === 'AMBIGUOUS_TASK_REFERENCE'
++            && 'candidates' in detail && Array.isArray(detail.candidates)) {
++          return { error: detail.error, candidates: detail.candidates };
++        }
++      }
++      throw error;
++    }
+   }
+ 
+   @Public()
+--- a/BE/src/modules/calendar/tool-execution.dto.ts
++++ b/BE/src/modules/calendar/tool-execution.dto.ts
+@@ -158,6 +158,8 @@
+ }
+ 
+ export class ToolTaskUpdateDto {
++  @IsOptional() @IsIn(['LOW','MEDIUM','HIGH']) priority?: 'LOW'|'MEDIUM'|'HIGH';
++  @IsOptional() @IsIn(['complete','reopen','cancel']) transition?: 'complete'|'reopen'|'cancel';
+   @Matches(/^[1-9]\d{0,18}$/) task_id!: string;
+   @Matches(/^[0-9a-f]{64}$/) expected_version!: string;
+   @IsOptional() @IsString() @MinLength(1) @MaxLength(500) title?: string;
+--- a/BE/src/modules/personal-assistant/personal-assistant.service.ts
++++ b/BE/src/modules/personal-assistant/personal-assistant.service.ts
+@@ -511,7 +511,8 @@
+   async updateTaskPriority(
+     userId: string,
+     taskId: string,
+-    dto: UpdateTaskPriorityDto
++    dto: UpdateTaskPriorityDto,
++    expectedVersion?: string
+   ): Promise<PersonalTaskRecord> {
+     const id = assertBigintId(taskId, 'task id');
+     if (!dto.priority || !ALLOWED_TASK_PRIORITIES.includes(dto.priority)) {
+@@ -528,6 +529,9 @@
+       if (current.user_id !== userId) {
+         throw new ForbiddenException('Task does not belong to the authenticated user');
+       }
++      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
++        throw new ConflictException('Task was modified by another request');
++      }
+       if (current.status === 'cancelled') {
+         throw new ConflictException('Cannot change priority of a cancelled task');
+       }
+@@ -546,7 +550,8 @@
+   async completeTask(
+     userId: string,
+     taskId: string,
+-    dto?: CompleteActionDto
++    dto?: CompleteActionDto,
++    expectedVersion?: string
+   ): Promise<PersonalTaskRecord> {
+     const id = assertBigintId(taskId, 'task id');
+ 
+@@ -557,6 +562,9 @@
+       }
+       if (current.user_id !== userId) {
+         throw new ForbiddenException('Task does not belong to the authenticated user');
++      }
++      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
++        throw new ConflictException('Task was modified by another request');
+       }
+       if (current.status === 'cancelled') {
+         throw new ConflictException('Cannot complete a cancelled task');
+@@ -593,7 +601,8 @@
+   async reopenTask(
+     userId: string,
+     taskId: string,
+-    dto?: ReopenTaskDto
++    dto?: ReopenTaskDto,
++    expectedVersion?: string
+   ): Promise<PersonalTaskRecord> {
+     const id = assertBigintId(taskId, 'task id');
+     const nextStatus = dto?.status ?? 'pending';
+@@ -612,6 +621,9 @@
+       }
+       if (current.user_id !== userId) {
+         throw new ForbiddenException('Task does not belong to the authenticated user');
++      }
++      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
++        throw new ConflictException('Task was modified by another request');
+       }
+       if (current.status === 'cancelled') {
+         throw new ConflictException('Cannot reopen a cancelled task');
+@@ -647,7 +659,8 @@
+   async cancelTask(
+     userId: string,
+     taskId: string,
+-    dto?: CancelTaskDto
++    dto?: CancelTaskDto,
++    expectedVersion?: string
+   ): Promise<PersonalTaskRecord> {
+     const id = assertBigintId(taskId, 'task id');
+ 
+@@ -658,6 +671,9 @@
+       }
+       if (current.user_id !== userId) {
+         throw new ForbiddenException('Task does not belong to the authenticated user');
++      }
++      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
++        throw new ConflictException('Task was modified by another request');
+       }
+       if (current.status === 'completed' || current.status === 'cancelled') {
+         throw new ConflictException(`Cannot cancel a ${current.status} task`);
+--- a/BE/test/pa-tri-logic.spec.ts
++++ b/BE/test/pa-tri-logic.spec.ts
+@@ -128,6 +128,7 @@
+     const connection = {
+       beginTransaction: jest.fn(), commit: jest.fn(), rollback: jest.fn(), release: jest.fn(),
+       execute: jest.fn(async (sql: string) => {
++        if (sql.includes('FROM personal_reminders') && sql.includes('FOR UPDATE')) return [[]];
+         if (sql.includes('INSERT INTO personal_plans')) return [{ insertId: 11 }];
+         if (sql.includes('INSERT INTO personal_tasks')) {
+           insertedTasks++;
+@@ -155,3 +156,20 @@
+     expect(repo.updateMemoryFields).not.toHaveBeenCalled();
+   });
+ });
++
++
++it('queries incomplete tasks on the 37-table layout without optional link columns', async () => {
++  const execute = jest.fn(async (sql: string) => {
++    if (sql.includes('information_schema.COLUMNS')) {
++      return [[{ TABLE_NAME: 'personal_tasks', COLUMN_NAME: 'step_order' }]];
++    }
++    if (sql.includes('COUNT(*)')) return [[{ total: 0 }]];
++    expect(sql).toContain('NULL AS event_title');
++    expect(sql).not.toContain('t.event_id');
++    expect(sql).not.toContain('p.deleted_at');
++    return [[]];
++  });
++  const repo = new PersonalAssistantRepository({ execute } as never);
++  await expect(repo.listIncompleteTasks('10', 1, 10)).resolves.toEqual({ items: [], total: 0 });
++  expect(execute).toHaveBeenCalledTimes(3);
++});

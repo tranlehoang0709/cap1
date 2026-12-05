@@ -1,0 +1,153 @@
+{
+  "type": "object",
+  "properties": {
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "enum": [
+              "PA-01",
+              "PA-02",
+              "PA-04",
+              "PA-05",
+              "PA-06",
+              "PA-08",
+              "PA-09",
+              "PA-10",
+              "PA-11",
+              "PA-12",
+              "PA-14",
+              "PA-15",
+              "PA-18",
+              "PA-22",
+              "PA-23"
+            ],
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "query",
+              "create",
+              "update",
+              "cancel",
+              "delete",
+              "set_status",
+              "propose",
+              "confirm",
+              "orchestrate"
+            ],
+            "type": "string"
+          },
+          "entities": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "maxLength": 500,
+                "type": "string"
+              },
+              "target_query": {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              "content": {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              "category": {
+                "maxLength": 100,
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "not_started",
+                  "in_progress",
+                  "paused",
+                  "completed",
+                  "overdue",
+                  "cancelled",
+                  "not_completed",
+                  "acknowledged"
+                ],
+                "type": "string"
+              },
+              "start": {
+                "type": "object",
+                "properties": {
+                  "raw": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "raw"
+                ]
+              },
+              "end": {
+                "type": "object",
+                "properties": {
+                  "raw": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "raw"
+                ]
+              },
+              "deadline": {
+                "type": "object",
+                "properties": {
+                  "raw": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "raw"
+                ]
+              },
+              "reminder_offset_minutes": {
+                "maximum": 525600,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "reminder_action": {
+                "enum": [
+                  "update",
+                  "enable",
+                  "disable",
+                  "delete"
+                ],
+                "type": "string"
+              },
+              "duration_minutes": {
+                "exclusiveMinimum": 0,
+                "maximum": 525600,
+                "type": "integer"
+              },
+              "goal": {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              "reschedule_requested": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "feature",
+          "action",
+          "entities"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 4
+    }
+  },
+  "required": [
+    "operations"
+  ],
+  "additionalProperties": false
+}

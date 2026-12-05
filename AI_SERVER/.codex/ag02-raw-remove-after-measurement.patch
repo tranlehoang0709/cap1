@@ -1,0 +1,250 @@
+--- a/xiaozhi-esp32/main/audio/audio_debugger.h
++++ b/xiaozhi-esp32/main/audio/audio_debugger.h
+@@ -3,8 +3,6 @@
+ 
+ #include <cstdint>
+ #include <vector>
+-#include <string>
+-#include "sdkconfig.h"
+ 
+ #include <netinet/in.h>
+ #include <sys/socket.h>
+@@ -15,11 +13,6 @@
+     ~AudioDebugger();
+ 
+     void Feed(const std::vector<int16_t>& data);
+-#if CONFIG_AIVA_RAW_I2S_DIAGNOSTIC
+-    static void CaptureI2s32(const int32_t* samples, size_t count, uint32_t rate, int shift);
+-    static void ObserveRawVad(bool speaking);
+-    static bool HandleRawCommand(const std::string& command, bool (*can_dump)());
+-#endif
+ 
+ private:
+     int udp_sockfd_ = -1;
+--- a/xiaozhi-esp32/main/audio/audio_debugger.cc
++++ b/xiaozhi-esp32/main/audio/audio_debugger.cc
+@@ -63,152 +63,3 @@
+     }
+ #endif
+ }
+-
+-#if CONFIG_AIVA_RAW_I2S_DIAGNOSTIC
+-#include <algorithm>
+-#include <atomic>
+-#include <cstdio>
+-#include <cstring>
+-#include <mutex>
+-#include <esp_heap_caps.h>
+-#include <esp_rom_crc.h>
+-#include <esp_timer.h>
+-
+-namespace {
+-constexpr size_t kRawSamples = 16000 * 8;
+-constexpr size_t kRawFrames = 1024;
+-constexpr int64_t kRawWindowUs = 8000000;
+-struct RawFrame {
+-    uint32_t index, offset, count, rate;
+-    int64_t at_us;
+-    int shift;
+-    bool vad;
+-};
+-struct RawCapture {
+-    std::mutex mutex;
+-    std::atomic<bool> active{false}, vad{false};
+-    std::atomic<uint32_t> observed{0}, dropped{0}, epoch{0};
+-    int32_t* samples = nullptr;
+-    RawFrame* frames = nullptr;
+-    size_t count = 0, frame_count = 0;
+-    int64_t started_us = 0, max_hook_us = 0;
+-} raw_capture;
+-}
+-
+-void AudioDebugger::ObserveRawVad(bool speaking) {
+-    // Snapshot of the latest asynchronous AFE decision, not a label for this sample.
+-    raw_capture.vad.store(speaking, std::memory_order_relaxed);
+-}
+-
+-void AudioDebugger::CaptureI2s32(const int32_t* samples, size_t count, uint32_t rate, int shift) {
+-    auto& r = raw_capture;
+-    const auto epoch = r.epoch.load(std::memory_order_acquire);
+-    if (!r.active.load(std::memory_order_acquire) || count == 0) return;
+-    const auto hook_started = esp_timer_get_time();
+-    const auto index = r.observed.fetch_add(count, std::memory_order_relaxed);
+-    std::unique_lock<std::mutex> lock(r.mutex, std::try_to_lock);
+-    if (!lock.owns_lock()) {
+-        r.dropped.fetch_add(count, std::memory_order_relaxed);
+-        return;
+-    }
+-    if (!r.active.load(std::memory_order_relaxed) || r.epoch.load() != epoch) return;
+-    const auto now = esp_timer_get_time();
+-    if (now - r.started_us >= kRawWindowUs || r.frame_count == kRawFrames ||
+-        r.count == kRawSamples) {
+-        r.active.store(false, std::memory_order_release);
+-        return;
+-    }
+-    const size_t used = std::min(count, kRawSamples - r.count);
+-    r.frames[r.frame_count++] = {index, static_cast<uint32_t>(r.count),
+-        static_cast<uint32_t>(used), rate, now, shift, r.vad.load(std::memory_order_relaxed)};
+-    std::memcpy(r.samples + r.count, samples, used * sizeof(int32_t));
+-    r.count += used;
+-    r.max_hook_us = std::max(r.max_hook_us, esp_timer_get_time() - hook_started);
+-    if (r.count == kRawSamples || r.frame_count == kRawFrames)
+-        r.active.store(false, std::memory_order_release);
+-}
+-
+-bool AudioDebugger::HandleRawCommand(const std::string& command, bool (*can_dump)()) {
+-    if (command != "raw start" && command != "raw dump" && command != "raw clear") return false;
+-    auto& r = raw_capture;
+-    if (command == "raw clear") {
+-        r.epoch.fetch_add(1);
+-        r.active.store(false, std::memory_order_release);
+-        std::lock_guard<std::mutex> lock(r.mutex);
+-        heap_caps_free(r.samples);
+-        heap_caps_free(r.frames);
+-        r.samples = nullptr;
+-        r.frames = nullptr;
+-        r.count = r.frame_count = 0;
+-        std::printf("AIVA_RAW1 CLEARED\n");
+-        return true;
+-    }
+-    if (command == "raw start") {
+-        std::unique_lock<std::mutex> lock(r.mutex);
+-        if (r.samples != nullptr) {
+-            std::printf("AIVA_RAW1 ERROR clear_previous_capture\n");
+-            return true;
+-        }
+-        r.samples = static_cast<int32_t*>(heap_caps_malloc(kRawSamples * sizeof(int32_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+-        r.frames = static_cast<RawFrame*>(heap_caps_malloc(kRawFrames * sizeof(RawFrame), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+-        if (!r.samples || !r.frames) {
+-            heap_caps_free(r.samples); heap_caps_free(r.frames);
+-            r.samples = nullptr; r.frames = nullptr;
+-            std::printf("AIVA_RAW1 ERROR no_psram\n");
+-            return true;
+-        }
+-        r.epoch.fetch_add(1);
+-        r.max_hook_us = 0;
+-        r.count = r.frame_count = 0;
+-        r.observed.store(0); r.dropped.store(0);
+-        std::printf("AIVA_RAW1 ARMED window_us=8000000 limit_samples=128000\n");
+-        r.started_us = esp_timer_get_time();
+-        lock.unlock();
+-        r.active.store(true, std::memory_order_release);
+-        return true;
+-    }
+-    if (!can_dump || !can_dump()) {
+-        std::printf("AIVA_RAW1 ERROR active_turn\n");
+-        return true;
+-    }
+-    if (r.active.load(std::memory_order_acquire)) {
+-        if (esp_timer_get_time() - r.started_us < kRawWindowUs) {
+-            std::printf("AIVA_RAW1 ERROR recording\n");
+-            return true;
+-        }
+-        r.active.store(false, std::memory_order_release);
+-    }
+-    std::lock_guard<std::mutex> lock(r.mutex);
+-    if (!r.samples || !r.count) {
+-        std::printf("AIVA_RAW1 ERROR no_samples\n");
+-        return true;
+-    }
+-    const auto* bytes = reinterpret_cast<const uint8_t*>(r.samples);
+-    const auto size = r.count * sizeof(int32_t);
+-    const auto crc = esp_rom_crc32_le(0, bytes, size);
+-    std::printf("AIVA_RAW1 BEGIN samples=%u frames=%u dropped=%u max_hook_us=%lld crc32=%08lx\n",
+-        static_cast<unsigned>(r.count), static_cast<unsigned>(r.frame_count),
+-        static_cast<unsigned>(r.dropped.load()), static_cast<long long>(r.max_hook_us), static_cast<unsigned long>(crc));
+-    for (size_t i = 0; i < r.frame_count; ++i) {
+-        if (!can_dump()) { std::printf("AIVA_RAW1 ERROR active_turn\n"); return true; }
+-        const auto& f = r.frames[i];
+-        std::printf("AIVA_RAW1 FRAME %u %u %u %u %lld %d %d\n", f.index, f.offset,
+-            f.count, f.rate, static_cast<long long>(f.at_us), f.shift, f.vad);
+-    }
+-    constexpr char hex[] = "0123456789abcdef";
+-    for (size_t pos = 0; pos < size; pos += 128) {
+-        if (!can_dump()) { std::printf("AIVA_RAW1 ERROR active_turn\n"); return true; }
+-        char line[300];
+-        const auto used = std::min(size - pos, size_t(128));
+-        int n = std::snprintf(line, sizeof(line), "AIVA_RAW1 DATA %u ", static_cast<unsigned>(pos));
+-        for (size_t i = 0; i < used; ++i) {
+-            line[n++] = hex[bytes[pos+i] >> 4]; line[n++] = hex[bytes[pos+i] & 15];
+-        }
+-        line[n] = 0;
+-        std::puts(line);
+-    }
+-    std::printf("AIVA_RAW1 END crc32=%08lx\n", static_cast<unsigned long>(crc));
+-    std::fflush(stdout);
+-    return true;
+-}
+-#endif
+--- a/xiaozhi-esp32/main/audio/codecs/no_audio_codec.cc
++++ b/xiaozhi-esp32/main/audio/codecs/no_audio_codec.cc
+@@ -1,5 +1,4 @@
+ #include "no_audio_codec.h"
+-#include "audio/audio_debugger.h"
+ 
+ #include <esp_attr.h>
+ #include <esp_log.h>
+@@ -240,9 +239,6 @@
+     }
+ 
+     samples = bytes_read / sizeof(int32_t);
+-#if CONFIG_AIVA_RAW_I2S_DIAGNOSTIC
+-    AudioDebugger::CaptureI2s32(bit32_buffer.data(), samples, input_sample_rate_, input_pcm_shift_);
+-#endif
+     raw_i2s_input_stats_.RecordI2s32("mic_i2s32_pre_pcm_conversion",
+                                     bit32_buffer.data(), samples, input_pcm_shift_,
+                                     input_pcm_shift_ == 12 ? 16 : 12,
+--- a/xiaozhi-esp32/main/audio/audio_service.cc
++++ b/xiaozhi-esp32/main/audio/audio_service.cc
+@@ -95,9 +95,6 @@
+     });
+     audio_engine_->OnVadStateChange([this](bool speaking) {
+         voice_detected_ = speaking;
+-#if CONFIG_AIVA_RAW_I2S_DIAGNOSTIC
+-        AudioDebugger::ObserveRawVad(speaking);
+-#endif
+         if (callbacks_.on_vad_change) {
+             callbacks_.on_vad_change(speaking);
+         }
+--- a/xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/aiva_iot_s3_board.cc
++++ b/xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/aiva_iot_s3_board.cc
+@@ -1,5 +1,4 @@
+ #include "application.h"
+-#include "audio/audio_debugger.h"
+ #include "button.h"
+ #include "codecs/no_audio_codec.h"
+ #include "config.h"
+@@ -142,15 +141,6 @@
+ #if CONFIG_AIVA_SD2_USB_DEV_CONSOLE
+     static void HandleUsbCommand(const std::string& command) {
+         auto& app = Application::GetInstance();
+-#if CONFIG_AIVA_RAW_I2S_DIAGNOSTIC
+-        if ((command == "raw start" || command == "raw dump") && app.GetDeviceState() != kDeviceStateIdle) {
+-            ESP_LOGW(TAG, "AIVA_RAW1 idle required");
+-            return;
+-        }
+-        if (AudioDebugger::HandleRawCommand(command, [] {
+-                return Application::GetInstance().GetDeviceState() == kDeviceStateIdle;
+-            })) return;
+-#endif
+         if (command == "status") {
+ #if CONFIG_AIVA_DUAL_CONNECTION_MODE
+             const auto mode = aiva::connection::GetMode();
+--- a/xiaozhi-esp32/main/Kconfig.projbuild
++++ b/xiaozhi-esp32/main/Kconfig.projbuild
+@@ -1027,15 +1027,6 @@
+     help
+         To work perperly, server-side AEC requires server support
+ 
+-config AIVA_RAW_I2S_DIAGNOSTIC
+-    bool "Temporary bounded raw I2S capture over local USB console"
+-    depends on AIVA_SD2_USB_DEV_CONSOLE && BOARD_TYPE_AIVA_IOT_S3_ST7789
+-    default n
+-    help
+-        Opt-in eight-second PSRAM capture before PCM conversion. No raw output
+-        during recording. USB commands: raw start, raw dump, raw clear.
+-        Disable after AG-02 measurements; unrelated to the UDP debugger.
+-
+ config USE_AUDIO_DEBUGGER
+     bool "Enable Audio Debugger"
+     default n

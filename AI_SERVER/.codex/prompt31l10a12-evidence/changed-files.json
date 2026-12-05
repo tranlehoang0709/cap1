@@ -1,0 +1,37 @@
+[
+  {
+    "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "added": 13,
+    "removed": 6,
+    "hunks": [
+      "@@ -260,6 +260,7 @@",
+      "@@ -295,18 +296,24 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/semantic_roles.py",
+    "added": 32,
+    "removed": 0,
+    "hunks": [
+      "@@ -1,10 +1,42 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/calendar_voice.py",
+    "added": 19,
+    "removed": 3,
+    "hunks": [
+      "@@ -1550,6 +1550,8 @@",
+      "@@ -3347,19 +3349,22 @@",
+      "@@ -3424,13 +3429,24 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/tests/test_required_grounding_31l10a12.py",
+    "added": 60,
+    "removed": 0,
+    "hunks": [
+      "@@ -0,0 +1,60 @@"
+    ]
+  }
+]

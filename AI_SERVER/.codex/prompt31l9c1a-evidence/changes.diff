@@ -1,0 +1,106 @@
+--- before/BE/src/modules/auth/auth.service.ts
++++ after/BE/src/modules/auth/auth.service.ts
+@@ -404,7 +404,7 @@
+       if (!principal || principal.deviceUid !== input.deviceUid) throw new UnauthorizedException('Device proof invalid');
+       const owner = await this.devices?.ownerForDevice(principal.deviceId);
+       if (!owner) throw new UnauthorizedException('Device is not assigned');
+-      if (['task.query', 'task.create', 'task.update', 'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.delivery'].includes(input.scope) && owner !== input.expectedOwner) {
++      if ((input.expectedOwner !== undefined || ['task.query', 'task.create', 'task.update', 'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.delivery'].includes(input.scope)) && owner !== input.expectedOwner) {
+         throw new UnauthorizedException('Device owner does not match the active session');
+       }
+       return await this.issueToolDelegation(owner, input.scope, input.sessionId, principal.deviceId);
+--- before/BE/src/config/configuration.ts
++++ after/BE/src/config/configuration.ts
+@@ -26,6 +26,7 @@
+   crypto: { encryptionKey: string };
+   toolExecution: {
+     serviceToken: string; calendarWritesEnabled: boolean; voiceMutationSecret: string;
++    isolatedCalendarCreateGrants: string;
+     productionCalendarTest: { enabled: boolean; userId: string; deviceId: string; expiresAt: string;
+       title: string; startsAt: string; endsAt: string; timezone: string };
+   };
+@@ -190,6 +191,7 @@
+       // delegation, ownership and signed voice confirmation remain enforced by
+       // the Calendar controllers when this gate is enabled.
+       calendarWritesEnabled: process.env.CALENDAR_WRITES_ENABLED === 'true',
++      isolatedCalendarCreateGrants: process.env.ISOLATED_CALENDAR_CREATE_GRANTS ?? '',
+       voiceMutationSecret: process.env.VOICE_MUTATION_SECRET ?? '',
+       productionCalendarTest: {
+         enabled: process.env.PRODUCTION_CALENDAR_TEST_ENABLED === 'true',
+--- before/BE/src/modules/calendar/tool-execution.controller.ts
++++ after/BE/src/modules/calendar/tool-execution.controller.ts
+@@ -757,7 +757,7 @@
+     if (!body.confirmation_proof) throw new BadRequestException('Calendar confirmation proof required');
+     if (typeof body.allow_conflict !== 'boolean' || !/^[a-f0-9]{64}$/.test(body.conflict_version ?? ''))
+       throw new BadRequestException('Calendar conflict consent and snapshot are required');
+-    await this.assertCalendarWriteAllowed('create', owner.payload.sub, query.device_id, body);
++    await this.assertCalendarWriteAllowed('create', owner.payload.sub, query.device_id, body, undefined, query.session_id);
+     const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
+     if (!secret || !query.device_id) throw new ForbiddenException('Calendar voice write proof is not configured');
+     const operation = voiceMutationInput(owner.payload.sub,query.device_id,query.session_id,'event.create',body);
+@@ -812,8 +812,24 @@
+   }
+ 
+   private async assertCalendarWriteAllowed(operation: 'create'|'update'|'delete', userId: string,
+-    deviceId: string | undefined, body: Partial<ToolDelegatedEventDto>, eventId?: string) {
++    deviceId: string | undefined, body: Partial<ToolDelegatedEventDto>, eventId?: string, sessionId?: string) {
+     if (this.config.get<boolean>('toolExecution.calendarWritesEnabled') === true) return;
++    // Exact, expiring grants for the isolated integration database only.
++    // This does not authorize prepare/confirm, replace proof, or open other writes.
++    if (operation === 'create' && process.env.NODE_ENV === 'test'
++      && this.config.get<string>('database.host') === '127.0.0.1'
++      && this.config.get<number>('database.port') === 43316
++      && this.config.get<string>('database.name') === 'aiva_iot_test_31i2') {
++      let grants: unknown;
++      try { grants = JSON.parse(this.config.get<string>('toolExecution.isolatedCalendarCreateGrants') || '[]'); }
++      catch { throw new ForbiddenException('Invalid isolated Calendar grant'); }
++      if (Array.isArray(grants) && grants.some(g => g && typeof g === 'object'
++        && g.userId === userId && g.deviceId === deviceId && !!deviceId
++        && g.sessionId === sessionId && !!sessionId
++        && Number.isFinite(Date.parse(g.expiresAt)) && Date.now() < Date.parse(g.expiresAt)
++        && g.title === body.title && g.startsAt === body.starts_at && g.endsAt === body.ends_at
++        && g.timezone === body.timezone && (g.recurrenceRule ?? null) === (body.recurrence_rule ?? null))) return;
++    }
+     const test = this.config.get<any>('toolExecution.productionCalendarTest');
+     const expiresAt = Date.parse(test?.expiresAt ?? '');
+     if (!test?.enabled || this.config.get<string>('database.name') !== 'aiva_iot'
+--- before/BE/test/calendar-create-isolated-grant.spec.ts
++++ after/BE/test/calendar-create-isolated-grant.spec.ts
+@@ -0,0 +1,37 @@
++import { ConfigService } from '@nestjs/config';
++import { ToolExecutionController } from '../src/modules/calendar/tool-execution.controller';
++import { CalendarConfirmationService } from '../src/modules/calendar/confirmation.service';
++
++describe('isolated Calendar CREATE grant',()=>{
++ const body={title:'fixture',starts_at:'2026-12-21T11:00:00+07:00',ends_at:'2026-12-21T12:00:00+07:00',timezone:'Asia/Ho_Chi_Minh'};
++ const grant={userId:'9',deviceId:'4',sessionId:'fresh',expiresAt:'2099-01-01',
++   title:body.title,startsAt:body.starts_at,endsAt:body.ends_at,timezone:body.timezone};
++ function controller(patch:any={}) {
++  return new ToolExecutionController(null as any,new ConfigService({database:{host:'127.0.0.1',port:43316,name:'aiva_iot_test_31i2',...patch},
++    toolExecution:{calendarWritesEnabled:false,isolatedCalendarCreateGrants:JSON.stringify([grant])}}),null as any,null as any,null as any) as any;
++ }
++ it('allows only the exact approved create',async()=>{
++  await expect(controller().assertCalendarWriteAllowed('create','9','4',body,undefined,'fresh')).resolves.toBeUndefined();
++ });
++ it.each([
++  ['create','10','4',body,'fresh'],['create','9','6',body,'fresh'],
++  ['create','9','4',body,'old'],['update','9','4',body,'fresh'],['delete','9','4',body,'fresh'],
++  ['create','9','4',{...body,title:'other'},'fresh'],
++  ['create','9','4',{...body,recurrence_rule:'FREQ=DAILY;COUNT=7'},'fresh'],
++ ])('rejects unapproved scope %j',async(op,owner,device,payload,sid)=>{
++   await expect(controller().assertCalendarWriteAllowed(op,owner,device,payload,undefined,sid)).rejects.toMatchObject({status:403});
++ });
++ it.each([{name:'aiva_iot'},{port:3306},{host:'remote'}])('rejects nonisolated database %j',async patch=>{
++  await expect(controller(patch).assertCalendarWriteAllowed('create','9','4',body,undefined,'fresh')).rejects.toMatchObject({status:403});
++ });
++ it('rejects expired confirmation and altered revision before issuing proof',()=>{
++  const service=new CalendarConfirmationService(new ConfigService({toolExecution:{voiceMutationSecret:'fixture'}}));
++  const input={userId:'9',deviceId:'4',sessionId:'fresh',operation:'create' as const,payload:body};
++  const expired=service.prepare({...input,ttlMs:-1});
++  expect(()=>service.confirm(expired.pending_id,'9','4','fresh',body,'event.create')).toThrow();
++  const pending=service.prepare(input);
++  expect(()=>service.confirm(pending.pending_id,'9','4','fresh',{...body,title:'changed'},'event.create')).toThrow();
++  expect(()=>service.confirm(pending.pending_id,'10','4','fresh',body,'event.create')).toThrow();
++  expect(()=>service.confirm(pending.pending_id,'9','4','old',body,'event.create')).toThrow();
++ });
++});

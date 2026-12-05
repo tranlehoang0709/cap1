@@ -124,6 +124,7 @@ class RobotGateway:
             await session.invalidate()
 
     async def _proxy_local(self, scope, receive, send):
+        peer_disconnected = False
         try:
             async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
                 ready = await client.get("http://127.0.0.1:8002/ready")
@@ -144,10 +145,11 @@ class RobotGateway:
                 await send({"type": "websocket.accept"})
 
                 async def to_local():
+                    nonlocal peer_disconnected
                     while True:
                         event = await receive()
                         if event["type"] == "websocket.disconnect":
-                            await upstream.close(code=event.get("code", 1000))
+                            peer_disconnected = True
                             return
                         if event.get("bytes") is not None:
                             await upstream.send(event["bytes"])
@@ -171,19 +173,29 @@ class RobotGateway:
                                         "bytes": message if isinstance(message, bytes) else None,
                                         "text": message if isinstance(message, str) else None})
                     except ConnectionClosed as closed:
-                        await send({"type": "websocket.close", "code": closed.code,
-                                    "reason": closed.reason})
+                        if closed.rcvd is not None:
+                            return closed.rcvd.code
 
                 tasks = [asyncio.create_task(to_local()), asyncio.create_task(to_robot())]
-                done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-                for task in pending:
-                    task.cancel()
-                await asyncio.gather(*done, *pending, return_exceptions=True)
+                try:
+                    done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                finally:
+                    for task in tasks:
+                        if not task.done():
+                            task.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+                # Normal upstream EOF also terminates the robot transport. Use
+                # a wire-safe code even when the upstream vanished without one.
+                if not peer_disconnected:
+                    reader = tasks[1]
+                    code = reader.result() if reader in done and not reader.exception() else None
+                    await send({"type": "websocket.close", "code": code if code not in (None, 1005, 1006, 1015) else 1013})
         except Exception as error:
             log_event(logger, logging.WARNING, "gateway.local_proxy.failed",
                       "Gateway Local proxy failed", stage="websocket",
                       error_type=type(error).__name__)
-            await send({"type": "websocket.close", "code": 1013})
+            if not peer_disconnected:
+                await send({"type": "websocket.close", "code": 1013})
 
 
 def create_gateway():

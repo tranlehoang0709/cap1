@@ -1,0 +1,76 @@
+--- before/live_local.py
++++ after/live_local.py
+@@ -200,6 +200,14 @@
+                         operation='memory.create', response_status=handler,
+                         reply_type=type(reply).__name__, reply_chars=len(reply) if isinstance(reply, str) else 0)
+         result = audio_context.business_result
++        if (result and isinstance(result.get('reference'), dict)
++                and result['reference'].get('operation') == 'create'):
++            # Preserve only workflow-owned evidence, never assistant prose.
++            # The session key prevents reuse after owner/device/session changes.
++            session.calendar_execution = {
++                'key': session.key, 'status': result['status'],
++                'reference': result['reference'], 'backend': result.get('backend'),
++            }
+         audio_context.business_result = None
+         chain = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
+         if result and chain and chain['status'] == 'RUNNING':
+@@ -311,17 +319,29 @@
+         return (draft is not None and draft.dialogue.confirmation != 'DECLINED'
+                 and planning_flow.engine._saved is None)
+ 
++    normalized = normalize_confirmation(transcript)
++    reconciliation_control=re.fullmatch(
++        r'(thu lai|kiem tra(?: lai)? ket qua|xac minh(?: lai)? ket qua|tiep tuc chuoi)'
++        r'(?: (?:chuoi|yeu cau|cac buoc|buoc|nhac nho|con lai|con thieu|chua thanh cong))*',normalized)
+     if native_mode and native_analysis is None and not (
+             pending or multi_pending() or calendar_pending or other_pending()
+             or turn_chain and turn_chain.get('status') == 'RUNNING'):
+         # Native chat gets first interpretation; established pending controls
+         # retain their authoritative direct route.
+-        if confirmation == ConfirmationKind.OTHER:
++        if confirmation == ConfirmationKind.OTHER and not reconciliation_control:
++            if calendar_workflow._calendar_intent(transcript) == 'create':
++                parsed = calendar_workflow._parse(transcript, partial=True)
++                if (not parsed.get('invalid') and not parsed.get('negated')
++                        and parsed.get('title') and parsed.get('starts_at')
++                        and parsed.get('ends_at')):
++                    reply = await calendar_workflow.handle(
++                        transcript, context, schedule, audio_context)
++                    if reply is not None:
++                        return await handled('calendar_workflow', reply)
+             return admit_general_chat()
+ 
+     analyzer = understanding or (memory_dialogue.understanding if memory_dialogue is not None else None)
+     features, compound = IntentUnderstanding.business_prompt_signals(transcript)
+-    normalized = normalize_confirmation(transcript)
+     pa01_delete_diagnostic('confirmation.direct', normalized=normalized,
+                            decision=confirmation.value, scope=scope,
+                            operation=calendar_pending['operation'] if calendar_pending else None)
+@@ -927,12 +947,23 @@
+         turn._independent_analysis = native_analysis
+         return await dispatch_recovered(turn)
+ 
+-    reconciliation_control=re.fullmatch(
+-        r'(thu lai|kiem tra(?: lai)? ket qua|xac minh(?: lai)? ket qua|tiep tuc chuoi)'
+-        r'(?: (?:chuoi|yeu cau|cac buoc|buoc|nhac nho|con lai|con thieu|chua thanh cong))*',normalized)
+     if reconciliation_control and getattr(session,'valid',False):
+         retry=reconciliation_control[1]=='thu lai'
+         chain=calendar_workflow._multi_intent.get(calendar_workflow._key(context))
++        execution = getattr(session, 'calendar_execution', None)
++        if not chain and execution and execution['key'] == session.key:
++            reference = execution['reference']
++            if execution['status'] in ('SUCCESS', 'UNKNOWN'):
++                receipt = await schedule.execution_receipt(
++                    'event.create', calendar_workflow._create_payload(reference) | {'operation': 'create'},
++                    context, audio_context)
++                if receipt.get('status') == 'SUCCESS':
++                    execution.update(status='SUCCESS', backend=receipt.get('data'))
++                    return await handled('execution_status', 'Backend đã xác minh lịch được lưu.')
++                return await handled('execution_status', 'Chưa xác minh được kết quả tạo lịch; tôi chưa thực hiện lại.')
++            return await handled('execution_status', 'Yêu cầu tạo lịch chưa thành công; tôi chưa thực hiện lại.')
++        if not chain and calendar_workflow.active_draft_context(context):
++            return await handled('execution_status', 'Lịch đang ở bước đề xuất, chưa được xác minh đã lưu.')
+         if chain:
+             for previous in chain.get('history',[]):
+                 if calendar_workflow._now()-previous['created']>calendar_workflow.ttl:

@@ -1,0 +1,513 @@
+2026-12-04T01:09:32.0284866+07:00 I (5421) wifi:dp: 1, bi: 102400, li: 10, scale listen interval from 1024000 us to 1024000 us
+2026-12-04T01:09:37.3361375+07:00 I (10731) WS: Connecting to configured websocket server, version: 1
+2026-12-04T01:09:41.3222612+07:00 I (14711) WebSocket: WebSocket handshake done, cost=3980 tcp=3390 handshake=590
+2026-12-04T01:09:41.5805476+07:00 I (14971) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-04T01:09:41.5943797+07:00 I (14981) AfeAudioEngine: Model 0: mn5q8_en
+2026-12-04T01:09:41.7903634+07:00 I (15181) AFE: AFE Version: (1MIC_V251128)
+2026-12-04T01:09:41.7918734+07:00 I (15181) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+2026-12-04T01:09:41.7923761+07:00 I (15181) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> [output]
+2026-12-04T01:09:41.7923761+07:00 I (15181) AFE: AFE Version: (1MIC_V251128)
+2026-12-04T01:09:41.7943791+07:00 I (15181) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+2026-12-04T01:09:41.7943791+07:00 I (15181) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> [output]
+2026-12-04T01:09:41.7963829+07:00 I (15181) AfeAudioEngine: Initialized FD AFE, detector=MultiNet input_rate_hz=16000 input_channels=1 input_format=M output_rate_hz=16000 output_channels=1 output_format=s16le NS=off feed_samples=512 fetch_samples=512
+2026-12-04T01:09:41.8393955+07:00 I (15231) AfeAudioEngine: AFE output frame: rate_hz=16000 channels=1 format=s16le bytes=1024 samples=512
+2026-12-04T01:09:42.8009237+07:00 I (16191) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=16000 frames=100 rms=16310 peak=32767 clips=818
+2026-12-04T01:09:42.8293755+07:00 I (16221) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=16384 frames=32 rms=16230 peak=32767 clips=818
+2026-12-04T01:09:47.8110364+07:00 I (21201) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4946 peak=19348 clips=0
+2026-12-04T01:09:47.8545706+07:00 I (21251) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4868 peak=19348 clips=0
+2026-12-04T01:09:52.8199261+07:00 I (26211) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=8483 peak=32767 clips=1033
+2026-12-04T01:09:52.8789811+07:00 I (26271) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=8474 peak=32767 clips=1033
+2026-12-04T01:09:53.0664748+07:00 I (26461) Application: LAN_VAD timer_cancel reason=wake_reset result=259
+2026-12-04T01:09:53.1945931+07:00 I (26591) Application: LAN_VAD timer_cancel reason=speech result=259
+2026-12-04T01:09:53.1965964+07:00 I (26591) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:09:53.1985994+07:00 I (26591) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:09:53.1985994+07:00 I (26591) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:09:53.2006040+07:00 I (26591) Application: LAN_VAD transition=silence seen=1 silence_since_us=26539931
+2026-12-04T01:09:53.2891788+07:00 I (26681) StateMachine: State: connecting -> listening
+2026-12-04T01:09:53.2911821+07:00 I (26681) Application: Wake invoke sent listen.start; awaiting backend admission
+2026-12-04T01:09:53.3029396+07:00 I (26691) Protocol: Sending listen.start mode=manual session_present=1
+2026-12-04T01:09:53.3049433+07:00 I (26701) Protocol: Sent listen.start
+2026-12-04T01:09:53.5298330+07:00 I (26921) Application: Received server status=listening turn_present=1 state=5
+2026-12-04T01:09:53.5318359+07:00 I (26921) Application: Backend admission accepted; entering Listening turn=9b5df507d6db44329a5b37f1411f679c
+2026-12-04T01:09:53.6291133+07:00 I (27021) Application: LAN_VAD timer_cancel reason=admission_reset result=0
+2026-12-04T01:09:53.6306173+07:00 I (27021) Application: LAN_VAD timer_start reason=admission delay_us=1566946 result=0
+2026-12-04T01:09:54.3489496+07:00 I (27741) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:09:54.3509527+07:00 I (27741) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:09:56.0748628+07:00 I (29471) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:09:56.0768665+07:00 I (29471) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:09:56.0768665+07:00 I (29471) Application: LAN_VAD transition=silence seen=1 silence_since_us=29418381
+2026-12-04T01:09:56.3587514+07:00 I (29751) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:09:56.3607552+07:00 I (29751) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:09:56.6449558+07:00 I (30041) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:09:56.6449558+07:00 I (30041) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:09:56.6469590+07:00 I (30041) Application: LAN_VAD transition=silence seen=1 silence_since_us=29988114
+2026-12-04T01:09:56.9144747+07:00 I (30311) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:09:56.9164782+07:00 I (30311) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:09:57.0033483+07:00 I (30401) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:09:57.0053516+07:00 I (30401) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:09:57.0073547+07:00 I (30401) Application: LAN_VAD transition=silence seen=1 silence_since_us=30348180
+2026-12-04T01:09:57.8311033+07:00 I (31221) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=78560 frames=491 rms=5248 peak=32767 clips=46
+2026-12-04T01:09:58.3545094+07:00 I (31751) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:09:58.3565123+07:00 I (31751) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:09:58.4447909+07:00 I (31841) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:09:58.4447909+07:00 I (31841) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:09:58.4467938+07:00 I (31841) Application: LAN_VAD transition=silence seen=1 silence_since_us=31788165
+2026-12-04T01:09:58.7298268+07:00 I (32121) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:09:58.7318298+07:00 I (32121) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:09:58.8343871+07:00 I (32231) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:09:58.8363909+07:00 I (32231) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:09:58.8363909+07:00 I (32231) Application: LAN_VAD transition=silence seen=1 silence_since_us=32177988
+2026-12-04T01:10:00.0355257+07:00 I (33431) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:10:00.0355257+07:00 I (33431) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:10:00.1396423+07:00 I (33531) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:10:00.1416448+07:00 I (33531) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:10:00.1416448+07:00 I (33531) Application: LAN_VAD transition=silence seen=1 silence_since_us=33483252
+2026-12-04T01:10:01.3839314+07:00 I (34781) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:10:01.3856725+07:00 I (34781) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:10:01.4748036+07:00 I (34871) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:10:01.4768068+07:00 I (34871) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:10:01.4768068+07:00 I (34871) Application: LAN_VAD transition=silence seen=1 silence_since_us=34818389
+2026-12-04T01:10:02.8403675+07:00 I (36231) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4942 peak=16018 clips=0
+2026-12-04T01:10:03.3337907+07:00 I (36731) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:10:03.3357939+07:00 I (36731) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:10:03.4398691+07:00 I (36831) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:10:03.4403722+07:00 I (36831) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:10:03.4423756+07:00 I (36831) Application: LAN_VAD transition=silence seen=1 silence_since_us=36783261
+2026-12-04T01:10:05.4399843+07:00 I (38831) Application: LAN_VAD timer_expire at_us=38783295
+2026-12-04T01:10:05.4417257+07:00 I (38831) Application: LAN_VAD timeout_accepted elapsed_us=2000290
+2026-12-04T01:10:05.4417257+07:00 I (38831) Application: LAN_VAD timer_cancel reason=listen_stop result=259
+2026-12-04T01:10:05.4437290+07:00 I (38831) Protocol: listen.stop sent=1
+2026-12-04T01:10:05.4437290+07:00 I (38831) StateMachine: State: listening -> idle
+2026-12-04T01:10:05.4437290+07:00 I (38831) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-04T01:10:05.6485186+07:00 I (39041) Application: LAN_VAD timer_cancel reason=processing result=259
+2026-12-04T01:10:06.3197465+07:00 I (39711) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=16384 frames=32 rms=4368 peak=8710 clips=0
+2026-12-04T01:10:07.8499794+07:00 I (41241) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4457 peak=10736 clips=0
+2026-12-04T01:10:12.8589002+07:00 I (44741) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=2969 peak=8054 clips=0
+2026-12-04T01:10:12.8629060+07:00 I (46251) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=3344 peak=11882 clips=0
+2026-12-04T01:10:16.0624597+07:00 I (49451) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-04T01:10:17.8688526+07:00 I (49751) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=29696 frames=58 rms=4101 peak=11882 clips=0
+2026-12-04T01:10:17.8728599+07:00 I (51261) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=30720 frames=192 rms=4581 peak=32767 clips=4
+2026-12-04T01:10:21.3807394+07:00 I (54771) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=8444 peak=32767 clips=1329
+2026-12-04T01:10:22.5866139+07:00 I (55981) Application: LAN_VAD timer_cancel reason=wake_reset result=259
+2026-12-04T01:10:22.8112365+07:00 I (56201) StateMachine: State: connecting -> listening
+2026-12-04T01:10:22.8129773+07:00 I (56201) Application: Wake invoke sent listen.start; awaiting backend admission
+2026-12-04T01:10:22.8249932+07:00 I (56221) Protocol: Sending listen.start mode=manual session_present=1
+2026-12-04T01:10:22.8269960+07:00 I (56221) Protocol: Sent listen.start
+2026-12-04T01:10:22.8800184+07:00 I (56271) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=79360 frames=496 rms=10163 peak=32767 clips=2149
+2026-12-04T01:10:23.0750579+07:00 I (56471) Application: Received server status=listening turn_present=1 state=5
+2026-12-04T01:10:23.0770606+07:00 I (56471) Application: Backend admission accepted; entering Listening turn=e5830444a41c445d8ad32274015bf2dc
+2026-12-04T01:10:23.9745264+07:00 I (57371) Application: LAN_VAD timer_cancel reason=speech result=259
+2026-12-04T01:10:23.9765293+07:00 I (57371) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:10:25.4145552+07:00 I (58811) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:10:25.4165582+07:00 I (58811) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:10:25.4165582+07:00 I (58811) Application: LAN_VAD transition=silence seen=1 silence_since_us=58758346
+2026-12-04T01:10:25.5501311+07:00 I (58941) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:10:25.5501311+07:00 I (58941) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:10:25.7440606+07:00 I (59141) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:10:25.7460642+07:00 I (59141) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:10:25.7460642+07:00 I (59141) Application: LAN_VAD transition=silence seen=1 silence_since_us=59088297
+2026-12-04T01:10:27.7450972+07:00 I (61141) Application: LAN_VAD timer_expire at_us=61088382
+2026-12-04T01:10:27.7450972+07:00 I (61141) Application: LAN_VAD timeout_accepted elapsed_us=2000522
+2026-12-04T01:10:27.7471008+07:00 I (61141) Application: LAN_VAD timer_cancel reason=listen_stop result=259
+2026-12-04T01:10:27.7491039+07:00 I (61141) Protocol: listen.stop sent=1
+2026-12-04T01:10:27.7491039+07:00 I (61141) StateMachine: State: listening -> idle
+2026-12-04T01:10:27.7491039+07:00 I (61141) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-04T01:10:27.8001795+07:00 I (61191) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=19456 frames=38 rms=12271 peak=32767 clips=824
+2026-12-04T01:10:27.8901153+07:00 I (61281) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=79200 frames=495 rms=6719 peak=32767 clips=94
+2026-12-04T01:10:28.0413722+07:00 I (61431) Application: LAN_VAD timer_cancel reason=processing result=259
+2026-12-04T01:10:33.0623617+07:00 I (66451) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-04T01:10:33.0781213+07:00 I (66471) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=16480 frames=103 rms=5419 peak=10790 clips=0
+2026-12-04T01:10:33.1116413+07:00 I (66491) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=17920 frames=35 rms=5811 peak=10790 clips=0
+2026-12-04T01:10:36.6258754+07:00 I (70021) Application: LAN_VAD timer_cancel reason=wake_reset result=259
+2026-12-04T01:10:36.8464971+07:00 I (70241) StateMachine: State: connecting -> listening
+2026-12-04T01:10:36.8464971+07:00 I (70241) Application: Wake invoke sent listen.start; awaiting backend admission
+2026-12-04T01:10:36.8582526+07:00 I (70251) Protocol: Sending listen.start mode=manual session_present=1
+2026-12-04T01:10:36.8602563+07:00 I (70251) Protocol: Sent listen.start
+2026-12-04T01:10:37.0962515+07:00 I (70491) Application: Received server status=listening turn_present=1 state=5
+2026-12-04T01:10:37.0982543+07:00 I (70491) Application: Backend admission accepted; entering Listening turn=a2fd6bdade414c03af9baac6b9e9da62
+2026-12-04T01:10:37.9544771+07:00 I (71351) Application: LAN_VAD timer_cancel reason=speech result=259
+2026-12-04T01:10:37.9559802+07:00 I (71351) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:10:38.0895661+07:00 I (71481) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=79360 frames=496 rms=6324 peak=32767 clips=647
+2026-12-04T01:10:39.7539350+07:00 I (73151) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:10:39.7559382+07:00 I (73151) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:10:39.7559382+07:00 I (73151) Application: LAN_VAD transition=silence seen=1 silence_since_us=73098009
+2026-12-04T01:10:40.7743465+07:00 I (74171) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:10:40.7763507+07:00 I (74171) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:10:40.8943242+07:00 I (74291) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:10:40.8963273+07:00 I (74291) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:10:40.8963273+07:00 I (74291) Application: LAN_VAD transition=silence seen=1 silence_since_us=74238160
+2026-12-04T01:10:41.4201412+07:00 I (74811) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:10:41.4201412+07:00 I (74811) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:10:41.5086410+07:00 I (74901) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:10:41.5106437+07:00 I (74901) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:10:41.5106437+07:00 I (74901) Application: LAN_VAD transition=silence seen=1 silence_since_us=74853128
+2026-12-04T01:10:43.1008026+07:00 I (76491) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=7212 peak=32767 clips=437
+2026-12-04T01:10:43.2953931+07:00 I (76691) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:10:43.2953931+07:00 I (76691) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:10:43.7139176+07:00 I (77111) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:10:43.7159209+07:00 I (77111) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:10:43.7159209+07:00 I (77111) Application: LAN_VAD transition=silence seen=1 silence_since_us=77058114
+2026-12-04T01:10:43.9392099+07:00 I (77331) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:10:43.9412134+07:00 I (77331) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:10:44.0447195+07:00 I (77441) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:10:44.0447195+07:00 I (77441) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:10:44.0467221+07:00 I (77441) Application: LAN_VAD transition=silence seen=1 silence_since_us=77388296
+2026-12-04T01:10:44.4202116+07:00 I (77811) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:10:44.4217429+07:00 I (77811) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:10:44.8685341+07:00 I (78261) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:10:44.8705374+07:00 I (78261) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:10:44.8705374+07:00 I (78261) Application: LAN_VAD transition=silence seen=1 silence_since_us=78212930
+2026-12-04T01:10:46.8699763+07:00 I (80261) Application: LAN_VAD timer_expire at_us=80212974
+2026-12-04T01:10:46.8699763+07:00 I (80261) Application: LAN_VAD timeout_accepted elapsed_us=2000320
+2026-12-04T01:10:46.8719792+07:00 I (80261) Application: LAN_VAD timer_cancel reason=listen_stop result=259
+2026-12-04T01:10:46.8719792+07:00 I (80261) Protocol: listen.stop sent=1
+2026-12-04T01:10:46.8739819+07:00 I (80261) StateMachine: State: listening -> idle
+2026-12-04T01:10:46.8757233+07:00 I (80261) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-04T01:10:46.9552393+07:00 I (80351) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=56832 frames=111 rms=6995 peak=32767 clips=644
+2026-12-04T01:10:47.1361097+07:00 I (80531) Application: LAN_VAD timer_cancel reason=processing result=259
+2026-12-04T01:10:48.1113901+07:00 I (81501) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=3779 peak=11226 clips=0
+2026-12-04T01:10:52.6422704+07:00 I (85371) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=3281 peak=9408 clips=0
+2026-12-04T01:10:55.0636394+07:00 I (88451) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-04T01:10:55.0773956+07:00 I (88471) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=72800 frames=455 rms=3754 peak=13530 clips=0
+2026-12-04T01:11:00.0795886+07:00 I (90411) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=41472 frames=81 rms=5343 peak=11540 clips=0
+2026-12-04T01:11:00.0813299+07:00 I (93471) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80960 frames=506 rms=8101 peak=32767 clips=700
+2026-12-04T01:11:00.1326130+07:00 I (93521) Application: LAN_VAD timer_cancel reason=wake_reset result=259
+2026-12-04T01:11:00.3058916+07:00 I (93701) Application: LAN_VAD timer_cancel reason=speech result=259
+2026-12-04T01:11:00.3058916+07:00 I (93701) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:11:00.3571746+07:00 I (93751) StateMachine: State: connecting -> listening
+2026-12-04T01:11:00.3591772+07:00 I (93751) Application: Wake invoke sent listen.start; awaiting backend admission
+2026-12-04T01:11:00.3709317+07:00 I (93761) Protocol: Sending listen.start mode=manual session_present=1
+2026-12-04T01:11:00.3749371+07:00 I (93771) Protocol: Sent listen.start
+2026-12-04T01:11:00.3954912+07:00 I (93791) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:11:00.3954912+07:00 I (93791) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:11:00.3969950+07:00 I (93791) Application: LAN_VAD transition=silence seen=1 silence_since_us=93738385
+2026-12-04T01:11:00.5878850+07:00 I (93981) Application: Received server status=listening turn_present=1 state=5
+2026-12-04T01:11:00.5898885+07:00 I (93981) Application: Backend admission accepted; entering Listening turn=c9d36741f5fd41fca7640394fefb0e6f
+2026-12-04T01:11:00.6933641+07:00 I (94081) Application: LAN_VAD timer_cancel reason=admission_reset result=0
+2026-12-04T01:11:00.6933641+07:00 I (94081) Application: LAN_VAD timer_start reason=admission delay_us=1702110 result=0
+2026-12-04T01:11:00.8740982+07:00 I (94271) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:11:00.8761012+07:00 I (94271) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:11:00.9648835+07:00 I (94361) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:11:00.9648835+07:00 I (94361) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:11:00.9668864+07:00 I (94361) Application: LAN_VAD transition=silence seen=1 silence_since_us=94308328
+2026-12-04T01:11:01.4157153+07:00 I (94811) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:11:01.4157153+07:00 I (94811) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:11:05.0905758+07:00 I (98481) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=78560 frames=491 rms=7734 peak=32767 clips=121
+2026-12-04T01:11:05.9891396+07:00 I (99381) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:11:05.9911426+07:00 I (99381) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:11:05.9928838+07:00 I (99381) Application: LAN_VAD transition=silence seen=1 silence_since_us=99333282
+2026-12-04T01:11:06.7856269+07:00 I (100181) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:11:06.7856269+07:00 I (100181) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:11:06.8899332+07:00 I (100281) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:11:06.8899332+07:00 I (100281) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:11:06.8919367+07:00 I (100281) Application: LAN_VAD transition=silence seen=1 silence_since_us=100233148
+2026-12-04T01:11:08.7799566+07:00 I (102171) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:11:08.7799566+07:00 I (102171) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:11:08.9448016+07:00 I (102341) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:11:08.9448016+07:00 I (102341) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:11:08.9468049+07:00 I (102341) Application: LAN_VAD transition=silence seen=1 silence_since_us=102287938
+2026-12-04T01:11:09.5145155+07:00 I (102911) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:11:09.5165186+07:00 I (102911) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:11:09.6646180+07:00 I (103061) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:11:09.6666213+07:00 I (103061) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:11:09.6666213+07:00 I (103061) Application: LAN_VAD transition=silence seen=1 silence_since_us=103008120
+2026-12-04T01:11:10.1004658+07:00 I (103491) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5306 peak=32767 clips=18
+2026-12-04T01:11:11.6644588+07:00 I (105061) Application: LAN_VAD timer_expire at_us=105008176
+2026-12-04T01:11:11.6662000+07:00 I (105061) Application: LAN_VAD timeout_accepted elapsed_us=2000428
+2026-12-04T01:11:11.6682028+07:00 I (105061) Application: LAN_VAD timer_cancel reason=listen_stop result=259
+2026-12-04T01:11:11.6682028+07:00 I (105061) Protocol: listen.stop sent=1
+2026-12-04T01:11:11.6696604+07:00 I (105061) StateMachine: State: listening -> idle
+2026-12-04T01:11:11.6701629+07:00 I (105061) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-04T01:11:11.7649218+07:00 I (105161) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=50176 frames=98 rms=9657 peak=32767 clips=700
+2026-12-04T01:11:11.9951446+07:00 I (105391) Application: LAN_VAD timer_cancel reason=processing result=259
+2026-12-04T01:11:15.1122927+07:00 I (108501) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4829 peak=13740 clips=0
+2026-12-04T01:11:16.7763578+07:00 I (110171) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5510 peak=17372 clips=0
+2026-12-04T01:11:21.0638008+07:00 I (114451) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-04T01:11:21.0778199+07:00 I (114471) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=42080 frames=263 rms=6445 peak=17372 clips=0
+2026-12-04T01:11:21.7858691+07:00 I (115181) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=26624 frames=52 rms=5974 peak=11624 clips=0
+2026-12-04T01:11:26.0904074+07:00 I (119481) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=81280 frames=508 rms=5817 peak=32767 clips=11
+2026-12-04T01:11:26.8099993+07:00 I (120201) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=7993 peak=32767 clips=39
+2026-12-04T01:11:31.1005687+07:00 I (124491) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=9009 peak=32767 clips=99
+2026-12-04T01:11:31.8340988+07:00 I (125231) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=7074 peak=32767 clips=71
+2026-12-04T01:11:36.1113519+07:00 I (129501) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5524 peak=18876 clips=0
+2026-12-04T01:11:36.8590078+07:00 I (130251) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5742 peak=18876 clips=0
+2026-12-04T01:11:41.1211034+07:00 I (134511) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4093 peak=9620 clips=0
+2026-12-04T01:11:41.8851541+07:00 I (135281) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=3641 peak=9176 clips=0
+2026-12-04T01:11:46.1297645+07:00 I (139521) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4837 peak=18716 clips=0
+2026-12-04T01:11:46.9099914+07:00 I (140301) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4759 peak=18716 clips=0
+2026-12-04T01:11:51.1408226+07:00 I (144531) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4448 peak=20204 clips=0
+2026-12-04T01:11:51.9352572+07:00 I (145331) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4471 peak=20204 clips=0
+2026-12-04T01:11:56.1509891+07:00 I (149541) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4153 peak=9594 clips=0
+2026-12-04T01:11:56.9607116+07:00 I (150351) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4245 peak=23358 clips=0
+2026-12-04T01:12:01.1613600+07:00 I (154551) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5366 peak=32767 clips=20
+2026-12-04T01:12:01.9850627+07:00 I (155381) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5330 peak=32767 clips=20
+2026-12-04T01:12:06.1708696+07:00 I (159561) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4480 peak=11854 clips=0
+2026-12-04T01:12:07.0099855+07:00 I (160401) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4493 peak=11854 clips=0
+2026-12-04T01:12:11.1811455+07:00 I (164571) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4454 peak=8984 clips=0
+2026-12-04T01:12:12.0341556+07:00 I (165431) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4460 peak=8984 clips=0
+2026-12-04T01:12:16.1914354+07:00 I (169581) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4353 peak=9918 clips=0
+2026-12-04T01:12:17.0456277+07:00 I (170441) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4318 peak=9918 clips=0
+2026-12-04T01:12:21.2019007+07:00 I (174591) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4723 peak=9880 clips=0
+2026-12-04T01:12:22.0566424+07:00 I (175451) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=79872 frames=156 rms=4625 peak=9880 clips=0
+2026-12-04T01:12:26.2112432+07:00 I (179601) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5563 peak=16024 clips=0
+2026-12-04T01:12:27.0651384+07:00 I (180461) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5649 peak=16024 clips=0
+2026-12-04T01:12:31.2222141+07:00 I (184611) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4832 peak=19186 clips=0
+2026-12-04T01:12:32.0912434+07:00 I (185481) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5431 peak=19186 clips=0
+2026-12-04T01:12:36.2304155+07:00 I (189621) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5186 peak=18642 clips=0
+2026-12-04T01:12:37.1150223+07:00 I (190511) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4453 peak=11850 clips=0
+2026-12-04T01:12:41.2412166+07:00 I (194631) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5174 peak=14550 clips=0
+2026-12-04T01:12:42.1402399+07:00 I (195531) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5194 peak=14550 clips=0
+2026-12-04T01:12:46.2517547+07:00 I (199641) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4171 peak=7804 clips=0
+2026-12-04T01:12:47.1664630+07:00 I (200561) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4422 peak=7804 clips=0
+2026-12-04T01:12:51.2611877+07:00 I (204651) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4868 peak=9510 clips=0
+2026-12-04T01:12:52.1910032+07:00 I (205581) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5302 peak=10486 clips=0
+2026-12-04T01:12:56.2718121+07:00 I (209661) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=6030 peak=15510 clips=0
+2026-12-04T01:12:57.2158218+07:00 I (210611) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5699 peak=15510 clips=0
+2026-12-04T01:13:01.2817987+07:00 I (214671) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4700 peak=10914 clips=0
+2026-12-04T01:13:02.2406053+07:00 I (215631) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4689 peak=10914 clips=0
+2026-12-04T01:13:06.2916674+07:00 I (219681) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4605 peak=11898 clips=0
+2026-12-04T01:13:07.2662194+07:00 I (220661) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4611 peak=11898 clips=0
+2026-12-04T01:13:11.3019068+07:00 I (224691) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4675 peak=10378 clips=0
+2026-12-04T01:13:12.2908603+07:00 I (225681) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4724 peak=10378 clips=0
+2026-12-04T01:13:16.3111310+07:00 I (229701) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4354 peak=8832 clips=0
+2026-12-04T01:13:17.3146234+07:00 I (230711) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4077 peak=8832 clips=0
+2026-12-04T01:13:21.3217606+07:00 I (234711) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5088 peak=13114 clips=0
+2026-12-04T01:13:22.3256743+07:00 I (235721) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5047 peak=13114 clips=0
+2026-12-04T01:13:26.3314929+07:00 I (239721) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4529 peak=10306 clips=0
+2026-12-04T01:13:27.3362074+07:00 I (240731) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=79872 frames=156 rms=5390 peak=14966 clips=0
+2026-12-04T01:13:31.3413267+07:00 I (244731) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=6154 peak=14966 clips=0
+2026-12-04T01:13:32.3455156+07:00 I (245741) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5785 peak=13048 clips=0
+2026-12-04T01:13:36.3509548+07:00 I (249741) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5224 peak=14166 clips=0
+2026-12-04T01:13:37.3711400+07:00 I (250761) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5158 peak=14166 clips=0
+2026-12-04T01:13:41.3629019+07:00 I (254751) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5189 peak=12168 clips=0
+2026-12-04T01:13:42.3969341+07:00 I (255791) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4868 peak=12168 clips=0
+2026-12-04T01:13:46.3720404+07:00 I (259761) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4377 peak=10896 clips=0
+2026-12-04T01:13:47.4213797+07:00 I (260811) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4425 peak=16672 clips=0
+2026-12-04T01:13:51.3815192+07:00 I (264771) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5640 peak=26486 clips=0
+2026-12-04T01:13:52.4459323+07:00 I (265841) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=8824 peak=32767 clips=754
+2026-12-04T01:13:56.3915094+07:00 I (269781) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=9054 peak=32767 clips=754
+2026-12-04T01:13:57.4712453+07:00 I (270861) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5988 peak=14824 clips=0
+2026-12-04T01:14:01.4010326+07:00 I (274791) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5291 peak=13452 clips=0
+2026-12-04T01:14:02.4954107+07:00 I (275891) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5646 peak=13452 clips=0
+2026-12-04T01:14:06.4115580+07:00 I (279801) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=6146 peak=12930 clips=0
+2026-12-04T01:14:07.5210577+07:00 I (280911) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5655 peak=12930 clips=0
+2026-12-04T01:14:11.4209515+07:00 I (284811) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4990 peak=10922 clips=0
+2026-12-04T01:14:12.5464797+07:00 I (285941) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5333 peak=10922 clips=0
+2026-12-04T01:14:15.5969802+07:00 I (288991) Application: LAN_VAD timer_cancel reason=wake_reset result=259
+2026-12-04T01:14:15.7267294+07:00 I (289121) Application: LAN_VAD timer_cancel reason=speech result=259
+2026-12-04T01:14:15.7267294+07:00 I (289121) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:14:15.8212815+07:00 I (289211) StateMachine: State: connecting -> listening
+2026-12-04T01:14:15.8232845+07:00 I (289211) Application: Wake invoke sent listen.start; awaiting backend admission
+2026-12-04T01:14:15.8353009+07:00 I (289231) Protocol: Sending listen.start mode=manual session_present=1
+2026-12-04T01:14:15.8370423+07:00 I (289231) Protocol: Sent listen.start
+2026-12-04T01:14:15.8765710+07:00 I (289271) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:14:15.8765710+07:00 I (289271) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:14:15.8785737+07:00 I (289271) Application: LAN_VAD transition=silence seen=1 silence_since_us=289218667
+2026-12-04T01:14:16.0529476+07:00 I (289441) Application: Received server status=listening turn_present=1 state=5
+2026-12-04T01:14:16.0549508+07:00 I (289441) Application: Backend admission accepted; entering Listening turn=1065423f47ff4833a7291393006a4d7e
+2026-12-04T01:14:16.1699343+07:00 I (289561) Application: LAN_VAD timer_cancel reason=admission_reset result=0
+2026-12-04T01:14:16.1705382+07:00 I (289561) Application: LAN_VAD timer_start reason=admission delay_us=1706806 result=0
+2026-12-04T01:14:16.3557838+07:00 I (289751) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:14:16.3575250+07:00 I (289751) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:14:16.4309919+07:00 I (289821) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=78240 frames=489 rms=7017 peak=32767 clips=664
+2026-12-04T01:14:16.4445111+07:00 I (289841) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:14:16.4465141+07:00 I (289841) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:14:16.4465141+07:00 I (289841) Application: LAN_VAD transition=silence seen=1 silence_since_us=289788333
+2026-12-04T01:14:16.8659770+07:00 I (290261) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:14:16.8669773+07:00 I (290261) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:14:18.6954615+07:00 I (292091) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:14:18.6974623+07:00 I (292091) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:14:18.6984626+07:00 I (292091) Application: LAN_VAD transition=silence seen=1 silence_since_us=292038198
+2026-12-04T01:14:18.8158963+07:00 I (292211) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:14:18.8178969+07:00 I (292211) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:14:19.7453475+07:00 I (293141) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:14:19.7473504+07:00 I (293141) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:14:19.7473504+07:00 I (293141) Application: LAN_VAD transition=silence seen=1 silence_since_us=293088086
+2026-12-04T01:14:19.8655062+07:00 I (293261) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:14:19.8655062+07:00 I (293261) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:14:20.9909290+07:00 I (294381) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:14:20.9909290+07:00 I (294381) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:14:20.9929322+07:00 I (294381) Application: LAN_VAD transition=silence seen=1 silence_since_us=294333172
+2026-12-04T01:14:21.4412915+07:00 I (294831) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=8917 peak=32767 clips=242
+2026-12-04T01:14:22.3399048+07:00 I (295731) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-04T01:14:22.3419077+07:00 I (295731) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-04T01:14:22.4307047+07:00 I (295821) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-04T01:14:22.4307047+07:00 I (295821) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-04T01:14:22.4327078+07:00 I (295821) Application: LAN_VAD transition=silence seen=1 silence_since_us=295773160
+2026-12-04T01:14:24.4309428+07:00 I (297821) Application: LAN_VAD timer_expire at_us=297773223
+2026-12-04T01:14:24.4309428+07:00 I (297821) Application: LAN_VAD timeout_accepted elapsed_us=2000425
+2026-12-04T01:14:24.4329460+07:00 I (297821) Application: LAN_VAD timer_cancel reason=listen_stop result=259
+2026-12-04T01:14:24.4346875+07:00 I (297821) Protocol: listen.stop sent=1
+2026-12-04T01:14:24.4346875+07:00 I (297821) StateMachine: State: listening -> idle
+2026-12-04T01:14:24.4346875+07:00 I (297821) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-04T01:14:24.5310698+07:00 I (297921) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=49152 frames=96 rms=7693 peak=32767 clips=664
+2026-12-04T01:14:24.6830584+07:00 I (298071) Application: LAN_VAD timer_cancel reason=processing result=259
+2026-12-04T01:14:26.4532396+07:00 I (299841) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5535 peak=17300 clips=0
+2026-12-04T01:14:29.5566216+07:00 I (302951) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4910 peak=10674 clips=0
+2026-12-04T01:14:33.0643161+07:00 I (306451) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-04T01:14:33.0789564+07:00 I (306471) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=63520 frames=397 rms=4832 peak=10938 clips=0
+2026-12-04T01:14:34.5662427+07:00 I (307961) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=37376 frames=73 rms=8317 peak=17764 clips=0
+2026-12-04T01:14:38.0922248+07:00 I (311481) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=81280 frames=508 rms=6808 peak=17764 clips=0
+2026-12-04T01:14:39.5907347+07:00 I (312981) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5494 peak=12186 clips=0
+2026-12-04T01:14:43.1014599+07:00 I (316491) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4864 peak=11470 clips=0
+2026-12-04T01:14:44.6154377+07:00 I (318011) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4704 peak=11470 clips=0
+2026-12-04T01:14:48.1116907+07:00 I (321501) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5068 peak=10796 clips=0
+2026-12-04T01:14:49.6410775+07:00 I (323031) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4615 peak=9632 clips=0
+2026-12-04T01:14:53.1217530+07:00 I (326511) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4916 peak=13268 clips=0
+2026-12-04T01:14:54.6662306+07:00 I (328061) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4918 peak=13268 clips=0
+2026-12-04T01:14:58.1315230+07:00 I (331521) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4997 peak=14110 clips=0
+2026-12-04T01:14:59.6912713+07:00 I (333081) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5188 peak=14110 clips=0
+2026-12-04T01:15:03.1409098+07:00 I (336531) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5266 peak=12380 clips=0
+2026-12-04T01:15:04.7166855+07:00 I (338111) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5371 peak=13614 clips=0
+2026-12-04T01:15:08.1520761+07:00 I (341541) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5835 peak=14026 clips=0
+2026-12-04T01:15:09.7406647+07:00 I (343131) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5462 peak=14026 clips=0
+2026-12-04T01:15:13.1619481+07:00 I (346551) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5094 peak=19580 clips=0
+2026-12-04T01:15:14.7652990+07:00 I (348161) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5580 peak=19580 clips=0
+2026-12-04T01:15:18.1708716+07:00 I (351561) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5041 peak=14968 clips=0
+2026-12-04T01:15:19.7764517+07:00 I (353171) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4725 peak=12756 clips=0
+2026-12-04T01:15:23.1804100+07:00 I (356571) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4419 peak=8742 clips=0
+2026-12-04T01:15:24.7859567+07:00 I (358181) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=79872 frames=156 rms=4460 peak=8742 clips=0
+2026-12-04T01:15:28.1924773+07:00 I (361581) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5505 peak=23582 clips=0
+2026-12-04T01:15:29.7960024+07:00 I (363191) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=6369 peak=23582 clips=0
+2026-12-04T01:15:33.2014740+07:00 I (366591) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=6682 peak=25558 clips=0
+2026-12-04T01:15:34.8198849+07:00 I (368211) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=6048 peak=25558 clips=0
+2026-12-04T01:15:38.2114151+07:00 I (371601) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=6109 peak=20646 clips=0
+2026-12-04T01:15:39.8453385+07:00 I (373241) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=6047 peak=20646 clips=0
+2026-12-04T01:15:43.2214860+07:00 I (376611) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4673 peak=13182 clips=0
+2026-12-04T01:15:44.8707680+07:00 I (378261) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4370 peak=8826 clips=0
+2026-12-04T01:15:48.2320444+07:00 I (381621) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4734 peak=9096 clips=0
+2026-12-04T01:15:49.8961401+07:00 I (383291) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5467 peak=11598 clips=0
+2026-12-04T01:15:53.2411648+07:00 I (386631) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4975 peak=11598 clips=0
+2026-12-04T01:15:54.9205394+07:00 I (388311) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4416 peak=9934 clips=0
+2026-12-04T01:15:58.2520385+07:00 I (391641) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=7498 peak=31676 clips=0
+2026-12-04T01:15:59.9452897+07:00 I (393341) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=7540 peak=31676 clips=0
+2026-12-04T01:16:03.2613472+07:00 I (396651) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4851 peak=10326 clips=0
+2026-12-04T01:16:04.9720046+07:00 I (398361) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4147 peak=9834 clips=0
+2026-12-04T01:16:08.2711566+07:00 I (401661) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5417 peak=17378 clips=0
+2026-12-04T01:16:09.9972309+07:00 I (403391) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5780 peak=17378 clips=0
+2026-12-04T01:16:13.2808062+07:00 I (406671) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5248 peak=14682 clips=0
+2026-12-04T01:16:15.0215102+07:00 I (408411) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5570 peak=14682 clips=0
+2026-12-04T01:16:18.2918503+07:00 I (411681) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5096 peak=14202 clips=0
+2026-12-04T01:16:20.0454650+07:00 I (413441) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4853 peak=14202 clips=0
+2026-12-04T01:16:23.3026574+07:00 I (416691) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5158 peak=11106 clips=0
+2026-12-04T01:16:25.0566982+07:00 I (418451) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5459 peak=13736 clips=0
+2026-12-04T01:16:28.3119793+07:00 I (421701) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4844 peak=13736 clips=0
+2026-12-04T01:16:30.0666394+07:00 I (423461) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=79872 frames=156 rms=4581 peak=11838 clips=0
+2026-12-04T01:16:33.3220112+07:00 I (426711) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4417 peak=11838 clips=0
+2026-12-04T01:16:35.0765277+07:00 I (428471) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=3675 peak=9468 clips=0
+2026-12-04T01:16:38.3308016+07:00 I (431721) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4700 peak=12908 clips=0
+2026-12-04T01:16:40.1016577+07:00 I (433491) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5366 peak=12908 clips=0
+2026-12-04T01:16:43.3418488+07:00 I (436731) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4757 peak=17014 clips=0
+2026-12-04T01:16:45.1270243+07:00 I (438521) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4584 peak=17014 clips=0
+2026-12-04T01:16:48.3508555+07:00 I (441741) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4744 peak=10544 clips=0
+2026-12-04T01:16:50.1512069+07:00 I (443541) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4460 peak=10032 clips=0
+2026-12-04T01:16:53.3620058+07:00 I (446751) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4056 peak=9020 clips=0
+2026-12-04T01:16:55.1770700+07:00 I (448571) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4401 peak=9570 clips=0
+2026-12-04T01:16:58.3723065+07:00 I (451761) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4507 peak=9874 clips=0
+2026-12-04T01:17:00.2022092+07:00 I (453591) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4605 peak=9874 clips=0
+2026-12-04T01:17:03.3813779+07:00 I (456771) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4500 peak=9008 clips=0
+2026-12-04T01:17:05.2269818+07:00 I (458621) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4350 peak=8306 clips=0
+2026-12-04T01:17:08.3915799+07:00 I (461781) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4281 peak=8306 clips=0
+2026-12-04T01:17:10.2508715+07:00 I (463641) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=3998 peak=7512 clips=0
+2026-12-04T01:17:13.4019875+07:00 I (466791) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4339 peak=10478 clips=0
+2026-12-04T01:17:15.2766498+07:00 I (468671) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4612 peak=12228 clips=0
+2026-12-04T01:17:18.4122200+07:00 I (471801) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4348 peak=12228 clips=0
+2026-12-04T01:17:20.3026750+07:00 I (473691) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4401 peak=8246 clips=0
+2026-12-04T01:17:23.4226932+07:00 I (476811) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4584 peak=8688 clips=0
+2026-12-04T01:17:25.3267345+07:00 I (478721) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4615 peak=8688 clips=0
+2026-12-04T01:17:28.4321672+07:00 I (481821) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4141 peak=8590 clips=0
+2026-12-04T01:17:30.3371428+07:00 I (483731) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=3691 peak=8590 clips=0
+2026-12-04T01:17:33.4418467+07:00 I (486831) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4341 peak=8542 clips=0
+2026-12-04T01:17:35.3463408+07:00 I (488741) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=79872 frames=156 rms=4213 peak=8542 clips=0
+2026-12-04T01:17:38.4525531+07:00 I (491841) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=3851 peak=7956 clips=0
+2026-12-04T01:17:40.3574540+07:00 I (493751) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4511 peak=11156 clips=0
+2026-12-04T01:17:43.4623699+07:00 I (496851) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4615 peak=11156 clips=0
+2026-12-04T01:17:45.3816626+07:00 I (498771) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4203 peak=7208 clips=0
+2026-12-04T01:17:48.4715073+07:00 I (501861) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4377 peak=7762 clips=0
+2026-12-04T01:17:50.4075467+07:00 I (503801) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4253 peak=9036 clips=0
+2026-12-04T01:17:53.4812649+07:00 I (506871) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5298 peak=15478 clips=0
+2026-12-04T01:17:55.4307040+07:00 I (508821) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=6111 peak=17476 clips=0
+2026-12-04T01:17:58.4916085+07:00 I (511881) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5419 peak=17476 clips=0
+2026-12-04T01:18:00.4561127+07:00 I (513851) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4852 peak=10368 clips=0
+2026-12-04T01:18:03.5014804+07:00 I (516891) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4544 peak=9776 clips=0
+2026-12-04T01:18:05.4822098+07:00 I (518871) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4111 peak=9776 clips=0
+2026-12-04T01:18:08.5125538+07:00 I (521901) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4230 peak=7282 clips=0
+2026-12-04T01:18:10.5068892+07:00 I (523901) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4502 peak=8666 clips=0
+2026-12-04T01:18:13.5213754+07:00 I (526911) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4521 peak=10316 clips=0
+2026-12-04T01:18:15.5314839+07:00 I (528921) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5005 peak=10316 clips=0
+2026-12-04T01:18:18.5315599+07:00 I (531921) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4643 peak=10108 clips=0
+2026-12-04T01:18:20.5574634+07:00 I (533951) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=3770 peak=7820 clips=0
+2026-12-04T01:18:23.5414537+07:00 I (536931) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=3980 peak=6904 clips=0
+2026-12-04T01:18:25.5815074+07:00 I (538971) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4222 peak=7262 clips=0
+2026-12-04T01:18:28.5523864+07:00 I (541941) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4155 peak=8428 clips=0
+2026-12-04T01:18:30.6071292+07:00 I (544001) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4652 peak=12862 clips=0
+2026-12-04T01:18:33.5613548+07:00 I (546951) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4636 peak=12862 clips=0
+2026-12-04T01:18:35.6173029+07:00 I (549011) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4533 peak=11718 clips=0
+2026-12-04T01:18:38.5716605+07:00 I (551961) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4814 peak=11718 clips=0
+2026-12-04T01:18:40.6267246+07:00 I (554021) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=79872 frames=156 rms=4350 peak=9536 clips=0
+2026-12-04T01:18:43.5826095+07:00 I (556971) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4658 peak=9822 clips=0
+2026-12-04T01:18:45.6381350+07:00 I (559031) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4641 peak=9822 clips=0
+2026-12-04T01:18:48.5914330+07:00 I (561981) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4149 peak=8936 clips=0
+2026-12-04T01:18:50.6612552+07:00 I (564051) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4491 peak=8936 clips=0
+2026-12-04T01:18:53.6028811+07:00 I (566991) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4403 peak=8984 clips=0
+2026-12-04T01:18:55.6862912+07:00 I (569081) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4264 peak=9798 clips=0
+2026-12-04T01:18:58.6120387+07:00 I (572001) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4581 peak=9798 clips=0
+2026-12-04T01:19:00.7111163+07:00 I (574101) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4904 peak=10680 clips=0
+2026-12-04T01:19:03.6224783+07:00 I (577011) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4906 peak=10680 clips=0
+2026-12-04T01:19:05.7378855+07:00 I (579131) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4417 peak=7512 clips=0
+2026-12-04T01:19:08.6320841+07:00 I (582021) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4035 peak=6932 clips=0
+2026-12-04T01:19:10.7617237+07:00 I (584151) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4077 peak=7484 clips=0
+2026-12-04T01:19:13.6426414+07:00 I (587031) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4167 peak=7484 clips=0
+2026-12-04T01:19:15.7867893+07:00 I (589181) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4190 peak=6750 clips=0
+2026-12-04T01:19:18.6531258+07:00 I (592041) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4855 peak=14490 clips=0
+2026-12-04T01:19:20.8109258+07:00 I (594201) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4900 peak=14490 clips=0
+2026-12-04T01:19:23.6624503+07:00 I (597051) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4724 peak=10976 clips=0
+2026-12-04T01:19:25.8361721+07:00 I (599231) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5094 peak=11484 clips=0
+2026-12-04T01:19:28.6722161+07:00 I (602061) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4293 peak=11484 clips=0
+2026-12-04T01:19:30.8614520+07:00 I (604251) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4174 peak=9580 clips=0
+2026-12-04T01:19:33.6840085+07:00 I (607071) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4403 peak=9580 clips=0
+2026-12-04T01:19:35.8866127+07:00 I (609281) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4051 peak=7592 clips=0
+2026-12-04T01:19:38.6934299+07:00 I (612081) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4307 peak=7592 clips=0
+2026-12-04T01:19:40.8976431+07:00 I (614291) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4189 peak=6758 clips=0
+2026-12-04T01:19:43.7017160+07:00 I (617091) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4153 peak=8118 clips=0
+2026-12-04T01:19:45.9075210+07:00 I (619301) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=79872 frames=156 rms=4892 peak=10620 clips=0
+2026-12-04T01:19:48.7129537+07:00 I (622101) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5134 peak=10620 clips=0
+2026-12-04T01:19:50.9183958+07:00 I (624311) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4629 peak=10004 clips=0
+2026-12-04T01:19:53.7229719+07:00 I (627111) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4469 peak=9092 clips=0
+2026-12-04T01:19:55.9412669+07:00 I (629331) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4174 peak=7830 clips=0
+2026-12-04T01:19:58.7322009+07:00 I (632121) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=3874 peak=6246 clips=0
+2026-12-04T01:20:00.9674101+07:00 I (634361) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4341 peak=7880 clips=0
+2026-12-04T01:20:03.7432912+07:00 I (637131) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4368 peak=7880 clips=0
+2026-12-04T01:20:05.9932005+07:00 I (639381) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4856 peak=13636 clips=0
+2026-12-04T01:20:08.7525095+07:00 I (642141) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=5116 peak=13636 clips=0
+2026-12-04T01:20:11.0172196+07:00 I (644411) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4801 peak=9060 clips=0
+2026-12-04T01:20:13.7639842+07:00 I (647151) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4726 peak=9060 clips=0
+2026-12-04T01:20:16.0424267+07:00 I (649431) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4321 peak=7834 clips=0
+2026-12-04T01:20:18.7730223+07:00 I (652161) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4146 peak=8390 clips=0
+2026-12-04T01:20:21.0665436+07:00 I (654461) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4278 peak=8390 clips=0
+2026-12-04T01:20:23.7818328+07:00 I (657171) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4917 peak=9034 clips=0
+2026-12-04T01:20:26.0920939+07:00 I (659481) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4659 peak=9034 clips=0
+2026-12-04T01:20:28.7928574+07:00 I (662181) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4524 peak=10944 clips=0
+2026-12-04T01:20:31.1169109+07:00 I (664511) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4807 peak=10944 clips=0
+2026-12-04T01:20:33.8034209+07:00 I (667191) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4475 peak=9088 clips=0
+2026-12-04T01:20:36.1425775+07:00 I (669531) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4748 peak=9556 clips=0
+2026-12-04T01:20:38.8125836+07:00 I (672201) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4670 peak=9556 clips=0
+2026-12-04T01:20:41.1677480+07:00 I (674561) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4153 peak=7746 clips=0
+2026-12-04T01:20:43.8228116+07:00 I (677211) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4449 peak=9942 clips=0
+2026-12-04T01:20:46.1770955+07:00 I (679571) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4677 peak=9942 clips=0
+2026-12-04T01:20:48.8325914+07:00 I (682221) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4204 peak=9390 clips=0
+2026-12-04T01:20:51.1875598+07:00 I (684581) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=79872 frames=156 rms=4558 peak=7980 clips=0
+2026-12-04T01:20:53.8430011+07:00 I (687231) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4655 peak=7980 clips=0
+2026-12-04T01:20:56.1972070+07:00 I (689591) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4017 peak=7020 clips=0
+2026-12-04T01:20:58.8528923+07:00 I (692241) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4074 peak=7594 clips=0
+2026-12-04T01:21:01.2235196+07:00 I (694611) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4450 peak=10094 clips=0
+2026-12-04T01:21:03.8626207+07:00 I (697251) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4406 peak=10094 clips=0
+2026-12-04T01:21:06.2481738+07:00 I (699641) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4163 peak=7912 clips=0
+2026-12-04T01:21:08.8738302+07:00 I (702261) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4548 peak=8258 clips=0
+2026-12-04T01:21:11.2728000+07:00 I (704661) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4391 peak=8258 clips=0
+2026-12-04T01:21:13.8831821+07:00 I (707271) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4017 peak=7588 clips=0
+2026-12-04T01:21:16.2976275+07:00 I (709691) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4364 peak=7588 clips=0
+2026-12-04T01:21:18.8924813+07:00 I (712281) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4658 peak=10258 clips=0
+2026-12-04T01:21:21.3223099+07:00 I (714711) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=4774 peak=10258 clips=0
+2026-12-04T01:21:23.9040968+07:00 I (717291) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=4600 peak=8140 clips=0
+2026-12-04T01:21:26.3471280+07:00 I (719741) AudioSignal: stage=pcm16_after_afe_before_multinet rate_hz=16000 samples=80384 frames=157 rms=5266 peak=13758 clips=0

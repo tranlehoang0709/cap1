@@ -1,0 +1,165 @@
+--- before/app/services/calendar_voice.py
++++ after/app/services/calendar_voice.py
+@@ -179,6 +179,15 @@
+         return calendar_evidence_projection(source, (named[2],)) if named else source
+ 
+     @classmethod
++    def _removal_action(cls, command):
++        for match in re.finditer(r'\b(?:xoa|huy|bo)\b', command):
++            if match[0] != 'bo' or re.fullmatch(
++                    r'(?:(?:hay|vui long|toi muon|cho toi|ban|khong|dung|chua|muon|can|nen|duoc)\s+)*',
++                    command[:match.start()]):
++                return match
++        return None
++
++    @classmethod
+     def _calendar_intent(cls, transcript):
+         """Separate lookup questions from explicit calendar mutations."""
+         source = cls.routing_source(transcript)
+@@ -197,10 +206,11 @@
+                 r'\s+(?:lich|su kien|buoi(?=\s+[^,;!?]+\s+(?:sang|thanh)\s+(?:\d|ngay\b)))\b', command)
+                 and not re.search(r'\bke hoach\b', command)):
+             return None if question_utterance else 'update'
+-        explicit_delete = bool(re.search(r'\b(?:xoa|huy|bo)\b.{0,100}\b(?:lich|su kien)\b|\b(?:lich|su kien)\b.{0,100}\b(?:xoa|huy|bo)\b', command))
++        removal = cls._removal_action(command)
++        explicit_delete = bool(removal and re.search(r'\b(?:lich|su kien)\b', command))
+         # A deletion verb with a temporal/activity target is only a candidate
+         # intent; _begin_saved still performs authorized lookup and confirmation.
+-        activity_delete = bool(re.search(r'\b(?:xoa|huy|bo)\b.{0,100}\b(?:di|nua|thoi)\b', command))
++        activity_delete = bool(removal and re.search(r'\b(?:di|nua|thoi)\b', command[removal.end():]))
+         activity_delete = activity_delete and bool(re.search(r'\b(?:hom nay|ngay mai|ngay kia|sang|trua|chieu|toi)\b', command))
+         activity_delete = activity_delete or bool(re.match(
+             r'^(?:hay )?(?:xoa|huy|bo) buoi (?:hoc|hop|tap)\b', command)
+@@ -467,6 +477,29 @@
+         if len(boundaries) > 1:
+             return None
+         if not boundaries:
++            # A single trailing clock range is replacement data in an explicit
++            # update. Keep the preceding date in the saved-event selector.
++            clocks = list(re.finditer(rf'{self._CLOCK}\s+(?:đến|den|tới|toi)\s+{self._CLOCK}', search_text, re.I))
++            if len(clocks) == 1 and not raw[clocks[0].end():].strip(' ,.?!'):
++                clock = clocks[0]
++                start = clock.start()
++                prefix = re.search(r'\b(?:sáng|trưa|chiều|tối|đêm|sang|trua|chieu|toi|dem|lúc|luc|từ|tu)\s+$', raw[:start], re.I)
++                if prefix:
++                    start = prefix.start()
++                old = raw[:start].rstrip(' ,')
++                # A second clock/date would make old/new roles ambiguous.
++                _, _, period = self._saved_range(self._command(old))
++                selector = self._command(old).replace(period, '', 1) if period else self._command(old)
++                if self._saved_clock_match(selector):
++                    return None
++                change = clock[0]
++                if prefix and self._fold(prefix[0]) in ('sang', 'trua', 'chieu', 'toi', 'dem'):
++                    first = re.match(self._CLOCK, change, re.I)
++                    if first[3] and self._fold(first[3]) != self._fold(prefix[0]):
++                        return None
++                    if not first[3]:
++                        change = change[:first.end()] + ' ' + prefix[0].strip() + change[first.end():]
++                return old, self._fold(change), ''
+             return raw, '', ''
+         marker, suffix, is_rename = boundaries[0]
+         old = raw[:marker.start()]
+@@ -1486,9 +1519,10 @@
+         temporal = self._calendar_temporal_spans(temporal_source, query_period)
+         question = re.sub(rf'\b{re.escape(query_period)}\b', ' ', command) if query_period else command
+         question = ' '.join(re.findall(r'\w+', question))
++        question = re.sub(r'\s+cua (?:toi|minh)$', '', question)
+         if not named and re.fullmatch(
+-                r'(?:(?:kiem tra|xem|liet ke|cho (?:toi|minh) xem)(?: (?:cac|danh sach))? |'
+-                r'(?:(?:kiem tra|xem) )?(?:(?:toi|minh) )?(?:da |dang |con |se |dau )?co )'
++                r'(?:(?:kiem tra|xem|liet ke|cho (?:toi|minh) xem)(?: (?:cac|danh sach|toan bo|tat ca))? |'
++                r'(?:(?:kiem tra|xem) )?(?:(?:toi|minh) )?(?:da |dang |con |se |dau )?co (?:nhung |cac )?)'
+                 r'(?:lich(?: trinh)?|su kien)(?: (?:gi|nao))?(?: khong)?', question):
+             return await self._read_schedule(start, end, label, None, context, adapter, request_context)
+         representation = extract_calendar_roles(original, 'query', temporal, named)
+@@ -3597,7 +3631,7 @@
+                         for target in ('calendar.update','calendar.delete'))):
+             return 'Không có yêu cầu lịch đang chờ xác nhận. Bạn hãy nêu rõ lịch cần thao tác.'
+         routing_text = self._command(self.routing_source(transcript))
+-        removal = re.search(r'\b(?:xoa|huy|bo)\b', routing_text)
++        removal = self._removal_action(routing_text)
+         negated_removal = re.search(
+             r'\b(?:khong|dung|chua)\s+(?:(?:muon|can|nen|duoc|hay)\s+)*(xoa|huy|bo)\b',
+             routing_text)
+--- /dev/null
++++ tests/test_calendar_root_31k8d.py
+@@ -0,0 +1,78 @@
++import asyncio
++import pytest
++from app.services.calendar_voice import CalendarVoiceWorkflow
++from app.personal_assistant.tool_boundary import BackendToolReply
++from tests.test_multi_intent_dispatch import Fixture, task
++from tests.test_recurring_update import fixture
++
++
++@pytest.mark.parametrize('name', ['học tiếng Nhật', 'tập piano', 'họp dự án'])
++@pytest.mark.parametrize('join', ['sang ', 'thành ', '', 'sáng '])
++def test_update_range_boundary(name, join):
++    flow = CalendarVoiceWorkflow()
++    text = f'Dời lịch {name} ngày mai {join}9h tới 10h sáng'
++    old, change, title = flow._split_saved_update(text)
++    assert name in old and 'ngày mai' in old
++    assert '9' not in old and '10' in change and not title
++    assert flow._calendar_intent(text) == 'update'
++
++
++@pytest.mark.parametrize('name', ['Piano', 'Bơi', 'Họp nhóm'])
++@pytest.mark.parametrize('question', ['Ngày mai tôi có những lịch trình gì?',
++    'Kiểm tra lịch trình ngày mai của tôi.', 'Kiểm tra toàn bộ lịch ngày mai của tôi.',
++    'Xem tất cả lịch ngày mai', 'Ngày mai tôi có lịch gì?', 'Liệt kê các lịch ngày mai'])
++def test_general_query_dispatch_has_no_title_filter(name, question):
++    async def run():
++        voice = Fixture([task(1, 'Fixture')])
++        calls = []
++        async def read(tool, args, *a, **kw):
++            calls.append(tool)
++            assert tool == 'schedule.query'
++            return BackendToolReply('SUCCESS', {'items': [dict(id='21', title=name,
++                starts_at='2030-12-04T07:00:00+07:00', ends_at='2030-12-04T08:00:00+07:00', status='scheduled')]})
++        voice.adapter.execute = read
++        reply = await voice.say(question)
++        assert name in reply, reply
++        assert calls == ['schedule.query'] and not voice.calendar._drafts
++        assert voice.analyzer_calls == 0
++    asyncio.run(run())
++
++
++def test_no_connector_update_through_dispatcher():
++    async def run():
++        voice = Fixture([task(1, 'Fixture')])
++        _, _, _, backend = fixture()
++        backend.rows[0].update(title='học tiếng Nhật', starts_at='2030-12-04T07:00:00+07:00',
++            ends_at='2030-12-04T08:00:00+07:00', recurrence_rule=None)
++        voice.adapter.execute = backend.execute
++        voice.adapter.prepare_confirmation = backend.prepare_confirmation
++        voice.adapter.confirm_confirmation = backend.confirm_confirmation
++        reply = await voice.say('Hello, dời lịch học tiếng Nhật ngày mai sáng 9h tới 10h sáng.')
++        assert backend.prepared and '10' in reply, reply
++        assert backend.rows[0]['starts_at'].endswith('07:00:00+07:00')
++        await voice.say('Xác nhận.')
++        assert backend.rows[0]['starts_at'].endswith('09:00:00+07:00')
++        assert voice.analyzer_calls == 0
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize('text', ['Xem lịch đi bộ ngày mai', 'Kiểm tra toàn bộ lịch ngày mai',
++    'Ngày mai tôi có những lịch trình gì?'])
++def test_query_nouns_cannot_supply_removal_action(text):
++    assert CalendarVoiceWorkflow._calendar_intent(text) == 'query'
++    assert CalendarVoiceWorkflow._removal_action(CalendarVoiceWorkflow._command(text)) is None
++
++
++@pytest.mark.parametrize('text', ['Bỏ lịch Piano ngày mai', 'Xóa lịch đó đi', 'Hủy lịch Piano'])
++def test_delete_action_kept(text):
++    assert CalendarVoiceWorkflow._calendar_intent(text) == 'delete'
++
++
++def test_old_and_new_clocks_without_boundary_are_ambiguous():
++    flow = CalendarVoiceWorkflow()
++    assert flow._split_saved_update('Dời lịch Piano ngày mai 7h tới 8h sáng 9h tới 10h sáng')[1] == ''
++
++
++def test_explicit_morning_prefix_is_preserved():
++    _, change, _ = CalendarVoiceWorkflow()._split_saved_update('Dời lịch Piano ngày mai sáng 9h tới 2h chiều')
++    assert change == '9h sang toi 2h chieu'

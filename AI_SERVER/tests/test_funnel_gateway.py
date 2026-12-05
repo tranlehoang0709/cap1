@@ -136,3 +136,49 @@ def test_real_tcp_upgrade_and_binary_both_directions():
         worker.join(5)
         listener.close()
     assert not worker.is_alive()
+
+
+def test_local_upstream_eof_closes_robot_socket_and_cancels_receive(monkeypatch):
+    import asyncio
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+    from app import robot_gateway
+
+    @asynccontextmanager
+    async def ready(**kwargs):
+        async def get(url):
+            return SimpleNamespace(status_code=200, json=lambda: {'runtime': 'local', 'voice': 'READY'})
+        yield SimpleNamespace(get=get)
+
+    @asynccontextmanager
+    async def connect(*args, **kwargs):
+        async def upstream():
+            yield 'hello'
+        yield upstream()
+
+    async def run():
+        sent = []
+        receiving = asyncio.Event()
+        closed = asyncio.Event()
+
+        async def receive():
+            if not sent:
+                return {'type': 'websocket.connect'}
+            receiving.set()
+            try:
+                await asyncio.Future()
+            finally:
+                closed.set()
+
+        async def send(event):
+            sent.append(event)
+            if event['type'] == 'websocket.send':
+                await receiving.wait()
+
+        await asyncio.wait_for(RobotGateway(None)._proxy_local({'headers': []}, receive, send), 1)
+        assert closed.is_set()
+        assert sent[-1] == {'type': 'websocket.close', 'code': 1013}
+
+    monkeypatch.setattr(robot_gateway.httpx, 'AsyncClient', ready)
+    monkeypatch.setattr(robot_gateway, 'connect', connect)
+    asyncio.run(run())

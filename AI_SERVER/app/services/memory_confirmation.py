@@ -23,6 +23,8 @@ class MemoryConfirmationBinding:
     expectedContent: str
     newType: str | None = None
     newContent: str | None = None
+    expectedUpdatedAt: str | None = None
+    expiresAt: str | None = None
 
     def payload(self) -> bytes:
         values = {k: v for k, v in self.__dict__.items() if v is not None}

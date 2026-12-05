@@ -1,0 +1,10 @@
+{
+  "reference_failed": 65,
+  "snapshot_baseline_failed": 66,
+  "current_failed": 65,
+  "new_failures_vs_reference": [],
+  "new_failures_vs_snapshot": [],
+  "resolved_vs_snapshot": [
+    "FAILED tests/test_pa_voice_reads_v6.py::test_pa15_voice_query_includes_missed_session_warning_from_backend"
+  ]
+}

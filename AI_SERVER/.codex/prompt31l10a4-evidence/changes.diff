@@ -1,0 +1,84 @@
+--- before/live_local.py
++++ after/live_local.py
+@@ -323,6 +323,7 @@
+     reconciliation_control=re.fullmatch(
+         r'(thu lai|kiem tra(?: lai)? ket qua|xac minh(?: lai)? ket qua|tiep tuc chuoi)'
+         r'(?: (?:chuoi|yeu cau|cac buoc|buoc|nhac nho|con lai|con thieu|chua thanh cong))*',normalized)
++    conversation_create = None
+     if native_mode and native_analysis is None and not (
+             pending or multi_pending() or calendar_pending or other_pending()
+             or turn_chain and turn_chain.get('status') == 'RUNNING'):
+@@ -343,7 +344,26 @@
+                         transcript, context, schedule, audio_context)
+                     if reply is not None:
+                         return await handled('calendar_workflow', reply)
+-            return admit_general_chat()
++            # Only authenticated user utterances supply facts. Assistant
++            # promises and confirmations are never proposal/execution evidence.
++            source = [message.text for message in history[-12:] if message.role == 'user'] + [transcript]
++            for index, text in enumerate(source[:-1]):
++                if classify_confirmation(text) in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
++                    source = source[index + 1:]
++                    break
++            evidence = '\n'.join(source)
++            signals, compound_evidence = IntentUnderstanding.business_prompt_signals(evidence)
++            current_signals, _ = IntentUnderstanding.business_prompt_signals(transcript)
++            clocks = [calendar_workflow._parse(text, partial=True) for text in source]
++            if (len(source)>1 and len(evidence)<=6000
++                    and not has_explicit_question_or_conditional_form(transcript)
++                    and not compound_evidence and not getattr(session, 'calendar_execution', None)
++                    and not set(current_signals)-{'PA-01'}
++                    and any(p.get('date') and p.get('starts_at') and p.get('ends_at')
++                            and not p.get('invalid') and not p.get('negated') for p in clocks)):
++                conversation_create = evidence
++            else:
++                return admit_general_chat()
+ 
+     analyzer = understanding or (memory_dialogue.understanding if memory_dialogue is not None else None)
+     features, compound = IntentUnderstanding.business_prompt_signals(transcript)
+@@ -928,6 +948,45 @@
+             return await schedule.execution_receipt('event.'+operation,payload,context,audio_context)
+         return {'status':'UNKNOWN'}
+ 
++    if conversation_create is not None:
++        if analyzer is None:
++            return await handled('calendar_workflow', 'Tôi chưa chuyển được nội dung hội thoại thành lịch nháp. Lịch chưa được tạo.')
++        original_key = session.key
++        resolver = DialogueManager(analyzer, None)
++        snapshot = {'domain':'calendar','operation':'route','state':'IDLE',
++                    'timezone':calendar_workflow.timezone}
++        try:
++            recovered = await resolver.resolve_recovery(conversation_create, snapshot, original_key, audio_context)
++            audio_context.check()
++            if not session.valid or session.key != original_key:
++                return 'Phiên đã thay đổi. Lịch chưa được tạo.'
++            analysis = recovered.independent_analysis if recovered is not None else None
++            if recovered is not None and recovered.kind == 'chat':
++                return admit_general_chat()
++            if (analysis is not None and len(analysis.operations)==1
++                    and analysis.operations[0].feature=='PA-01' and analysis.operations[0].action=='create'):
++                from app.personal_assistant.schema import Entities, Temporal
++                op = analysis.operations[0]
++                values = op.entities.model_dump(exclude_none=True, exclude_defaults=True)
++                # Preserve temporal evidence from the same user utterance;
++                # never concatenate clocks from separate days/turns.
++                clocks = [calendar_workflow._parse(text, partial=True) for text in conversation_create.splitlines()]
++                valid = [p for p in clocks if p.get('date') and p.get('starts_at') and p.get('ends_at')
++                         and not p.get('invalid') and not p.get('negated')]
++                if len({(p['starts_at'],p['ends_at']) for p in valid})>1:
++                    return await handled('calendar_workflow', 'Có nhiều ngày hoặc khung giờ trong hội thoại. Bạn muốn dùng ngày và khung giờ nào? Lịch chưa được tạo.')
++                if valid and len({(p['starts_at'],p['ends_at']) for p in valid})==1:
++                    text = next(t for t in conversation_create.splitlines()
++                                if calendar_workflow._parse(t, partial=True).get('starts_at')==valid[0]['starts_at'])
++                    values.setdefault('start', Temporal(raw=text,date=valid[0]['date'],time=valid[0]['starts_at'][11:16]).model_dump())
++                    values.setdefault('end', Temporal(raw=text,date=valid[0]['date'],time=valid[0]['ends_at'][11:16]).model_dump())
++                op.entities = Entities.model_validate(values)
++                reply = await calendar_workflow.start_recovered_create(op, context, schedule, audio_context)
++                return await handled('calendar_workflow', reply or 'Chưa đủ căn cứ để chuẩn bị lịch nháp; lịch chưa được tạo.')
++        except (UnderstandingError, LLMError, ValueError):
++            audio_context.check()
++        return await handled('calendar_workflow', 'Tôi chưa xác minh đủ thông tin để tạo lịch nháp. Bạn hãy làm rõ tên lịch, ngày và giờ; lịch chưa được tạo.')
++
+     if native_analysis is not None:
+         from app.personal_assistant.dialogue import RecoveryTurn
+         if (not getattr(session, 'valid', False) or native_analysis.raw_input != transcript

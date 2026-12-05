@@ -1,0 +1,60 @@
+ M .vscode/settings.json
+ M AI_SERVER/app/personal_assistant/backend_schedule.py
+ M AI_SERVER/app/personal_assistant/delete_semantics.py
+ M AI_SERVER/app/personal_assistant/planning.py
+ M AI_SERVER/app/personal_assistant/planning_context.py
+ M AI_SERVER/app/personal_assistant/planning_engine.py
+ M AI_SERVER/app/personal_assistant/prompts/domains/calendar_reminders.md
+ M AI_SERVER/app/personal_assistant/prompts/domains/tasks_plans_progress.md
+ M AI_SERVER/app/personal_assistant/schema.py
+ M AI_SERVER/app/personal_assistant/tool_contracts.py
+ M AI_SERVER/app/personal_assistant/tool_registry.py
+ M AI_SERVER/app/services/calendar_voice.py
+ M AI_SERVER/app/services/live_local.py
+ M AI_SERVER/app/services/planning_voice.py
+ M AI_SERVER/app/services/reminder_voice.py
+ M AI_SERVER/logs/ai_server.log
+ M AI_SERVER/tests/test_planning_engine.py
+ M BE/src/modules/calendar/calendar.controller.ts
+ M BE/src/modules/calendar/calendar.repository.ts
+ M BE/src/modules/calendar/calendar.service.ts
+ M BE/src/modules/calendar/confirmation.service.ts
+ M BE/src/modules/calendar/planning-commit.ts
+ M BE/src/modules/calendar/reminder-receipt.ts
+ M BE/src/modules/calendar/reminder-storage.ts
+ M BE/src/modules/calendar/tool-execution.controller.ts
+ M BE/src/modules/calendar/tool-execution.dto.ts
+ M BE/src/modules/calendar/voice-mutation.ts
+ M BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts
+ M BE/src/modules/personal-assistant/personal-assistant.controller.ts
+ M BE/src/modules/personal-assistant/personal-assistant.repository.ts
+ M BE/src/modules/personal-assistant/personal-assistant.service.ts
+ M BE/src/modules/personal-assistant/recurrence.ts
+ M BE/test/occurrence-binding.spec.ts
+ M BE/test/occurrence-json.spec.ts
+ M BE/test/planning-commit.spec.ts
+ M BE/test/planning-context.spec.ts
+ M frontend/next-app/src/components/user/PersonalAssistantTasks.tsx
+ M frontend/next-app/src/lib/personal-assistant.ts
+ M "l\341\273\207nh ch\341\272\241y h\341\273\207 th\341\273\221ng.txt"
+?? AI_SERVER/.codex/
+?? AI_SERVER/docs/superpowers/
+?? AI_SERVER/tests/test_deadline_warning.py
+?? AI_SERVER/tests/test_recurring_delete.py
+?? AI_SERVER/tests/test_saved_plan_update.py
+?? BE/src/modules/calendar/deadline-warning.ts
+?? BE/test/deadline-warning.spec.ts
+?? BE/test/fixtures/
+?? BE/test/recurring-delete.spec.ts
+?? BE/test/saved-plan-cancellation.spec.ts
+?? BE/test/saved-plan-update.spec.ts
+?? conflict_backend.txt
+?? frontend/next-app/tests/recurring-delete.test.ts
+?? git
+?? service_base.txt
+?? service_v4.txt
+?? service_v5.txt
+?? xiaozhi-esp32/build-ag02-20261202/
+?? xiaozhi-esp32/build-ag02-functional-20261203/
+?? xiaozhi-esp32/build-ag02-raw-20261203/
+?? xiaozhi-esp32/build-prompt17e-20261202-120017/

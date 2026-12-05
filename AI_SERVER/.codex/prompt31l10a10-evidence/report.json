@@ -1,0 +1,84 @@
+{
+  "status": "DIAGNOSIS_COMPLETE_REQUIRED_SUPPORTED_NAMED_NOT_ENFORCED",
+  "runtime_build": "b12283-f3b407ca1",
+  "new_generation_requests_total": 4,
+  "client_capture_errors": 2,
+  "usable_live_results": 2,
+  "auto": {
+    "evidence_reused": "AI_SERVER/docs/native-tool-calling/verified-baselines.json:create_9",
+    "finish_reason": "tool_calls",
+    "tool": {
+      "name": "event_create_proposal",
+      "arguments": "{\"period_text\":\"21/12/2026\",\"query\":\"ôn toán\",\"title\":\"Ôn Toán\"}"
+    },
+    "historical_total_s": 15.619959000001472
+  },
+  "required": {
+    "case": "required",
+    "changed_fields": [
+      "tool_choice"
+    ],
+    "first_event_s": 0.8653023000001667,
+    "http": 200,
+    "total_s": 3.725349900000083,
+    "text": "",
+    "finish_reason": [
+      "tool_calls"
+    ],
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"period_text\":\"21/12/2026\",\"query\":\"ôn toán\",\"title\":\"Ôn Toán\"}"
+      }
+    ]
+  },
+  "named": {
+    "case": "named",
+    "changed_fields": [
+      "tool_choice"
+    ],
+    "first_event_s": 0.11510889999999563,
+    "http": 200,
+    "total_s": 2.062837599999966,
+    "text": "Tôi có thể tạo một đề xuất lịch cho bạn. Bạn muốn tiêu đề cho sự kiện này là gì ạ?",
+    "finish_reason": [
+      "stop"
+    ],
+    "calls": []
+  },
+  "request_comparison": "For both required and named, only tool_choice differs from the historical create_9 request. Model/messages/tools/context/parameters/streaming remain identical. Headers/credentials not recorded.",
+  "answers": {
+    "1_can_force_tool_call": "Yes at llama.cpp with required; observed one valid real call and confirmed eager grammar path in matching-commit Gemma4 handler. This is constrained selection evidence, not Native auto E2E or business execution.",
+    "2_required_applied": "Gemma4 parser sets tool repetition minimum 1, chooses tool-only branch and sets grammar_lazy=false for required; common_chat_session applies generated tool grammar to sampling.",
+    "3_named_enforced": "No in tested runtime: HTTP200, content text, stop, no call. OpenAI object tool_choice is read using a string default auto; json_value catches type error and falls back to auto.",
+    "4_limit_layer": "Named object limitation is runtime API parsing, before template/model; not evidence of model inability. Required successfully exercises existing Gemma4 template/grammar.",
+    "5_grammar": "Yes: required already uses native grammar for tool syntax/names. Gemma4 args use generic dictionary grammar; full per-function JSON schema args remain application validation responsibility. Runtime rejects custom grammar with active tools. No additional custom grammar generation test due four-request limit.",
+    "6_reuse": "Future scoped extension of existing LLMRequest/Provider tool_choice contract to required on already-authorized tool invocation stages; shared Registry/Bridge/Workflow retains validation, proposal, real user confirmation, Backend and receipt/readback. Keep ordinary General Chat auto; no unconditional required for every utterance or new classifier. Named tool through restricted catalog plus required is a candidate, not tested here."
+  },
+  "application_gap": "LLMRequest.__post_init__ currently only permits auto. Raw diagnostic HTTP bypassed that application restriction; no runtime application change was made.",
+  "source_evidence": [
+    {
+      "file": "common_parsers_gemma4.cpp",
+      "sha256": "181ac26558208945bf6bec3aa99613a5f55b422975ec6067b1169f52238ef289"
+    },
+    {
+      "file": "common_chat.cpp",
+      "sha256": "736337d2777980859907c1111229d59e6dd7991df2025cc94f9f9c973951bc4f"
+    },
+    {
+      "file": "tools_server_server-common.cpp",
+      "sha256": "a41b62b7d6ba14202fc6664eda8c34b60479e8723c040a3a7281fdba2b20111b"
+    },
+    {
+      "file": "tools_server_server-common.h",
+      "sha256": "ca4f19503beb5849f1328f534654bea089a536ab911d854342d7cbaa880dca3d"
+    }
+  ],
+  "source_commit_url": "https://github.com/ggml-org/llama.cpp/tree/f3b407ca1",
+  "validation": "required args passed current native_tool_analysis PA-01/create/title ?n to?n; workflow not invoked",
+  "source_changes": 0,
+  "backend_authorization_database_changes": 0,
+  "restart": false,
+  "safety_xfail": "3 unchanged; no claim these are resolved",
+  "latency_caveat": "Historical auto and new tests differ in cache/queue conditions. Timings are observations, not proof required is intrinsically faster."
+}

@@ -1,0 +1,25 @@
+{
+  "ota": {
+    "http": 200,
+    "wss_url": "wss://desktop-m27leua.tail022082.ts.net:8443/ws/robot"
+  },
+  "tls_version": "TLSv1.3",
+  "certificate_verified": true,
+  "hello": {
+    "type": "hello",
+    "version": 1,
+    "transport": "websocket",
+    "session_id": "67db9e16662d4b898f7cd702c1045464",
+    "features": {
+      "aiva_half_duplex_v1": true,
+      "aiva_lan_v1": true
+    },
+    "audio_params": {
+      "format": "opus",
+      "sample_rate": 16000,
+      "channels": 1,
+      "frame_duration": 60
+    }
+  },
+  "audio_sent": false
+}

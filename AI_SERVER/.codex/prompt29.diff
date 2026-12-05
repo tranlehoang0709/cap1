@@ -1,0 +1,1737 @@
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -391,12 +391,7 @@
+                 if (pending_routes() or calendar_workflow.reminders.pending(context)
+                         or (active_chain and active_chain['status']=='RUNNING')):
+                     return 'Bạn hãy xử lý bản nháp đang chờ trước khi bắt đầu chuỗi thao tác độc lập.'
+-                chain = {'created':calendar_workflow._now(), 'status':'RUNNING',
+-                         'analysis':analysis, 'index':0, 'steps':[
+-                             {'operation':op, 'status':'NOT_STARTED', 'pending':None,
+-                              'backend':None} for op in operations]}
+-                calendar_workflow._multi_intent[calendar_workflow._key(context)] = chain
+-                return await advance_multi(chain)
++                return await begin_multi(analysis)
+             if (len(operations)==2 and (operations[0].feature,operations[0].action)==('PA-06','create')
+                     and (operations[1].feature,operations[1].action)==('PA-02','create')
+                     and not operations[0].depends_on and operations[1].depends_on==[operations[0].id]):
+@@ -467,7 +462,9 @@
+                     draft['requested_reminder_offset'] = offset
+                     return (reply or 'Bạn hãy bổ sung thông tin lịch còn thiếu.') + f' Sau khi lưu lịch, sẽ chuẩn bị nhắc trước {offset} phút để bạn xác nhận.'
+                 return reply or 'Chưa chuẩn bị được lịch. Nhắc nhở chưa được thực hiện.'
+-            return 'Chuỗi này có thao tác chưa được tích hợp với hợp đồng xác nhận chung. Chưa thực hiện thay đổi nào.'
++            if pending_routes() or calendar_workflow.reminders.pending(context):
++                return 'Hãy xử lý bản nháp đang chờ trước khi bắt đầu chuỗi khác.'
++            return await begin_multi(analysis)
+         op = analysis.operations[0]
+         trace_event('intent.validated_scope', 'END', context=audio_context,
+                     feature=op.feature, action=op.action)
+@@ -653,6 +650,18 @@
+             }
+         return targets
+ 
++    async def begin_multi(analysis):
++        previous=calendar_workflow._multi_intent.get(calendar_workflow._key(context))
++        history=[]
++        if previous:
++            history=[*previous.get('history',[]),{name:value for name,value in previous.items() if name!='history'}]
++            history=[row for row in history if calendar_workflow._now()-row['created']<=calendar_workflow.ttl]
++        chain={'created':calendar_workflow._now(),'status':'RUNNING','analysis':analysis,'index':0,
++               'steps':[{'operation':op,'status':'NOT_STARTED','pending':None,'backend':None}
++                        for op in analysis.operations],'history':history}
++        calendar_workflow._multi_intent[calendar_workflow._key(context)]=chain
++        return await advance_multi(chain)
++
+     async def advance_multi(chain):
+         nonlocal transcript
+         replies = []
+@@ -660,32 +669,228 @@
+             audio_context.check()
+             if not getattr(session, 'valid', False):
+                 return 'Phiên thiết bị đã thay đổi. Các bước chưa thực hiện được giữ lại.'
++            step = chain['steps'][chain['index']]
++            operation = step['operation']
++            by_id={row['operation'].id:row for row in chain['steps']}
++            if (step['status']=='SKIPPED' and step.get('reason')=='dependency_not_verified'
++                    and all(by_id.get(parent,{}).get('status')=='SUCCESS' for parent in operation.depends_on)):
++                step['status']='NOT_STARTED'
++            if step['status'] in ('SUCCESS','FAILED','UNKNOWN','SKIPPED','CANCELLED','REJECTED','READ','NOT_EXECUTED'):
++                chain['index']+=1
++                continue
++            if any(by_id.get(parent,{}).get('status')!='SUCCESS' for parent in operation.depends_on):
++                step.update(status='SKIPPED',reason='dependency_not_verified')
++                chain['index']+=1
++                continue
+             if multi_pending() is not None:
+                 return 'Hãy xử lý bản nháp độc lập đang chờ trước khi tiếp tục chuỗi.'
+-            step = chain['steps'][chain['index']]
+-            operation = step['operation']
+             original = transcript
+             try:
+                 transcript = operation.source_text
+                 single = chain['analysis'].model_copy(update={'operations':[operation],
+                                                                'raw_input':transcript})
+-                reply = await handle_validated_analysis(single,read_features=('PA-04','PA-18'))
++                retry_pending=step.pop('retry_pending',None)
++                if isinstance(retry_pending,dict) and operation.feature in ('PA-10','PA-22'):
++                    draft={name:value for name,value in retry_pending.items()
++                           if name not in ('args','state','pending_id','execution_status')}
++                    draft['created']=calendar_workflow._now()
++                    calendar_workflow._task_drafts[calendar_workflow._key(context)]=draft
++                    previous=retry_pending.get('args')
++                    if 'deadline_warning' in draft and previous:
++                        reply=await calendar_workflow._prepare_deadline_warning(draft,previous.target_id,context,schedule,audio_context)
++                    elif 'update' in draft and previous:
++                        reply=await calendar_workflow._prepare_task_update(draft,previous.target_id,context,schedule,audio_context)
++                    else:
++                        reply=await calendar_workflow._prepare_task_draft(draft,context,schedule,audio_context)
++                elif isinstance(retry_pending,dict) and operation.feature=='PA-01' and retry_pending.get('operation')=='create':
++                    draft={name:value for name,value in retry_pending.items() if name not in (
++                        'pending_id','confirmation_proof','idempotency_key','execution_status','failure_message',
++                        'conflict_version','allow_conflict','has_conflict')}
++                    draft.update(created=calendar_workflow._now(),state='COLLECTING_INFO',confirmed=False)
++                    reply=await calendar_workflow._advance_create_draft(draft,calendar_workflow._key(context),context,schedule,audio_context)
++                elif isinstance(retry_pending,tuple) and len(retry_pending)==2 and operation.feature=='PA-06' and planning_flow:
++                    from app.personal_assistant.planning import format_draft
++                    old=retry_pending[0]
++                    updated=await planning_flow.engine.propose(old.dialogue.analysis.model_copy(
++                        update={'reference_time':planning_flow.clock()}),old.schedule,request_context=audio_context)
++                    reply=format_draft(updated,max_slots=3)
++                elif operation.depends_on:
++                    parent=by_id[operation.depends_on[0]] if len(operation.depends_on)==1 else None
++                    offset=operation.entities.reminder_offset_minutes
++                    if (parent and (operation.feature,operation.action)==('PA-02','create')
++                            and parent['operation'].feature=='PA-01' and parent.get('backend',{}).get('id')
++                            and type(offset) is int and 0<=offset<=10080):
++                        reply=await calendar_workflow.reminders.offer(str(parent['backend']['id']),context,schedule,
++                                                                     audio_context,offset=offset)
++                    else:
++                        step.update(status='SKIPPED',reason='unsupported_dependency_contract')
++                        chain['index']+=1
++                        continue
++                else:
++                    reply = await handle_validated_analysis(single,read_features=('PA-04','PA-18'))
+             finally:
+                 transcript = original
+             reference = multi_pending()
+             step['response'] = reply
+             if reference is not None:
+-                step.update(status='WAITING', pending=reference)
++                ready=isinstance(reference,tuple) or bool(reference.get('pending_id') or getattr(reference.get('args'),'pending_id',None))
++                step.update(status='WAITING_CONFIRMATION' if ready else 'WAITING', pending=reference)
+                 return ' '.join([*replies,reply or 'Bạn hãy bổ sung thông tin cho bước đang chờ.'])
+             step['status'] = 'READ' if operation.action == 'query' else 'NOT_EXECUTED'
+             replies.append(reply or 'Bước này chưa được thực hiện.')
+             chain['index'] += 1
+         chain['status'] = 'FINISHED'
+         counts = {status:sum(step['status']==status for step in chain['steps'])
+-                  for status in ('SUCCESS','REJECTED','UNKNOWN','FAILED','NOT_EXECUTED')}
++                  for status in ('SUCCESS','REJECTED','UNKNOWN','FAILED','NOT_EXECUTED','SKIPPED')}
+         replies.append(f"Kết quả: {counts['SUCCESS']} thao tác đã xác minh, {counts['REJECTED']} bị từ chối, "
+-                       f"{counts['UNKNOWN']} chưa rõ kết quả, {counts['FAILED']+counts['NOT_EXECUTED']} chưa thực hiện được.")
++                       f"{counts['UNKNOWN']} chưa rõ kết quả, {counts['FAILED']+counts['NOT_EXECUTED']} chưa thực hiện được, "
++                       f"{counts['SKIPPED']} bước phụ thuộc chưa thực hiện.")
+         return ' '.join(replies)
++
++    async def reconcile_step(step):
++        reference=step.get('retired_pending') or step.get('pending')
++        feature=step['operation'].feature
++        if feature=='PA-06':
++            if isinstance(reference,dict) and 'saved_plan' in reference and reference.get('pending_id'):
++                result=await schedule.execution_receipt('plan.update',{'pending_id':reference['pending_id']},context,audio_context)
++                if result['status']=='SUCCESS' and (str(result['data'].get('id'))!=str(reference['preview']['id'])
++                        or str(result['data'].get('user_id'))!=str(context.user_id)):
++                    return {'status':'UNKNOWN'}
++                return result
++            from app.personal_assistant.planning_context import PlanningContextReader, PlanningCommitError
++            if not isinstance(reference,tuple) or len(reference)!=2:
++                return {'status':'UNKNOWN'}
++            draft,proposal=reference
++            if proposal is None:return {'status':'UNKNOWN'}
++            result=await schedule.execution_receipt('planning.commit',proposal.payload(),context,audio_context)
++            if result['status']=='SUCCESS':
++                try:PlanningContextReader.verified_events(proposal,result['data'])
++                except PlanningCommitError:return {'status':'UNKNOWN'}
++            return result
++        if not isinstance(reference,dict):return {'status':'UNKNOWN'}
++        if feature in ('PA-10','PA-22'):
++            args=reference.get('args')
++            if args is None:return {'status':'UNKNOWN'}
++            scope='deadline.configure' if 'deadline_warning' in reference else 'task.update' if 'update' in reference else 'task.create'
++            result=await schedule.execution_receipt(scope,{'pending_id':args.pending_id},context,audio_context)
++            if result['status']=='SUCCESS':
++                verify={'task.create':schedule._create_task,'task.update':schedule._update_task,
++                        'deadline.configure':schedule._configure_deadline}[scope]
++                checked=await verify(args,context,'op1',audio_context,readback=result['data'])
++                if checked.status!='SUCCESS' or not checked.backend_confirmed or not checked.receipt:
++                    return {'status':'UNKNOWN'}
++                result['data']=checked.data
++            return result
++        if feature=='PA-02':
++            return await calendar_workflow.reminders.reconcile_draft(reference,context,schedule,audio_context)
++        if feature=='PA-01':
++            operation=reference['operation']
++            payload=reference.get('payload') or calendar_workflow._create_payload(reference)
++            return await schedule.execution_receipt('event.'+operation,payload,context,audio_context)
++        return {'status':'UNKNOWN'}
++
++    reconciliation_control=re.fullmatch(
++        r'(thu lai|kiem tra(?: lai)? ket qua|xac minh(?: lai)? ket qua|tiep tuc chuoi)'
++        r'(?: (?:chuoi|yeu cau|cac buoc|buoc|nhac nho|con lai|con thieu|chua thanh cong))*',normalized)
++    if reconciliation_control and getattr(session,'valid',False):
++        retry=reconciliation_control[1]=='thu lai'
++        chain=calendar_workflow._multi_intent.get(calendar_workflow._key(context))
++        if chain:
++            for previous in chain.get('history',[]):
++                if calendar_workflow._now()-previous['created']>calendar_workflow.ttl:
++                    continue
++                for step in previous.get('steps',[]):
++                    if step['status']=='UNKNOWN':
++                        result=await reconcile_step(step)
++                        step.update(status=result['status'],backend=result.get('data'))
++                for row in previous.get('reminder_results',[]):
++                    if row['status']=='UNKNOWN' and row.get('draft'):
++                        result=await calendar_workflow.reminders.reconcile_draft(row['draft'],context,schedule,audio_context)
++                        row.update(status=result['status'],backend=result.get('data'))
++        if chain and 'reminder_results' in chain:
++            return await handled('reminder',await calendar_workflow.reminders.reconcile_plan_results(
++                context,schedule,audio_context,retry=retry))
++        if chain and 'steps' in chain:
++            for step in chain['steps']:
++                ref=step.get('pending')
++                interrupted=(isinstance(ref,dict) and ref.get('state') in ('EXECUTING','RECONCILING'))
++                interrupted = interrupted or (isinstance(ref,tuple) and planning_flow is not None
++                    and planning_flow.engine._pending_commit is not None and planning_flow.engine._saved is None)
++                if step['status'] in ('WAITING','WAITING_CONFIRMATION') and interrupted:
++                    step['status']='UNKNOWN'
++                    step['retired_pending']=detach_multi_pending(ref)
++                if step['status']=='UNKNOWN':
++                    result=await reconcile_step(step)
++                    step.update(status=result['status'],backend=result.get('data'))
++            eligible=[i for i,step in enumerate(chain['steps'])
++                      if step['status'] in ('FAILED','SKIPPED','NOT_EXECUTED')]
++            if (calendar_workflow._multi_intent.get(calendar_workflow._key(context)) is not chain
++                    or not getattr(session,'valid',False)
++                    or (session.key.user_id,session.key.session_id,session.key.device_id)
++                       != (context.user_id,context.session_id,context.device_id)):
++                return await handled('compound_request','Phiên hoặc chuỗi đã thay đổi; chưa tiếp tục thao tác nào.')
++            by_id={row['operation'].id:row for row in chain['steps']}
++            for step in chain['steps']:
++                if (step['status']=='SKIPPED' and step.get('reason')=='dependency_not_verified'
++                        and all(by_id.get(parent,{}).get('status')=='SUCCESS' for parent in step['operation'].depends_on)):
++                    step['status']='NOT_STARTED'
++            if retry and eligible:
++                for i in eligible:
++                    chain['steps'][i]['retry_pending']=chain['steps'][i].get('retired_pending') or chain['steps'][i].get('pending')
++                    chain['steps'][i].update(status='NOT_STARTED',pending=None)
++                chain.update(index=eligible[0],status='RUNNING')
++                return await handled('compound_request',await advance_multi(chain))
++            if any(s['status']=='NOT_STARTED' for s in chain['steps']):
++                chain.update(index=next(i for i,s in enumerate(chain['steps']) if s['status']=='NOT_STARTED'),status='RUNNING')
++                return await handled('compound_request',await advance_multi(chain))
++            return await handled('compound_request',
++                f"Đã xác minh {sum(s['status']=='SUCCESS' for s in chain['steps'])} thao tác; "
++                f"{sum(s['status']=='FAILED' for s in chain['steps'])} thất bại, "
++                f"{sum(s['status']=='UNKNOWN' for s in chain['steps'])} chưa rõ kết quả. Tôi không gửi lại bước đã thành công hoặc chưa rõ.")
++        ref=multi_pending()
++        if isinstance(ref,dict) and (ref.get('state') in ('EXECUTING','RECONCILING') or ref.get('execution_status')=='UNKNOWN'):
++            from types import SimpleNamespace
++            feature=('PA-06' if 'saved_plan' in ref else 'PA-02' if 'row' in ref else 'PA-01' if 'operation' in ref else
++                     'PA-22' if 'deadline_warning' in ref else 'PA-10')
++            result=await reconcile_step({'operation':SimpleNamespace(feature=feature),'pending':ref})
++            if result['status']=='UNKNOWN':
++                return await handled('compound_request','Kết quả vẫn chưa xác định. Tôi không gửi lại mutation.')
++            if multi_pending() is not ref:
++                return await handled('compound_request','Bản nháp đã thay đổi trong lúc xác minh; giữ yêu cầu mới.')
++            detach_multi_pending(ref)
++            if result['status']=='SUCCESS':
++                if feature=='PA-10' and ref.get('requested_deadline_warning') is not None:
++                    reply=await calendar_workflow.prepare_requested_deadline_warning(
++                        ref,result['data']['id'],context,schedule,audio_context)
++                    return await handled('task_creation','Đã xác minh công việc đã lưu. '+reply)
++                if feature=='PA-01' and ref.get('operation')=='create':
++                    reply=await calendar_workflow.reminders.offer(result['data']['id'],context,schedule,audio_context,
++                        offset=ref.get('requested_reminder_offset'))
++                    return await handled('calendar_workflow','Đã xác minh lịch đã lưu. '+(reply or ''))
++                return await handled('compound_request','Backend đã xác minh thao tác thành công. Tôi không thực hiện lại.')
++            if retry and feature=='PA-10' and ref.get('source_text') and 'update' not in ref:
++                reply=await calendar_workflow.start_task_creation(ref['source_text'],context,schedule,audio_context,
++                                                                 operation=ref.get('source_operation'))
++                current=calendar_workflow._task_drafts.get(calendar_workflow._key(context))
++                if current and ref.get('requested_deadline_warning') is not None:
++                    current['requested_deadline_warning']=ref['requested_deadline_warning']
++                return await handled('task_creation',reply)
++            return await handled('compound_request','Backend xác minh thao tác chưa được thực hiện. Hãy nêu yêu cầu để chuẩn bị và xác nhận lại.')
++        if planning_flow and planning_flow.engine._pending_commit is not None and planning_flow.engine._saved is None:
++            from app.personal_assistant.planning_context import PlanningCommitError
++            from app.personal_assistant.planning import format_draft
++            engine=planning_flow.engine
++            draft=engine.current
++            try:
++                plan_id=await engine.save(draft.revision,reference_time=planning_flow.clock(),request_context=audio_context)
++                return await handled('planning',await planning_flow.saved_response(draft,plan_id,audio_context,context,schedule))
++            except PlanningCommitError as error:
++                if error.status=='CONFLICT' and retry:
++                    updated=await engine.propose(draft.dialogue.analysis,draft.schedule,request_context=audio_context,
++                                                 expected_revision=draft.revision)
++                    return await handled('planning',format_draft(updated,max_slots=3))
++                return await handled('planning','Kết quả kế hoạch chưa được xác minh. Tôi không gửi lại mutation.')
++        return await handled('compound_request','Chưa có execution context đáng tin cậy để tiếp tục. Tôi chưa gửi lại thao tác nào.')
+ 
+     # A completed previous step may have consumed the turn budget before the
+     # next prepare. Resume preparation only; this confirmation executes nothing.
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -1233,7 +1233,10 @@
+         result = await self.mutate_saved('event.' + operation, payload['event_id'], payload, context,
+                                          adapter, request_context, proof['confirmation_proof'])
+         if self._drafts.get(self._key(context)) is draft:
+-            self._drafts.pop(self._key(context), None)
++            if getattr(request_context,'business_result',{}).get('status')=='UNKNOWN':
++                draft['state']='RECONCILING'
++            else:
++                self._drafts.pop(self._key(context), None)
+         return result
+ 
+     @staticmethod
+@@ -2036,6 +2039,13 @@
+             self._task_drafts.pop(key,None)
+         return 'Chưa xác minh được cấu hình cảnh báo deadline. Chưa lưu thay đổi.'
+ 
++    async def prepare_requested_deadline_warning(self,draft,task_id,context,adapter,request_context):
++        if draft.get('requested_deadline_warning') is None:
++            return None
++        following={'created':self._now(),'deadline_warning':draft['requested_deadline_warning'],'warning_query':False}
++        self._task_drafts[self._key(context)]=following
++        return await self._prepare_deadline_warning(following,task_id,context,adapter,request_context)
++
+     async def start_task_update(self, transcript, context, adapter, request_context, *, operation=None):
+         text = normalize_utterance(transcript).strip(' .!?')
+         field_pattern = r'tên|ten|mô tả|mo ta|nội dung|noi dung|deadline|hạn|han'
+@@ -2216,7 +2226,8 @@
+         key = self._key(context)
+         draft = {'created': self._now(), 'title': title, 'deadline': self._task_deadline(deadline_text),
+                  'parent': parent, 'child': is_child, 'content': content,
+-                 'priority':operation.entities.priority if operation is not None else None}
++                 'priority':operation.entities.priority if operation is not None else None,
++                 'source_text':transcript,'source_operation':operation}
+         self._task_drafts[key] = draft
+         return await self._prepare_task_draft(draft, context, adapter, request_context)
+ 
+@@ -2293,6 +2304,7 @@
+                 return '; '.join(f'{i}. {stamp:%d/%m lúc %H:%M}' for i,stamp in enumerate(dates,1)) + '.'
+             if control == ConfirmationKind.CONFIRM and draft.get('pending_id'):
+                 draft['state'] = 'EXECUTING'
++                request_context.business_result={'reference':draft,'status':'UNKNOWN','backend':None}
+                 try:
+                     result = await adapter.saved_plan_update('confirm', {
+                         'pending_id':draft['pending_id'],
+@@ -2301,13 +2313,17 @@
+                 except (BackendError, HTTPError, TimeoutError):
+                     result = None
+                 if result and result.get('id') == draft['preview']['id'] and result.get('user_id') == context.user_id:
+-                    self._task_drafts.pop(key,None)
++                    request_context.business_result.update(status='SUCCESS',backend=result)
++                    if self._task_drafts.get(key) is draft:
++                        self._task_drafts.pop(key,None)
+                     if draft['saved_plan'].get('cancel_scope'):
+                         notice = ' Thông báo đã gửi đi có thể vẫn đến.' if result.get('queued_deliveries') else ''
+                         return 'Đã hủy phạm vi đã xác nhận.' + notice
+                     return 'Đã cập nhật kế hoạch.'
+                 if result and result.get('conflict'):
+-                    self._task_drafts.pop(key,None)
++                    request_context.business_result.update(status='FAILED')
++                    if self._task_drafts.get(key) is draft:
++                        self._task_drafts.pop(key,None)
+                     return 'Lịch hoặc kế hoạch đã đổi. Hãy yêu cầu xếp lại để xem phương án mới trước khi xác nhận.'
+                 draft['state'] = 'RECONCILING'
+                 return 'Chưa xác minh được cập nhật kế hoạch.'
+@@ -2376,11 +2392,7 @@
+                 request_context.business_result.update(status='SUCCESS', backend=result.data)
+             self._task_drafts.pop(key, None)
+             if not updating and not warning and draft.get('requested_deadline_warning') is not None:
+-                following = {'created':self._now(),'deadline_warning':draft['requested_deadline_warning'],
+-                             'warning_query':False}
+-                self._task_drafts[key] = following
+-                reply = await self._prepare_deadline_warning(
+-                    following,result.data['id'],context,adapter,request_context)
++                reply = await self.prepare_requested_deadline_warning(draft,result.data['id'],context,adapter,request_context)
+                 return f"Đã tạo công việc {result.data['title']}. {reply}"
+             return 'Đã cập nhật cảnh báo deadline.' if warning else f"Đã {action} công việc {result.data['title']}."
+         if draft.get('args'):
+@@ -3571,6 +3583,7 @@
+                         operation='event.create', status='confirmed')
+             if request_context is not None:
+                 request_context.business_result = {'reference': draft, 'status': 'UNKNOWN', 'backend': None}
++            draft['execution_status']='UNKNOWN'
+             reply = await adapter.execute('event.create', args, context,
+                 operation_id=self._operation_id(), request_context=request_context)
+             trace_event('calendar.create.execute', 'END', context=request_context,
+@@ -3610,6 +3623,7 @@
+             if request_context is not None:
+                 request_context.business_result.update(status='SUCCESS', backend=reply.data)
+             draft['state'] = 'SUCCESS'
++            draft['execution_status']='SUCCESS'
+             _trace('transition', context, state='COMPLETED', reason='read_after_write_verified')
+             if self._drafts.get(key) is draft:
+                 self._drafts.pop(key, None)
+--- a/AI_SERVER/app/services/reminder_voice.py
++++ b/AI_SERVER/app/services/reminder_voice.py
+@@ -286,6 +286,31 @@
+             return await self._finish_plan_reminder(draft,'REJECTED',context,adapter,request_context)
+         return 'Đã dừng đề xuất nhắc nhở. Lịch vẫn được giữ.'
+ 
++    def verify_receipt(self,draft,result,context):
++        """One readback contract for initial writes and read-only reconciliation."""
++        try:
++            if not result or not result.get('id') or str(result.get('user_id'))!=str(context.user_id):
++                return False
++            actual=self._time(result['remind_at'])
++            if draft.get('change_action'):
++                preview=draft['preview']
++                return (str(result['id'])==str(draft['row']['id']) and result.get('status')==preview['status']
++                    and bool(result.get('revision')) and result.get('event_id')==preview.get('event_id')
++                    and result.get('channel')==preview.get('channel')
++                    and (draft['due']<=actual<self._time(preview['event_starts_at']) if preview.get('immediate')
++                         else actual==draft['due']))
++            return (str(result.get('event_id'))==str(draft['row']['id'])
++                and (not draft['row'].get('original_start_at') or result.get('original_start_at')==draft['row']['original_start_at'])
++                and result.get('channel')==('BOTH' if draft.get('both') else 'WEB')
++                and result.get('status') in ('pending','scheduled','delivered','acknowledged')
++                and any(item.get('channel')=='WEB' for item in result.get('deliveries',[]))
++                and (not draft.get('both') or any(item.get('channel')=='VOICE'
++                     and str(item.get('device_id'))==str(context.device_id) for item in result.get('deliveries',[])))
++                and (draft['due']<=actual<self.calendar._event_time(draft['row'],'starts_at') if draft['immediate']
++                     else actual==draft['due']))
++        except (ValueError,TypeError,KeyError,AttributeError):
++            return False
++
+     async def _confirm_change(self, draft, context, adapter, request_context):
+         if draft['state'] != 'WAITING_CONFIRMATION':
+             return 'Kết quả ghi chưa rõ. Hãy kiểm tra danh sách nhắc nhở.'
+@@ -300,17 +325,8 @@
+             request_context.business_result.update(status='FAILED')
+             self.disconnect(context)
+             return 'Dữ liệu nhắc nhở đã đổi hoặc lượt giao không thể phát lại. Hãy chọn lại nhắc nhở.'
+-        expected = draft['preview']['status']
+-        preview = draft['preview']
+-        if (not result or str(result.get('id')) != str(draft['row']['id'])
+-                or str(result.get('user_id')) != str(context.user_id) or result.get('status') != expected
+-                or not result.get('revision') or result.get('event_id') != preview.get('event_id')
+-                or result.get('channel') != preview.get('channel')
+-                or (not preview.get('immediate') and self._time(result['remind_at']) != draft['due'])):
+-            return 'Chưa xác minh được kết quả thay đổi. Hãy kiểm tra danh sách nhắc nhở.'
+-        if preview.get('immediate') and not (draft['due'] <= self._time(result['remind_at'])
+-                < self._time(preview['event_starts_at'])):
+-            return 'Backend chưa xác minh được đúng thời điểm nhắc ngay.'
++        if not self.verify_receipt(draft,result,context):
++            return 'Chưa xác minh được kết quả nhắc nhở. Tôi không tự gửi lại thao tác.'
+         self.disconnect(context)
+         request_context.business_result.update(status='SUCCESS',backend=result)
+         reply = {'update': 'Đã đổi thời gian nhắc.', 'enable': 'Đã bật nhắc nhở.',
+@@ -351,32 +367,11 @@
+             if 'plan_reminder_remaining' in draft:
+                 return await self._finish_plan_reminder(draft,'FAILED',context,adapter,request_context)
+             return 'Nhắc nhở đã có, lịch đã đổi hoặc thời điểm nhắc không còn phù hợp. Bạn hãy kiểm tra lại.'
+-        if (not result or not result.get('id') or str(result.get('user_id')) != str(context.user_id)
+-                or str(result.get('event_id')) != str(draft['row']['id'])
+-                or (draft['row'].get('original_start_at') and result.get('original_start_at') != draft['row']['original_start_at'])
+-                or result.get('channel') != ('BOTH' if draft.get('both') else 'WEB')
+-                or result.get('status') != 'pending'
+-                or not any(item.get('channel') == 'WEB' for item in result.get('deliveries', []))
+-                or (draft.get('both') and not any(item.get('channel') == 'VOICE'
+-                    and str(item.get('device_id')) == str(context.device_id)
+-                    for item in result.get('deliveries', [])))):
++        if not self.verify_receipt(draft,result,context):
+             if 'plan_reminder_remaining' in draft:
+                 self.disconnect(context)
+                 return await self._finish_plan_reminder(draft,'UNKNOWN',context,adapter,request_context)
+-            return 'Chưa xác minh được kết quả đặt nhắc nhở. Hãy đọc danh sách để kiểm tra.'
+-        try:
+-            actual = self._time(result['remind_at'])
+-        except (KeyError,TypeError,ValueError):
+-            if 'plan_reminder_remaining' in draft:
+-                self.disconnect(context)
+-                return await self._finish_plan_reminder(draft,'UNKNOWN',context,adapter,request_context)
+-            return 'Chưa xác minh được thời điểm nhắc đã lưu. Hãy kiểm tra danh sách.'
+-        if (not draft['immediate'] and actual != draft['due']) or (
+-                draft['immediate'] and not draft['due'] <= actual < self.calendar._event_time(draft['row'], 'starts_at')):
+-            if 'plan_reminder_remaining' in draft:
+-                self.disconnect(context)
+-                return await self._finish_plan_reminder(draft,'UNKNOWN',context,adapter,request_context)
+-            return 'Backend chưa xác minh được đúng thời điểm nhắc. Hãy kiểm tra danh sách.'
++            return 'Chưa xác minh được kết quả nhắc nhở. Tôi không tự gửi lại thao tác.'
+         request_context.business_result.update(status='SUCCESS',backend=result)
+         self.disconnect(context)
+         if 'plan_reminder_remaining' in draft:
+@@ -386,44 +381,92 @@
+     async def _finish_plan_reminder(self,draft,status,context,adapter,request_context,backend=None):
+         results = [*draft.get('plan_reminder_results',[]),
+                    {'event_id':str(draft['row']['id']),'status':status,'backend':backend,
+-                    'pending_id':draft['pending_id']}]
+-        return await self.prepare_plan_reminder(draft['plan_reminder_remaining'],draft['offset'],
++                    'pending_id':draft['pending_id'],'draft':{name:draft[name] for name in
++                        ('row','offset','due','immediate','both','pending_id','created') if name in draft}}]
++        request_context.business_result=None
++        return await self.prepare_plan_reminder(draft['plan_reminder_remaining'],draft.get('plan_reminder_offset',draft['offset']),
+             context,adapter,request_context,results=results)
++
++    async def reconcile_draft(self,draft,context,adapter,request_context):
++        scope=('reminder.delete' if draft.get('change_action')=='delete' else
++               'reminder.update' if draft.get('change_action') else 'reminder.create')
++        receipt=await adapter.execution_receipt(scope,{'pending_id':draft['pending_id']},context,request_context)
++        if receipt['status']=='SUCCESS' and not self.verify_receipt(draft,receipt['data'],context):
++            return {'status':'UNKNOWN'}
++        return receipt
++
++    async def reconcile_plan_results(self,context,adapter,request_context,*,retry=False):
++        record=self.calendar._multi_intent.get(self.calendar._key(context))
++        if not record or 'reminder_results' not in record:
++            return None
++        rows=record['reminder_results']
++        for row in rows:
++            if row['status']=='UNKNOWN' and row.get('draft'):
++                result=await self.reconcile_draft(row['draft'],context,adapter,request_context)
++                row.update(status=result['status'],backend=result.get('data'))
++        if self.calendar._multi_intent.get(self.calendar._key(context)) is not record:
++            return 'Chuỗi đã thay đổi trong lúc xác minh. Giữ yêu cầu mới.'
++        if retry:
++            if self.pending(context):
++                return 'Hãy xử lý đề xuất nhắc nhở đang chờ trước khi thử lại phần còn thiếu.'
++            events=[];retained=[]
++            for row in rows:
++                if row['status']!='FAILED':
++                    retained.append(row)
++                    continue
++                current=await self._events('',context,adapter,request_context,event_id=row['event_id'])
++                if not current or len(current)!=1:
++                    retained.append(row)
++                    continue
++                offset=row.get('draft',{}).get('offset',row.get('offset'))
++                if offset is None:
++                    retained.append(row)
++                    continue
++                events.append({**current[0],'reminder_offset':offset})
++            if events:
++                return await self.prepare_plan_reminder(events,events[0]['reminder_offset'],context,adapter,
++                    request_context,results=retained)
++        return (f"Đã xác minh {sum(r['status']=='SUCCESS' for r in rows)} nhắc nhở; "
++                f"{sum(r['status']=='FAILED' for r in rows)} chưa thực hiện được, "
++                f"{sum(r['status']=='UNKNOWN' for r in rows)} chưa rõ kết quả. Kế hoạch vẫn được giữ.")
+ 
+     async def prepare_plan_reminder(self, events, offset, context, adapter, request_context, *, results=()):
+         results = list(results)
+         remaining = list(events)
+         while remaining:
+             event = remaining.pop(0)
++            selected_offset=event.get('reminder_offset',offset)
++            failed={'event_id':event['id'],'status':'FAILED','event':event,'offset':selected_offset}
+             try:
+                 request_context.check()
+                 rows = await self._events('',context,adapter,request_context,event_id=event['id'])
+                 if not rows or len(rows)!=1:
+-                    results.append({'event_id':event['id'],'status':'FAILED'})
++                    results.append(failed)
+                     continue
+                 row = rows[0]
+                 if (str(row['id'])!=event['id'] or row['title']!=event['title']
+                         or self._time(row['starts_at'])!=self._time(event['starts_at'])
+                         or self._time(row['ends_at'])!=self._time(event['ends_at'])):
+-                    results.append({'event_id':event['id'],'status':'FAILED'})
++                    results.append(failed)
+                     continue
+-                reply = await self._prepare(row,offset,context,adapter,request_context)
++                reply = await self._prepare(row,selected_offset,context,adapter,request_context)
+                 pending = self.pending(context)
+                 if pending:
+                     pending['plan_reminder_remaining'] = remaining
+                     pending['plan_reminder_results'] = results
++                    pending['plan_reminder_offset'] = offset
+                     return f"Đặt nhắc cho {row['title']}. {reply}"
+-                results.append({'event_id':event['id'],'status':'FAILED'})
++                results.append(failed)
+             except (BackendError,HTTPError,TimeoutError,ValueError,KeyError,TypeError):
+-                results.append({'event_id':event['id'],'status':'FAILED'})
++                results.append(failed)
+             except AudioError:
+                 if self.pending(context) is None:
+                     self._pending[self.calendar._key(context)] = {
+                         'created':self.calendar._now(),'state':'COLLECTING_INFO','offset':offset,
+                         'plan_reminder_queue':[event,*remaining],'plan_reminder_results':results}
+                 raise
+-        self.calendar._multi_intent[self.calendar._key(context)] = {
+-            'created':self.calendar._now(),'status':'FINISHED','reminder_results':results}
++        record=self.calendar._multi_intent.setdefault(self.calendar._key(context),{})
++        record.update(created=self.calendar._now(),status='FINISHED',reminder_results=results)
+         counts = {state:sum(row['status']==state for row in results)
+                   for state in ('SUCCESS','FAILED','REJECTED','UNKNOWN')}
+         return (f"Đã đặt {counts['SUCCESS']} nhắc nhở; {counts['FAILED']} chưa đặt được, "
+--- a/AI_SERVER/app/services/planning_voice.py
++++ b/AI_SERVER/app/services/planning_voice.py
+@@ -121,6 +121,17 @@
+             timezone=self.calendar.timezone,reference_time=now),
+             Schedule('date_range',required_window=Interval(start,end),required_period=period))
+ 
++    async def saved_response(self,draft,plan_id,context,tool_context,adapter):
++        offset = draft.reminder_offset
++        if offset is not None and self.calendar and tool_context and adapter:
++            events = self.engine.saved_events
++            if len(events)!=len(draft.allocation.slots):
++                return 'Đã lưu kế hoạch. Chưa đủ liên kết Backend để đặt nhắc nhở.'
++            reply = await self.calendar.reminders.prepare_plan_reminder(
++                events,offset,tool_context,adapter,context)
++            return 'Đã lưu kế hoạch. ' + reply
++        return f'Đã lưu kế hoạch. Mã kế hoạch là {plan_id}.'
++
+     async def handle(self, text, context, *, other_pending=False, proposal=None, reminder_offset=None,
+                      tool_context=None, adapter=None):
+         if proposal is None:
+@@ -177,15 +188,7 @@
+                 plan_id = await self.engine.save(draft.revision, reference_time=now, request_context=context)
+                 context.business_result.update(status='SUCCESS', backend={'plan_id': plan_id,
+                                                 'events': self.engine.saved_events})
+-                offset = draft.reminder_offset
+-                if offset is not None and self.calendar and tool_context and adapter:
+-                    events = self.engine.saved_events
+-                    if len(events)!=len(draft.allocation.slots):
+-                        return 'Đã lưu kế hoạch. Chưa đủ liên kết Backend để đặt nhắc nhở.'
+-                    reply = await self.calendar.reminders.prepare_plan_reminder(
+-                        events,offset,tool_context,adapter,context)
+-                    return 'Đã lưu kế hoạch. ' + reply
+-                return f'Đã lưu kế hoạch. Mã kế hoạch là {plan_id}.'
++                return await self.saved_response(draft,plan_id,context,tool_context,adapter)
+             if decision in {ConfirmationKind.REJECT, ConfirmationKind.CANCEL}:
+                 context.business_result = {'reference': ('planning', draft.dialogue.correlation_id,draft.revision),
+                                            'status': 'REJECTED', 'backend': None}
+--- a/AI_SERVER/app/personal_assistant/planning.py
++++ b/AI_SERVER/app/personal_assistant/planning.py
+@@ -394,7 +394,7 @@
+         )
+ 
+     async def save(self, revision, *, reference_time, request_context):
+-        """Persist a confirmed draft. The same frozen payload is sent after an uncertain reply."""
++        """Persist once; reconcile the frozen execution before any further attempt."""
+         draft = self._current(revision)
+         if self._saved is not None:
+             return self._saved
+@@ -402,7 +402,19 @@
+             raise ValueError('Planning save is in progress')
+         self._saving = True
+         try:
+-            if self._pending_commit is None:
++            if self._pending_commit is not None:
++                reconcile=getattr(self.reader,'reconcile',None)
++                receipt=(await reconcile(self.session,self._pending_commit,request_context)
++                         if reconcile else {'status':'UNKNOWN'})
++                if receipt['status']=='SUCCESS':
++                    self._check_session()
++                    if self._draft is not draft:
++                        raise ValueError('Planning revision changed during reconciliation')
++                    self._saved=receipt['data']['plan_id']
++                    self.saved_events=getattr(self.reader,'saved_events',())
++                    return self._saved
++                raise PlanningCommitError('CONFLICT' if receipt['status']=='FAILED' else 'UNKNOWN')
++            else:
+                 self._pending_commit = await self.prepare_commit(
+                     revision, reference_time=reference_time, request_context=request_context)
+             result = await self.reader.commit(self.session, self._pending_commit, request_context)
+--- a/AI_SERVER/app/personal_assistant/planning_context.py
++++ b/AI_SERVER/app/personal_assistant/planning_context.py
+@@ -189,7 +189,14 @@
+                 or (receipt.tool_id, receipt.user_id, receipt.session_id, receipt.correlation_id)
+                 != ('planning.commit', key.user_id, key.session_id, proposal.operation_id)):
+             raise PlanningCommitError(reply.status if reply.status != 'SUCCESS' else 'UNVERIFIED')
+-        events = reply.data.get('events', [])
++        self.saved_events = self.verified_events(proposal,reply.data)
++        return reply.data['plan_id']
++
++    @staticmethod
++    def verified_events(proposal,data):
++        if not isinstance(data,dict) or not str(data.get('plan_id','')).isdecimal():
++            raise PlanningCommitError('UNVERIFIED')
++        events = data.get('events', [])
+         try:
+             expected = proposal.sessions
+             if not isinstance(events, list) or (events and (
+@@ -200,5 +207,16 @@
+                 raise PlanningCommitError('UNVERIFIED')
+         except (KeyError, TypeError, ValueError) as error:
+             raise PlanningCommitError('UNVERIFIED') from error
+-        self.saved_events = tuple(events)
+-        return reply.data['plan_id']
++        return tuple(events)
++
++    async def reconcile(self,session,proposal,request_context):
++        if not session.valid:
++            raise PermissionError('Planning session expired')
++        key=session.key
++        context=TrustedToolContext(key.user_id,key.session_id,proposal.operation_id,
++                                   device_id=key.device_id,dialogue_ready=True)
++        result=await self.adapter.execution_receipt('planning.commit',proposal.payload(),context,request_context)
++        if result['status']=='SUCCESS':
++            try:self.saved_events=self.verified_events(proposal,result['data'])
++            except PlanningCommitError:return {'status':'UNKNOWN'}
++        return result
+--- a/AI_SERVER/app/personal_assistant/backend_schedule.py
++++ b/AI_SERVER/app/personal_assistant/backend_schedule.py
+@@ -13,6 +13,7 @@
+ from app.personal_assistant.tool_contracts import TaskCreateArgs, TaskQueryArgs, TaskReadOutput, TaskUpdateArgs, DeadlineConfigureArgs
+ 
+ _PA_TASK_READ_TOOLS = frozenset({'task.unfinished_query', 'report.generate', 'deadline.query'})
++_NO_READBACK = object()
+ 
+ 
+ def _resolve_tz(tz_name: str | None) -> tuple[str, ZoneInfo]:
+@@ -139,6 +140,40 @@
+             return bool(self.base_url)
+         return tool_id in {'schedule.query','assistant.query','report.query','plan.query','planning.context','planning.commit','event.query','event.check_conflict','event.create','event.update','event.delete','memory.update','memory.delete','task.unfinished_query','report.generate','deadline.query'} and bool(self.base_url and self.service_token)
+     def supports_idempotency(self, tool_id): return False
++    async def execution_receipt(self, scope, arguments, context, request_context):
++        """Read-only reconciliation. Missing evidence never permits a write."""
++        allowed = {'task.create','task.update','deadline.configure','reminder.create','reminder.update',
++                   'reminder.delete','plan.update','planning.commit','event.create','event.update','event.delete'}
++        if scope not in allowed or not context.device_id or not context.dialogue_ready:
++            return {'status':'UNKNOWN'}
++        token = await self._token('task.update' if scope=='deadline.configure' else
++                                  'planning.commit' if scope=='plan.update' else scope,context,request_context)
++        if not token:
++            return {'status':'UNKNOWN'}
++        body = {'scope':scope}
++        if scope.startswith('event.') or scope=='planning.commit':
++            body['arguments'] = arguments
++        else:
++            body['pending_id'] = arguments.get('pending_id')
++        try:
++            async with httpx.AsyncClient(timeout=self.timeout_seconds,trust_env=False) as client:
++                response = await request_context.run(lambda: client.post(
++                    self.base_url+'/internal/tool-execution/execution-receipt',json=body,
++                    params={'session_id':context.session_id,'device_id':context.device_id},
++                    headers={'Authorization':'Bearer '+token,'X-AI-Tool-Service':self.service_token}))
++            data = response.json() if response.status_code==200 else None
++            if (not isinstance(data,dict) or data.get('status') not in ('SUCCESS','FAILED','UNKNOWN')
++                    or (data.get('user_id'),data.get('device_id'),data.get('session_id'),data.get('scope'))
++                    != (context.user_id,context.device_id,context.session_id,scope)):
++                return {'status':'UNKNOWN'}
++            if data['status']=='SUCCESS' and (not data.get('execution_id') or not isinstance(data.get('data'),dict)):
++                return {'status':'UNKNOWN'}
++            expected=body.get('pending_id') or arguments.get('operation_id') or arguments.get('idempotency_key')
++            if data['status']=='SUCCESS' and data['execution_id']!=expected:
++                return {'status':'UNKNOWN'}
++            return data
++        except (httpx.HTTPError,ValueError,TypeError):
++            return {'status':'UNKNOWN'}
+     def availability(self, tool_id):
+         ok = self.supports(tool_id)
+         return ToolAvailability(status='AVAILABLE' if ok else 'UNAVAILABLE', endpoint_verified=ok, contract_verified=ok, auth_verified=ok)
+@@ -167,7 +202,7 @@
+             else:
+                 raise ValueError('Unknown reminder operation')
+         if response.status_code == 409 and action != 'query':
+-            return {'conflict': True}
++            return {'uncertain':True} if action in ('create-confirm','change-confirm') else {'conflict': True}
+         if response.status_code != 200:
+             return None
+         data = response.json()
+@@ -456,6 +491,8 @@
+                 self.base_url + '/internal/tool-execution/tasks/' + action,
+                 params=params, headers=headers, json=payload))
+         if scope in ('task.update', 'planning.commit') and response.status_code == 409:
++            if action.endswith('-confirm'):
++                return {'uncertain':True}
+             result = {'conflict': True}
+             if action == 'plan-update-prepare' and response.json().get('code') == 'PLAN_END_BEFORE_SESSIONS':
+                 result['end_before_sessions'] = True
+@@ -497,12 +534,12 @@
+         return await self._task_write_exchange('deadline-reject', {'pending_id': pending_id},
+                                                context, request_context, scope='task.update')
+ 
+-    async def _configure_deadline(self, arguments, context, operation_id, request_context):
++    async def _configure_deadline(self, arguments, context, operation_id, request_context, *, readback=_NO_READBACK):
+         try:
+             args = DeadlineConfigureArgs.model_validate(arguments)
+             if not args.pending_id:
+                 return BackendToolReply('VALIDATION_ERROR')
+-            row = await self._task_write_exchange('deadline-confirm', {'pending_id': args.pending_id},
++            row = readback if readback is not _NO_READBACK else await self._task_write_exchange('deadline-confirm', {'pending_id': args.pending_id},
+                                                   context, request_context, scope='task.update')
+             if row and row.get('conflict'):
+                 return BackendToolReply('CONFLICT')
+@@ -530,12 +567,12 @@
+             **({'parent_task_id': args.parent_task_id} if args.parent_task_id else {}),
+         }, context, request_context)
+ 
+-    async def _create_task(self, arguments, context, operation_id, request_context):
++    async def _create_task(self, arguments, context, operation_id, request_context, *, readback=_NO_READBACK):
+         try:
+             args = TaskCreateArgs.model_validate(arguments)
+             if not args.pending_id or not args.deadline.time:
+                 return BackendToolReply('VALIDATION_ERROR')
+-            row = await self._task_write_exchange('create-confirm', {
++            row = readback if readback is not _NO_READBACK else await self._task_write_exchange('create-confirm', {
+                 'pending_id': args.pending_id,
+             }, context, request_context)
+             if (not row or not re.fullmatch(r'[1-9]\d{0,18}', str(row.get('id', '')))
+@@ -580,13 +617,13 @@
+             **self._task_update_payload(args),
+         }, context, request_context, scope='task.update')
+ 
+-    async def _update_task(self, arguments, context, operation_id, request_context):
++    async def _update_task(self, arguments, context, operation_id, request_context, *, readback=_NO_READBACK):
+         try:
+             args = TaskUpdateArgs.model_validate(arguments)
+             if not args.pending_id or not args.expected_version:
+                 return BackendToolReply('VALIDATION_ERROR')
+             changes = self._task_update_payload(args)
+-            row = await self._task_write_exchange('update-confirm', {'pending_id': args.pending_id},
++            row = readback if readback is not _NO_READBACK else await self._task_write_exchange('update-confirm', {'pending_id': args.pending_id},
+                                                   context, request_context, scope='task.update')
+             if row and row.get('conflict') is True:
+                 return BackendToolReply('CONFLICT')
+--- a/BE/src/modules/calendar/confirmation.service.ts
++++ b/BE/src/modules/calendar/confirmation.service.ts
+@@ -3,13 +3,18 @@
+ import { createHash, createHmac, randomUUID } from 'node:crypto';
+ 
+ type TaskConfirmationScope = 'plan.update' | 'plan.create.conflict' | 'deadline.configure' | 'task.create' | 'task.update' | 'reminder.create' | 'reminder.update' | 'reminder.delete';
+-export type PendingCalendarOperation = { id:string; userId:string; deviceId:string; sessionId:string; operation:'create'|'update'|'delete'|TaskConfirmationScope; payload:any; payloadHash:string; expiresAt:number; used:boolean };
++export type PendingCalendarOperation = { id:string; userId:string; deviceId:string; sessionId:string; operation:'create'|'update'|'delete'|TaskConfirmationScope; payload:any; payloadHash:string; expiresAt:number; used:boolean;
++  execution?: {status:'SUCCESS'|'FAILED'|'UNKNOWN'; result?:any} };
+ 
+ @Injectable()
+ export class CalendarConfirmationService {
+   private readonly pending = new Map<string, PendingCalendarOperation>();
+   constructor(private readonly secretProvider: ConfigService) {}
+-  private hash(payload:any){ return createHash('sha256').update(JSON.stringify(payload,Object.keys(payload).sort())).digest('hex'); }
++  private hash(payload:any){
++    const canonical=(value:any):any=>value instanceof Date ? value.toJSON() : Array.isArray(value) ? value.map(canonical) : value && typeof value==='object'
++      ? Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])) : value;
++    return createHash('sha256').update(JSON.stringify(canonical(payload))).digest('hex');
++  }
+   prepare(input: Omit<PendingCalendarOperation,'id'|'payloadHash'|'expiresAt'|'used'> & {ttlMs?:number}) {
+     if (input.operation === 'plan.create.conflict') {
+       for (const [id,pending] of this.pending) {
+@@ -40,7 +45,7 @@
+       }
+     }
+     const payloadHash=this.hash(input.payload); const id=randomUUID();
+-    this.pending.set(id,{...input,id,payloadHash,expiresAt:Date.now()+(input.ttlMs??300000),used:false});
++    this.pending.set(id,{...input,payload:structuredClone(input.payload),id,payloadHash,expiresAt:Date.now()+(input.ttlMs??300000),used:false});
+     return { pending_id:id, payload_hash:payloadHash, expires_at:new Date(Date.now()+(input.ttlMs??300000)).toISOString() };
+   }
+   consumeTask(id: string, userId: string, deviceId: string, sessionId: string, scope: TaskConfirmationScope = 'task.create') {
+@@ -51,7 +56,57 @@
+     }
+     // Consume synchronously before invoking the asynchronous write.
+     pending.used = true;
+-    return pending.payload;
++    return structuredClone(pending.payload);
++  }
++  async executeTask(id:string,userId:string,deviceId:string,sessionId:string,scope:TaskConfirmationScope,
++    work:(payload:any)=>Promise<any>,expectedAction?:string) {
++    const pending=this.bound(id,userId,deviceId,sessionId,scope);
++    if (!pending) throw new ConflictException('Confirmation expired or unavailable');
++    if (this.hash(pending.payload)!==pending.payloadHash ||
++        (expectedAction!==undefined && pending.payload.action!==expectedAction))
++      throw new ConflictException('Execution payload changed');
++    if (pending.execution) {
++      if (pending.execution.status==='SUCCESS') return structuredClone(pending.execution.result);
++      throw new ConflictException('Execution already attempted; reconcile without replay');
++    }
++    const payload=this.consumeTask(id,userId,deviceId,sessionId,scope);
++    pending.execution={status:'UNKNOWN'};
++    try {
++      const result=await work(payload);
++      pending.execution={status:'SUCCESS',result:structuredClone(result)};
++      return result;
++    } catch(error) {
++      // A rejected HTTP request or a missing response alone proves no rollback.
++      if (error && typeof error==='object' && (error as any).transactionRolledBack===true)
++        pending.execution={status:'FAILED'};
++      throw error;
++    }
++  }
++  private bound(id:string,userId:string,deviceId:string,sessionId:string,scope:string,includeExpired=false) {
++    const p=this.pending.get(id);
++    return p && p.userId===userId && p.deviceId===deviceId && p.sessionId===sessionId
++      && p.operation===scope && (includeExpired || p.expiresAt>Date.now()) ? p : undefined;
++  }
++  async executionReceipt(id:string,userId:string,deviceId:string,sessionId:string,scope:string,
++    readback:(result:any)=>Promise<any>) {
++    const p=this.bound(id,userId,deviceId,sessionId,scope,true);
++    if (!p) return {status:'UNKNOWN' as const};
++    // An unused live proof can still be admitted by a delayed HTTP request.
++    if (!p.used) return {status:p.expiresAt<=Date.now() ? 'FAILED' as const : 'UNKNOWN' as const};
++    if (!p.execution || p.execution.status!=='SUCCESS')
++      return {status:p.execution?.status ?? 'UNKNOWN'};
++    try {
++      const current=await readback(p.execution.result);
++      const fields=scope.startsWith('reminder.')
++        ? ['id','user_id','event_id','remind_at','advance_minutes','channel','original_start_at',
++           ...(scope==='reminder.create'?[]:['status'])]
++        : scope==='deadline.configure' ? ['id','user_id','minutes','enabled','revision']
++        : scope==='plan.update' ? ['id','user_id','title','goal','start_at','target_end_at','status','total_sessions']
++        : ['id','user_id','title','description','due_at','parent_task_id','priority'];
++      if (!current || fields.some(key=>JSON.stringify(current[key])!==JSON.stringify(p.execution!.result[key])))
++        return {status:'UNKNOWN' as const};
++      return {status:'SUCCESS' as const,execution_id:id,data:structuredClone(current)};
++    } catch {return {status:'UNKNOWN' as const};}
+   }
+   confirm(id:string, userId:string, deviceId:string, sessionId:string, payload:any, scope?: string){
+     const p=this.pending.get(id); if(!p || p.used || p.expiresAt<Date.now()) throw new ConflictException('Calendar confirmation expired or unavailable');
+--- a/BE/src/modules/calendar/tool-execution.controller.ts
++++ b/BE/src/modules/calendar/tool-execution.controller.ts
+@@ -7,13 +7,14 @@
+ import { UsersService } from '../users/users.service';
+ import { CalendarService } from './calendar.service';
+ import { CalendarRepository } from './calendar.repository';
+-import { verifyConfirmationProof } from './voice-mutation';
++import { verifyConfirmationProof, voiceMutationInput } from './voice-mutation';
+ import { ToolDelegatedEventDto, ToolDelegatedDeleteDto, ToolDelegatedEventQueryDto, ToolDelegationQueryDto, ToolAssistantQueryDto, ToolTaskLookupQueryDto, ToolTaskReadQueryDto, ToolTaskCreateDto, ToolTaskCommitDto } from './tool-execution.dto';
+ import { ListRemindersQueryDto, ListTasksQueryDto, ResolveTaskReferenceDto } from '../personal-assistant/dto/personal-assistant.dto';
+ import { PersonalAssistantService } from '../personal-assistant/personal-assistant.service';
+ import { ToolReminderAttemptDto, ToolReminderChangeDto, ToolReminderChangeCommitDto, ToolReminderEventQueryDto, ToolReminderPrepareDto, ToolReminderQueryDto, ToolTaskUpdateDto } from './tool-execution.dto';
+ import { DevicesService } from '../devices/devices.service';
+ import { CalendarConfirmationService } from './confirmation.service';
++import { ToolExecutionReceiptDto } from './tool-execution.dto';
+ 
+ @Controller('internal/tool-execution')
+ export class ToolExecutionController {
+@@ -22,6 +23,29 @@
+     private readonly devices: DevicesService, private readonly repository?: CalendarRepository,
+     private readonly confirmations?: CalendarConfirmationService,
+     private readonly personalAssistant?: PersonalAssistantService) {}
++
++  @Public()
++  @Post('execution-receipt')
++  @HttpCode(200)
++  async executionReceipt(@Headers('authorization') authorization:string|undefined,
++    @Headers('x-ai-tool-service') serviceToken:string|undefined,@Query() query:ToolTaskReadQueryDto,
++    @Body() body:ToolExecutionReceiptDto) {
++    const scope=body.scope==='deadline.configure' ? 'task.update' : body.scope==='plan.update' ? 'planning.commit' : body.scope;
++    const {user,payload}=await this.authorize(authorization,serviceToken,query.session_id,query.device_id,scope);
++    if (!payload.did) throw new UnauthorizedException('Device-bound receipt required');
++    if (body.scope==='planning.commit' || body.scope.startsWith('event.')) {
++      if (!this.repository || !body.arguments) return {status:'UNKNOWN'};
++      const result=await this.repository.executionReceipt(user.id,payload.did,query.session_id,body.scope,body.arguments);
++      return {...result,user_id:user.id,device_id:payload.did,session_id:query.session_id,scope:body.scope};
++    }
++    if (!this.confirmations || !this.personalAssistant || !body.pending_id) return {status:'UNKNOWN'};
++    const result=await this.confirmations.executionReceipt(body.pending_id,user.id,payload.did,query.session_id,body.scope,
++      result=>body.scope.startsWith('reminder.') ? this.personalAssistant!.getReminder(user.id,result.id)
++        : body.scope==='deadline.configure' ? this.personalAssistant!.taskWarningConfiguration(user.id,result.id)
++        : body.scope==='plan.update' ? this.personalAssistant!.getPlan(user.id,result.id)
++        : this.personalAssistant!.getTask(user.id,result.id));
++    return {...result,user_id:user.id,device_id:payload.did,session_id:query.session_id,scope:body.scope};
++  }
+ 
+   @Public()
+   @Get('reminders')
+@@ -77,13 +101,13 @@
+     const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.create');
+     if (!payload.did) throw new UnauthorizedException('Device-bound reminder delegation required');
+     if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Reminder creation unavailable');
+-    const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id, 'reminder.create');
+-    return this.personalAssistant.createReminder(user.id, {
++    return this.confirmations.executeTask(body.pending_id,user.id,payload.did,query.session_id,'reminder.create',draft=>
++      this.personalAssistant!.createReminder(user.id, {
+       event_id: draft.event_id, offset_minutes: draft.offset_minutes,
+       occurrence_start:draft.occurrence_start,
+       channel: draft.both ? 'BOTH' : 'WEB', device_id: draft.both ? payload.did : undefined,
+       message: 'Nhắc lịch',
+-    }, { expectedVersion: draft.expected_version, immediate: draft.immediate });
++    }, { expectedVersion: draft.expected_version, immediate: draft.immediate }));
+   }
+ 
+   @Public()
+@@ -113,11 +137,12 @@
+     const {user, payload} = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, scope);
+     if (!payload.did || !this.personalAssistant || !this.confirmations)
+       throw new ServiceUnavailableException('Device-bound reminder changes unavailable');
+-    const draft = this.confirmations.consumeTask(body.pending_id,user.id,payload.did,query.session_id,scope);
++    return this.confirmations.executeTask(body.pending_id,user.id,payload.did,query.session_id,scope,async draft=>{
+     if (draft.action !== body.action) throw new ConflictException('Reminder confirmation action changed');
+-    return this.personalAssistant.updateReminder(user.id,draft.reminder_id,draft,
++    return this.personalAssistant!.updateReminder(user.id,draft.reminder_id,draft,
+       {action:draft.action,expectedRevision:draft.expected_revision,
+-       expectedEventVersion:draft.event_version,deviceId:payload.did});
++       expectedEventVersion:draft.event_version,deviceId:payload.did!});
++    },body.action);
+   }
+ 
+   @Public()
+@@ -252,8 +277,8 @@
+     @Body() body:ToolTaskCommitDto) {
+     const {user,payload}=await this.authorize(authorization,serviceToken,query.session_id,query.device_id,'task.update');
+     if(!payload.did||!this.personalAssistant||!this.confirmations) throw new UnauthorizedException('Device-bound configuration required');
+-    const draft=this.confirmations.consumeTask(body.pending_id,user.id,payload.did,query.session_id,'deadline.configure');
+-    return this.personalAssistant.taskWarningConfiguration(user.id,draft.task_id,draft);
++    return this.confirmations.executeTask(body.pending_id,user.id,payload.did,query.session_id,'deadline.configure',
++      draft=>this.personalAssistant!.taskWarningConfiguration(user.id,draft.task_id,draft));
+   }
+ 
+   @Public()
+@@ -286,8 +311,8 @@
+     const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.create');
+     if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
+     if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Task creation unavailable');
+-    const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id);
+-    return this.personalAssistant.createTask(user.id, draft);
++    return this.confirmations.executeTask(body.pending_id,user.id,payload.did,query.session_id,'task.create',
++      draft=>this.personalAssistant!.createTask(user.id,draft));
+   }
+ 
+   @Public()
+@@ -343,8 +368,8 @@
+     const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.update');
+     if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
+     if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Task updates unavailable');
+-    const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id, 'task.update');
+-    return this.personalAssistant.updateTask(user.id, draft.task_id, draft.changes, draft.expected_version);
++    return this.confirmations.executeTask(body.pending_id,user.id,payload.did,query.session_id,'task.update',
++      draft=>this.personalAssistant!.updateTask(user.id,draft.task_id,draft.changes,draft.expected_version));
+   }
+ 
+   @Public()
+@@ -526,12 +551,14 @@
+     @Body() body:ToolSavedPlanCommitDto) {
+     const {user,payload}=await this.authorize(authorization,serviceToken,query.session_id,query.device_id,'planning.commit');
+     if(!payload.did||!this.personalAssistant||!this.confirmations) throw new UnauthorizedException('Device-bound plan update required');
+-    const draft=this.confirmations.consumeTask(body.pending_id,user.id,payload.did,query.session_id,'plan.update');
+-    if (body.rejected) return {rejected:true};
+-    if (draft.cancelScope)
+-      return this.personalAssistant.cancelSavedPlan(user.id,draft.id,draft.cancelScope,draft.sessionNumber,draft.version);
+-    return this.personalAssistant.updatePlan(user.id,draft.id,{...draft.changes,confirmed:true,
+-      expected_version:draft.version,allow_conflict:body.allow_conflict});
++    if (body.rejected) {
++      this.confirmations.consumeTask(body.pending_id,user.id,payload.did,query.session_id,'plan.update');
++      return {rejected:true};
++    }
++    return this.confirmations.executeTask(body.pending_id,user.id,payload.did,query.session_id,'plan.update',draft=>
++      draft.cancelScope ? this.personalAssistant!.cancelSavedPlan(user.id,draft.id,draft.cancelScope,draft.sessionNumber,draft.version)
++      : this.personalAssistant!.updatePlan(user.id,draft.id,{...draft.changes,confirmed:true,
++        expected_version:draft.version,allow_conflict:body.allow_conflict}));
+   }
+ 
+   @Public()
+@@ -605,10 +632,7 @@
+     await this.assertCalendarWriteAllowed('create', owner.payload.sub, query.device_id, body);
+     const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
+     if (!secret || !query.device_id) throw new ForbiddenException('Calendar voice write proof is not configured');
+-    const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id,
+-      operation: 'create' as const, operationId: body.idempotency_key, title: body.title,
+-      startsAt: body.starts_at, endsAt: body.ends_at, timezone: body.timezone ?? 'UTC',
+-      conflictVersion: body.conflict_version, allowConflict: body.allow_conflict };
++    const operation = voiceMutationInput(owner.payload.sub,query.device_id,query.session_id,'event.create',body);
+     verifyConfirmationProof(body.confirmation_proof, operation, secret);
+     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
+     return this.repository.executeVoiceMutation(operation);
+@@ -623,9 +647,7 @@
+     if (!query.event_id) throw new BadRequestException('Event ID required');
+     await this.assertCalendarWriteAllowed('update', owner.payload.sub, query.device_id, body, query.event_id);
+     if (!secret || !query.device_id) throw new ForbiddenException('Calendar writes are disabled');
+-    const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id, operation: 'update' as const, operationId: body.idempotency_key, eventId: query.event_id, title: body.title, startsAt: body.starts_at, endsAt: body.ends_at, timezone: body.timezone ?? 'UTC', expectedVersion: body.expected_version, conflictVersion: body.conflict_version,
+-      allowConflict:body.allow_conflict, editScope:body.edit_scope,description:body.description,location:body.location,
+-      occurrenceStart:body.occurrence_start,exceptionsPolicy:body.exceptions_policy };
++    const operation = voiceMutationInput(owner.payload.sub,query.device_id,query.session_id,'event.update',{...body,event_id:query.event_id});
+     verifyConfirmationProof(body.confirmation_proof, operation, secret);
+     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
+     return this.repository.executeVoiceMutation(operation);
+@@ -639,8 +661,7 @@
+     const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
+     await this.assertCalendarWriteAllowed('delete', owner.payload.sub, query.device_id, body, body.event_id);
+     if (!secret || !query.device_id) throw new ForbiddenException('Calendar writes are disabled');
+-    const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id, operation: 'delete' as const, operationId: body.idempotency_key, eventId: body.event_id, expectedVersion: body.expected_version,
+-      editScope:body.edit_scope,occurrenceStart:body.occurrence_start,title:body.title,startsAt:body.starts_at,endsAt:body.ends_at,timezone:body.timezone };
++    const operation = voiceMutationInput(owner.payload.sub,query.device_id,query.session_id,'event.delete',body);
+     verifyConfirmationProof(body.confirmation_proof, operation, secret);
+     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
+     return this.repository.executeVoiceMutation(operation);
+--- a/BE/src/modules/calendar/tool-execution.dto.ts
++++ b/BE/src/modules/calendar/tool-execution.dto.ts
+@@ -1,5 +1,5 @@
+ import { Type } from 'class-transformer';
+-import { ValidateNested } from 'class-validator';
++import { IsObject, ValidateNested } from 'class-validator';
+ import { SavedPlanSlotDto } from '../personal-assistant/dto/personal-assistant.dto';
+ import { IsArray, ArrayMinSize, ArrayMaxSize, ArrayUnique, IsTimeZone, IsBoolean, IsDateString, IsISO8601, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+ 
+@@ -20,6 +20,12 @@
+   @IsOptional() @IsBoolean() confirmed?: boolean;
+   @IsString() @MinLength(1) @MaxLength(128) idempotency_key!: string;
+   @IsString() @MinLength(32) @MaxLength(256) confirmation_proof!: string;
++}
++export class ToolExecutionReceiptDto {
++  @IsIn(['task.create','task.update','reminder.create','reminder.update','reminder.delete',
++    'deadline.configure','plan.update','planning.commit','event.create','event.update','event.delete']) scope!:string;
++  @IsOptional() @IsUUID() pending_id?:string;
++  @IsOptional() @IsObject() arguments?:Record<string,unknown>;
+ }
+ export class ToolDelegatedDeleteDto {
+   @IsOptional() @IsIn(['single','series']) edit_scope?:'single'|'series';
+--- a/BE/src/modules/calendar/calendar.repository.ts
++++ b/BE/src/modules/calendar/calendar.repository.ts
+@@ -26,6 +26,16 @@
+     return executeCalendarDelete(this.pool,userId,id,scope,original,version,preview);
+   }
+   constructor(@Inject(MYSQL_POOL) private readonly pool: Pool) {}
++  async executionReceipt(userId:string,deviceId:string,sessionId:string,scope:string,args:Record<string,unknown>) {
++    if (scope==='planning.commit') {
++      const {readPlanningReceipt}=await import('./planning-commit');
++      return readPlanningReceipt(this.pool,userId,args,{deviceId,sessionId});
++    }
++    try {
++      const {readVoiceReceipt,voiceMutationInput}=await import('./voice-mutation');
++      return await readVoiceReceipt(this.pool,voiceMutationInput(userId,deviceId,sessionId,scope,args));
++    } catch {return {status:'UNKNOWN'};}
++  }
+   async executeVoiceMutation(input: import('./voice-mutation').SavedVoiceMutation) {
+     return import('./voice-mutation').then(({ executeVoiceMutation }) => executeVoiceMutation(this.pool, input));
+   }
+--- a/BE/src/modules/calendar/voice-mutation.ts
++++ b/BE/src/modules/calendar/voice-mutation.ts
+@@ -15,6 +15,40 @@
+ export function payloadHash(v:VoiceMutation){return createHash('sha256').update(payloadText(v)).digest('hex');}
+ export function verifyConfirmationProof(proof:string,v:VoiceMutation,secret:string){const expected=Buffer.from(createHmac('sha256',secret).update(payloadText(v)).digest('base64url'));const actual=Buffer.from(proof);if(!/^[A-Za-z0-9_-]{43,128}$/.test(proof)||actual.length!==expected.length||!timingSafeEqual(actual,expected))throw new ForbiddenException('Confirmation proof mismatch');}
+ const receipt=(v:VoiceMutation)=>createHash('sha256').update(`${v.operation}:${v.operationId}`).digest('hex');
++
++export function voiceMutationInput(userId:string,deviceId:string,sessionId:string,scope:string,body:any):SavedVoiceMutation {
++  const operation=scope.slice(6) as VoiceMutation['operation'];
++  if (!['create','update','delete'].includes(operation)) throw new BadRequestException('Invalid operation');
++  return {userId,deviceId,sessionId,operation,operationId:body.idempotency_key,
++    ...(operation==='create' ? {} : {eventId:body.event_id,expectedVersion:body.expected_version,
++      editScope:body.edit_scope,occurrenceStart:body.occurrence_start}),
++    title:body.title,startsAt:body.starts_at,endsAt:body.ends_at,timezone:body.timezone ?? (operation==='delete'?undefined:'UTC'),
++    ...(operation==='delete' ? {} : {conflictVersion:body.conflict_version,allowConflict:body.allow_conflict}),
++    ...(operation==='update' ? {description:body.description,location:body.location,exceptionsPolicy:body.exceptions_policy} : {})};
++}
++
++export async function readVoiceReceipt(pool:Pool,v:SavedVoiceMutation) {
++  const [rows]=await pool.execute<RowDataPacket[]>(v.operation==='create'
++    ? 'SELECT * FROM personal_events WHERE user_id=? AND voice_create_key=? LIMIT 1'
++    : 'SELECT * FROM personal_events WHERE user_id=? AND id=? LIMIT 1',
++    [v.userId,v.operation==='create' ? createHash('sha256').update(`${v.userId}:${v.operationId}`).digest() : v.eventId ?? null]);
++  const row=rows[0];
++  const receipts=typeof row?.voice_mutation_receipts==='string' ? JSON.parse(row.voice_mutation_receipts) : row?.voice_mutation_receipts;
++  const saved=receipts?.[receipt(v)];
++  if (!saved || saved.status!=='committed' || saved.payload_hash!==payloadHash(v)
++      || saved.user_id!==v.userId || saved.device_id!==v.deviceId || saved.session_id!==v.sessionId)
++    return {status:'UNKNOWN'};
++  const event=eventSeriesRow(row);
++  const occurrence=v.occurrenceStart ? occurrenceExceptions(event.recurrence_exceptions).overrides[v.occurrenceStart] : null;
++  const actual=occurrence ? {...row,...occurrence} : row;
++  const deleted=v.occurrenceStart ? occurrence?.cancelled===true : !!row.deleted_at;
++  if (v.operation==='delete' ? !deleted : !!row.deleted_at || actual.title!==v.title
++      || +new Date(actual.start_at)!==+new Date(v.startsAt!) || +new Date(actual.end_at)!==+new Date(v.endsAt!)
++      || row.timezone!==v.timezone
++      || (v.description!==undefined && actual.description!==v.description)
++      || (v.location!==undefined && actual.location!==v.location)) return {status:'UNKNOWN'};
++  return {status:'SUCCESS',execution_id:v.operationId,data:{id:String(row.id),replay:true}};
++}
+ 
+ export async function deleteCalendarTarget(conn:Pick<PoolConnection,'execute'>,userId:string,row:Record<string,any>,
+   scope?:'single'|'series',original?:string,apply=false) {
+--- a/BE/src/modules/calendar/planning-commit.ts
++++ b/BE/src/modules/calendar/planning-commit.ts
+@@ -90,6 +90,35 @@
+   return { current, taskNumber, taskEvent: has('personal_tasks', 'event_id'),
+     taskResult: has('personal_tasks', 'result'),
+     eventPlan: has('personal_events', 'plan_id'), eventZone: has('personal_events', 'timezone') };
++}
++
++async function readback(connection:PoolConnection,userId:string,planId:string,proposal:ReturnType<typeof parse>,
++  eventIds:string[],schema:Awaited<ReturnType<typeof layout>>) {
++    const [storedPlans] = await connection.execute<RowDataPacket[]>(
++      'SELECT title,goal,status FROM personal_plans WHERE user_id=? AND id=?', [userId,planId]);
++    const [storedTasks] = await connection.execute<RowDataPacket[]>(
++      `SELECT ${schema.taskNumber} AS step,title,due_at,status,
++         ${schema.taskEvent ? 'event_id' : schema.taskResult ? "JSON_UNQUOTE(JSON_EXTRACT(result,'$.pa06_event_id'))" : 'NULL'} AS linked_event
++       FROM personal_tasks WHERE user_id=? AND plan_id=? ORDER BY ${schema.taskNumber}`, [userId,planId]);
++    const [storedEvents] = await connection.execute<RowDataPacket[]>(
++      `SELECT id,title,start_at,end_at,status FROM personal_events
++       WHERE user_id=? AND id IN (${eventIds.map(()=>'?').join(',')})`, [userId,...eventIds]);
++    const storedPlan = storedPlans[0];
++    if (storedPlan?.title!==proposal.title || storedPlan.goal!==proposal.goal || storedPlan.status!=='active'
++        || storedTasks.length!==proposal.sessions.length || storedEvents.length!==eventIds.length
++        || proposal.sessions.some((slot,index)=>{
++          const task=storedTasks[index];
++          const event=storedEvents.find(row=>String(row.id)===eventIds[index]);
++          return Number(task.step)!==index+1 || task.title!==slot.title || task.status!=='pending'
++            || +new Date(task.due_at)!==+slot.endsAt || String(task.linked_event)!==eventIds[index]
++            || !event || event.title!==slot.title || event.status!=='scheduled'
++            || +new Date(event.start_at)!==+slot.startsAt || +new Date(event.end_at)!==+slot.endsAt;
++        })) {
++      throw new ConflictException('Planning commit readback mismatch');
++    }
++    return proposal.sessions.map((slot,index)=>({
++      id:eventIds[index],title:slot.title,starts_at:slot.startsAt.toISOString(),ends_at:slot.endsAt.toISOString(),
++    }));
+ }
+ 
+ export async function commitPlanningDraft(pool: Pool, readContext: ReadContext,
+@@ -119,6 +148,9 @@
+       const receipt = receipts[0].metadata;
+       if (options.preview || receipt?.fingerprint !== receiptFingerprint)
+         throw new ConflictException('Planning replay payload differs');
++      if (receipt.binding && (receipt.binding.deviceId!==options.binding?.deviceId
++          || receipt.binding.sessionId!==options.binding?.sessionId))
++        throw new ConflictException('Planning replay session changed');
+       await connection.commit();
+       return { plan_id: String(receipts[0].entity_id), replay: true, events:receipt.events ?? [] };
+     }
+@@ -182,36 +214,13 @@
+          VALUES (?, ?, ?, ?, 'pending', 'MEDIUM', 0, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP()${linkColumn ? ',?' : ''})`,
+         [userId, planId, index + 1, slot.title, slot.endsAt, ...linkValue]);
+     }
+-    const [storedPlans] = await connection.execute<RowDataPacket[]>(
+-      'SELECT title,goal,status FROM personal_plans WHERE user_id=? AND id=?', [userId,planId]);
+-    const [storedTasks] = await connection.execute<RowDataPacket[]>(
+-      `SELECT ${schema.taskNumber} AS step,title,due_at,status,
+-         ${schema.taskEvent ? 'event_id' : schema.taskResult ? "JSON_UNQUOTE(JSON_EXTRACT(result,'$.pa06_event_id'))" : 'NULL'} AS linked_event
+-       FROM personal_tasks WHERE user_id=? AND plan_id=? ORDER BY ${schema.taskNumber}`, [userId,planId]);
+-    const [storedEvents] = await connection.execute<RowDataPacket[]>(
+-      `SELECT id,title,start_at,end_at,status FROM personal_events
+-       WHERE user_id=? AND id IN (${eventIds.map(()=>'?').join(',')})`, [userId,...eventIds]);
+-    const storedPlan = storedPlans[0];
+-    if (storedPlan?.title!==proposal.title || storedPlan.goal!==proposal.goal || storedPlan.status!=='active'
+-        || storedTasks.length!==proposal.sessions.length || storedEvents.length!==eventIds.length
+-        || proposal.sessions.some((slot,index)=>{
+-          const task=storedTasks[index];
+-          const event=storedEvents.find(row=>String(row.id)===eventIds[index]);
+-          return Number(task.step)!==index+1 || task.title!==slot.title || task.status!=='pending'
+-            || +new Date(task.due_at)!==+slot.endsAt || String(task.linked_event)!==eventIds[index]
+-            || !event || event.title!==slot.title || event.status!=='scheduled'
+-            || +new Date(event.start_at)!==+slot.startsAt || +new Date(event.end_at)!==+slot.endsAt;
+-        })) {
+-      throw new ConflictException('Planning commit readback mismatch');
+-    }
+-    const verifiedEvents = proposal.sessions.map((slot,index)=>({
+-      id:eventIds[index],title:slot.title,starts_at:slot.startsAt.toISOString(),ends_at:slot.endsAt.toISOString(),
+-    }));
++    const verifiedEvents = await readback(connection,userId,planId,proposal,eventIds,schema);
+     await connection.execute(
+       `INSERT INTO audit_logs (actor_user_id,action,entity_type,entity_id,metadata,occurred_at)
+        VALUES (?, 'pa06.plan.commit', 'personal_plan', ?, JSON_OBJECT('operation_id', ?, 'fingerprint', ?,
+-         'event_ids', CAST(? AS JSON),'events',CAST(? AS JSON)), UTC_TIMESTAMP())`,
+-      [userId, planId, proposal.operationId, receiptFingerprint, JSON.stringify(eventIds),JSON.stringify(verifiedEvents)]);
++         'event_ids', CAST(? AS JSON),'events',CAST(? AS JSON),'binding',CAST(? AS JSON)), UTC_TIMESTAMP())`,
++      [userId, planId, proposal.operationId, receiptFingerprint, JSON.stringify(eventIds),JSON.stringify(verifiedEvents),
++        JSON.stringify(options.binding ?? null)]);
+     await connection.commit();
+     return { plan_id: planId, replay: false,events:verifiedEvents };
+   } catch (error) {
+@@ -221,3 +230,27 @@
+     connection.release();
+   }
+ }
++
++export async function readPlanningReceipt(pool:Pool,userId:string,input:Record<string,unknown>,binding:{deviceId:string;sessionId:string}) {
++  const {conflict_pending_id:pendingId,...body}=input;
++  const proposal=parse(body);
++  const {contextVersion,...payload}=proposal;
++  const fingerprint=createHash('sha256').update(JSON.stringify(payload)).digest('hex');
++  const expected=pendingId===undefined ? fingerprint : createHash('sha256')
++    .update(JSON.stringify([fingerprint,contextVersion,pendingId,binding])).digest('hex');
++  const connection=await pool.getConnection();
++  try {
++    const [rows]=await connection.execute<RowDataPacket[]>(
++      `SELECT entity_id, metadata FROM audit_logs WHERE actor_user_id=? AND action='pa06.plan.commit'
++       AND entity_type='personal_plan' AND JSON_UNQUOTE(JSON_EXTRACT(metadata,'$.operation_id'))=? LIMIT 1`,
++      [userId,proposal.operationId]);
++    const receipt=typeof rows[0]?.metadata==='string' ? JSON.parse(rows[0].metadata) : rows[0]?.metadata;
++    if (!receipt || receipt.fingerprint!==expected || !receipt.binding
++        || receipt.binding.deviceId!==binding.deviceId || receipt.binding.sessionId!==binding.sessionId
++        || !Array.isArray(receipt.event_ids) || receipt.event_ids.length!==proposal.sessions.length)
++      return {status:'UNKNOWN'};
++    const events=await readback(connection,userId,String(rows[0].entity_id),proposal,receipt.event_ids,await layout(connection));
++    return {status:'SUCCESS',execution_id:proposal.operationId,data:{plan_id:String(rows[0].entity_id),replay:true,events}};
++  } catch {return {status:'UNKNOWN'};}
++  finally {connection.release();}
++}
+--- a/BE/src/modules/personal-assistant/personal-assistant.repository.ts
++++ b/BE/src/modules/personal-assistant/personal-assistant.repository.ts
+@@ -259,13 +259,17 @@
+ 
+   async withTransaction<T>(work: (conn: PoolConnection) => Promise<T>): Promise<T> {
+     const conn = await this.pool.getConnection();
++    let commitStarted=false;
+     try {
+       await conn.beginTransaction();
+       const result = await work(conn);
++      commitStarted=true;
+       await conn.commit();
+       return result;
+     } catch (error) {
+       await conn.rollback();
++      if (!commitStarted && error && typeof error==='object' && Object.isExtensible(error))
++        Object.defineProperty(error,'transactionRolledBack',{value:true,configurable:true});
+       throw error;
+     } finally {
+       conn.release();
+--- a/BE/test/planning-commit.spec.ts
++++ b/BE/test/planning-commit.spec.ts
+@@ -1,4 +1,4 @@
+-import { commitPlanningDraft } from '../src/modules/calendar/planning-commit';
++import { commitPlanningDraft, readPlanningReceipt } from '../src/modules/calendar/planning-commit';
+ 
+ describe('PA-06 commit transaction', () => {
+   const now = Date.now();
+@@ -25,7 +25,8 @@
+         return [[{id:'9',title:draft.sessions[0].title,start_at:draft.sessions[0].starts_at,
+           end_at:draft.sessions[0].ends_at,status:'scheduled'}]];
+       if (sql.includes('INSERT INTO audit_logs')) {
+-        staged = { entity_id: args[1], metadata: { fingerprint: args[3],events:JSON.parse(String(args[5])) } };
++        staged = { entity_id: args[1], metadata: { fingerprint: args[3],events:JSON.parse(String(args[5])),
++          event_ids:JSON.parse(String(args[4])),binding:JSON.parse(String(args[6])) } };
+       }
+       return [{ insertId: 9 }];
+     });
+@@ -60,6 +61,17 @@
+     expect(inserts[2][0]).toContain('event_id');
+     expect(inserts[2][1]).toContain('9');
+     await expect(commit({ ...draft, goal: 'Mục tiêu khác' })).rejects.toMatchObject({ status: 409 });
++  });
++
++  it('reconciles the durable bound receipt with readback, without a second commit',async()=>{
++    const f=setup();const binding={deviceId:'42',sessionId:'s'};
++    await commitPlanningDraft(f.pool as never,f.read,'7',draft,{binding});
++    const writes=f.connection.execute.mock.calls.filter(([sql])=>sql.startsWith('INSERT')).length;
++    expect(await readPlanningReceipt(f.pool as never,'7',draft,binding)).toMatchObject({status:'SUCCESS',data:{plan_id:'9'}});
++    expect(await readPlanningReceipt(f.pool as never,'7',draft,{...binding,sessionId:'other'})).toMatchObject({status:'UNKNOWN'});
++    expect(await readPlanningReceipt(f.pool as never,'7',{...draft,title:'Changed'},binding)).toMatchObject({status:'UNKNOWN'});
++    expect(f.connection.execute.mock.calls.filter(([sql])=>sql.startsWith('INSERT'))).toHaveLength(writes);
++    expect(f.connection.commit).toHaveBeenCalledTimes(1);
+   });
+ 
+   it('rejects an unconfirmed plan and a changed context before any write', async () => {
+--- a/AI_SERVER/tests/test_planning_engine.py
++++ b/AI_SERVER/tests/test_planning_engine.py
+@@ -544,7 +544,7 @@
+     assert result.source_version == 'c' * 64
+ 
+ 
+-def test_voice_planning_routes_explicit_input_then_replays_same_save_payload():
++def test_voice_planning_routes_explicit_input_then_reconciles_without_replay():
+     from app.services.planning_voice import PlanningVoiceFlow
+ 
+     class Writer(Reader):
+@@ -559,6 +559,10 @@
+             if len(self.payloads) == 1:
+                 raise PlanningCommitError('TIMEOUT')
+             return '12'
++
++        async def reconcile(self,session,proposal,request_context):
++            assert proposal.payload()==self.payloads[0]
++            return {'status':'SUCCESS','data':{'plan_id':'12'}}
+ 
+     writer = Writer()
+     request = 'Lên kế hoạch luyện đàn ngày mai hai buổi, mỗi buổi 30 phút'
+@@ -579,9 +583,9 @@
+         assert not writer.payloads
+         assert 'Chưa nhận được xác nhận' in await flow.handle('Đồng ý, lưu kế hoạch đi', RequestContext())
+         assert 'Đã lưu kế hoạch' in await flow.handle('Đồng ý, lưu kế hoạch đi', RequestContext())
+-        assert writer.payloads[0] == writer.payloads[1]
++        assert len(writer.payloads)==1
+         assert 'Mã kế hoạch là 12' in await flow.handle('Xác nhận', RequestContext())
+-        assert len(writer.payloads) == 2
++        assert len(writer.payloads) == 1
+         session.valid = False
+         with pytest.raises(PermissionError):
+             await flow.handle('Xác nhận', RequestContext())
+--- a/BE/test/reminder-mutations.spec.ts
++++ b/BE/test/reminder-mutations.spec.ts
+@@ -124,13 +124,16 @@
+   it('connects prepare and confirm endpoints to the existing mutation service once',async()=>{
+     const confirmations=new CalendarConfirmationService({get:()=> 'test-secret'} as any);
+     const {service}=fixture();const controller=new ToolExecutionController({} as any,{} as any,{} as any,{} as any,{} as any,undefined,confirmations,service);
++    const mutation=jest.spyOn(service,'updateReminder');
+     const authorize=jest.spyOn(controller as any,'authorize').mockResolvedValue({user:{id:'7'},payload:{did:'9'}});
+     const body:any={reminder_id:'21',expected_revision:revision,action:'disable',immediate:false};
+     const prepared=await controller.prepareReminderChange('auth','service',{session_id:'s',device_id:'9'},body);
+     expect(authorize.mock.calls[0][4]).toBe('reminder.update');
+     const result=await controller.confirmReminderChange('auth','service',{session_id:'s',device_id:'9'},{pending_id:prepared.pending_id,action:'disable'});
+     expect(result.status).toBe('disabled');
+-    await expect(controller.confirmReminderChange('auth','service',{session_id:'s',device_id:'9'},{pending_id:prepared.pending_id,action:'disable'})).rejects.toThrow(ConflictException);
++    const calls=mutation.mock.calls.length;
++    await expect(controller.confirmReminderChange('auth','service',{session_id:'s',device_id:'9'},{pending_id:prepared.pending_id,action:'disable'})).resolves.toEqual(result);
++    expect(mutation).toHaveBeenCalledTimes(calls);
+   });
+ });
+ 
+--- a/AI_SERVER/tests/test_execution_reconciliation_dispatch.py
++++ b/AI_SERVER/tests/test_execution_reconciliation_dispatch.py
+@@ -0,0 +1,260 @@
++"""PA-23 failures through the real post-STT dispatcher; no network or database."""
++import asyncio
++from copy import deepcopy
++
++import pytest
++
++from tests.test_multi_intent_dispatch import Fixture, task, plan_operations
++
++
++def receipt_fixture(*,status='SUCCESS',mismatch=False):
++    f=Fixture([task(1,'Alpha'),task(2,'Beta')])
++    exchange=f.adapter._task_write_exchange
++    committed={};lookups=[]
++
++    async def lose_response(action,payload,*args,**kwargs):
++        row=await exchange(action,payload,*args,**kwargs)
++        if action=='create-confirm' and not committed:
++            committed[payload['pending_id']]=deepcopy(row)
++            raise TimeoutError('HTTP response lost after commit')
++        return row
++
++    async def lookup(scope,args,context,request):
++        assert scope=='task.create' and context.user_id=='7' and context.device_id=='9'
++        lookups.append(deepcopy(args))
++        if status!='SUCCESS':return {'status':status}
++        row=deepcopy(committed[args['pending_id']])
++        if mismatch:row['title']='Different'
++        return {'status':'SUCCESS','data':row,'execution_id':args['pending_id']}
++
++    f.adapter._task_write_exchange=lose_response
++    f.adapter.execution_receipt=lookup
++    return f,lookups
++
++
++@pytest.mark.parametrize('status,mismatch,expected',[
++    ('SUCCESS',False,'SUCCESS'),('UNKNOWN',False,'UNKNOWN'),('FAILED',False,'FAILED'),
++    ('SUCCESS',True,'UNKNOWN')])
++def test_reconcile_lost_response_never_resends_success_or_unknown(status,mismatch,expected):
++    async def run():
++        f,lookups=receipt_fixture(status=status,mismatch=mismatch)
++        await f.say();await f.say('Đồng ý');await f.say('Đồng ý')
++        chain=next(iter(f.calendar._multi_intent.values()))
++        assert [s['status'] for s in chain['steps']]==['UNKNOWN','SUCCESS']
++        original_key=chain['steps'][0]['retired_pending']['args'].pending_id
++        reply=await f.say('Kiểm tra kết quả')
++        assert chain['steps'][0]['status']==expected,reply
++        assert lookups==[{'pending_id':original_key}]
++        assert sum(a=='create-confirm' for a,_ in f.calls)==2
++        assert f.analyzer_calls==1
++        if expected in ('UNKNOWN','SUCCESS'):
++            await f.say('Thử lại')
++            assert sum(a=='create-prepare' for a,_ in f.calls)==2
++            assert sum(a=='create-confirm' for a,_ in f.calls)==2
++    asyncio.run(run())
++
++
++def test_retry_only_proven_failed_step_prepares_fresh_confirmation():
++    async def run():
++        f,_=receipt_fixture(status='FAILED')
++        await f.say();await f.say('Đồng ý');await f.say('Đồng ý')
++        chain=next(iter(f.calendar._multi_intent.values()))
++        old_key=chain['steps'][0]['retired_pending']['args'].pending_id
++        success=deepcopy(chain['steps'][1]['backend'])
++        reply=await f.say('Thử lại')
++        assert 'Alpha' in reply,reply
++        assert chain['steps'][0]['status']=='WAITING_CONFIRMATION'
++        new_key=chain['steps'][0]['pending']['args'].pending_id
++        assert new_key!=old_key
++        assert sum(a=='create-confirm' for a,_ in f.calls)==2
++        await f.say('Đồng ý')
++        assert [s['status'] for s in chain['steps']]==['SUCCESS','SUCCESS']
++        assert chain['steps'][1]['backend']==success
++        assert sum(a=='create-confirm' for a,_ in f.calls)==3
++        assert sum(a=='create-prepare' and p['title']=='Beta' for a,p in f.calls)==1
++        assert f.analyzer_calls==1
++    asyncio.run(run())
++
++
++def test_cancelled_http_request_is_reconciled_without_replaying_mutation():
++    async def run():
++        f,lookups=receipt_fixture();exchange=f.adapter._task_write_exchange
++        async def cancel(*args,**kwargs):
++            try:return await exchange(*args,**kwargs)
++            except TimeoutError:raise asyncio.CancelledError()
++        f.adapter._task_write_exchange=cancel
++        await f.say()
++        with pytest.raises(asyncio.CancelledError):await f.say('Đồng ý')
++        reply=await f.say('Kiểm tra kết quả')
++        assert 'Beta' in reply,reply
++        await f.say('Đồng ý')
++        chain=next(iter(f.calendar._multi_intent.values()))
++        assert [s['status'] for s in chain['steps']]==['SUCCESS','SUCCESS']
++        assert len(lookups)==1 and sum(a=='create-confirm' for a,_ in f.calls)==2
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize('owner,device,session',[('8','9','multi'),('7','10','multi'),('7','9','reconnect')])
++def test_reconnect_or_other_binding_does_not_guess_chain(owner,device,session):
++    from types import SimpleNamespace
++    from app.models.llm import ConversationKey
++    async def run():
++        f,lookups=receipt_fixture()
++        await f.say();await f.say('Đồng ý');await f.say('Đồng ý')
++        other=SimpleNamespace(key=ConversationKey(owner,session,device),valid=True)
++        reply=await f.say('Thử lại',session=other)
++        assert not lookups and 'context' in reply,reply
++        assert sum(a=='create-confirm' for a,_ in f.calls)==2
++    asyncio.run(run())
++
++
++def test_retry_failed_reminder_keeps_plan_and_successful_sibling():
++    async def run():
++        f=Fixture(plan_operations());await f.say();await f.say('Đồng ý')
++        f.fail_reminder.add('101')
++        await f.say('Đồng ý');await f.say('Đồng ý')
++        assert f.plan_count==1 and len(f.reminders)==1
++        first=deepcopy(f.reminders[0]);f.fail_reminder.clear()
++        reply=await f.say('Thử lại nhắc nhở còn thiếu')
++        assert 'đúng không' in reply,reply
++        assert len(f.reminders)==1
++        await f.say('Đồng ý')
++        assert f.plan_count==1 and len(f.reminders)==2 and f.reminders[0]==first
++        assert sum(a=='create-confirm' and p['pending_id']=='r-100' for a,p in f.calls)==1
++        assert sum(a=='create-confirm' and p['pending_id']=='r-101' for a,p in f.calls)==2
++        assert f.analyzer_calls==1
++    asyncio.run(run())
++
++
++def test_unknown_reminder_requires_receipt_before_retry():
++    async def run():
++        f=Fixture(plan_operations());await f.say();await f.say('Đồng ý')
++        f.unknown_reminder.add('100')
++        await f.say('Đồng ý');await f.say('Đồng ý')
++        async def missing(*args):return {'status':'UNKNOWN'}
++        f.adapter.execution_receipt=missing
++        await f.say('Thử lại')
++        assert len(f.reminders)==1 and not f.calendar.reminders._pending
++        assert sum(a=='create-confirm' and p['pending_id']=='r-100' for a,p in f.calls)==1
++    asyncio.run(run())
++
++
++def test_lost_plan_response_reconciles_then_prepares_reminders_without_second_commit():
++    from app.personal_assistant.planning_context import PlanningCommitError
++    async def run():
++        f=Fixture(plan_operations());reader=f.flow.engine.reader;commit=reader.commit
++        state={}
++        async def lose(session,proposal,context):
++            state['plan_id']=await commit(session,proposal,context)
++            state['payload']=proposal.payload()
++            raise PlanningCommitError('TIMEOUT')
++        async def lookup(session,proposal,context):
++            assert proposal.payload()==state['payload']
++            return {'status':'SUCCESS','data':{'plan_id':state['plan_id'],'events':list(reader.saved_events)}}
++        reader.commit=lose;reader.reconcile=lookup
++        await f.say();reply=await f.say('Đồng ý')
++        assert f.plan_count==1 and not f.reminders,reply
++        reply=await f.say('Thử lại')
++        assert 'đúng không' in reply and f.plan_count==1,reply
++        await f.say('Đồng ý');await f.say('Đồng ý')
++        assert f.plan_count==1 and len(f.reminders)==2 and f.analyzer_calls==1
++    asyncio.run(run())
++
++
++def test_retry_reminder_reads_new_snapshot_and_waits_for_confirmation():
++    async def run():
++        f=Fixture(plan_operations());await f.say();await f.say('Đồng ý')
++        f.fail_reminder.add('101');await f.say('Đồng ý');await f.say('Đồng ý')
++        f.events['101']['starts_at']='2030-12-04T18:00:00+07:00'
++        f.events['101']['ends_at']='2030-12-04T18:30:00+07:00'
++        f.events['101']['version']='e'*64
++        f.fail_reminder.clear()
++        await f.say('Thử lại')
++        draft=next(iter(f.calendar.reminders._pending.values()))
++        assert draft['row']['version']=='e'*64
++        assert draft['due'].hour==17 and draft['due'].minute==35
++        assert len(f.reminders)==1
++        await f.say('Không đồng ý')
++        assert len(f.reminders)==1 and f.plan_count==1
++    asyncio.run(run())
++
++
++def test_malformed_receipt_never_falls_back_to_confirm_endpoint():
++    async def run():
++        f,_=receipt_fixture();await f.say();await f.say('Đồng ý');await f.say('Đồng ý')
++        async def malformed(*_):return {'status':'SUCCESS','data':None}
++        f.adapter.execution_receipt=malformed
++        await f.say('Thử lại')
++        assert sum(a=='create-confirm' for a,_ in f.calls)==2
++        assert next(iter(f.calendar._multi_intent.values()))['steps'][0]['status']=='UNKNOWN'
++    asyncio.run(run())
++
++
++def test_unknown_calendar_skips_dependency_runs_independent_then_resumes_from_receipt():
++    from app.personal_assistant.schema import Operation,Entities,Temporal
++    from app.personal_assistant.tool_boundary import BackendToolReply
++    async def run():
++        event_op=Operation(id='op1',intent='calendar.create',feature='PA-01',action='create',
++            source_text='Tạo lịch Piano ngày 04/12/2030 từ 9 giờ sáng đến 10 giờ sáng',entities=Entities(
++                title='Piano',start=Temporal(raw='ngày 04/12/2030 từ 9 giờ sáng',date='2030-12-04',time='09:00'),
++                end=Temporal(raw='10 giờ sáng',time='10:00')))
++        f=Fixture([event_op,plan_operations()[1],task(3,'Report')]);original=f.adapter.execute
++        async def prepare(*_):return {'pending_id':'event-proof'}
++        async def confirm(*_):return {'confirmation_proof':'proof'}
++        async def execute(tool,args,context,**kwargs):
++            if tool=='event.check_conflict':return BackendToolReply('SUCCESS',{'has_conflict':False,'conflict_version':'a'*64})
++            if tool=='event.create':
++                f.calls.append((tool,deepcopy(args)))
++                f.events['100']={'id':'100','title':'Piano','starts_at':args['starts_at'],
++                    'ends_at':args['ends_at'],'version':'b'*64,'status':'scheduled'}
++                return BackendToolReply('TIMEOUT')
++            return await original(tool,args,context,**kwargs)
++        async def lookup(scope,args,*_):
++            assert scope=='event.create' and args['idempotency_key']
++            return {'status':'SUCCESS','data':{'id':'100'}}
++        f.adapter.prepare_confirmation=prepare;f.adapter.confirm_confirmation=confirm
++        f.adapter.execute=execute;f.adapter.execution_receipt=lookup
++        await f.say();await f.say('Đồng ý');await f.say('Đồng ý')
++        chain=next(iter(f.calendar._multi_intent.values()))
++        assert [s['status'] for s in chain['steps']]==['UNKNOWN','SKIPPED','SUCCESS']
++        assert not f.reminders
++        reply=await f.say('Kiểm tra kết quả')
++        assert 'đúng không' in reply and not f.reminders,reply
++        await f.say('Đồng ý')
++        assert [s['status'] for s in chain['steps']]==['SUCCESS','SUCCESS','SUCCESS']
++        assert sum(a=='event.create' for a,_ in f.calls)==1
++        assert sum(a=='create-confirm' for a,_ in f.calls)==2 # one Task, one Reminder
++        assert f.analyzer_calls==1
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize('change',[None,'owner','session','execution','missing'])
++def test_adapter_receipt_binding_and_read_only_transport(monkeypatch,change):
++    import json
++    import httpx
++    from app.personal_assistant.backend_schedule import BackendScheduleAdapter
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    from app.services.audio_context import AudioContext
++    calls=[]
++    pending='00000000-0000-4000-8000-000000000001'
++    def respond(request):
++        calls.append(request)
++        assert request.url.path=='/internal/tool-execution/execution-receipt'
++        assert json.loads(request.content)=={'scope':'task.create','pending_id':pending}
++        data={'status':'SUCCESS','user_id':'7','device_id':'9','session_id':'s','scope':'task.create',
++              'execution_id':pending,'data':{'id':'31'}}
++        if change=='owner':data['user_id']='8'
++        if change=='session':data['session_id']='other'
++        if change=='execution':data['execution_id']='other'
++        if change=='missing':return httpx.Response(404,json={})
++        return httpx.Response(200,json=data)
++    client=httpx.AsyncClient;transport=httpx.MockTransport(respond)
++    monkeypatch.setattr(httpx,'AsyncClient',lambda **kwargs:client(transport=transport,**kwargs))
++    async def token(*_):return 'fixture'
++    async def run():
++        adapter=BackendScheduleAdapter('https://fixture.invalid','fixture',delegation_provider=token)
++        result=await adapter.execution_receipt('task.create',{'pending_id':pending},
++            TrustedToolContext('7','s','turn',device_id='9',dialogue_ready=True),AudioContext(deadline=None))
++        assert result['status']==('SUCCESS' if change is None else 'UNKNOWN')
++        assert len(calls)==1
++    asyncio.run(run())
+--- a/BE/test/execution-reconciliation.spec.ts
++++ b/BE/test/execution-reconciliation.spec.ts
+@@ -0,0 +1,113 @@
++import {ConfigService} from '@nestjs/config';
++import {createHash} from 'node:crypto';
++import {CalendarConfirmationService} from '../src/modules/calendar/confirmation.service';
++import {ToolExecutionController} from '../src/modules/calendar/tool-execution.controller';
++import {PersonalAssistantRepository} from '../src/modules/personal-assistant/personal-assistant.repository';
++import {CalendarRepository} from '../src/modules/calendar/calendar.repository';
++import {payloadHash,voiceMutationInput} from '../src/modules/calendar/voice-mutation';
++
++describe('PA-23 controller receipt and replay, isolated storage',()=>{
++  function fixture() {
++    const confirmation=new CalendarConfirmationService(new ConfigService());
++    const row={id:'31',user_id:'7',title:'Report',due_at:'2030-12-06T02:00:00Z',priority:'HIGH',
++      description:null,parent_task_id:null,status:'pending'};
++    const service={createTask:jest.fn().mockResolvedValue(row),getTask:jest.fn().mockResolvedValue(row)};
++    const controller=new ToolExecutionController({} as never,{} as never,{} as never,{} as never,{} as never,
++      undefined,confirmation,service as never);
++    (controller as any).authorize=jest.fn().mockResolvedValue({user:{id:'7'},payload:{did:'9'}});
++    const query={session_id:'session',device_id:'9'};
++    const body=confirmation.prepare({userId:'7',deviceId:'9',sessionId:'session',operation:'task.create',
++      payload:{title:'Report',due_at:row.due_at,priority:'HIGH'}});
++    const commit=()=>controller.confirmTaskCreate('auth','service',query,body);
++    const receipt=()=>controller.executionReceipt('auth','service',query,{scope:'task.create',pending_id:body.pending_id});
++    return {confirmation,controller,service,query,body,row,commit,receipt};
++  }
++
++  it('reconciles a committed write after the HTTP response is lost, never resends',async()=>{
++    const f=fixture();await f.commit(); // Transport loses this response after the controller finishes.
++    expect(await f.receipt()).toMatchObject({status:'SUCCESS',execution_id:f.body.pending_id,data:f.row});
++    expect(await f.commit()).toEqual(f.row);
++    expect(f.service.createTask).toHaveBeenCalledTimes(1);
++    expect(f.service.getTask).toHaveBeenCalledTimes(1);
++  });
++
++  it('does not infer failure from a missing receipt or an in-flight execution',async()=>{
++    const f=fixture();
++    expect(await f.receipt()).toMatchObject({status:'UNKNOWN'}); // A late request may still be admitted.
++    let finish!:(value:any)=>void;
++    f.service.createTask.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
++    const pending=f.commit();await new Promise(resolve=>setImmediate(resolve));
++    expect(await f.receipt()).toMatchObject({status:'UNKNOWN'});
++    await expect(f.commit()).rejects.toThrow('reconcile');
++    expect(f.service.createTask).toHaveBeenCalledTimes(1);
++    finish(f.row);await pending;
++    expect(await f.controller.executionReceipt('auth','service',f.query,{scope:'task.create',
++      pending_id:'00000000-0000-4000-8000-000000000001'})).toMatchObject({status:'UNKNOWN'});
++  });
++
++  it('proves non-admission only after an unused confirmation expires',async()=>{
++    const f=fixture();const clock=jest.spyOn(Date,'now').mockReturnValue(Date.now()+300_001);
++    try {
++      expect(await f.receipt()).toMatchObject({status:'FAILED'});
++      await expect(f.commit()).rejects.toThrow('expired');
++      expect(f.service.createTask).not.toHaveBeenCalled();
++    } finally {clock.mockRestore();}
++  });
++
++  it('fails closed when current readback differs or owner/device/session changes',async()=>{
++    const f=fixture();await f.commit();
++    f.service.getTask.mockResolvedValue({...f.row,title:'Changed'});
++    expect(await f.receipt()).toMatchObject({status:'UNKNOWN'});
++    for (const [owner,device,session] of [['8','9','session'],['7','10','session'],['7','9','reconnect']]) {
++      (f.controller as any).authorize.mockResolvedValue({user:{id:owner},payload:{did:device}});
++      expect(await f.controller.executionReceipt('auth','service',{session_id:session,device_id:device},
++        {scope:'task.create',pending_id:f.body.pending_id})).toMatchObject({status:'UNKNOWN'});
++    }
++    expect(f.service.createTask).toHaveBeenCalledTimes(1);
++  });
++
++  it.each([false,true])('records proven rollback, preserves commit uncertainty=%s',async(commitStarted)=>{
++    const f=fixture();
++    const connection={beginTransaction:jest.fn(),commit:jest.fn().mockRejectedValue(new Error('lost commit response')),
++      rollback:jest.fn(),release:jest.fn()};
++    const repository=new PersonalAssistantRepository({getConnection:async()=>connection} as never);
++    f.service.createTask.mockImplementation(()=>repository.withTransaction(async()=>{
++      if (!commitStarted) throw new Error('write rolled back');
++      return f.row;
++    }));
++    await expect(f.commit()).rejects.toThrow();
++    expect(await f.receipt()).toMatchObject({status:commitStarted?'UNKNOWN':'FAILED'});
++    await expect(f.commit()).rejects.toThrow('reconcile');
++    expect(f.service.createTask).toHaveBeenCalledTimes(1);
++    expect(connection.rollback).toHaveBeenCalledTimes(1);
++  });
++
++  it('does not change action on replay and freezes nested confirmation payload',async()=>{
++    const f=fixture();const input={action:'disable',changes:{time:'09:00'}};
++    const p=f.confirmation.prepare({userId:'7',deviceId:'9',sessionId:'session',operation:'reminder.update',payload:input});
++    input.changes.time='10:00';
++    const work=jest.fn().mockImplementation(async value=>{expect(value.changes.time).toBe('09:00');return {id:'31'};});
++    await f.confirmation.executeTask(p.pending_id,'7','9','session','reminder.update',work,'disable');
++    await expect(f.confirmation.executeTask(p.pending_id,'7','9','session','reminder.update',work,'enable')).rejects.toThrow('changed');
++    expect(work).toHaveBeenCalledTimes(1);
++  });
++
++  it('reads durable Calendar receipts through the controller without a write',async()=>{
++    const f=fixture();const args={idempotency_key:'stable-key',title:'Piano',starts_at:'2030-12-04T02:00:00Z',
++      ends_at:'2030-12-04T03:00:00Z',timezone:'Asia/Ho_Chi_Minh',conflict_version:'a'.repeat(64),allow_conflict:false};
++    const v=voiceMutationInput('7','9','session','event.create',args);
++    const key=createHash('sha256').update('create:stable-key').digest('hex');
++    const row={id:'51',user_id:'7',title:'Piano',start_at:args.starts_at,end_at:args.ends_at,timezone:args.timezone,
++      recurrence_rule:null,recurrence_exceptions:null,voice_mutation_receipts:{[key]:{
++        user_id:'7',device_id:'9',session_id:'session',payload_hash:payloadHash(v),status:'committed'}}};
++    const execute=jest.fn().mockResolvedValue([[row]]);
++    const repository=new CalendarRepository({execute} as never);
++    const controller=new ToolExecutionController({} as never,{} as never,{} as never,{} as never,{} as never,repository);
++    (controller as any).authorize=jest.fn().mockResolvedValue({user:{id:'7'},payload:{did:'9'}});
++    expect(await controller.executionReceipt('auth','service',f.query,{scope:'event.create',arguments:args}))
++      .toMatchObject({status:'SUCCESS',data:{id:'51'}});
++    expect(execute.mock.calls.every(([sql])=>sql.startsWith('SELECT'))).toBe(true);
++    expect(await controller.executionReceipt('auth','service',f.query,
++      {scope:'event.create',arguments:{...args,title:'Other'}})).toMatchObject({status:'UNKNOWN'});
++  });
++});

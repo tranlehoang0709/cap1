@@ -1,0 +1,224 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "schedule_query",
+      "description": "Truy vấn lịch trình",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "memory_create",
+      "description": "Chuẩn bị đề xuất ghi nhớ thông tin cá nhân, sở thích, thói quen hiện tại. Chưa ghi; workflow hỏi consent và lookup bản ghi cũ.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "category": {
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "content",
+          "category"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "task_update",
+      "description": "Đề nghị cập nhật công việc. status completed khi người dùng nói đã làm xong; in_progress khi mở lại.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target_query": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "not_started",
+              "in_progress",
+              "paused",
+              "completed",
+              "overdue",
+              "cancelled",
+              "not_completed",
+              "acknowledged"
+            ],
+            "type": "string"
+          },
+          "content": {
+            "maxLength": 4000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_query",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "event_update",
+      "description": "Đề nghị cập nhật lịch cá nhân",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target_selector": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "maxLength": 255,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "date_text": {
+                "maxLength": 255,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "time_text": {
+                "maxLength": 255,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              }
+            }
+          },
+          "changes": {
+            "type": "object",
+            "properties": {
+              "date_text": {
+                "maxLength": 255,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "start_text": {
+                "maxLength": 255,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "end_text": {
+                "maxLength": 255,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "shift_text": {
+                "maxLength": 255,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "title": {
+                "maxLength": 255,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "target_selector",
+          "changes"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "planning_commit",
+      "description": "Chuẩn bị kế hoạch học tập theo mục tiêu người dùng. Hỏi phần thiếu trước khi lưu.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "duration_minutes": {
+            "exclusiveMinimum": 0,
+            "maximum": 525600,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "reminder_update",
+      "description": "Đề nghị cập nhật nhắc nhở",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target_query": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "reminder_offset_minutes": {
+            "maximum": 525600,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target_query",
+          "reminder_offset_minutes"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "task_unfinished_query",
+      "description": "Truy vấn mục chưa hoàn thành của công việc",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  }
+]

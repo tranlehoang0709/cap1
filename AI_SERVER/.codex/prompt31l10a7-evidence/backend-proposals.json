@@ -1,0 +1,67 @@
+[
+  {
+    "repeat": false,
+    "injected_call": true,
+    "result": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch kiểm thử đàn, ngày kia, từ 11 giờ đến 12 giờ. Bạn xác nhận lưu chứ?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "drafts": [
+      {
+        "state": "WAITING_CONFIRMATION",
+        "starts_at": "2026-12-07T11:00:00+07:00",
+        "ends_at": "2026-12-07T12:00:00+07:00",
+        "title": "kiểm thử đàn",
+        "pending_id": "8903d58e-26e0-4397-9339-45f532aceff9"
+      }
+    ],
+    "backend_http": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "elapsed_s": 0.4393794000025082
+  },
+  {
+    "repeat": true,
+    "injected_call": true,
+    "result": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch kiểm thử đàn hằng ngày, ngày kia, từ 11 giờ đến 12 giờ, đến ngày 2026-12-13, 7 buổi. Bạn xác nhận lưu chứ?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "drafts": [
+      {
+        "state": "WAITING_CONFIRMATION",
+        "starts_at": "2026-12-07T11:00:00+07:00",
+        "ends_at": "2026-12-07T12:00:00+07:00",
+        "title": "kiểm thử đàn",
+        "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+        "pending_id": "24610d3f-a8d0-4fd4-a863-ca63fb89fb9e"
+      }
+    ],
+    "backend_http": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "elapsed_s": 0.4566488999989815
+  }
+]

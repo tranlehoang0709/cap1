@@ -1,3 +1,8 @@
+import { deleteCalendarTarget } from '../calendar/voice-mutation';
+import { cancelEventReminders } from '../calendar/reminder-storage';
+import { occurrenceExceptions } from './recurrence';
+import { overlappingOccurrences } from './recurrence';
+import { eventReminderChanges } from '../calendar/reminder-storage';
 import { createHash, randomUUID } from 'node:crypto';
 import type { RowDataPacket } from 'mysql2';
 import {
@@ -182,6 +187,16 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     return { ...result, page, limit, total_pages: Math.ceil(result.total / limit), missed_plans };
   }
 
+  async missedPlanSessions(userId: string) {
+    return this.repo.getMissedPlanSessions(userId, new Date());
+  }
+
+  async taskDeletionReceipt(userId: string, taskId: string) {
+    const task = await this.repo.findTaskByIdRaw(assertBigintId(taskId, 'task id'));
+    if (!task || task.user_id !== userId) throw new NotFoundException('Task was not found');
+    return { id: String(task.id), deleted: Boolean(task.deleted_at) };
+  }
+
   async taskReport(userId: string, period: string, date: string, timezone = 'UTC') {
     if (!['day', 'week', 'month'].includes(period)) throw new BadRequestException('Invalid period');
     try { new Intl.DateTimeFormat('en-US', { timeZone: timezone }); }
@@ -335,6 +350,11 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         due_at: dueAt,
       });
     });
+  }
+
+  async taskWarningConfiguration(userId:string,taskId:string,change?:{
+    expected_revision:string;enabled?:boolean;minutes?:number[];timezone:string}) {
+    return this.repo.taskWarningConfiguration(userId,assertBigintId(taskId,'task id'),change);
   }
 
   taskVersion(task: PersonalTaskRecord): string {
@@ -501,7 +521,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
   async updateTaskPriority(
     userId: string,
     taskId: string,
-    dto: UpdateTaskPriorityDto
+    dto: UpdateTaskPriorityDto,
+    expectedVersion?: string
   ): Promise<PersonalTaskRecord> {
     const id = assertBigintId(taskId, 'task id');
     if (!dto.priority || !ALLOWED_TASK_PRIORITIES.includes(dto.priority)) {
@@ -517,6 +538,9 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       }
       if (current.user_id !== userId) {
         throw new ForbiddenException('Task does not belong to the authenticated user');
+      }
+      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
+        throw new ConflictException('Task was modified by another request');
       }
       if (current.status === 'cancelled') {
         throw new ConflictException('Cannot change priority of a cancelled task');
@@ -536,7 +560,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
   async completeTask(
     userId: string,
     taskId: string,
-    dto?: CompleteActionDto
+    dto?: CompleteActionDto,
+    expectedVersion?: string
   ): Promise<PersonalTaskRecord> {
     const id = assertBigintId(taskId, 'task id');
 
@@ -547,6 +572,9 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       }
       if (current.user_id !== userId) {
         throw new ForbiddenException('Task does not belong to the authenticated user');
+      }
+      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
+        throw new ConflictException('Task was modified by another request');
       }
       if (current.status === 'cancelled') {
         throw new ConflictException('Cannot complete a cancelled task');
@@ -583,7 +611,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
   async reopenTask(
     userId: string,
     taskId: string,
-    dto?: ReopenTaskDto
+    dto?: ReopenTaskDto,
+    expectedVersion?: string
   ): Promise<PersonalTaskRecord> {
     const id = assertBigintId(taskId, 'task id');
     const nextStatus = dto?.status ?? 'pending';
@@ -602,6 +631,9 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       }
       if (current.user_id !== userId) {
         throw new ForbiddenException('Task does not belong to the authenticated user');
+      }
+      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
+        throw new ConflictException('Task was modified by another request');
       }
       if (current.status === 'cancelled') {
         throw new ConflictException('Cannot reopen a cancelled task');
@@ -637,7 +669,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
   async cancelTask(
     userId: string,
     taskId: string,
-    dto?: CancelTaskDto
+    dto?: CancelTaskDto,
+    expectedVersion?: string
   ): Promise<PersonalTaskRecord> {
     const id = assertBigintId(taskId, 'task id');
 
@@ -648,6 +681,9 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       }
       if (current.user_id !== userId) {
         throw new ForbiddenException('Task does not belong to the authenticated user');
+      }
+      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
+        throw new ConflictException('Task was modified by another request');
       }
       if (current.status === 'completed' || current.status === 'cancelled') {
         throw new ConflictException(`Cannot cancel a ${current.status} task`);
@@ -671,7 +707,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     });
   }
 
-  async deleteTask(userId: string, taskId: string): Promise<{ success: true; id: string }> {
+  async deleteTask(userId: string, taskId: string, expectedVersion?: string): Promise<{ success: true; id: string }> {
     const id = assertBigintId(taskId, 'task id');
 
     return this.repo.withTransaction(async (conn) => {
@@ -682,9 +718,12 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       if (current.user_id !== userId) {
         throw new ForbiddenException('Task does not belong to the authenticated user');
       }
+      if (expectedVersion !== undefined && this.taskVersion(current) !== expectedVersion) {
+        throw new ConflictException('Task was modified after delete confirmation preparation');
+      }
       // Keep active child tasks intact while detaching them cleanly from the deleted parent.
       await this.repo.detachSubtasksOnParentDelete(conn, userId, id);
-      await this.repo.deleteTaskPermanently(conn, userId, id);
+      await this.repo.softDeleteTask(conn, userId, id);
       if (current.plan_id) {
         await this.repo.syncPlanCompletionStatus(conn, current.plan_id);
       }
@@ -851,11 +890,41 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     });
   }
 
+  async resolveSavedPlan(userId:string, reference:string) {
+    return this.repo.resolveSavedPlan(userId,reference);
+  }
+
+  private savedPlanSourceVersion(plan: RowDataPacket, schedule: Awaited<ReturnType<PersonalAssistantRepository['savedPlanSchedule']>>) {
+    const {tasks, events, eventIds} = schedule;
+    return createHash('sha256').update(JSON.stringify([plan,tasks,events,eventIds])).digest('hex');
+  }
+
+  async reschedulingSnapshot(userId: string, planId: string) {
+    return this.repo.withTransaction(async conn => {
+      const plan=await this.repo.findPlanByIdRaw(planId,conn,true);
+      if (!plan || plan.deleted_at || String(plan.user_id)!==userId) throw new NotFoundException('Plan unavailable');
+      const schedule=await this.repo.savedPlanSchedule(conn,userId,planId);
+      const sessions=schedule.tasks.map(task=>{
+        const number=Number(task.step_order ?? task.session_number);
+        const eventId=task.event_id ?? task.result?.pa06_event_id ?? schedule.eventIds[number-1];
+        const event=schedule.events.find(row=>String(row.id)===String(eventId));
+        const verified=event && event.status==='scheduled' && !event.recurrence_rule && !event.series_id &&
+          !event.recurrence_exception && (event.plan_id==null || String(event.plan_id)===planId);
+        return {task_id:String(task.id),title:task.title,status:task.status,number,
+          due_at:task.due_at, event:verified ? {id:String(event.id),start_at:event.start_at,end_at:event.end_at,timezone:event.timezone} : null};
+      });
+      return {id:planId,title:plan.title,description:plan.description,goal:plan.goal,
+        start:plan.start_at ?? plan.start_date,end:plan.target_end_at ?? plan.end_date,
+        inclusive_end:!plan.target_end_at,sessions,version:this.savedPlanSourceVersion(plan,schedule)};
+    });
+  }
+
   async updatePlan(
     userId: string,
     planId: string,
-    dto: UpdatePlanDto
-  ): Promise<PersonalPlanRecord> {
+    dto: UpdatePlanDto,
+    preview = false,
+  ) {
     const id = assertBigintId(planId, 'plan id');
     if (
       dto.title === undefined &&
@@ -865,12 +934,14 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       dto.status === undefined &&
       dto.start_date === undefined &&
       dto.end_date === undefined &&
-      dto.sessions === undefined
+      dto.sessions === undefined && dto.slots === undefined
     ) {
       throw new BadRequestException('At least one plan field must be provided for update');
     }
 
     return this.repo.withTransaction(async (conn) => {
+      if (dto.slots && (!dto.slots.length || dto.slots.length>365))
+        throw new BadRequestException('One to 365 session slots are required');
       const current = await this.repo.findPlanByIdRaw(id, conn, true);
       if (!current || current.deleted_at) {
         throw new NotFoundException('Personal plan was not found');
@@ -899,6 +970,10 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
           : current.goal === null || current.goal === undefined
             ? null
             : String(current.goal);
+      if (dto.status==='cancelled' && current.status!=='cancelled')
+        throw new BadRequestException('Use confirmed plan cancellation');
+      if (current.status==='cancelled' && dto.status && dto.status!=='cancelled')
+        throw new ConflictException('Cancelled plan cannot be reopened by update');
       const nextStatus: PlanStatus = (dto.status ?? current.status ?? 'active') as PlanStatus;
       if (!ALLOWED_PLAN_STATUSES.includes(nextStatus)) {
         throw new BadRequestException(
@@ -929,64 +1004,138 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         throw new BadRequestException('start_date must be less than or equal to end_date');
       }
 
-      const nextTotalSessions =
-        dto.total_sessions !== undefined
-          ? Number(dto.total_sessions)
-          : Array.isArray(dto.sessions) && dto.sessions.length > 0
-            ? dto.sessions.length
-            : Number(current.total_sessions ?? 1);
-      if (!Number.isInteger(nextTotalSessions) || nextTotalSessions < 1 || nextTotalSessions > 365) {
-        throw new BadRequestException('total_sessions must be an integer between 1 and 365');
-      }
-
-      if (dto.sessions !== undefined) {
-        if (!Array.isArray(dto.sessions)) throw new BadRequestException('Plan steps must be an array');
-        if (dto.confirmed !== true) throw new BadRequestException('Confirm the plan before saving');
-        if (!dto.sessions.length || dto.sessions.length !== nextTotalSessions) {
-          throw new BadRequestException('Explicit steps must match total_sessions');
+      if (dto.sessions !== undefined || dto.total_sessions !== undefined)
+        throw new BadRequestException('Saved plan updates preserve existing steps. Use slots to move existing sessions.');
+      const schedule = await this.repo.savedPlanSchedule(conn,userId,id);
+      if (dto.source_version && dto.source_version!==this.savedPlanSourceVersion(current,schedule))
+        throw new ConflictException('Saved plan source changed');
+      const {tasks,events,eventIds} = schedule;
+      const nextTotalSessions = Number(current.total_sessions ?? Math.max(1,tasks.filter(t=>t.step_order ?? t.session_number).length));
+      const day = 86400000;
+      const shift = dto.start_date !== undefined && currentStartStr && nextStartDate
+        ? Date.parse(nextStartDate) - Date.parse(currentStartStr) : 0;
+      if (dto.start_date !== undefined && (!nextStartDate || !currentStartStr))
+        throw new ConflictException('Plan start date must exist before shifting the schedule');
+      const slots = new Map((dto.slots ?? []).map(slot=>[slot.task_id,slot]));
+      if (slots.size !== (dto.slots?.length ?? 0)) throw new BadRequestException('Duplicate session slot');
+      const moves: {task: RowDataPacket; event: RowDataPacket; start: Date; end: Date; due: Date | null}[] = [];
+      const taskMoves: {task: RowDataPacket; due: Date}[] = [];
+      const ids = new Set<string>();
+      for (const task of tasks) {
+        const taskId = String(task.id), slot = slots.get(taskId);
+        const active = ['pending','in_progress','partial'].includes(task.status);
+        if (slot && !active) throw new ConflictException('Completed or cancelled sessions are immutable');
+        if (!active) continue;
+        slots.delete(taskId);
+        const step = Number(task.step_order ?? task.session_number);
+        const linked = task.event_id ?? task.result?.pa06_event_id ?? eventIds[step-1];
+        const event = linked == null ? undefined : events.find(e=>String(e.id)===String(linked));
+        const due = task.due_at ? new Date(task.due_at) : null;
+        if (linked != null && !event && (shift || slot)) throw new ConflictException('Linked event unavailable');
+        if (slot && !event) throw new ConflictException('Session has no verified linked event');
+        if (shift && !event && step > 0 && events.some(e=>String(e.plan_id)===id))
+          throw new ConflictException('Session event mapping is incomplete');
+        if (event && (shift || slot)) {
+          if (event.status !== 'scheduled' || event.recurrence_rule || event.series_id ||
+              event.recurrence_exception || (event.plan_id != null && String(event.plan_id)!==id) ||
+              ids.has(String(event.id)) || tasks.some(other=>other!==task &&
+                String(other.event_id ?? other.result?.pa06_event_id ?? eventIds[Number(other.step_order ?? other.session_number)-1])===String(event.id)))
+            throw new ConflictException('Linked event cannot be moved unambiguously');
+          const prior = new Date(event.start_at);
+          if (!Number.isFinite(+prior)) throw new ConflictException('Linked event has an invalid start');
+          const start = slot ? parseOptionalDueAt(slot.starts_at)! : new Date(+prior+shift);
+          const end = slot ? parseOptionalDueAt(slot.ends_at)! : event.end_at ? new Date(+new Date(event.end_at)+shift) : null;
+          if ((slot && ![slot.starts_at,slot.ends_at].every(value=>/(?:Z|[+-]\d{2}:\d{2})$/.test(value))) ||
+              !start || !end || !Number.isFinite(+end) || +start <= Date.now() || start >= end)
+            throw new BadRequestException('Session requires a valid future interval and explicit timezone');
+          const priorEnd = event.end_at ? new Date(event.end_at) : null;
+          if (dto.source_version && (!priorEnd || +end - +start !== +priorEnd - +prior))
+            throw new ConflictException('Rescheduling must preserve the session duration');
+          const independentDue = dto.source_version && due && +due !== (priorEnd ? +priorEnd : null);
+          if (independentDue && end > due!) throw new ConflictException('Rescheduling exceeds the task deadline');
+          const nextDue = independentDue ? due : due
+            ? new Date(+due + (priorEnd ? +end - +priorEnd : +start - +prior)) : null;
+          if (nextStartDate && +start<Date.parse(nextStartDate) &&
+              (!current.start_at || +start < +new Date(current.start_at)+shift))
+            throw new ConflictException('Moved session would start before the plan');
+          if (nextDue && (!Number.isFinite(+nextDue) || +nextDue<=Date.now()))
+            throw new ConflictException('Linked task deadline would be invalid or in the past');
+          moves.push({task,event,start,end,due:nextDue});
+          ids.add(String(event.id));
+        } else if (shift && due) {
+          const nextDue = new Date(+due+shift);
+          if (+nextDue <= Date.now()) throw new ConflictException('Moved task deadline would be in the past');
+          taskMoves.push({task,due:nextDue});
         }
-        const numbers = new Set<number>();
-        for (const [index, step] of dto.sessions.entries()) {
-          const number = step.session_number ?? index + 1;
-          if (!step.title?.trim()) throw new BadRequestException('Plan step title must not be empty');
-          if (!Number.isInteger(number) || number < 1 || number > nextTotalSessions || numbers.has(number)) {
-            throw new BadRequestException('Invalid or duplicate plan step number');
-          }
-          if (step.priority !== undefined && !ALLOWED_TASK_PRIORITIES.includes(step.priority)) {
-            throw new BadRequestException('Invalid plan step priority');
-          }
-          parseOptionalDueAt(step.due_at);
-          numbers.add(number);
-        }
       }
+      if (slots.size) throw new NotFoundException('Session was not found in this plan');
+      const movedById = new Map(moves.map(move=>[String(move.event.id),move]));
+      if (nextEndDate && (dto.end_date !== undefined || moves.length || taskMoves.length)) {
+        const endLimit = current.target_end_at && dto.end_date === undefined
+          ? +new Date(current.target_end_at) : Date.parse(nextEndDate)+day;
+        const beyond = tasks.some(task=>{
+          if (['completed','cancelled'].includes(task.status)) return false;
+          const due = moves.find(move=>move.task===task)?.due ?? taskMoves.find(move=>move.task===task)?.due
+            ?? task.due_at;
+          return due && +new Date(due)>endLimit;
+        }) || events.some(event=>{
+          const move=movedById.get(String(event.id));
+          return (move || String(event.plan_id)===id || eventIds.includes(String(event.id))) &&
+            event.status==='scheduled' && +(move?.end ?? new Date(event.end_at ?? event.start_at))>endLimit;
+        });
+        if (beyond) throw new ConflictException({
+          code:'PLAN_END_BEFORE_SESSIONS',
+          message:'Existing sessions exceed the proposed end date. Extend the plan or explicitly move those sessions.',
+        });
+      }
+      const untouched = events.filter(e=>!ids.has(String(e.id)));
+      const conflicts = moves.filter(move=>overlappingOccurrences(untouched,move.start,move.end).length ||
+        moves.some(other=>other!==move && other.start<move.end && other.end>move.start));
+      const reminderVersions = [];
+      for (const move of moves) reminderVersions.push(await eventReminderChanges(conn,userId,
+        String(move.event.id),move.start,+new Date(move.event.start_at)!==+move.start,true,false,undefined,true));
+      const version = createHash('sha256').update(JSON.stringify([current,tasks,events,eventIds,reminderVersions,
+        nextTitle,nextDescription,nextGoal,nextStatus,nextStartDate,nextEndDate,
+        moves.map(m=>[m.task.id,m.start,m.end,m.due]),taskMoves.map(m=>[m.task.id,m.due])])).digest('hex');
+      const conflictRatio = moves.length ? conflicts.length/moves.length : 0;
+      if (preview) return {id,version,title:nextTitle,description:nextDescription,start_date:nextStartDate,
+        end_date:nextEndDate,moved_sessions:moves.length,moved_tasks:taskMoves.length+moves.length,
+        conflicting_sessions:conflicts.map(m=>String(m.task.id)),conflict_ratio:conflictRatio,
+        suggest_alternative:conflictRatio>0.30};
+      if (!dto.confirmed || !dto.expected_version || dto.expected_version!==version)
+        throw new ConflictException('Confirm the current plan update preview before saving');
+      if (conflicts.length && dto.allow_conflict!==true)
+        throw new ConflictException('Confirm the reported conflicts before saving');
+      for (const move of moves) await this.repo.applySavedPlanSlot(conn,userId,move.task,move.event,move.start,move.end,move.due);
+      for (const move of taskMoves) await this.repo.updateSavedPlanTask(conn,userId,move.task,move.due);
 
+      const storedStart = current.start_at && nextStartDate
+        ? new Date(+new Date(current.start_at)+shift) : nextStartDate;
+      const storedEnd = current.target_end_at
+        ? dto.end_date === undefined ? current.target_end_at : nextEndDate ? new Date(Date.parse(nextEndDate)+day-1000) : null
+        : nextEndDate;
       await this.repo.updatePlanFields(conn, id, userId, {
         title: nextTitle,
         description: nextDescription,
         goal: nextGoal,
         total_sessions: nextTotalSessions,
         status: nextStatus,
-        start_date: nextStartDate,
-        end_date: nextEndDate,
+        start_date: storedStart,
+        end_date: storedEnd,
       });
-
-      if (Array.isArray(dto.sessions)) {
-        await this.repo.syncPlanSessions(
-          conn,
-          userId,
-          id,
-          dto.sessions.map((step, index) => ({
-            session_number: step.session_number ?? index + 1,
-            title: step.title.trim(),
-            description: step.description?.trim() ? step.description.trim() : null,
-            priority: step.priority ?? 'MEDIUM',
-            due_at: parseOptionalDueAt(step.due_at),
-          }))
-        );
-      }
 
       const refreshed = await this.repo.findPlanByIdRaw(id, conn);
       if (!refreshed) throw new Error('Updated plan could not be reloaded');
+      const verified = await this.repo.savedPlanSchedule(conn,userId,id);
+      const verifiedDay = (value: unknown) => value == null ? null :
+        value instanceof Date ? value.toISOString().slice(0,10) : String(value).slice(0,10);
+      if (String(refreshed.title)!==nextTitle || (refreshed.description ?? null)!==nextDescription ||
+          verifiedDay(refreshed.start_at ?? refreshed.start_date)!==nextStartDate ||
+          verifiedDay(refreshed.target_end_at ?? refreshed.end_date)!==nextEndDate || moves.some(move=>!verified.events.some(event=>
+          String(event.id)===String(move.event.id) && +new Date(event.start_at)===+move.start &&
+          +new Date(event.end_at)===+move.end)) || [...taskMoves,...moves].some(move=>!verified.tasks.some(task=>
+          String(task.id)===String(move.task.id) && (task.due_at ? +new Date(task.due_at) : null)===(move.due ? +move.due : null))))
+        throw new ConflictException('Saved plan readback mismatch');
       return this.repo.buildPlanRecord(refreshed, conn);
     });
   }
@@ -1083,15 +1232,97 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     });
   }
 
-  async deletePlan(userId: string, planId: string): Promise<{ success: true; id: string }> {
-    const id = assertBigintId(planId, 'plan id');
-    return this.repo.withTransaction(async conn => {
-      const row = await this.repo.findPlanByIdRaw(id, conn, true);
-      if (!row) throw new NotFoundException('Personal plan was not found');
-      if (String(row.user_id) !== userId) throw new ForbiddenException('Personal plan does not belong to the authenticated user');
-      await this.repo.deletePlanWithTasks(conn, userId, id);
-      return { success: true, id };
+  async cancelSavedPlan(userId:string,planId:string,scope:'remaining'|'session',sessionNumber?:number,version?:string) {
+    const id=assertBigintId(planId,'plan id');
+    if (!['remaining','session'].includes(scope) || (scope==='session'
+        ? !Number.isInteger(sessionNumber) || sessionNumber!<1 : sessionNumber!==undefined))
+      throw new BadRequestException('Choose one session or the remainder of the plan');
+
+    const result=await this.repo.withTransaction(async conn=>{
+      await conn.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[userId]);
+      const plan=await this.repo.findPlanByIdRaw(id,conn,true);
+      if (!plan || plan.deleted_at || String(plan.user_id)!==userId) throw new NotFoundException('Plan unavailable');
+      const schedule=await this.repo.savedPlanSchedule(conn,userId,id);
+      const active=(row:RowDataPacket)=>['pending','in_progress','partial'].includes(row.status);
+      const number=(row:RowDataPacket)=>Number(row.step_order ?? row.session_number);
+      const selected=scope==='session' ? schedule.tasks.filter(row=>number(row)===sessionNumber) : schedule.tasks;
+      if (scope==='session' && selected.length!==1) throw new ConflictException('Session is ambiguous or unavailable');
+      if (['completed','cancelled'].includes(plan.status) || (scope==='session' && !active(selected[0]))) {
+        if (version) throw new ConflictException('Plan or session status changed');
+        return {id,title:plan.title,status:scope==='session'?selected[0].status:plan.status,unchanged:true};
+      }
+
+      const tasks=(await this.repo.planCancellationTasks(conn,userId,id,selected.filter(active).map(row=>String(row.id))))
+        .filter(active);
+      const bound=(row:RowDataPacket)=>row.event_id ?? row.result?.pa06_event_id ?? schedule.eventIds[number(row)-1];
+      const original=(row:RowDataPacket)=>row.result?.pa06_occurrence_start;
+      const eventTargets: {event:RowDataPacket; occurrence?:string}[]=[];
+      for (const task of tasks) {
+        const eventId=bound(task);
+        if (eventId==null) {
+          if (number(task)>0 && schedule.events.some(event=>String(event.plan_id)===id))
+            throw new ConflictException('Plan event linkage is incomplete');
+          continue;
+        }
+        const event=schedule.events.find(row=>String(row.id)===String(eventId));
+        if (!event || (event.plan_id!=null && String(event.plan_id)!==id) || event.series_id ||
+            event.recurrence_exception || (event.recurrence_rule && typeof original(task)!=='string'))
+          throw new ConflictException('Plan session event or original occurrence is unverified');
+        const occurrence=event.recurrence_rule ? original(task) : undefined;
+        if (schedule.tasks.some(row=>String(row.id)!==String(task.id) && String(bound(row))===String(eventId)
+            && (!occurrence || !original(row) || original(row)===occurrence)))
+          throw new ConflictException('Plan session shares an event with another task');
+        if (event.status==='scheduled') eventTargets.push({event,occurrence});
+        else if (event.status!=='cancelled') throw new ConflictException('Linked event is already complete or unavailable');
+      }
+
+      const reminderPreviews=[];
+      for (const {event,occurrence} of eventTargets)
+        reminderPreviews.push(await deleteCalendarTarget(conn,userId,event,occurrence?'single':undefined,occurrence));
+      for (const task of tasks)
+        reminderPreviews.push(await cancelEventReminders(conn,userId,null,undefined,false,String(task.id)));
+      const reminderIds=[...new Set(reminderPreviews.flatMap(item=>item.reminder_ids))];
+      const snapshot=createHash('sha256').update(JSON.stringify([
+        this.savedPlanSourceVersion(plan,schedule),scope,sessionNumber,tasks,reminderPreviews,
+      ])).digest('hex');
+      const initial=await this.repo.buildPlanRecord(plan,conn);
+      const preview={id,title:String(plan.title),scope,status:String(plan.status),version:snapshot,
+        completed_sessions:initial.completed_sessions,cancelling_sessions:selected.filter(row=>active(row)&&number(row)>0).length,
+        tasks:tasks.length,events:eventTargets.length,reminders:reminderIds.length,
+        queued_deliveries:reminderPreviews.reduce((total,row)=>total+row.queued_deliveries,0)};
+      if (!version) return preview;
+      if (version!==snapshot) throw new ConflictException('Plan cancellation snapshot changed');
+      for (const {event,occurrence} of eventTargets) {
+        const deleted=await deleteCalendarTarget(conn,userId,event,occurrence?'single':undefined,occurrence,true);
+        if (deleted.recurrence_exceptions) await conn.execute(
+          'UPDATE personal_events SET recurrence_exceptions=?,updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=?',
+          [JSON.stringify(deleted.recurrence_exceptions),event.id,userId]);
+        else await conn.execute("UPDATE personal_events SET status='cancelled',updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=?",
+          [event.id,userId]);
+      }
+      for (const task of tasks) {
+        await this.repo.markTaskCancelled(conn,String(task.id),null);
+        await cancelEventReminders(conn,userId,null,undefined,true,String(task.id));
+      }
+      if (scope==='remaining') await this.repo.markSavedPlanCancelled(conn,userId,id);
+      const verified=await this.repo.savedPlanSchedule(conn,userId,id);
+      const verifiedTasks=await this.repo.planCancellationTasks(conn,userId,id,tasks.map(row=>String(row.id)));
+      if (tasks.some(task=>!verifiedTasks.some(row=>String(row.id)===String(task.id)&&row.status==='cancelled')) ||
+          eventTargets.some(({event,occurrence})=>!verified.events.some(row=>String(row.id)===String(event.id) &&
+            (occurrence ? occurrenceExceptions(row.recurrence_exceptions).overrides[occurrence]?.cancelled : row.status==='cancelled'))))
+        throw new ConflictException('Cancellation readback mismatch');
+      for (const reminderId of reminderIds) {
+        const [claimable]=await conn.execute<RowDataPacket[]>(
+          "SELECT id FROM reminder_deliveries WHERE reminder_id=? AND status IN ('pending','failed') LIMIT 1",[reminderId]);
+        if (claimable.length) throw new ConflictException('Cancellation left a claimable delivery');
+      }
+      return {...preview,committed:true};
     });
+    if (!('committed' in result)) return result;
+    const readback=await this.getPlan(userId,id);
+    if (readback.completed_sessions!==result.completed_sessions || (scope==='remaining' && readback.status!=='cancelled'))
+      throw new ConflictException('Cancellation readback mismatch after commit');
+    return {...readback,queued_deliveries:result.queued_deliveries};
   }
 
   // =========================================================================
@@ -1373,91 +1604,10 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     });
   }
 
-  async deleteEvent(
-    userId: string,
-    eventId: string,
-    scope: 'single' | 'series' | 'future' = 'single',
-    occurrenceIndex?: number
-  ): Promise<{ success: true; id: string }> {
-    const id = assertBigintId(eventId, 'event id');
-    return this.repo.withTransaction(async (conn) => {
-      const current = await this.repo.findEventByIdRaw(id, conn, true);
-      if (!current) {
-        throw new NotFoundException('Personal event was not found');
-      }
-      if (current.user_id !== userId) {
-        throw new ForbiddenException('Personal event does not belong to the authenticated user');
-      }
-
-      if (current.recurrence_rule && !current.series_id)
-        throw new ConflictException('Runtime occurrence deletion is not implemented; the series was not changed');
-      if (current.series_id && current.recurrence_rule && !current.recurrence_exception) {
-        if (scope === 'series') {
-          await this.repo.softDeleteEventSeries(conn, userId, current.series_id);
-          return { success: true, id };
-        }
-        const occIndex = occurrenceIndex ?? current.recurrence_index ?? 0;
-        if (scope === 'future' && occIndex > 0) {
-          const masterStartMs = new Date(current.start_at).getTime();
-          const occs = generateOccurrenceStartMs(
-            masterStartMs,
-            current.recurrence_rule,
-            masterStartMs + 366 * 86_400_000 * 5,
-            current.timezone
-          );
-          const targetOcc = occs.find((o) => o.index === occIndex);
-          if (targetOcc) {
-            await this.repo.updateEventFields(conn, id, {
-              title: current.title,
-              description: current.description,
-              location: current.location,
-              start_at: new Date(current.start_at),
-              end_at: current.end_at ? new Date(current.end_at) : null,
-              status: current.status,
-              plan_id: current.plan_id,
-              timezone: current.timezone,
-              recurrence_rule: {
-                ...current.recurrence_rule,
-                count: null,
-                until: new Date(targetOcc.startMs - 1000).toISOString(),
-              },
-            });
-            await this.repo.softDeleteFutureExceptions(conn, userId, current.series_id, occIndex);
-            return { success: true, id };
-          }
-        }
-        // Default: cancel/delete only this single occurrence via a soft-deleted exception row.
-        const existingException = await this.repo.findSeriesException(
-          conn,
-          current.series_id,
-          occIndex
-        );
-        if (existingException) {
-          await this.repo.softDeleteEventById(conn, String(existingException.id));
-        } else {
-          const created = await this.repo.insertEvent(conn, {
-            user_id: userId,
-            plan_id: current.plan_id,
-            title: current.title,
-            description: current.description,
-            location: current.location,
-            start_at: new Date(current.start_at),
-            end_at: current.end_at ? new Date(current.end_at) : null,
-            timezone: current.timezone,
-            series_id: current.series_id,
-            recurrence_rule: null,
-            recurrence_index: occIndex,
-            recurrence_exception: true,
-            status: 'cancelled',
-          });
-          await this.repo.softDeleteEventById(conn, created.id);
-        }
-        return { success: true, id };
-      }
-
-      await this.repo.deleteEventById(conn, id);
-      return { success: true, id };
-    });
+  async deleteEvent(userId:string,eventId:string,scope?:'single'|'series'|'future',original?:string,version?:string) {
+    const id=assertBigintId(eventId,'event id');
+    if (scope==='future') throw new BadRequestException('Choose one occurrence or the whole series');
+    return this.repo.deleteEventScope(userId,id,scope,original,version);
   }
 
   // =========================================================================
@@ -1513,6 +1663,15 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     return { status: 'delivered' };
   }
 
+  deadlineReceiptTargets(userId: string, deviceId: string) {
+    return this.repo.deadlineReceiptTargets(userId,deviceId);
+  }
+
+  acknowledgeDeadlineWarning(userId: string, deviceId: string, reminderId: string, deliveryId: string) {
+    return this.repo.acknowledgeDeadlineWarning(userId,deviceId,
+      assertBigintId(reminderId,'reminder id'),assertBigintId(deliveryId,'delivery id'));
+  }
+
   async acknowledgeWebReminderDelivery(userId: string, deliveryId: string) {
     if (!await this.repo.acknowledgeWebReminderDelivery(userId, assertBigintId(deliveryId, 'delivery id'))) {
       throw new ConflictException('Web reminder delivery has not been displayed');
@@ -1535,6 +1694,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
   async createReminder(userId: string, dto: CreateReminderDto,
     voice?: { expectedVersion: string; immediate: boolean }): Promise<PersonalReminderRecord> {
     let message = (dto.message ?? '').trim().normalize('NFC');
+    if(/^\[pa-22:/i.test(message)) throw new BadRequestException('Reserved deadline warning namespace');
     if (!message) {
       throw new BadRequestException('Reminder message must not be empty');
     }
@@ -1655,6 +1815,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       const current = await this.repo.findReminderByIdRaw(id, conn, true, userId);
       if (!current) throw new NotFoundException('Personal reminder was not found');
       if (current.user_id !== userId) throw new ForbiddenException('Reminder owner mismatch');
+      if(/^\[pa-22:/i.test(current.message) || /^\[pa-22:/i.test(dto.message??''))
+        throw new BadRequestException('Use deadline warning configuration for PA-22');
       const revision = voice?.expectedRevision ?? dto.expected_revision;
       if (revision && revision !== current.revision) throw new ConflictException('Reminder snapshot changed');
       if (voice && current.deliveries.some(d => d.channel === 'VOICE' && d.device_id !== voice.deviceId))

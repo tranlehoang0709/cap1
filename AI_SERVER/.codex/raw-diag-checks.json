@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "five-scale arithmetic/SNR synthetic fixture",
+    "valid",
+    "crc",
+    "gap",
+    "dropped",
+    "frame_gap"
+  ],
+  "status": "PASS",
+  "scope": "offline synthetic protocol/arithmetic only; no COM, network, inference or microphone measurement"
+}

@@ -1,0 +1,17 @@
+[
+  "BE/src/modules/personal-assistant/recurrence.ts",
+  "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+  "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+  "BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts",
+  "BE/src/modules/calendar/reminder-storage.ts",
+  "BE/src/modules/calendar/reminder-receipt.ts",
+  "BE/src/modules/calendar/voice-mutation.ts",
+  "BE/src/modules/calendar/calendar.repository.ts",
+  "BE/src/modules/calendar/calendar.service.ts",
+  "BE/src/modules/calendar/tool-execution.controller.ts",
+  "BE/src/modules/calendar/tool-execution.dto.ts",
+  "BE/src/modules/calendar/confirmation.service.ts",
+  "AI_SERVER/app/services/calendar_voice.py",
+  "AI_SERVER/app/services/reminder_voice.py",
+  "AI_SERVER/app/personal_assistant/backend_schedule.py"
+]

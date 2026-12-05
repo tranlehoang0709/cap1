@@ -1,0 +1,36 @@
+[
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 41,
+    "deleted": 2,
+    "lines": [
+      "@@ -331,8 +331,32 @@",
+      "@@ -819,6 +843,21 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/calendar_voice.py",
+    "added": 5,
+    "deleted": 0,
+    "lines": [
+      "@@ -3568,6 +3568,11 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/reminder_voice.py",
+    "added": 4,
+    "deleted": 3,
+    "lines": [
+      "@@ -112,9 +112,9 @@",
+      "@@ -125,7 +125,8 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/tests/test_multi_intent.py",
+    "added": 28,
+    "deleted": 0,
+    "lines": [
+      "@@ -0,0 +1,28 @@"
+    ]
+  }
+]

@@ -415,7 +415,34 @@ export class CreatePlanDto {
   sessions?: CreatePlanSessionSeedDto[];
 }
 
+export class SavedPlanSlotDto {
+  @Matches(/^[1-9]\d{0,18}$/)
+  task_id!: string;
+
+  @IsISO8601()
+  starts_at!: string;
+
+  @IsISO8601()
+  ends_at!: string;
+}
+
 export class UpdatePlanDto {
+  @IsOptional() @Matches(/^[a-f0-9]{64}$/) source_version?: string;
+  @IsOptional()
+  @Matches(/^[a-f0-9]{64}$/)
+  expected_version?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  allow_conflict?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SavedPlanSlotDto)
+  slots?: SavedPlanSlotDto[];
+
+
   @ApiPropertyOptional({ description: 'Explicit confirmation for a plan with supplied steps' })
   @IsOptional()
   @IsBoolean()
@@ -941,4 +968,10 @@ export class UpdateMemoryDto {
   @Min(0)
   @Max(1)
   confidence?: number | null;
+}
+
+export class SavedPlanCancellationDto {
+  @IsIn(['remaining','session']) scope!: 'remaining'|'session';
+  @IsOptional() @IsInt() @Min(1) @Max(365) session_number?: number;
+  @IsOptional() @Matches(/^[a-f0-9]{64}$/) expected_version?: string;
 }

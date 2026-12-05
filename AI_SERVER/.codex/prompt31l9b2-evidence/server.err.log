@@ -1,0 +1,6 @@
+INFO:     Started server process [17688]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-04T19:00:55.416996+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-04T19:00:55.417352+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=17688 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:48002 (Press CTRL+C to quit)

@@ -1770,7 +1770,7 @@ export function PersonalAssistantExtensions() {
 
   // Recurring delete scope modal
   const [deleteEventTarget, setDeleteEventTarget] = useState<PersonalEvent | null>(null);
-  const [deleteEventScope, setDeleteEventScope] = useState<'single' | 'future' | 'series'>('single');
+  const [deleteEventScope, setDeleteEventScope] = useState<'single' | 'series'>('single');
 
   // Reminder modal (Create / Edit + Task/Event link + Offset)
   const [remDialogOpen, setRemDialogOpen] = useState(false);
@@ -1909,17 +1909,21 @@ export function PersonalAssistantExtensions() {
     }
   }
 
-  async function handleDeleteEvent(ev: PersonalEvent, scope: 'single' | 'future' | 'series' = 'single') {
+  async function handleDeleteEvent(ev: PersonalEvent, scope: 'single' | 'series' = 'single') {
     setBusyId(`ev-${ev.occurrence_id ?? ev.id}`); setError(''); setNotice('');
     try {
-      await api('personalEventDelete', {
+      if (ev.is_recurring && (!ev.version || (scope==='single' && !ev.original_start_at)))
+        throw new Error('Hãy tải lại lịch để xác minh buổi và phiên bản trước khi xóa.');
+      const result=await api<{success:boolean;id:string;queued_deliveries?:number}>('personalEventDelete', {
         params: { id: ev.id },
         query: ev.is_recurring
-          ? { scope, ...(ev.recurrence_index !== null ? { occurrence_index: String(ev.recurrence_index) } : {}) }
-          : undefined,
+          ? { scope,expected_version:ev.version!, ...(scope==='single' ? {original_start_at:ev.original_start_at!} : {}) }
+          : (ev.version?{expected_version:ev.version}:undefined),
       });
+      if (result.success!==true || String(result.id)!==ev.id) throw new Error('Chưa xác minh được kết quả xóa. Hãy tải lại lịch, không tự gửi lại thao tác.');
       setDeleteEventTarget(null);
-      setNotice(scope === 'series' ? 'Đã xóa toàn bộ chuỗi sự kiện.' : 'Đã xóa sự kiện.');
+      setNotice((scope === 'series' ? 'Đã xóa toàn bộ chuỗi sự kiện.' : 'Đã xóa buổi đã chọn.')+
+        (result.queued_deliveries ? ' Thông báo đã xếp hàng có thể vẫn phát; chưa xác minh được thu hồi.' : ''));
       eventsState.reload();
     } catch (err) {
       setError((err as Error).message);
@@ -2101,13 +2105,15 @@ export function PersonalAssistantExtensions() {
     }
   }
 
-  type WebDelivery = { id: string; delivery_id: string; message: string; starts_at: string | null };
+  type WebDelivery = { kind?: 'deadline' | 'calendar'; id: string; delivery_id: string; message: string; starts_at: string | null };
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [webDeliveries, setWebDeliveries] = useState<WebDelivery[]>([]);
   const [displayed, setDisplayed] = useState<Set<string>>(() => new Set());
   const displayRequests = useRef(new Set<string>());
   const dueWebReminders = webDeliveries.filter((row) =>
-    row.starts_at === null || Date.parse(row.starts_at) > nowMs);
+    (row.starts_at === null || Date.parse(row.starts_at) > nowMs)
+    && (row.kind !== 'deadline' || !reminders.some(rem => rem.id === row.id
+      && rem.deliveries.some(delivery => delivery.acknowledged_at))));
   const reloadRemindersRef = useRef(remindersState.reload);
   useEffect(() => { reloadRemindersRef.current = remindersState.reload; }, [remindersState.reload]);
 
@@ -2237,7 +2243,7 @@ export function PersonalAssistantExtensions() {
               >
                 <div>
                   <strong>{rem.message}</strong>{' '}
-                  {rem.starts_at && <span className="muted">(Lịch bắt đầu {date(rem.starts_at)})</span>}
+                  {rem.kind !== 'deadline' && rem.starts_at && <span className="muted">(Lịch bắt đầu {date(rem.starts_at)})</span>}
                 </div>
                 <Button
                   type="button"
@@ -2381,12 +2387,8 @@ export function PersonalAssistantExtensions() {
                               type="button"
                               disabled={busyId === `ev-${ev.occurrence_id ?? ev.id}`}
                               onClick={() => {
-                                if (ev.is_recurring) {
-                                  setDeleteEventTarget(ev);
-                                  setDeleteEventScope('single');
-                                } else {
-                                  void handleDeleteEvent(ev, 'single');
-                                }
+                                setDeleteEventTarget(ev);
+                                setDeleteEventScope('single');
                               }}
                             >
                               <Trash2 size={14} aria-hidden="true" /> Xóa
@@ -2721,16 +2723,16 @@ export function PersonalAssistantExtensions() {
         title="Xác nhận xóa sự kiện lặp"
       >
         <div className="form-stack">
-          <p>Chọn phạm vi xóa cho sự kiện <strong>{deleteEventTarget?.title}</strong>:</p>
+          <p>Xóa <strong>{deleteEventTarget?.title}</strong>, {date(deleteEventTarget?.start_at ?? '')}
+            {deleteEventTarget?.end_at ? ` đến ${date(deleteEventTarget.end_at)}` : ''}. Chọn phạm vi trước khi xác nhận:</p>
           <label>
             Phạm vi xóa
             <select
               value={deleteEventScope}
-              onChange={(e) => setDeleteEventScope(e.target.value as 'single' | 'future' | 'series')}
+              onChange={(e) => setDeleteEventScope(e.target.value as 'single' | 'series')}
             >
               <option value="single">Chỉ xóa lần xuất hiện này</option>
-              <option value="future">Xóa từ lần này trở đi</option>
-              <option value="series">Xóa toàn bộ chuỗi sự kiện</option>
+              {deleteEventTarget?.is_recurring && <option value="series">Xóa toàn bộ chuỗi sự kiện</option>}
             </select>
           </label>
           <div className="form-actions">

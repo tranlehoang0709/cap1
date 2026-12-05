@@ -1,0 +1,125 @@
+{
+  "files": [
+    {
+      "path": "BE/src/modules/calendar/voice-mutation.ts",
+      "added": 96,
+      "removed": 9
+    },
+    {
+      "path": "BE/src/modules/calendar/calendar.repository.ts",
+      "added": 5,
+      "removed": 7
+    },
+    {
+      "path": "BE/src/modules/calendar/calendar.service.ts",
+      "added": 4,
+      "removed": 1
+    },
+    {
+      "path": "BE/src/modules/calendar/tool-execution.controller.ts",
+      "added": 2,
+      "removed": 1
+    },
+    {
+      "path": "BE/src/modules/calendar/tool-execution.dto.ts",
+      "added": 2,
+      "removed": 0
+    },
+    {
+      "path": "BE/src/modules/calendar/confirmation.service.ts",
+      "added": 3,
+      "removed": 1
+    },
+    {
+      "path": "BE/src/modules/calendar/reminder-storage.ts",
+      "added": 33,
+      "removed": 1
+    },
+    {
+      "path": "AI_SERVER/app/services/calendar_voice.py",
+      "added": 82,
+      "removed": 17
+    },
+    {
+      "path": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+      "added": 9,
+      "removed": 3
+    },
+    {
+      "path": "AI_SERVER/app/personal_assistant/schema.py",
+      "added": 3,
+      "removed": 0
+    },
+    {
+      "path": "AI_SERVER/app/personal_assistant/prompts/domains/calendar_reminders.md",
+      "added": 1,
+      "removed": 0
+    },
+    {
+      "path": "AI_SERVER/app/personal_assistant/semantic_roles.py",
+      "added": 5,
+      "removed": 1
+    },
+    {
+      "path": "BE/test/recurring-update.spec.ts",
+      "added": 145,
+      "removed": 0
+    },
+    {
+      "path": "AI_SERVER/tests/test_recurring_update.py",
+      "added": 135,
+      "removed": 0
+    }
+  ],
+  "added": 525,
+  "removed": 41,
+  "checks": {
+    "backend_focused": {
+      "passed": 57,
+      "failed": 0
+    },
+    "ai_focused": {
+      "passed": 147,
+      "failed": 0
+    },
+    "legacy_calendar_boundary": {
+      "passed": 32,
+      "failed": 15,
+      "before_prompt19_passed": 32,
+      "before_prompt19_failed": 15,
+      "method": "snapshot loaded only in test-process memory; workspace source unchanged"
+    },
+    "typescript_build": "PASS; isolated output AI_SERVER/.codex/prompt19-backend-build",
+    "python_ast": "PASS",
+    "runtime": "NOT TESTED",
+    "database_mutations": 0,
+    "inference_calls": 0
+  },
+  "schema": {
+    "instance_source": "BE/.env, read-only INFORMATION_SCHEMA; not proof of active Backend process configuration",
+    "database": "aiva_iot",
+    "tables": 37,
+    "present": [
+      "location",
+      "description",
+      "recurrence_rule",
+      "recurrence_exceptions",
+      "duration_minutes",
+      "voice_mutation_receipts"
+    ],
+    "missing": [
+      "series_id",
+      "recurrence_index",
+      "recurrence_exception"
+    ]
+  },
+  "blockers": [
+    "Single occurrence UPDATE: existing implementation needs missing series/occurrence columns; no supported recurrence_exceptions JSON writer/contract exists. No schema change or invented encoding.",
+    "Unbounded series or non-empty/unsupported exceptions: complete scope cannot be safely verified.",
+    "Legacy generic PATCH endpoint refuses recurring targets; use existing scope-bound confirmed delegated flow.",
+    "Relative reminders reference event master only; no occurrence-specific delivery linkage exists in current runtime contract.",
+    "Attempted or uncertain deliveries are never replayed; invalid active absolute times require changing/disabling reminder before event update.",
+    "15 legacy calendar test failures reproduced before Prompt19; runtime Xiaozhi verification remains pending."
+  ],
+  "status": "BLOCKED for complete Prompt19 acceptance; supported finite whole-series path implemented and focused tests passed"
+}

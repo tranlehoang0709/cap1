@@ -1,0 +1,110 @@
+ M .vscode/settings.json
+ M AI_SERVER/app/personal_assistant/backend_schedule.py
+ M AI_SERVER/app/personal_assistant/delete_semantics.py
+ M AI_SERVER/app/personal_assistant/dialogue.py
+ M AI_SERVER/app/personal_assistant/memory_contracts.py
+ M AI_SERVER/app/personal_assistant/memory_workflow.py
+ M AI_SERVER/app/personal_assistant/planning.py
+ M AI_SERVER/app/personal_assistant/planning_context.py
+ M AI_SERVER/app/personal_assistant/planning_engine.py
+ M AI_SERVER/app/personal_assistant/prompt.py
+ M AI_SERVER/app/personal_assistant/prompts/domains/calendar_reminders.md
+ M AI_SERVER/app/personal_assistant/prompts/domains/tasks_plans_progress.md
+ M AI_SERVER/app/personal_assistant/schema.py
+ M AI_SERVER/app/personal_assistant/semantic_roles.py
+ M AI_SERVER/app/personal_assistant/tool_boundary.py
+ M AI_SERVER/app/personal_assistant/tool_contracts.py
+ M AI_SERVER/app/personal_assistant/tool_planning.py
+ M AI_SERVER/app/personal_assistant/tool_registry.py
+ M AI_SERVER/app/robot_gateway.py
+ M AI_SERVER/app/services/calendar_voice.py
+ M AI_SERVER/app/services/live_local.py
+ M AI_SERVER/app/services/memory_confirmation.py
+ M AI_SERVER/app/services/planning_voice.py
+ M AI_SERVER/app/services/reminder_voice.py
+ M AI_SERVER/app/services/voice_memory.py
+ M AI_SERVER/logs/ai_server.log
+ M AI_SERVER/logs/ai_server.log.1
+ M AI_SERVER/run_local.cmd
+ M AI_SERVER/tests/test_funnel_gateway.py
+ M AI_SERVER/tests/test_memory_tool_contracts.py
+ M AI_SERVER/tests/test_planning_engine.py
+ M BE/src/modules/calendar/calendar.controller.ts
+ M BE/src/modules/calendar/calendar.repository.ts
+ M BE/src/modules/calendar/calendar.service.ts
+ M BE/src/modules/calendar/confirmation.service.ts
+ M BE/src/modules/calendar/planning-commit.ts
+ M BE/src/modules/calendar/reminder-receipt.ts
+ M BE/src/modules/calendar/reminder-storage.ts
+ M BE/src/modules/calendar/tool-execution.controller.ts
+ M BE/src/modules/calendar/tool-execution.dto.ts
+ M BE/src/modules/calendar/voice-mutation.ts
+ M BE/src/modules/devices/dto/memory-update.dto.ts
+ M BE/src/modules/devices/memory-confirmation.service.ts
+ M BE/src/modules/devices/memory-update-confirmation.ts
+ M BE/src/modules/devices/ownership.repository.ts
+ M BE/src/modules/devices/ownership.service.ts
+ M BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts
+ M BE/src/modules/personal-assistant/personal-assistant.controller.ts
+ M BE/src/modules/personal-assistant/personal-assistant.repository.ts
+ M BE/src/modules/personal-assistant/personal-assistant.service.ts
+ M BE/src/modules/personal-assistant/recurrence.ts
+ M BE/test/occurrence-binding.spec.ts
+ M BE/test/occurrence-json.spec.ts
+ M BE/test/ownership.spec.ts
+ M BE/test/pa-tri-logic.spec.ts
+ M BE/test/planning-commit.spec.ts
+ M BE/test/planning-context.spec.ts
+ M BE/test/recurring-update.spec.ts
+ M BE/test/reminder-mutations.spec.ts
+ M frontend/next-app/src/components/user/PersonalAssistantTasks.tsx
+ M frontend/next-app/src/lib/personal-assistant.ts
+ M "l\341\273\207nh ch\341\272\241y h\341\273\207 th\341\273\221ng.txt"
+?? .codex/prompt31-acceptance/
+?? AI_SERVER/.codex/
+?? AI_SERVER/docs/superpowers/
+?? AI_SERVER/logs/ai_server.log.5
+?? AI_SERVER/logs/prompt30b/
+?? AI_SERVER/run_gemma_local.cmd
+?? AI_SERVER/tests/test_business_alignment_31k5.py
+?? AI_SERVER/tests/test_calendar_boundary_31k8a.py
+?? AI_SERVER/tests/test_calendar_query_31i3.py
+?? AI_SERVER/tests/test_calendar_reminder_31i1.py
+?? AI_SERVER/tests/test_calendar_root_31k8d.py
+?? AI_SERVER/tests/test_context_31f.py
+?? AI_SERVER/tests/test_deadline_warning.py
+?? AI_SERVER/tests/test_execution_reconciliation_dispatch.py
+?? AI_SERVER/tests/test_intent_dialogue_31k3.py
+?? AI_SERVER/tests/test_memory_acceptance_31l.py
+?? AI_SERVER/tests/test_memory_crud_31l1.py
+?? AI_SERVER/tests/test_memory_language_31l3.py
+?? AI_SERVER/tests/test_memory_natural_31l6.py
+?? AI_SERVER/tests/test_multi_intent.py
+?? AI_SERVER/tests/test_multi_intent_dispatch.py
+?? AI_SERVER/tests/test_pa_voice_reads_v6.py
+?? AI_SERVER/tests/test_recurring_create_31j1.py
+?? AI_SERVER/tests/test_recurring_delete.py
+?? AI_SERVER/tests/test_runtime_routing_31b.py
+?? AI_SERVER/tests/test_saved_plan_update.py
+?? AI_SERVER/tests/test_semantic_contract_31l8.py
+?? AI_SERVER/tests/test_task_priority_create.py
+?? AI_SERVER/tests/test_task_update_31k1.py
+?? BE/logs/prompt30b/
+?? BE/src/modules/calendar/deadline-warning.ts
+?? BE/test/deadline-warning.spec.ts
+?? BE/test/execution-reconciliation.spec.ts
+?? BE/test/fixtures/
+?? BE/test/memory-voice-31l1.spec.ts
+?? BE/test/recurring-delete.spec.ts
+?? BE/test/saved-plan-cancellation.spec.ts
+?? BE/test/saved-plan-update.spec.ts
+?? conflict_backend.txt
+?? frontend/next-app/tests/recurring-delete.test.ts
+?? git
+?? service_base.txt
+?? service_v4.txt
+?? service_v5.txt
+?? xiaozhi-esp32/build-ag02-20261202/
+?? xiaozhi-esp32/build-ag02-functional-20261203/
+?? xiaozhi-esp32/build-ag02-raw-20261203/
+?? xiaozhi-esp32/build-prompt17e-20261202-120017/

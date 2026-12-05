@@ -1,0 +1,132 @@
+diff --git a/AI_SERVER/app/services/live_local.py b/AI_SERVER/app/services/live_local.py
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -331,8 +331,32 @@
+             return 'Bạn muốn thực hiện thao tác nào, với đối tượng nào?'
+         if multi and len(analysis.operations) < 2:
+             return 'Bạn muốn thay đổi nhiều thông tin của một mục hay thao tác với các mục riêng? Hãy nói rõ từng mục.'
+-        if multi or len(analysis.operations) != 1:
+-            return 'Phiên giọng nói chưa hỗ trợ thực hiện cả chuỗi yêu cầu này. Bạn muốn xử lý bước nào trước?'
++        if len(analysis.operations) > 1:
++            operations = analysis.operations
++            if all(op.action == 'query' and not op.depends_on for op in operations):
++                replies = []
++                for op in operations:
++                    audio_context.check()
++                    single = analysis.model_copy(update={'operations':[op]})
++                    replies.append(await handle_validated_analysis(single,read_features=read_features))
++                return ' '.join(reply for reply in replies if reply)
++            if (len(operations)==2 and (operations[0].feature,operations[0].action)==('PA-01','create')
++                    and (operations[1].feature,operations[1].action)==('PA-02','create')
++                    and not operations[0].depends_on and operations[1].depends_on==[operations[0].id]):
++                offset = operations[1].entities.reminder_offset_minutes
++                if type(offset) is not int or not 0<=offset<=10080:
++                    return 'Bạn muốn nhắc trước lịch bao nhiêu phút? Chưa tạo lịch hoặc nhắc nhở.'
++                if (calendar_workflow.stop_snapshot(context,'calendar') or calendar_workflow.reminders.pending(context)
++                        or calendar_workflow.has_task_draft(context) or other_pending()):
++                    return 'Bạn hãy hoàn tất hoặc hủy yêu cầu đang chờ trước khi tạo lịch kèm nhắc nhở.'
++                reply = await calendar_workflow.start_recovered_create(
++                    operations[0],context,schedule,audio_context)
++                draft = calendar_workflow._drafts.get(calendar_workflow._key(context))
++                if draft and draft.get('operation')=='create':
++                    draft['requested_reminder_offset'] = offset
++                    return (reply or 'Bạn hãy bổ sung thông tin lịch còn thiếu.') + f' Sau khi lưu lịch, sẽ chuẩn bị nhắc trước {offset} phút để bạn xác nhận.'
++                return reply or 'Chưa chuẩn bị được lịch. Nhắc nhở chưa được thực hiện.'
++            return 'Chuỗi này có thao tác chưa được tích hợp với hợp đồng xác nhận chung. Chưa thực hiện thay đổi nào.'
+         op = analysis.operations[0]
+         trace_event('intent.validated_scope', 'END', context=audio_context,
+                     feature=op.feature, action=op.action)
+@@ -819,6 +843,21 @@
+ 
+     # Compound requests must not accidentally execute just the first clause.
+     if compound:
++        linked = re.fullmatch(
++            r'(?P<calendar>.+?)(?:,?\s+)(?:và|va|rồi|roi)\s+'
++            r'(?:nhắc|nhac)(?:\s+(?:tôi|minh|toi))?(?:\s+(?:trước|truoc))?\s+'
++            r'(?P<value>\d{1,5})\s*(?P<unit>phút|phut|giờ|gio)[.!]?', transcript.strip(),re.I)
++        if (linked and calendar_workflow._calendar_intent(linked['calendar'])=='create'
++                and not pending_routes() and not calendar_workflow.reminders.pending(context)):
++            offset = int(linked['value']) * (60 if calendar_workflow._fold(linked['unit'])=='gio' else 1)
++            if 0<=offset<=10080:
++                reply = await calendar_workflow.handle(linked['calendar'],context,schedule,audio_context)
++                draft = calendar_workflow._drafts.get(calendar_workflow._key(context))
++                if draft and draft.get('operation')=='create':
++                    draft['requested_reminder_offset'] = offset
++                    return handled('compound_request',(reply or 'Bạn hãy bổ sung thông tin lịch.') +
++                                   f' Sau khi lưu lịch, sẽ chuẩn bị nhắc trước {offset} phút để bạn xác nhận.')
++                return handled('compound_request',reply or 'Chưa tạo lịch và nhắc nhở.')
+         return handled('compound_request', await semantic_fallback(multi=True))
+ 
+     if calendar_workflow.has_task_draft(context):
+diff --git a/AI_SERVER/app/services/calendar_voice.py b/AI_SERVER/app/services/calendar_voice.py
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -3568,6 +3568,11 @@
+             draft['state'] = 'SUCCESS'
+             _trace('transition', context, state='COMPLETED', reason='read_after_write_verified')
+             self._drafts.pop(key, None)
++            if draft.get('requested_reminder_offset') is not None:
++                proposal = await self.reminders.offer(
++                    event_id, context, adapter, request_context, offset=draft['requested_reminder_offset'])
++                return ('Đã lưu lịch. ' + proposal if proposal else
++                        'Đã lưu lịch. Chưa chuẩn bị được nhắc nhở đã yêu cầu.')
+             proposal = await self.reminders.offer(event_id, context, adapter, request_context)
+             return f'Đã lưu lịch. {proposal}' if proposal else 'Đã lưu lịch.'
+         if not draft and confirmation == ConfirmationKind.CONFIRM:
+diff --git a/AI_SERVER/app/services/reminder_voice.py b/AI_SERVER/app/services/reminder_voice.py
+--- a/AI_SERVER/app/services/reminder_voice.py
++++ b/AI_SERVER/app/services/reminder_voice.py
+@@ -112,9 +112,9 @@
+                     and (not clock or self.calendar._event_time(row, 'starts_at').strftime('%H:%M')
+                          == f'{clock[0]:02d}:{clock[1]:02d}'))]
+ 
+-    async def offer(self, event_id, context, adapter, request_context):
++    async def offer(self, event_id, context, adapter, request_context, *, offset=None):
+         key = self.calendar._key(context)
+-        if (key in self._offer_disabled or not hasattr(adapter, 'reminder_exchange')
++        if ((offset is None and key in self._offer_disabled) or not hasattr(adapter, 'reminder_exchange')
+                 or not adapter.supports('reminder.create') or self.pending(context)):
+             return None
+         try:
+@@ -125,7 +125,8 @@
+                         and row.get('status') not in ('cancelled', 'completed')
+                         and not row.get('recurrence_rule') and not row.get('series_id')
+                         and row.get('version') and not self.pending(context)):
+-                    return await self._prepare(row, 10, context, adapter, request_context, proactive=True)
++                    return await self._prepare(row, 10 if offset is None else offset,
++                                               context, adapter, request_context, proactive=offset is None)
+         except (BackendError, HTTPError, TimeoutError, ValueError, KeyError, TypeError):
+             request_context.check()
+         return None
+diff --git a/AI_SERVER/tests/test_multi_intent.py b/AI_SERVER/tests/test_multi_intent.py
+--- a/AI_SERVER/tests/test_multi_intent.py
++++ b/AI_SERVER/tests/test_multi_intent.py
+@@ -0,0 +1,28 @@
++import asyncio
++from app.services.audio_context import AudioContext
++from tests.test_reminder_mutations import setup
++
++
++def test_explicit_linked_reminder_preserves_offset_and_requires_its_confirmation():
++    async def run():
++        reminders, context, backend, request, event = setup()
++        original = backend.reminder_exchange
++        calls = []
++
++        async def exchange(action, payload, *args):
++            calls.append((action, payload))
++            if action == 'query':
++                return {'items': [], 'total': 0}
++            if action == 'create-prepare':
++                return {'pending_id': 'server-proposal'}
++            return await original(action, payload, *args)
++
++        backend.reminder_exchange = exchange
++        reply = await reminders.offer('11', context, backend,
++                                                AudioContext(deadline=None), offset=25)
++        assert 'đúng không' in reply
++        prepared = next(payload for action,payload in calls if action == 'create-prepare')
++        assert prepared['event_id'] == '11'
++        assert prepared['offset_minutes'] == 25
++        assert not any(action == 'create-confirm' for action,_ in calls)
++    asyncio.run(run())

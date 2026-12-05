@@ -1,0 +1,429 @@
+diff --git a/AI_SERVER/app/personal_assistant/planning.py b/AI_SERVER/app/personal_assistant/planning.py
+--- a/AI_SERVER/app/personal_assistant/planning.py
++++ b/AI_SERVER/app/personal_assistant/planning.py
+@@ -105,6 +105,19 @@
+             raise ValueError('Planning semantic analysis is unavailable')
+         return await self.semantic.analyze(transcript, key=self.key, reference_time=reference_time,
+                                            timezone=timezone, context=request_context)
++
++    async def availability(self, operation, schedule, *, reference, zone, request_context):
++        self._check_session()
++        period, missing = planning_period(operation,schedule,reference,zone)
++        if missing:
++            return Allocation(missing=missing)
++        if period.end - period.start > timedelta(days=62):
++            return Allocation(missing=('shorter_range',))
++        context = await self.reader.read(self.session,period,request_context)
++        self._check_session()
++        if context.key != self.key:
++            raise PermissionError('Planning context owner mismatch')
++        return allocate(operation,schedule,context,reference=reference,zone=zone)
+ 
+     async def revise_from_text(self, revision, activity_key, transcript, *, request_context,
+                                reference_time):
+@@ -221,8 +234,8 @@
+             for activity in schedule.activities))
+         if (goal and not operation.entities.preferred_period and self.semantic
+                 and not context.blockers and needs_habit_hint):
+-            habit = await self.semantic.habit(goal, context.habits, analysis.model,
+-                                             self.key, request_context)
++            candidates = [item for item in context.habits if item.content.casefold()==goal.casefold()]
++            habit = candidates[0] if len(candidates)==1 else None
+         allocation = allocate(operation, schedule, context, reference=analysis.reference_time,
+                               zone=zone, habit=habit, retained=retained)
+         if retained and (allocation.missing or allocation.blockers):
+@@ -351,7 +364,7 @@
+             self._saving = False
+ 
+ 
+-def format_draft(draft: PlanningDraft):
++def format_draft(draft: PlanningDraft, *, max_slots=None):
+     if draft.dialogue.confirmation == 'DECLINED':
+         return 'Đã hủy bản dự thảo kế hoạch.'
+     allocation = draft.allocation
+@@ -379,11 +392,13 @@
+ 
+     scheduled = sum(not slot.activity.optional for slot in allocation.slots)
+     lines = [f'{goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']
+-    for slot in allocation.slots:
++    for slot in allocation.slots[:max_slots]:
+         duration_note = ' đề xuất' if slot.proposed_duration else ''
+         optional = ' (tùy chọn)' if slot.activity.optional else ''
+         lines.append(f'{hours(slot.interval)} · {slot.activity.title}{optional} '
+                      f'({slot.duration_minutes} phút{duration_note})')
++    if max_slots is not None and len(allocation.slots)>max_slots:
++        lines.append(f'Còn {len(allocation.slots)-max_slots} buổi trong phương án.')
+     if draft.schedule.planning_type == 'free_time':
+         lines.extend(hours(interval) for interval in allocation.free)
+         if not allocation.free:
+@@ -398,7 +413,7 @@
+         lines.append(f'{hours(interval)} có lịch trùng và chỉ được đưa ra để bạn cân nhắc.')
+     if allocation.unscheduled:
+         lines.append(f'Còn thiếu {len(allocation.unscheduled)} buổi trong giới hạn hiện tại. '
+-                     'Bạn muốn giảm số buổi, kéo dài khoảng thời gian, đổi khung giờ ưu tiên '
++                     'Bạn muốn thêm ngày, mở rộng khung giờ, gia hạn deadline '
+                      'hay điều chỉnh thời lượng?')
+     elif draft.dialogue.confirmation == 'CONFIRMED':
+         lines.append('Bạn đã xác nhận bản dự thảo này.')
+diff --git a/AI_SERVER/app/personal_assistant/planning_engine.py b/AI_SERVER/app/personal_assistant/planning_engine.py
+--- a/AI_SERVER/app/personal_assistant/planning_engine.py
++++ b/AI_SERVER/app/personal_assistant/planning_engine.py
+@@ -282,14 +282,20 @@
+ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext, *,
+              reference: datetime, zone: ZoneInfo, habit: Habit | None = None,
+              retained: tuple[Slot, ...] = (), preserve_order=False) -> Allocation:
+-    if operation.feature != 'PA-06' or operation.action not in ('create', 'update'):
++    availability = operation.action == 'query' and schedule.planning_type == 'free_time'
++    if operation.feature != 'PA-06' or (operation.action not in ('create', 'update') and not availability):
+         raise ValueError('Scheduling requires a PA-06 proposal')
+     period, missing = planning_period(operation, schedule, reference, zone)
+     wake = schedule.wake_time if schedule.wake_time is not None else context.wake_time
+     sleep = schedule.sleep_time if schedule.sleep_time is not None else context.sleep_time
+-    if wake is None:
++    calendar_only = availability or (operation.action == 'create' and bool(schedule.required_period))
++    # A calendar query has no lifestyle prerequisite. Explicit windows also
++    # take precedence over saved daily availability for a new proposal.
++    if calendar_only:
++        wake = sleep = None
++    if wake is None and not calendar_only:
+         missing += ('wake_time',)
+-    if sleep is None:
++    if sleep is None and not calendar_only:
+         missing += ('sleep_time',)
+     pending_tasks = tuple(row for row in context.tasks if row.get('status') not in ('completed', 'cancelled'))
+     goal = operation.entities.goal or operation.entities.title
+@@ -299,7 +305,7 @@
+         missing += ('constraints',)
+     if missing or context.blockers:
+         return Allocation(period=period, missing=missing, blockers=context.blockers)
+-    if wake == sleep or wake.tzinfo is not None or sleep.tzinfo is not None:
++    if not calendar_only and (wake == sleep or wake.tzinfo is not None or sleep.tzinfo is not None):
+         raise ValueError('Invalid wake/sleep window')
+     preferred = operation.entities.preferred_period
+     if preferred is not None and preferred not in PERIODS:
+@@ -319,7 +325,9 @@
+                                    row.get('deadline'), row.get('priority') or 'medium')
+                           for row in pending_tasks)
+             schedule = replace(schedule, activities=tasks)
+-    windows = tuple(_windows(period, reference, wake, sleep, zone))
++    windows = ((Interval(max(period.start, reference), period.end),)
++               if calendar_only and reference < period.end else
++               () if calendar_only else tuple(_windows(period, reference, wake, sleep, zone)))
+     if schedule.excluded_weekdays or schedule.earliest_time is not None:
+         allowed = []
+         day = period.start.astimezone(zone).date()
+diff --git a/AI_SERVER/app/services/planning_voice.py b/AI_SERVER/app/services/planning_voice.py
+--- a/AI_SERVER/app/services/planning_voice.py
++++ b/AI_SERVER/app/services/planning_voice.py
+@@ -1,5 +1,5 @@
+ """Voice dispatch for clearly activated PA-06 requests and scoped draft controls."""
+-from datetime import datetime
++from datetime import datetime, timedelta
+ import re
+ from zoneinfo import ZoneInfo
+ 
+@@ -8,6 +8,8 @@
+ from app.personal_assistant.confirmation import ConfirmationKind, normalize_confirmation
+ from app.personal_assistant.planning import format_draft, planning_control
+ from app.personal_assistant.planning_context import PlanningCommitError
++from app.personal_assistant.planning_engine import Interval, Schedule
++from app.personal_assistant.schema import Analysis, Entities, Operation, Temporal
+ from app.personal_assistant.understanding import UnderstandingError
+ 
+ 
+@@ -20,6 +22,18 @@
+ _ORDINAL = re.compile(r'\bbuoi thu\s+(\d+|nhat|hai|ba|tu|nam|sau|bay|tam|chin|muoi)\b')
+ _ORDINALS = ('nhat', 'hai', 'ba', 'tu', 'nam', 'sau', 'bay', 'tam', 'chin', 'muoi')
+ _EXPLICIT_SAVE = re.compile(r'\bluu (?:ban du thao|ke hoach)\b')
++_FREE = re.compile(
++    r'(?:(?:hay |cho toi |giup toi )?)(?:tim|xem|kiem tra|de xuat) '
++    r'(?:cac )?(?:khung gio|khoang thoi gian|gio) ranh'
++    r'(?: (?P<duration>\d{1,3}) (?P<unit>phut|gio))?(?: (?:vao |trong )?(?P<range>.+))?')
++_FREE_QUESTION = re.compile(
++    r'(?P<range>.+?) (?:toi |minh )?(?:con )?ranh (?:khi nao|luc nao|gio nao)')
++_DIRECT_PLAN = re.compile(
++    r'(?:hãy |hay )?(?:lập|lap|tạo|tao|lên|len) (?:kế hoạch|ke hoach) '
++    r'(?P<title>[^,;.!?]+?) (?P<count>\d{1,2}) (?:buổi|buoi),? '
++    r'(?:mỗi|moi) (?:buổi|buoi) (?P<duration>\d{1,3}) (?P<unit>phút|phut|giờ|gio) '
++    r'(?:vào|vao) (?:buổi |buoi )?(?P<period>sáng|sang|trưa|trua|chiều|chieu|tối|toi) '
++    r'(?:trong )?(?P<range>.+)',re.I)
+ 
+ 
+ def activated_planning(normalized):
+@@ -30,11 +44,88 @@
+ 
+ 
+ class PlanningVoiceFlow:
+-    def __init__(self, engine, *, clock=lambda: datetime.now(_ZONE)):
++    def __init__(self, engine, *, clock=lambda: datetime.now(_ZONE), calendar=None):
+         self.engine = engine
+         self.clock = clock
++        self.calendar = calendar
++
++    async def read_availability(self, text, context, *, operation=None, schedule=None):
++        normalized = normalize_confirmation(text)
++        match = _FREE.fullmatch(normalized) or _FREE_QUESTION.fullmatch(normalized)
++        if not match and operation is None:
++            return None
++        zone = ZoneInfo(self.calendar.timezone) if self.calendar else _ZONE
++        now = self.clock()
++        duration = operation.entities.duration_minutes if operation else None
++        schedule = schedule or Schedule('free_time')
++        if match:
++            if not self.calendar or not match['range']:
++                return 'Bạn muốn xem giờ rảnh trong ngày hoặc khoảng nào?'
++            if not self.calendar._SAVED_RANGE.fullmatch(match['range']):
++                return None
++            try:
++                start,end,_ = self.calendar._saved_range(match['range'])
++            except (ValueError, OverflowError):
++                return 'Bạn muốn xem giờ rảnh vào ngày nào?'
++            if match.groupdict().get('duration'):
++                duration = int(match['duration']) * (60 if match['unit']=='gio' else 1)
++                if duration < 1:
++                    return 'Bạn cần bao nhiêu phút rảnh?'
++            operation = Operation(id='op1',intent='availability',feature='PA-06',action='query',
++                source_text=text,entities=Entities(
++                    start=Temporal(raw=match['range'],date=start.date().isoformat()),
++                    end=Temporal(raw=match['range'],date=(end-timedelta(microseconds=1)).date().isoformat())))
++            schedule = Schedule('free_time', required_window=Interval(start,end))
++        try:
++            allocation = await self.engine.availability(operation,schedule,reference=now,zone=zone,request_context=context)
++        except (BackendError, ValueError, PermissionError, TimeoutError):
++            return 'Chưa xác minh được lịch rảnh.'
++        if allocation.blockers:
++            return 'Chưa đủ dữ liệu lịch bận để xác minh giờ rảnh.'
++        if allocation.missing:
++            return 'Bạn muốn xem ngày nào hoặc một khoảng không quá 62 ngày?'
++        windows = [slot for slot in allocation.free
++                   if not duration or slot.end-slot.start >= timedelta(minutes=duration)]
++        if not windows:
++            return 'Không có khoảng rảnh phù hợp trong phạm vi này.'
++        shown = []
++        for slot in windows[:3]:
++            left, right = slot.start.astimezone(zone), slot.end.astimezone(zone)
++            if duration:
++                right = (slot.start+timedelta(minutes=duration)).astimezone(zone)
++            end_format = '%H:%M' if left.date() == right.date() else '%d/%m %H:%M'
++            shown.append(f'{left:%d/%m %H:%M} đến {right:{end_format}}')
++        label = 'Khung giờ đề xuất' if duration else 'Khoảng rảnh'
++        return label + ': ' + '; '.join(shown) + ('. Còn khoảng khác.' if len(windows)>3 else '.')
++
++    def direct_plan(self, text, now):
++        match = _DIRECT_PLAN.fullmatch(text.strip(' .!?'))
++        if not match or not self.calendar:
++            return None
++        phrase = normalize_confirmation(match['range'])
++        if not self.calendar._SAVED_RANGE.fullmatch(phrase):
++            return None
++        start,end,_ = self.calendar._saved_range(phrase)
++        period = {'sang':'MORNING','trua':'NOON','chieu':'AFTERNOON','toi':'EVENING'}[
++            normalize_confirmation(match['period'])]
++        count,duration = int(match['count']),int(match['duration'])
++        if normalize_confirmation(match['unit'])=='gio':
++            duration *= 60
++        if not count or not duration:
++            return None
++        operation = Operation(id='op1',intent='plan.create',feature='PA-06',action='create',source_text=text,
++            entities=Entities(goal=match['title'].strip(),session_count=count,duration_minutes=duration,
++                start=Temporal(raw=match['range'],date=start.date().isoformat()),
++                end=Temporal(raw=match['range'],date=(end-timedelta(microseconds=1)).date().isoformat())))
++        return (Analysis(raw_input=text,scope='pa',operations=[operation],model='direct',
++            timezone=self.calendar.timezone,reference_time=now),
++            Schedule('date_range',required_window=Interval(start,end),required_period=period))
+ 
+     async def handle(self, text, context, *, other_pending=False, proposal=None):
++        if proposal is None:
++            availability = await self.read_availability(text,context)
++            if availability is not None:
++                return availability
+         normalized = normalize_confirmation(text)
+         draft = self.engine.current
+         pending = draft is not None and draft.dialogue.confirmation != 'DECLINED'
+@@ -50,16 +141,24 @@
+         try:
+             if new:
+                 if proposal is None:
+-                    analysis, schedule = await self.engine.analyze(
+-                        text, activated=True, reference_time=now, request_context=context)
++                    direct = self.direct_plan(text,now)
++                    if direct is None:
++                        if not context.claim_semantic_recovery():
++                            return 'Bạn hãy nêu mục tiêu, số buổi, thời lượng và phạm vi ngày còn thiếu.'
++                        direct = await self.engine.analyze(
++                            text, activated=True, reference_time=now, request_context=context)
++                    analysis, schedule = direct
+                 else:
+                     analysis, schedule = proposal
+                     context.check()
+                     if analysis.raw_input != text:
+                         raise ValueError('Planning proposal belongs to a different turn')
++                if schedule.planning_type == 'free_time':
++                    operation = analysis.operations[0].model_copy(update={'action':'query'})
++                    return await self.read_availability(text,context,operation=operation,schedule=schedule)
+                 updated = await self.engine.propose(analysis, schedule, request_context=context,
+                     expected_revision=draft.revision if draft else None)
+-                return format_draft(updated)
++                return format_draft(updated,max_slots=3)
+             decision = planning_control(text)
+             if decision == ConfirmationKind.CONFIRM:
+                 self.engine.confirm(draft.revision, text)
+@@ -69,6 +168,10 @@
+                 return format_draft(self.engine.decline(draft.revision, text))
+             if not _FOLLOWUP.search(normalized):
+                 return None
++            if draft.dialogue.analysis.model == 'direct':
++                return 'Bạn hãy nêu lại đề xuất với số buổi, thời lượng, ngày và khung giờ mới.'
++            if not context.claim_semantic_recovery():
++                return 'Bạn hãy nêu rõ buổi và thời gian cần đổi.'
+             ordinal = _ORDINAL.search(normalized)
+             if ordinal:
+                 token = ordinal[1]
+@@ -81,7 +184,7 @@
+             else:
+                 updated = await self.engine.revise_plan_from_text(
+                     draft.revision, text, reference_time=now, request_context=context)
+-            return format_draft(updated)
++            return format_draft(updated,max_slots=3)
+         except PlanningCommitError as error:
+             if error.status == 'CONFLICT':
+                 return 'Backend từ chối lưu vì dữ liệu lịch hoặc kế hoạch đã đổi. Bạn muốn chỉnh bản dự thảo thế nào?'
+diff --git a/AI_SERVER/app/services/live_local.py b/AI_SERVER/app/services/live_local.py
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -242,6 +242,12 @@
+                            decision=confirmation.value, scope=scope,
+                            operation=calendar_pending['operation'] if calendar_pending else None)
+     weak_features = _weak_business_features(normalized)
++    if planning_flow is not None and not compound:
++        availability = getattr(planning_flow,'read_availability',None)
++        if availability is not None:
++            answer = await availability(transcript,audio_context)
++            if answer is not None:
++                return handled('planning_availability',answer)
+     # Reuse the established independent-chat boundary for both pending and IDLE.
+     ordinary_chat = (not features and not weak_features and (
+         re.fullmatch(r'(?:cam on(?: ban)?|chao ban|tam biet|ban khoe khong)(?: nhe| nha| a)?', normalized)
+@@ -332,6 +338,9 @@
+                     feature=op.feature, action=op.action)
+         if op.feature == 'PA-02':
+             return await calendar_workflow.reminders.from_operation(op, context, schedule, audio_context)
++        if (op.feature == 'PA-06' and op.action == 'query' and planning_flow is not None
++                and re.search(r'\branh\b', normalize_confirmation(transcript))):
++            return await planning_flow.read_availability(transcript,audio_context,operation=op)
+         if op.feature == 'PA-06' and op.action in ('cancel','delete'):
+             return 'Bạn muốn hủy một buổi hay phần còn lại của kế hoạch đã lưu? Hãy nêu rõ tên kế hoạch.'
+         if op.feature == 'PA-06' and op.action == 'update':
+@@ -1329,7 +1338,7 @@
+         timeout_seconds=getattr(state.local_llm_settings, 'timeout_seconds', 15.0))
+     planning_flow = PlanningVoiceFlow(PlanningEngine(
+         session, PlanningContextReader(schedule, planning_context_api=True),
+-        PlanningSemantic(understanding)))
++        PlanningSemantic(understanding)), calendar=calendar_workflow)
+     memory_dialogue = None
+     memory_sessions = getattr(state, 'pa_analysis_sessions', None)
+     if memory_sessions is not None and getattr(state, 'pa_workflows', None) is not None:
+diff --git a/AI_SERVER/tests/test_planning_engine.py b/AI_SERVER/tests/test_planning_engine.py
+--- a/AI_SERVER/tests/test_planning_engine.py
++++ b/AI_SERVER/tests/test_planning_engine.py
+@@ -57,6 +57,35 @@
+     assert interval(1, 7, 8).intersection(interval(1, 8, 9)) is None
+     assert subtract((interval(1, 7, 12),), (interval(1, 8, 10),)) == (
+         interval(1, 7, 8), interval(1, 10, 12))
++
++
++def test_direct_availability_and_numbered_plan_share_allocator_without_model():
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.planning_voice import PlanningVoiceFlow
++
++    class ContextReader:
++        async def read(self, session, period, request_context):
++            return PlanningContext(KEY, busy=(interval(1, 7, 9), interval(1, 8, 10)))
++
++        async def commit(self, *args):
++            raise AssertionError('Preview must not write')
++
++    async def run():
++        engine = PlanningEngine(SimpleNamespace(key=KEY,valid=True), ContextReader())
++        flow = PlanningVoiceFlow(engine,clock=lambda:NOW,calendar=CalendarVoiceWorkflow(clock=lambda:NOW))
++        reply = await flow.handle('Tìm khung giờ rảnh 30 phút ngày mai', RequestContext())
++        assert '00:00 đến 00:30' in reply and '10:00 đến 10:30' in reply
++        assert engine.current is None
++        request = 'Lập kế hoạch Piano 2 buổi, mỗi buổi 30 phút vào buổi sáng ngày mai'
++        reply = await flow.handle(request,RequestContext())
++        assert '2/2 buổi' in reply
++        assert [slot.duration_minutes for slot in engine.current.allocation.slots] == [30,30]
++        slots = engine.current.allocation.slots
++        assert all(not slot.interval.intersection(interval(1,7,10)) for slot in slots)
++        assert slots[0].interval.end <= slots[1].interval.start
++        assert engine.current.dialogue.confirmation=='UNCONFIRMED'
++        assert 'hủy' in await flow.handle('Không đồng ý',RequestContext())
++    asyncio.run(run())
+ 
+ 
+ def test_pa06_b02_occurrence_exceptions_and_overnight_utc_boundary():
+diff --git a/BE/src/modules/calendar/planning-commit.ts b/BE/src/modules/calendar/planning-commit.ts
+--- a/BE/src/modules/calendar/planning-commit.ts
++++ b/BE/src/modules/calendar/planning-commit.ts
+@@ -148,6 +148,28 @@
+          VALUES (?, ?, ?, ?, 'pending', 'MEDIUM', 0, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP()${linkColumn ? ',?' : ''})`,
+         [userId, planId, index + 1, slot.title, slot.endsAt, ...linkValue]);
+     }
++    const [storedPlans] = await connection.execute<RowDataPacket[]>(
++      'SELECT title,goal,status FROM personal_plans WHERE user_id=? AND id=?', [userId,planId]);
++    const [storedTasks] = await connection.execute<RowDataPacket[]>(
++      `SELECT ${schema.taskNumber} AS step,title,due_at,status,
++         ${schema.taskEvent ? 'event_id' : schema.taskResult ? "JSON_UNQUOTE(JSON_EXTRACT(result,'$.pa06_event_id'))" : 'NULL'} AS linked_event
++       FROM personal_tasks WHERE user_id=? AND plan_id=? ORDER BY ${schema.taskNumber}`, [userId,planId]);
++    const [storedEvents] = await connection.execute<RowDataPacket[]>(
++      `SELECT id,title,start_at,end_at,status FROM personal_events
++       WHERE user_id=? AND id IN (${eventIds.map(()=>'?').join(',')})`, [userId,...eventIds]);
++    const storedPlan = storedPlans[0];
++    if (storedPlan?.title!==proposal.title || storedPlan.goal!==proposal.goal || storedPlan.status!=='active'
++        || storedTasks.length!==proposal.sessions.length || storedEvents.length!==eventIds.length
++        || proposal.sessions.some((slot,index)=>{
++          const task=storedTasks[index];
++          const event=storedEvents.find(row=>String(row.id)===eventIds[index]);
++          return Number(task.step)!==index+1 || task.title!==slot.title || task.status!=='pending'
++            || +new Date(task.due_at)!==+slot.endsAt || String(task.linked_event)!==eventIds[index]
++            || !event || event.title!==slot.title || event.status!=='scheduled'
++            || +new Date(event.start_at)!==+slot.startsAt || +new Date(event.end_at)!==+slot.endsAt;
++        })) {
++      throw new ConflictException('Planning commit readback mismatch');
++    }
+     await connection.execute(
+       `INSERT INTO audit_logs (actor_user_id,action,entity_type,entity_id,metadata,occurred_at)
+        VALUES (?, 'pa06.plan.commit', 'personal_plan', ?, JSON_OBJECT('operation_id', ?, 'fingerprint', ?,
+diff --git a/BE/test/planning-commit.spec.ts b/BE/test/planning-commit.spec.ts
+--- a/BE/test/planning-commit.spec.ts
++++ b/BE/test/planning-commit.spec.ts
+@@ -17,6 +17,13 @@
+     const execute = jest.fn(async (sql: string, args: unknown[]) => {
+       if (sql.startsWith('SELECT id FROM users')) return [[{ id: '7' }]];
+       if (sql.includes('SELECT entity_id')) return [saved ? [saved] : []];
++      if (sql.startsWith('SELECT title,goal,status'))
++        return [[{title:draft.title,goal:draft.goal,status:'active'}]];
++      if (sql.includes('AS linked_event'))
++        return [[{step:1,title:draft.sessions[0].title,due_at:draft.sessions[0].ends_at,status:'pending',linked_event:'9'}]];
++      if (sql.startsWith('SELECT id,title,start_at,end_at,status'))
++        return [[{id:'9',title:draft.sessions[0].title,start_at:draft.sessions[0].starts_at,
++          end_at:draft.sessions[0].ends_at,status:'scheduled'}]];
+       if (sql.includes('INSERT INTO audit_logs')) {
+         staged = { entity_id: args[1], metadata: { fingerprint: args[3] } };
+       }
+@@ -85,4 +92,15 @@
+     fixture.context.occurrences[0] = { key: 'series:4', starts_at: future(40), ends_at: future(50) };
+     await expect(fixture.commit()).resolves.toMatchObject({ plan_id: '9' });
+   });
++
++  it('rolls back when the saved event cannot be read back for the owner', async () => {
++    const {commit,connection}=setup();
++    const original=connection.execute.getMockImplementation()!;
++    connection.execute.mockImplementation(async (sql,args)=>
++      sql.startsWith('SELECT id,title,start_at,end_at,status') ? [[]] : original(sql,args));
++    await expect(commit()).rejects.toThrow('readback mismatch');
++    expect(connection.rollback).toHaveBeenCalledTimes(1);
++    expect(connection.commit).not.toHaveBeenCalled();
++    expect(connection.execute.mock.calls.some(([sql])=>sql.includes('INSERT INTO audit_logs'))).toBe(false);
++  });
+ });

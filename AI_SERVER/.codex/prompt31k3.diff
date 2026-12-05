@@ -1,0 +1,295 @@
+--- a/AI_SERVER/app/personal_assistant/semantic_roles.py
++++ b/AI_SERVER/app/personal_assistant/semantic_roles.py
+@@ -141,7 +141,7 @@
+ 
+ 
+ _CALENDAR_WHEN = (r'(?:(?:l[u\u00fa]c|v[a\u00e0]o)\s+)?'
+-                  r'(?:(?:khi|l[u\u00fa]c|v[a\u00e0]o)\s+n[a\u00e0]o|'
++                  r'(?:(?:khi|l[u\u00fa]c|v[a\u00e0]o|bu[o\u1ed5]i)\s+n[a\u00e0]o|'
+                   r'(?:m[a\u1ea5]y|bao)\s+gi[o\u1edd])')
+ _CALENDAR_QUERY_TAIL = re.compile(
+     rf'(?<!\S)(?:(?P<duration>(?:k[e\u00e9]o\s+d[a\u00e0]i\s+)?bao\s+l[a\u00e2]u|'
+@@ -157,6 +157,15 @@
+ 
+ def calendar_query_tail(text):
+     return _CALENDAR_QUERY_TAIL.search(text) or _CALENDAR_QUERY_HEAD.match(text)
++
++
++def calendar_activity_question(utterance):
++    """Identify a timing question about a first-person activity."""
++    return bool(calendar_query_tail(utterance)
++                and re.search(rf'\b{_CALENDAR_SUBJECT}\s+(?:(?:sẽ|se)\s+)?'
++                              r'(?:học|hoc|họp|hop|tập|tap|làm|lam|đi|di)\s+\w', utterance, re.I)
++                and not re.search(r'\b(?:thường|thuong|thói quen|thoi quen|sở thích|so thich|'
++                                  r'muốn|muon|cần|can|nên|nen|có thể|co the)\b', utterance, re.I))
+ 
+ 
+ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
+@@ -203,9 +212,18 @@
+         if time_question:
+             add('MODIFIER', time_question.span())
+             projection = calendar_evidence_projection(utterance, occupied)
++    if operation == 'query' and not named and calendar_activity_question(utterance):
++        subject = re.match(rf'^[\s,.;:!?-]*(?:{_CALENDAR_GREETING})?[\s,.;:!?-]*'
++                           rf'(?:(?:thì|thi)\s+)?{_CALENDAR_SUBJECT}\s+(?:(?:sẽ|se)\s+)?',
++                           projection, re.I)
++        if subject:
++            add('SUBJECT', subject.span())
++            projection = calendar_evidence_projection(utterance, occupied)
+     if operation in _CALENDAR_ACTIONS:
+         scope = (rf'(?:(?P<scope>{_DELETE_ALL}|{_DELETE_MULTIPLE})\s+)?'
+                  if operation == 'delete' else '')
++        object_pattern = (_CALENDAR_OBJECT if operation in ('query', 'create')
++                          else rf'(?:{_CALENDAR_OBJECT}|buổi|buoi)')
+         grammar = re.compile(
+             rf'^[\s,;:!-]*(?:{_CALENDAR_GREETING})?'
+             rf'(?:(?P<leading_beneficiary>{_CALENDAR_BENEFICIARY})\s+)?'
+@@ -213,7 +231,7 @@
+             rf'(?:(?P<negation>{_CALENDAR_NEGATION})(?=\W|$)\s*)?'
+             r'(?:(?P<modality>muốn|cần|sẽ|hãy|muon|can|se|hay)\s+)?'
+             rf'(?:(?P<predicate_negation>{_CALENDAR_NEGATION})(?=\W|$)\s*)?'
+-            rf'(?:(?P<action>{_CALENDAR_ACTIONS[operation]})\s+{scope}(?P<object>{_CALENDAR_OBJECT})(?=\W|$))?',
++            rf'(?:(?P<action>{_CALENDAR_ACTIONS[operation]})\s+{scope}(?P<object>{object_pattern})(?=\W|$))?',
+             re.I)
+         header = grammar.match(projection)
+         for field, role in (
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -25,7 +25,7 @@
+     SimilarityWeights, normalized_levenshtein_similarity, hybrid_entity_similarity,
+ )
+ from app.personal_assistant.semantic_roles import (
+-    calendar_evidence_projection, calendar_named_title, calendar_query_tail, extract_calendar_roles,
++    calendar_activity_question, calendar_evidence_projection, calendar_named_title, calendar_query_tail, extract_calendar_roles,
+     grounded_calendar_title, normalize_utterance,
+ )
+ from app.personal_assistant.confirmation import (
+@@ -190,17 +190,22 @@
+         question_utterance = has_explicit_question_or_conditional_form(source)
+         if re.match(r'^(?:khong|dung|chua)\b', command):
+             return None
+-        if re.match(
++        if (re.match(
+                 r'^(?:(?:hay|cho (?:toi|minh)|toi muon|vui long|ban) )*'
+                 r'(?:cap nhat(?: lai)?|sua|doi|chuyen|lui)(?: (?:gio(?: bat dau| ket thuc)?|ngay|ten|mo ta|dia diem|thoi luong))?'
+                 r'(?: (?:ca chuoi|toan bo chuoi|tat ca (?:cac )?buoi|mot buoi|buoi nay))?'
+-                r'\s+(?:lich|su kien)\b', command):
++                r'\s+(?:lich|su kien|buoi(?=\s+[^,;!?]+\s+(?:sang|thanh)\s+(?:\d|ngay\b)))\b', command)
++                and not re.search(r'\bke hoach\b', command)):
+             return None if question_utterance else 'update'
+         explicit_delete = bool(re.search(r'\b(?:xoa|huy|bo)\b.{0,100}\b(?:lich|su kien)\b|\b(?:lich|su kien)\b.{0,100}\b(?:xoa|huy|bo)\b', command))
+         # A deletion verb with a temporal/activity target is only a candidate
+         # intent; _begin_saved still performs authorized lookup and confirmation.
+         activity_delete = bool(re.search(r'\b(?:xoa|huy|bo)\b.{0,100}\b(?:di|nua|thoi)\b', command))
+         activity_delete = activity_delete and bool(re.search(r'\b(?:hom nay|ngay mai|ngay kia|sang|trua|chieu|toi)\b', command))
++        activity_delete = activity_delete or bool(re.match(
++            r'^(?:hay )?(?:xoa|huy|bo) buoi (?:hoc|hop|tap)\b', command)
++            and re.search(r'\b(?:hom nay|ngay mai|ngay kia|ngay \d)', command)
++            and not re.search(r'\bke hoach\b', command))
+         if (explicit_delete or activity_delete) and command not in ('huy lich nhap', 'xoa lich nhap', 'bo lich nhap'):
+             return None if question_utterance else 'delete'
+         schedule_noun = bool(re.search(r'\b(lich|lich trinh|su kien)\b', text))
+@@ -211,8 +216,9 @@
+             re.search(r'\b(lich|lich trinh|su kien)\b.{0,50}\b(gi|nao|bao gio|luc nao|may gio)\b', text),
+             re.search(r'\b(hom nay|mai|ngay mai|sang mai|trua mai|chieu mai|toi mai)\b.{0,40}\bco\s+lich\b', text),
+         ))
+-        if query:
++        if query or calendar_activity_question(source):
+             return 'query'
++        question_utterance = question_utterance or bool(calendar_query_tail(source))
+         temporal_frame = re.search(
+             r'^mai(?=\W|$)|\b(?:hom nay|ngay mai|ngay kia|ngay\s+\d{1,2}(?:/|\s+thang\s+)\d{1,2}|'
+             r'(?:luc|vao|tu)\s+\d{1,2}\s*(?:gio\b|h(?=\d|\b)|:))', text)
+@@ -223,7 +229,6 @@
+             re.search(r'\b(len lich)\b', text),
+             re.search(r'\b(muon|se|can)\s+(hoc|hop|tap|lam|di)\b', text),
+             temporal_frame and personal_intent,
+-            re.search(r'\b(hom nay|mai|ngay mai|ngay\s+\d{1,2}|luc\s+\d{1,2})\b.{0,70}\b(hoc|hop|tap|lam|di)\b', text),
+         ))
+         if not create and not question_utterance and re.search(r'\b(?:lich|su kien)\b', command):
+             create = bool(re.search(r'\b(?:tao|them|dat|sap xep|len|muon|se|can)\b', command))
+@@ -1298,6 +1303,17 @@
+                      'tuan nay': 'Tuần này', 'tuan sau': 'Tuần sau'}[followup[1]]
+             return await self._read_schedule(start, end, label, recent[4].get('title_filter'),
+                                              context, adapter, request_context)
++        named_followup = re.fullmatch(r'(?:thế|the|vậy|vay)\s+(?:còn|con)\s+(.+?)\s*[?!.]*',
++                                      re.sub(rf'^(?:hello|xin chào|alo)[\s,.!?:-]+', '', transcript.strip(),
++                                             flags=re.I), re.I)
++        if (named_followup and recent and recent[1] == 'calendar'
++                and recent[3] == 'schedule.query' and recent[4].get('title_filter')
++                and recent[4].get('window') and context.delegation_token
++                and self._calendar_intent(transcript) in (None, 'query')):
++            start, end, label = recent[4]['window']
++            return await self._read_schedule(start, end, label, named_followup[1],
++                                             context, adapter, request_context,
++                                             attribute=recent[4].get('attribute'))
+         if re.match(r'(?:(?:hay|toi muon|toi can|giup toi|vui long) )*'
+                     r'(?:xoa|huy|sua|doi|cap nhat|tao|them|lap|danh dau)\b', command):
+             return None
+@@ -1464,9 +1480,10 @@
+             return str(error)
+         temporal = self._calendar_temporal_spans(temporal_source, query_period)
+         question = re.sub(rf'\b{re.escape(query_period)}\b', ' ', command) if query_period else command
+-        question = ' '.join(question.split())
++        question = ' '.join(re.findall(r'\w+', question))
+         if not named and re.fullmatch(
+-                r'(?:(?:toi|minh) )?(?:da |dang |con |se )?co '
++                r'(?:(?:kiem tra|xem|liet ke|cho (?:toi|minh) xem)(?: (?:cac|danh sach))? |'
++                r'(?:(?:kiem tra|xem) )?(?:(?:toi|minh) )?(?:da |dang |con |se |dau )?co )'
+                 r'(?:lich(?: trinh)?|su kien)(?: (?:gi|nao))?(?: khong)?', question):
+             return await self._read_schedule(start, end, label, None, context, adapter, request_context)
+         representation = extract_calendar_roles(original, 'query', temporal, named)
+@@ -1494,9 +1511,13 @@
+             return 'Hiện không thể truy vấn lịch của bạn.'
+         items = [item for item in items if item.get('status') != 'cancelled']
+         if title_filter:
+-            items = [item for item in items if self._fold(item.get('title') or '') == self._fold(title_filter)]
++            target = self._fold(title_filter)
++            exact = [item for item in items if self._fold(item.get('title') or '') == target]
++            items = exact or [item for item in items if re.search(
++                rf'(?<!\w){re.escape(target)}(?!\w)', self._fold(item.get('title') or ''))]
+         self.remember_recent_query(context, 'calendar', items, read_tool='schedule.query',
+-                                   read_args={'title_filter': title_filter})
++                                   read_args={'title_filter': title_filter, 'window': (start, end, label),
++                                              'attribute': attribute})
+         if not items and title_filter:
+             return f'Không tìm thấy lịch {title_filter}. Phạm vi đã kiểm tra: {label}.'
+         if not items:
+@@ -4006,6 +4027,8 @@
+                          'repeat_weekdays', 'requested_reminder_offset'):
+                 if update.get(name) and (name != 'title' or title_prefix or field == 'title'):
+                     candidate[name] = update[name]
++            if candidate == draft:
++                return self._ask_missing(draft)
+             parsed = candidate
+             _trace('collect', context, reason='follow_up', missing=self._missing(parsed))
+         elif intent != 'create':
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -360,7 +360,7 @@
+             return await handled('calendar_query', reply)
+     if (confirmation == ConfirmationKind.OTHER and not reminder_timing_query
+             and may_be_personal_memory_query(transcript)
+-            and calendar_intent not in ('create', 'update', 'delete')
++            and calendar_intent is None
+             and (not compound or set(features) <= {'PA-04', 'PA-05'})):
+         key = session.key
+         if not getattr(session, 'valid', False):
+@@ -1729,12 +1729,16 @@
+             resolved_confirmation_scope=(scope if calendar_pending is not None else None),
+             update_analyzer=analyzer)
+         if (collection and confirmation == ConfirmationKind.OTHER
+-                and not calendar_workflow.schedule_query_only
+                 and reply == collection['question']
+-                and (features or _contextual_request(normalized)
+-                     or calendar_workflow.has_collection_recovery_evidence(transcript))
+                 and calendar_workflow.collection_recovery_context(context) == collection):
+-            return await handled('calendar_workflow', await recover_calendar_collection(collection))
++            if (not calendar_workflow.schedule_query_only
++                    and (features or _contextual_request(normalized)
++                         or calendar_workflow.has_collection_recovery_evidence(transcript))):
++                recovered = await recover_calendar_collection(collection)
++                if recovered != collection['question']:
++                    return await handled('calendar_workflow', recovered)
++            return await handled('calendar_workflow',
++                                 'Tôi chưa hiểu phần bạn vừa nói. Bạn muốn bổ sung hay hủy lịch nháp?')
+     if reply is not None:
+         return await handled('calendar_workflow', reply)
+     # A memory-shaped request must terminate in the memory workflow. Falling
+--- a/AI_SERVER/app/services/voice_memory.py
++++ b/AI_SERVER/app/services/voice_memory.py
+@@ -114,7 +114,8 @@
+         return True
+     folded = _fold_query(value)
+     if (re.search(r'\b(?:toi|minh)\b', folded)
+-            and re.search(r'\b(?:thong tin ca nhan|so thich|thoi quen|noi song|ten cua|thuong lam)\b', folded)
++            and (re.search(r'\b(?:thong tin ca nhan|so thich|thoi quen|noi song|ten cua)\b', folded)
++                 or re.search(r'\b(?:toi|minh) thuong\s+\w', folded))
+             and re.search(r'[?？]|\b(?:gi|nao|dau|may|liet ke|nhac lai|da luu)\b', folded)):
+         return True
+     if not (_RECALL_QUESTION.search(value) or _RECALL_LIST_REQUEST.search(value)
+--- /dev/null
++++ b/AI_SERVER/tests/test_intent_dialogue_31k3.py
+@@ -0,0 +1,82 @@
++import asyncio
++
++import pytest
++
++from app.personal_assistant.tool_boundary import BackendToolReply
++from app.services.calendar_voice import CalendarVoiceWorkflow
++from app.services.voice_memory import may_be_personal_memory_query
++from tests.test_multi_intent_dispatch import Fixture, task
++
++
++@pytest.mark.parametrize(('text', 'expected'), [
++    ('Hôm nay tôi có lịch gì?', 'query'),
++    ('Kiểm tra ngày mai tôi có lịch gì?', 'query'),
++    ('Ngày kia đâu có lịch gì', 'query'),
++    ('Liệt kê lịch tuần này', 'query'),
++    ('Xem lịch trình hôm nay', 'query'),
++    ('Tìm lịch tập piano cho tôi', 'query'),
++    ('Ngày mai tôi có lịch học vẽ không?', 'query'),
++    ('Khi nào tôi họp nhóm?', 'query'),
++    ('Tôi học tiếng Anh lúc mấy giờ', 'query'),
++    ('Ngày kia, tôi tập yoga lúc nào', 'query'),
++    ('Lịch học guitar kéo dài bao lâu?', 'query'),
++    ('Buổi nào tôi có lịch tập hát?', 'query'),
++    ('Lịch học vẽ kết thúc khi nào?', 'query'),
++    ('Tạo lịch đi bơi', 'create'),
++    ('Lên lịch họp dự án', 'create'),
++    ('Đặt lịch tập piano thứ bảy', 'create'),
++    ('Tôi muốn học vẽ ngày mai', 'create'),
++    ('Ngày mai tôi sẽ họp nhóm', 'create'),
++    ('Đổi tên lịch học vẽ thành vẽ ký họa', 'update'),
++    ('Dời buổi luyện phát âm sang 9 giờ sáng', 'update'),
++    ('Chuyển buổi họp nhóm sang ngày kia', 'update'),
++    ('Hủy lịch tập bơi', 'delete'),
++    ('Xóa lịch học vẽ', 'delete'),
++    ('Bỏ buổi học vẽ ngày mai', 'delete'),
++    ('Tôi thường học piano vào buổi nào?', None),
++    ('Tên tôi là gì?', None),
++    ('Tôi thích loại nhạc nào?', None),
++    ('Ngày mai có thể đi bơi không?', None),
++    ('Hôm qua tôi học vẽ', None),
++    ('Ngày mai họp nhóm', None),
++    ('Hãy kể chuyện vui', None),
++    ('Hủy lịch nháp đang chờ', None),
++    ('Đổi ngày hoàn thành công việc Báo cáo', None),
++    ('Chuyển buổi của kế hoạch Ôn thi sang ngày mai', None),
++])
++def test_calendar_intent_uses_requested_operation(text, expected):
++    assert CalendarVoiceWorkflow._calendar_intent(text) == expected
++
++
++def test_pending_and_followup_use_separate_context():
++    async def run():
++        voice = Fixture([task(1, 'Fixture')])
++        rows = [
++            dict(id='21', title='Học tiếng Nhật', starts_at='2030-12-04T09:00:00+07:00',
++                 ends_at='2030-12-04T10:00:00+07:00', status='scheduled'),
++            dict(id='22', title='Học tiếng Anh', starts_at='2030-12-04T13:00:00+07:00',
++                 ends_at='2030-12-04T14:00:00+07:00', status='scheduled'),
++        ]
++
++        async def query(tool, args, *_, **kwargs):
++            assert tool == 'schedule.query'
++            return BackendToolReply('SUCCESS', {'items': rows})
++
++        voice.adapter.execute = query
++        assert 'mấy giờ' in await voice.say('Tạo lịch gặp đối tác ngày mai')
++        draft = next(iter(voice.calendar._drafts.values()))
++        before = dict(draft)
++        assert 'Nhật' in await voice.say('Ngày mai tôi học tiếng Nhật lúc mấy giờ?')
++        reply = await voice.say('Thế còn tiếng Anh?')
++        assert '13 giờ' in reply and 'tiếng Nhật' not in reply
++        assert 'bổ sung hay hủy lịch nháp' in await voice.say('Một đoạn âm thanh không liên quan')
++        assert next(iter(voice.calendar._drafts.values())) == before
++        await voice.say('Hủy lịch nháp')
++        assert not voice.calendar._drafts
++        assert voice.analyzer_calls == 0
++
++    asyncio.run(run())
++
++
++def test_habit_query_is_admitted_to_memory():
++    assert may_be_personal_memory_query('Tôi thường học piano vào buổi nào?')

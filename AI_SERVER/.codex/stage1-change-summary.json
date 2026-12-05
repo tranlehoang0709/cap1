@@ -1,0 +1,52 @@
+{
+  "baseline_backup": "C:\\Users\\troc\\AppData\\Local\\Temp\\aiva-17ag-stage1-20261202-224111",
+  "files": [
+    {
+      "file": "AI_SERVER/app/services/turn_input.py",
+      "added": 7,
+      "removed": 6
+    },
+    {
+      "file": "AI_SERVER/app/core/local_stt_config.py",
+      "added": 8,
+      "removed": 0
+    },
+    {
+      "file": "AI_SERVER/app/services/live_local.py",
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "file": "AI_SERVER/app/clients/local/stt.py",
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "file": "AI_SERVER/app/api/lan_robot.py",
+      "added": 0,
+      "removed": 4
+    },
+    {
+      "file": "AI_SERVER/app/services/opus_codec.py",
+      "added": 0,
+      "removed": 11
+    },
+    {
+      "file": "AI_SERVER/tests/test_system_runtime_stabilization.py",
+      "added": 4,
+      "removed": 5
+    },
+    {
+      "file": "AI_SERVER/tests/test_input_stage1.py",
+      "added": 144,
+      "removed": 0
+    },
+    {
+      "file": "AI_SERVER/.codex/check_lan_recovery.py",
+      "added": 0,
+      "removed": 1
+    }
+  ],
+  "total_added": 165,
+  "total_removed": 29
+}

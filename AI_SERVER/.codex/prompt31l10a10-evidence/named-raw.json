@@ -1,0 +1,442 @@
+{
+  "case": "named",
+  "changed_fields": [
+    "tool_choice"
+  ],
+  "packets": [
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "role": "assistant",
+            "content": null
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": "Tôi"
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " có"
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " thể"
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " tạo"
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " một"
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " đề"
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " xuất"
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " lịch"
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " cho"
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " bạn"
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": "."
+          }
+        }
+      ],
+      "created": 1796438959,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " Bạn"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " muốn"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " tiêu"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " đề"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " cho"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " sự"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " kiện"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " này"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " là"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " gì"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": " ạ"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": null,
+          "index": 0,
+          "delta": {
+            "content": "?"
+          }
+        }
+      ],
+      "created": 1796438960,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "delta": {}
+        }
+      ],
+      "created": 1796438961,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk"
+    },
+    {
+      "choices": [],
+      "created": 1796438961,
+      "id": "chatcmpl-nGtZAErANaM0gbXH28KIn4q6L4L1BFPC",
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "system_fingerprint": "b12283-f3b407ca1",
+      "object": "chat.completion.chunk",
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 1529,
+        "total_tokens": 1553,
+        "prompt_tokens_details": {
+          "cached_tokens": 1528
+        }
+      },
+      "timings": {
+        "cache_n": 1528,
+        "prompt_n": 1,
+        "prompt_ms": 93.271,
+        "prompt_per_token_ms": 93.271,
+        "prompt_per_second": 10.721446108651135,
+        "predicted_n": 24,
+        "predicted_ms": 1947.257,
+        "predicted_per_token_ms": 84.66334782608696,
+        "predicted_per_second": 11.81148661938306
+      }
+    }
+  ],
+  "first_event_s": 0.11510889999999563,
+  "http": 200,
+  "total_s": 2.062837599999966,
+  "text": "Tôi có thể tạo một đề xuất lịch cho bạn. Bạn muốn tiêu đề cho sự kiện này là gì ạ?",
+  "finish_reason": [
+    "stop"
+  ],
+  "calls": []
+}

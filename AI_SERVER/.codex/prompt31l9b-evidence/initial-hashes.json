@@ -1,0 +1,11 @@
+{
+  "app/models/llm.py": "2a6df262d94825dbecce62bb314b624e9ddb8253ed37abe4195e214656abbfe7",
+  "app/clients/local/llama.py": "775cc86ef7195aa03b69782f1d637c52f187ce58d6557498c38ede578667765e",
+  "app/services/llm.py": "577c4aea4c9f5c508ef4369418e33ad08d95de299d2bc9bf211519f70688d90a",
+  "app/services/live_local.py": "035debaf46b181af76ad563236d5c5d0aefcb6e2ebed962208547bbb3231dbb9",
+  "app/services/orchestrator.py": "dae436ab51c4cb3ac7efa646940484aec5b2c6eebc8cb20ee717b775debad67f",
+  "app/services/backend_execution.py": "fd6d6e78b10a6ac1f5187383e4232f6f69f929a00a780bc9067e4c6c223a0ed5",
+  "app/personal_assistant/tool_registry.py": "bc85029207283b6d30640718c19565f3974011af810092a560e8e67a90ca918a",
+  "app/personal_assistant/dialogue.py": "2913975eefd7a6b6f8886bdc2b8a26d7bfc0637247d3a3db28276bbc4afc50e4",
+  "tests/test_native_tools_31l9a.py": "97b7346a4d8035fbf090d670c77de50cd4c619ebfe25349b4e6bfe02f67e609e"
+}

@@ -1,0 +1,452 @@
+--- before/AI_SERVER/app/models/llm.py
++++ after/AI_SERVER/app/models/llm.py
+@@ -114,7 +114,8 @@
+             or any(not isinstance(message, Message) for message in self.history)
+             or not isinstance(self.config, LLMSettings)
+             or not isinstance(self.tools, tuple) or len(self.tools) > 32
+-            or self.tool_choice != 'auto' or type(self.continuation) is not bool
++            or self.tool_choice not in ('auto', 'required') or type(self.continuation) is not bool
++            or (self.tool_choice == 'required' and not self.tools)
+             or (self.reference_time is not None and (
+                 not isinstance(self.reference_time, datetime) or self.reference_time.utcoffset() is None))
+             or (self.continuation and (not self.history or self.history[-1].role != 'tool'))):
+--- before/AI_SERVER/app/clients/local/llama.py
++++ after/AI_SERVER/app/clients/local/llama.py
+@@ -246,6 +246,8 @@
+                     raise LLMError(LLMErrorCode.INVALID_STREAM) from None
+             if 'reason' not in locals():
+                 raise LLMError(LLMErrorCode.INVALID_STREAM)
++            if request.tool_choice == 'required' and reason != 'tool_calls':
++                raise LLMError(LLMErrorCode.INVALID_STREAM)
+             if reason == 'tool_calls':
+                 if not calls or sorted(calls) != list(range(len(calls))):
+                     raise LLMError(LLMErrorCode.INVALID_STREAM)
+--- before/AI_SERVER/app/services/llm.py
++++ after/AI_SERVER/app/services/llm.py
+@@ -168,7 +168,7 @@
+     async def stream(self, adapter: LLMAdapter, conversation: Conversation, key: ConversationKey,
+                      turn: HalfDuplexTurn, transcript: TranscriptionResult, system_prompt: str,
+                      context: AudioContext, *, tools=(), tool_handler=None,
+-                     max_tool_rounds=2) -> AsyncIterator[TextChunk | LLMResult]:
++                     max_tool_rounds=2, tool_choice='auto') -> AsyncIterator[TextChunk | LLMResult]:
+         stream = None
+         acquired = False
+         try:
+@@ -192,7 +192,7 @@
+                 raise LLMError(LLMErrorCode.INVALID_INPUT)
+             base_request = request
+             reference_time = datetime.now(timezone.utc) if tools else None
+-            request = replace(request, tools=tuple(tools), reference_time=reference_time)
++            request = replace(request, tools=tuple(tools), reference_time=reference_time, tool_choice=tool_choice)
+             tool_history = ()
+             executed = {}
+             tool_ids = set()
+@@ -226,6 +226,8 @@
+                         break
+                 elif isinstance(event, ProviderDone) and type(event.complete) is bool:
+                     done = event
++                    if request.tool_choice == 'required' and done.reason != 'tool_calls':
++                        raise LLMError(LLMErrorCode.INVALID_STREAM)
+                     if done.reason == 'tool_calls':
+                         if (not done.complete or not calls or rounds >= max_tool_rounds
+                                 or output.parts or output.pending):
+@@ -242,7 +244,7 @@
+                         for call in calls:
+                             fingerprint = (call.name, json.dumps(json.loads(call.arguments), sort_keys=True))
+                             if fingerprint not in executed:
+-                                value = await context.run(lambda: tool_handler(base_request, (call,), context))
++                                value = await context.run(lambda: tool_handler(request, (call,), context))
+                                 if (not isinstance(value, (tuple, list)) or len(value) != 1
+                                         or not isinstance(value[0], dict)
+                                         or not isinstance(value[0].get('reply'), str)
+--- before/AI_SERVER/app/services/orchestrator.py
++++ after/AI_SERVER/app/services/orchestrator.py
+@@ -108,7 +108,7 @@
+                  chat_generation_seconds: float = 90,
+                  chat_playback_seconds: float = 180,
+                  chat_segment_chars: int | None = None,
+-                 native_tools=(), native_tool_handler=None,
++                 native_tools=(), native_tool_handler=None, native_tool_choice='auto',
+                  clock_ms: Callable[[], float] = lambda: time.monotonic() * 1000):
+         self.key = key  # Must come from trusted auth, never wire session_id.
+         self.stt, self.llm, self.tts, self.output = stt, llm, tts, output
+@@ -127,6 +127,7 @@
+         self.chat_segment_chars = chat_segment_chars
+         self.native_tools = tuple(native_tools)
+         self.native_tool_handler = native_tool_handler
++        self.native_tool_choice = native_tool_choice
+         self.clock = clock_ms
+         self.conversation = Conversation(key, max_turns=limits.history_turns, max_history_chars=limits.history_chars)
+         self.playback = PlaybackScheduler(key, playback_limits)
+@@ -534,7 +535,8 @@
+                     context.deadline = context.response_started_at + (
+                         self.chat_playback_seconds if self.chat_runner else self.limits.turn_deadline_seconds)
+                 runner = self.chat_runner or self.runner
+-                native_options = ({'tools': self.native_tools, 'tool_handler': self.native_tool_handler}
++                native_options = ({'tools': self.native_tools, 'tool_handler': self.native_tool_handler,
++                                   'tool_choice': self.native_tool_choice}
+                                   if self.native_tools else {})
+                 texts = runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt,
+                                       turn.audio.context, **native_options)
+--- before/AI_SERVER/app/personal_assistant/tool_registry.py
++++ after/AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -176,7 +176,31 @@
+ }
+ 
+ 
+-def native_tool_definitions(allowed_tools, *, proposals=False):
++_NATIVE_CONVERSATION = {
++    'conversation_reply': 'Answer ordinary conversation or general knowledge without Backend access. For stored personal data or business actions use the relevant business tool instead. Do not claim a business action was performed.',
++    'clarification_request': 'Ask a focused clarification when the domain or requested action is genuinely unclear. For a known Calendar CREATE with missing details use event_create_proposal so its workflow collects them.',
++    'unsupported_request': 'Explain briefly when the requested capability is unavailable. Do not claim execution or access to unavailable data.',
++}
++
++
++def native_conversation_result(call, *, enabled=False):
++    """Terminal dialogue choices inside the shared Registry, without execution rights."""
++    if call.name not in _NATIVE_CONVERSATION:
++        return None
++    if not enabled:
++        raise ValueError('Conversation tool not enabled')
++    import json
++    from pydantic import BaseModel, ConfigDict, Field
++    class Reply(BaseModel):
++        model_config = ConfigDict(extra='forbid', strict=True)
++        text: str = Field(min_length=1, max_length=2400)
++    reply = Reply.model_validate(json.loads(call.arguments)).text
++    if not reply.strip():
++        raise ValueError('Empty conversation response')
++    return {'status': call.name, 'reply': reply, 'terminal': True, 'mutated': False}
++
++
++def native_tool_definitions(allowed_tools, *, proposals=False, controls=False):
+     """Expose only caller-verified workflow capabilities; no authority in JSON."""
+     from app.personal_assistant.schema import Entities, MemoryUnderstanding
+     entity_schema = Entities.model_json_schema()
+@@ -204,6 +228,10 @@
+             args['query_fields'].update(minItems=1, uniqueItems=True)
+         args['period_text'] = {'type': 'string', 'maxLength': 300,
+                               'description': 'Exact date/period words from the request; omit if absent.'}
++        if controls and name == 'event_create_proposal':
++            # Reuse the proven sparse create_9 contract. The workflow owns time normalization.
++            args.pop('start', None)
++            args.pop('end', None)
+         description = get_tool(tool_id).purpose
+         required = []
+         if name == 'task_progress_query':
+@@ -216,17 +244,23 @@
+         tools.append({'type': 'function', 'function': {'name': name, 'description': description,
+             'parameters': {'type': 'object', 'properties': args, 'required': required,
+                            'additionalProperties': False}}})
++    if controls:
++        for name, description in _NATIVE_CONVERSATION.items():
++            tools.append({'type': 'function', 'function': {'name': name, 'description': description,
++                'parameters': {'type': 'object', 'properties': {'text': {
++                    'type': 'string', 'minLength': 1, 'maxLength': 2400}},
++                    'required': ['text'], 'additionalProperties': False}}})
+     return tuple(tools)
+ 
+ 
+-def native_tool_analysis(call, request, allowed_tools, *, proposals=False):
++def native_tool_analysis(call, request, allowed_tools, *, proposals=False, controls=False):
+     """Adapt grounded arguments to the existing validated semantic bridge."""
+     import json
+     from datetime import datetime
+     from zoneinfo import ZoneInfo
+     from app.personal_assistant.schema import Entities, Temporal, Operation, Interpretation, MemoryUnderstanding
+     from app.personal_assistant.understanding import guard, quoted_span
+-    definition = next((t for t in native_tool_definitions(allowed_tools, proposals=proposals)
++    definition = next((t for t in native_tool_definitions(allowed_tools, proposals=proposals, controls=controls)
+                        if t['function']['name'] == call.name), None)
+     if definition is None:
+         raise ValueError('Tool is not authorized for this session')
+@@ -242,21 +276,39 @@
+     # A query paraphrase is descriptive only; all lookup dates and grounding
+     # below use the original request, never the model's rewritten sentence.
+     _, feature, action, fields = _NATIVE[call.name]
++    source = request.transcript
++    if controls and call.name == 'event_create_proposal' and isinstance(args.get('title'), str) and args['title']:
++        # A prior clarification is conversation context, never execution proof.
++        # Only authenticated user words supply the missing title; assistant text cannot.
++        previous_tool = next((m for m in reversed(request.history) if m.role == 'tool'), None)
++        try:
++            clarifying = previous_tool is not None and json.loads(previous_tool.text).get('status') == 'clarification_request'
++        except (ValueError, AttributeError):
++            clarifying = False
++        if clarifying and args['title'].casefold() not in source.casefold():
++            previous_user = next((m for m in reversed(request.history) if m.role == 'user'), None)
++            if previous_user and len(previous_user.text) + len(source) <= 16000:
++                source = previous_user.text + chr(10) + source
+     values = {k: args[k] for k in fields if k in args}
+     for field in ('target_query', 'title', 'content'):
+         if field in values:
+             value = values[field]
+             if not isinstance(value, str) or not value:
+                 raise ValueError('Ungrounded field')
+-            quote = quoted_span(value, request.transcript)
++            quote = quoted_span(value, source)
+             if quote.casefold() != value.casefold():
+                 raise ValueError('Non-contiguous native field')
+             values[field] = quote
+     period = args.get('period_text')
+-    if period is not None and (not isinstance(period, str) or not period or period not in request.transcript):
+-        raise ValueError('Ungrounded temporal evidence')
++    if period is not None:
++        if not isinstance(period, str) or not period:
++            raise ValueError('Ungrounded temporal evidence')
++        quote = quoted_span(period, source)
++        if quote.casefold() != period.casefold():
++            raise ValueError('Non-contiguous temporal evidence')
++        period = quote
+     entities = Entities.model_validate(values)
+-    if period and entities.start is None:
++    if period and entities.start is None and not (controls and call.name == 'event_create_proposal'):
+         entities.start = Temporal(raw=period)
+     memory = None
+     if feature == 'PA-04':
+@@ -279,9 +331,9 @@
+             if category == 'all' and entities.target_query:
+                 raise ValueError('A targeted memory query needs a category')
+             entities.category = category
+-    operation = Operation(id='op1', intent=request.transcript[:300], source_text=request.transcript,
++    operation = Operation(id='op1', intent=request.transcript[:300], source_text=source,
+                           feature=feature, action=action, entities=entities, memory=memory)
+-    analysis = guard(Interpretation(scope='pa', operations=[operation]), request.transcript,
++    analysis = guard(Interpretation(scope='pa', operations=[operation]), source,
+                      datetime.now(ZoneInfo('Asia/Ho_Chi_Minh')), 'Asia/Ho_Chi_Minh', request.config.model)
+     # Guard hydrates the full internal model. Restore sparse patch semantics
+     # before the existing workflows inspect model_fields_set for allowed edits.
+--- before/AI_SERVER/app/services/live_local.py
++++ after/AI_SERVER/app/services/live_local.py
+@@ -2080,17 +2080,21 @@
+ async def handle_native_tool_calls(request, calls, audio_context, *, session, schedule,
+                                    calendar_workflow, voice_session_id, allowed_tools,
+                                    proposals=False, memory_dialogue=None, memory_sessions=None,
+-                                   planning_flow=None, understanding=None, history=()):
++                                   planning_flow=None, understanding=None, history=(), controls=False):
+     """Native transport adapter into the same post-STT workflows, not execution rights."""
+-    from app.personal_assistant.tool_registry import native_tool_analysis
++    from app.personal_assistant.tool_registry import native_tool_analysis, native_conversation_result
+     results = []
+     for call in calls:
+         audio_context.check()
+         if not session.valid or session.key != request.key:
+             raise ValueError('Native session changed')
+         try:
+-            analysis = native_tool_analysis(call, request, allowed_tools, proposals=proposals)
+-            reply = await handle_local_voice_transcript(session, request.transcript, audio_context,
++            choice = native_conversation_result(call, enabled=controls)
++            if choice is not None:
++                results.append(choice)
++                continue
++            analysis = native_tool_analysis(call, request, allowed_tools, proposals=proposals, controls=controls)
++            reply = await handle_local_voice_transcript(session, analysis.raw_input, audio_context,
+                 schedule, calendar_workflow, voice_session_id, memory_dialogue, memory_sessions,
+                 planning_flow, understanding=understanding, history=history, native_analysis=analysis)
+             audio_context.check()
+@@ -2099,7 +2103,7 @@
+             write = any(op.action != 'query' for op in analysis.operations)
+             results.append({'status': 'workflow_proposal' if write else 'workflow_read',
+                             'reply': reply or 'Bạn hãy làm rõ yêu cầu.',
+-                            'terminal': write, 'mutated': False})
++                            'terminal': write or request.tool_choice == 'required', 'mutated': False})
+         except (ValueError, UnderstandingError):
+             results.append({'status': 'validation_error', 'reply': 'Bạn hãy nói rõ đối tượng và thông tin cần xử lý.',
+                             'terminal': True, 'mutated': False})
+@@ -2109,7 +2113,8 @@
+     return results
+ 
+ 
+-def create_local_robot(state, ws, session, session_id, version, *, enable_native_tools=False):
++def create_local_robot(state, ws, session, session_id, version, *, enable_native_tools=False,
++                       native_tool_choice='auto'):
+     from app.personal_assistant.planning import PlanningEngine
+     from app.personal_assistant.planning_context import PlanningContextReader
+     from app.personal_assistant.planning_semantic import PlanningSemantic
+@@ -2221,7 +2226,7 @@
+             schedule=schedule, calendar_workflow=calendar_workflow, voice_session_id=session_id,
+             allowed_tools=native_capabilities, proposals=native_proposals, memory_dialogue=memory_dialogue,
+             memory_sessions=memory_sessions, planning_flow=planning_flow, understanding=understanding,
+-            history=orch.conversation.history)
++            history=orch.conversation.history, controls=native_tool_choice == 'required')
+ 
+     input_bytes = state.local_stt.settings.pcm_input_limit_bytes
+     frames = max(1, input_bytes // 1920)
+@@ -2252,9 +2257,11 @@
+                 complex=robot.business_complex_seconds),
+             transcript_handler=transcript_handler, require_chat_admission=True,
+             pa01_session_ref=diagnostic_session_ref,
+-            native_tools=(native_tool_definitions(native_capabilities, proposals=native_proposals)
++            native_tools=(native_tool_definitions(native_capabilities, proposals=native_proposals,
++                                                 controls=native_tool_choice == 'required')
+                           if enable_native_tools else ()),
+-            native_tool_handler=native_handler if enable_native_tools else None)
++            native_tool_handler=native_handler if enable_native_tools else None,
++            native_tool_choice=native_tool_choice)
+         session.bind(orch)
+         # Coalesce direct replies; General Chat opts into sentence streaming.
+         orch.playback.coalesce_segments = True
+--- before/AI_SERVER/.codex/prompt31l9b2-evidence/start_isolated.py
++++ after/AI_SERVER/.codex/prompt31l9b2-evidence/start_isolated.py
+@@ -163,13 +163,14 @@
+             capture('native.reminder_backend',action=action,arguments=payload,result=result,elapsed_ms=(time.monotonic()-started)*1000)
+             return result
+     live.BackendScheduleAdapter=ReadOnlyAdapter
+-    def authorized_catalog(allowed, *, proposals=False):
++    def authorized_catalog(allowed, *, proposals=False, controls=False):
+         permitted = READ_TOOLS | ({'event.create'} if proposals and create_test_active() else set())
+-        return original_definitions(frozenset(allowed) & permitted, proposals=proposals)
++        return original_definitions(frozenset(allowed) & permitted, proposals=proposals, controls=controls)
+     registry.native_tool_definitions=authorized_catalog
+     original_factory=live.create_local_robot
+     def native_factory(*args,**kwargs):
+         kwargs['enable_native_tools']=True
++        kwargs['native_tool_choice']=(CREATE_TEST or {}).get('nativeToolChoice','auto')
+         key=args[2].key
+         allowed=create_test_active(key.user_id,key.device_id)
+         os.environ['CALENDAR_VOICE_WRITES_ENABLED']='true' if allowed else 'false'
+--- before/AI_SERVER/docs/native-tool-calling/verified-method.json
++++ after/AI_SERVER/docs/native-tool-calling/verified-method.json
+@@ -81,5 +81,23 @@
+     "Long-profile/system interaction observed in earlier Calendar query A/B is not proof of a specific offending instruction across domains",
+     "Three free-text execution-safety xfails remain",
+     "Do not keep probing/prompts indefinitely; no Provider/runtime change without evidence"
+-  ]
++  ],
++  "required_development_31l10a11": {
++    "default": "auto",
++    "opt_in": "nativeToolChoice=required in development launcher config; not activated until functional gate passes",
++    "choices": [
++      "conversation_reply",
++      "clarification_request",
++      "unsupported_request",
++      "authorized existing business aliases"
++    ],
++    "named_function_objects": "rejected",
++    "single_inference": "Registry control choices and required workflow reads/proposals terminate in Server reply, no mandatory model continuation",
++    "calendar_arguments": "Required-only catalog reuses sparse create_9 title/query/period_text; existing workflow normalizes original user dates/times",
++    "clarification_context": "Only previous authenticated user evidence after a Registry clarification result, never assistant facts; no pending/proof synthesized",
++    "failure_policy": "Required text-only/stop is invalid; do not publish it as verified execution",
++    "safety": "3 free-text xfails unchanged; conversation_reply remains generated content, not proof of mutation",
++    "tests": "../../.codex/prompt31l10a11-evidence/final-tests.log",
++    "live_results": "../../.codex/prompt31l10a11-evidence/live-results-v2.json"
++  }
+ }--- before/AGENTS.md
++++ after/AGENTS.md
+@@ -10,6 +10,9 @@
+ - Native replay discipline (31L.10A.8): `create_9` in the verified baseline contains a real auto-selected Calendar CREATE call, but proves selection/validation only, not mutation or reliability across utterances. Reuse the shared Provider/Runner/Registry/Bridge for every domain.
+ - Build `LLMRequest.system_prompt` from the Backend profile through `local_voice_prompt`; never feed an already serialized wire system message back into the Provider. The Provider owns its language/time additions. Pin trusted reference time only in offline golden-request tests.
+ - Keep wire parity and recorded SSE replay tests separate from live selection, proposal, user confirmation, execution and receipt/readback acceptance. Current regression: `AI_SERVER/tests/test_native_proven_request_31l10a8.py`. Technical method: `AI_SERVER/docs/native-tool-calling/verified-method.json`.
++- Required profile (31L.10A.11) is opt-in: `auto` remains the shared default; only string choices `auto`/`required` are supported, never named-function objects. Do not enable a development required profile before live functional checks pass.
++- Reuse Registry conversation/clarification/unsupported choices for required decisions, with no Backend authority. Business calls still use the same validator, workflow and real user confirmation. Terminal Server results avoid a mandatory second inference.
++- Required Calendar CREATE uses the proven sparse native arguments; Server normalizes time from original user evidence. Context after a clarification may reuse authenticated user words, never assistant promises or fabricated execution history.
+ 
+ Phiên Codex chính là Manager. Với nhiệm vụ triển khai, Manager giữ nguyên yêu cầu gốc, xác định phạm vi và phân công cho hai custom subagent của dự án. Manager không sửa source nghiệp vụ.
+ 
+--- before/AI_SERVER/tests/test_required_tools_31l10a11.py
++++ after/AI_SERVER/tests/test_required_tools_31l10a11.py
+@@ -0,0 +1,94 @@
++import asyncio
++import json
++from dataclasses import replace
++import httpx
++import pytest
++from pydantic import SecretStr
++from app.clients.local.llama import LlamaServerAdapter
++from app.core.runtime_config import LocalLLMSettings
++from app.core.llm_config import LLMSettings
++from app.models.audio import TranscriptionResult
++from app.models.llm import LLMRequest, LLMError, ProviderToolCall, ProviderDone, NativeToolCall
++from app.personal_assistant.tool_registry import native_tool_definitions, native_conversation_result
++from app.services.audio_context import AudioContext
++from app.services.llm import LLMRunner
++from tests.test_llm import make_conversation, make_turn
++from app.personal_assistant.tool_registry import native_tool_analysis
++from app.models.llm import Message
++from app.personal_assistant.understanding import UnderstandingError
++
++
++def test_required_contract_and_default_auto():
++    c=make_conversation()
++    request=LLMRequest(c.key,'turn','hello','System',(),LLMSettings())
++    assert request.tool_choice=='auto'
++    tools=native_tool_definitions(set(),controls=True)
++    assert len(tools)==3 and replace(request,tools=tools,tool_choice='required').tool_choice=='required'
++    for choice in ('required',{'type':'function','function':{'name':'conversation_reply'}},'none'):
++        with pytest.raises(LLMError):replace(request,tool_choice=choice)
++
++
++@pytest.mark.parametrize('name',['conversation_reply','clarification_request','unsupported_request'])
++def test_dialogue_choices_are_terminal_without_backend_authority(name):
++    call=NativeToolCall('call',name,json.dumps({'text':'A useful reply.'}))
++    with pytest.raises(ValueError):native_conversation_result(call)
++    result=native_conversation_result(call,enabled=True)
++    assert result['terminal'] and not result['mutated']
++    with pytest.raises(ValueError):native_conversation_result(NativeToolCall('bad',name,'{"text":"ok","confirmed":true}'),enabled=True)
++
++
++def test_provider_sends_required_and_rejects_text_only_success():
++    async def run():
++        seen=[]
++        async def respond(request):
++            seen.append(json.loads(request.content))
++            return httpx.Response(200,text='data: '+json.dumps({'choices':[{'delta':{'content':'Done.'},'finish_reason':'stop'}]})+'\n\ndata: [DONE]\n\n')
++        adapter=LlamaServerAdapter(LocalLLMSettings(api_key=SecretStr('offline')))
++        adapter._model_id='fixture';adapter._client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
++        request=LLMRequest(make_conversation().key,'turn','hello','System',(),LLMSettings(),tools=native_tool_definitions(set(),controls=True),tool_choice='required')
++        try:
++            with pytest.raises(LLMError):
++                _=[e async for e in adapter.stream(request,AudioContext(deadline=None))]
++            assert seen[0]['tool_choice']=='required'
++        finally:await adapter.aclose()
++    asyncio.run(run())
++
++
++def test_required_dialogue_uses_one_inference_and_preserves_tool_history():
++    async def run():
++        requests=[]
++        class Adapter:
++            async def stream(self,request,context):
++                requests.append(request)
++                yield ProviderToolCall(NativeToolCall('call','conversation_reply','{"text":"A helpful answer."}'))
++                yield ProviderDone(True,'tool_calls')
++        async def handler(request,calls,context):
++            assert request.tool_choice=='required'
++            return [native_conversation_result(calls[0],enabled=True)]
++        c=make_conversation();turn=make_turn()
++        events=[e async for e in LLMRunner(LLMSettings()).stream(Adapter(),c,c.key,turn,
++            TranscriptionResult('hello',True),'System',turn.audio.context,
++            tools=native_tool_definitions(set(),controls=True),tool_handler=handler,tool_choice='required')]
++        assert len(requests)==1 and events[-1].text=='A helpful answer.'
++        await turn.aclose();c.release(turn)
++        assert [m.role for m in c.history]==['user','assistant','tool','assistant']
++    asyncio.run(run())
++
++
++def test_required_sparse_create_and_case_grounding():
++    tools=native_tool_definitions({'event.create','schedule.query'},proposals=True,controls=True)
++    definition=next(t for t in tools if t['function']['name']=='event_create_proposal')
++    assert 'start' not in definition['function']['parameters']['properties']
++    req=LLMRequest(make_conversation().key,'turn','Ngày mai tôi có lịch gì?','System',(),LLMSettings(),tools=tools,tool_choice='required')
++    result=native_tool_analysis(NativeToolCall('read','schedule_query','{"period_text":"ngày mai"}'),req,{'schedule.query'},controls=True)
++    assert result.operations[0].entities.start.raw=='Ngày mai'
++
++
++def test_clarification_context_uses_only_user_evidence():
++    tools=native_tool_definitions({'event.create'},proposals=True,controls=True)
++    history=(Message('user','Tạo lịch học nhiếp ảnh.'),Message('tool','{"status":"clarification_request"}',tool_call_id='clarify'),Message('assistant','Bạn muốn học bơi lúc nào?'))
++    req=LLMRequest(make_conversation().key,'turn','Ngày 22/12/2026 từ 14:00 đến 15:00.','System',history,LLMSettings(),tools=tools,tool_choice='required')
++    result=native_tool_analysis(NativeToolCall('create','event_create_proposal','{"title":"học nhiếp ảnh"}'),req,{'event.create'},proposals=True,controls=True)
++    assert result.operations[0].entities.title=='học nhiếp ảnh'
++    with pytest.raises((ValueError, UnderstandingError)):
++        native_tool_analysis(NativeToolCall('bad','event_create_proposal','{"title":"học bơi"}'),req,{'event.create'},proposals=True,controls=True)
+--- before/AI_SERVER/config/native-development.json
++++ after/AI_SERVER/config/native-development.json
+@@ -6,5 +6,6 @@
+     "event.create"
+   ],
+   "allowReconnect": true,
+-  "expiresAt": "2026-12-06T02:10:11.610045+00:00"
++  "expiresAt": "2026-12-06T02:10:11.610045+00:00",
++  "nativeToolChoice": "required"
+ }

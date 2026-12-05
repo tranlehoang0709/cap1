@@ -1,0 +1,72 @@
+{
+  "arithmetic_examples": [
+    {
+      "raw": -2147483648,
+      "pcm_shift12": -32767,
+      "reference_shift16": -32768,
+      "clipped_shift12": true
+    },
+    {
+      "raw": -134217728,
+      "pcm_shift12": -32767,
+      "reference_shift16": -2048,
+      "clipped_shift12": true
+    },
+    {
+      "raw": -134213632,
+      "pcm_shift12": -32767,
+      "reference_shift16": -2048,
+      "clipped_shift12": false
+    },
+    {
+      "raw": -4096,
+      "pcm_shift12": -1,
+      "reference_shift16": -1,
+      "clipped_shift12": false
+    },
+    {
+      "raw": -256,
+      "pcm_shift12": -1,
+      "reference_shift16": -1,
+      "clipped_shift12": false
+    },
+    {
+      "raw": 0,
+      "pcm_shift12": 0,
+      "reference_shift16": 0,
+      "clipped_shift12": false
+    },
+    {
+      "raw": 256,
+      "pcm_shift12": 0,
+      "reference_shift16": 0,
+      "clipped_shift12": false
+    },
+    {
+      "raw": 4096,
+      "pcm_shift12": 1,
+      "reference_shift16": 0,
+      "clipped_shift12": false
+    },
+    {
+      "raw": 134213632,
+      "pcm_shift12": 32767,
+      "reference_shift16": 2047,
+      "clipped_shift12": false
+    },
+    {
+      "raw": 134217728,
+      "pcm_shift12": 32767,
+      "reference_shift16": 2048,
+      "clipped_shift12": true
+    },
+    {
+      "raw": 2147483647,
+      "pcm_shift12": 32767,
+      "reference_shift16": 32767,
+      "clipped_shift12": true
+    }
+  ],
+  "negative_saturation_counted_by_pcm_stats": false,
+  "scope": "numeric/source checks only; not microphone calibration or acoustic classification"
+}

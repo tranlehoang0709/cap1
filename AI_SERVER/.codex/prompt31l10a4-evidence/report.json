@@ -1,0 +1,21 @@
+{
+  "status": "PARTIAL_TEST_ONLY_NOT_DEPLOYED",
+  "passed": 24,
+  "safety_xfailed": 3,
+  "added": 60,
+  "deleted": 1,
+  "mechanism": "Bounded user-only history with valid temporal evidence -> existing Shared Semantic Recovery -> validated single PA01 CREATE -> existing Calendar draft/prepare. Assistant messages excluded. No execution without separate confirmation.",
+  "evidence": "Exact runtime utterances replayed through dispatcher using injected recovery result and mock Backend adapter; actual proposal pending created in workflow. Test stops at first valid proposal; does not replay all four turns after proposal.",
+  "limits": [
+    "No real Gemma/recovery or Backend integration performed for new conversation bridge",
+    "First malformed utterance may still reach native text-only",
+    "Unrelated statements after temporal history may enter scoped recovery; ordinary chat test is limited",
+    "No complete proof for recurring multi-turn or ambiguous intent recognition",
+    "No measured inference overhead; at most one recovery request per triggered turn via existing budget",
+    "Three free-form safety xfails unchanged; not claimed resolved",
+    "No restart or grant change"
+  ],
+  "production_changed": [
+    "app/services/live_local.py"
+  ]
+}

@@ -8,6 +8,8 @@ const bindingPath = `CONCAT('$.bindings."',CAST(r.id AS CHAR),'"')`;
 export const reminderBindingSql = `(e.recurrence_rule IS NULL OR JSON_CONTAINS(
   JSON_EXTRACT(e.recurrence_exceptions,CONCAT(${bindingPath},'.delivery_ids')),JSON_QUOTE(CAST(d.id AS CHAR)))=1)`;
 const originalSql = `JSON_UNQUOTE(JSON_EXTRACT(e.recurrence_exceptions,CONCAT(${bindingPath},'.original_start_at')))`;
+export const reminderOccurrenceActiveSql = `(e.recurrence_rule IS NULL OR COALESCE(JSON_UNQUOTE(
+  JSON_EXTRACT(e.recurrence_exceptions,CONCAT('$.overrides."',${originalSql},'".cancelled'))),'false')<>'true')`;
 const instantSql = (value:string) => `STR_TO_DATE(${value},'%Y-%m-%dT%H:%i:%s.%fZ')`;
 export const reminderStartSql = `IF(e.recurrence_rule IS NULL,e.start_at,COALESCE(
   ${instantSql(`JSON_UNQUOTE(JSON_EXTRACT(e.recurrence_exceptions,CONCAT('$.overrides."',${originalSql},'".start_at')))` )},
@@ -16,7 +18,7 @@ export const reminderStartSql = `IF(e.recurrence_rule IS NULL,e.start_at,COALESC
 
 export function boundReminderEvent(event:Record<string,any>, reminderId:string, deliveryId?:string) {
   if (!event.recurrence_rule) return event;
-  const binding=occurrenceExceptions(event.recurrence_exceptions).bindings?.[reminderId];
+  const binding=occurrenceExceptions(event?.recurrence_exceptions).bindings?.[reminderId];
   if (!binding || (deliveryId && !binding.delivery_ids.includes(deliveryId)))
     throw new ConflictException('Reminder occurrence/delivery binding is unavailable');
   const occurrence=originalOccurrence(eventSeriesRow(event),binding.original_start_at);
@@ -97,7 +99,7 @@ export async function insertScheduledReminder(conn: PoolConnection, input: Remin
     const event=events[0];
     if (!event || event.status!=='scheduled') throw new ConflictException('Occurrence event unavailable');
     const occurrence=originalOccurrence(eventSeriesRow(event),input.occurrence_start);
-    if (Date.parse(occurrence.start_at)<=Date.now() || input.remind_at.getTime()>Date.parse(occurrence.start_at))
+    if (occurrence.status!=='scheduled' || Date.parse(occurrence.start_at)<=Date.now() || input.remind_at.getTime()>Date.parse(occurrence.start_at))
       throw new ConflictException('Occurrence reminder time invalid');
     const previous=occurrenceExceptions(event.recurrence_exceptions);
     const state={...previous,bindings:{...previous.bindings,[id]:{original_start_at:input.occurrence_start,delivery_ids:deliveryIds}}};
@@ -111,7 +113,7 @@ export async function insertScheduledReminder(conn: PoolConnection, input: Remin
 /** Preview and commit share the same locked snapshot; never rearm an attempted delivery. */
 export async function eventReminderChanges(conn: Pick<PoolConnection, 'execute'>, userId: string,
   eventId: string, start: Date, changed: boolean, lock = false, apply = false,
-  scope?:{event:EventSeriesRow;projected:EventSeriesRow;original?:string}) {
+  scope?:{event:EventSeriesRow;projected:EventSeriesRow;original?:string}, preserveFinished = false) {
   const [rows] = await conn.execute<RowDataPacket[]>(
     `SELECT * FROM personal_reminders WHERE user_id=? AND event_id=? ORDER BY id${lock ? ' FOR UPDATE' : ''}`,
     [userId, eventId]);
@@ -122,7 +124,7 @@ export async function eventReminderChanges(conn: Pick<PoolConnection, 'execute'>
     snapshots.push([r, deliveries]);
     if (!changed || r.status === 'cancelled') continue;
     // Completed deliveries are immutable history, not a new reminder to schedule.
-    if (scope && deliveries.length && deliveries.every(d=>['delivered','acknowledged','cancelled'].includes(d.status)) &&
+    if ((scope || preserveFinished) && deliveries.length && deliveries.every(d=>['delivered','acknowledged','cancelled'].includes(d.status)) &&
         deliveries.some(d=>['delivered','acknowledged'].includes(d.status))) continue;
     let effectiveStart=start;
     if (scope) {
@@ -155,4 +157,41 @@ export async function eventReminderChanges(conn: Pick<PoolConnection, 'execute'>
     }
   }
   return createHash('sha256').update(JSON.stringify(snapshots)).digest('hex');
+}
+
+/** Cancellation changes eligibility only; queued and completed deliveries remain evidence. */
+export async function cancelEventReminders(conn:Pick<PoolConnection,'execute'>,userId:string,event:EventSeriesRow|null,
+  original?:string,apply=false, taskId?:string) {
+  const [rows]=await conn.execute<RowDataPacket[]>(
+    taskId ? 'SELECT * FROM personal_reminders WHERE user_id=? AND task_id=? AND event_id IS NULL ORDER BY id FOR UPDATE'
+      : 'SELECT * FROM personal_reminders WHERE user_id=? AND event_id=? ORDER BY id FOR UPDATE',
+    [userId,taskId ?? event!.id]);
+  const bindings=occurrenceExceptions(event?.recurrence_exceptions).bindings ?? {};
+  const selected:{row:RowDataPacket;deliveries:RowDataPacket[]}[]=[];
+  for (const row of rows) {
+    const [deliveries]=await conn.execute<RowDataPacket[]>('SELECT * FROM reminder_deliveries WHERE reminder_id=? ORDER BY id FOR UPDATE',[row.id]);
+    const live=deliveries.some(d=>['pending','failed','queued','sent'].includes(d.status));
+    if (original) {
+      const binding=bindings[String(row.id)];
+      if (!binding) {
+        if (row.status!=='cancelled' && (live || !deliveries.length))
+          throw new ConflictException({code:'REMINDER_OCCURRENCE_UNBOUND',message:'A live legacy reminder has no verified occurrence; nothing was cancelled'});
+        continue;
+      }
+      if (binding.original_start_at!==original) continue;
+      if (deliveries.some(d=>!binding.delivery_ids.includes(String(d.id))) ||
+          binding.delivery_ids.some(id=>!deliveries.some(d=>String(d.id)===id)))
+        throw new ConflictException('Reminder delivery binding changed');
+    }
+    selected.push({row,deliveries});
+  }
+  const queued=selected.reduce((n,s)=>n+s.deliveries.filter(d=>['queued','sent'].includes(d.status)).length,0);
+  if (apply) for (const {row} of selected) {
+    await conn.execute(`UPDATE personal_reminders SET status='cancelled',updated_at=UTC_TIMESTAMP()
+      WHERE id=? AND user_id=? AND status NOT IN ('cancelled','delivered','acknowledged','completed')`,[row.id,userId]);
+    await conn.execute(`UPDATE reminder_deliveries SET status='cancelled',next_retry_at=NULL
+      WHERE reminder_id=? AND status IN ('pending','failed')`,[row.id]);
+  }
+  return {queued_deliveries:queued,reminder_ids:selected.map(s=>String(s.row.id)),
+    delivery_version:createHash('sha256').update(JSON.stringify(selected)).digest('hex')};
 }

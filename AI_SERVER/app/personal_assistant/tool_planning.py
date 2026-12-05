@@ -32,7 +32,7 @@ _MAPPING = {
     ('PA-06', 'update'): 'plan.update', ('PA-06', 'cancel'): 'plan.cancel',
     ('PA-10', 'create'): 'task.create', ('PA-10', 'query'): 'task.query',
     ('PA-10', 'update'): 'task.update', ('PA-10', 'cancel'): 'task.cancel',
-    ('PA-10', 'delete'): 'task.delete', ('PA-10', 'set_status'): 'task.set_status',
+    ('PA-10', 'delete'): 'task.update', ('PA-10', 'set_status'): 'task.set_status',
     ('PA-11', 'update'): 'task.update_priority', ('PA-11', 'propose'): 'task.update_priority',
     ('PA-11', 'query'): 'task.priority_query',
     ('PA-12', 'set_status'): 'task.update_progress', ('PA-12', 'update'): 'task.update_progress',
@@ -122,7 +122,9 @@ def plan_tools(analysis: Analysis, context: TrustedToolContext):
                 args['start_date'] = op.entities.start.date
             if op.entities.end and op.entities.end.date:
                 args['end_date'] = op.entities.end.date
-        if tool_id == 'task.update_progress' and op.entities.status:
+        if tool_id in ('task.update', 'task.set_status') and op.action == 'delete':
+            args['changes'] = {'transition': 'delete'}
+        elif tool_id == 'task.update_progress' and op.entities.status:
             args['result'] = op.entities.status
         errors = argument_errors(tool.input_model, args)
         errors.extend('dependency_unavailable:' + dep for dep in op.depends_on if dep in plan.unsupported_operations)

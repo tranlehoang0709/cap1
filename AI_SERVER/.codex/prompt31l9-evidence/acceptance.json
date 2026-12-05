@@ -1,0 +1,68 @@
+{
+  "status": "NOT_ACCEPTED_FOR_FULL_PRODUCTION_ROLLOUT",
+  "selected_candidate": "Native concrete tools, not generic Interpretation function",
+  "runtime": {
+    "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+    "props_http": 200,
+    "props_keys": [
+      "default_generation_settings",
+      "total_slots",
+      "model_alias",
+      "model_ftype",
+      "model_path",
+      "modalities",
+      "media_marker",
+      "endpoint_slots",
+      "endpoint_props",
+      "endpoint_metrics",
+      "ui",
+      "ui_settings",
+      "chat_template",
+      "chat_template_caps",
+      "bos_token",
+      "eos_token",
+      "build_info",
+      "is_sleeping",
+      "cors_proxy_enabled"
+    ],
+    "template_chars": 18566,
+    "tool_markers": {
+      "tools": true,
+      "tool_calls": true,
+      "function": true,
+      "tool_response": true
+    },
+    "build_info": "b12283-f3b407ca1",
+    "generation": {
+      "n_ctx": 16384
+    }
+  },
+  "evidence": {
+    "real_native_read": "native-read-integration.json",
+    "recorded_parallel_read": "native-multi-read.json",
+    "baseline_bridge": "integration-existing-bridge.log",
+    "paired_matrix": "matrix.json"
+  },
+  "tests": {
+    "python_passed": 833,
+    "python_baseline_failed": 65,
+    "new_failures": 0,
+    "backend_passed": 92,
+    "chat_provider_passed": 50
+  },
+  "production_source_modified": false,
+  "production_restarted": false,
+  "production_timeout_changed": false,
+  "schema_changes": 0,
+  "isolated_database": "aiva_iot_test_31i2",
+  "table_count": 37,
+  "limitations": [
+    "Writable tools did not produce actionable calls after clarification/consent in diagnostic cases",
+    "Context update normalized 08:00 instead of grounded relative change; bridge rejected",
+    "Provider Message lacks tool role; LLMRequest lacks tools; stream ignores tool_calls and marks finish tool_calls incomplete",
+    "Probe max_tokens=192 truncated some chat/planning completions; not a production performance measurement",
+    "One sample per case, differing prompt cache; no statistical latency claim",
+    "planning_commit diagnostic descriptor represents existing workflow capability, not a registered native ToolSpec"
+  ],
+  "production_rollout_decision": "Do not change production on single-domain success"
+}

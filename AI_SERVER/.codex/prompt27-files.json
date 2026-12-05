@@ -1,0 +1,73 @@
+[
+  {
+    "file": "AI_SERVER/app/personal_assistant/planning.py",
+    "added": 20,
+    "deleted": 5,
+    "hunks": [
+      "@@ -105,6 +105,19 @@",
+      "@@ -221,8 +234,8 @@",
+      "@@ -351,7 +364,7 @@",
+      "@@ -379,11 +392,13 @@",
+      "@@ -398,7 +413,7 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/planning_engine.py",
+    "added": 13,
+    "deleted": 5,
+    "hunks": [
+      "@@ -282,14 +282,20 @@",
+      "@@ -299,7 +305,7 @@",
+      "@@ -319,7 +325,9 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/planning_voice.py",
+    "added": 109,
+    "deleted": 6,
+    "hunks": [
+      "@@ -1,5 +1,5 @@",
+      "@@ -8,6 +8,8 @@",
+      "@@ -20,6 +22,18 @@",
+      "@@ -30,11 +44,88 @@",
+      "@@ -50,16 +141,24 @@",
+      "@@ -69,6 +168,10 @@",
+      "@@ -81,7 +184,7 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 10,
+    "deleted": 1,
+    "hunks": [
+      "@@ -242,6 +242,12 @@",
+      "@@ -332,6 +338,9 @@",
+      "@@ -1329,7 +1338,7 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/tests/test_planning_engine.py",
+    "added": 29,
+    "deleted": 0,
+    "hunks": [
+      "@@ -57,6 +57,35 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/calendar/planning-commit.ts",
+    "added": 22,
+    "deleted": 0,
+    "hunks": [
+      "@@ -148,6 +148,28 @@"
+    ]
+  },
+  {
+    "file": "BE/test/planning-commit.spec.ts",
+    "added": 18,
+    "deleted": 0,
+    "hunks": [
+      "@@ -17,6 +17,13 @@",
+      "@@ -85,4 +92,15 @@"
+    ]
+  }
+]

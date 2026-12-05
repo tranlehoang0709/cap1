@@ -1,0 +1,38 @@
+[
+  {
+    "file": "AI_SERVER\\app\\models\\llm.py",
+    "unchanged": true,
+    "snapshot_sha256": "f40ab6f54337450ff1b51452ed600c01a3188f4b4ecd9fccfbdb2f8732c8df70",
+    "current_sha256": "f40ab6f54337450ff1b51452ed600c01a3188f4b4ecd9fccfbdb2f8732c8df70"
+  },
+  {
+    "file": "AI_SERVER\\app\\personal_assistant\\dialogue.py",
+    "unchanged": true,
+    "snapshot_sha256": "9e741c9eb243da4a21516dfeb8d125b55d6cda029151648839bd1e3eaf410cba",
+    "current_sha256": "9e741c9eb243da4a21516dfeb8d125b55d6cda029151648839bd1e3eaf410cba"
+  },
+  {
+    "file": "AI_SERVER\\app\\personal_assistant\\schema.py",
+    "unchanged": true,
+    "snapshot_sha256": "8baeabe14ee0ba8b0ce6bca647500e33d90a916ab107df00cdfb2608f630dd2a",
+    "current_sha256": "8baeabe14ee0ba8b0ce6bca647500e33d90a916ab107df00cdfb2608f630dd2a"
+  },
+  {
+    "file": "AI_SERVER\\app\\personal_assistant\\tool_registry.py",
+    "unchanged": true,
+    "snapshot_sha256": "3b951ed83ab200742d4fcfb4e03fcac1f9b4f52046a0d33c288cbccd3b32d16f",
+    "current_sha256": "3b951ed83ab200742d4fcfb4e03fcac1f9b4f52046a0d33c288cbccd3b32d16f"
+  },
+  {
+    "file": "AI_SERVER\\app\\services\\live_local.py",
+    "unchanged": true,
+    "snapshot_sha256": "0eeaac6a836acef7dd042e7feb69aae6a8ccf4c1684d557a3daa693d248c950c",
+    "current_sha256": "0eeaac6a836acef7dd042e7feb69aae6a8ccf4c1684d557a3daa693d248c950c"
+  },
+  {
+    "file": "AI_SERVER\\app\\clients\\local\\llama.py",
+    "unchanged": true,
+    "snapshot_sha256": "0aa8825bd00d97ccac46360b387409d1c5cd20e5c1b4167f34ec9c1042cd3c1e",
+    "current_sha256": "0aa8825bd00d97ccac46360b387409d1c5cd20e5c1b4167f34ec9c1042cd3c1e"
+  }
+]

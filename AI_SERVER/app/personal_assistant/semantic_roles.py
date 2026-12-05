@@ -1,10 +1,42 @@
 """Internal evidence-grounded representation; contains no execution authority."""
 import re
 import unicodedata
+from collections import Counter
 from typing import Literal
 from pydantic import Field
 from app.core.logging import trace_event
 from app.personal_assistant.schema import StrictModel, CalendarUpdateProposal, CalendarDeleteProposal
+
+
+def grounded_native_value(value, source, *, independent=False, approximate_title=False):
+    """Locate evidence without granting authority to a normalized model value."""
+    from app.personal_assistant.understanding import quoted_span, UnderstandingError
+    from app.personal_assistant.semantic_algorithms import levenshtein_distance
+    def words(text):
+        return ''.join(' ' if unicodedata.category(c).startswith(('P','Z')) else c.casefold()
+                       for c in unicodedata.normalize('NFC', text)).split()
+    try:
+        quote = quoted_span(value, source)
+        if quote.casefold() == value.casefold():
+            return quote
+    except UnderstandingError:
+        pass
+    requested, available = words(value), words(source)
+    if independent and requested and not (Counter(requested) - Counter(available)):
+        # Caller uses the original transcript for temporal parsing. Reordered
+        # evidence is not converted into an authoritative new date/time string.
+        return None
+    if approximate_title and len(requested) >= 3:
+        candidates = []
+        for index in range(len(available)-len(requested)+1):
+            candidate = available[index:index+len(requested)]
+            edits = [levenshtein_distance(a,b) for a,b in zip(requested,candidate)]
+            if sum(edits) == 1 and sum(a==b for a,b in zip(requested,candidate)) >= len(requested)-1:
+                candidates.append(candidate)
+        if len(candidates) == 1:
+            # Return the actual words, not a guessed correction or a model title.
+            return quoted_span(' '.join(candidates[0]), source)
+    raise UnderstandingError('ungrounded_native_value')
 
 class SemanticRole(StrictModel):
     role: Literal['INTENT', 'ACTION', 'TARGET_ENTITY', 'SOURCE_DATE', 'SOURCE_TIME',
@@ -140,6 +172,34 @@ def calendar_evidence_projection(utterance, spans):
     return ''.join(chars)
 
 
+_CALENDAR_WHEN = (r'(?:(?:l[u\u00fa]c|v[a\u00e0]o)\s+)?'
+                  r'(?:(?:khi|l[u\u00fa]c|v[a\u00e0]o|bu[o\u1ed5]i)\s+n[a\u00e0]o|'
+                  r'(?:m[a\u1ea5]y|bao)\s+gi[o\u1edd])')
+_CALENDAR_QUERY_TAIL = re.compile(
+    rf'(?<!\S)(?:(?P<duration>(?:k[e\u00e9]o\s+d[a\u00e0]i\s+)?bao\s+l[a\u00e2]u|'
+    rf'th[o\u1edd]i\s+l[u\u01b0][o\u1ee3]ng\s+bao\s+nhi[e\u00ea]u)'
+    rf'|(?P<start>b[a\u1eaf]t\s+[d\u0111][a\u1ea7]u)\s+{_CALENDAR_WHEN}'
+    rf'|(?P<end>k[e\u1ebf]t\s+th[u\u00fa]c)\s+{_CALENDAR_WHEN}'
+    rf'|(?P<slot>{_CALENDAR_WHEN}))(?:\s+[a\u1ea1])?\s*[?!.,]*$', re.I)
+
+
+_CALENDAR_QUERY_HEAD = re.compile(
+    rf'^\s*(?:{_CALENDAR_GREETING})?(?P<slot>{_CALENDAR_WHEN})(?:\s*[,;:]\s*|\s+)', re.I)
+
+
+def calendar_query_tail(text):
+    return _CALENDAR_QUERY_TAIL.search(text) or _CALENDAR_QUERY_HEAD.match(text)
+
+
+def calendar_activity_question(utterance):
+    """Identify a timing question about a first-person activity."""
+    return bool(calendar_query_tail(utterance)
+                and re.search(rf'\b{_CALENDAR_SUBJECT}\s+(?:(?:sẽ|se)\s+)?'
+                              r'(?:học|hoc|họp|hop|tập|tap|làm|lam|đi|di)\s+\w', utterance, re.I)
+                and not re.search(r'\b(?:thường|thuong|thói quen|thoi quen|sở thích|so thich|'
+                                  r'muốn|muon|cần|can|nên|nen|có thể|co the)\b', utterance, re.I))
+
+
 def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
     """Cover one contiguous target using positional grammatical evidence."""
     roles = []
@@ -155,6 +215,10 @@ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
 
     for span in temporal_spans:
         start, end = span
+        if operation in ('query', 'update', 'delete'):
+            connector = re.search(r'\s+(?:của|cua|vào|vao)\s*$', utterance[:start], re.I)
+            if connector:
+                add('TEMPORAL_CONNECTOR', connector.span())
         connector = re.match(
             r'(?:(?:vào|vao)\s+(?:lúc|luc)|vào|lúc|từ|đến|tới|trong|cho|vao|luc|tu|den|toi)\s+',
             utterance[start:end], re.I)
@@ -179,9 +243,23 @@ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
                 add('TEMPORAL_CONNECTOR', (beneficiary.end(1), start))
 
     projection = calendar_evidence_projection(utterance, occupied)
+    if operation == 'query':
+        time_question = calendar_query_tail(projection)
+        if time_question:
+            add('MODIFIER', time_question.span())
+            projection = calendar_evidence_projection(utterance, occupied)
+    if operation == 'query' and not named and calendar_activity_question(utterance):
+        subject = re.match(rf'^[\s,.;:!?-]*(?:{_CALENDAR_GREETING})?[\s,.;:!?-]*'
+                           rf'(?:(?:thì|thi)\s+)?{_CALENDAR_SUBJECT}\s+(?:(?:sẽ|se)\s+)?',
+                           projection, re.I)
+        if subject:
+            add('SUBJECT', subject.span())
+            projection = calendar_evidence_projection(utterance, occupied)
     if operation in _CALENDAR_ACTIONS:
         scope = (rf'(?:(?P<scope>{_DELETE_ALL}|{_DELETE_MULTIPLE})\s+)?'
                  if operation == 'delete' else '')
+        object_pattern = (_CALENDAR_OBJECT if operation in ('query', 'create')
+                          else rf'(?:{_CALENDAR_OBJECT}|buổi|buoi)')
         grammar = re.compile(
             rf'^[\s,;:!-]*(?:{_CALENDAR_GREETING})?'
             rf'(?:(?P<leading_beneficiary>{_CALENDAR_BENEFICIARY})\s+)?'
@@ -189,7 +267,7 @@ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
             rf'(?:(?P<negation>{_CALENDAR_NEGATION})(?=\W|$)\s*)?'
             r'(?:(?P<modality>muốn|cần|sẽ|hãy|muon|can|se|hay)\s+)?'
             rf'(?:(?P<predicate_negation>{_CALENDAR_NEGATION})(?=\W|$)\s*)?'
-            rf'(?:(?P<action>{_CALENDAR_ACTIONS[operation]})\s+{scope}(?P<object>{_CALENDAR_OBJECT})(?=\W|$))?',
+            rf'(?:(?P<action>{_CALENDAR_ACTIONS[operation]})\s+{scope}(?P<object>{object_pattern})(?=\W|$))?',
             re.I)
         header = grammar.match(projection)
         for field, role in (
@@ -231,11 +309,12 @@ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
             add('BENEFICIARY', suffix.span('beneficiary'))
         if operation == 'query':
             if not header['object']:
-                noun = re.match(rf'\s*{_CALENDAR_OBJECT}(?=\W|$)', projection, re.I)
+                noun = re.match(rf'\s*(?:(?:{_CALENDAR_SUBJECT})\s+)?(?:(?:c[o\u00f3])\s+)?(?P<object>{_CALENDAR_OBJECT})(?=\W|$)', projection, re.I)
                 if noun:
-                    add('OBJECT_TYPE', noun.span())
+                    add('OBJECT_TYPE', noun.span('object'))
+                    add('MODIFIER', (noun.start(), noun.start('object')))
             question = re.search(r'\s+(?:(?:có|co)\s+)?(?:gì(?:\s+không)?|nào(?:\s+không)?|không|gi(?:\s+khong)?|nao(?:\s+khong)?|khong)\s*[?!.,]*$', projection, re.I)
-            if question:
+            if not time_question and question:
                 add('MODIFIER', question.span())
         elif operation == 'update' and not header['action']:
             add('AMBIGUITY', (0, len(utterance)))

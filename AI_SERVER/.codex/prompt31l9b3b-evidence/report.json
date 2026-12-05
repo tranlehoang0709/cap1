@@ -1,0 +1,29 @@
+{
+  "status": "READY_FOR_DEVICE_TEST",
+  "ai_pid": 11860,
+  "session_ref": "343e6129e32b9810",
+  "endpoint": "wss://desktop-m27leua.tail022082.ts.net:8443/ws/robot",
+  "capture": {
+    "seconds": 900,
+    "turns": 20
+  },
+  "event_id": "41",
+  "occurrences": 7,
+  "plan_id": "9",
+  "plan_progress": 0,
+  "business_source_changes": 0,
+  "notes": [
+    "Existing recurring fixture reused; initial new-event POST rejected 409 conflict, no event created.",
+    "Synthetic plan created via isolated owner API, confirmed=true; readback 3 pending sessions.",
+    "Reminder consumer disabled/origin_missing on read-only environment; delivery acceptance out of scope.",
+    "Tool selection remains unverified/blocked from prior evidence; no forced tools."
+  ],
+  "questions": [
+    "Ng?y ch?n th?ng m??i hai, l?ch Th? d?c 31J1 b?t ??u v? k?t th?c l?c m?y gi??",
+    "T? ng?y b?y ??n ng?y m??i ba th?ng m??i hai, l?ch Th? d?c 31J1 c? bao nhi?u bu?i?",
+    "T?i ?ang c? nh?ng k? ho?ch n?o?",
+    "K? ho?ch ?n t?p ti?ng Anh c? nh?ng bu?i n?o?",
+    "Ti?n ?? k? ho?ch ?n t?p ti?ng Anh l? bao nhi?u?",
+    "K? ho?ch ?? c?n bao nhi?u bu?i ch?a ho?n th?nh?"
+  ]
+}

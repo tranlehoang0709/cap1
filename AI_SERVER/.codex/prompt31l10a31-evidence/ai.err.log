@@ -1,0 +1,17 @@
+INFO:     Started server process [6716]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-05T00:02:47.876209+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T00:02:47.876796+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=6716 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:48002 (Press CTRL+C to quit)
+{"timestamp":"2026-12-05T00:03:07.413341+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:57966 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-05T00:03:08.224658+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"fb180316a2a0fa6f"}
+{"timestamp":"2026-12-05T00:03:08.245055+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","status":"disabled","reason_code":"origin_missing","notify_capable":true,"device_ref":"e7f6c011776e8db7","session_ref":"fb180316a2a0fa6f","provider":"local","notify_origin_valid":false}
+{"timestamp":"2026-12-05T00:03:47.441155+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-05T00:04:11.004549+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:63625 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-05T00:04:11.784599+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"c38d4a8171333f10"}
+{"timestamp":"2026-12-05T00:04:11.795438+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","status":"disabled","reason_code":"origin_missing","notify_capable":true,"device_ref":"e7f6c011776e8db7","session_ref":"c38d4a8171333f10","provider":"local","notify_origin_valid":false}

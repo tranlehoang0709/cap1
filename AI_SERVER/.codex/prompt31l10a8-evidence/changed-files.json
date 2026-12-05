@@ -1,0 +1,41 @@
+[
+  {
+    "file": "AGENTS.md",
+    "kind": "documentation",
+    "added": 3,
+    "removed": 0,
+    "hunks": [
+      "@@ -7,6 +7,9 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/.codex/prompt31l10a7-evidence/native-smoke.py",
+    "kind": "diagnostic harness",
+    "added": 9,
+    "removed": 7,
+    "hunks": [
+      "@@ -9,7 +9,7 @@",
+      "@@ -18,10 +18,8 @@",
+      "@@ -29,10 +27,14 @@",
+      "@@ -46,6 +48,6 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/tests/test_native_proven_request_31l10a8.py",
+    "kind": "test",
+    "added": 50,
+    "removed": 0,
+    "hunks": [
+      "@@ -0,0 +1,50 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/docs/native-tool-calling/verified-method.json",
+    "kind": "documentation",
+    "added": 85,
+    "removed": 0,
+    "hunks": [
+      "@@ -0,0 +1,85 @@"
+    ]
+  }
+]

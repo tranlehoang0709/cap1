@@ -75,6 +75,8 @@ class CalendarDeleteProposal(StrictModel):
     """Analysis-only DELETE proposal; contains no identity or execution authority."""
     intent: Literal['calendar.delete', 'unknown']
     scope: Literal['single', 'multiple', 'all', 'unspecified'] = 'unspecified'
+    occurrence_scope: Literal['single','series'] | None = None
+    occurrence_scope_evidence: UpdateQuote | None = None
     object_type: Literal['event', 'activity', 'other', 'unspecified'] = 'unspecified'
     object_type_evidence: UpdateQuote | None = None
     explicit_name: bool = False
@@ -88,6 +90,8 @@ class CalendarDeleteProposal(StrictModel):
 
     @model_validator(mode='after')
     def require_target_or_clarification(self):
+        if self.occurrence_scope and not self.occurrence_scope_evidence:
+            raise ValueError('Occurrence scope needs evidence')
         has_target = any((self.target_selector.title, self.target_selector.date_text,
                           self.target_selector.time_text))
         if self.intent == 'calendar.delete' and not has_target and not self.ambiguities:
@@ -106,8 +110,8 @@ class CalendarDeleteProposal(StrictModel):
 
 class Temporal(StrictModel):
     raw: str = Field(min_length=1, max_length=300)
-    date: str | None = Field(default=None, pattern=r'^\d{4}-\d{2}-\d{2}$')
-    time: str | None = Field(default=None, pattern=r'^([01]\d|2[0-3]):[0-5]\d$')
+    date: str | None = Field(default=None, pattern=r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+    time: str | None = Field(default=None, pattern=r'^([01][0-9]|2[0-3]):[0-5][0-9]$')
 
     @model_validator(mode='after')
     def valid_date(self):
@@ -125,6 +129,8 @@ class Entities(StrictModel):
     end: Temporal | None = None
     deadline: Temporal | None = None
     duration_minutes: int | None = Field(default=None, gt=0, le=525600, strict=True)
+    deadline_warning_minutes: list[int] | None = Field(default=None, min_length=1, max_length=8)
+    deadline_warning_enabled: bool | None = None
     reminder_action: Literal['update','enable','disable','delete'] | None = None
     reminder_offset_minutes: int | None = Field(default=None, ge=0, le=525600, strict=True)
     priority: Literal['low', 'medium', 'high', 'urgent'] | None = None
@@ -220,13 +226,31 @@ class Analysis(Interpretation):
         return self
 
 
+def interpretation_payload(payload, content):
+    """Hydrate analysis-only Operation metadata; never resolve Backend identity."""
+    if not isinstance(payload, dict) or not isinstance(payload.get('operations', []), list):
+        raise ValueError('Invalid semantic operations')
+    for index, operation in enumerate(payload.get('operations', []), 1):
+        if not isinstance(operation, dict):
+            raise ValueError('Invalid semantic operation')
+        operation_id = f'op{index}'
+        if operation.setdefault('id', operation_id) != operation_id:
+            raise ValueError('Operation ID conflicts with its position')
+        source = operation.setdefault('source_text', content)
+        if not isinstance(source, str) or not source or source not in content:
+            raise ValueError('Ungrounded semantic source')
+        operation.setdefault('intent', source[:300])
+    return payload
+
+
 def generation_schema(features=None, *, server_operation_ids=False):
     """Omit server-derived fields and nulls from Gemma's output grammar."""
     schema = Interpretation.model_json_schema()
     operation = schema['$defs']['Operation']
     if server_operation_ids:
-        operation['properties'].pop('id')
-        operation['required'].remove('id')
+        for name in ('id', 'intent', 'source_text'):
+            operation['properties'].pop(name)
+            operation['required'].remove(name)
     for name in ('missing_fields', 'questions', 'confirmation_required',
                  'confirmation_prompt', 'constraints'):
         operation['properties'].pop(name)
@@ -247,7 +271,7 @@ def generation_schema(features=None, *, server_operation_ids=False):
                 if name not in calendar_fields:
                     properties.pop(name)
         if selected == {'PA-04'}:
-            operation['properties']['action']['enum'] = ['create', 'propose', 'query']
+            operation['properties']['action']['enum'] = ['create', 'propose', 'query', 'update', 'delete']
             properties = schema['$defs']['Entities']['properties']
             memory_fields = {'content', 'category', 'recurrence', 'sessions_per_week',
                              'session_count', 'preferred_period', 'target_query',

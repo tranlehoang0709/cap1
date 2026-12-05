@@ -1,0 +1,9 @@
+[
+  "AI_SERVER/app/personal_assistant/planning.py",
+  "AI_SERVER/app/personal_assistant/planning_engine.py",
+  "AI_SERVER/app/services/planning_voice.py",
+  "AI_SERVER/app/services/live_local.py",
+  "AI_SERVER/tests/test_planning_engine.py",
+  "BE/src/modules/calendar/planning-commit.ts",
+  "BE/test/planning-commit.spec.ts"
+]

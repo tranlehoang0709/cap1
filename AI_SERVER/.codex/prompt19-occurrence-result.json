@@ -1,0 +1,141 @@
+{
+  "status": "Occurrence UPDATE implemented; per-occurrence reminder linkage remains BLOCKED; live runtime NOT TESTED",
+  "files": [
+    {
+      "path": "BE/src/modules/personal-assistant/recurrence.ts",
+      "added": 73,
+      "removed": 6
+    },
+    {
+      "path": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+      "added": 39,
+      "removed": 143
+    },
+    {
+      "path": "BE/src/modules/calendar/planning-occurrences.ts",
+      "added": 27,
+      "removed": 115
+    },
+    {
+      "path": "BE/src/modules/calendar/voice-mutation.ts",
+      "added": 58,
+      "removed": 26
+    },
+    {
+      "path": "BE/src/modules/calendar/calendar.repository.ts",
+      "added": 29,
+      "removed": 16
+    },
+    {
+      "path": "BE/src/modules/calendar/calendar.service.ts",
+      "added": 2,
+      "removed": 1
+    },
+    {
+      "path": "BE/src/modules/calendar/tool-execution.controller.ts",
+      "added": 2,
+      "removed": 1
+    },
+    {
+      "path": "BE/src/modules/calendar/tool-execution.dto.ts",
+      "added": 1,
+      "removed": 0
+    },
+    {
+      "path": "BE/src/modules/calendar/confirmation.service.ts",
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "path": "AI_SERVER/app/services/calendar_voice.py",
+      "added": 44,
+      "removed": 16
+    },
+    {
+      "path": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+      "added": 3,
+      "removed": 3
+    },
+    {
+      "path": "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+      "added": 4,
+      "removed": 0
+    },
+    {
+      "path": "frontend/next-app/src/lib/personal-assistant.ts",
+      "added": 2,
+      "removed": 0
+    },
+    {
+      "path": "BE/test/occurrence-json.spec.ts",
+      "added": 147,
+      "removed": 0
+    },
+    {
+      "path": "AI_SERVER/tests/test_occurrence_update.py",
+      "added": 80,
+      "removed": 0
+    },
+    {
+      "path": "frontend/next-app/tests/occurrence-display.test.ts",
+      "added": 19,
+      "removed": 0
+    }
+  ],
+  "added": 531,
+  "removed": 328,
+  "json_contract": {
+    "field": "personal_events.recurrence_exceptions",
+    "version": 1,
+    "structure": {
+      "version": 1,
+      "overrides": {
+        "<immutable original_start_at, canonical UTC ISO>": {
+          "start_at": "replacement UTC ISO",
+          "end_at": "replacement UTC ISO",
+          "title": "optional replacement title",
+          "description": "optional replacement description",
+          "location": "optional replacement location"
+        }
+      }
+    },
+    "identity": "event_id + @ + original_start_at; changing time never changes this key",
+    "legacy_empty": "SQL NULL, JSON null, empty object/array read as no overrides",
+    "write": "replace only selected original key under owner/version/confirmation/idempotency transaction",
+    "unsupported_encodings": "reject instead of dropping/overwriting; deletion fields not implemented",
+    "series_rebase": "whole-series edits with non-empty overrides are blocked until an explicit rebase policy is approved"
+  },
+  "database_observation": {
+    "query": "SELECT JSON_TYPE(recurrence_exceptions) AS shape, JSON_LENGTH(recurrence_exceptions) AS entries, COUNT(*) AS rows_count FROM personal_events GROUP BY shape,entries",
+    "result": [
+      {
+        "shape": null,
+        "entries": null,
+        "rows_count": 10
+      }
+    ],
+    "mode": "READ ONLY; credentials and personal event text not printed",
+    "schema_changes": 0,
+    "data_mutations": 0
+  },
+  "verification": {
+    "backend_tests_passed": 73,
+    "ai_tests_passed": 152,
+    "frontend_tests_passed": 13,
+    "backend_typescript_build": "PASS, isolated output",
+    "frontend_typecheck": "PASS",
+    "python_ast": "PASS",
+    "diff_check": "PASS",
+    "real_api_mutations": 0,
+    "inference_calls": 0,
+    "live_xiaozhi": "NOT TESTED",
+    "legacy_15_failures": "not rerun or modified in this task"
+  },
+  "reminder_blocker": {
+    "missing": "No persisted authoritative occurrence key on personal_reminders or reminder_deliveries; event_id references only the series master",
+    "behaviour": "When reminder rows not cancelled exist, reject moving an individual occurrence before event write; leave all reminders and deliveries unchanged, no new delivery",
+    "safe_case": "No linked live reminder rows: update exception normally; metadata-only changes do not reschedule reminders",
+    "alternative_for_review": "Define server-validated reminder_id-to-original_start_at bindings in a future version of the existing JSON contract, then update all claim/ready/complete/receipt paths together. Do not infer bindings only from remind_at or title."
+  },
+  "safety": "Existing recurring DELETE paths are blocked from deleting a series via an expanded occurrence selection; no deletion functionality added. Legacy numeric-series writer remains for schemas that support it; runtime JSON updates use the existing confirmed Calendar workflow."
+}

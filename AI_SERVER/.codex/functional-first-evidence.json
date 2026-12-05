@@ -1,0 +1,39 @@
+{
+  "build": "PASS",
+  "sdkconfig_delta": {},
+  "board_pcm_shift": 14,
+  "shared_default_shift": 12,
+  "artifacts": [
+    {
+      "path": "E:\\learn\\AI_Project\\cap1\\xiaozhi-esp32\\build-ag02-functional-20261203\\xiaozhi.bin",
+      "bytes": 2811952,
+      "sha256": "9c7f87e68bcfd42b28d2a5e2b2a1ec0d76724cc7d1f74ccbd550e3499543b158",
+      "same_as_previous": false
+    },
+    {
+      "path": "E:\\learn\\AI_Project\\cap1\\xiaozhi-esp32\\build-ag02-functional-20261203\\partition_table\\partition-table.bin",
+      "bytes": 3072,
+      "sha256": "4811619cacae08ef2e0e71b7220c6033a346ca5da7ca179082408c963ef530b5",
+      "same_as_previous": true
+    },
+    {
+      "path": "E:\\learn\\AI_Project\\cap1\\xiaozhi-esp32\\build-ag02-functional-20261203\\generated_assets.bin",
+      "bytes": 3550730,
+      "sha256": "f77c0e6015ff9a51655b2309a456d284dc71cdc3570997ee0e991a99e944e3d6",
+      "same_as_previous": true
+    }
+  ],
+  "raw_instrumentation_removed": true,
+  "refactors_preserved": true,
+  "focused_tests": {
+    "passed": 126,
+    "duration_s": 2.23,
+    "scope": "offline mocks; no real inference or mutation"
+  },
+  "reminder_delta": {
+    "added": 5,
+    "deleted": 4
+  },
+  "runtime": "NOT TESTED for new firmware/server changes; prior six-turn timer/stop/playback evidence remains valid",
+  "remaining": "Flash approval and runtime acceptance; ambiguous semantic recovery may still time out at unchanged deadline"
+}

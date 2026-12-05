@@ -1,0 +1,32 @@
+{
+  "status": "BLOCKED",
+  "integration": "real Backend prepare and confirm succeeded; event.create HTTP403; no successful mutation/receipt/readback",
+  "native_selection": "0/2 auto requests emitted tool call",
+  "regression": {
+    "passed": 49,
+    "safety_xfailed": 3,
+    "baseline_failed": 6,
+    "baseline_verified_against_snapshot": true
+  },
+  "changes": [
+    {
+      "file": "app/services/calendar_voice.py",
+      "added": 4,
+      "deleted": 2
+    },
+    {
+      "file": "tests/test_calendar_native_create_31l9c1.py",
+      "added": 47,
+      "deleted": 0
+    }
+  ],
+  "not_tested": [
+    "Successful real mutation/readback",
+    "Persisted occurrence count",
+    "Duplicate successful execution",
+    "Native E2E",
+    "Execution status followup after successful mutation"
+  ],
+  "owner_check": "expected_owner=10 delegation request returned HTTP200; not accepted as owner isolation PASS; requires checking issued identity/resource authorization separately",
+  "deployment": "No service restart or configuration change. Connected Xiaozhi remains 8 read-only tools."
+}

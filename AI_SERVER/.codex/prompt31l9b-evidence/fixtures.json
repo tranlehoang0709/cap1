@@ -1,0 +1,43 @@
+{
+  "event": {
+    "id": "81",
+    "user_id": "9",
+    "title": "NativeDiagnosisMeeting",
+    "description": null,
+    "starts_at": "2026-12-06T03:00:00.000Z",
+    "ends_at": "2026-12-06T04:00:00.000Z",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "recurrence_rule": null,
+    "created_at": "2026-12-05T00:17:57.000Z",
+    "updated_at": "2026-12-05T00:17:57.000Z"
+  },
+  "task": {
+    "id": "55",
+    "user_id": "9",
+    "plan_id": null,
+    "plan_title": null,
+    "event_id": null,
+    "event_title": null,
+    "parent_task_id": null,
+    "parent_task_title": null,
+    "session_number": null,
+    "title": "NativeDiagnosisReport",
+    "description": null,
+    "status": "pending",
+    "priority": "HIGH",
+    "progress_percent": 0,
+    "aggregated_progress_percent": null,
+    "effective_progress_percent": 0,
+    "active_subtask_count": 0,
+    "due_at": "2026-12-11T17:17:57.000Z",
+    "completed_at": null,
+    "cancelled_at": null,
+    "cancel_reason": null,
+    "can_cancel": true,
+    "can_delete": true,
+    "subtask_count": 0,
+    "created_at": "2026-12-04T17:17:57.000Z",
+    "updated_at": "2026-12-04T17:17:57.000Z",
+    "subtasks": []
+  }
+}

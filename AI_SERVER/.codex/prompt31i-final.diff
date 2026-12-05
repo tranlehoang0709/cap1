@@ -1,0 +1,48 @@
+--- a/AI_SERVER/app/personal_assistant/semantic_roles.py
++++ b/AI_SERVER/app/personal_assistant/semantic_roles.py
+@@ -151,8 +151,12 @@
+     rf'|(?P<slot>{_CALENDAR_WHEN}))(?:\s+[a\u1ea1])?\s*[?!.,]*$', re.I)
+ 
+ 
++_CALENDAR_QUERY_HEAD = re.compile(
++    rf'^\s*(?:{_CALENDAR_GREETING})?(?P<slot>{_CALENDAR_WHEN})(?:\s*[,;:]\s*|\s+)', re.I)
++
++
+ def calendar_query_tail(text):
+-    return _CALENDAR_QUERY_TAIL.search(text)
++    return _CALENDAR_QUERY_TAIL.search(text) or _CALENDAR_QUERY_HEAD.match(text)
+ 
+ 
+ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
+@@ -194,6 +198,11 @@
+                 add('TEMPORAL_CONNECTOR', (beneficiary.end(1), start))
+ 
+     projection = calendar_evidence_projection(utterance, occupied)
++    if operation == 'query':
++        time_question = calendar_query_tail(projection)
++        if time_question:
++            add('MODIFIER', time_question.span())
++            projection = calendar_evidence_projection(utterance, occupied)
+     if operation in _CALENDAR_ACTIONS:
+         scope = (rf'(?:(?P<scope>{_DELETE_ALL}|{_DELETE_MULTIPLE})\s+)?'
+                  if operation == 'delete' else '')
+@@ -250,9 +259,6 @@
+                 if noun:
+                     add('OBJECT_TYPE', noun.span('object'))
+                     add('MODIFIER', (noun.start(), noun.start('object')))
+-            time_question = calendar_query_tail(projection)
+-            if time_question:
+-                add('MODIFIER', time_question.span())
+             question = re.search(r'\s+(?:(?:có|co)\s+)?(?:gì(?:\s+không)?|nào(?:\s+không)?|không|gi(?:\s+khong)?|nao(?:\s+khong)?|khong)\s*[?!.,]*$', projection, re.I)
+             if not time_question and question:
+                 add('MODIFIER', question.span())
+--- a/AI_SERVER/tests/test_calendar_query_31i3.py
++++ b/AI_SERVER/tests/test_calendar_query_31i3.py
+@@ -32,5 +32,7 @@
+         assert '13 gi\u1edd' in reply and '14 gi\u1edd' not in reply, reply
+         assert calls[0][0].startswith('2030-12-04')
+         assert calls[1][1][:10] > calls[1][0][:10]
++        reply = await voice.say('Khi n\u00e0o, t\u00f4i c\u00f3 l\u1ecbch Piano?')
++        assert '13 gi\u1edd' in reply and '16 gi\u1edd' not in reply, reply
+         assert voice.analyzer_calls == 0
+     asyncio.run(run())

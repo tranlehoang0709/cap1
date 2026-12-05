@@ -11,7 +11,8 @@ import httpx
 
 from app.core.runtime_config import LocalLLMSettings
 from app.models.audio import AudioError, ErrorCode
-from app.models.llm import LLMError, LLMErrorCode, ProviderDelta, ProviderDone, Usage
+from app.models.llm import (LLMError, LLMErrorCode, ProviderDelta, ProviderDone, Usage,
+                            NativeToolCall, ProviderToolCall)
 
 
 class LocalLLMError(RuntimeError):
@@ -102,10 +103,19 @@ class LlamaServerAdapter:
             model = await context.run(self.discover_model)
             messages = [{"role": "system", "content": request.system_prompt +
                          "\nLuôn trả lời bằng tiếng Việt."}]
-            messages.extend({"role": item.role, "content": item.text} for item in request.history)
-            messages.append({"role": "user", "content": request.transcript})
+            for item in request.history:
+                message = {"role": item.role, "content": item.text}
+                if item.tool_calls:
+                    message['tool_calls'] = [{'id': call.id, 'type': 'function',
+                        'function': {'name': call.name, 'arguments': call.arguments}} for call in item.tool_calls]
+                if item.tool_call_id:
+                    message['tool_call_id'] = item.tool_call_id
+                messages.append(message)
+            if not request.continuation:
+                messages.append({"role": "user", "content": request.transcript})
             if response_schema is None:
-                now = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
+                now = (request.reference_time.astimezone(ZoneInfo("Asia/Ho_Chi_Minh"))
+                       if request.reference_time is not None else datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")))
                 tomorrow = now + timedelta(days=1)
                 weekdays = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm",
                             "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
@@ -117,7 +127,11 @@ class LlamaServerAdapter:
                     "giờ hiện tại và thời gian tương đối; trả lời đúng trọng tâm thay vì lời chúc chung chung. "
                     "Thông tin này không cung cấp quyền truy cập tin tức trực tiếp khác."
                 )
-            approximate_tokens = sum(len(item["content"]) for item in messages) // 4 + request.config.max_output_tokens
+            input_chars = (len(json.dumps(messages, ensure_ascii=False))
+                           + len(json.dumps(request.tools, ensure_ascii=False))
+                           if request.tools or any(item.tool_calls for item in request.history)
+                           else sum(len(item['content']) for item in messages))
+            approximate_tokens = input_chars // 4 + request.config.max_output_tokens
             if approximate_tokens > self.settings.max_context_tokens:
                 raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
             client = self._http()
@@ -137,6 +151,10 @@ class LlamaServerAdapter:
                 payload["response_format"] = {"type": "json_schema", "json_schema": {
                     "name": "pa_interpretation", "schema": response_schema}}
                 payload["max_tokens"] = min(request.config.max_output_tokens, 4096)
+            if request.tools:
+                if response_schema is not None:
+                    raise LLMError(LLMErrorCode.INVALID_INPUT)
+                payload.update(tools=list(request.tools), tool_choice=request.tool_choice)
             outgoing = client.build_request("POST", self.settings.base_url + "/chat/completions",
                                             headers=self._headers(), json=payload)
             business = response_schema is not None and context.is_business_inference
@@ -171,6 +189,7 @@ class LlamaServerAdapter:
                 pa01_delete_diagnostic('gemma.request', request_id=request.turn_id,
                                        phase='headers', elapsed_ms=(time.monotonic() - request_started) * 1000)
             done = False
+            calls = {}
             async for line in self._lines(response, context):
                 if not line.startswith("data:"):
                     continue
@@ -190,6 +209,26 @@ class LlamaServerAdapter:
                     choices = event.get("choices", [])
                     if choices:
                         choice = choices[0]
+                        for fragment in choice.get('delta', {}).get('tool_calls', []):
+                            index = fragment.get('index')
+                            if type(index) is not int or not 0 <= index < 4 or not request.tools:
+                                raise LLMError(LLMErrorCode.INVALID_STREAM)
+                            current = calls.setdefault(index, {'id': '', 'name': '', 'arguments': ''})
+                            if fragment.get('type', 'function') != 'function':
+                                raise LLMError(LLMErrorCode.INVALID_STREAM)
+                            if fragment.get('id'):
+                                if current['id'] and current['id'] != fragment['id']:
+                                    raise LLMError(LLMErrorCode.INVALID_STREAM)
+                                current['id'] = fragment['id']
+                            function = fragment.get('function', {})
+                            for name in ('name', 'arguments'):
+                                part = function.get(name, '')
+                                if not isinstance(part, str):
+                                    raise LLMError(LLMErrorCode.INVALID_STREAM)
+                                current[name] += part
+                            if (len(current['arguments']) > 16000 or len(current['name']) > 128
+                                    or not isinstance(current['id'], str) or len(current['id']) > 128):
+                                raise LLMError(LLMErrorCode.INVALID_STREAM)
                         text = choice.get("delta", {}).get("content")
                         reasoning = choice.get('delta', {}).get('reasoning_content')
                         if isinstance(reasoning, str):
@@ -200,11 +239,26 @@ class LlamaServerAdapter:
                             yield ProviderDelta(text)
                         finish = choice.get("finish_reason")
                         if finish is not None:
-                            done = finish == "stop"
-                            reason = "completed" if done else ("token_limit" if finish == "length" else "incomplete")
+                            done = finish in ('stop', 'tool_calls')
+                            reason = ('tool_calls' if finish == 'tool_calls' else 'completed' if done
+                                      else 'token_limit' if finish == 'length' else 'incomplete')
                 except (KeyError, TypeError, ValueError, json.JSONDecodeError):
                     raise LLMError(LLMErrorCode.INVALID_STREAM) from None
             if 'reason' not in locals():
+                raise LLMError(LLMErrorCode.INVALID_STREAM)
+            if request.tool_choice == 'required' and reason != 'tool_calls':
+                raise LLMError(LLMErrorCode.INVALID_STREAM)
+            if reason == 'tool_calls':
+                if not calls or sorted(calls) != list(range(len(calls))):
+                    raise LLMError(LLMErrorCode.INVALID_STREAM)
+                parsed = [NativeToolCall(value['id'], value['name'], value['arguments'])
+                          for _, value in sorted(calls.items())]
+                allowed = {item['function']['name'] for item in request.tools}
+                if len({call.id for call in parsed}) != len(parsed) or any(call.name not in allowed for call in parsed):
+                    raise LLMError(LLMErrorCode.INVALID_STREAM)
+                for call in parsed:
+                    yield ProviderToolCall(call)
+            elif calls and done:
                 raise LLMError(LLMErrorCode.INVALID_STREAM)
             yield ProviderDone(done, reason, usage)
         except LLMError:

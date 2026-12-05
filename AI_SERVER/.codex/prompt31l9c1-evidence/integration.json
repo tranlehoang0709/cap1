@@ -1,0 +1,114 @@
+[
+  {
+    "repeat": false,
+    "injected": true,
+    "native_e2e": false,
+    "proposal": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch kiểm thử CREATE 31cabc, ngày 21 tháng 12, từ 11 giờ đến 12 giờ. Bạn xác nhận lưu chứ?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "drafts": [
+      {
+        "operation": "create",
+        "state": "FAILED",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "created": 3059.9710838,
+        "date": "2026-12-21",
+        "starts_at": "2026-12-21T11:00:00+07:00",
+        "ends_at": "2026-12-21T12:00:00+07:00",
+        "title": "kiểm thử CREATE 31cabc",
+        "confirmed": false,
+        "conflict_checked": true,
+        "idempotency_key": "voice-61b4e606d36b4ba48db0fab4d6ff8e1a",
+        "allow_conflict": false,
+        "conflict_version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "has_conflict": false,
+        "execution_status": "UNKNOWN",
+        "failure_message": "Lịch chưa được tạo/chưa được lưu vì Backend từ chối quyền ghi; Calendar write gate hiện đang đóng."
+      }
+    ],
+    "confirmation_reply": "Lịch chưa được tạo/chưa được lưu vì Backend từ chối quyền ghi; Calendar write gate hiện đang đóng.",
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ],
+      [
+        "event-confirm",
+        201
+      ],
+      [
+        "event.create",
+        403
+      ]
+    ],
+    "owner_mismatch_http": 200
+  },
+  {
+    "repeat": true,
+    "injected": true,
+    "native_e2e": false,
+    "proposal": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch kiểm thử CREATE 06d366 hằng ngày, ngày 21 tháng 12, từ 11 giờ đến 12 giờ, đến ngày 2026-12-27, 7 buổi. Bạn xác nhận lưu chứ?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "drafts": [
+      {
+        "operation": "create",
+        "state": "FAILED",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "created": 3060.7879184,
+        "date": "2026-12-21",
+        "starts_at": "2026-12-21T11:00:00+07:00",
+        "ends_at": "2026-12-21T12:00:00+07:00",
+        "repeat_frequency": "DAILY",
+        "repeat_until": "2026-12-27",
+        "title": "kiểm thử CREATE 06d366",
+        "confirmed": false,
+        "recurrence_rule": "FREQ=DAILY;UNTIL=20261227T165959Z",
+        "conflict_checked": true,
+        "idempotency_key": "voice-f949ab4237f84dd1a7c4133fc29a1340",
+        "allow_conflict": false,
+        "conflict_version": "fd2034b75564b1f55fddf5b532567c73785cf0f99661fec45db4e22798d3ea88",
+        "has_conflict": false,
+        "total_occurrences": 7,
+        "conflicting_occurrences": 0,
+        "suggest_alternative": false,
+        "execution_status": "UNKNOWN",
+        "failure_message": "Lịch chưa được tạo/chưa được lưu vì Backend từ chối quyền ghi; Calendar write gate hiện đang đóng."
+      }
+    ],
+    "confirmation_reply": "Lịch chưa được tạo/chưa được lưu vì Backend từ chối quyền ghi; Calendar write gate hiện đang đóng.",
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ],
+      [
+        "event-confirm",
+        201
+      ],
+      [
+        "event.create",
+        403
+      ]
+    ],
+    "owner_mismatch_http": 200
+  }
+]

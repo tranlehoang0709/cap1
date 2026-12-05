@@ -1,0 +1,106 @@
+[
+  {
+    "file": "BE/src/modules/calendar/planning-commit.ts",
+    "added": 42,
+    "deleted": 8,
+    "lines": [
+      "@@ -4,6 +4,14 @@",
+      "@@ -85,10 +93,18 @@",
+      "@@ -101,7 +117,8 @@",
+      "@@ -112,16 +129,33 @@",
+      "@@ -174,7 +208,7 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/calendar/calendar.repository.ts",
+    "added": 3,
+    "deleted": 2,
+    "lines": [
+      "@@ -211,9 +211,10 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/calendar/tool-execution.controller.ts",
+    "added": 24,
+    "deleted": 1,
+    "lines": [
+      "@@ -535,6 +535,22 @@",
+      "@@ -545,7 +561,14 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/calendar/confirmation.service.ts",
+    "added": 9,
+    "deleted": 1,
+    "lines": [
+      "@@ -2,7 +2,7 @@",
+      "@@ -11,6 +11,14 @@"
+    ]
+  },
+  {
+    "file": "BE/test/planning-commit.spec.ts",
+    "added": 33,
+    "deleted": 0,
+    "lines": [
+      "@@ -103,4 +103,37 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/planning.py",
+    "added": 59,
+    "deleted": 3,
+    "lines": [
+      "@@ -21,6 +21,8 @@",
+      "@@ -38,10 +40,12 @@",
+      "@@ -62,6 +66,16 @@",
+      "@@ -253,7 +267,25 @@",
+      "@@ -285,11 +317,14 @@",
+      "@@ -324,6 +359,10 @@",
+      "@@ -331,9 +370,16 @@",
+      "@@ -359,6 +405,10 @@",
+      "@@ -415,6 +465,12 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/planning_context.py",
+    "added": 13,
+    "deleted": 0,
+    "lines": [
+      "@@ -163,6 +163,19 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+    "added": 4,
+    "deleted": 0,
+    "lines": [
+      "@@ -471,6 +471,10 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/planning_voice.py",
+    "added": 5,
+    "deleted": 2,
+    "lines": [
+      "@@ -6,7 +6,7 @@",
+      "@@ -160,7 +160,10 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 6,
+    "deleted": 1,
+    "lines": [
+      "@@ -42,7 +42,7 @@",
+      "@@ -637,6 +637,11 @@"
+    ]
+  },
+  {
+    "file": "BE/test/planning-context.spec.ts",
+    "added": 1,
+    "deleted": 1,
+    "lines": [
+      "@@ -99,6 +99,6 @@"
+    ]
+  }
+]

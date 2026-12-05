@@ -1,0 +1,9 @@
+{
+  "assistantName": null,
+  "systemPrompt": null,
+  "preferredProviderId": null,
+  "preferredLlmModelId": null,
+  "languageCode": null,
+  "voiceCode": null,
+  "credentialScope": "USER"
+}

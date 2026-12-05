@@ -252,7 +252,8 @@ class ToolExecutionBoundary:
             return result('FORBIDDEN', 'MEMORY_REVISION_NOT_VERIFIED')
         first_create = None
         if call.tool_id in ('memory.create', 'memory.update', 'memory.delete') and not self.can_retry_write(call.tool_id):
-            if (call.tool_id == 'memory.create' and call.arguments.get('voice_facts')
+            if ((call.tool_id == 'memory.create' and call.arguments.get('voice_facts')
+                 or call.tool_id in ('memory.update', 'memory.delete') and call.arguments.get('confirmation_proof'))
                     and callable(context.voice_memory_writer) and context.device_id
                     and context.device_uid and context.device_credential):
                 first_create = context.initial_memory_create_dispatch
@@ -354,7 +355,7 @@ class ToolExecutionBoundary:
                             return uncertain('UNAVAILABLE', 'MEMORY_CREATE_READBACK_MISMATCH')
                         return result('SUCCESS', 'BACKEND_CONFIRMED', executed=True,
                                       data=output.model_dump(mode='json'), outcome='CONFIRMED', receipt=reply.receipt)
-                    if first_create is not None:
+                    if first_create is not None and call.tool_id == 'memory.create':
                         return uncertain('UNAVAILABLE', 'MEMORY_CREATE_READBACK_REQUIRED')
                     scope_matches = (output.memory_id == call.arguments['memory_id']
                         if call.arguments.get('memory_id') else

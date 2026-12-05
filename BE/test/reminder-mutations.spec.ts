@@ -124,13 +124,16 @@ describe('confirmation authority and DTO',()=>{
   it('connects prepare and confirm endpoints to the existing mutation service once',async()=>{
     const confirmations=new CalendarConfirmationService({get:()=> 'test-secret'} as any);
     const {service}=fixture();const controller=new ToolExecutionController({} as any,{} as any,{} as any,{} as any,{} as any,undefined,confirmations,service);
+    const mutation=jest.spyOn(service,'updateReminder');
     const authorize=jest.spyOn(controller as any,'authorize').mockResolvedValue({user:{id:'7'},payload:{did:'9'}});
     const body:any={reminder_id:'21',expected_revision:revision,action:'disable',immediate:false};
     const prepared=await controller.prepareReminderChange('auth','service',{session_id:'s',device_id:'9'},body);
     expect(authorize.mock.calls[0][4]).toBe('reminder.update');
     const result=await controller.confirmReminderChange('auth','service',{session_id:'s',device_id:'9'},{pending_id:prepared.pending_id,action:'disable'});
     expect(result.status).toBe('disabled');
-    await expect(controller.confirmReminderChange('auth','service',{session_id:'s',device_id:'9'},{pending_id:prepared.pending_id,action:'disable'})).rejects.toThrow(ConflictException);
+    const calls=mutation.mock.calls.length;
+    await expect(controller.confirmReminderChange('auth','service',{session_id:'s',device_id:'9'},{pending_id:prepared.pending_id,action:'disable'})).resolves.toEqual(result);
+    expect(mutation).toHaveBeenCalledTimes(calls);
   });
 });
 
@@ -150,12 +153,16 @@ describe('delivery preservation and transaction regression',()=>{
       remind_at:new Date(row.remind_at),timezone:'UTC',status:'disabled',advance_minutes:10,reset_delivery:false}))).rejects.toThrow('delivery write failed');
     expect(conn.rollback).toHaveBeenCalledTimes(1);expect(conn.commit).not.toHaveBeenCalled();expect(conn.release).toHaveBeenCalledTimes(1);
   });
-  it('WEB and VOICE claims exclude disabled/deleted parents and bind owner/device',async()=>{
+  it.each([true,false])('WEB and VOICE claims guard owner/device when plan deleted_at exists: %s',async planHasDeletedAt=>{
     const sql:string[]=[];const conn:any={beginTransaction:jest.fn(),commit:jest.fn(),rollback:jest.fn(),release:jest.fn(),
       execute:jest.fn(async(q:string,args:unknown[])=>{sql.push(q);expect(args[0]).toBe('7');return [[]];})};
-    const repo=new PersonalAssistantRepository({getConnection:async()=>conn} as any);
+    const execute=jest.fn(async()=>[planHasDeletedAt ? [{TABLE_NAME:'personal_plans',COLUMN_NAME:'deleted_at'}] : []]);
+    const repo=new PersonalAssistantRepository({execute,getConnection:async()=>conn} as any);
     await repo.claimWebReminderDeliveries('7');await repo.voiceReminderDelivery('7','9');
     expect(sql).toHaveLength(2);
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(sql[0].includes('p.deleted_at IS NULL')).toBe(planHasDeletedAt);
+    expect(sql[0]).toContain("p.status<>'cancelled'");
     for(const q of sql){expect(q).toContain("r.status IN ('scheduled','pending','delivered')");expect(q.replace(/\s/g,'')).toContain((reminderStartSql+'>UTC_TIMESTAMP()').replace(/\s/g,''));expect(q).toContain(reminderBindingSql)}
     expect(conn.execute.mock.calls[1][1][1]).toBe('9');
   });
@@ -168,5 +175,30 @@ describe('delivery preservation and transaction regression',()=>{
     expect(await controller.rejectReminderChange('a','b',{session_id:'s',device_id:'9'},{pending_id:p.pending_id,action:'delete'})).toEqual({rejected:true});
     await expect(controller.confirmReminderChange('a','b',{session_id:'s',device_id:'9'},{pending_id:p.pending_id,action:'delete'})).rejects.toThrow(ConflictException);
     expect(repo.updateReminderFields).not.toHaveBeenCalled();
+  });
+});
+
+describe('series reminder confirmation', () => {
+  it('binds the queue to owner, device and session, and replays only its receipt', async () => {
+    const service = new CalendarConfirmationService({get:()=> 'test-secret'} as any);
+    const scope = 'reminder.create.series' as const;
+    const fixture = {userId:'7',deviceId:'9',sessionId:'series-test',operation:scope,
+      payload:{slots:['2030-12-07T00:00:00.000Z','2030-12-08T00:00:00.000Z'],offset_minutes:10}};
+    const {pending_id:id} = service.prepare(fixture);
+    const result = {results:[{status:'SUCCESS'},{status:'FAILED'}]};
+    const work = jest.fn(async (payload:unknown)=> {
+      expect(payload).toEqual(fixture.payload);
+      return result;
+    });
+    await expect(service.executeTask(id,'8','9','series-test',scope,work)).rejects.toThrow();
+    await expect(service.executeTask(id,'7','10','series-test',scope,work)).rejects.toThrow();
+    await expect(service.executeTask(id,'7','9','other',scope,work)).rejects.toThrow();
+    await expect(service.executeTask(id,'7','9','series-test','reminder.create',work)).rejects.toThrow();
+    expect(await service.executeTask(id,'7','9','series-test',scope,work)).toEqual(result);
+    expect(await service.executeTask(id,'7','9','series-test',scope,work)).toEqual(result);
+    expect(work).toHaveBeenCalledTimes(1);
+    const rejected = service.prepare(fixture).pending_id;
+    service.consumeTask(rejected,'7','9','series-test',scope);
+    await expect(service.executeTask(rejected,'7','9','series-test',scope,work)).rejects.toThrow();
   });
 });

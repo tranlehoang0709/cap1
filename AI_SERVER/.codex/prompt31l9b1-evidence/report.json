@@ -1,0 +1,23 @@
+{
+  "scope": "native mixed-stream publication boundary",
+  "status": "PASS_TEST; PARTIAL_REAL_SMOKE",
+  "production_restarted": false,
+  "native_default_enabled": false,
+  "tests": "150 passed; 10 new cases; no full regression rerun",
+  "root_cause": "SentenceOutput produced TTS-safe chunks on ProviderDelta before native stream mode and completion were established. Later mixed rejection could not retract published chunks.",
+  "fix": "LLMRunner.stream defers bounded native chunks until complete valid stream, HTTP close, context check and history commit. Discards text on mixed, incomplete, timeout, cancellation or trailing event. No-tools General Chat remains incremental.",
+  "modified_production": [
+    "app/services/llm.py:LLMRunner.stream"
+  ],
+  "limitations": [
+    "Native full-catalog Reminder selection failed both before and after; no Tool Selection fix attempted.",
+    "Text-only completion is protocol validation, not semantic proof of every model claim. Existing authority policy remains; no blanket success guarantee for arbitrary hallucinations.",
+    "No real Xiaozhi/TTS playback acceptance; production not deployed."
+  ],
+  "xiaozhi_conditions": [
+    "Requires approved deployment first.",
+    "Authenticated device; read-only tool allowlist; no proposal/write tools.",
+    "Bounded capture of transcript, raw stream, workflow result and pre-TTS chunks.",
+    "Do not mark Reminder PASS until actual tool selection and Backend readback are verified."
+  ]
+}

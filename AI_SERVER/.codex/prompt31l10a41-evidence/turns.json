@@ -1,0 +1,11 @@
+[
+  {
+    "scenario": "last_turn_full_user_history_correct_encoding",
+    "input": "Hello Tên của sự kiện là học tiếng Anh",
+    "error": "AudioError: deadline_exceeded",
+    "inference_count": 1,
+    "total_s": 12.005199600000196,
+    "drafts": [],
+    "backend_http": []
+  }
+]

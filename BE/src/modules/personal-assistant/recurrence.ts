@@ -40,8 +40,8 @@ export interface ExpandedEventOccurrence extends EventSeriesRow {
   original_start_at?: string;
 }
 
-export type OccurrenceOverride = { start_at:string; end_at:string; title?:string;
-  description?:string|null; location?:string|null };
+export type OccurrenceOverride = ({start_at:string;end_at:string;cancelled?:never} |
+  {cancelled:true;start_at?:string;end_at?:string}) & {title?:string;description?:string|null;location?:string|null};
 export type OccurrenceExceptions = {version:1; overrides:Record<string,OccurrenceOverride>;
   series?:{start_at:string;end_at:string};
   bindings?:Record<string,{original_start_at:string;delivery_ids:string[]}>};
@@ -74,8 +74,10 @@ export function occurrenceExceptions(raw:unknown): OccurrenceExceptions {
   }
   for (const [original,patch] of Object.entries(data.overrides) as [string,any][]) {
     if (!instant(original) || !patch || typeof patch !== 'object' || Array.isArray(patch) ||
-        Object.keys(patch).some(k=>!['start_at','end_at','title','description','location'].includes(k)) ||
-        !instant(patch.start_at) || !instant(patch.end_at) || patch.end_at <= patch.start_at ||
+        Object.keys(patch).some(k=>!['start_at','end_at','title','description','location','cancelled'].includes(k)) ||
+        (patch.cancelled!==undefined && patch.cancelled!==true) ||
+        (patch.cancelled ? ((patch.start_at!==undefined && !instant(patch.start_at)) || (patch.end_at!==undefined && !instant(patch.end_at))) :
+          (!instant(patch.start_at) || !instant(patch.end_at) || patch.end_at <= patch.start_at)) ||
         ['title','description','location'].some(k=>patch[k] !== undefined && !(k!=='title' && patch[k]===null) &&
           (typeof patch[k] !== 'string' || !patch[k].trim() || patch[k].length > (k==='description'?5000:k==='title'?200:255))))
       throw new Error('Invalid occurrence override');
@@ -105,9 +107,9 @@ export function originalOccurrence(row:EventSeriesRow, original:string) {
   const patch=occurrenceExceptions(row.recurrence_exceptions).overrides[original];
   const base=seriesTimes(row);
   const shifted=new Date(Date.parse(original)+Date.parse(base.start_at)-Date.parse(row.start_at)).toISOString();
-  return {...row,...patch,original_start_at:original,start_at:patch?.start_at ?? original,
-    ...(!patch ? {start_at:shifted}:{}),
-    end_at:patch?.end_at ?? new Date(Date.parse(shifted)+Date.parse(base.end_at!)-Date.parse(base.start_at)).toISOString()};
+  return {...row,...patch,original_start_at:original,start_at:patch?.start_at ?? shifted,
+    status:patch?.cancelled ? 'cancelled' as const : row.status,
+    end_at:patch?.end_at ?? (base.end_at ? new Date(Date.parse(shifted)+Date.parse(base.end_at)-Date.parse(base.start_at)).toISOString():null)};
 }
 
 export function seriesTimes(row:EventSeriesRow) {
@@ -118,10 +120,11 @@ export function seriesTimes(row:EventSeriesRow) {
 export function projectSeries(row:EventSeriesRow,start:Date,end:Date,changes:SeriesChanges={}) {
   const previous=occurrenceExceptions(row.recurrence_exceptions);
   const originals=Object.keys(previous.overrides);
-  if (originals.length && !changes.exceptionsPolicy) throw new Error('RECURRENCE_POLICY_REQUIRED');
+  if (originals.some(key=>!previous.overrides[key].cancelled) && !changes.exceptionsPolicy) throw new Error('RECURRENCE_POLICY_REQUIRED');
   const base=seriesTimes(row),timeChanged=start.getTime()!==Date.parse(base.start_at) || end.getTime()!==Date.parse(base.end_at);
   const overrides:Record<string,OccurrenceOverride>={};
   for (const original of originals) {
+    if (previous.overrides[original].cancelled) {overrides[original]={...previous.overrides[original]};continue;}
     const old=originalOccurrence(row,original);
     let patch:OccurrenceOverride={start_at:old.start_at,end_at:old.end_at!,title:old.title,
       description:old.description,location:old.location};
@@ -462,6 +465,7 @@ export function expandRecurringEvents(
       }
       const original = new Date(startMs).toISOString();
       const patch = overrides[original];
+      if (patch?.cancelled) continue;
       const left = patch ? Date.parse(patch.start_at) : startMs+shift;
       const endMs = patch ? Date.parse(patch.end_at) : left+projectedDuration;
       if (endMs < fromMs || left > toMs) continue;

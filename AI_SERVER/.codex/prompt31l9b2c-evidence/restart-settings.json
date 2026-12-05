@@ -1,0 +1,6 @@
+﻿{
+    "gemmaModel":  "C:\\Users\\troc\\.cache\\huggingface\\hub\\models--ggml-org--gemma-4-e4b-it-GGUF\\snapshots\\8903cb408c7df39cde2ed15fac397e6d7be92951\\gemma-4-E4B-it-Q4_0.gguf",
+    "mysqlData":  "C:\\Users\\troc\\AppData\\Local\\Temp/aiva-31i2-20261204-033354/data",
+    "gemmaExe":  "C:/Users/troc/llama-b12283-bin-win-cuda-12.4-x64/llama-server.exe",
+    "mysqlExe":  "C:/Program Files/MySQL/MySQL Server 8.0/bin/mysqld.exe"
+}

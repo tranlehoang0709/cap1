@@ -1,0 +1,189 @@
+{
+  "scope": "Prompt19C only; previous source changes retained",
+  "files": [
+    {
+      "path": "BE/src/modules/personal-assistant/recurrence.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\personal-assistant\\recurrence.ts",
+      "added": 63,
+      "removed": 8
+    },
+    {
+      "path": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\personal-assistant\\personal-assistant.repository.ts",
+      "added": 56,
+      "removed": 20
+    },
+    {
+      "path": "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\personal-assistant\\personal-assistant.service.ts",
+      "added": 16,
+      "removed": 6
+    },
+    {
+      "path": "BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\personal-assistant\\dto\\personal-assistant.dto.ts",
+      "added": 2,
+      "removed": 0
+    },
+    {
+      "path": "BE/src/modules/calendar/reminder-storage.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\calendar\\reminder-storage.ts",
+      "added": 63,
+      "removed": 5
+    },
+    {
+      "path": "BE/src/modules/calendar/reminder-receipt.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\calendar\\reminder-receipt.ts",
+      "added": 3,
+      "removed": 0
+    },
+    {
+      "path": "BE/src/modules/calendar/voice-mutation.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\calendar\\voice-mutation.ts",
+      "added": 47,
+      "removed": 24
+    },
+    {
+      "path": "BE/src/modules/calendar/calendar.repository.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\calendar\\calendar.repository.ts",
+      "added": 15,
+      "removed": 10
+    },
+    {
+      "path": "BE/src/modules/calendar/calendar.service.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\calendar\\calendar.service.ts",
+      "added": 4,
+      "removed": 1
+    },
+    {
+      "path": "BE/src/modules/calendar/tool-execution.controller.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\calendar\\tool-execution.controller.ts",
+      "added": 5,
+      "removed": 3
+    },
+    {
+      "path": "BE/src/modules/calendar/tool-execution.dto.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\calendar\\tool-execution.dto.ts",
+      "added": 3,
+      "removed": 0
+    },
+    {
+      "path": "BE/src/modules/calendar/confirmation.service.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\BE\\src\\modules\\calendar\\confirmation.service.ts",
+      "added": 2,
+      "removed": 1
+    },
+    {
+      "path": "AI_SERVER/app/services/calendar_voice.py",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\AI_SERVER\\app\\services\\calendar_voice.py",
+      "added": 23,
+      "removed": 5
+    },
+    {
+      "path": "AI_SERVER/app/services/reminder_voice.py",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\AI_SERVER\\app\\services\\reminder_voice.py",
+      "added": 11,
+      "removed": 6
+    },
+    {
+      "path": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\AI_SERVER\\app\\personal_assistant\\backend_schedule.py",
+      "added": 3,
+      "removed": 3
+    },
+    {
+      "path": "BE/src/modules/calendar/calendar.dto.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\calendar.dto.ts",
+      "added": 1,
+      "removed": 0
+    },
+    {
+      "path": "frontend/next-app/src/lib/personal-assistant.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\frontend-personal-assistant.ts",
+      "added": 4,
+      "removed": 1
+    },
+    {
+      "path": "frontend/next-app/src/components/user/PersonalAssistantTasks.tsx",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\frontend-PersonalAssistantTasks.tsx",
+      "added": 12,
+      "removed": 3
+    },
+    {
+      "path": "BE/test/recurring-update.spec.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\recurring-update.spec.ts",
+      "added": 1,
+      "removed": 0
+    },
+    {
+      "path": "BE/test/reminder-mutations.spec.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\reminder-mutations.spec.ts",
+      "added": 2,
+      "removed": 1
+    },
+    {
+      "path": "frontend/next-app/tests/occurrence-display.test.ts",
+      "backup": "AI_SERVER\\.codex\\prompt19c-before\\occurrence-display.test.ts",
+      "added": 11,
+      "removed": 0
+    },
+    {
+      "path": "BE/test/occurrence-binding.spec.ts",
+      "added": 153,
+      "removed": 0,
+      "new": true
+    },
+    {
+      "path": "AI_SERVER/tests/test_occurrence_binding.py",
+      "added": 70,
+      "removed": 0,
+      "new": true
+    }
+  ],
+  "added": 570,
+  "removed": 97,
+  "contract": {
+    "storage": "existing personal_events.recurrence_exceptions JSON; no schema change",
+    "version": 1,
+    "overrides": "map immutable original UTC start to individual override",
+    "bindings": "optional map reminder_id to {original_start_at, delivery_ids}; created by server from actual inserted IDs only",
+    "series": "optional {start_at,end_at} projection; database recurrence anchor remains unchanged",
+    "keep": "materialise and preserve existing override content/times",
+    "apply": "apply newly changed times/fields to overridden occurrences while preserving keys and bindings",
+    "unknown_legacy": "No automatic assignment from title or remind_at. Active unbound legacy reminders fail closed for rescheduling.",
+    "history": "Completed delivery history remains unchanged; queued/attempted-uncertain deliveries block rescheduling and are never retried.",
+    "delete": "No DELETE added; existing safety guards retained"
+  },
+  "call_chains": {
+    "reminder_create": "ReminderVoiceFlow or existing website form -> existing create prepare/confirm (voice) or authenticated Reminder service (website) -> insertScheduledReminder -> existing delivery rows + server binding -> verified reminder readback",
+    "calendar_update": "CalendarVoiceWorkflow -> existing conflict check -> explicit exception policy -> existing confirmation proof -> executeVoiceMutation -> projectSeries / single override + eventReminderChanges in one transaction -> existing readback",
+    "delivery": "Existing WEB/VOICE claim and voice-ready -> shared reminderBindingSql/reminderStartSql -> existing playback grant and notify ACK -> voice-complete / WEB displayed -> existing receipt bound to same reminder/delivery IDs"
+  },
+  "verification": {
+    "backend_tests": {
+      "passed": 83,
+      "failed": 0
+    },
+    "ai_tests": {
+      "passed": 157,
+      "failed": 0
+    },
+    "frontend_tests": {
+      "passed": 14,
+      "failed": 0
+    },
+    "backend_typescript_build": "PASS; isolated output AI_SERVER/.codex/prompt19c-build",
+    "frontend_typecheck": "PASS",
+    "python_ast": "PASS",
+    "git_diff_check": "PASS",
+    "mysql_sql_contract": "3 PASS: series projection, individual override, wrong delivery rejected; synthetic CTE SELECTs inside READ ONLY transaction, rolled back",
+    "real_business_mutations": 0,
+    "schema_changes": 0,
+    "inference_calls": 0,
+    "live_xiaozhi": "NOT TESTED",
+    "services_restarted": false,
+    "firmware_changes": false,
+    "legacy_15_tests": "not run or changed"
+  },
+  "remaining": "Reload Backend, AI_SERVER and frontend for live acceptance. Legacy reminders without a provable occurrence binding remain untouched; no migration or fabricated binding."
+}

@@ -1,0 +1,30 @@
+--- a/AI_SERVER/app/personal_assistant/semantic_roles.py
++++ b/AI_SERVER/app/personal_assistant/semantic_roles.py
+@@ -183,6 +183,10 @@
+ 
+     for span in temporal_spans:
+         start, end = span
++        if operation in ('query', 'update', 'delete'):
++            connector = re.search(r'\s+(?:của|cua|vào|vao)\s*$', utterance[:start], re.I)
++            if connector:
++                add('TEMPORAL_CONNECTOR', connector.span())
+         connector = re.match(
+             r'(?:(?:vào|vao)\s+(?:lúc|luc)|vào|lúc|từ|đến|tới|trong|cho|vao|luc|tu|den|toi)\s+',
+             utterance[start:end], re.I)
+--- /dev/null
++++ b/AI_SERVER/tests/test_calendar_boundary_31k8a.py
+@@ -0,0 +1,14 @@
++import pytest
++from app.services.calendar_voice import CalendarVoiceWorkflow
++from app.personal_assistant.semantic_roles import extract_calendar_roles, grounded_calendar_title
++
++
++@pytest.mark.parametrize("operation", ["query", "update", "delete"])
++@pytest.mark.parametrize("title", ["học tiếng Anh", "tập piano", "họp dự án"])
++def test_date_connector_is_not_part_of_target(operation, title):
++    prefix = {"query": "Xem", "update": "Dời", "delete": "Xóa"}[operation]
++    text = f"{prefix} lịch {title} của ngày mai"
++    flow = CalendarVoiceWorkflow()
++    spans = flow._calendar_temporal_spans(text, "ngày mai")
++    roles = extract_calendar_roles(text, operation, spans)
++    assert grounded_calendar_title(roles, text) == title

@@ -7,6 +7,7 @@ import re
 import unicodedata
 from typing import Literal
 from uuid import uuid4
+from datetime import datetime, timedelta, timezone
 
 from pydantic import Field
 
@@ -32,6 +33,7 @@ class MemoryOperation(StrictModel):
     lookup_operation_id: str | None = None
     write_operation_ids: list[str] = Field(default_factory=list)
     readback_revision: int | None = None
+    expires_at: str | None = None
     voice_facts: dict[str, str] | None = Field(default=None, repr=False)
     habit_metadata: dict[str, dict[str, str | None]] | None = Field(default=None, repr=False)
 
@@ -165,7 +167,9 @@ class MemoryWorkflowMixin:
                 op.stage = op.stage if op.stage in ('CONFIRMED', 'ACKNOWLEDGED') else 'READBACK'
                 wf.questions.append('Nội dung dự kiến lưu: ' + op.content + '. Bạn đồng ý lưu chứ?')
             elif not op.selected_ids:
-                wf.questions.append('Cần đọc và chọn đúng mục/nhóm trí nhớ: ' + (op.query or '(chưa xác định)'))
+                wf.questions.append(('Bạn muốn chọn thông tin nào? ' + '; '.join(
+                    f'{index}. {row.content}' for index,row in enumerate(op.candidates,1))) if op.candidates
+                    else 'Chưa tìm thấy thông tin phù hợp đã ghi nhớ.')
             elif op.action == 'update' and not op.mode:
                 op.stage = 'SELECT_MODE'
                 wf.questions.append('Bạn muốn bổ sung hay thay thế nội dung hiện tại?')
@@ -194,6 +198,8 @@ class MemoryWorkflowMixin:
             self._memory_refresh(wf)
             for op in wf.memory_operations:
                 if op.stage == 'READBACK':
+                    if op.readback_revision != wf.revision:
+                        op.expires_at = (datetime.now(timezone.utc) + timedelta(seconds=120)).isoformat()
                     op.readback_revision = wf.revision
         return await self.store.get(workflow_id, context)
 
@@ -232,6 +238,8 @@ class MemoryWorkflowMixin:
                         continue
                     if op.stage != 'READBACK' or op.readback_revision != revision:
                         raise ValueError('Verified scope and before/after readback required')
+                    if op.expires_at and datetime.fromisoformat(op.expires_at) <= datetime.now(timezone.utc):
+                        raise ValueError('Expired memory confirmation')
                 used = {o.operation_id for o in wf.memory_operations} | {s.call.operation_id for s in wf.steps}
                 for op in wf.memory_operations:
                     if op.stage in ('CONFIRMED', 'ACKNOWLEDGED'):
@@ -247,6 +255,8 @@ class MemoryWorkflowMixin:
                             args.update(memory_id=record.id, expected_revision=record.revision)
                             args.update(expected_memory_type=record_type,
                                         expected_content=record.content)
+                            if record.updated_at and op.expires_at:
+                                args.update(expected_updated_at=record.updated_at, expires_at=op.expires_at)
                             if op.action == 'update':
                                 args['update_mode'] = op.mode
                             # Proof is issued only after the workflow has passed
@@ -261,7 +271,8 @@ class MemoryWorkflowMixin:
                                         memoryId=record.id, expectedType=record_type,
                                         expectedContent=record.content,
                                         newType=_memory_type_for_update(record_type, new_content) if op.action == 'update' else None,
-                                        newContent=new_content))
+                                        newContent=new_content, expectedUpdatedAt=record.updated_at,
+                                        expiresAt=op.expires_at))
                         if op.action != 'delete':
                             args['content'] = op.content
                             if op.voice_facts is not None:
@@ -388,7 +399,8 @@ class MemoryWorkflowMixin:
                 op = next(o for o in wf.memory_operations if call.operation_id in o.write_operation_ids)
                 proofs = frozenset((call.operation_id, p) for p in ('sensitive_data_checked', 'memory_consent', 'content_read_back', 'target_resolved'))
                 initial_create = (InitialMemoryCreateDispatch(step.confirmed_key)
-                                  if call.tool_id == 'memory.create' and call.arguments.get('voice_facts')
+                                  if (call.tool_id == 'memory.create' and call.arguments.get('voice_facts')
+                                      or call.tool_id in ('memory.update', 'memory.delete') and callable(context.voice_memory_writer))
                                   and step.attempts == 0 and step.confirmed_key else None)
                 ctx = replace(context, dialogue_ready=True, completed_dependencies=frozenset(done),
                     initial_memory_create_dispatch=initial_create,

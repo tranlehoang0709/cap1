@@ -1,0 +1,215 @@
+{
+  "configuration_source": "BE/.env; not proof of active process environment",
+  "database": {
+    "db": "aiva_iot",
+    "port": 3306
+  },
+  "tables": {
+    "tables_count": 37
+  },
+  "columns": [
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "id",
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "user_id",
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "event_id",
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "task_id",
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "title",
+      "COLUMN_TYPE": "varchar(200)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "remind_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "advance_minutes",
+      "COLUMN_TYPE": "int",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "timezone",
+      "COLUMN_TYPE": "varchar(64)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "response_behavior",
+      "COLUMN_TYPE": "varchar(30)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "notify_only"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "repeat_policy",
+      "COLUMN_TYPE": "varchar(30)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "none"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "repeat_interval_minutes",
+      "COLUMN_TYPE": "int",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "status",
+      "COLUMN_TYPE": "varchar(20)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "scheduled"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "snoozed_until",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "completed_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "created_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "updated_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "id",
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "reminder_id",
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "device_id",
+      "COLUMN_TYPE": "bigint",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "delivery_channel",
+      "COLUMN_TYPE": "varchar(20)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "status",
+      "COLUMN_TYPE": "varchar(24)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "pending"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "attempt_count",
+      "COLUMN_TYPE": "int unsigned",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "0"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "idempotency_key",
+      "COLUMN_TYPE": "varchar(100)",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "sent_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "delivered_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "acknowledged_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "next_retry_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "last_error",
+      "COLUMN_TYPE": "text",
+      "IS_NULLABLE": "YES",
+      "COLUMN_DEFAULT": null
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "created_at",
+      "COLUMN_TYPE": "datetime",
+      "IS_NULLABLE": "NO",
+      "COLUMN_DEFAULT": "CURRENT_TIMESTAMP"
+    }
+  ]
+}

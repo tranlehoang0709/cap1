@@ -1,0 +1,108 @@
+[
+  {
+    "domain": "Calendar SELECT",
+    "native": [
+      "schedule_query"
+    ],
+    "state": "EXPOSED",
+    "workflow": "Existing Calendar query / Backend read"
+  },
+  {
+    "domain": "Calendar CREATE / recurring",
+    "native": [
+      "event_create_proposal"
+    ],
+    "state": "EXPOSED_SCOPED",
+    "workflow": "native_tool_analysis -> handle_local_voice_transcript(native_analysis) -> CalendarVoiceWorkflow.start_recovered_create -> conflict -> prepare -> pending; authenticated user confirmation -> execute -> receipt/readback",
+    "integration": "PASS proposal/pending with real Backend; injected call, not Native E2E",
+    "selection": "0/2 auto smoke calls"
+  },
+  {
+    "domain": "Calendar UPDATE/DELETE",
+    "native": [
+      "event_update_proposal",
+      "event_delete_proposal"
+    ],
+    "state": "REGISTERED_NOT_AUTHORIZED",
+    "reason": "Current approved grant only event.create"
+  },
+  {
+    "domain": "Memory SELECT",
+    "native": [
+      "memory_query"
+    ],
+    "state": "EXPOSED"
+  },
+  {
+    "domain": "Memory CRUD",
+    "native": [
+      "memory_create_proposal",
+      "memory_update_proposal",
+      "memory_delete_proposal"
+    ],
+    "state": "REGISTERED_NOT_AUTHORIZED",
+    "reason": "Write consent workflows exist; device write permission not enabled in this deployment"
+  },
+  {
+    "domain": "Task / Progress / Unfinished",
+    "native": [
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query"
+    ],
+    "state": "EXPOSED"
+  },
+  {
+    "domain": "Task mutations",
+    "native": [
+      "task_create_proposal",
+      "task_update_proposal"
+    ],
+    "state": "REGISTERED_NOT_AUTHORIZED"
+  },
+  {
+    "domain": "Reminder SELECT",
+    "native": [
+      "reminder_query"
+    ],
+    "state": "EXPOSED"
+  },
+  {
+    "domain": "Reminder mutations",
+    "native": [
+      "reminder_update_proposal"
+    ],
+    "state": "REGISTERED_NOT_AUTHORIZED",
+    "missing_native_aliases": [
+      "reminder_create_proposal",
+      "reminder_delete_proposal"
+    ],
+    "reason": "Existing Reminder workflows remain; no write grant or new alias is advertised"
+  },
+  {
+    "domain": "Planning SELECT",
+    "native": [
+      "planning_query"
+    ],
+    "state": "EXPOSED"
+  },
+  {
+    "domain": "Planning mutations",
+    "native": [],
+    "state": "NOT_EXPOSED",
+    "reason": "No current native alias supplies the required planning schedule/proposal contract and authorized commit"
+  },
+  {
+    "domain": "Reporting",
+    "native": [
+      "reporting_query"
+    ],
+    "state": "EXPOSED"
+  },
+  {
+    "domain": "PA-23",
+    "native": [],
+    "state": "EXISTING_MULTI_CALL_PATH_NOT_ACCEPTED_THIS_ROUND",
+    "reason": "Existing bounded native multi-call handler and PA-23 workflows retained; not a generic arbitrary business-request tool"
+  }
+]

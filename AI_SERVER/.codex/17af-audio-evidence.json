@@ -1,0 +1,92 @@
+[
+  {
+    "file": "C:\\Users\\troc\\AppData\\Local\\Temp\\aiva-17ad-20261202-215616\\turn-17ad-9da32d27260c6398-f469aa5cbb894bdc.wav",
+    "rate": 16000,
+    "channels": 1,
+    "sample_bytes": 2,
+    "samples": 626880,
+    "duration_seconds": 39.18,
+    "frames_60ms": 653,
+    "rms": 4658.65,
+    "dc_mean": 17.8,
+    "clipped_percent": 0.0708,
+    "frame_rms_p10_p50_p90": [
+      436.96,
+      554.09,
+      7279.72
+    ],
+    "longest_low_energy_threshold_300_seconds": 0.0
+  },
+  {
+    "file": "C:\\Users\\troc\\AppData\\Local\\Temp\\aiva-manual-1585-26490\\turn-fb0ea21d079241b0-1d8ffb9c10d65eee.wav",
+    "rate": 16000,
+    "channels": 1,
+    "sample_bytes": 2,
+    "samples": 365760,
+    "duration_seconds": 22.86,
+    "frames_60ms": 381,
+    "rms": 7262.65,
+    "dc_mean": 26.85,
+    "clipped_percent": 0.2745,
+    "frame_rms_p10_p50_p90": [
+      363.93,
+      595.54,
+      15810.66
+    ],
+    "longest_low_energy_threshold_300_seconds": 0.06
+  },
+  {
+    "file": "C:\\Users\\troc\\AppData\\Local\\Temp\\aiva-17aa-20261202-213343\\turn-17aa-e4dbd95bafd26b88-3acefe769d42402d.wav",
+    "rate": 16000,
+    "channels": 1,
+    "sample_bytes": 2,
+    "samples": 280320,
+    "duration_seconds": 17.52,
+    "frames_60ms": 292,
+    "rms": 5430.37,
+    "dc_mean": 74.78,
+    "clipped_percent": 0.2233,
+    "frame_rms_p10_p50_p90": [
+      356.43,
+      466.06,
+      6317.11
+    ],
+    "longest_low_energy_threshold_300_seconds": 0.06
+  },
+  {
+    "file": "C:\\Users\\troc\\AppData\\Local\\Temp\\aiva-17aa-20261202-213343\\turn-17aa-e4dbd95bafd26b88-a7d0a71224a7c1a6.wav",
+    "rate": 16000,
+    "channels": 1,
+    "sample_bytes": 2,
+    "samples": 1288320,
+    "duration_seconds": 80.52,
+    "frames_60ms": 1342,
+    "rms": 3302.55,
+    "dc_mean": 1.95,
+    "clipped_percent": 0.0299,
+    "frame_rms_p10_p50_p90": [
+      418.66,
+      770.36,
+      3753.56
+    ],
+    "longest_low_energy_threshold_300_seconds": 0.06
+  },
+  {
+    "file": "C:\\Users\\troc\\AppData\\Local\\Temp\\aiva-17aa-20261202-213343\\turn-17aa-e4dbd95bafd26b88-bba46a3cad7f5360.wav",
+    "rate": 16000,
+    "channels": 1,
+    "sample_bytes": 2,
+    "samples": 229440,
+    "duration_seconds": 14.34,
+    "frames_60ms": 239,
+    "rms": 7926.0,
+    "dc_mean": 99.83,
+    "clipped_percent": 0.3125,
+    "frame_rms_p10_p50_p90": [
+      385.44,
+      763.8,
+      15358.73
+    ],
+    "longest_low_energy_threshold_300_seconds": 0.0
+  }
+]

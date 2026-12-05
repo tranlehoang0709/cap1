@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException,BadRequestException } from '@nestjs/common';
 import { eventSeriesRow, expandRecurringEvents, occurrenceExceptions } from '../src/modules/personal-assistant/recurrence';
 import { executeVoiceMutation, updateConflictSnapshot } from '../src/modules/calendar/voice-mutation';
 import { CalendarRepository } from '../src/modules/calendar/calendar.repository';
@@ -126,7 +126,7 @@ describe('versioned JSON occurrence exceptions',()=>{
   it('does not turn an occurrence selection into a whole-series delete',async()=>{
     const {pool,version,connection,master}=fixture();
     await expect(executeVoiceMutation(pool,{userId:'7',deviceId:'9',sessionId:'s',operation:'delete',operationId:'key',eventId:'21',expectedVersion:version()}))
-      .rejects.toThrow(ConflictException);
+      .rejects.toThrow(BadRequestException);
     expect(connection.query).not.toHaveBeenCalled();expect(master.deleted_at).toBeUndefined();
   });
   it('rejects unknown JSON encodings and unimplemented deletion fields instead of overwriting them',()=>{

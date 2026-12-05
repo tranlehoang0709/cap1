@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { executeVoiceMutation, updateConflictSnapshot, verifyConfirmationProof, payloadHash } from '../src/modules/calendar/voice-mutation';
+import { createConflictSnapshot, executeVoiceMutation, updateConflictSnapshot, verifyConfirmationProof, payloadHash } from '../src/modules/calendar/voice-mutation';
 import { createHash } from 'node:crypto';
 import { eventReminderChanges } from '../src/modules/calendar/reminder-storage';
 import { CalendarConfirmationService } from '../src/modules/calendar/confirmation.service';
@@ -142,5 +142,25 @@ describe('event/reminder synchronisation',()=>{
     expect(connection.execute.mock.calls.some((c:any)=>c[0].startsWith('UPDATE'))).toBe(false);
     reminders[0].remind_at=at(10,12);
     await expect(eventReminderChanges(connection,'7','21',at(10,11),true)).rejects.toThrow(ConflictException);
+  });
+});
+
+describe('recurring CREATE conflict proof', () => {
+  it.each([0, 2, 3, 4])('counts %i of 10 once and binds the conflict snapshot', count => {
+    const rows = Array.from({length:count * 2}, (_, index) => ({
+      id:String(index + 1), title:'busy', status:'scheduled', version:'before',
+      start_at:at(10 + Math.floor(index / 2)), end_at:at(10 + Math.floor(index / 2),10),
+      timezone:'UTC',
+    }));
+    const check = () => createConflictSnapshot(rows as any,at(10),at(10,10),'FREQ=DAILY;COUNT=10');
+    const result = check();
+    expect(result).toMatchObject({
+      total_occurrences:10, conflicting_occurrences:count, conflict_ratio:count / 10,
+      has_conflict:count > 0, suggest_alternative:count > 3,
+    });
+    if (rows.length) {
+      rows[0].version='changed';
+      expect(check().conflict_version).not.toEqual(result.conflict_version);
+    }
   });
 });

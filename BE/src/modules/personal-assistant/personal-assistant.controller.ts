@@ -1,3 +1,4 @@
+import { SavedPlanCancellationDto } from './dto/personal-assistant.dto';
 import {
   Body,
   Controller,
@@ -183,6 +184,13 @@ export class PersonalAssistantController {
     return this.pa.createPlan(user.id, dto);
   }
 
+  @Post('user/plans/:id/update-preview')
+  @Roles('USER')
+  @HttpCode(HttpStatus.OK)
+  previewPlanUpdate(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: UpdatePlanDto) {
+    return this.pa.updatePlan(user.id,id,dto,true);
+  }
+
   @Patch('user/plans/:id')
   @Roles('USER')
   @ApiOperation({ summary: 'Update an existing multi-session personal plan (PA-06, PA-12)' })
@@ -207,12 +215,13 @@ export class PersonalAssistantController {
     return this.pa.completePlanSession(user.id, id, sessionId, dto);
   }
 
-  @Delete('user/plans/:id')
+  @Post('user/plans/:id/cancel')
+  @HttpCode(HttpStatus.OK)
   @Roles('USER')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete an owned personal plan and its session tasks' })
-  deletePlan(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    return this.pa.deletePlan(user.id, id);
+  cancelPlan(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() body:SavedPlanCancellationDto) {
+    return this.pa.cancelSavedPlan(user.id,id,body.scope,body.session_number,body.expected_version);
   }
 
   // =========================================================================
@@ -256,18 +265,10 @@ export class PersonalAssistantController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a personal schedule event' })
   deleteEvent(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-    @Query('scope') scope?: 'single' | 'series' | 'future',
-    @Query('occurrence_index') occurrenceIndex?: string
-  ) {
-    return this.pa.deleteEvent(
-      user.id,
-      id,
-      scope,
-      occurrenceIndex !== undefined && /^\d+$/.test(occurrenceIndex) ? Number(occurrenceIndex) : undefined
-    );
-  }
+    @CurrentUser() user:AuthenticatedUser,@Param('id') id:string,
+    @Query('scope') scope?:'single'|'series'|'future',@Query('original_start_at') original?:string,
+    @Query('expected_version') version?:string,
+  ) {return this.pa.deleteEvent(user.id,id,scope,original,version);}
 
   // =========================================================================
   // personal_reminders & reminder_deliveries (Reminders & Delivery History)

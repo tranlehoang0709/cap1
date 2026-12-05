@@ -1,0 +1,5 @@
+"-specs=E:/learn/AI_Project/cap1/xiaozhi-esp32/build-prompt17e-20261202-120017/bootloader/specs/picolibc.specs"
+-mlongcalls
+-fno-builtin-memcpy
+-fno-builtin-memset
+-fno-builtin-bzero

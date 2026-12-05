@@ -1,0 +1,14 @@
+--- before/live_local.py
++++ after/live_local.py
+@@ -329,6 +329,11 @@
+         # Native chat gets first interpretation; established pending controls
+         # retain their authoritative direct route.
+         if confirmation == ConfirmationKind.OTHER and not reconciliation_control:
++            if calendar_workflow._calendar_intent(transcript) == 'query':
++                reply = await calendar_workflow.query(
++                    transcript, context, schedule, audio_context, preserve_pending=True)
++                if reply is not None:
++                    return await handled('calendar_query', reply)
+             if calendar_workflow._calendar_intent(transcript) == 'create':
+                 parsed = calendar_workflow._parse(transcript, partial=True)
+                 if (not parsed.get('invalid') and not parsed.get('negated')

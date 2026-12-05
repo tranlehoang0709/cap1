@@ -11,6 +11,8 @@ export class MemoryConfirmationService implements MemoryUpdateConfirmationVerifi
   async verifyAndConsume(proof: string, binding: MemoryUpdateConfirmationBinding): Promise<boolean> {
     const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
     if (!secret) return false;
+    if (binding.expiresAt && (!Number.isFinite(Date.parse(binding.expiresAt)) ||
+        Date.parse(binding.expiresAt) <= Date.now() || Date.parse(binding.expiresAt) > Date.now() + 300_000)) return false;
     const payload = JSON.stringify(binding, Object.keys(binding).sort());
     const expected = createHmac('sha256', secret).update(payload).digest('base64url');
     if (!/^[A-Za-z0-9_-]{43,128}$/.test(proof) || proof.length !== expected.length) return false;

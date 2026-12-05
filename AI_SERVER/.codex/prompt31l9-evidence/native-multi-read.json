@@ -1,0 +1,22 @@
+{
+  "status": "PASS_RECORDED_NATIVE_READ_CALLS_EXISTING_PA23_REAL_BACKEND",
+  "input": "Đồng ý đọc cả lịch ngày mai và công việc còn dang dở.",
+  "native_tool_names": [
+    "schedule_query",
+    "task_unfinished_query"
+  ],
+  "backend_requests": [
+    [
+      "schedule.query",
+      200
+    ],
+    [
+      "task.unfinished_query",
+      200
+    ]
+  ],
+  "answer": "Ngày mai bạn có lịch 1. Alpha65220, từ 7 giờ đến 8 giờ; 2. shared-9066aff2, từ 7 giờ đến 8 giờ; 3. shared-d13ec1ba, từ 7 giờ đến 8 giờ; 4. shared-258a0765, từ 9 giờ đến 10 giờ; 5. shared-dd2b4b45, từ 9 giờ đến 10 giờ; 6. shared-407477ff, từ 9 giờ đến 10 giờ; 7. shared-24277402, từ 9 giờ đến 10 giờ; 8. shared-89b331be, từ 9 giờ đến 10 giờ; 9. shared-10219f51, từ 9 giờ đến 10 giờ; 10. shared-e2057317, từ 9 giờ đến 10 giờ. Bạn còn 7 công việc chưa hoàn thành: 1. Hoàn thành báo cáo Capstone (chưa hoàn thành); 2. plan-de7a04cd — Buổi 1 (chưa hoàn thành); 3. plan-adbe0235 — Buổi 1 (chưa hoàn thành); 4. plan-9c63a5aa — Buổi 1 (chưa hoàn thành); 5. plan-638f8afe — Buổi 1 (chưa hoàn thành) (và 2 công việc khác).",
+  "elapsed_ms": 443.3440000011615,
+  "mutations": 0,
+  "note": "Actual captured Gemma calls replayed through current dispatcher; no fresh inference or write"
+}

@@ -19,6 +19,13 @@ class MemoryFact:
 def _n(value: str) -> str:
     return re.sub(r"\s+", " ", normalize_utterance(value).strip())
 
+
+def _memory_clause(value: str) -> str:
+    """Remove grammatical separators, never punctuation inside stored values."""
+    value = re.sub(r'^(?:(?:hello|xin\s+chào|alo)[\s,.!?;:]+)+', '', _n(value), flags=re.I)
+    return re.sub(r'\b(hiện tại|bây giờ|hằng ngày|hàng ngày|tôi|mình)\s*[,;:]\s*',
+                  r'\1 ', value, flags=re.I)
+
 _REMEMBER = re.compile(r"(?:ghi nhớ|nhớ|lưu lại)", re.I)
 _NEGATED = re.compile(r"\b(?:đừng|không|chưa)\s+(?:(?:hãy|muốn|được)\s+)?(?:ghi nhớ|nhớ|lưu|thích)\b", re.I)
 _QUESTION = re.compile(r"^\s*(?:có phải|liệu|tại sao|vì sao)\b|\b(?:gì|không)\s*[.!]?\s*$", re.I)
@@ -26,7 +33,7 @@ _MANAGEMENT = re.compile(
     r"^\s*(?:(?:hãy|vui lòng|tôi muốn|mình muốn)\s+)?(?:xóa|xoá|sửa|cập nhật|thay(?: thế)?|bổ sung)\b"
     r".*\b(?:trí nhớ|ghi nhớ|sở thích|thói quen|thông tin|đã lưu)\b", re.I)
 _NAME = re.compile(r"(?<!có\s)\b(?:tên(?: của)? tôi|tôi tên|tô trinh)\s+(?:là\s+)?(.+?)(?=\s+(?:và|còn)\s+|[.!?,;]|$)", re.I)
-_RESIDENCE = re.compile(r"\b(?:tôi\s+(?:sống|ở)|(?:và|còn)\s+sống)\s+(?:(?:ở|tại)\s+)?(.+?)(?=\s+(?:và|còn)\s+|[.!?,;]|$)", re.I)
+_RESIDENCE = re.compile(r"\b(?:tôi\s+(?:đang\s+)?(?:sinh sống|sống|ở)|(?:và|còn)\s+sống)\s+(?:(?:ở|tại)\s+)?(.+?)(?=\s+(?:và|còn)\s+|[.!?,;]|$)", re.I)
 _PREFERENCE = re.compile(r"\b(?:tôi|mình)\s+thích\s+(.+?)(?:[.!?]|$)", re.I)
 _HABIT = re.compile(r"\b(?:tôi|mình)\s+(?:thường\s+|(?=(?:thức dậy|dậy|làm)\s))(.+?)(?:[.!?]|$)", re.I)
 _PROFILE_SELF = r'(?:tôi|tao|tớ|mình|tui|tau|ta|choa)'
@@ -51,7 +58,7 @@ _PROFILE_RESIDENCE = (
 def _profile_read_pattern(subject_attribute, question):
     """Require a self-owned attribute and an information or recall frame."""
     return re.compile(
-        rf'^{_PROFILE_GREETING}{_PROFILE_VOCATIVE}(?:{subject_attribute}\s+{question}'
+        rf'^{_PROFILE_GREETING}{_PROFILE_VOCATIVE}(?:(?:hiện\s+tại|bây\s+giờ)\s+)?(?:{subject_attribute}\s+{question}'
         rf'|{_PROFILE_RECALL}{subject_attribute}(?:\s+{question})?\s+không)'
         rf'{_PROFILE_END}', re.I)
 
@@ -59,13 +66,18 @@ def _profile_read_pattern(subject_attribute, question):
 _QUERIES = {
     'name': _profile_read_pattern(_PROFILE_NAME, r'(?:là\s+)?gì'),
     'residence': _profile_read_pattern(_PROFILE_RESIDENCE, r'(?:là\s+)?(?:đâu|gì)'),
-    'preference': re.compile(r"\b(?:tôi|mình)\s+(?:có\s+những\s+)?sở\s+thích|tôi\s+thích\s+gì|sở\s+thích\s+của\s+tôi\b", re.I),
-    'habit': re.compile(r"\b(?:tôi|mình)\s+(?:thường\s+)?có\s+những\s+thói\s+quen|tôi\s+thường\s+làm\s+gì\b", re.I),
+    'preference': re.compile(r"\b(?:tôi|mình)\s+(?:có\s+những\s+)?sở\s+thích|tôi\s+thích\s+(?:những\s+)?gì|sở\s+thích\s+của\s+tôi\b", re.I),
+    'habit': re.compile(r"\b(?:tôi|mình)\s+(?:thường\s+)?có\s+những\s+thói\s+quen|tôi\s+thường\s+làm\s+(?:những\s+việc\s+)?gì\b", re.I),
 }
 _NON_SELF_PROFILE_NAME = _profile_read_pattern(
     rf'(?:(?:họ\s+)?tên\s+(?:của\s+)?(?:{_PROFILE_NON_SELF}(?:\s+(?:của\s+)?{_PROFILE_SELF})?|[^?.,!]+\s+của\s+{_PROFILE_SELF})'
     rf'|{_PROFILE_NON_SELF}\s+tên)', r'(?:là\s+)?gì')
-_QUERIES['summary'] = re.compile(r"\b(?:bạn\s+biết|hãy\s+cho\s+tôi\s+biết)\s+(?:những\s+)?thông\s+tin\s+(?:gì\s+)?về\s+tôi\b", re.I)
+_QUERIES['summary'] = re.compile(
+    r"\b(?:bạn\s+biết|hãy\s+cho\s+tôi\s+biết)\s+(?:những\s+)?thông\s+tin\s+(?:gì\s+)?về\s+tôi\b"
+    r'|\bbạn\s+(?:đang\s+|đã\s+)?(?:ghi\s+nhớ|nhớ|biết|lưu)\s+'
+    r'(?:(?:những\s+)?(?:thông\s+tin\s+)?)?(?:gì|nào)\s+về\s+(?:tôi|mình)\b', re.I)
+_QUERIES['profile'] = re.compile(r'\b(?:thông tin cá nhân (?:của|về) (?:tôi|mình)|'
+    r'(?:xem|đọc|liệt kê) thông tin cá nhân)\b',re.I)
 _SELF_REFERENCE = re.compile(
     r"\b(?:tôi|mình)\b|\b(?:của\s+(?:tôi|mình)|về\s+(?:tôi|mình))\b", re.I)
 _RECALL_QUESTION = re.compile(r"[?？]|\b(?:gì|đâu|nào|mấy|bao\s+nhiêu|khi\s+nào|lúc\s+nào|ra\s+sao)\b", re.I)
@@ -80,7 +92,7 @@ _PREFERENCE_QUESTION = re.compile(r"\b(?:tôi|mình)\s+thích\b", re.I)
 def _item_key(category, value):
     return f"{category}.item.{hashlib.sha256(_n(value).casefold().encode()).hexdigest()[:16]}"
 def _extract_facts(text):
-    text = _n(text)
+    text = _memory_clause(text)
     if "?" in text or _NEGATED.search(text) or _QUESTION.search(text): return ()
     facts = []
     for key, pattern in (("profile.name", _NAME), ("profile.residence", _RESIDENCE)):
@@ -90,6 +102,8 @@ def _extract_facts(text):
         save = _REMEMBER.search(text)
         candidate = text[save.end():].lstrip() if save and category in ("preference", "habit") else text
         match = pattern.search(candidate)
+        if not match and category == 'habit':
+            match = re.search(r'\b(?:hằng ngày|hàng ngày)\s+(?:tôi|mình)\s+(.+?)(?:[.!?]|$)', candidate, re.I)
         if (match and category == "preference"
                 and candidate[:match.start()].casefold().endswith('bạn ')):
             match = None
@@ -101,20 +115,29 @@ def extract_consented_facts(text):
     return _extract_facts(text) if _REMEMBER.search(text) else ()
 
 
-def asks_for_personal_memory(text): return any(p.search(_n(text)) for p in _QUERIES.values())
+def unresolved_memory_statement(text):
+    """Admission evidence only; a matched clause has no storage authority."""
+    value = _memory_clause(text)
+    return (not asks_for_personal_memory(value) and not asks_to_manage_memory(value)
+            and not voice_memory_create(value,'Asia/Ho_Chi_Minh')
+            and any(pattern.search(value) for pattern in (_NAME,_RESIDENCE,_PREFERENCE,_HABIT)))
+
+
+def asks_for_personal_memory(text): return any(p.search(_memory_clause(text)) for p in _QUERIES.values())
 
 
 def may_be_personal_memory_query(text):
     """Gate semantic READ to explicit recall cues, not ordinary first-person chat."""
-    value = _n(str(text or ''))
+    value = _memory_clause(str(text or ''))
     if (_NON_SELF_PROFILE_NAME.search(value) or asks_to_manage_memory(value)
             or is_unresolved_explicit_memory_create(value)):
         return False
-    if any(_QUERIES[field].search(value) for field in ('name', 'residence', 'summary')):
+    if any(_QUERIES[field].search(value) for field in ('name', 'residence', 'summary', 'profile')):
         return True
     folded = _fold_query(value)
     if (re.search(r'\b(?:toi|minh)\b', folded)
-            and re.search(r'\b(?:thong tin ca nhan|so thich|thoi quen|noi song|ten cua|thuong lam)\b', folded)
+            and (re.search(r'\b(?:thong tin ca nhan|so thich|thoi quen|noi song|ten cua)\b', folded)
+                 or re.search(r'\b(?:toi|minh) thuong\s+\w', folded))
             and re.search(r'[?？]|\b(?:gi|nao|dau|may|liet ke|nhac lai|da luu)\b', folded)):
         return True
     if not (_RECALL_QUESTION.search(value) or _RECALL_LIST_REQUEST.search(value)
@@ -145,7 +168,51 @@ def memory_recall_clarification(text):
 
 
 def asks_to_manage_memory(text):
-    return bool(_MANAGEMENT.search(_n(text)))
+    return bool(_MANAGEMENT.search(_n(text))) or voice_memory_change(text, 'Asia/Ho_Chi_Minh') is not None
+
+
+def voice_memory_change(text, timezone):
+    """Deterministic attribute changes; resolution/permission stay in MemoryWorkflow."""
+    from app.personal_assistant.schema import Analysis, Operation, Entities, MemoryUnderstanding
+    value = _memory_clause(text).strip(' .!?')
+    action = 'update'
+    target = content = None
+    category = None
+    deletion = re.fullmatch(r'(?:(?:hãy|vui lòng)\s+)?(?:quên|xóa|xoá)\s+(.+?)(?:\s+đi)?', value, re.I)
+    if deletion and re.search(r'nơi|sống|sở thích|thói quen|thức dậy|đi ngủ|thông tin đó', deletion[1], re.I):
+        action, target = 'delete', deletion[1]
+    else:
+        residence = re.fullmatch(r'(?:tôi|mình)\s+chuyển(?:\s+đến)?\s+sống\s+(?:ở|tại)\s+(.+?)(?:\s+rồi)?', value, re.I)
+        preference = re.fullmatch(r'(?:tôi|mình)\s+không\s+còn\s+thích\s+(.+?)\s+nữa[,;]?\s*'
+                                  r'(?:hãy\s+)?(?:cập nhật|đổi|thay)\s+(?:thành|sang)\s+(.+)', value, re.I)
+        routine = re.fullmatch(r'(?:(?:hãy|vui lòng)\s+)?(?:đổi|sửa|cập nhật)\s+giờ\s+(thức dậy|đi ngủ)'
+                               r'(?:\s+của\s+(?:tôi|mình))?\s+(?:thành|sang)\s+(.+)', value, re.I)
+        if not routine:
+            routine = re.fullmatch(r'(?:bây giờ|hiện tại)\s+(?:tôi|mình)\s+(?:thường\s+)?'
+                                   r'(thức dậy|đi ngủ)\s+lúc\s+(.+)', value, re.I)
+        if residence:
+            target, content, category = 'nơi sống', residence[1], 'personal_information'
+        elif preference:
+            target, content, category = 'sở thích '+preference[1], preference[2], 'preference'
+        elif routine:
+            from app.services.calendar_voice import CalendarVoiceWorkflow
+            clock = re.fullmatch(CalendarVoiceWorkflow._CLOCK, routine[2], re.I)
+            parsed = CalendarVoiceWorkflow._clock_value(*clock.groups()) if clock else None
+            if not parsed:
+                return None
+            target, category = routine[1], 'habit'
+            content = f'{target} lúc {parsed[0]:02d}:{parsed[1]:02d}'
+    if not target:
+        return None
+    if category is None:
+        category = 'preference' if 'sở thích' in target.casefold() else 'habit' if re.search(r'thói quen|thức dậy|đi ngủ',target,re.I) else 'personal_information'
+    op=Operation(id='op1',feature='PA-04',action=action,intent='thay đổi trí nhớ',source_text=text,
+        entities=Entities(category=category,target_query=target,content=content),
+        memory=MemoryUnderstanding(interaction='update_request' if action=='update' else 'delete_request'))
+    from app.personal_assistant.memory_understanding import guard_memory
+    guard_memory(op)
+    return Analysis(raw_input=text,scope='pa',operations=[op],timezone=timezone,
+                    reference_time=datetime.now(ZoneInfo(timezone)),model='direct-memory-change')
 
 
 def voice_memory_consent_prompt(facts):
@@ -158,14 +225,14 @@ def voice_memory_consent_prompt(facts):
 
 def voice_memory_create(text, timezone):
     """Build an unconfirmed proposal from the grounded legacy fact extractor."""
-    text_nfc = _n(text)
+    text_nfc = _memory_clause(text)
     if asks_for_personal_memory(text_nfc) or asks_to_manage_memory(text_nfc):
         return None
     if not _REMEMBER.search(text_nfc):
-        if not re.match(r'\s*(?:tôi|mình)\s+', text_nfc, re.I):
+        if not re.match(r'\s*(?:(?:hằng ngày|hàng ngày)\s+)?(?:tôi|mình)\s+', text_nfc, re.I):
             return None
         if not (_PREFERENCE.search(text_nfc) or _NAME.search(text_nfc) or _RESIDENCE.search(text_nfc)
-                or re.match(r'\s*(?:tôi|mình)\s+thường\s+', text_nfc, re.I)):
+                or re.match(r'\s*(?:(?:tôi|mình)\s+thường\s+|(?:hằng ngày|hàng ngày)\s+(?:tôi|mình)\s+)', text_nfc, re.I)):
             return None
     facts = {fact.key: fact.value for fact in _extract_facts(text)}
     if not facts:
@@ -182,6 +249,38 @@ def voice_memory_create(text, timezone):
     return analysis, facts
 
 
+async def existing_memory_change(proposal, session, context):
+    """Resolve a single-valued fact before proposing CREATE; never write here."""
+    if proposal is None or len(proposal[1]) != 1:
+        return None
+    key, value = next(iter(proposal[1].items()))
+    routine = re.fullmatch(r'(thức dậy|ngủ dậy|dậy|đi ngủ)\s+lúc\s+(.+)', value, re.I)
+    if key not in ('profile.name','profile.residence') and not routine:
+        return None
+    result = await _fetch_voice_memory(session,context)
+    rows = _returned_memory_rows(result)
+    if routine:
+        stem = 'đi ngủ' if routine[1].casefold() == 'đi ngủ' else 'thức dậy'
+        rows = [row for row in rows if row['key'].startswith('habit.') and re.match(
+            r'^(?:đi ngủ)\s+lúc\s+' if stem=='đi ngủ' else r'^(?:thức dậy|ngủ dậy|dậy)\s+lúc\s+',row['value'],re.I)]
+    else:
+        rows = [row for row in rows if row['key']==key]
+    if not rows:
+        return None
+    from app.personal_assistant.schema import Analysis, Operation, Entities, MemoryUnderstanding
+    source = proposal[0].raw_input
+    query = ('giờ '+stem) if routine else ('nơi sống' if key=='profile.residence' else 'tên')
+    if len(rows)==1 and rows[0].get('id'):
+        query='id:'+rows[0]['id']
+    op=Operation(id='op1',feature='PA-04',action='update',intent='cập nhật thông tin đã ghi nhớ',source_text=source,
+        entities=Entities(category='habit' if routine else 'personal_information',target_query=query,content=value),
+        memory=MemoryUnderstanding(interaction='update_request'))
+    from app.personal_assistant.memory_understanding import guard_memory
+    guard_memory(op)
+    return Analysis(raw_input=source,scope='pa',operations=[op],timezone=proposal[0].timezone,
+        reference_time=proposal[0].reference_time,model='direct-memory-change')
+
+
 def is_unresolved_explicit_memory_create(text):
     """Gate the existing semantic analyzer for explicit, unresolved save statements.
 
@@ -191,6 +290,7 @@ def is_unresolved_explicit_memory_create(text):
     value = _n(str(text or ''))
     return bool(_REMEMBER.search(value)) and not (
         asks_to_manage_memory(value)
+        or asks_for_personal_memory(value)
         or _NEGATED.search(value)
         or _QUESTION.search(value)
         or _RECALL_ADDRESS.search(value)
@@ -215,7 +315,7 @@ def voice_memory_create_from_semantic_analysis(analysis):
     source = getattr(operation, 'source_text', '')
     raw_input = getattr(analysis, 'raw_input', '')
     if (operation.feature != 'PA-04' or operation.action not in ('create', 'propose')
-            or memory is None or memory.interaction != 'save_request'
+            or memory is None or memory.interaction not in ('save_request', 'statement', 'proposal')
             or memory.storage_policy != 'CONSENT_REQUIRED'
             or memory.requires_clarification or memory.prohibited_categories
             or operation.state in ('missing_information', 'unsupported', 'awaiting_selection')):
@@ -256,6 +356,9 @@ def voice_memory_create_from_semantic_analysis(analysis):
         # Ground the model's first-person evidence in the entire explicit save
         # clause. Do not infer a pronoun or repair the transcript's value here.
         action = _REMEMBER.search(_n(source))
+        if memory.interaction in ('statement', 'proposal'):
+            grounded_speaker = bool(speaker_match and _n(content) in speaker_value
+                                    and not _NEGATED.search(source))
         if action and _n(source) == _n(raw_input):
             clause = _n(source)[action.end():].lstrip().rstrip('.!')
             speaker, _, _ = clause.partition(' ')
@@ -276,8 +379,12 @@ def voice_memory_create_from_semantic_analysis(analysis):
 
 
 async def handle_voice_memory(session, transcript, context, *, on_rows=None):
-    normalized = _n(transcript)
+    normalized = _memory_clause(transcript)
     queried = [k for k,p in _QUERIES.items() if p.search(normalized)]
+    if 'summary' in queried:
+        queried = ['summary']
+    elif 'profile' in queried:
+        queried = [field for field in queried if field!='profile'] or ['name','residence']
     folded = _fold_query(normalized).strip(' .!?')
     if (re.fullmatch(r'thoi quen (?:cua )?(?:toi|minh) (?:la )?(?:gi|nao)', folded)
             and 'habit' not in queried):
@@ -295,13 +402,25 @@ async def handle_voice_memory(session, transcript, context, *, on_rows=None):
         # A preference topic/filter needs semantic selection; a category-wide
         # answer would ignore what the user asked to retrieve.
         return None
+    habit = re.fullmatch(r'(?:tôi|mình)\s+thường\s+(.+?)\s+'
+                         r'(?:lúc\s+mấy\s+giờ|khi\s+nào|vào\s+lúc\s+nào)[?.!]*', normalized, re.I)
+    if not habit:
+        habit = re.fullmatch(r'(?:mấy\s+giờ|khi\s+nào)\s+(?:tôi|mình)\s+thường\s+(.+?)[?.!]*', normalized, re.I)
+    if habit and not queried:
+        from app.personal_assistant.schema import Operation, Entities, MemoryUnderstanding
+        operation = Operation(id='op1', feature='PA-04', action='query', intent='truy vấn thói quen',
+            source_text=transcript, entities=Entities(category='habit', target_query='thức dậy' if habit[1].casefold() in ('dậy','ngủ dậy') else habit[1]),
+            memory=MemoryUnderstanding(interaction='query_request', storage_policy='READ_ONLY',
+                                       query_fields=['content']))
+        return await _read_semantic_memory(session, operation, context, categories={'habit'}, on_rows=on_rows)
     if not queried:
         if may_be_personal_memory_query(normalized):
             return None
         if extract_consented_facts(transcript):
             return 'Tôi chưa thể chuẩn bị yêu cầu ghi nhớ lúc này. Chưa có thông tin nào được lưu.'
         if _REMEMBER.search(transcript) and not _NEGATED.search(transcript): return "Bạn muốn tôi ghi nhớ thông tin nào?"
-        if any(p.search(transcript) for p in (_NAME,_RESIDENCE,_PREFERENCE,_HABIT)): return 'Nếu muốn lưu, bạn hãy nói "Hãy nhớ" rồi nhắc lại thông tin.'
+        if any(p.search(transcript) for p in (_NAME,_RESIDENCE,_PREFERENCE,_HABIT)):
+            return 'Bạn muốn tôi ghi nhớ thông tin mới hay thay đổi thông tin đã lưu? Chưa có thay đổi nào được ghi.'
         return None
     return await _read_voice_memory(session, queried, context, on_rows=on_rows)
 
@@ -348,6 +467,11 @@ async def handle_semantic_memory_query(session, operation, context, *, understan
     category = operation.entities.category
     target = _n(operation.entities.target_query or '')
     query_fields = tuple(operation.memory.query_fields)
+    if category == 'all':
+        if target or query_fields != ('content',):
+            return 'Bạn muốn xem toàn bộ thông tin đã lưu hay một nhóm cụ thể?'
+        return await _read_voice_memory(session, ('summary',), context,
+                                        on_rows=on_rows, read_result=read_result)
     if category not in ('personal_information', 'addressing', 'preference', 'habit'):
         return 'Bạn muốn hỏi tên, nơi sống, sở thích hay thói quen đã lưu?'
     if not query_fields:
@@ -400,6 +524,10 @@ async def _read_voice_memory(session, queried, context, *, on_rows=None, read_re
             answers[category] = f'{label} của bạn: ' + '; '.join(
                 f"{index}. {row['value']}" for index, row in enumerate(rows[:10], 1)) + (
                 '. Tôi chỉ đọc 10 mục đầu.' if len(rows) > 10 else '.')
+    elif on_rows is not None and len(queried) == 1 and queried[0] in ('name','residence'):
+        selected = [row for row in rows if row['key'] == 'profile.'+queried[0]]
+        if selected:
+            on_rows('memory', selected)
     metadata = getattr(result, 'habitMetadata', {}) or {}
     if 'habit' in queried and metadata:
         details = []
@@ -585,7 +713,7 @@ def _is_broad_preference_recall(text):
     return bool(re.fullmatch(
         r'(?:(?:toi|minh)\s+(?:co\s+)?(?:nhung\s+)?so thich(?:\s+(?:la\s+)?(?:gi|nao))?'
         r'|so thich(?:\s+cua\s+(?:toi|minh))?(?:\s+(?:la\s+)?(?:gi|nao))?'
-        r'|(?:toi|minh)\s+thich\s+gi)', value))
+        r'|(?:toi|minh)\s+thich\s+(?:nhung\s+)?gi)', value))
 
 
 def _fold_query(value):

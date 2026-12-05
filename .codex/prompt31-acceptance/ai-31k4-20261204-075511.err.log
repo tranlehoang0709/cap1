@@ -1,0 +1,11 @@
+INFO:     Started server process [2172]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-04T00:55:13.145257+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-04T00:55:13.169355+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=2172 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
+{"timestamp":"2026-12-04T00:55:32.915807+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0","provider":"LOCAL"}
+INFO:     127.0.0.1:64548 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-04T00:55:33.727878+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"9b9db370a9bf8946"}
+{"timestamp":"2026-12-04T00:55:33.737732+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","reason_code":"ready","device_ref":"4e07408562bedb8b","notify_origin_valid":true,"notify_capable":true,"provider":"local","session_ref":"9b9db370a9bf8946","status":"enabled"}

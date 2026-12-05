@@ -1,0 +1,73 @@
+--- a/BE/src/modules/personal-assistant/personal-assistant.repository.ts
++++ b/BE/src/modules/personal-assistant/personal-assistant.repository.ts
+@@ -609,6 +609,7 @@
+     taskCancellationDetails: boolean;
+     planStyle: 'dates' | 'timestamps';
+     planHasTotalSessions: boolean;
++    planHasDeletedAt: boolean;
+   }>;
+ 
+   private taskPlanSchema() {
+@@ -620,6 +621,7 @@
+           taskCancellationDetails: true,
+           planStyle: 'dates',
+           planHasTotalSessions: true,
++          planHasDeletedAt: true,
+         });
+         return this.taskPlanSchemaPromise;
+       }
+@@ -629,7 +631,7 @@
+            FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE()
+              AND TABLE_NAME IN ('personal_tasks', 'personal_plans')
+-             AND COLUMN_NAME IN ('session_number', 'step_order', 'event_id', 'start_date', 'end_date', 'total_sessions', 'start_at', 'target_end_at', 'confirmed_at', 'cancelled_at', 'cancel_reason')`
++             AND COLUMN_NAME IN ('session_number', 'step_order', 'event_id', 'start_date', 'end_date', 'total_sessions', 'start_at', 'target_end_at', 'confirmed_at', 'cancelled_at', 'cancel_reason', 'deleted_at')`
+         )
+         .then(([rows]) => {
+           const has = (table: string, col: string) =>
+@@ -640,6 +642,7 @@
+             taskCancellationDetails: has('personal_tasks','cancelled_at') && has('personal_tasks','cancel_reason'),
+             planStyle: has('personal_plans', 'start_date') ? 'dates' : 'timestamps',
+             planHasTotalSessions: has('personal_plans', 'total_sessions'),
++            planHasDeletedAt: has('personal_plans', 'deleted_at'),
+           };
+         });
+     }
+@@ -1768,6 +1771,7 @@
+   }
+ 
+   async claimWebReminderDeliveries(userId: string) {
++    const { planHasDeletedAt } = await this.taskPlanSchema();
+     return this.withTransaction(async (conn) => {
+       const [rows] = await conn.execute<RowDataPacket[]>(`
+         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS id,
+@@ -1786,7 +1790,7 @@
+               AND prior.status IN ('pending','queued','delivered','acknowledged'))
+           AND r.remind_at <= UTC_TIMESTAMP() AND ${deadlineDeliverySql}
+           AND (r.task_id IS NULL OR (t.id IS NOT NULL AND t.deleted_at IS NULL AND t.status<>'cancelled'))
+-          AND (r.title NOT LIKE '%[PA-15:%' OR (p.id IS NOT NULL AND p.deleted_at IS NULL AND p.status<>'cancelled'))
++          AND (r.title NOT LIKE '%[PA-15:%' OR (p.id IS NOT NULL AND p.status<>'cancelled'${planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''}))
+           AND (r.event_id IS NOT NULL OR r.title NOT LIKE '[PA-22:%' OR d.acknowledged_at IS NULL)
+           AND (r.event_id IS NULL OR (e.status='scheduled' AND e.deleted_at IS NULL
+                AND ${reminderBindingSql} AND ${reminderOccurrenceActiveSql} AND ${reminderStartSql} > UTC_TIMESTAMP()))
+--- a/BE/test/reminder-mutations.spec.ts
++++ b/BE/test/reminder-mutations.spec.ts
+@@ -153,12 +153,16 @@
+       remind_at:new Date(row.remind_at),timezone:'UTC',status:'disabled',advance_minutes:10,reset_delivery:false}))).rejects.toThrow('delivery write failed');
+     expect(conn.rollback).toHaveBeenCalledTimes(1);expect(conn.commit).not.toHaveBeenCalled();expect(conn.release).toHaveBeenCalledTimes(1);
+   });
+-  it('WEB and VOICE claims exclude disabled/deleted parents and bind owner/device',async()=>{
++  it.each([true,false])('WEB and VOICE claims guard owner/device when plan deleted_at exists: %s',async planHasDeletedAt=>{
+     const sql:string[]=[];const conn:any={beginTransaction:jest.fn(),commit:jest.fn(),rollback:jest.fn(),release:jest.fn(),
+       execute:jest.fn(async(q:string,args:unknown[])=>{sql.push(q);expect(args[0]).toBe('7');return [[]];})};
+-    const repo=new PersonalAssistantRepository({getConnection:async()=>conn} as any);
++    const execute=jest.fn(async()=>[planHasDeletedAt ? [{TABLE_NAME:'personal_plans',COLUMN_NAME:'deleted_at'}] : []]);
++    const repo=new PersonalAssistantRepository({execute,getConnection:async()=>conn} as any);
+     await repo.claimWebReminderDeliveries('7');await repo.voiceReminderDelivery('7','9');
+     expect(sql).toHaveLength(2);
++    expect(execute).toHaveBeenCalledTimes(1);
++    expect(sql[0].includes('p.deleted_at IS NULL')).toBe(planHasDeletedAt);
++    expect(sql[0]).toContain("p.status<>'cancelled'");
+     for(const q of sql){expect(q).toContain("r.status IN ('scheduled','pending','delivered')");expect(q.replace(/\s/g,'')).toContain((reminderStartSql+'>UTC_TIMESTAMP()').replace(/\s/g,''));expect(q).toContain(reminderBindingSql)}
+     expect(conn.execute.mock.calls[1][1][1]).toBe('9');
+   });

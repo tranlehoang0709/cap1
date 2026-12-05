@@ -1,0 +1,59 @@
+{
+  "status": "READY_FOR_SCOPED_CREATE_DEVICE_TEST",
+  "pids": {
+    "ai": 1336,
+    "gateway": 17252,
+    "backend": 20892,
+    "mysql": 13688
+  },
+  "owner": "9",
+  "device": "6",
+  "session": "36c499c289604531ae6f4c7a2b61a8cc",
+  "websocket_session": "cee3a90410984938a525b67120ddbbd8",
+  "session_ref": "cc232de03a4f47b3",
+  "grants": [
+    {
+      "userId": "9",
+      "deviceId": "6",
+      "sessionId": "36c499c289604531ae6f4c7a2b61a8cc",
+      "expiresAt": "2026-12-05T00:22:22.927372+00:00",
+      "title": "Kiểm thử lịch đơn",
+      "startsAt": "2026-12-14T09:00:00+07:00",
+      "endsAt": "2026-12-14T10:00:00+07:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "recurrenceRule": null
+    },
+    {
+      "userId": "9",
+      "deviceId": "6",
+      "sessionId": "36c499c289604531ae6f4c7a2b61a8cc",
+      "expiresAt": "2026-12-05T00:22:22.927372+00:00",
+      "title": "Kiểm thử thể dục",
+      "startsAt": "2026-12-14T11:00:00+07:00",
+      "endsAt": "2026-12-14T12:00:00+07:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "recurrenceRule": "FREQ=DAILY;UNTIL=20261220T165959Z"
+    }
+  ],
+  "capture_seconds": 900,
+  "capture_turns": 20,
+  "tests": {
+    "passed": 16,
+    "safety_xfailed": 3
+  },
+  "live_auth": "Both exact payload grants matched; invalid confirmation proof rejected403 without mutation",
+  "expiry": "Both AI and Backend deny when expiresAt reached; reconnect creates a different session which Backend does not automatically grant",
+  "source_changes": {
+    "launcher_added": 47,
+    "launcher_deleted": 6,
+    "startup_ps1": "optional CalendarCreateTestConfig argument added"
+  },
+  "limitations": [
+    "Free-form text-only safety remains unresolved",
+    "No actual CREATE from device yet",
+    "Reminder writes intentionally unavailable",
+    "No UPDATE/DELETE/Memory/Planning writes",
+    "If title/time differs from approved payload, write denied",
+    "Fresh session after reconnect requires explicit new grant; no hot reload"
+  ]
+}

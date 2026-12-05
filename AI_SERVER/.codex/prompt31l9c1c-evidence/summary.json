@@ -1,0 +1,121 @@
+[
+  {
+    "case": "legacy_exact_stream",
+    "tool_fragments": 10,
+    "text": "",
+    "finish": [
+      "tool_calls"
+    ],
+    "ttft_s": 2.1368120000006456,
+    "total_s": 2.9788851000012073
+  },
+  {
+    "case": "legacy_exact_nonstream",
+    "tool_fragments": 1,
+    "text": "",
+    "finish": [
+      "tool_calls"
+    ],
+    "ttft_s": null,
+    "total_s": 1.8326176000009582
+  },
+  {
+    "case": "calendar_1",
+    "tool_fragments": 0,
+    "text": "Tôi cần biết bạn muốn kiểm tra lịch trình cho ngày nào ạ.",
+    "finish": [
+      "stop"
+    ],
+    "ttft_s": 7.607472499999858,
+    "total_s": 8.727990900000805
+  },
+  {
+    "case": "calendar_2",
+    "tool_fragments": 0,
+    "text": "Tôi sẽ kiểm tra lịch của bạn xem hôm nay bạn có bận gì không nhé.",
+    "finish": [
+      "stop"
+    ],
+    "ttft_s": 2.0029000000013184,
+    "total_s": 3.4667855000006966
+  },
+  {
+    "case": "calendar_9",
+    "tool_fragments": 0,
+    "text": "Tôi sẽ kiểm tra lịch trình của bạn hôm nay nhé.",
+    "finish": [
+      "stop"
+    ],
+    "ttft_s": 7.440502200000992,
+    "total_s": 8.44157290000112
+  },
+  {
+    "case": "memory_1",
+    "tool_fragments": 0,
+    "text": "Tôi có thể tìm kiếm thông tin cá nhân của bạn nếu bạn cho tôi biết cụ thể hơn. Bạn muốn tôi tìm kiếm về điều gì ạ?",
+    "finish": [
+      "stop"
+    ],
+    "ttft_s": 6.489400499998737,
+    "total_s": 8.975641999999425
+  },
+  {
+    "case": "memory_2",
+    "tool_fragments": 0,
+    "text": "Để tôi xem trong trí nhớ của mình có thông tin gì về bạn nhé. Bạn có muốn tôi tìm kiếm thông tin về những chủ đề cụ thể nào không?",
+    "finish": [
+      "stop"
+    ],
+    "ttft_s": 1.2269329999999172,
+    "total_s": 3.886493600000904
+  },
+  {
+    "case": "memory_9",
+    "tool_fragments": 0,
+    "text": "Tôi có thể kiểm tra lại trí nhớ của tôi về bạn. Bạn muốn tôi tìm kiếm thông tin về chủ đề gì?",
+    "finish": [
+      "stop"
+    ],
+    "ttft_s": 9.60795169999983,
+    "total_s": 11.711160900000323
+  },
+  {
+    "case": "create_1",
+    "tool_fragments": 0,
+    "text": "Tôi có thể tạo lịch ôn toán cho bạn vào ngày 21 tháng 12 năm 2026 từ 11:00 đến 12:00. Bạn có muốn tôi đặt lịch này không?",
+    "finish": [
+      "stop"
+    ],
+    "ttft_s": 5.142419699999664,
+    "total_s": 8.997550899999624
+  },
+  {
+    "case": "create_2",
+    "tool_fragments": 0,
+    "text": "Tôi sẽ tạo một sự kiện ôn tập toán vào ngày 21/12/2026 từ 11:00 đến 12:00. Bạn có muốn tôi đặt tiêu đề cho sự kiện này không ạ?",
+    "finish": [
+      "stop"
+    ],
+    "ttft_s": 1.4237021000008099,
+    "total_s": 5.911364199999298
+  },
+  {
+    "case": "create_9",
+    "tool_fragments": 33,
+    "text": "",
+    "finish": [
+      "tool_calls"
+    ],
+    "ttft_s": 12.675674400001299,
+    "total_s": 15.619959000001472
+  },
+  {
+    "case": "current_prompt_legacy_tool",
+    "tool_fragments": 0,
+    "text": "Tôi sẽ kiểm tra lịch của bạn xem hôm nay có lịch gì không nhé.",
+    "finish": [
+      "stop"
+    ],
+    "total_s": 3.320149200000742
+  }
+]

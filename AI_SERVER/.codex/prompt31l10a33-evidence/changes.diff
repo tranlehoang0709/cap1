@@ -1,0 +1,139 @@
+--- before/../BE/src/modules/calendar/voice-mutation.ts
++++ after/../BE/src/modules/calendar/voice-mutation.ts
+@@ -225,7 +225,8 @@
+       proposed,scope ?? 'single',original,changes.exceptionsPolicy,reminderVersion])).digest('hex')};
+ }
+ 
+-export async function executeVoiceMutation(pool:Pool,v:SavedVoiceMutation){
++export type CalendarCreateQuota = {userId:string;deviceId:string;sessionId:string;expiresAt:string;maxCreates:number};
++export async function executeVoiceMutation(pool:Pool,v:SavedVoiceMutation,quota?:CalendarCreateQuota){
+   const c=await pool.getConnection(); const hash=payloadHash(v);
+   try {
+     await c.beginTransaction();
+@@ -241,6 +242,18 @@
+       if(old[0]){
+         if(old[0].voice_mutation_receipts?.[receipt(v)]?.payload_hash!==hash)throw new ConflictException('Voice replay payload mismatch');
+         await c.commit(); return{id:String(old[0].id),replay:true};
++      }
++      if (quota) {
++        if (quota.userId!==v.userId || quota.deviceId!==v.deviceId || quota.sessionId!==v.sessionId
++          || quota.maxCreates!==10 || !Number.isFinite(Date.parse(quota.expiresAt)) || Date.now()>=Date.parse(quota.expiresAt))
++          throw new ForbiddenException('Calendar CREATE grant expired or mismatched');
++        // The user row is locked above: quota check and insert serialize with
++        // every other voice mutation for this owner. Replays returned earlier.
++        const [used]=await c.execute<any[]>(`SELECT COUNT(*) AS used FROM personal_events
++          WHERE user_id=? AND created_at>=UTC_TIMESTAMP()-INTERVAL 60 MINUTE
++          AND JSON_SEARCH(voice_mutation_receipts,'one',?,NULL,'$.*.session_id') IS NOT NULL
++          AND JSON_SEARCH(voice_mutation_receipts,'one',?,NULL,'$.*.device_id') IS NOT NULL`,[v.userId,v.sessionId,v.deviceId]);
++        if (Number(used[0].used)>=quota.maxCreates) throw new ForbiddenException('Calendar CREATE test quota exhausted');
+       }
+       const [overlaps]=await c.execute<any[]>(
+         'SELECT *,' + eventVersionSql + ' AS version FROM personal_events WHERE user_id=? AND deleted_at IS NULL ORDER BY id FOR UPDATE',
+--- before/../BE/src/modules/calendar/tool-execution.controller.ts
++++ after/../BE/src/modules/calendar/tool-execution.controller.ts
+@@ -757,13 +757,13 @@
+     if (!body.confirmation_proof) throw new BadRequestException('Calendar confirmation proof required');
+     if (typeof body.allow_conflict !== 'boolean' || !/^[a-f0-9]{64}$/.test(body.conflict_version ?? ''))
+       throw new BadRequestException('Calendar conflict consent and snapshot are required');
+-    await this.assertCalendarWriteAllowed('create', owner.payload.sub, query.device_id, body, undefined, query.session_id);
++    const quota = await this.assertCalendarWriteAllowed('create', owner.payload.sub, query.device_id, body, undefined, query.session_id);
+     const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
+     if (!secret || !query.device_id) throw new ForbiddenException('Calendar voice write proof is not configured');
+     const operation = voiceMutationInput(owner.payload.sub,query.device_id,query.session_id,'event.create',body);
+     verifyConfirmationProof(body.confirmation_proof, operation, secret);
+     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
+-    return this.repository.executeVoiceMutation(operation);
++    return this.repository.executeVoiceMutation(operation, quota);
+   }
+ 
+   @Public()
+@@ -823,6 +823,13 @@
+       let grants: unknown;
+       try { grants = JSON.parse(this.config.get<string>('toolExecution.isolatedCalendarCreateGrants') || '[]'); }
+       catch { throw new ForbiddenException('Invalid isolated Calendar grant'); }
++      if (Array.isArray(grants)) {
++        const natural=grants.find(g=>g && g.mode==='natural' && g.maxCreates===10
++          && g.userId===userId && g.deviceId===deviceId && !!deviceId && g.sessionId===sessionId && !!sessionId
++          && Number.isFinite(Date.parse(g.expiresAt)) && Date.now()<Date.parse(g.expiresAt)
++          && Date.parse(g.expiresAt)-Date.now()<=60*60*1000);
++        if (natural) return {userId,deviceId:deviceId!,sessionId:sessionId!,expiresAt:natural.expiresAt,maxCreates:10};
++      }
+       if (Array.isArray(grants) && grants.some(g => g && typeof g === 'object'
+         && g.userId === userId && g.deviceId === deviceId && !!deviceId
+         && g.sessionId === sessionId && !!sessionId
+--- before/../BE/src/modules/calendar/calendar.repository.ts
++++ after/../BE/src/modules/calendar/calendar.repository.ts
+@@ -36,8 +36,8 @@
+       return await readVoiceReceipt(this.pool,voiceMutationInput(userId,deviceId,sessionId,scope,args));
+     } catch {return {status:'UNKNOWN'};}
+   }
+-  async executeVoiceMutation(input: import('./voice-mutation').SavedVoiceMutation) {
+-    return import('./voice-mutation').then(({ executeVoiceMutation }) => executeVoiceMutation(this.pool, input));
++  async executeVoiceMutation(input: import('./voice-mutation').SavedVoiceMutation, quota?: import('./voice-mutation').CalendarCreateQuota) {
++    return import('./voice-mutation').then(({ executeVoiceMutation }) => executeVoiceMutation(this.pool, input, quota));
+   }
+ 
+   async overlaps(userId: string, startsAt: Date, endsAt: Date, excludeId?: string): Promise<boolean> {
+--- before/app/services/live_local.py
++++ after/app/services/live_local.py
+@@ -1903,6 +1903,20 @@
+         return await handled('task_creation', 'Hiện không có công việc nào đang chờ xác nhận.')
+     reply = None
+     if not preserve_calendar:
++        if (calendar_pending and confirmation == ConfirmationKind.OTHER and analyzer is not None
++                and calendar_workflow._calendar_intent(transcript) is None):
++            original_key = session.key
++            resolver = DialogueManager(analyzer, None)
++            try:
++                recovery = await resolver.resolve_recovery(transcript, calendar_pending, original_key, audio_context)
++                audio_context.check()
++                if session.valid and session.key == original_key:
++                    reply = await calendar_workflow.recover_pending_create(
++                        recovery, calendar_pending, transcript, context, schedule, audio_context)
++                    if reply is not None:
++                        return await handled('calendar_workflow', reply)
++            except (UnderstandingError, LLMError, ValueError):
++                audio_context.check()
+         collection = calendar_workflow.collection_recovery_context(context)
+         reply = await calendar_workflow.handle(
+             transcript, context, schedule, audio_context,
+--- before/.codex/prompt31l9b2-evidence/start_isolated.py
++++ after/.codex/prompt31l9b2-evidence/start_isolated.py
+@@ -71,6 +71,12 @@
+         and (device is None or str(device)==CREATE_TEST['deviceId'])
+         and (session is None or session in CREATE_SESSIONS))
+ def approved_payload(payload):
++    if create_test_active() and CREATE_TEST.get('mode')=='natural':
++        try:
++            return (isinstance(payload.get('title'),str) and 0<len(payload['title'].strip())<=255
++                and datetime.fromisoformat(payload['ends_at'])>datetime.fromisoformat(payload['starts_at'])
++                and payload.get('timezone')=='Asia/Ho_Chi_Minh')
++        except (KeyError,TypeError,ValueError):return False
+     return create_test_active() and any(all(payload.get(k)==grant.get(k) for k in
+         ('title','starts_at','ends_at','timezone','recurrence_rule')) for grant in CREATE_TEST['payloads'])
+ def scoped_post(request):
+@@ -164,7 +170,10 @@
+             grants=[{'userId':str(key.user_id),'deviceId':str(key.device_id),'sessionId':key.session_id,
+                 'expiresAt':CREATE_TEST['expiresAt'],'title':p['title'],'startsAt':p['starts_at'],
+                 'endsAt':p['ends_at'],'timezone':p['timezone'],'recurrenceRule':p.get('recurrence_rule')}
+-                for p in CREATE_TEST['payloads']]
++                for p in CREATE_TEST.get('payloads',[])]
++            if CREATE_TEST.get('mode')=='natural':
++                grants=[{'userId':str(key.user_id),'deviceId':str(key.device_id),'sessionId':key.session_id,
++                    'expiresAt':CREATE_TEST['expiresAt'],'mode':'natural','maxCreates':10}]
+             (OUT/'calendar-create-session.json').write_text(json.dumps({'owner':str(key.user_id),'device':str(key.device_id),
+                 'session':key.session_id,'websocket_session':args[3],'grants':grants},ensure_ascii=False,indent=2),encoding='utf-8')
+         assert all('proposal' not in t['function']['name'] for t in result[0].native_tools)
+@@ -182,6 +191,12 @@
+     from app.main import create_app as existing_factory
+     app=existing_factory()
+     import app.core.logging as diagnostic
++    if CREATE_TEST and CREATE_TEST.get('mode')=='natural':
++        os.environ['PA01_DIAG_CAPTURE_TURNS']='100'
++        diagnostic._pa01_capture_deadline=time.monotonic()+3600
++        pointer=json.loads((OUT/'active-capture.json').read_text())
++        pointer.update(capture_seconds=3600,max_turns=100)
++        (OUT/'active-capture.json').write_text(json.dumps(pointer,indent=2),encoding='utf-8')
+     diagnostic._PA01_CAPTURE_STAGES |= {'native.request','native.response','native.backend_read','native.turn',
+         'native.validation','native.workflow_result','native.workflow_backend','native.reminder_backend',
+         'native.provider_done','native.provider_call','native.provider_error','native.memory_backend'}

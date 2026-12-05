@@ -1,0 +1,264 @@
+--- before/AI_SERVER/app/personal_assistant/tool_registry.py
++++ after/AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -167,7 +167,7 @@
+     'memory_create_proposal': ('memory.create', 'PA-04', 'propose', ('content', 'category')),
+     'memory_update_proposal': ('memory.update', 'PA-04', 'update', ('target_query', 'content', 'category')),
+     'memory_delete_proposal': ('memory.delete', 'PA-04', 'delete', ('target_query', 'category')),
+-    'event_create_proposal': ('event.create', 'PA-01', 'create', ('title',)),
++    'event_create_proposal': ('event.create', 'PA-01', 'create', ('title', 'start', 'end')),
+     'event_update_proposal': ('event.update', 'PA-01', 'update', ('target_query',)),
+     'event_delete_proposal': ('event.delete', 'PA-01', 'delete', ('target_query',)),
+     'task_create_proposal': ('task.create', 'PA-10', 'create', ('title', 'priority')),
+@@ -179,7 +179,8 @@
+ def native_tool_definitions(allowed_tools, *, proposals=False):
+     """Expose only caller-verified workflow capabilities; no authority in JSON."""
+     from app.personal_assistant.schema import Entities, MemoryUnderstanding
+-    properties = Entities.model_json_schema()['properties']
++    entity_schema = Entities.model_json_schema()
++    properties = entity_schema['properties']
+     tools = []
+     for name, (tool_id, feature, action, fields) in _NATIVE.items():
+         if tool_id not in allowed_tools or (action != 'query' and not proposals):
+@@ -191,6 +192,8 @@
+             schema = properties[field]
+             if 'anyOf' in schema:
+                 schema = next(v for v in schema['anyOf'] if v.get('type') != 'null')
++            if '$ref' in schema:
++                schema = entity_schema['$defs'][schema['$ref'].rsplit('/', 1)[-1]]
+             args[field] = {k: v for k, v in schema.items() if k not in ('default', 'title')}
+         if name == 'memory_query':
+             # Scope belongs to the existing reader. An omitted scope is a
+@@ -253,7 +256,7 @@
+     if period is not None and (not isinstance(period, str) or not period or period not in request.transcript):
+         raise ValueError('Ungrounded temporal evidence')
+     entities = Entities.model_validate(values)
+-    if period:
++    if period and entities.start is None:
+         entities.start = Temporal(raw=period)
+     memory = None
+     if feature == 'PA-04':
+--- before/AI_SERVER/app/services/live_local.py
++++ after/AI_SERVER/app/services/live_local.py
+@@ -346,6 +346,8 @@
+                         return await handled('calendar_workflow', reply)
+             # Only authenticated user utterances supply facts. Assistant
+             # promises and confirmations are never proposal/execution evidence.
++            if os.getenv('AIVA_EXPERIMENTAL_CONVERSATION_RECOVERY') != 'true':
++                return admit_general_chat()
+             source = ([message.text for message in history[-12:] if message.role == 'user'] + [transcript]
+                       if os.getenv('AIVA_EXPERIMENTAL_CONVERSATION_RECOVERY') == 'true' else [transcript])
+             for index, text in enumerate(source[:-1]):
+--- before/AI_SERVER/.codex/prompt31l9b2-evidence/start_isolated.py
++++ after/AI_SERVER/.codex/prompt31l9b2-evidence/start_isolated.py
+@@ -63,15 +63,22 @@
+  '/internal/ai/turns/user-message','/internal/ai/turns/assistant-message','/internal/ai/turns/complete',
+  '/internal/ai/memories/context'})
+ original_send=httpx.AsyncClient.send
+-CREATE_TEST = json.loads(Path(os.environ['CALENDAR_CREATE_TEST_CONFIG']).read_text(encoding='utf-8-sig')) if os.getenv('CALENDAR_CREATE_TEST_CONFIG') else None
++_create_config = os.getenv('CALENDAR_CREATE_TEST_CONFIG')
++if not _create_config and (ROOT/'config/native-development.json').is_file():
++    _create_config = str(ROOT/'config/native-development.json')
++CREATE_TEST = json.loads(Path(_create_config).read_text(encoding='utf-8-sig')) if _create_config else None
+ CREATE_SESSIONS = set()
+ def create_test_active(owner=None, device=None, session=None):
++    if CREATE_TEST and CREATE_TEST.get('mode')=='development' and (
++            CREATE_TEST.get('scopes')!=['event.create'] or CREATE_TEST.get('allowReconnect') is not True
++            or (datetime.fromisoformat(CREATE_TEST['expiresAt'])-datetime.now(timezone.utc)).total_seconds()>86400):
++        return False
+     return bool(CREATE_TEST and datetime.now(timezone.utc) < datetime.fromisoformat(CREATE_TEST['expiresAt'])
+         and (owner is None or str(owner)==CREATE_TEST['userId'])
+         and (device is None or str(device)==CREATE_TEST['deviceId'])
+         and (session is None or session in CREATE_SESSIONS))
+ def approved_payload(payload):
+-    if create_test_active() and CREATE_TEST.get('mode')=='natural':
++    if create_test_active() and CREATE_TEST.get('mode') in ('natural','development'):
+         try:
+             return (isinstance(payload.get('title'),str) and 0<len(payload['title'].strip())<=255
+                 and datetime.fromisoformat(payload['ends_at'])>datetime.fromisoformat(payload['starts_at'])
+@@ -156,7 +163,10 @@
+             capture('native.reminder_backend',action=action,arguments=payload,result=result,elapsed_ms=(time.monotonic()-started)*1000)
+             return result
+     live.BackendScheduleAdapter=ReadOnlyAdapter
+-    registry.native_tool_definitions=lambda allowed,**kw:original_definitions(frozenset(allowed)&READ_TOOLS,proposals=False)
++    def authorized_catalog(allowed, *, proposals=False):
++        permitted = READ_TOOLS | ({'event.create'} if proposals and create_test_active() else set())
++        return original_definitions(frozenset(allowed) & permitted, proposals=proposals)
++    registry.native_tool_definitions=authorized_catalog
+     original_factory=live.create_local_robot
+     def native_factory(*args,**kwargs):
+         kwargs['enable_native_tools']=True
+@@ -172,13 +182,22 @@
+                 'expiresAt':CREATE_TEST['expiresAt'],'title':p['title'],'startsAt':p['starts_at'],
+                 'endsAt':p['ends_at'],'timezone':p['timezone'],'recurrenceRule':p.get('recurrence_rule')}
+                 for p in CREATE_TEST.get('payloads',[])]
+-            if CREATE_TEST.get('mode')=='natural':
++            if CREATE_TEST.get('mode') in ('natural','development'):
+                 grants=[{'userId':str(key.user_id),'deviceId':str(key.device_id),'sessionId':key.session_id,
+-                    'expiresAt':CREATE_TEST['expiresAt'],'mode':'natural','maxCreates':10}]
++                    'expiresAt':CREATE_TEST['expiresAt'],'mode':CREATE_TEST['mode'],
++                    'allowReconnect':CREATE_TEST.get('allowReconnect',False),
++                    **({'maxCreates':10} if CREATE_TEST['mode']=='natural' else {'scopes':['event.create']})}]
+             (OUT/'calendar-create-session.json').write_text(json.dumps({'owner':str(key.user_id),'device':str(key.device_id),
+                 'session':key.session_id,'websocket_session':args[3],'grants':grants},ensure_ascii=False,indent=2),encoding='utf-8')
+-        assert all('proposal' not in t['function']['name'] for t in result[0].native_tools)
++        assert all('proposal' not in t['function']['name'] or
++                   allowed and t['function']['name']=='event_create_proposal'
++                   for t in result[0].native_tools)
+         orch=result[0]
++        (OUT/'native-catalog.json').write_text(json.dumps({
++            'owner':str(key.user_id), 'device':str(key.device_id), 'session':key.session_id,
++            'tools':orch.native_tools},ensure_ascii=False,indent=2),encoding='utf-8')
++        capture('native.catalog', owner_id=str(key.user_id), device_id=str(key.device_id),
++                dialogue_session_id=key.session_id, tools=orch.native_tools)
+         transcribe=orch._transcribe
+         async def traced_transcribe(turn):
+             final=await transcribe(turn)
+@@ -192,13 +211,13 @@
+     from app.main import create_app as existing_factory
+     app=existing_factory()
+     import app.core.logging as diagnostic
+-    if CREATE_TEST and CREATE_TEST.get('mode')=='natural':
++    if CREATE_TEST and CREATE_TEST.get('mode') in ('natural','development'):
+         os.environ['PA01_DIAG_CAPTURE_TURNS']='100'
+         diagnostic._pa01_capture_deadline=time.monotonic()+3600
+         pointer=json.loads((OUT/'active-capture.json').read_text())
+         pointer.update(capture_seconds=3600,max_turns=20)
+         (OUT/'active-capture.json').write_text(json.dumps(pointer,indent=2),encoding='utf-8')
+-    diagnostic._PA01_CAPTURE_STAGES |= {'native.request','native.response','native.backend_read','native.turn',
++    diagnostic._PA01_CAPTURE_STAGES |= {'native.catalog','native.request','native.response','native.backend_read','native.turn',
+         'native.validation','native.workflow_result','native.workflow_backend','native.reminder_backend',
+         'native.provider_done','native.provider_call','native.provider_error','native.memory_backend'}
+     native_analysis=registry.native_tool_analysis
+--- before/AI_SERVER/.codex/prompt31l9b2a-evidence/start-backend.cjs
++++ after/AI_SERVER/.codex/prompt31l9b2a-evidence/start-backend.cjs
+@@ -13,7 +13,9 @@
+  AI_CONFIG_SERVICE_TOKEN:'d'.repeat(43),AI_CONFIG_CONTRACT_APPROVED:'true',AI_QUOTA_SERVICE_TOKEN:'e'.repeat(43),AI_QUOTA_CONTRACT_APPROVED:'true',
+  AI_USAGE_REPORT_TIMEOUT_SECONDS:'300',ADMIN_SEED_ENABLED:'true',ADMIN_EMAIL:'smoke-admin@example.invalid',ADMIN_PASSWORD:secrets.adminPassword,ADMIN_DISPLAY_NAME:'Isolated Smoke Admin',
+  CALENDAR_WRITES_ENABLED:'false',VOICE_MUTATION_SECRET:'isolated-31l8a-confirmation-only-0123456789'});
+-env.ISOLATED_CALENDAR_CREATE_GRANTS=process.env.ISOLATED_CALENDAR_CREATE_GRANTS || '';
++const developmentConfig=path.resolve(__dirname,'../../config/native-development.json');
++env.ISOLATED_CALENDAR_CREATE_GRANTS=process.env.ISOLATED_CALENDAR_CREATE_GRANTS ||
++ (fs.existsSync(developmentConfig)?JSON.stringify([JSON.parse(fs.readFileSync(developmentConfig,'utf8'))]):'');
+ const out=fs.openSync(path.join(__dirname,'backend.out.log'),'a'),err=fs.openSync(path.join(__dirname,'backend.err.log'),'a');
+ const child=spawn(process.execPath,['-r','ts-node/register/transpile-only','-r',path.resolve(__dirname,'../prompt31l8a-evidence/test-errors.cjs'),'src/main.ts'],{cwd:be,env,windowsHide:true,stdio:['ignore',out,err]});
+ console.log('ISOLATED_BACKEND_PID='+child.pid);child.on('exit',code=>process.exitCode=code||0);
+--- before/AI_SERVER/scripts/start-native-dev.ps1
++++ after/AI_SERVER/scripts/start-native-dev.ps1
+@@ -51,6 +51,12 @@
+ }
+ if (-not (Listener 8001)) { Launch $settings.gemmaExe @('-m',$settings.gemmaModel,'--alias','ggml-org/gemma-4-e4b-it-GGUF:Q4_0','--host','0.0.0.0','--port','8001','-c','16384','-np','1','-ngl','99','-fa','auto','--jinja') 'gemma' }
+ WaitHttp 'http://127.0.0.1:8001/health'
++if (-not $CalendarCreateTestConfig) { $CalendarCreateTestConfig=Join-Path $serverRoot 'config/native-development.json' }
++if (Test-Path -LiteralPath $CalendarCreateTestConfig) {
++    $env:CALENDAR_CREATE_TEST_CONFIG=(Resolve-Path -LiteralPath $CalendarCreateTestConfig).Path
++    $grant=Get-Content -LiteralPath $CalendarCreateTestConfig -Raw | ConvertFrom-Json
++    $env:ISOLATED_CALENDAR_CREATE_GRANTS=ConvertTo-Json -InputObject @($grant) -Compress
++}
+ if (-not (Listener 43000)) { Launch 'node.exe' @('.codex/prompt31l9b2a-evidence/start-backend.cjs') 'backend' }
+ WaitHttp 'http://127.0.0.1:43000/health'
+ $env:SMOKE_TEST_DEVICE_ID='6'
+--- before/AI_SERVER/config/native-development.json
++++ after/AI_SERVER/config/native-development.json
+@@ -0,0 +1,10 @@
++{
++  "userId": "9",
++  "deviceId": "6",
++  "mode": "development",
++  "scopes": [
++    "event.create"
++  ],
++  "allowReconnect": true,
++  "expiresAt": "2026-12-06T02:10:11.610045+00:00"
++}--- before/BE/src/modules/devices/devices.service.ts
++++ after/BE/src/modules/devices/devices.service.ts
+@@ -12,10 +12,12 @@
+   let grants: any;
+   try { grants = JSON.parse(config.get<string>('toolExecution.isolatedCalendarCreateGrants') || '[]'); }
+   catch { return; }
+-  return Array.isArray(grants) ? grants.find(g => g?.mode === 'natural' && g.maxCreates === 10
++  return Array.isArray(grants) ? grants.find(g => (g?.mode === 'natural' && g.maxCreates === 10
++      || g?.mode === 'development' && Array.isArray(g.scopes) && g.scopes.length === 1 && g.scopes[0] === 'event.create'
++        && g.allowReconnect === true)
+     && g.userId === userId && g.deviceId === deviceId && !!deviceId
+     && Number.isFinite(Date.parse(g.expiresAt)) && Date.now() < Date.parse(g.expiresAt)
+-    && Date.parse(g.expiresAt) - Date.now() <= 3600000) : undefined;
++    && Date.parse(g.expiresAt) - Date.now() <= (g.mode === 'development' ? 86400000 : 3600000)) : undefined;
+ }
+ 
+ @Injectable()
+--- before/BE/src/modules/calendar/tool-execution.controller.ts
++++ after/BE/src/modules/calendar/tool-execution.controller.ts
+@@ -833,6 +833,7 @@
+         if (natural && sessionId) {
+           if (natural.allowReconnect === true) this.devices.assertToolSession(userId, deviceId!, sessionId, natural.expiresAt);
+           else if (natural.sessionId !== sessionId) throw new ForbiddenException('Calendar grant session mismatch');
++          if (natural.mode === 'development') return;
+           return {userId,deviceId:deviceId!,sessionId,expiresAt:natural.expiresAt,maxCreates:10};
+         }
+       }
+--- before/BE/test/reconnect-authorization.spec.ts
++++ after/BE/test/reconnect-authorization.spec.ts
+@@ -55,3 +55,15 @@
+  const p=confirmations.prepare({userId:'9',deviceId:'6',sessionId:'old',operation:'create',payload});
+  expect(()=>confirmations.confirm(p.pending_id,'9','6','new',payload,'event.create')).toThrow();
+ });
++it('explicit development policy removes test quota only in the isolated database',async()=>{
++ const dev={...grant,mode:'development',maxCreates:undefined,scopes:['event.create'],expiresAt:new Date(Date.now()+86400000-1000).toISOString()};
++ const {devices,controller,config}=setup(dev);
++ devices.activateToolSession('9','6','live',dev.expiresAt);
++ expect(await controller.assertCalendarWriteAllowed('create','9','6',{},undefined,'live')).toBeUndefined();
++ expect(isolatedDeviceGrant(setup({...dev,expiresAt:'9999-12-31T00:00:00Z'}).config,'9','6')).toBeUndefined();
++ expect(isolatedDeviceGrant(setup({...dev,scopes:['event.create','event.delete']}).config,'9','6')).toBeUndefined();
++ await expect(controller.assertCalendarWriteAllowed('delete','9','6',{},undefined,'live')).rejects.toMatchObject({status:403});
++ config.set('database.port',3306);
++ expect(isolatedDeviceGrant(config,'9','6')).toBeUndefined();
++ await expect(controller.assertCalendarWriteAllowed('create','9','6',{},undefined,'live')).rejects.toMatchObject({status:403});
++});
+--- before/AI_SERVER/tests/test_native_exposure_31l10a7.py
++++ after/AI_SERVER/tests/test_native_exposure_31l10a7.py
+@@ -0,0 +1,45 @@
++import asyncio
++import json
++from datetime import datetime, timezone
++from types import SimpleNamespace
++from app.core.llm_config import LLMSettings
++from app.models.llm import ConversationKey, LLMRequest, NativeToolCall
++from app.personal_assistant.tool_registry import native_tool_definitions, native_tool_analysis
++from app.services.audio_context import AudioContext
++from app.services.calendar_voice import CalendarVoiceWorkflow
++from app.services.live_local import handle_native_tool_calls
++
++ALLOWED = {'schedule.query', 'event.create'}
++
++def test_create_schema_uses_existing_temporal_contract():
++    tools = native_tool_definitions(ALLOWED, proposals=True)
++    schema = next(t['function']['parameters'] for t in tools if t['function']['name']=='event_create_proposal')
++    assert {'title','start','end','period_text'} <= set(schema['properties'])
++    assert schema['properties']['start']['required'] == ['raw']
++    assert not any(t['function']['name']=='event_create_proposal' for t in native_tool_definitions(ALLOWED))
++
++def test_native_missing_fields_creates_real_collecting_draft_not_mutation():
++    async def check():
++        key = ConversationKey('9','fixture','6')
++        session = SimpleNamespace(valid=True,key=key,delegation_token='fixture')
++        req = LLMRequest(key,'turn','Tạo lịch học đàn','System',(),LLMSettings())
++        flow = CalendarVoiceWorkflow(clock=lambda:datetime(2026,12,5,tzinfo=timezone.utc))
++        class Adapter:
++            async def execute(self,*args,**kwargs):
++                raise AssertionError('Missing fields must not mutate')
++        results = await handle_native_tool_calls(req,(NativeToolCall('call','event_create_proposal',json.dumps({'title':'học đàn'})),),
++            AudioContext(deadline=None),session=session,schedule=Adapter(),calendar_workflow=flow,
++            voice_session_id='fixture',allowed_tools=ALLOWED,proposals=True)
++        assert results[0]['terminal'] and not results[0]['mutated']
++        assert next(iter(flow._drafts.values()))['state']=='COLLECTING_INFO'
++    asyncio.run(check())
++
++def test_temporal_arguments_remain_grounded_and_cannot_invent_title():
++    req=LLMRequest(ConversationKey('9','fixture','6'),'turn','Tạo lịch học đàn ngày mai lúc 7 giờ đến 8 giờ sáng','System',(),LLMSettings())
++    call=NativeToolCall('call','event_create_proposal',json.dumps({'title':'học đàn','start':{'raw':'ngày mai lúc 7 giờ','date':'2026-12-06','time':'07:00'},'end':{'raw':'8 giờ sáng','time':'08:00'}}))
++    result=native_tool_analysis(call,req,ALLOWED,proposals=True)
++    assert result.operations[0].entities.title=='học đàn'
++    import pytest
++    from app.personal_assistant.understanding import UnderstandingError
++    with pytest.raises((ValueError, UnderstandingError)):
++        native_tool_analysis(NativeToolCall('bad','event_create_proposal','{"title":"invented"}'),req,ALLOWED,proposals=True)

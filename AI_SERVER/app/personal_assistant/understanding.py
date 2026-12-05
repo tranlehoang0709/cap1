@@ -22,7 +22,7 @@ from app.personal_assistant.delete_semantics import (
 )
 from app.personal_assistant.prompt import advisory_features, delete_analysis_prompt, system_prompt, update_analysis_prompt
 from app.personal_assistant.memory_understanding import guard_memory, prepare_memory
-from app.personal_assistant.schema import Analysis, CalendarUpdateProposal, CalendarDeleteProposal, Interpretation, Temporal, generation_schema
+from app.personal_assistant.schema import Analysis, CalendarUpdateProposal, CalendarDeleteProposal, Interpretation, Temporal, generation_schema, interpretation_payload
 from app.services.audio_context import AudioContext
 from app.personal_assistant.semantic_roles import (
     SemanticRepresentation, extract_semantic_roles, build_business_proposal,
@@ -540,7 +540,7 @@ class IntentUnderstanding:
             prompt_features = advisory_features(feature_hints, all_relevant=compact)
         prompt = system_prompt(now, timezone, features=prompt_features,
                                guidance_features=guidance_features, advisory=not restrict_features,
-                               compact=compact, server_operation_ids=bool(output_profile))
+                               compact=compact, server_operation_ids=True)
         if output_profile:
             prompt += (
                 '\nChỉ sinh trường có bằng chứng và phần thay đổi được nêu. '
@@ -603,28 +603,17 @@ class IntentUnderstanding:
                                          max_output_tokens=UnderstandingSettings.output_tokens(
                                              output_profile or profile, self.max_output_tokens),
                                          max_output_chars=32000))
-        schema = generation_schema(server_operation_ids=bool(output_profile))
+        schema = generation_schema(server_operation_ids=True)
         if coordination_compact:
             operation = schema['$defs']['Operation']
-            operation['properties'].pop('intent')
-            operation['required'].remove('intent')
+            operation['properties'].pop('intent', None)
+            if 'intent' in operation['required']:
+                operation['required'].remove('intent')
         if selected and restrict_features:
             schema['$defs']['Operation']['properties']['feature']['enum'] = sorted(selected)
         answer = await self.structured(request, context, schema)
         try:
-            if output_profile:
-                payload = json.loads(answer)
-                if isinstance(payload, dict) and isinstance(payload.get('operations'), list):
-                    for index, operation in enumerate(payload['operations'], 1):
-                        if isinstance(operation, dict):
-                            operation_id = f'op{index}'
-                            if (operation.setdefault('id', operation_id) != operation_id
-                                    and coordination_compact):
-                                raise ValueError('Operation ID conflicts with its position')
-                            if coordination_compact and isinstance(operation.get('source_text'), str):
-                                operation.setdefault('intent', operation['source_text'])
-                answer = json.dumps(payload, ensure_ascii=False)
-            interpretation = Interpretation.model_validate_json(answer)
+            interpretation = Interpretation.model_validate(interpretation_payload(json.loads(answer), content))
             if selected and restrict_features and any(op.feature not in selected for op in interpretation.operations):
                 raise ValueError('Operation outside the selected prompt scope')
             return guard(interpretation, content, now, timezone, model)

@@ -3,6 +3,10 @@
 
 ## Runtime PA-06
 
+Phân biệt bỏ bản nháp đang chờ với hủy kế hoạch đã lưu. Phải xác định rõ một buổi hay toàn bộ phần còn lại. Giữ các buổi đã hoàn thành và yêu cầu xác nhận trước khi đổi trạng thái dữ liệu đã lưu.
+
+Tự tìm lịch mới cho các buổi hiện có dùng reschedule_requested; chỉ ghi nhận ngày giới hạn và khung giờ có bằng chứng. Không suy ra yêu cầu tự xếp lại từ đổi tên, ngày kết thúc hoặc slot chỉ định. Cập nhật kế hoạch đã lưu dùng update và target_query nguyên văn. Tách tên mới, mô tả và ngày cần đổi khỏi tên kế hoạch. Chỉ đổi ngày kết thúc thì giữ lịch. Dời ngày bắt đầu chỉ tác động buổi chưa hoàn thành. Không yêu cầu ghi hay xác nhận thay người dùng.
+
 Phân tích mục tiêu và thời hạn để lập bản nháp chờ xác nhận. Phân biệt tổng số buổi, số buổi mỗi tuần và thời lượng mỗi buổi. Chỉ dùng khoảng rảnh đã được hệ thống xác minh; yêu cầu tìm giờ rảnh chưa phải yêu cầu tạo lịch. Giữ sở thích và thói quen liên quan như ngữ cảnh khi người dùng nêu hoặc ứng dụng cung cấp dữ liệu đã xác minh. Phân biệt khung ưu tiên với khung bắt buộc. Nếu thiếu dữ liệu, để workflow hỏi lại. Không tự lưu bản nháp hoặc thêm, dời, xóa lịch ngoài yêu cầu.
 
 ## Runtime PA-10
@@ -24,6 +28,8 @@ Truy xuất việc chưa hoàn thành trong khoảng thời gian được hỏi.
 ## Runtime PA-22
 
 Deadline sắp tới chưa qua tại thời điểm tham chiếu; deadline quá hạn đã qua và công việc chưa hoàn thành theo dữ liệu đã xác minh. Giữ nguyên mốc thời gian được hỏi và để máy chủ đối chiếu theo múi giờ. Chính sách cảnh báo có hai mốc: trước deadline 3 ngày và trước 1 ngày. Phân biệt hỏi deadline với yêu cầu cấu hình hay xác nhận cảnh báo; không tự tạo cảnh báo, đổi deadline hoặc báo đã gửi.
+
+Cấu hình cảnh báo thuộc PA-22, không thay deadline công việc và không phải reminder lịch PA-02. Dùng target_query nguyên văn để Backend tìm công việc. deadline_warning_minutes là danh sách số phút trước deadline có bằng chứng; deadline_warning_enabled biểu diễn bật/tắt được yêu cầu. Mặc định máy chủ là 4320 và 1440 phút. Thay đổi cần đọc lại và xác nhận; Gemma không tự tính thời điểm có thẩm quyền, không cấp quyền ghi hoặc khẳng định đã gửi. Truy vấn cấu hình không đồng nghĩa bật cảnh báo. Không suy ra xác nhận đã nhận từ playback ACK.
 
 ## Compact PA-06
 
@@ -48,3 +54,7 @@ query việc chưa hoàn thành theo khoảng đã hỏi; giữ nguyên hai mố
 ## Compact PA-22
 
 Deadline sắp tới chưa qua; quá hạn đã qua và việc chưa xong. Giữ kỳ được hỏi. Phân biệt truy vấn hạn với cấu hình/xác nhận cảnh báo trước 3 ngày và 1 ngày; nhắc việc hoặc lịch thông thường là PA-02.
+
+PA-22 cấu hình: target_query giữ nguyên văn công việc; deadline_warning_minutes là danh sách phút trước deadline; deadline_warning_enabled là bật/tắt. Backend tính giờ, xác minh công việc và đọc lại thay đổi để chờ xác nhận; không đổi deadline, không tự báo thành công.
+
+Xác nhận PA-22 (confirm) là lời người dùng xác nhận đã nhận một cảnh báo deadline, không phải đồng ý lưu bản nháp, ACK phát âm thanh hay hoàn thành công việc. Giữ bằng chứng nguyên văn về đối tượng và mốc cảnh báo.

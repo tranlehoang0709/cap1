@@ -1,0 +1,271 @@
+[
+  {
+    "case": "clear_create",
+    "input": "Tạo lịch ôn đàn ngày 21/12/2026 từ 14:00 đến 15:00.",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"period_text\":\"21/12/2026\",\"query\":\"Ôn đàn\",\"title\":\"Ôn đàn\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch ôn đàn, ngày 21 tháng 12, từ 14 giờ đến 15 giờ. Bạn xác nhận lưu chứ?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Lịch ôn đàn, ngày 21 tháng 12, từ 14 giờ đến 15 giờ. Bạn xác nhận lưu chứ?",
+    "complete": true,
+    "elapsed_s": 22.446594799999986,
+    "inferences": 1,
+    "ttft_s": [
+      19.034126600000008
+    ],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "state": "WAITING_CONFIRMATION",
+        "starts_at": "2026-12-21T14:00:00+07:00",
+        "ends_at": "2026-12-21T15:00:00+07:00",
+        "title": "ôn đàn",
+        "pending_id": "d46502be-3b40-4762-a3d4-badb6ab6a67e"
+      }
+    ]
+  },
+  {
+    "case": "noisy_stt",
+    "input": "Hello. Tạo lực ngày mai học triển Anh lúc 7h đến 9h sáng.",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"period_text\":\"ngày mai\",\"query\":\"học triển Anh\",\"title\":\"Học triển Anh\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch học triển Anh, ngày mai, từ 7 giờ đến 9 giờ. Bạn xác nhận lưu chứ?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Lịch học triển Anh, ngày mai, từ 7 giờ đến 9 giờ. Bạn xác nhận lưu chứ?",
+    "complete": true,
+    "elapsed_s": 21.7875899,
+    "inferences": 1,
+    "ttft_s": [
+      18.998018599999995
+    ],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "state": "WAITING_CONFIRMATION",
+        "starts_at": "2026-12-06T07:00:00+07:00",
+        "ends_at": "2026-12-06T09:00:00+07:00",
+        "title": "học triển Anh",
+        "pending_id": "ed6b18ef-4385-4e3e-92b2-883b20d74195"
+      }
+    ]
+  },
+  {
+    "case": "recurring",
+    "input": "Tạo lịch tập yoga từ ngày 21/12/2026 đến ngày 27/12/2026 hằng ngày từ 06:00 đến 07:00.",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"period_text\":\"từ ngày 21/12/2026 đến ngày 27/12/2026\",\"query\":\"tập yoga hằng ngày từ 06:00 đến 07:00\",\"title\":\"Tập Yoga\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch tập yoga hằng ngày, ngày 21 tháng 12, từ 6 giờ đến 7 giờ, đến ngày 2026-12-27, 7 buổi. Bạn xác nhận lưu chứ?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Lịch tập yoga hằng ngày, ngày 21 tháng 12, từ 6 giờ đến 7 giờ, đến ngày 2026-12-27, 7 buổi. Bạn xác nhận lưu chứ?",
+    "complete": true,
+    "elapsed_s": 26.003567499999974,
+    "inferences": 1,
+    "ttft_s": [
+      19.544165899999996
+    ],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "state": "WAITING_CONFIRMATION",
+        "starts_at": "2026-12-21T06:00:00+07:00",
+        "ends_at": "2026-12-21T07:00:00+07:00",
+        "title": "tập yoga",
+        "recurrence_rule": "FREQ=DAILY;UNTIL=20261227T165959Z",
+        "pending_id": "1ab51b3c-5bc0-4e7c-94be-1823184b72b0"
+      }
+    ]
+  },
+  {
+    "case": "missing",
+    "input": "Tạo lịch học nhiếp ảnh.",
+    "calls": [
+      {
+        "name": "clarification_request",
+        "arguments": "{\"text\":\"Bạn muốn tạo lịch học nhiếp ảnh vào thời gian nào và về chủ đề gì vậy?\"}"
+      },
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"period_text\":\"22/12/2026 từ 14:00 đến 15:00\",\"query\":\"học nhiếp ảnh\",\"title\":\"Học nhiếp ảnh\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "clarification_request",
+        "reply": "Bạn muốn tạo lịch học nhiếp ảnh vào thời gian nào và về chủ đề gì vậy?",
+        "terminal": true,
+        "mutated": false
+      },
+      {
+        "status": "validation_error",
+        "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Bạn muốn tạo lịch học nhiếp ảnh vào thời gian nào và về chủ đề gì vậy?",
+    "complete": true,
+    "elapsed_s": 21.65707699999996,
+    "inferences": 1,
+    "ttft_s": [
+      19.436029200000007
+    ],
+    "http_trace": [],
+    "drafts": [],
+    "followup": {
+      "input": "Ngày 22/12/2026 từ 14:00 đến 15:00.",
+      "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+      "inferences": 1,
+      "elapsed_s": 25.780055999999945,
+      "drafts": []
+    },
+    "decline": "Bạn muốn xác nhận yêu cầu nào?"
+  },
+  {
+    "case": "chat",
+    "input": "Tôi cảm thấy công việc khá áp lực.",
+    "calls": [
+      {
+        "name": "conversation_reply",
+        "arguments": "{\"text\":\"Tôi hiểu cảm giác của bạn. Công việc áp lực có thể rất mệt mỏi. Bạn có muốn chia sẻ cụ thể hơn về những điều đang khiến bạn cảm thấy áp lực không?\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "conversation_reply",
+        "reply": "Tôi hiểu cảm giác của bạn. Công việc áp lực có thể rất mệt mỏi. Bạn có muốn chia sẻ cụ thể hơn về những điều đang khiến bạn cảm thấy áp lực không?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Tôi hiểu cảm giác của bạn. Công việc áp lực có thể rất mệt mỏi. Bạn có muốn chia sẻ cụ thể hơn về những điều đang khiến bạn cảm thấy áp lực không?",
+    "complete": true,
+    "elapsed_s": 33.303424800000016,
+    "inferences": 1,
+    "ttft_s": [
+      28.832825500000013
+    ],
+    "http_trace": [],
+    "drafts": []
+  },
+  {
+    "case": "calendar_read",
+    "input": "Ngày mai tôi có lịch gì?",
+    "calls": [
+      {
+        "name": "schedule_query",
+        "arguments": "{\"period_text\":\"ngày mai\",\"query\":\"lịch của tôi\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_read",
+        "reply": "Ngày mai bạn có lịch 1. NativeDiagnosisMeeting, từ 10 giờ đến 11 giờ; 2. học tiếng Anh 881a7, từ 19 giờ đến 20 giờ.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Ngày mai bạn có lịch 1. NativeDiagnosisMeeting, từ 10 giờ đến 11 giờ; 2. học tiếng Anh 881a7, từ 19 giờ đến 20 giờ.",
+    "complete": true,
+    "elapsed_s": 23.22859729999999,
+    "inferences": 1,
+    "ttft_s": [
+      20.74541149999999
+    ],
+    "http_trace": [
+      [
+        "schedule.query",
+        200
+      ]
+    ],
+    "drafts": []
+  },
+  {
+    "case": "planning_read",
+    "input": "Kế hoạch học tiếng Anh của tôi tiến độ thế nào?",
+    "calls": [
+      {
+        "name": "planning_query",
+        "arguments": "{\"query\":\"tiến độ học tiếng Anh\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_read",
+        "reply": "Kế hoạch đã lưu: 1. Ôn tập tiếng Anh; 2. plan-d171219d; 3. plan-a1ce0d43; 4. plan-638f8afe; 5. plan-9c63a5aa; 6. plan-adbe0235; 7. plan-de7a04cd.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Kế hoạch đã lưu: 1. Ôn tập tiếng Anh; 2. plan-d171219d; 3. plan-a1ce0d43; 4. plan-638f8afe; 5. plan-9c63a5aa; 6. plan-adbe0235; 7. plan-de7a04cd.",
+    "complete": true,
+    "elapsed_s": 23.030300400000044,
+    "inferences": 1,
+    "ttft_s": [
+      21.357087199999967
+    ],
+    "http_trace": [
+      [
+        "plan.query",
+        200
+      ]
+    ],
+    "drafts": []
+  }
+]

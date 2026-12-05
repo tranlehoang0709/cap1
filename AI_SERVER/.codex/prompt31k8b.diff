@@ -1,0 +1,35 @@
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -2770,7 +2770,7 @@
+             old, change, new_title = split
+             match = re.fullmatch(
+                 r'(?:hay )?(xoa|sua|doi(?: ten| gio| ngay)?|chuyen|cap nhat) '
+-                rf'lich ({self._RECENT_REFERENCE})', self._command(old))
++                rf'lich ({self._RECENT_REFERENCE})(?: di)?', self._command(old))
+             if not match:
+                 return None
+             operation = 'delete' if match[1] == 'xoa' else 'update'
+@@ -3715,6 +3715,10 @@
+                    has_title=bool(proposal.target_selector.title),
+                    has_date=bool(proposal.target_selector.date_text or proposal.temporal_reference),
+                    has_time=bool(proposal.target_selector.time_text))
++            if not draft:
++                recent_reply = await self._begin_recent(transcript, context, adapter, request_context)
++                if recent_reply is not None:
++                    return _delete_voice_reply(recent_reply, context)
+             if not getattr(proposal, 'can_lookup', False):
+                 pa01_delete_diagnostic('CP04.workflow_gate', reason_code='delete_proposal_blocked',
+                                        can_lookup=False)
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -1823,6 +1823,10 @@
+     if timed_create:
+         calendar_workflow.remember_recent_query(context, 'create_clarification', [], read_args=timed_create)
+         return await handled('create_clarification', 'Bạn muốn tạo lịch, công việc hay mục nào khác?')
++    if (calendar_intent is None and re.search(r'\b(?:lich|su kien)\b', normalized)
++            and calendar_workflow.has_collection_recovery_evidence(transcript)):
++        return await handled('unresolved_request',
++                             'Bạn muốn xem giờ hiện tại hay dời lịch? Hãy nói rõ tên lịch và hành động cần làm.')
+     return await handled('unresolved_request', 'Tôi chưa hiểu rõ. Bạn muốn tôi làm gì?')
+ 
+ 

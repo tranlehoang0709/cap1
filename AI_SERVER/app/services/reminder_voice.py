@@ -41,11 +41,17 @@ class ReminderVoiceFlow:
         self._pending.pop(self.calendar._key(context), None)
 
     @staticmethod
-    def _offset(text):
-        match = re.search(r'\b(?:truoc|som hon)\s+(\d{1,5})\s*(phut|gio)\b', text)
+    def _offsets(text):
+        match = re.search(r'\b(?:truoc|som hon)\s+(\d{1,6}\s*(?:phut|gio|ngay)(?:(?:\s*,\s*|\s+va\s+|\s+)\d{1,6}\s*(?:phut|gio|ngay))*)\b', text)
         if not match:
             return None
-        return int(match[1]) * (60 if match[2] == 'gio' else 1)
+        return [int(n) * {'phut': 1, 'gio': 60, 'ngay': 1440}[unit]
+                for n,unit in re.findall(r'(\d{1,6})\s*(phut|gio|ngay)', match[1])]
+
+    @staticmethod
+    def _offset(text):
+        values = ReminderVoiceFlow._offsets(text)
+        return values[0] if values and len(values) == 1 else None
 
     def _absolute_offset(self, text, row):
         date = r'(?:hom nay|ngay mai|ngay kia|ngay \d{1,2}(?:/| thang )\d{1,2}(?:(?:/| nam )\d{4})?)'
@@ -106,9 +112,9 @@ class ReminderVoiceFlow:
                     and (not clock or self.calendar._event_time(row, 'starts_at').strftime('%H:%M')
                          == f'{clock[0]:02d}:{clock[1]:02d}'))]
 
-    async def offer(self, event_id, context, adapter, request_context):
+    async def offer(self, event_id, context, adapter, request_context, *, offset=None):
         key = self.calendar._key(context)
-        if (key in self._offer_disabled or not hasattr(adapter, 'reminder_exchange')
+        if ((offset is None and key in self._offer_disabled) or not hasattr(adapter, 'reminder_exchange')
                 or not adapter.supports('reminder.create') or self.pending(context)):
             return None
         try:
@@ -119,7 +125,8 @@ class ReminderVoiceFlow:
                         and row.get('status') not in ('cancelled', 'completed')
                         and not row.get('recurrence_rule') and not row.get('series_id')
                         and row.get('version') and not self.pending(context)):
-                    return await self._prepare(row, 10, context, adapter, request_context, proactive=True)
+                    return await self._prepare(row, 10 if offset is None else offset,
+                                               context, adapter, request_context, proactive=offset is None)
         except (BackendError, HTTPError, TimeoutError, ValueError, KeyError, TypeError):
             request_context.check()
         return None
@@ -167,6 +174,9 @@ class ReminderVoiceFlow:
                               'row': row, 'offset': offset, 'due': due, 'immediate': immediate,
                               'pending_id': prepared['pending_id'], 'state': 'WAITING_CONFIRMATION',
                               'question': question, 'both': both, 'default_offer': proactive}
+        if replacing:
+            self._pending[key].update({name:value for name,value in replacing.items()
+                                       if name.startswith('plan_reminder_')})
         return question
 
     @staticmethod
@@ -228,14 +238,15 @@ class ReminderVoiceFlow:
     async def _request_change(self, action, target, offset, absolute, context, adapter, request_context):
         if self.pending(context):
             return 'Đang có đề xuất nhắc nhở. Bạn muốn tiếp tục hay hủy đề xuất đó?'
-        result = await adapter.reminder_exchange('query', {}, context, request_context)
+        events = await self._events(target, context, adapter, request_context) if target else None
+        query = {'event_id': str(events[0]['id'])} if events and len(events) == 1 else {}
+        result = await adapter.reminder_exchange('query', query, context, request_context)
         if not result or not isinstance(result.get('items'), list):
             return 'Chưa truy xuất được nhắc nhở.'
         if result.get('total', len(result['items'])) > len(result['items']):
             return 'Có nhiều nhắc nhở. Bạn hãy nêu rõ lịch cần thao tác.'
         rows = [r for r in result['items'] if r.get('revision') and r.get('status') != 'cancelled']
         if target:
-            events = await self._events(target, context, adapter, request_context)
             if events is None: return 'Chưa xác minh được lịch liên kết.'
             ids = {str(e['id']) for e in events}
             occurrence_keys = {(str(e['id']),e['original_start_at']) for e in events if e.get('original_start_at')}
@@ -259,10 +270,14 @@ class ReminderVoiceFlow:
     async def _reject(self, draft, context, adapter, request_context):
         if draft['state'] == 'RECONCILING':
             return 'Kết quả ghi chưa rõ. Hãy kiểm tra danh sách nhắc nhở.'
-        if draft.get('change_action') and draft.get('pending_id'):
+        if (draft.get('change_action') or 'series_rows' in draft) and draft.get('pending_id'):
+            series = 'series_rows' in draft
+            payload = {'pending_id': draft['pending_id']}
+            if not series:
+                payload['action'] = draft['change_action']
             try:
-                result = await adapter.reminder_exchange('change-reject',
-                    {'pending_id':draft['pending_id'],'action':draft['change_action']},context,request_context)
+                result = await adapter.reminder_exchange('series-reject' if series else 'change-reject',
+                    payload, context, request_context)
             except (BackendError, HTTPError, TimeoutError, AudioError):
                 result = None
             if self.pending(context) is not draft:
@@ -271,32 +286,54 @@ class ReminderVoiceFlow:
                 self.disconnect(context)
                 return 'Đã dừng yêu cầu tại phiên. Chưa xác minh được trạng thái xác nhận Backend; hãy kiểm tra danh sách.'
         self.disconnect(context)
+        request_context.business_result = {'reference':draft,'status':'REJECTED','backend':None}
+        if 'plan_reminder_remaining' in draft:
+            return await self._finish_plan_reminder(draft,'REJECTED',context,adapter,request_context)
         return 'Đã dừng đề xuất nhắc nhở. Lịch vẫn được giữ.'
+
+    def verify_receipt(self,draft,result,context):
+        """One readback contract for initial writes and read-only reconciliation."""
+        try:
+            if not result or not result.get('id') or str(result.get('user_id'))!=str(context.user_id):
+                return False
+            actual=self._time(result['remind_at'])
+            if draft.get('change_action'):
+                preview=draft['preview']
+                return (str(result['id'])==str(draft['row']['id']) and result.get('status')==preview['status']
+                    and bool(result.get('revision')) and result.get('event_id')==preview.get('event_id')
+                    and result.get('channel')==preview.get('channel')
+                    and (draft['due']<=actual<self._time(preview['event_starts_at']) if preview.get('immediate')
+                         else actual==draft['due']))
+            return (str(result.get('event_id'))==str(draft['row']['id'])
+                and (not draft['row'].get('original_start_at') or result.get('original_start_at')==draft['row']['original_start_at'])
+                and result.get('channel')==('BOTH' if draft.get('both') else 'WEB')
+                and result.get('status') in ('pending','scheduled','delivered','acknowledged')
+                and any(item.get('channel')=='WEB' for item in result.get('deliveries',[]))
+                and (not draft.get('both') or any(item.get('channel')=='VOICE'
+                     and str(item.get('device_id'))==str(context.device_id) for item in result.get('deliveries',[])))
+                and (draft['due']<=actual<self.calendar._event_time(draft['row'],'starts_at') if draft['immediate']
+                     else actual==draft['due']))
+        except (ValueError,TypeError,KeyError,AttributeError):
+            return False
 
     async def _confirm_change(self, draft, context, adapter, request_context):
         if draft['state'] != 'WAITING_CONFIRMATION':
             return 'Kết quả ghi chưa rõ. Hãy kiểm tra danh sách nhắc nhở.'
         draft['state'] = 'RECONCILING'
+        request_context.business_result = {'reference':draft,'status':'UNKNOWN','backend':None}
         result = await adapter.reminder_exchange('change-confirm',
             {'pending_id': draft['pending_id'], 'action': draft['change_action']}, context, request_context)
         request_context.check()
         if self.pending(context) is not draft:
             return 'Phiên hoặc đề xuất đã thay đổi. Hãy kiểm tra danh sách nhắc nhở.'
         if result and result.get('conflict'):
+            request_context.business_result.update(status='FAILED')
             self.disconnect(context)
             return 'Dữ liệu nhắc nhở đã đổi hoặc lượt giao không thể phát lại. Hãy chọn lại nhắc nhở.'
-        expected = draft['preview']['status']
-        preview = draft['preview']
-        if (not result or str(result.get('id')) != str(draft['row']['id'])
-                or str(result.get('user_id')) != str(context.user_id) or result.get('status') != expected
-                or not result.get('revision') or result.get('event_id') != preview.get('event_id')
-                or result.get('channel') != preview.get('channel')
-                or (not preview.get('immediate') and self._time(result['remind_at']) != draft['due'])):
-            return 'Chưa xác minh được kết quả thay đổi. Hãy kiểm tra danh sách nhắc nhở.'
-        if preview.get('immediate') and not (draft['due'] <= self._time(result['remind_at'])
-                < self._time(preview['event_starts_at'])):
-            return 'Backend chưa xác minh được đúng thời điểm nhắc ngay.'
+        if not self.verify_receipt(draft,result,context):
+            return 'Chưa xác minh được kết quả nhắc nhở. Tôi không tự gửi lại thao tác.'
         self.disconnect(context)
+        request_context.business_result.update(status='SUCCESS',backend=result)
         reply = {'update': 'Đã đổi thời gian nhắc.', 'enable': 'Đã bật nhắc nhở.',
                  'disable': 'Đã tắt nhắc nhở.', 'delete': 'Đã xóa nhắc nhở. Lịch vẫn được giữ.'}[draft['change_action']]
         if any(d.get('status') == 'queued' for d in result.get('deliveries', [])):
@@ -309,6 +346,8 @@ class ReminderVoiceFlow:
         now = self.calendar._local_now()
         if self.calendar._event_time(draft['row'], 'starts_at') <= now:
             self.disconnect(context)
+            if 'plan_reminder_remaining' in draft:
+                return await self._finish_plan_reminder(draft,'FAILED',context,adapter,request_context)
             return 'Lịch đã bắt đầu. Không thể đặt nhắc nhở.'
         if draft.get('default_offer') and not draft['immediate'] and draft['due'] <= now:
             reply = await self._prepare(draft['row'], draft['offset'], context, adapter,
@@ -318,41 +357,206 @@ class ReminderVoiceFlow:
                 return reply
             draft = updated
         draft['state'] = 'RECONCILING'
-        result = await adapter.reminder_exchange(
-            'create-confirm', {'pending_id': draft['pending_id']}, context, request_context)
+        request_context.business_result = {'reference':draft,'status':'UNKNOWN','backend':None}
+        try:
+            result = await adapter.reminder_exchange(
+                'create-confirm', {'pending_id': draft['pending_id']}, context, request_context)
+        except (BackendError,HTTPError,TimeoutError):
+            result = None
+        if self.pending(context) is not draft:
+            request_context.business_result = None
+            return 'Đề xuất đã thay đổi. Hãy kiểm tra danh sách nhắc nhở.'
         if result and result.get('conflict'):
             self.disconnect(context)
+            request_context.business_result.update(status='FAILED')
+            if 'plan_reminder_remaining' in draft:
+                return await self._finish_plan_reminder(draft,'FAILED',context,adapter,request_context)
             return 'Nhắc nhở đã có, lịch đã đổi hoặc thời điểm nhắc không còn phù hợp. Bạn hãy kiểm tra lại.'
-        if (not result or not result.get('id') or str(result.get('user_id')) != str(context.user_id)
-                or str(result.get('event_id')) != str(draft['row']['id'])
-                or (draft['row'].get('original_start_at') and result.get('original_start_at') != draft['row']['original_start_at'])
-                or result.get('channel') != ('BOTH' if draft.get('both') else 'WEB')
-                or result.get('status') != 'pending'
-                or not any(item.get('channel') == 'WEB' for item in result.get('deliveries', []))
-                or (draft.get('both') and not any(item.get('channel') == 'VOICE'
-                    and str(item.get('device_id')) == str(context.device_id)
-                    for item in result.get('deliveries', [])))):
-            return 'Chưa xác minh được kết quả đặt nhắc nhở. Hãy đọc danh sách để kiểm tra.'
-        actual = self._time(result['remind_at'])
-        if (not draft['immediate'] and actual != draft['due']) or (
-                draft['immediate'] and not draft['due'] <= actual < self.calendar._event_time(draft['row'], 'starts_at')):
-            return 'Backend chưa xác minh được đúng thời điểm nhắc. Hãy kiểm tra danh sách.'
+        if not self.verify_receipt(draft,result,context):
+            if 'plan_reminder_remaining' in draft:
+                self.disconnect(context)
+                return await self._finish_plan_reminder(draft,'UNKNOWN',context,adapter,request_context)
+            return 'Chưa xác minh được kết quả nhắc nhở. Tôi không tự gửi lại thao tác.'
+        request_context.business_result.update(status='SUCCESS',backend=result)
         self.disconnect(context)
+        if 'plan_reminder_remaining' in draft:
+            return await self._finish_plan_reminder(draft,'SUCCESS',context,adapter,request_context,result)
         return 'Đã đặt nhắc nhở.'
+
+    async def _finish_plan_reminder(self,draft,status,context,adapter,request_context,backend=None):
+        results = [*draft.get('plan_reminder_results',[]),
+                   {'event_id':str(draft['row']['id']),'status':status,'backend':backend,
+                    'pending_id':draft['pending_id'],'draft':{name:draft[name] for name in
+                        ('row','offset','due','immediate','both','pending_id','created') if name in draft}}]
+        request_context.business_result=None
+        return await self.prepare_plan_reminder(draft['plan_reminder_remaining'],draft.get('plan_reminder_offset',draft['offset']),
+            context,adapter,request_context,results=results)
+
+    async def reconcile_draft(self,draft,context,adapter,request_context):
+        scope=('reminder.delete' if draft.get('change_action')=='delete' else
+               'reminder.update' if draft.get('change_action') else 'reminder.create')
+        receipt=await adapter.execution_receipt(scope,{'pending_id':draft['pending_id']},context,request_context)
+        if receipt['status']=='SUCCESS' and not self.verify_receipt(draft,receipt['data'],context):
+            return {'status':'UNKNOWN'}
+        return receipt
+
+    async def reconcile_plan_results(self,context,adapter,request_context,*,retry=False):
+        record=self.calendar._multi_intent.get(self.calendar._key(context))
+        if not record or 'reminder_results' not in record:
+            return None
+        rows=record['reminder_results']
+        for row in rows:
+            if row['status']=='UNKNOWN' and row.get('draft'):
+                result=await self.reconcile_draft(row['draft'],context,adapter,request_context)
+                row.update(status=result['status'],backend=result.get('data'))
+        if self.calendar._multi_intent.get(self.calendar._key(context)) is not record:
+            return 'Chuỗi đã thay đổi trong lúc xác minh. Giữ yêu cầu mới.'
+        if retry:
+            if self.pending(context):
+                return 'Hãy xử lý đề xuất nhắc nhở đang chờ trước khi thử lại phần còn thiếu.'
+            events=[];retained=[]
+            for row in rows:
+                if row['status']!='FAILED':
+                    retained.append(row)
+                    continue
+                current=await self._events('',context,adapter,request_context,event_id=row['event_id'])
+                if not current or len(current)!=1:
+                    retained.append(row)
+                    continue
+                offset=row.get('draft',{}).get('offset',row.get('offset'))
+                if offset is None:
+                    retained.append(row)
+                    continue
+                events.append({**current[0],'reminder_offset':offset})
+            if events:
+                return await self.prepare_plan_reminder(events,events[0]['reminder_offset'],context,adapter,
+                    request_context,results=retained)
+        return (f"Đã xác minh {sum(r['status']=='SUCCESS' for r in rows)} nhắc nhở; "
+                f"{sum(r['status']=='FAILED' for r in rows)} chưa thực hiện được, "
+                f"{sum(r['status']=='UNKNOWN' for r in rows)} chưa rõ kết quả. Kế hoạch vẫn được giữ.")
+
+    async def offer_series(self, events, context, adapter, request_context, start, end, offset=None):
+        key = self.calendar._key(context)
+        if self.pending(context) or (offset is None and key in self._offer_disabled):
+            return ''
+        offset = 10 if offset is None else offset
+        both = getattr(adapter, 'reminder_notify_ready', False) is True
+        expected = {row['original_start_at']: row for row in events}
+        try:
+            prepared = await adapter.reminder_exchange('series-prepare', {
+                'event_id': str(events[0]['id']), 'from': start, 'to': end,
+                'offset_minutes': offset, 'both': both,
+                'occurrence_starts': list(expected),
+            }, context, request_context)
+            slots = (prepared or {}).get('slots', [])
+            if (not (prepared or {}).get('pending_id') or len(slots) != len(expected)
+                    or {slot['original_start_at'] for slot in slots} != expected.keys()
+                    or any(self._time(slot['remind_at']) !=
+                           self._time(expected[slot['original_start_at']]['starts_at']) - timedelta(minutes=offset)
+                           for slot in slots) or self.pending(context)):
+                return 'Ch\u01b0a x\u00e1c minh \u0111\u01b0\u1ee3c ph\u1ea1m vi nh\u1eafc cho chu\u1ed7i.'
+        except (BackendError,HTTPError,TimeoutError,ValueError,KeyError,TypeError):
+            request_context.check()
+            return 'Ch\u01b0a chu\u1ea9n b\u1ecb \u0111\u01b0\u1ee3c nh\u1eafc cho chu\u1ed7i.'
+        question = f'B\u1ea1n c\u00f3 mu\u1ed1n \u0111\u1eb7t nh\u1eafc tr\u01b0\u1edbc {offset} ph\u00fat cho c\u1ea3 {len(slots)} bu\u1ed5i kh\u00f4ng?'
+        self._pending[key] = {
+            'created': self.calendar._now(), 'state': 'WAITING_CONFIRMATION', 'offset': offset,
+            'pending_id': prepared['pending_id'], 'series_rows': expected, 'both': both,
+            'question': question,
+        }
+        return question
+
+    async def _confirm_series(self, draft, context, adapter, request_context):
+        draft['state'] = 'RECONCILING'
+        try:
+            reply = await adapter.reminder_exchange('series-confirm', {
+                'pending_id': draft['pending_id'],
+            }, context, request_context)
+        except (BackendError, HTTPError, TimeoutError):
+            reply = None
+        if self.pending(context) is not draft:
+            return 'Phi\u00ean nh\u1eafc nh\u1edf \u0111\u00e3 thay \u0111\u1ed5i.'
+        rows = (reply or {}).get('results')
+        expected = draft['series_rows']
+        if not isinstance(rows, list) or len(rows) != len(expected) or {
+                row.get('original_start_at') for row in rows if isinstance(row, dict)} != expected.keys():
+            return 'Ch\u01b0a x\u00e1c minh \u0111\u01b0\u1ee3c k\u1ebft qu\u1ea3 nh\u1eafc c\u1ea3 chu\u1ed7i.'
+        success = failed = 0
+        for row in rows:
+            event = expected[row['original_start_at']]
+            due = self._time(event['starts_at']) - timedelta(minutes=draft['offset'])
+            if row.get('status') == 'SUCCESS' and self.verify_receipt({
+                    'row': event, 'due': due, 'immediate': False, 'both': draft['both'],
+                }, row.get('data'), context):
+                success += 1
+            elif row.get('status') == 'FAILED':
+                failed += 1
+        self.disconnect(context)
+        unknown = len(expected) - success - failed
+        return (f'\u0110\u00e3 \u0111\u1eb7t {success}/{len(expected)} nh\u1eafc nh\u1edf. '
+                f'{failed} ch\u01b0a \u0111\u1eb7t \u0111\u01b0\u1ee3c, {unknown} ch\u01b0a r\u00f5 k\u1ebft qu\u1ea3.')
+
+    async def prepare_plan_reminder(self, events, offset, context, adapter, request_context, *, results=()):
+        results = list(results)
+        remaining = list(events)
+        while remaining:
+            event = remaining.pop(0)
+            selected_offset=event.get('reminder_offset',offset)
+            failed={'event_id':event['id'],'status':'FAILED','event':event,'offset':selected_offset}
+            try:
+                request_context.check()
+                rows = await self._events('',context,adapter,request_context,event_id=str(event['id']),
+                                          original=event.get('original_start_at'))
+                if not rows or len(rows)!=1:
+                    results.append(failed)
+                    continue
+                row = rows[0]
+                if (str(row['id'])!=str(event['id']) or row['title']!=event['title']
+                        or row.get('original_start_at')!=event.get('original_start_at')
+                        or self._time(row['starts_at'])!=self._time(event['starts_at'])
+                        or self._time(row['ends_at'])!=self._time(event['ends_at'])):
+                    results.append(failed)
+                    continue
+                reply = await self._prepare(row,selected_offset,context,adapter,request_context)
+                pending = self.pending(context)
+                if pending:
+                    pending['plan_reminder_remaining'] = remaining
+                    pending['plan_reminder_results'] = results
+                    pending['plan_reminder_offset'] = offset
+                    return f"Đặt nhắc cho {row['title']}. {reply}"
+                results.append(failed)
+            except (BackendError,HTTPError,TimeoutError,ValueError,KeyError,TypeError):
+                results.append(failed)
+            except AudioError:
+                if self.pending(context) is None:
+                    self._pending[self.calendar._key(context)] = {
+                        'created':self.calendar._now(),'state':'COLLECTING_INFO','offset':offset,
+                        'plan_reminder_queue':[event,*remaining],'plan_reminder_results':results}
+                raise
+        record=self.calendar._multi_intent.setdefault(self.calendar._key(context),{})
+        record.update(created=self.calendar._now(),status='FINISHED',reminder_results=results)
+        counts = {state:sum(row['status']==state for row in results)
+                  for state in ('SUCCESS','FAILED','REJECTED','UNKNOWN')}
+        return (f"Đã đặt {counts['SUCCESS']} nhắc nhở; {counts['FAILED']} chưa đặt được, "
+                f"{counts['REJECTED']} bị từ chối, {counts['UNKNOWN']} chưa rõ kết quả."
+                + ('' if any((r.get('event') or r.get('draft', {}).get('row', {})).get('original_start_at')
+                             for r in results) else ' K\u1ebf ho\u1ea1ch v\u1eabn \u0111\u01b0\u1ee3c gi\u1eef.'))
 
     async def _query(self, context, adapter, request_context, event_id=None):
         result = await adapter.reminder_exchange(
             'query', {'event_id': event_id} if event_id else {}, context, request_context)
         if not result or not isinstance(result.get('items'), list):
             return 'Chưa thể truy xuất nhắc nhở.'
-        rows = result['items']
+        rows = [row for row in result['items']
+                if event_id is None or str(row.get('event_id')) == event_id]
         if not rows:
             return 'Chưa có nhắc nhở phù hợp.'
         labels = {'pending': 'đang chờ', 'scheduled': 'đã lên lịch', 'delivered': 'đã giao',
                   'acknowledged': 'đã xác nhận nhận', 'cancelled': 'đã hủy', 'disabled': 'đã tắt', 'failed': 'giao thất bại'}
         return 'Nhắc nhở: ' + '; '.join(
             f"{r.get('event_title') or r['message']}, "
-            f"{self._time(r['remind_at']).astimezone(ZoneInfo(r.get('timezone') or self.calendar.timezone)):%H:%M ngày %d/%m}, "
+            f"{self._time(r['remind_at']).astimezone(ZoneInfo(r.get('timezone') or self.calendar.timezone)):%H:%M ngày %d/%m}, " +
+            (f"tr\u01b0\u1edbc {r['advance_minutes']} ph\u00fat, " if r.get('advance_minutes') is not None else '') +
             f"{labels.get(r['status'], 'chưa rõ trạng thái')}" for r in rows[:5]) + (
                 '. Tôi chỉ đọc 5 mục đầu.' if result.get('total', len(rows)) > 5 else '.')
 
@@ -420,9 +624,41 @@ class ReminderVoiceFlow:
             request_context.check()
             return 'Chưa thể xử lý nhắc nhở lúc này.'
 
+    @staticmethod
+    def timing_query_target(text):
+        match = re.fullmatch(
+            r'(?:lich|su kien) (.+?) (?:duoc )?nhac(?: nho)? (?:vao |luc )?(?:may gio|bao gio|khi nao|luc nao)', text)
+        return match[1] if match else None
+
     async def handle(self, transcript, context, adapter, request_context, *, other_pending, resolve=None):
         text = normalize_confirmation(transcript)
         draft = self.pending(context)
+        if draft and 'series_rows' in draft and not other_pending:
+            decision = classify_confirmation(transcript)
+            if decision in (ConfirmationKind.CONFIRM, ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
+                if draft['state'] == 'RECONCILING':
+                    return ('Chưa rõ kết quả nhắc cả chuỗi.')
+                if decision == ConfirmationKind.CONFIRM:
+                    return await self._confirm_series(draft, context, adapter, request_context)
+                return await self._reject(draft, context, adapter, request_context)
+        if draft and 'plan_reminder_queue' in draft and not other_pending:
+            decision = classify_confirmation(transcript)
+            if decision in (ConfirmationKind.REJECT,ConfirmationKind.CANCEL) or re.fullmatch(
+                    r'(?:huy|dung) (?:toan bo|ca) (?:chuoi|cac yeu cau)',text):
+                self.disconnect(context)
+                return 'Đã dừng phần nhắc nhở chưa thực hiện. Kế hoạch vẫn được giữ.'
+            if decision==ConfirmationKind.CONFIRM or text in ('tiep tuc','tiep tuc chuoi'):
+                self.disconnect(context)
+                return await self.prepare_plan_reminder(draft['plan_reminder_queue'],draft['offset'],
+                    context,adapter,request_context,results=draft['plan_reminder_results'])
+        if (draft and 'plan_reminder_remaining' in draft and not other_pending
+                and re.fullmatch(r'(?:huy|dung) (?:toan bo|ca) (?:chuoi|cac yeu cau)(?: dang cho)?',text)):
+            if draft['state']=='RECONCILING':
+                return 'Kết quả ghi chưa rõ. Tôi không hủy hoặc gửi lại thao tác đó.'
+            draft['plan_reminder_results'] = [*draft.get('plan_reminder_results',[]),
+                *({'event_id':row['id'],'status':'REJECTED'} for row in draft['plan_reminder_remaining'])]
+            draft['plan_reminder_remaining'] = []
+            return await self._reject(draft,context,adapter,request_context)
         offer_setting = re.fullmatch(r'(tat|bat) (?:de xuat|goi y) nhac(?: nho)?', text)
         if offer_setting:
             key = self.calendar._key(context)
@@ -435,7 +671,8 @@ class ReminderVoiceFlow:
             return 'Đã tắt đề xuất nhắc nhở trong phiên này.'
         explicit = bool(re.search(r'\b(?:nhac nho|nhac lich|nhac truoc)\b', text))
         conditional = has_explicit_question_or_conditional_form(transcript)
-        if conditional and not re.match(
+        timing_target = self.timing_query_target(text)
+        if conditional and not timing_target and not re.match(
                 r'^(?:hay )?(?:xem|doc|liet ke|kiem tra)\b', text) and not explicit:
             return None
         control = pending_stop_control(transcript)
@@ -451,6 +688,16 @@ class ReminderVoiceFlow:
             r'(?:(?:hay|toi muon) )?(doi|sua|cap nhat|bat|tat|xoa|huy) '
             r'(?:(?:thoi gian|gio|loi) )?nhac(?: nho)?(?: (?:cua|cho))?(?: lich)?(?: (.*))?', text)
         try:
+            # A timing-only correction belongs to the verified event proposal.
+            # Saved-reminder mutations with an explicit target still use request().
+            correction = re.fullmatch(
+                r'(?:(?:hay|toi muon) )?(?:doi|sua|cap nhat) (?:gio |thoi gian )?'
+                r'nhac(?: nho)? (?:sang |thanh )?(?:truoc|som hon) \d{1,5}\s*(?:phut|gio)'
+                r'(?: nhe| nha| a)?', text)
+            if (correction and offset is not None and draft and not draft.get('change_action')
+                    and draft['state']=='WAITING_CONFIRMATION' and not other_pending and not conditional):
+                return await self._prepare(draft['row'], offset, context, adapter,
+                                           request_context, replacing=draft)
             if mutation and not conditional and not (draft and mutation[1] == 'huy' and not mutation[2]):
                 action = {'doi':'update','sua':'update','cap nhat':'update','bat':'enable',
                           'tat':'disable','xoa':'delete','huy':'delete'}[mutation[1]]
@@ -461,8 +708,8 @@ class ReminderVoiceFlow:
                         target = target[:timing.start()].strip()
                         if offset is None: absolute = timing[1]
                 return await self.request(action,target,offset,context,adapter,request_context,absolute=absolute)
-            if query:
-                return await self.request('query', query[1], 10, context, adapter, request_context)
+            if query or timing_target:
+                return await self.request('query', timing_target or query[1], 10, context, adapter, request_context)
             if (create and not conditional
                     and not re.search(r'\b(?:va|roi|dong thoi|neu)\b', text)):
                 target = re.sub(r'\s+(?:truoc|som hon)\s+\d{1,5}\s*(?:phut|gio)\b.*$', '', create[1])
@@ -561,6 +808,8 @@ class ReminderVoiceFlow:
                             'question': draft.get('question') if draft else None}
                 turn = await resolve(snapshot)
                 if self.pending(context) is not draft or turn is None:
+                    if draft and draft.get('default_offer') and not other_pending:
+                        return 'Bạn muốn nhắc trước bao nhiêu phút, giữ mức 10 phút hay bỏ nhắc?'
                     return 'Bạn hãy nêu rõ lịch, khoảng nhắc hoặc quyết định của mình.'
                 if draft and draft['state'] == 'WAITING_CONFIRMATION' and not other_pending and not conditional:
                     if turn.kind == 'confirm':
@@ -583,6 +832,8 @@ class ReminderVoiceFlow:
                                 return await self._prepare(draft['row'], absolute, context, adapter,
                                                            request_context, replacing=draft)
                 analysis = turn.independent_analysis
+                if draft and draft.get('default_offer') and not other_pending and turn.kind == 'clarify':
+                    return 'Bạn muốn nhắc trước bao nhiêu phút, giữ mức 10 phút hay bỏ nhắc?'
                 if analysis and turn.kind in ('new', 'query'):
                     op = analysis.operations[0]
                     if op.feature == 'PA-02':
@@ -676,7 +927,7 @@ class ReminderNotifyConsumer:
         minutes = math.ceil((start - datetime.now(timezone.utc)).total_seconds() / 60)
         if minutes < 1:
             return
-        text = f'Còn {minutes} phút nữa đến lịch {row["title"][:150]}.'
+        text = row['message'] if row.get('kind') == 'deadline' else f'Còn {minutes} phút nữa đến lịch {row["title"][:150]}.'
         key = secrets.token_hex(24)
         scope = PlaybackScope(self.key, 'notify-' + row['delivery_id'], key)
         request = TTSRequest(scope, 0, text, self.orch.tts_config)
@@ -748,3 +999,62 @@ async def handle_reminder_receipt(session, transcript, context):
     except BackendError:
         return 'Tôi chưa thể xác nhận đã nhận nhắc nhở này.'
     return 'Đã xác nhận bạn nhận được nhắc nhở.'
+
+
+async def handle_deadline_receipt(text, calendar, adapter, context, request_context, *, operation=None):
+    """Resolve explicit receipt intent against Backend delivery evidence."""
+    from app.personal_assistant.confirmation import normalize_confirmation
+    normalized = normalize_confirmation(text)
+    match = re.fullmatch(
+        r'(?:(?:toi|minh) )?(?:xac nhan (?:toi |minh )?)?da nhan(?: duoc)? '
+        r'(?:canh bao|thong bao) (?:deadline|han chot)(?: (?P<target>.+))?', normalized)
+    if has_explicit_question_or_conditional_form(text):
+        return None
+    if not match and (operation is None or not re.search(r'\b(?:canh bao|thong bao)\b', normalized)
+                      or not re.search(r'\b(?:da nhan|nhan duoc)\b', normalized)):
+        return None
+    target = (match['target'] or '') if match else normalize_confirmation(operation.entities.target_query or '')
+    if not match and target and target not in normalized:
+        return 'Bạn muốn xác nhận cảnh báo deadline nào?'
+    offset_text = re.search(r'\b(?:truoc|moc) (\d+ (?:ngay|gio|phut))$', target)
+    minutes = None
+    if offset_text:
+        minutes = ReminderVoiceFlow._offset('truoc ' + offset_text[1])
+        target = target[:offset_text.start()].strip()
+    due_text = re.search(r'\bhan (\d{1,2})/(\d{1,2})(?:/(\d{4}))?$', target)
+    if due_text:
+        target = target[:due_text.start()].strip()
+    target = re.sub(r'^(?:(?:cua|cho) )?(?:cong viec )?', '', target)
+    try:
+        result = await adapter.deadline_receipt(context, request_context)
+        if not result or result.get('truncated'):
+            return 'Chưa xác định được duy nhất cảnh báo deadline. Bạn có thể chọn cảnh báo trên Website.'
+        candidates = {}
+        for row in result['items']:
+            if ((not target or target == normalize_confirmation(row['title']))
+                    and (minutes is None or minutes == row['minutes'])):
+                if due_text:
+                    due = calendar._event_time(row, 'due_at')
+                    if (due.day != int(due_text[1]) or due.month != int(due_text[2])
+                            or (due_text[3] and due.year != int(due_text[3]))):
+                        continue
+                candidates.setdefault(row['reminder_id'], row)
+        if not candidates:
+            return 'Chưa tìm thấy cảnh báo deadline phù hợp đã được gửi.'
+        if len(candidates) > 1:
+            options = []
+            for row in list(candidates.values())[:4]:
+                when = calendar._event_time(row, 'due_at')
+                options.append(f"{row['title']}, hạn {when:%d/%m/%Y}, mốc trước {row['minutes']} phút")
+            return 'Bạn muốn xác nhận cảnh báo nào? ' + '; '.join(options) + '.'
+        row = next(iter(candidates.values()))
+        ids = {key: row[key] for key in ('reminder_id', 'delivery_id')}
+        request_context.check()
+        receipt = await adapter.deadline_receipt(context, request_context, ids)
+        if (receipt and receipt.get('status') == 'acknowledged' and receipt.get('acknowledgedAt')
+                and receipt.get('reminderId') == ids['reminder_id']
+                and receipt.get('deliveryId') == ids['delivery_id']):
+            return 'Đã ghi nhận bạn đã nhận cảnh báo deadline.'
+    except (BackendError, HTTPError, TimeoutError, ValueError, KeyError, TypeError):
+        pass
+    return 'Chưa xác minh được việc ghi nhận cảnh báo deadline.'

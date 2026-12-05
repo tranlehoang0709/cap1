@@ -62,7 +62,9 @@ export class CalendarService {
       recurrence_rule: dto.recurrence_rule ?? current.recurrence_rule,
     }); return this.repository.findEvent(user.id, id);
   }
-  async deleteEvent(user: AuthenticatedUser, id: string) { if (!await this.repository.findEvent(user.id, id)) throw new NotFoundException('Calendar event not found'); await this.repository.deleteEvent(user.id, id); return { id, deleted: true }; }
+  async deleteEvent(user:AuthenticatedUser,id:string,scope?:'single'|'series',original?:string,version?:string) {
+    return this.repository.deleteScoped(user.id,id,scope,original,version);
+  }
 }
 
 @Injectable()

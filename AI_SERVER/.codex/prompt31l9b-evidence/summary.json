@@ -1,0 +1,46 @@
+{
+  "status": "FAIL_FULL_ACCEPTANCE",
+  "native_default": false,
+  "production_restarted": false,
+  "tests": {
+    "focused": "140 passed in 2.69s",
+    "regression": {
+      "baseline_failures": 65,
+      "current_failures": 65,
+      "added": [],
+      "removed": [],
+      "exact_match": true,
+      "summary": "65 failed, 833 passed in 11.77s"
+    },
+    "backend": [
+      "    + FullyQualifiedErrorId : NativeCommandError",
+      " ",
+      "Test Suites: 5 passed, 5 total",
+      "Tests:       92 passed, 92 total",
+      "Snapshots:   0 total",
+      "Time:        8.878 s",
+      "Ran all test suites matching test/ownership.spec.ts|test/pa04-selective-memory-update.spec.ts|test/memory-voice-31l1.sp",
+      "ec.ts|test/shared-semantic-plan-31l8a.spec.ts|test/saved-plan-update.spec.ts."
+    ]
+  },
+  "acceptance_counts": {
+    "PASS_CHAT": 12,
+    "FAIL_SELECTION_OR_COMPLETION": 30,
+    "PASS_E2E_ISOLATED_ABSENT_REMINDER": 3,
+    "FAIL_OR_CLARIFICATION": 6,
+    "PROPOSAL_PASS": 3,
+    "PASS_CLARIFICATION": 3,
+    "PASS_CONTEXT_READBACK_HISTORY": 3
+  },
+  "cases": 60,
+  "totals": {
+    "production": {
+      "added": 64,
+      "deleted": 36
+    },
+    "test": {
+      "added": 200,
+      "deleted": 0
+    }
+  }
+}

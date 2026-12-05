@@ -1,0 +1,36 @@
+{
+  "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+  "props_http": 200,
+  "props_keys": [
+    "default_generation_settings",
+    "total_slots",
+    "model_alias",
+    "model_ftype",
+    "model_path",
+    "modalities",
+    "media_marker",
+    "endpoint_slots",
+    "endpoint_props",
+    "endpoint_metrics",
+    "ui",
+    "ui_settings",
+    "chat_template",
+    "chat_template_caps",
+    "bos_token",
+    "eos_token",
+    "build_info",
+    "is_sleeping",
+    "cors_proxy_enabled"
+  ],
+  "template_chars": 18566,
+  "tool_markers": {
+    "tools": true,
+    "tool_calls": true,
+    "function": true,
+    "tool_response": true
+  },
+  "build_info": "b12283-f3b407ca1",
+  "generation": {
+    "n_ctx": 16384
+  }
+}

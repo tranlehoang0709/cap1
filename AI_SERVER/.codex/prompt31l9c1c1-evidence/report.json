@@ -1,0 +1,113 @@
+{
+  "requests": 8,
+  "production_changes": 0,
+  "causal_finding": "For the fixed Calendar utterance and tested runtime, replacing only the legacy system message with the current system message suppresses tool calls; reverse replacement restores calls. This does not isolate an individual sentence or generalize to all domains.",
+  "results": [
+    {
+      "case": "budget_only_768",
+      "calls": [
+        {
+          "name": "schedule_query",
+          "arguments": "{\"query\":\"hôm nay\"}"
+        }
+      ],
+      "text": "",
+      "finish": [
+        "tool_calls"
+      ],
+      "ttft_s": 0.6267408000003343,
+      "total_s": 1.3841433999987203
+    },
+    {
+      "case": "schema_only_new",
+      "calls": [
+        {
+          "name": "schedule_query",
+          "arguments": "{\"query\":\"Hôm nay tôi có bận không?\"}"
+        }
+      ],
+      "text": "",
+      "finish": [
+        "tool_calls"
+      ],
+      "ttft_s": 2.2403579999991052,
+      "total_s": 3.4620856000001368
+    },
+    {
+      "case": "system_only_current",
+      "calls": [],
+      "text": "Tôi sẽ kiểm tra lịch của bạn. Bạn muốn tôi xem lịch trong hôm nay hay một khoảng thời gian cụ thể nào khác?",
+      "finish": [
+        "stop"
+      ],
+      "ttft_s": 5.32359550000001,
+      "total_s": 7.3963660999997956
+    },
+    {
+      "case": "history_only_actual",
+      "calls": [
+        {
+          "name": "schedule_query",
+          "arguments": "{\"query\":\"Lịch hôm nay\"}"
+        }
+      ],
+      "text": "",
+      "finish": [
+        "tool_calls"
+      ],
+      "ttft_s": 1.2607399000007717,
+      "total_s": 2.1007366000012553
+    },
+    {
+      "case": "current_reverse_system_old",
+      "calls": [
+        {
+          "name": "schedule_query",
+          "arguments": "{\"query\":\"bận không\"}"
+        }
+      ],
+      "text": "",
+      "finish": [
+        "tool_calls"
+      ],
+      "ttft_s": 0.6119092000008095,
+      "total_s": 1.3791345999998157
+    },
+    {
+      "case": "system_current_budget768",
+      "calls": [],
+      "text": "Tôi sẽ kiểm tra lịch của bạn xem hôm nay có lịch hẹn nào không nhé.",
+      "finish": [
+        "stop"
+      ],
+      "ttft_s": 0.16813340000044263,
+      "total_s": 1.5208442000002833
+    },
+    {
+      "case": "system_current_schema_new_budget128",
+      "calls": [],
+      "text": "Tôi cần biết bạn muốn kiểm tra lịch trình của ngày nào. Bạn có thể cho tôi biết ngày cụ thể không?",
+      "finish": [
+        "stop"
+      ],
+      "ttft_s": 5.616042699999525,
+      "total_s": 7.5819981999993615
+    },
+    {
+      "case": "reverse_to_old_baseline",
+      "calls": [
+        {
+          "name": "schedule_query",
+          "arguments": "{\"query\":\"hôm nay\"}"
+        }
+      ],
+      "text": "",
+      "finish": [
+        "tool_calls"
+      ],
+      "ttft_s": 0.7960158000005322,
+      "total_s": 1.5557504999997036
+    }
+  ],
+  "next_proposal": "Keep conversational system prompt/context intact; next bounded diagnostic should isolate native-specific instructions versus identity/time text within the existing system assembly. No deployment or new router."
+}

@@ -1,0 +1,67 @@
+--- a/xiaozhi-esp32/main/application.cc
++++ b/xiaozhi-esp32/main/application.cc
+@@ -102,6 +102,7 @@
+         xEventGroupSetBits(event_group_, MAIN_EVENT_WAKE_WORD_DETECTED);
+     };
+     callbacks.on_vad_change = [this](bool speaking) {
++        ESP_LOGI(TAG, "LAN_VAD transition speaking=%d at_us=%lld", speaking, static_cast<long long>(esp_timer_get_time()));
+ #if CONFIG_AIVA_LAN_BOOTSTRAP
+         if (speaking) {
+             lan_vad_speech_seen_.store(true);
+@@ -112,7 +113,8 @@
+             lan_vad_silence_since_us_.store(esp_timer_get_time());
+             if (lan_vad_silence_timer_ != nullptr) {
+                 esp_timer_stop(lan_vad_silence_timer_);
+-                esp_timer_start_once(lan_vad_silence_timer_, 2000000);
++                auto timer_result = esp_timer_start_once(lan_vad_silence_timer_, 2000000);
++                ESP_LOGI(TAG, "LAN_VAD silence_timer_start result=%d at_us=%lld", timer_result, static_cast<long long>(esp_timer_get_time()));
+             }
+         }
+ #endif
+@@ -125,6 +127,7 @@
+         notify_player_.OnPlaybackProgress(playback_id, media_position_ms);
+     };
+     callbacks.on_playback_output = [this](uint32_t id, bool success) {
++        ESP_LOGI(TAG, "LAN_PLAYBACK output id=%lu success=%d at_us=%lld", static_cast<unsigned long>(id), success, static_cast<long long>(esp_timer_get_time()));
+         if (notify_player_.IsActive(id)) {
+             notify_player_.OnPlaybackOutput(id, success);
+             return;
+@@ -704,6 +707,7 @@
+         if (GetDeviceState() == kDeviceStateSpeaking) {
+             if (protocol_->HasHalfDuplexPlayback()) {
+                 auto id = voice_playback_.Receive();
++                ESP_LOGI(TAG, "LAN_PLAYBACK receive id=%lu at_us=%lld", static_cast<unsigned long>(id), static_cast<long long>(esp_timer_get_time()));
+                 if (!id)
+                     return;
+                 packet->playback_id = id;
+@@ -1251,6 +1255,7 @@
+ void Application::HandleLanVadSilenceTimeout() {
+ #if CONFIG_AIVA_LAN_BOOTSTRAP
+     const auto silence_since = lan_vad_silence_since_us_.load();
++    ESP_LOGI(TAG, "LAN_VAD timeout state=%d admitted=%d pending=%d seen=%d voice=%d silence_us=%lld elapsed_us=%lld", static_cast<int>(GetDeviceState()), !active_server_turn_id_.empty(), lan_mic_admission_pending_, lan_vad_speech_seen_.load(), audio_service_.IsVoiceDetected(), static_cast<long long>(silence_since), static_cast<long long>(silence_since ? esp_timer_get_time() - silence_since : 0));
+     if (GetDeviceState() != kDeviceStateListening || active_server_turn_id_.empty() ||
+         lan_mic_admission_pending_ || !lan_vad_speech_seen_.load() ||
+         audio_service_.IsVoiceDetected() || silence_since == 0 ||
+@@ -1703,6 +1708,7 @@
+                         : event.state == VoicePlaybackGuard::State::Complete ? "complete"
+                                                                              : "failed";
+     bool sent = protocol_->SendPlaybackEvent(state, event.turn, event.playback, event.chunks);
++    ESP_LOGI(TAG, "LAN_PLAYBACK ack state=%s chunks=%lu sent=%d turn=%s playback=%s at_us=%lld", state, static_cast<unsigned long>(event.chunks), sent, event.turn.c_str(), event.playback.c_str(), static_cast<long long>(esp_timer_get_time()));
+     if (event.state == VoicePlaybackGuard::State::Complete && sent) {
+ #if CONFIG_AIVA_LAN_BOOTSTRAP
+         if (active_server_turn_id_ == event.turn)
+--- a/xiaozhi-esp32/main/protocols/protocol.cc
++++ b/xiaozhi-esp32/main/protocols/protocol.cc
+@@ -98,9 +98,11 @@
+ }
+ 
+ void Protocol::SendStopListening() {
++    ESP_LOGI(TAG, "Sending listen.stop");
+     std::string message =
+         "{\"session_id\":\"" + session_id_ + "\",\"type\":\"listen\",\"state\":\"stop\"}";
+-    SendText(message);
++    bool sent = SendText(message);
++    ESP_LOGI(TAG, "listen.stop sent=%d", sent);
+ }
+ 
+ void Protocol::SendMcpMessage(const std::string& payload) {

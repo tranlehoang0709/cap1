@@ -5,7 +5,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { recordReminderReceipt } from './reminder-receipt';
 import { Pool, PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import { MYSQL_POOL } from '../../database/database.constants';
-import { conflictVersion, eventVersionSql, updateConflictSnapshot } from './voice-mutation';
+import { createConflictSnapshot, eventVersionSql, updateConflictSnapshot,executeCalendarDelete } from './voice-mutation';
 import { createHash } from 'node:crypto';
 import { planningOccurrences } from './planning-occurrences';
 import { eventSeriesRow, expandRecurringEvents, overlappingOccurrences, seriesTimes, SeriesChanges } from '../personal-assistant/recurrence';
@@ -22,9 +22,22 @@ export interface ReminderRow extends RowDataPacket {
 
 @Injectable()
 export class CalendarRepository {
+  async deleteScoped(userId:string,id:string,scope?:'single'|'series',original?:string,version?:string,preview=false) {
+    return executeCalendarDelete(this.pool,userId,id,scope,original,version,preview);
+  }
   constructor(@Inject(MYSQL_POOL) private readonly pool: Pool) {}
-  async executeVoiceMutation(input: import('./voice-mutation').SavedVoiceMutation) {
-    return import('./voice-mutation').then(({ executeVoiceMutation }) => executeVoiceMutation(this.pool, input));
+  async executionReceipt(userId:string,deviceId:string,sessionId:string,scope:string,args:Record<string,unknown>) {
+    if (scope==='planning.commit') {
+      const {readPlanningReceipt}=await import('./planning-commit');
+      return readPlanningReceipt(this.pool,userId,args,{deviceId,sessionId});
+    }
+    try {
+      const {readVoiceReceipt,voiceMutationInput}=await import('./voice-mutation');
+      return await readVoiceReceipt(this.pool,voiceMutationInput(userId,deviceId,sessionId,scope,args));
+    } catch {return {status:'UNKNOWN'};}
+  }
+  async executeVoiceMutation(input: import('./voice-mutation').SavedVoiceMutation, quota?: import('./voice-mutation').CalendarCreateQuota) {
+    return import('./voice-mutation').then(({ executeVoiceMutation }) => executeVoiceMutation(this.pool, input, quota));
   }
 
   async overlaps(userId: string, startsAt: Date, endsAt: Date, excludeId?: string): Promise<boolean> {
@@ -48,13 +61,11 @@ export class CalendarRepository {
     return updateConflictSnapshot(this.pool,userId,id,start,end,scope,false,original,changes);
   }
 
-  async voiceCreateConflict(userId: string, start: Date, end: Date) {
+  async voiceCreateConflict(userId: string, start: Date, end: Date, recurrenceRule?:string, timezone?:string) {
     const [rows] = await this.pool.execute<(RowDataPacket & {id:string; version:string})[]>(
       'SELECT *,' + eventVersionSql + ' AS version FROM personal_events WHERE user_id=? AND deleted_at IS NULL ORDER BY id',
       [userId]);
-    const overlaps=overlappingOccurrences(rows,start,end);
-    return {has_conflict: overlaps.length > 0, conflict_version: conflictVersion(overlaps.map(o=>({
-      id:o.occurrence_id,version:rows.find(r=>String(r.id)===o.id)!.version})))};
+    return createConflictSnapshot(rows,start,end,recurrenceRule,timezone);
   }
 
   async listEvents(userId: string, from?: Date, to?: Date, voice = false): Promise<CalendarEventRow[]> {
@@ -208,9 +219,10 @@ export class CalendarRepository {
     return { ...context, ...planningOccurrences(context.events, from, to), version };
   }
 
-  async commitPlanningDraft(userId: string, input: unknown) {
+  async commitPlanningDraft(userId: string, input: unknown,
+    options?: import('./planning-commit').PlanningCommitOptions) {
     const { commitPlanningDraft } = await import('./planning-commit');
-    return commitPlanningDraft(this.pool, this.listPlanningContext.bind(this), userId, input);
+    return commitPlanningDraft(this.pool, this.listPlanningContext.bind(this), userId, input, options);
   }
 
   async findEvent(userId: string, id: string): Promise<CalendarEventRow | null> {
@@ -269,9 +281,6 @@ export class CalendarRepository {
     );
   }
 
-  async deleteEvent(userId: string, id: string): Promise<void> {
-    await this.pool.execute('UPDATE personal_events SET deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE user_id = ? AND id = ? AND deleted_at IS NULL', [userId, id]);
-  }
 
   async ownsDevice(userId: string, deviceId: string): Promise<boolean> {
     const [rows] = await this.pool.execute<RowDataPacket[]>(

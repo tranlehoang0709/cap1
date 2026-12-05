@@ -1,0 +1,42 @@
+{
+  "method": "native",
+  "input": "Hôm nay tôi có bận không?",
+  "http": 200,
+  "elapsed_ms": 4978.052299999945,
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "Để kiểm tra lịch của bạn hôm nay, tôi cần truy cập vào lịch của bạn. Bạn có muốn tôi kiểm tra lịch không ạ?"
+        }
+      }
+    ],
+    "created": 1796375414,
+    "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+    "system_fingerprint": "b12283-f3b407ca1",
+    "object": "chat.completion",
+    "usage": {
+      "completion_tokens": 29,
+      "prompt_tokens": 270,
+      "total_tokens": 299,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "id": "chatcmpl-gGm0Gucu7WjxykvYmvBWX3gKr2rWvz9X",
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 270,
+      "prompt_ms": 2769.98,
+      "prompt_per_token_ms": 10.259185185185185,
+      "prompt_per_second": 97.47362796843298,
+      "predicted_n": 29,
+      "predicted_ms": 2191.191,
+      "predicted_per_token_ms": 78.25682142857143,
+      "predicted_per_second": 12.77843875773495
+    }
+  }
+}

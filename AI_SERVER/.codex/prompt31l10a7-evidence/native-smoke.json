@@ -1,0 +1,62 @@
+[
+  {
+    "input": "Tạo lịch học đàn ngày 07/12/2026 từ 11:00 đến 12:00",
+    "catalog": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query",
+      "event_create_proposal"
+    ],
+    "calls": [],
+    "finish_reason": "completed",
+    "text": "Tôi có thể tạo một sự kiện cho bạn. Bạn muốn đặt tiêu đề cho lịch học đàn này là gì?",
+    "first_event_s": 19.238833300001716,
+    "generation_s": 21.19124510000256,
+    "error": null
+  },
+  {
+    "input": "Tạo lịch tập yoga ngày 07/12/2026 từ 06:00 đến 07:00 hằng ngày đến ngày 13/12/2026",
+    "catalog": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query",
+      "event_create_proposal"
+    ],
+    "calls": [],
+    "finish_reason": "completed",
+    "text": "Bạn muốn tôi tạo một sự kiện yoga vào mỗi ngày từ 07/12/2026 đến 13/12/2026, bắt đầu lúc 06:00 và kết thúc lúc 07:00, đúng không? Tôi sẽ tạo một đề xuất lịch nhé.",
+    "first_event_s": 18.84325920000265,
+    "generation_s": 24.652327600000717,
+    "error": null
+  },
+  {
+    "input": "Làm sao để học tiếng Anh hiệu quả?",
+    "catalog": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query",
+      "event_create_proposal"
+    ],
+    "calls": [],
+    "finish_reason": "completed",
+    "text": "Để học tiếng Anh hiệu quả, bạn nên kết hợp nhiều phương pháp khác nhau. Hãy cố gắng tạo một lịch trình học đều đặn và áp dụng chúng vào cuộc sống hàng ngày.",
+    "first_event_s": 18.342732799999794,
+    "generation_s": 21.707775599999877,
+    "error": null
+  }
+]

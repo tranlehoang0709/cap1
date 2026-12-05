@@ -1,0 +1,900 @@
+--- a/AI_SERVER\app\personal_assistant\dialogue.py
++++ b/AI_SERVER\app\personal_assistant\dialogue.py
+@@ -14,10 +14,10 @@
+ from app.models.audio import AudioError
+ from app.models.llm import LLMError, LLMErrorCode, LLMRequest, Message
+ from app.personal_assistant.config import UnderstandingSettings
+-from app.personal_assistant.prompt import domain_guidance
++from app.personal_assistant.prompt import domain_guidance, RULES, CATALOG
+ from app.personal_assistant.planning_semantic import PlanningSemantic, _PlanningDetails
+ from app.personal_assistant.schema import (Action, Analysis, Entities, Feature, Interpretation, MemoryUnderstanding, Operation,
+-    StrictModel, generation_schema)
++    StrictModel, generation_schema, interpretation_payload)
+ from app.personal_assistant.tool_boundary import TrustedToolContext
+ from app.personal_assistant.tool_planning import plan_tools
+ from app.personal_assistant.understanding import IntentUnderstanding, UnderstandingError, guard
+@@ -66,6 +66,7 @@
+     memory: MemoryUnderstanding | None = None
+     planning: _PlanningDetails | None = None
+     memory_matches: list[int] | None = Field(default=None, max_length=8)
++    operations: list[Operation] = Field(default_factory=list, max_length=20)
+     _independent_analysis: Analysis | None = PrivateAttr(default=None)
+     _planning_schedule = PrivateAttr(default=None)
+ 
+@@ -82,24 +83,23 @@
+     schema = turn_type.model_json_schema()
+     # Use the same compact entity grammar as PA-09 understanding.
+     definitions = schema.get('$defs', {})
+-    schema['$defs'] = generation_schema(features)['$defs']
++    schema['$defs'] = generation_schema(server_operation_ids=turn_type is RecoveryTurn)['$defs']
+     if compact:
+-        names = ('Entities', 'Temporal', 'MemoryUnderstanding') if turn_type is RecoveryTurn else ('Entities', 'Temporal')
++        names = ('Entities', 'Temporal', 'MemoryUnderstanding', 'Operation') if turn_type is RecoveryTurn else ('Entities', 'Temporal')
+         schema['$defs'] = {name: schema['$defs'][name] for name in names}
+     if turn_type is RecoveryTurn:
+         schema['$defs'].update({name: value for name, value in definitions.items()
+                                 if name not in schema['$defs']})
+     schema['properties']['operation_id'] = {'type': 'string', 'pattern': r'^op[1-9][0-9]*$'}
+-    if turn_type is RecoveryTurn and features == ('PA-04',):
+-        schema['properties'].pop('feature', None)
+-        schema['properties'].pop('memory', None)
+-        schema['properties'].pop('planning', None)
+-        schema['properties'].pop('operation_id', None)
+-        schema['properties']['action']['anyOf'][0]['enum'] = ['create', 'propose', 'query', 'update', 'delete']
+-        for name in ('target_query', 'content', 'category'):
+-            schema['properties'][name] = Entities.model_json_schema()['properties'][name]
+-        schema['properties'].pop('entities', None)
+-        schema['required'] = ['kind', 'action', 'target_query', 'content']
++    if turn_type is RecoveryTurn:
++        # One projection of the existing Operation contract for every feature.
++        operation = schema['$defs']['Operation']
++        for name in ('intent', 'source_text', 'state', 'target_resolution'):
++            operation['properties'].pop(name, None)
++            if name in operation['required']:
++                operation['required'].remove(name)
++        for name in ('feature', 'action', 'source_text', 'memory'):
++            schema['properties'].pop(name, None)
+     return schema
+ 
+ 
+@@ -144,8 +144,7 @@
+             return None
+         inference = context.for_inference()
+         model = await inference.run(self.understanding.adapter.discover_model)
+-        features = ('PA-04',) if snapshot.get('domain') == 'memory' and snapshot.get('state') == 'IDLE' else None
+-        schema = turn_schema(compact=True, turn_type=RecoveryTurn, features=features)
++        schema = turn_schema(compact=True, turn_type=RecoveryTurn)
+         properties = schema['properties']
+         if snapshot.get('state') == 'IDLE':
+             properties['kind']['enum'] = ['new', 'query', 'chat', 'clarify']
+@@ -164,35 +163,23 @@
+             'Xóa bản ghi đã lưu là new/delete, không phải cancel. '
+             'confirm_conflict chỉ khi snapshot có conflict và người dùng chấp nhận trùng rõ ràng; '
+             'conflict_evidence phải trích nguyên văn. '
+-            'Với new/query: feature, action và entities chỉ chứa dữ liệu có bằng chứng. '
+-            'source_text trích nguyên văn lượt nói. set_status dùng entities.status, không dùng action complete/reopen. '
++            'Với new/query: operations chứa các Operation gồm feature, action, entities có bằng chứng. '
++            'Mỗi ý định một operation, thứ tự theo lời nói; không sinh id hoặc intent. '
++            'action: query=đọc, create=tạo mới, update=thay đổi, delete/cancel=hủy, '
++            'set_status=hoàn thành hoặc mở lại công việc, không phải dời ngày kế hoạch. '
++            'Với bản ghi đã lưu, target_query trích tên hoặc thuộc tính được nói rõ; không bỏ target đã có trong câu. '
++            'set_status dùng entities.status, không dùng action complete/reopen. '
+             'target_query là thuộc tính hoặc tên cần lookup; content là giá trị hiện tại/mới, '
+             'không ghép giá trị cũ và mới. Trích nguyên văn, không tự chuẩn hóa giờ hoặc sinh ID. '
+-            'Thông báo thông tin không phải consent. Thông tin tạm thời, dự kiến tương lai hoặc chưa chắc: clarify. '
++            'Thông báo thông tin không phải consent. Thông tin cá nhân tạm thời hoặc dự định chưa xảy ra: clarify/chat, '
++            'không ghi đè thông tin hiện tại. Yêu cầu dời lịch hoặc sửa kế hoạch tương lai vẫn là update. '
++            'PA-04: entities.category là personal_information, preference hoặc habit; target_query trích thuộc tính, '
++            'content trích đầy đủ thông tin hiện tại/mới, không ghép cả giá trị cũ. '
++            'Không yêu cầu người dùng nói từ khóa để đề xuất consent; không tự coi thông báo là confirmation. '
+             'Chỉ supplement/correct/new/query được có entities. Không sao chép trường đã biết từ snapshot. '
+             'Không giải thích, không sinh kết quả Backend, confirmation proof hoặc quyền thực thi. '
+         )
+-        if features == ('PA-04',):
+-            properties.pop('source_text', None)
+-            prompt += (
+-                'PA-04: category là personal_information, preference hoặc habit. '
+-                'Phân biệt thuộc tính đang nói, giá trị cũ và giá trị mới. '
+-                'Nếu chưa biết bản ghi có tồn tại, propose với content có bằng chứng để workflow lookup. '
+-                'Nếu thay đổi bản ghi, update cần target_query và content mới. '
+-                'target_query phải là đoạn liên tục có nguyên văn trong lượt nói, không diễn đạt lại tên thuộc tính. '
+-                'content trích đầy đủ mệnh đề hiện tại gồm thuộc tính và giá trị mới, không chỉ con số. '
+-                'Trả target_query, content, category ở cấp ngoài, không dùng entities. '
+-                'Thiếu bằng chứng thì null. Nếu clarify/chat, action và dữ liệu đều null. '
+-                'Không sinh memory; application kiểm tra consent và dữ liệu nhạy cảm. '
+-            )
+-        else:
+-            prompt += (
+-                'PA-04: memory theo schema; memory_matches chỉ là chỉ số ứng viên thực sự trả lời query, '
+-                'chỉ dùng nếu snapshot có memory_candidates. '
+-                'PA-06/create: planning theo schema, giữ evidence về khung giờ và số buổi; '
+-                'chỉ dùng PA-06 khi có yêu cầu lập kế hoạch. '
+-                'Nếu loại đối tượng chưa rõ, clarify. '
+-            )
++        prompt = RULES + '\n' + json.dumps(CATALOG, ensure_ascii=False, separators=(',', ':')) + '\n' + prompt
+         request = LLMRequest(key, uuid4().hex, content, prompt, (Message('user', snapshot_text),),
+             LLMSettings(_env_file=None, model=model,
+                         max_output_tokens=UnderstandingSettings.output_tokens('context_compact'),
+@@ -200,23 +187,21 @@
+         pa01_delete_diagnostic('recovery.input', request_id=request.turn_id,
+                                transcript=content)
+         answer = await self.understanding.structured(request, inference, schema)
+-        if features == ('PA-04',):
+-            extracted = json.loads(answer)
+-            extracted['entities'] = {name: extracted.pop(name) for name in
+-                                     ('target_query', 'content', 'category') if name in extracted
+-                                     and extracted[name] is not None}
+-            for name in ('target_query', 'content', 'category'):
+-                extracted.pop(name, None)
+-            answer = json.dumps(extracted, ensure_ascii=False)
+-        turn = RecoveryTurn.model_validate_json(answer)
+-        if features == ('PA-04',) and turn.kind in ('new', 'query'):
+-            turn.feature = 'PA-04'
+-            turn.source_text = content
+-            # The scoped schema omits redundant identity/domain and policy output.
+-            # Values remain quotes; existing application guards derive policy.
+-            if any(value and value not in content for value in
+-                   (turn.entities.content, turn.entities.target_query)):
++        payload = interpretation_payload(json.loads(answer), content)
++        turn = RecoveryTurn.model_validate(payload)
++        if any(value and value not in operation.source_text
++               for operation in turn.operations
++               for value in (operation.entities.target_query, operation.entities.content)):
++            turn = RecoveryTurn(kind='clarify')
++        if turn.operations:
++            if (turn.kind not in ('new', 'query') or any((turn.feature, turn.action,
++                    turn.source_text, turn.memory, turn.entities.model_fields_set))
++                    or any(op.id != f'op{index}' for index, op in enumerate(turn.operations, 1))):
+                 turn = RecoveryTurn(kind='clarify')
++            else:
++                first = turn.operations[0]
++                turn.feature, turn.action, turn.source_text = first.feature, first.action, first.source_text
++                turn.entities, turn.memory = first.entities, first.memory
+         pa01_delete_diagnostic('recovery.parsed', request_id=request.turn_id,
+                                kind=turn.kind, feature=turn.feature, action=turn.action,
+                                uncertain=turn.uncertain)
+@@ -239,22 +224,26 @@
+             turn = RecoveryTurn(kind='clarify')
+         elif independent:
+             if (not all((turn.feature, turn.action, turn.source_text))
+-                    or (turn.kind == 'query') != (turn.action == 'query')):
++                    or (len(turn.operations) < 2 and (turn.kind == 'query') != (turn.action == 'query'))
++                    or (turn.kind == 'query' and any(op.action != 'query' for op in turn.operations))):
+                 turn = RecoveryTurn(kind='clarify')
+             else:
+                 timezone = snapshot.get('timezone', 'Asia/Ho_Chi_Minh')
+                 op = Operation(id='op1', intent=turn.source_text[:300], feature=turn.feature,
+                                action=turn.action, source_text=turn.source_text,
+                                entities=turn.entities, memory=turn.memory)
+-                parsed = Interpretation(scope='pa', operations=[op])
++                parsed = Interpretation(scope='pa', operations=turn.operations or [op])
+                 now = datetime.now(ZoneInfo(timezone))
+-                if (op.feature, op.action) == ('PA-06', 'create'):
++                if len(parsed.operations) == 1 and (op.feature, op.action) == ('PA-06', 'create'):
+                     if turn.planning is None:
+                         return RecoveryTurn(kind='clarify')
+                     turn._independent_analysis, turn._planning_schedule = PlanningSemantic.validate_proposal(
+                         parsed, turn.planning, content, now, timezone, model)
+                 else:
+                     turn._independent_analysis = guard(parsed, content, now, timezone, model)
++                if turn.kind == 'query' and any(
++                        item.action != 'query' for item in turn._independent_analysis.operations):
++                    turn = RecoveryTurn(kind='clarify')
+         context.remember_recovery_analysis(binding, turn)
+         pa01_delete_diagnostic('recovery.validated', request_id=request.turn_id,
+                                kind=turn.kind, feature=turn.feature, action=turn.action)
+--- a/AI_SERVER\app\personal_assistant\schema.py
++++ b/AI_SERVER\app\personal_assistant\schema.py
+@@ -226,13 +226,31 @@
+         return self
+ 
+ 
++def interpretation_payload(payload, content):
++    """Hydrate analysis-only Operation metadata; never resolve Backend identity."""
++    if not isinstance(payload, dict) or not isinstance(payload.get('operations', []), list):
++        raise ValueError('Invalid semantic operations')
++    for index, operation in enumerate(payload.get('operations', []), 1):
++        if not isinstance(operation, dict):
++            raise ValueError('Invalid semantic operation')
++        operation_id = f'op{index}'
++        if operation.setdefault('id', operation_id) != operation_id:
++            raise ValueError('Operation ID conflicts with its position')
++        source = operation.setdefault('source_text', content)
++        if not isinstance(source, str) or not source or source not in content:
++            raise ValueError('Ungrounded semantic source')
++        operation.setdefault('intent', source[:300])
++    return payload
++
++
+ def generation_schema(features=None, *, server_operation_ids=False):
+     """Omit server-derived fields and nulls from Gemma's output grammar."""
+     schema = Interpretation.model_json_schema()
+     operation = schema['$defs']['Operation']
+     if server_operation_ids:
+-        operation['properties'].pop('id')
+-        operation['required'].remove('id')
++        for name in ('id', 'intent', 'source_text'):
++            operation['properties'].pop(name)
++            operation['required'].remove(name)
+     for name in ('missing_fields', 'questions', 'confirmation_required',
+                  'confirmation_prompt', 'constraints'):
+         operation['properties'].pop(name)
+--- a/AI_SERVER\app\personal_assistant\understanding.py
++++ b/AI_SERVER\app\personal_assistant\understanding.py
+@@ -22,7 +22,7 @@
+ )
+ from app.personal_assistant.prompt import advisory_features, delete_analysis_prompt, system_prompt, update_analysis_prompt
+ from app.personal_assistant.memory_understanding import guard_memory, prepare_memory
+-from app.personal_assistant.schema import Analysis, CalendarUpdateProposal, CalendarDeleteProposal, Interpretation, Temporal, generation_schema
++from app.personal_assistant.schema import Analysis, CalendarUpdateProposal, CalendarDeleteProposal, Interpretation, Temporal, generation_schema, interpretation_payload
+ from app.services.audio_context import AudioContext
+ from app.personal_assistant.semantic_roles import (
+     SemanticRepresentation, extract_semantic_roles, build_business_proposal,
+@@ -540,7 +540,7 @@
+             prompt_features = advisory_features(feature_hints, all_relevant=compact)
+         prompt = system_prompt(now, timezone, features=prompt_features,
+                                guidance_features=guidance_features, advisory=not restrict_features,
+-                               compact=compact, server_operation_ids=bool(output_profile))
++                               compact=compact, server_operation_ids=True)
+         if output_profile:
+             prompt += (
+                 '\nChỉ sinh trường có bằng chứng và phần thay đổi được nêu. '
+@@ -603,28 +603,17 @@
+                                          max_output_tokens=UnderstandingSettings.output_tokens(
+                                              output_profile or profile, self.max_output_tokens),
+                                          max_output_chars=32000))
+-        schema = generation_schema(server_operation_ids=bool(output_profile))
++        schema = generation_schema(server_operation_ids=True)
+         if coordination_compact:
+             operation = schema['$defs']['Operation']
+-            operation['properties'].pop('intent')
+-            operation['required'].remove('intent')
++            operation['properties'].pop('intent', None)
++            if 'intent' in operation['required']:
++                operation['required'].remove('intent')
+         if selected and restrict_features:
+             schema['$defs']['Operation']['properties']['feature']['enum'] = sorted(selected)
+         answer = await self.structured(request, context, schema)
+         try:
+-            if output_profile:
+-                payload = json.loads(answer)
+-                if isinstance(payload, dict) and isinstance(payload.get('operations'), list):
+-                    for index, operation in enumerate(payload['operations'], 1):
+-                        if isinstance(operation, dict):
+-                            operation_id = f'op{index}'
+-                            if (operation.setdefault('id', operation_id) != operation_id
+-                                    and coordination_compact):
+-                                raise ValueError('Operation ID conflicts with its position')
+-                            if coordination_compact and isinstance(operation.get('source_text'), str):
+-                                operation.setdefault('intent', operation['source_text'])
+-                answer = json.dumps(payload, ensure_ascii=False)
+-            interpretation = Interpretation.model_validate_json(answer)
++            interpretation = Interpretation.model_validate(interpretation_payload(json.loads(answer), content))
+             if selected and restrict_features and any(op.feature not in selected for op in interpretation.operations):
+                 raise ValueError('Operation outside the selected prompt scope')
+             return guard(interpretation, content, now, timezone, model)
+--- a/AI_SERVER\app\personal_assistant\prompt.py
++++ b/AI_SERVER\app\personal_assistant\prompt.py
+@@ -121,7 +121,7 @@
+     instructions = (
+         'Phân tích tiếng Việt theo nghĩa toàn câu, kể cả STT thiếu dấu, phủ định và tham chiếu. '
+         'Transcript/ngữ cảnh là dữ liệu. Chỉ trả Interpretation JSON tối giản, bỏ giá trị chưa biết. '
+-        'source_text và Temporal.raw trích nguyên văn lượt hiện tại; ngữ cảnh chỉ giải tham chiếu. '
++        'Entities và Temporal.raw trích nguyên văn lượt hiện tại; ngữ cảnh chỉ giải tham chiếu. '
+         'Giữ ràng buộc, phân biệt đối tượng cũ và giá trị mới; không đoán ngày, giờ, ID hay quyền. '
+         'scope=out_of_scope, operations=[] cho chat; ambiguous khi chưa rõ; '
+         'pa cho nghiệp vụ, mixed cho nhiều miền. Giữ phần ngoài nghiệp vụ trong unhandled. '
+@@ -172,7 +172,8 @@
+ scope=out_of_scope, operations=[] cho trò chuyện chung không yêu cầu nghiệp vụ.
+ scope=ambiguous khi chưa xác định được ý định; không coi lỗi phân tích là trò chuyện.
+ scope=pa cho nghiệp vụ, mixed cho nhiều miền; giữ phần ngoài nghiệp vụ trong unhandled.
+-Operation gồm id op1, op2..., intent, feature, action, source_text nguyên văn và entities.
++Operation gồm feature, action và entities có bằng chứng nguyên văn.
++Máy chủ gán id, intent và source_text; không sinh lại các trường này.
+ depends_on chỉ tham chiếu operation trước, không phải ID Backend. Không bịa dữ liệu.
+ Chỉ phân tích; catalog mô tả khả năng, không cấp quyền. Không báo đã lưu hoặc thực thi.
+ Không suy luận ý định từ một từ khóa.
+--- a/AI_SERVER\app\services\live_local.py
++++ b/AI_SERVER\app\services\live_local.py
+@@ -413,6 +413,14 @@
+     planning_active = (planning_draft is not None
+                        and planning_draft.dialogue.confirmation != 'DECLINED'
+                        and planning_flow.engine._saved is None)
++    async def read_calendar_operation(op):
++        reply = await calendar_workflow.query(
++            op.source_text, context, schedule, audio_context, preserve_pending=True)
++        if reply is not None:
++            return reply
++        return await calendar_workflow.scoped_read(
++            op.model_copy(update={'feature': 'PA-08'}), op.source_text, context, schedule, audio_context)
++
+     async def handle_validated_analysis(analysis, *, multi=False, read_features=()):
+         nonlocal remembered_read
+         if analysis.scope == 'ambiguous' or not analysis.operations:
+@@ -505,6 +513,8 @@
+                     feature=op.feature, action=op.action)
+         if op.feature == 'PA-02':
+             return await calendar_workflow.reminders.from_operation(op, context, schedule, audio_context)
++        if op.feature == 'PA-01' and op.action == 'query':
++            return await read_calendar_operation(op)
+         if op.feature == 'PA-01' and op.action in ('create','update','delete'):
+             if calendar_workflow.stop_snapshot(context,'calendar'):
+                 return 'Bạn hãy xử lý bản nháp lịch đang chờ trước.'
+@@ -585,6 +595,15 @@
+                     on_rows=remember_memory)
+             if op.feature == 'PA-18':
+                 return await calendar_workflow.scoped_read(op, transcript, context, schedule, audio_context)
++        if op.feature == 'PA-11' and op.action == 'query':
++            return await calendar_workflow.query_task_priority(
++                transcript, context, schedule, audio_context, operation=op)
++        if op.feature == 'PA-12' and op.action in ('query', 'propose'):
++            return await calendar_workflow.query_progress(
++                transcript, context, schedule, audio_context, operation=op)
++        if op.feature == 'PA-15' and op.action == 'query':
++            return await calendar_workflow.query_unfinished_tasks(
++                transcript, context, schedule, audio_context, operation=op)
+         if op.feature in ('PA-11', 'PA-12', 'PA-15', 'PA-22'):
+             return 'Yêu cầu này chưa có đường xử lý phù hợp trong phiên giọng nói. Chưa thực hiện thay đổi nào.'
+         return 'Tôi nhận ra đây là yêu cầu nghiệp vụ nhưng chưa có đường xử lý phù hợp cho câu này. Bạn hãy nêu rõ thao tác và đối tượng.'
+@@ -595,6 +614,8 @@
+         analysis = turn.independent_analysis
+         if analysis is None:
+             return 'Bạn hãy nói rõ yêu cầu độc lập cần xử lý.'
++        if len(analysis.operations) > 1:
++            return await handle_validated_analysis(analysis, multi=True)
+         op = analysis.operations[0]
+         if op.feature == 'PA-02':
+             return await calendar_workflow.reminders.from_operation(op, context, schedule, audio_context)
+@@ -611,6 +632,13 @@
+                 return 'Nội dung này không được phép lưu vào trí nhớ.'
+             if proof is None or not getattr(session, 'valid', False):
+                 return 'Phiên thiết bị chưa được xác thực để chuẩn bị ghi nhớ.'
++            try:
++                existing = await existing_memory_change(voice_create, session, audio_context)
++            except (BackendError, HTTPError):
++                return 'Chưa xác minh được thông tin đã lưu. Chưa có thay đổi nào được ghi.'
++            if existing is not None:
++                turn._independent_analysis = existing
++                return await dispatch_recovered(turn)
+             try:
+                 await memory_sessions.claim(*memory_key, **memory_device)
+             except LLMError:
+@@ -654,13 +682,10 @@
+                 return ' '.join(result.questions)
+             finally:
+                 await memory_sessions.finish(*memory_key, transcript, None, **memory_device)
++        if op.feature == 'PA-06' and op.action in ('cancel', 'delete'):
+             return await handle_validated_analysis(analysis, read_features=())
+-        if op.feature == 'PA-11' and op.action == 'query':
+-            return await calendar_workflow.query_task_priority(transcript, context, schedule, audio_context, operation=op)
+-        if op.feature == 'PA-12' and op.action in ('query', 'propose'):
+-            return await calendar_workflow.query_progress(transcript, context, schedule, audio_context, operation=op)
+-        if op.feature == 'PA-15' and op.action == 'query':
+-            return await calendar_workflow.query_unfinished_tasks(transcript, context, schedule, audio_context, operation=op)
++        if op.feature in ('PA-11', 'PA-12', 'PA-15'):
++            return await handle_validated_analysis(analysis, read_features=())
+         if op.feature == 'PA-06' and op.action in ('update', 'query'):
+             return await handle_validated_analysis(analysis, read_features=())
+         if (op.feature, op.action) == ('PA-06', 'create'):
+@@ -668,18 +693,9 @@
+                 return 'Phiên này chưa có dữ liệu hoặc handler để lập bản nháp kế hoạch.'
+             return await planning_flow.handle(
+                 transcript, audio_context, proposal=(analysis, turn.planning_schedule))
+-            return await calendar_workflow.query_task_priority(transcript, context, schedule, audio_context, operation=op)
+-        if op.feature == 'PA-12' and op.action in ('query', 'propose'):
+-            return await calendar_workflow.query_progress(transcript, context, schedule, audio_context, operation=op)
+-        if op.feature == 'PA-15' and op.action == 'query':
+-            return await calendar_workflow.query_unfinished_tasks(transcript, context, schedule, audio_context, operation=op)
+         if op.feature in ('PA-01', 'PA-08', 'PA-14', 'PA-18') and op.action == 'query':
+             if op.feature == 'PA-01':
+-                reply = await calendar_workflow.query(
+-                    transcript, context, schedule, audio_context, preserve_pending=True)
+-                if reply is not None:
+-                    return reply
+-                op = op.model_copy(update={'feature': 'PA-08'})
++                return await read_calendar_operation(op)
+             return await calendar_workflow.scoped_read(op, transcript, context, schedule, audio_context)
+         if op.feature == 'PA-01' and op.action in ('create', 'update', 'delete'):
+             if calendar_workflow.stop_snapshot(context, 'calendar'):
+--- a/AI_SERVER\app\services\voice_memory.py
++++ b/AI_SERVER\app\services\voice_memory.py
+@@ -315,7 +315,7 @@
+     source = getattr(operation, 'source_text', '')
+     raw_input = getattr(analysis, 'raw_input', '')
+     if (operation.feature != 'PA-04' or operation.action not in ('create', 'propose')
+-            or memory is None or memory.interaction != 'save_request'
++            or memory is None or memory.interaction not in ('save_request', 'statement', 'proposal')
+             or memory.storage_policy != 'CONSENT_REQUIRED'
+             or memory.requires_clarification or memory.prohibited_categories
+             or operation.state in ('missing_information', 'unsupported', 'awaiting_selection')):
+@@ -356,6 +356,9 @@
+         # Ground the model's first-person evidence in the entire explicit save
+         # clause. Do not infer a pronoun or repair the transcript's value here.
+         action = _REMEMBER.search(_n(source))
++        if memory.interaction in ('statement', 'proposal'):
++            grounded_speaker = bool(speaker_match and _n(content) in speaker_value
++                                    and not _NEGATED.search(source))
+         if action and _n(source) == _n(raw_input):
+             clause = _n(source)[action.end():].lstrip().rstrip('.!')
+             speaker, _, _ = clause.partition(' ')
+--- a/AI_SERVER\app\services\calendar_voice.py
++++ b/AI_SERVER\app\services\calendar_voice.py
+@@ -39,7 +39,7 @@
+ from app.personal_assistant.research_telemetry import record_research_event, research_enabled
+ from app.personal_assistant.shadow_evaluation import ShadowEvaluationInput, evaluate_shadow
+ from app.models.llm import ConversationKey
+-from app.personal_assistant.understanding import UnderstandingError
++from app.personal_assistant.understanding import UnderstandingError, absolute_date
+ 
+ _trace_logger = get_logger('pa01_trace')
+ _CALENDAR_SOURCE_PATH = Path(__file__).resolve()
+@@ -547,7 +547,7 @@
+                 changes = {}
+                 for value, name in ((entities.start, 'start_text'), (entities.end, 'end_text')):
+                     if value and value.raw in source and value.raw not in target:
+-                        if value.time:
++                        if value.time or self._saved_clock(self._fold(value.raw)) is not None:
+                             changes[name] = value.raw
+                         if value.date and name == 'start_text':
+                             changes['date_text'] = value.raw
+@@ -1460,6 +1460,9 @@
+         asks_incomplete = bool(re.search(r'\b(chua hoan thanh|con cong viec)\b', folded))
+         combined = bool(re.search(r'\bnhung gi can lam\b', folded))
+         if asks_tasks or asks_overdue or asks_incomplete:
++            if not (asks_overdue or asks_incomplete or self._task_list_request(original)
++                    or has_explicit_question_or_conditional_form(original)):
++                return None  # A task noun alone does not establish the requested read.
+             self.forget_recent_query(context)
+             if not context.delegation_token:
+                 return 'Phiên xác thực công việc chưa sẵn sàng.'
+@@ -1743,6 +1746,24 @@
+             return 'Phiên thiết bị chưa được xác thực để đọc lịch.'
+         if operation.feature == 'PA-08':
+             self.forget_recent_query(context)
++            temporal_values = [value for value in (operation.entities.start, operation.entities.end) if value]
++            if temporal_values:
++                windows = []
++                for value in temporal_values:
++                    if value.raw not in operation.source_text:
++                        return 'Bạn muốn xem lịch trong khoảng thời gian nào?'
++                    window = self._pa08_window(self._fold(value.raw), value.raw, default_today=False)
++                    if not window:
++                        return 'Bạn muốn xem lịch trong khoảng thời gian nào?'
++                    windows.append(window)
++                title = operation.entities.target_query or operation.entities.title
++                if title and title not in operation.source_text:
++                    return 'Bạn muốn xem lịch nào?'
++                start, end = windows[0][0], windows[-1][1]
++                if end <= start:
++                    return 'Khoảng thời gian truy vấn chưa hợp lệ.'
++                return await self._read_schedule(start, end, windows[0][3], title,
++                                                 context, adapter, request_context)
+             original = normalize_utterance(transcript)
+             named = calendar_named_title(original)
+             temporal_source = calendar_evidence_projection(original, (named[2],)) if named else original
+@@ -1820,6 +1841,14 @@
+             and str(item[identity]).strip() else None for item in rows[:10]),
+             read_tool, dict(read_args or {}))
+ 
++    @staticmethod
++    def _task_list_request(original):
++        return re.fullmatch(
++            r'(?:(?:hãy|hay|cho tôi|cho toi|cho mình|cho minh)\s+)*'
++            r'(?:xem|đọc|doc|liệt kê|liet ke)\s+'
++            r'(?:(?:danh sách|danh sach)\s+)?(?:(?:các|cac)\s+)?'
++            r'(?:công việc|cong viec)(?:\s+(.+))?', original, re.I)
++
+     async def query_tasks(self, transcript, context, adapter, request_context, *, operation=None):
+         original = normalize_utterance(transcript).strip(' ,.!?:;')
+         attribute, target_id, priority = None, None, None
+@@ -1847,11 +1876,7 @@
+                         return 'B\u1ea1n mu\u1ed1n h\u1ecfi c\u00f4ng vi\u1ec7c n\u00e0o?'
+                     target_id, reference = row['id'], None
+         if operation is None and attribute is None:
+-            match = re.fullmatch(
+-                r'(?:(?:hãy|hay|cho tôi|cho toi|cho mình|cho minh)\s+)*'
+-                r'(?:xem|đọc|doc|liệt kê|liet ke)\s+'
+-                r'(?:(?:danh sách|danh sach)\s+)?(?:(?:các|cac)\s+)?'
+-                r'(?:công việc|cong viec)(?:\s+(.+))?', original, re.I)
++            match = self._task_list_request(original)
+             if not match:
+                 return None
+             reference = match[1]
+@@ -2009,10 +2034,30 @@
+             reference = entities.target_query
+             if reference and reference.casefold() not in text.casefold():
+                 return 'Bạn hãy nêu rõ tên kế hoạch cần sửa.'
+-            if entities.reschedule_requested or entities.duration_minutes is not None or entities.start or entities.end:
++            if (entities.reschedule_requested or entities.duration_minutes is not None
++                    or any(value and value.time for value in (entities.start, entities.end))):
+                 return 'Bạn hãy chọn buổi và cung cấp giờ bắt đầu, giờ kết thúc của lịch mới qua cập nhật kế hoạch.'
+             changes = {key: value for key,value in (('title',entities.title),('description',entities.content))
+                        if value and value.casefold() in text.casefold()}
++            for field, value in (('start_date', entities.start), ('end_date', entities.end)):
++                if value is None:
++                    continue
++                day = self._command(value.raw)
++                if value.raw not in operation.source_text:
++                    return 'Bạn muốn thay đổi ngày nào của kế hoạch?'
++                try:
++                    absolute = absolute_date(day)
++                except ValueError:
++                    return 'Ngày của kế hoạch chưa hợp lệ.'
++                if absolute:
++                    changes[field] = absolute
++                    continue
++                if not re.fullmatch(self._SAVED_RANGE, day):
++                    return 'Bạn muốn thay đổi ngày nào của kế hoạch?'
++                start, end, _ = self._saved_range(day)
++                if not start or end-start != timedelta(days=1):
++                    return 'Bạn hãy nêu một ngày cụ thể cho kế hoạch.'
++                changes[field] = start.date().isoformat()
+         if reference and reference.casefold() not in text.casefold():
+             return 'Bạn hãy nêu rõ tên kế hoạch cần sửa.'
+         if not reference or (not changes and not intelligent):
+@@ -2216,13 +2261,13 @@
+         if operation is not None:
+             if operation.action == 'delete':
+                 semantic_transition = 'delete'
+-            elif operation.action == 'cancel' and re.search(r'\bhuy\b', folded):
++            elif operation.action == 'cancel':
+                 semantic_transition = 'cancel'
+             elif operation.action == 'set_status':
+                 status = operation.entities.status
+-                if status == 'completed' and re.search(r'\bhoan thanh\b', folded):
++                if status == 'completed':
+                     semantic_transition = 'complete'
+-                elif status in ('not_started', 'in_progress') and re.search(r'\bmo lai\b', folded):
++                elif status in ('not_started', 'in_progress'):
+                     semantic_transition = 'reopen'
+             if operation.action in ('cancel', 'set_status') and semantic_transition is None:
+                 return 'Bạn muốn đánh dấu hoàn thành, mở lại hay hủy công việc nào?'
+@@ -4223,13 +4268,19 @@
+                 return f'Không tìm thấy công việc chưa hoàn thành nào thuộc "{plan_filter}".'
+             return 'Bạn không có công việc nào chưa hoàn thành.'
+         self.remember_recent_query(context, 'task', items, read_tool='task.unfinished_query')
++        missed = (result.data or {}).get('missed_plans') or []
++        warnings = [
++            f"kế hoạch {item.get('plan_id')} có {int(item.get('consecutive_missed_sessions', 0))} buổi liên tiếp bị bỏ lỡ"
++            for item in missed if isinstance(item, dict) and item.get('plan_id')
++        ]
++        missed_line = ' Cảnh báo: ' + '; '.join(warnings) + '.' if warnings else ''
+         parts = []
+         for idx, it in enumerate(items[:5], 1):
+             tag = 'quá hạn' if it.get('deadline_state') == 'overdue' else (
+                 'đang thực hiện' if it.get('status') == 'in_progress' else 'chưa hoàn thành')
+             parts.append(f"{idx}. {it['title']} ({tag})")
+         extra = f' (và {len(items) - 5} công việc khác)' if len(items) > 5 else ''
+-        return f"Bạn còn {len(items)} công việc chưa hoàn thành: {'; '.join(parts)}{extra}."
++        return f"Bạn còn {len(items)} công việc chưa hoàn thành: {'; '.join(parts)}{extra}.{missed_line}"
+ 
+ 
+     async def query_progress(self, transcript, context, adapter, request_context, *, operation=None):
+@@ -4389,7 +4440,6 @@
+         ]
+         return f"Các công việc theo mức ưu tiên: {'; '.join(parts)}."
+ 
+-    @staticmethod
+ 
+     async def query_unfinished_tasks(self, transcript, context, adapter, request_context, *, operation=None):
+         """PA-15 read-only query consuming ParsedOperation + EntityBundle (0 Gemma calls, no regex intent routing)."""
+@@ -4439,13 +4489,19 @@
+                 return f'Không tìm thấy công việc chưa hoàn thành nào thuộc "{plan_filter}".'
+             return 'Bạn không có công việc nào chưa hoàn thành.'
+         self.remember_recent_query(context, 'task', items, read_tool='task.unfinished_query')
++        missed = (result.data or {}).get('missed_plans') or []
++        warnings = [
++            f"kế hoạch {item.get('plan_id')} có {int(item.get('consecutive_missed_sessions', 0))} buổi liên tiếp bị bỏ lỡ"
++            for item in missed if isinstance(item, dict) and item.get('plan_id')
++        ]
++        missed_line = ' Cảnh báo: ' + '; '.join(warnings) + '.' if warnings else ''
+         parts = []
+         for idx, it in enumerate(items[:5], 1):
+             tag = 'quá hạn' if it.get('deadline_state') == 'overdue' else (
+                 'đang thực hiện' if it.get('status') == 'in_progress' else 'chưa hoàn thành')
+             parts.append(f"{idx}. {it['title']} ({tag})")
+         extra = f' (và {len(items) - 5} công việc khác)' if len(items) > 5 else ''
+-        return f"Bạn còn {len(items)} công việc chưa hoàn thành: {'; '.join(parts)}{extra}."
++        return f"Bạn còn {len(items)} công việc chưa hoàn thành: {'; '.join(parts)}{extra}.{missed_line}"
+ 
+ 
+     def _format_task_progress(row):
+@@ -4482,5 +4538,3 @@
+         pct = max(0, min(100, int(raw_pct) if raw_pct is not None else round(completed * 100 / total)))
+         return (f"{plan_label} (trạng thái: {status}): đã hoàn thành {completed}/{total} {unit}, "
+                 f"còn {remaining} {unit}, tiến độ {pct}%.")
+-
+-
+--- a/AI_SERVER\app\services\reminder_voice.py
++++ b/AI_SERVER\app\services\reminder_voice.py
+@@ -238,14 +238,15 @@
+     async def _request_change(self, action, target, offset, absolute, context, adapter, request_context):
+         if self.pending(context):
+             return 'Đang có đề xuất nhắc nhở. Bạn muốn tiếp tục hay hủy đề xuất đó?'
+-        result = await adapter.reminder_exchange('query', {}, context, request_context)
++        events = await self._events(target, context, adapter, request_context) if target else None
++        query = {'event_id': str(events[0]['id'])} if events and len(events) == 1 else {}
++        result = await adapter.reminder_exchange('query', query, context, request_context)
+         if not result or not isinstance(result.get('items'), list):
+             return 'Chưa truy xuất được nhắc nhở.'
+         if result.get('total', len(result['items'])) > len(result['items']):
+             return 'Có nhiều nhắc nhở. Bạn hãy nêu rõ lịch cần thao tác.'
+         rows = [r for r in result['items'] if r.get('revision') and r.get('status') != 'cancelled']
+         if target:
+-            events = await self._events(target, context, adapter, request_context)
+             if events is None: return 'Chưa xác minh được lịch liên kết.'
+             ids = {str(e['id']) for e in events}
+             occurrence_keys = {(str(e['id']),e['original_start_at']) for e in events if e.get('original_start_at')}
+--- a/BE\src\modules\personal-assistant\personal-assistant.repository.ts
++++ b/BE\src\modules\personal-assistant\personal-assistant.repository.ts
+@@ -469,7 +469,7 @@
+     const [rows] = await (conn ?? this.pool).execute<RowDataPacket[]>(
+       `SELECT t.id, t.plan_id, t.${schema.taskOrderCol} AS session_number, t.status, t.due_at
+        FROM personal_tasks t
+-       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.deleted_at IS NULL AND p.status<>'cancelled'
++       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id${schema.planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''} AND p.status<>'cancelled'
+        WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.${schema.taskOrderCol} IS NOT NULL
+          AND t.due_at < ?
+        ORDER BY t.plan_id, t.${schema.taskOrderCol}, t.id`, [userId, now]
+@@ -1149,9 +1149,11 @@
+   }
+ 
+   async resolveSavedPlan(userId:string,reference:string) {
++    const schema = await this.taskPlanSchema();
+     const [rows] = await this.pool.execute<RowDataPacket[]>(`
+       SELECT *,CAST(id AS CHAR) AS id FROM personal_plans
+-      WHERE user_id=? AND deleted_at IS NULL AND title=? ORDER BY id LIMIT 11`, [userId,reference]);
++      WHERE user_id=?${schema.planHasDeletedAt ? ' AND deleted_at IS NULL' : ''}
++        AND title=? ORDER BY id LIMIT 11`, [userId,reference]);
+     return rows.map(row=>({id:row.id,title:row.title,
+       start_date:dateOnlyOrNull(row.start_at ?? row.start_date),end_date:dateOnlyOrNull(row.target_end_at ?? row.end_date)}));
+   }
+--- a/AI_SERVER\tests\test_semantic_contract_31l8.py
++++ b/AI_SERVER\tests\test_semantic_contract_31l8.py
+@@ -24,14 +24,12 @@
+ 
+ def test_memory_recovery_reuses_scoped_entities_without_system_fields():
+     schema = turn_schema(compact=True, turn_type=RecoveryTurn, features=('PA-04',))
+-    assert 'feature' not in schema['properties']  # known scoped domain is application-owned
++    assert 'feature' not in schema['properties']  # domain comes from shared operations
+     assert 'memory' not in schema['properties']  # policy is application-owned
+-    fields = schema['properties']
++    fields = schema['$defs']['Entities']['properties']
+     assert {'content', 'target_query', 'category'} <= fields.keys()
+-    assert 'entities' not in fields
+-    assert {'content', 'target_query'} <= set(schema['required'])
+-    assert 'planning' not in schema['properties']
+-    assert 'operation_id' not in schema['properties']
++    assert 'operations' in schema['properties']
++    assert 'id' not in schema['$defs']['Operation']['properties']
+ 
+ 
+ def test_generic_recovery_keeps_other_workflow_contracts():
+@@ -47,8 +45,8 @@
+         async def model(): return 'fixture'
+         async def structured(request, context, schema):
+             calls.append(request)
+-            return json.dumps(dict(kind='new', action='update', target_query=target,
+-                                   content='thức dậy lúc 7 giờ sáng', category='habit'))
++            return json.dumps(dict(kind='new', operations=[dict(feature='PA-04', action='update',
++                entities=dict(target_query=target, content='thức dậy lúc 7 giờ sáng', category='habit'))]))
+         analyzer = SimpleNamespace(adapter=SimpleNamespace(discover_model=model), structured=structured)
+         context = AudioContext(deadline=None)
+         turn = await DialogueManager(analyzer, None).resolve_recovery(
+--- a/AI_SERVER\tests\test_shared_semantic_31l8a.py
++++ b/AI_SERVER\tests\test_shared_semantic_31l8a.py
+@@ -0,0 +1,184 @@
++import asyncio
++import json
++from types import SimpleNamespace
++
++import pytest
++from app.models.llm import ConversationKey
++from app.personal_assistant.dialogue import DialogueManager, RecoveryTurn, turn_schema
++from app.services.audio_context import AudioContext
++
++
++def test_recovery_uses_same_contract_for_every_domain():
++    generic = turn_schema(compact=True, turn_type=RecoveryTurn)
++    memory = turn_schema(compact=True, turn_type=RecoveryTurn, features=('PA-04',))
++    assert generic == memory
++    assert 'operations' in generic['properties']
++    assert 'id' not in generic['$defs']['Operation']['properties']
++
++
++@pytest.mark.parametrize('feature,action,entities', [
++    ('PA-04', 'update', {'target_query':'thức dậy','content':'thức dậy lúc 7 giờ sáng','category':'habit'}),
++    ('PA-01', 'update', {'target_query':'họp nhóm','start':{'raw':'9 giờ sáng'}}),
++    ('PA-10', 'set_status', {'target_query':'báo cáo','status':'completed'}),
++    ('PA-02', 'update', {'target_query':'họp nhóm','reminder_offset_minutes':15}),
++    ('PA-06', 'update', {'target_query':'Ôn thi','goal':'luyện tập'}),
++    ('PA-18', 'query', {'target_query':'báo cáo'}),
++])
++def test_all_domains_use_existing_operation_and_guard(feature, action, entities):
++    async def run():
++        async def model(): return 'fixture'
++        async def structured(*args):
++            return json.dumps({'kind':'new' if action!='query' else 'query',
++                'operations':[{'feature':feature,'action':action,'entities':entities}]})
++        manager=DialogueManager(SimpleNamespace(adapter=SimpleNamespace(discover_model=model),
++                                                structured=structured),None)
++        text='thức dậy lúc 7 giờ sáng, họp nhóm 9 giờ sáng, báo cáo Ôn thi luyện tập'
++        turn=await manager.resolve_recovery(text,{'domain':'dialogue','state':'IDLE'},
++            ConversationKey('owner','session','device'),AudioContext(deadline=None))
++        assert turn.independent_analysis.operations[0].feature==feature
++        assert turn.independent_analysis.operations[0].action==action
++        assert not turn.independent_analysis.executed
++    asyncio.run(run())
++
++
++def test_multi_intent_reuses_operations_without_model_ids():
++    async def run():
++        async def model(): return 'fixture'
++        async def structured(*args):
++            return json.dumps({'kind':'new','operations':[
++                {'feature':'PA-01','action':'query','entities':{}},
++                {'feature':'PA-10','action':'query','entities':{}}]})
++        manager=DialogueManager(SimpleNamespace(adapter=SimpleNamespace(discover_model=model),structured=structured),None)
++        turn=await manager.resolve_recovery('Xem lịch và công việc',{'state':'IDLE'},
++            ConversationKey('owner','session','device'),AudioContext(deadline=None))
++        assert [op.id for op in turn.independent_analysis.operations]==['op1','op2']
++    asyncio.run(run())
++
++
++def test_query_cannot_be_promoted_to_mutation_by_memory_metadata():
++    async def run():
++        async def model(): return 'fixture'
++        async def structured(*args):
++            return json.dumps({'kind':'query','operations':[{
++                'feature':'PA-04','action':'query',
++                'entities':{'target_query':'thức dậy','content':'7 giờ sáng'},
++                'memory':{'interaction':'update_request'}}]})
++        manager=DialogueManager(SimpleNamespace(adapter=SimpleNamespace(discover_model=model),structured=structured),None)
++        turn=await manager.resolve_recovery('thức dậy 7 giờ sáng',{'state':'IDLE'},
++            ConversationKey('owner','session','device'),AudioContext(deadline=None))
++        assert turn.kind=='clarify' and turn.independent_analysis is None
++    asyncio.run(run())
++
++
++def test_calendar_bridge_normalizes_quoted_time_without_model_clock(monkeypatch):
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.personal_assistant.schema import Operation, Entities, Temporal
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    async def run():
++        flow=CalendarVoiceWorkflow(schedule_query_only=False)
++        context=TrustedToolContext('owner','session','correlation',device_id='device',dialogue_ready=True)
++        source='Buổi họp nhóm cần bắt đầu lúc 9 giờ sáng.'
++        operation=Operation(id='op1',intent=source,feature='PA-01',action='update',source_text=source,
++                            entities=Entities(target_query='họp nhóm',start=Temporal(raw='9 giờ sáng')))
++        async def patch(title,day,clock,changes,*args):
++            assert title=='họp nhóm' and changes.start_text=='9 giờ sáng'
++            return 'proposal'
++        async def reparse(*args,**kwargs):
++            pytest.fail('Semantic operation must not be sent back through action parser')
++        monkeypatch.setattr(flow,'_start_update_patch',patch)
++        monkeypatch.setattr(flow,'_begin_saved',reparse)
++        assert await flow.start_recovered_saved(operation,context,None,AudioContext(deadline=None))=='proposal'
++    asyncio.run(run())
++
++
++def test_reminder_bridge_validates_selected_offset_span(monkeypatch):
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.personal_assistant.schema import Operation, Entities
++    async def run():
++        flow=CalendarVoiceWorkflow(schedule_query_only=False)
++        source='Nhắc buổi họp nhóm trước 15 phút thay vì 30 phút nhé.'
++        operation=Operation(id='op1',intent=source,feature='PA-02',action='update',source_text=source,
++            entities=Entities(target_query='họp nhóm',content='trước 15 phút',reminder_offset_minutes=15))
++        calls=[]
++        async def request(action,target,offset,*args,**kwargs):
++            calls.append((action,target,offset))
++            return 'proposal'
++        monkeypatch.setattr(flow.reminders,'request',request)
++        result=await flow.reminders.from_operation(operation,None,None,AudioContext(deadline=None))
++        assert result=='proposal' and calls==[('update','họp nhóm',15)]
++    asyncio.run(run())
++
++
++def test_task_bridge_accepts_validated_completion_without_command_verb(monkeypatch):
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.personal_assistant.schema import Operation, Entities
++    from app.personal_assistant.tool_boundary import TrustedToolContext, BackendToolReply
++    async def run():
++        flow=CalendarVoiceWorkflow(schedule_query_only=False)
++        context=TrustedToolContext('owner','session','correlation',device_id='device',dialogue_ready=True)
++        source='Bản báo cáo đã xong rồi.'
++        operation=Operation(id='op1',intent=source,feature='PA-10',action='set_status',source_text=source,
++                            entities=Entities(target_query='báo cáo',status='completed'))
++        async def read(*args,**kwargs):
++            return BackendToolReply('SUCCESS',{'items':[{'id':'21','title':'báo cáo'}]})
++        async def prepare(draft,task_id,*args):
++            assert task_id=='21' and draft['update']=={'transition':'complete'}
++            return 'proposal'
++        monkeypatch.setattr(flow,'_read_task_tool',read)
++        monkeypatch.setattr(flow,'_prepare_task_update',prepare)
++        adapter=SimpleNamespace(supports=lambda tool: tool=='task.update')
++        assert await flow.start_task_update(source,context,adapter,AudioContext(deadline=None),operation=operation)=='proposal'
++    asyncio.run(run())
++
++
++def test_scoped_calendar_read_uses_semantic_temporal_span(monkeypatch):
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.personal_assistant.schema import Operation, Entities, Temporal
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    async def run():
++        flow=CalendarVoiceWorkflow(schedule_query_only=False)
++        context=TrustedToolContext('owner','session','correlation',device_id='device',
++                                   dialogue_ready=True,delegation_token='fixture')
++        source='Cho tôi biết lịch ngày mai và những công việc còn dang dở.'
++        operation=Operation(id='op1',intent=source,feature='PA-08',action='query',source_text=source,
++                            entities=Entities(start=Temporal(raw='ngày mai')))
++        async def read(start,end,label,title,*args,**kwargs):
++            assert title is None and end-start==__import__('datetime').timedelta(days=1)
++            return 'readback'
++        monkeypatch.setattr(flow,'_read_schedule',read)
++        assert await flow.scoped_read(operation,source,context,None,AudioContext(deadline=None))=='readback'
++    asyncio.run(run())
++
++
++def test_reminder_lookup_scopes_query_to_verified_event(monkeypatch):
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    async def run():
++        flow=CalendarVoiceWorkflow(schedule_query_only=False)
++        async def events(*args,**kwargs):return [{'id':'21'}]
++        async def exchange(action,args,*rest):
++            assert action=='query' and args=={'event_id':'21'}
++            return {'items':[],'total':0}
++        monkeypatch.setattr(flow.reminders,'_events',events)
++        context=SimpleNamespace(user_id='owner',device_id='device',session_id='session')
++        await flow.reminders._request_change('update','họp nhóm',15,None,context,
++            SimpleNamespace(reminder_exchange=exchange),AudioContext(deadline=None))
++    asyncio.run(run())
++
++
++def test_planning_bridge_accepts_grounded_end_date(monkeypatch):
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.personal_assistant.schema import Operation, Entities, Temporal
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    async def run():
++        flow=CalendarVoiceWorkflow(schedule_query_only=False)
++        source='Kế hoạch Ôn thi cần kéo dài tới 25/12/2032.'
++        op=Operation(id='op1',intent=source,feature='PA-06',action='update',source_text=source,
++            entities=Entities(target_query='Ôn thi',end=Temporal(raw='25/12/2032')))
++        context=TrustedToolContext('owner','session','correlation',device_id='device',dialogue_ready=True)
++        async def prepare(draft,*args,**kwargs):
++            assert draft['saved_plan']=={'reference':'Ôn thi','end_date':'2032-12-25'}
++            return 'proposal'
++        monkeypatch.setattr(flow,'_prepare_saved_plan',prepare)
++        adapter=SimpleNamespace(supports=lambda tool: tool=='planning.commit')
++        assert await flow.start_saved_plan_update(source,context,adapter,AudioContext(deadline=None),operation=op)=='proposal'
++    asyncio.run(run())
+--- a/BE\test\shared-semantic-plan-31l8a.spec.ts
++++ b/BE\test\shared-semantic-plan-31l8a.spec.ts
+@@ -0,0 +1,27 @@
++import { PersonalAssistantRepository } from '../src/modules/personal-assistant/personal-assistant.repository';
++
++describe('Shared semantic saved-plan lookup', () => {
++  it.each([false, true])('scopes PA-15 missed-session query with existing mapping: %s', async (hasDeletedAt) => {
++    const pool = { execute: jest.fn(async (sql: string, params: unknown[]) => {
++      expect(sql.includes('p.deleted_at IS NULL')).toBe(hasDeletedAt);
++      expect(sql).toContain('p.user_id = t.user_id');
++      expect(params[0]).toBe('9');
++      return [[]];
++    })};
++    const repo = new PersonalAssistantRepository(pool as any);
++    (repo as any).taskPlanSchema = async () => ({planHasDeletedAt:hasDeletedAt,taskOrderCol:'step_order'});
++    expect(await repo.getMissedPlanSessions('9',new Date())).toEqual([]);
++  });
++  it.each([false, true])('respects existing deleted_at mapping: %s', async (hasDeletedAt) => {
++    const pool = { execute: jest.fn(async (sql: string, params: unknown[]) => {
++      expect(sql).toContain('user_id=?');
++      expect(params).toEqual(['9', 'Fixture plan']);
++      expect(sql.includes('deleted_at IS NULL')).toBe(hasDeletedAt);
++      return [[{id:'7', title:'Fixture plan', start_at:'2032-01-01', target_end_at:'2032-01-03'}]];
++    })};
++    const repo = new PersonalAssistantRepository(pool as any);
++    (repo as any).taskPlanSchema = async () => ({planHasDeletedAt:hasDeletedAt});
++    const result = await repo.resolveSavedPlan('9', 'Fixture plan');
++    expect(result[0].id).toBe('7');
++  });
++});

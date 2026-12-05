@@ -1,0 +1,20 @@
+[
+  {
+    "file": "codecs/no_audio_codec.cc",
+    "added": 4,
+    "deleted": 69,
+    "before_sha256": "16b5c04aeed530a0d967ba7cbaf1b40e9a39b52eb57516642b4aef4b68319ac0"
+  },
+  {
+    "file": "audio_codec.cc",
+    "added": 7,
+    "deleted": 4,
+    "before_sha256": "7c3f453a67f1ecc1ed2147b9666b6997d8e143673e454fe0c9e1983600553ee6"
+  },
+  {
+    "file": "audio_signal_stats.h",
+    "added": 2,
+    "deleted": 4,
+    "before_sha256": "43ebc2721a4d719f556dec0ce21b45121688c32060c8ff35f700e7bb5061090f"
+  }
+]

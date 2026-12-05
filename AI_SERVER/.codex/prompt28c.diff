@@ -1,0 +1,1837 @@
+--- a/BE/src/modules/calendar/planning-commit.ts
++++ b/BE/src/modules/calendar/planning-commit.ts
+@@ -120,7 +120,7 @@
+       if (options.preview || receipt?.fingerprint !== receiptFingerprint)
+         throw new ConflictException('Planning replay payload differs');
+       await connection.commit();
+-      return { plan_id: String(receipts[0].entity_id), replay: true };
++      return { plan_id: String(receipts[0].entity_id), replay: true, events:receipt.events ?? [] };
+     }
+ 
+     const context = await readContext(userId, proposal.start, proposal.end, connection);
+@@ -204,13 +204,16 @@
+         })) {
+       throw new ConflictException('Planning commit readback mismatch');
+     }
++    const verifiedEvents = proposal.sessions.map((slot,index)=>({
++      id:eventIds[index],title:slot.title,starts_at:slot.startsAt.toISOString(),ends_at:slot.endsAt.toISOString(),
++    }));
+     await connection.execute(
+       `INSERT INTO audit_logs (actor_user_id,action,entity_type,entity_id,metadata,occurred_at)
+        VALUES (?, 'pa06.plan.commit', 'personal_plan', ?, JSON_OBJECT('operation_id', ?, 'fingerprint', ?,
+-         'event_ids', CAST(? AS JSON)), UTC_TIMESTAMP())`,
+-      [userId, planId, proposal.operationId, receiptFingerprint, JSON.stringify(eventIds)]);
++         'event_ids', CAST(? AS JSON),'events',CAST(? AS JSON)), UTC_TIMESTAMP())`,
++      [userId, planId, proposal.operationId, receiptFingerprint, JSON.stringify(eventIds),JSON.stringify(verifiedEvents)]);
+     await connection.commit();
+-    return { plan_id: planId, replay: false };
++    return { plan_id: planId, replay: false,events:verifiedEvents };
+   } catch (error) {
+     await connection.rollback();
+     throw error;
+--- a/AI_SERVER/app/personal_assistant/planning_context.py
++++ b/AI_SERVER/app/personal_assistant/planning_context.py
+@@ -189,4 +189,16 @@
+                 or (receipt.tool_id, receipt.user_id, receipt.session_id, receipt.correlation_id)
+                 != ('planning.commit', key.user_id, key.session_id, proposal.operation_id)):
+             raise PlanningCommitError(reply.status if reply.status != 'SUCCESS' else 'UNVERIFIED')
++        events = reply.data.get('events', [])
++        try:
++            expected = proposal.sessions
++            if not isinstance(events, list) or (events and (
++                    len(events)!=len(expected) or any(not isinstance(row, dict) or not row.get('id') for row in events)
++                    or len({row['id'] for row in events})!=len(events)
++                    or any(row['title']!=slot[0] or _datetime(row['starts_at'])!=slot[1]
++                           or _datetime(row['ends_at'])!=slot[2] for row,slot in zip(events,expected)))):
++                raise PlanningCommitError('UNVERIFIED')
++        except (KeyError, TypeError, ValueError) as error:
++            raise PlanningCommitError('UNVERIFIED') from error
++        self.saved_events = tuple(events)
+         return reply.data['plan_id']
+--- a/AI_SERVER/app/personal_assistant/planning.py
++++ b/AI_SERVER/app/personal_assistant/planning.py
+@@ -23,6 +23,7 @@
+     allocation: Allocation
+     conflict_proposal: 'PlanningCommitProposal | None' = None
+     conflicting_sessions: int = 0
++    reminder_offset: int | None = None
+ 
+     @property
+     def revision(self):
+@@ -90,11 +91,18 @@
+         self._pending_commit = None
+         self._saved = None
+         self._saving = False
++        self.saved_events = ()
+ 
+     @property
+     def current(self):
+         self._check_session()
+         return self._snapshot() if self._draft else None
++
++    def set_reminder_offset(self, revision, offset):
++        draft = self._current(revision)
++        if type(offset) is not int or not 0 <= offset <= 10080:
++            raise ValueError('Invalid reminder offset')
++        self._draft = replace(draft, reminder_offset=offset)
+ 
+     def _check_session(self):
+         if not self.session.valid or self.session.key != self.key:
+@@ -267,7 +275,8 @@
+         else:
+             state = DialogueState(owner_ref=DialogueManager._owner(self.key), analysis=analysis,
+                                   status='PLANNING_DRAFT')
+-        draft = PlanningDraft(state, schedule, allocation)
++        draft = PlanningDraft(state, schedule, allocation,
++                              reminder_offset=previous.reminder_offset if previous else None)
+         if (allocation.unscheduled and not allocation.missing and not allocation.blockers and context.busy
+                 and context.source_version and getattr(self.reader,'prepare_conflict',None)):
+             alternative = allocate(operation,schedule,replace(context,busy=()),reference=analysis.reference_time,
+@@ -401,6 +410,7 @@
+             if self._draft is not draft:
+                 raise ValueError('Planning revision changed while saving')
+             self._saved = result
++            self.saved_events = getattr(self.reader,'saved_events',())
+             return result
+         except PlanningCommitError as error:
+             if error.status in ('CONFLICT', 'INVALID', 'FORBIDDEN', 'NOT_FOUND'):
+--- a/AI_SERVER/app/services/planning_voice.py
++++ b/AI_SERVER/app/services/planning_voice.py
+@@ -121,15 +121,19 @@
+             timezone=self.calendar.timezone,reference_time=now),
+             Schedule('date_range',required_window=Interval(start,end),required_period=period))
+ 
+-    async def handle(self, text, context, *, other_pending=False, proposal=None):
++    async def handle(self, text, context, *, other_pending=False, proposal=None, reminder_offset=None,
++                     tool_context=None, adapter=None):
+         if proposal is None:
+             availability = await self.read_availability(text,context)
+             if availability is not None:
+                 return availability
+         normalized = normalize_confirmation(text)
+         draft = self.engine.current
+-        pending = draft is not None and draft.dialogue.confirmation != 'DECLINED'
++        pending = draft is not None and draft.dialogue.confirmation != 'DECLINED' and self.engine._saved is None
+         new = proposal is not None or activated_planning(normalized)
++        if (self.engine._saved is not None and not new and not other_pending
++                and planning_control(text) == ConfirmationKind.CONFIRM):
++            return f'Đã lưu kế hoạch. Mã kế hoạch là {self.engine._saved}.'
+         if proposal is not None and pending:
+             return 'Phiên đang có bản nháp kế hoạch. Hãy giữ hoặc hủy bản nháp trước khi lập kế hoạch mới.'
+         if not pending and not new and _EXPLICIT_SAVE.search(normalized) and (
+@@ -158,6 +162,9 @@
+                     return await self.read_availability(text,context,operation=operation,schedule=schedule)
+                 updated = await self.engine.propose(analysis, schedule, request_context=context,
+                     expected_revision=draft.revision if draft else None)
++                if reminder_offset is not None:
++                    self.engine.set_reminder_offset(updated.revision, reminder_offset)
++                    return format_draft(updated,max_slots=3) + f' Nhắc trước mỗi buổi {reminder_offset} phút, với xác nhận riêng sau khi lưu.'
+                 return format_draft(updated,max_slots=3)
+             decision = planning_control(text)
+             accepts_conflict = bool(draft.conflict_proposal and planning_conflict_consent(text))
+@@ -165,9 +172,23 @@
+                 return 'Phương án có lịch trùng. Bạn có muốn lưu dù trùng lịch không?'
+             if decision == ConfirmationKind.CONFIRM or accepts_conflict:
+                 self.engine.confirm(draft.revision, text)
++                context.business_result = {'reference': ('planning', draft.dialogue.correlation_id,draft.revision),
++                                           'status': 'UNKNOWN', 'backend': None}
+                 plan_id = await self.engine.save(draft.revision, reference_time=now, request_context=context)
++                context.business_result.update(status='SUCCESS', backend={'plan_id': plan_id,
++                                                'events': self.engine.saved_events})
++                offset = draft.reminder_offset
++                if offset is not None and self.calendar and tool_context and adapter:
++                    events = self.engine.saved_events
++                    if len(events)!=len(draft.allocation.slots):
++                        return 'Đã lưu kế hoạch. Chưa đủ liên kết Backend để đặt nhắc nhở.'
++                    reply = await self.calendar.reminders.prepare_plan_reminder(
++                        events,offset,tool_context,adapter,context)
++                    return 'Đã lưu kế hoạch. ' + reply
+                 return f'Đã lưu kế hoạch. Mã kế hoạch là {plan_id}.'
+             if decision in {ConfirmationKind.REJECT, ConfirmationKind.CANCEL}:
++                context.business_result = {'reference': ('planning', draft.dialogue.correlation_id,draft.revision),
++                                           'status': 'REJECTED', 'backend': None}
+                 return format_draft(self.engine.decline(draft.revision, text))
+             if not _FOLLOWUP.search(normalized):
+                 return None
+@@ -189,8 +210,10 @@
+                     draft.revision, text, reference_time=now, request_context=context)
+             return format_draft(updated,max_slots=3)
+         except PlanningCommitError as error:
++            if error.status in ('CONFLICT','INVALID','FORBIDDEN','NOT_FOUND') and getattr(context,'business_result',None):
++                context.business_result.update(status='FAILED')
+             if error.status == 'CONFLICT':
+                 return 'Backend từ chối lưu vì dữ liệu lịch hoặc kế hoạch đã đổi. Bạn muốn chỉnh bản dự thảo thế nào?'
+-            return 'Chưa nhận được xác nhận lưu từ Backend. Bạn có thể yêu cầu lưu lại bản dự thảo này.'
++            return 'Chưa nhận được xác nhận lưu từ Backend. Tôi không tự gửi lại thao tác.'
+         except (UnderstandingError, BackendError, LocalLLMError, PermissionError, ValueError):
+             return 'Tôi chưa thể xử lý lượt lập kế hoạch này. Bạn có thể nói rõ điều kiện hoặc phần cần sửa.'
+--- a/AI_SERVER/app/services/reminder_voice.py
++++ b/AI_SERVER/app/services/reminder_voice.py
+@@ -174,6 +174,9 @@
+                               'row': row, 'offset': offset, 'due': due, 'immediate': immediate,
+                               'pending_id': prepared['pending_id'], 'state': 'WAITING_CONFIRMATION',
+                               'question': question, 'both': both, 'default_offer': proactive}
++        if replacing:
++            self._pending[key].update({name:value for name,value in replacing.items()
++                                       if name.startswith('plan_reminder_')})
+         return question
+ 
+     @staticmethod
+@@ -278,18 +281,23 @@
+                 self.disconnect(context)
+                 return 'Đã dừng yêu cầu tại phiên. Chưa xác minh được trạng thái xác nhận Backend; hãy kiểm tra danh sách.'
+         self.disconnect(context)
++        request_context.business_result = {'reference':draft,'status':'REJECTED','backend':None}
++        if 'plan_reminder_remaining' in draft:
++            return await self._finish_plan_reminder(draft,'REJECTED',context,adapter,request_context)
+         return 'Đã dừng đề xuất nhắc nhở. Lịch vẫn được giữ.'
+ 
+     async def _confirm_change(self, draft, context, adapter, request_context):
+         if draft['state'] != 'WAITING_CONFIRMATION':
+             return 'Kết quả ghi chưa rõ. Hãy kiểm tra danh sách nhắc nhở.'
+         draft['state'] = 'RECONCILING'
++        request_context.business_result = {'reference':draft,'status':'UNKNOWN','backend':None}
+         result = await adapter.reminder_exchange('change-confirm',
+             {'pending_id': draft['pending_id'], 'action': draft['change_action']}, context, request_context)
+         request_context.check()
+         if self.pending(context) is not draft:
+             return 'Phiên hoặc đề xuất đã thay đổi. Hãy kiểm tra danh sách nhắc nhở.'
+         if result and result.get('conflict'):
++            request_context.business_result.update(status='FAILED')
+             self.disconnect(context)
+             return 'Dữ liệu nhắc nhở đã đổi hoặc lượt giao không thể phát lại. Hãy chọn lại nhắc nhở.'
+         expected = draft['preview']['status']
+@@ -304,6 +312,7 @@
+                 < self._time(preview['event_starts_at'])):
+             return 'Backend chưa xác minh được đúng thời điểm nhắc ngay.'
+         self.disconnect(context)
++        request_context.business_result.update(status='SUCCESS',backend=result)
+         reply = {'update': 'Đã đổi thời gian nhắc.', 'enable': 'Đã bật nhắc nhở.',
+                  'disable': 'Đã tắt nhắc nhở.', 'delete': 'Đã xóa nhắc nhở. Lịch vẫn được giữ.'}[draft['change_action']]
+         if any(d.get('status') == 'queued' for d in result.get('deliveries', [])):
+@@ -316,6 +325,8 @@
+         now = self.calendar._local_now()
+         if self.calendar._event_time(draft['row'], 'starts_at') <= now:
+             self.disconnect(context)
++            if 'plan_reminder_remaining' in draft:
++                return await self._finish_plan_reminder(draft,'FAILED',context,adapter,request_context)
+             return 'Lịch đã bắt đầu. Không thể đặt nhắc nhở.'
+         if draft.get('default_offer') and not draft['immediate'] and draft['due'] <= now:
+             reply = await self._prepare(draft['row'], draft['offset'], context, adapter,
+@@ -325,10 +336,20 @@
+                 return reply
+             draft = updated
+         draft['state'] = 'RECONCILING'
+-        result = await adapter.reminder_exchange(
+-            'create-confirm', {'pending_id': draft['pending_id']}, context, request_context)
++        request_context.business_result = {'reference':draft,'status':'UNKNOWN','backend':None}
++        try:
++            result = await adapter.reminder_exchange(
++                'create-confirm', {'pending_id': draft['pending_id']}, context, request_context)
++        except (BackendError,HTTPError,TimeoutError):
++            result = None
++        if self.pending(context) is not draft:
++            request_context.business_result = None
++            return 'Đề xuất đã thay đổi. Hãy kiểm tra danh sách nhắc nhở.'
+         if result and result.get('conflict'):
+             self.disconnect(context)
++            request_context.business_result.update(status='FAILED')
++            if 'plan_reminder_remaining' in draft:
++                return await self._finish_plan_reminder(draft,'FAILED',context,adapter,request_context)
+             return 'Nhắc nhở đã có, lịch đã đổi hoặc thời điểm nhắc không còn phù hợp. Bạn hãy kiểm tra lại.'
+         if (not result or not result.get('id') or str(result.get('user_id')) != str(context.user_id)
+                 or str(result.get('event_id')) != str(draft['row']['id'])
+@@ -339,13 +360,74 @@
+                 or (draft.get('both') and not any(item.get('channel') == 'VOICE'
+                     and str(item.get('device_id')) == str(context.device_id)
+                     for item in result.get('deliveries', [])))):
++            if 'plan_reminder_remaining' in draft:
++                self.disconnect(context)
++                return await self._finish_plan_reminder(draft,'UNKNOWN',context,adapter,request_context)
+             return 'Chưa xác minh được kết quả đặt nhắc nhở. Hãy đọc danh sách để kiểm tra.'
+-        actual = self._time(result['remind_at'])
++        try:
++            actual = self._time(result['remind_at'])
++        except (KeyError,TypeError,ValueError):
++            if 'plan_reminder_remaining' in draft:
++                self.disconnect(context)
++                return await self._finish_plan_reminder(draft,'UNKNOWN',context,adapter,request_context)
++            return 'Chưa xác minh được thời điểm nhắc đã lưu. Hãy kiểm tra danh sách.'
+         if (not draft['immediate'] and actual != draft['due']) or (
+                 draft['immediate'] and not draft['due'] <= actual < self.calendar._event_time(draft['row'], 'starts_at')):
++            if 'plan_reminder_remaining' in draft:
++                self.disconnect(context)
++                return await self._finish_plan_reminder(draft,'UNKNOWN',context,adapter,request_context)
+             return 'Backend chưa xác minh được đúng thời điểm nhắc. Hãy kiểm tra danh sách.'
++        request_context.business_result.update(status='SUCCESS',backend=result)
+         self.disconnect(context)
++        if 'plan_reminder_remaining' in draft:
++            return await self._finish_plan_reminder(draft,'SUCCESS',context,adapter,request_context,result)
+         return 'Đã đặt nhắc nhở.'
++
++    async def _finish_plan_reminder(self,draft,status,context,adapter,request_context,backend=None):
++        results = [*draft.get('plan_reminder_results',[]),
++                   {'event_id':str(draft['row']['id']),'status':status,'backend':backend,
++                    'pending_id':draft['pending_id']}]
++        return await self.prepare_plan_reminder(draft['plan_reminder_remaining'],draft['offset'],
++            context,adapter,request_context,results=results)
++
++    async def prepare_plan_reminder(self, events, offset, context, adapter, request_context, *, results=()):
++        results = list(results)
++        remaining = list(events)
++        while remaining:
++            event = remaining.pop(0)
++            try:
++                request_context.check()
++                rows = await self._events('',context,adapter,request_context,event_id=event['id'])
++                if not rows or len(rows)!=1:
++                    results.append({'event_id':event['id'],'status':'FAILED'})
++                    continue
++                row = rows[0]
++                if (str(row['id'])!=event['id'] or row['title']!=event['title']
++                        or self._time(row['starts_at'])!=self._time(event['starts_at'])
++                        or self._time(row['ends_at'])!=self._time(event['ends_at'])):
++                    results.append({'event_id':event['id'],'status':'FAILED'})
++                    continue
++                reply = await self._prepare(row,offset,context,adapter,request_context)
++                pending = self.pending(context)
++                if pending:
++                    pending['plan_reminder_remaining'] = remaining
++                    pending['plan_reminder_results'] = results
++                    return f"Đặt nhắc cho {row['title']}. {reply}"
++                results.append({'event_id':event['id'],'status':'FAILED'})
++            except (BackendError,HTTPError,TimeoutError,ValueError,KeyError,TypeError):
++                results.append({'event_id':event['id'],'status':'FAILED'})
++            except AudioError:
++                if self.pending(context) is None:
++                    self._pending[self.calendar._key(context)] = {
++                        'created':self.calendar._now(),'state':'COLLECTING_INFO','offset':offset,
++                        'plan_reminder_queue':[event,*remaining],'plan_reminder_results':results}
++                raise
++        self.calendar._multi_intent[self.calendar._key(context)] = {
++            'created':self.calendar._now(),'status':'FINISHED','reminder_results':results}
++        counts = {state:sum(row['status']==state for row in results)
++                  for state in ('SUCCESS','FAILED','REJECTED','UNKNOWN')}
++        return (f"Đã đặt {counts['SUCCESS']} nhắc nhở; {counts['FAILED']} chưa đặt được, "
++                f"{counts['REJECTED']} bị từ chối, {counts['UNKNOWN']} chưa rõ kết quả. Kế hoạch vẫn được giữ.")
+ 
+     async def _query(self, context, adapter, request_context, event_id=None):
+         result = await adapter.reminder_exchange(
+@@ -430,6 +512,24 @@
+     async def handle(self, transcript, context, adapter, request_context, *, other_pending, resolve=None):
+         text = normalize_confirmation(transcript)
+         draft = self.pending(context)
++        if draft and 'plan_reminder_queue' in draft and not other_pending:
++            decision = classify_confirmation(transcript)
++            if decision in (ConfirmationKind.REJECT,ConfirmationKind.CANCEL) or re.fullmatch(
++                    r'(?:huy|dung) (?:toan bo|ca) (?:chuoi|cac yeu cau)',text):
++                self.disconnect(context)
++                return 'Đã dừng phần nhắc nhở chưa thực hiện. Kế hoạch vẫn được giữ.'
++            if decision==ConfirmationKind.CONFIRM or text in ('tiep tuc','tiep tuc chuoi'):
++                self.disconnect(context)
++                return await self.prepare_plan_reminder(draft['plan_reminder_queue'],draft['offset'],
++                    context,adapter,request_context,results=draft['plan_reminder_results'])
++        if (draft and 'plan_reminder_remaining' in draft and not other_pending
++                and re.fullmatch(r'(?:huy|dung) (?:toan bo|ca) (?:chuoi|cac yeu cau)(?: dang cho)?',text)):
++            if draft['state']=='RECONCILING':
++                return 'Kết quả ghi chưa rõ. Tôi không hủy hoặc gửi lại thao tác đó.'
++            draft['plan_reminder_results'] = [*draft.get('plan_reminder_results',[]),
++                *({'event_id':row['id'],'status':'REJECTED'} for row in draft['plan_reminder_remaining'])]
++            draft['plan_reminder_remaining'] = []
++            return await self._reject(draft,context,adapter,request_context)
+         offer_setting = re.fullmatch(r'(tat|bat) (?:de xuat|goi y) nhac(?: nho)?', text)
+         if offer_setting:
+             key = self.calendar._key(context)
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -171,6 +171,7 @@
+     remembered_read = False
+     # Admission belongs to this authenticated turn, never to a previous reply.
+     audio_context.general_chat_admission = None
++    audio_context.business_result = None
+ 
+     def admit_general_chat():
+         if not getattr(session, 'valid', False):
+@@ -183,7 +184,7 @@
+         calendar_workflow.remember_recent_query(context, domain, rows)
+         remembered_read = True
+ 
+-    def handled(handler, reply):
++    async def handled(handler, reply):
+         if handler not in ('calendar_query', 'calendar_workflow', 'recent_reference', 'task_creation',
+                            'pending_stop') and not remembered_read:
+             calendar_workflow.forget_recent_query(context)
+@@ -192,6 +193,40 @@
+             trace_event('pa04.memory.response_mapping', 'END', context=audio_context,
+                         operation='memory.create', response_status=handler,
+                         reply_type=type(reply).__name__, reply_chars=len(reply) if isinstance(reply, str) else 0)
++        result = audio_context.business_result
++        audio_context.business_result = None
++        chain = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
++        if result and chain and chain['status'] == 'RUNNING':
++            step = chain['steps'][chain['index']]
++            if result['reference'] is step['pending'] or (
++                    isinstance(result['reference'], tuple) and result['reference'] == step['pending']):
++                step.update(status=result['status'], backend=result.get('backend'))
++                if result['status'] in ('UNKNOWN','FAILED'):
++                    # Retain the uncertain draft in the step, never replay it. Free
++                    # only its own slot so independent operations may continue.
++                    step['retired_pending'] = detach_multi_pending(step['pending'])
++                chain['index'] += 1
++                try:
++                    return (reply or '') + ' ' + await advance_multi(chain)
++                except AudioError:
++                    return reply
++            elif step['status']=='NOT_STARTED' and multi_pending() is None:
++                # An existing proactive reminder may temporarily own the slot
++                # between two chain steps. Its proof never confirms the next
++                # mutation; resume preparation only after that workflow ends.
++                try:
++                    return (reply or '') + ' ' + await advance_multi(chain)
++                except AudioError:
++                    return reply
++        elif chain is turn_chain and chain and chain['status']=='RUNNING':
++            step = chain['steps'][chain['index']]
++            if (turn_reference is step['pending'] or
++                    (isinstance(turn_reference,tuple) and turn_reference==step['pending'])):
++                current = multi_pending()
++                # Existing handlers validate corrections and replace their own
++                # draft snapshot. Carry that new reference, never a new request.
++                if current is not None:
++                    step['pending'] = current
+         return reply
+ 
+     proof = getattr(session, '_proof', None)
+@@ -200,6 +235,40 @@
+         device_id=session.key.device_id, dialogue_ready=True,
+         device_uid=getattr(proof, 'deviceUid', None),
+         device_credential=(proof.credential.get_secret_value() if proof is not None else None))
++    def multi_pending():
++        key = calendar_workflow._key(context)
++        for drafts in (calendar_workflow._task_drafts, calendar_workflow._drafts):
++            if key in drafts:
++                return drafts[key]
++        reminder = calendar_workflow.reminders.pending(context)
++        if reminder:
++            return reminder
++        if planning_flow and planning_flow.engine.current and planning_flow.engine._saved is None:
++            draft = planning_flow.engine.current
++            if draft.dialogue.confirmation != 'DECLINED':
++                return ('planning', draft.dialogue.correlation_id,draft.revision)
++        return None
++
++    def detach_multi_pending(reference):
++        key = calendar_workflow._key(context)
++        for drafts in (calendar_workflow._task_drafts, calendar_workflow._drafts,
++                       calendar_workflow.reminders._pending):
++            if drafts.get(key) is reference:
++                drafts.pop(key)
++        if isinstance(reference, tuple) and planning_flow:
++            draft = planning_flow.engine.current
++            if draft and reference == ('planning', draft.dialogue.correlation_id,draft.revision):
++                # The frozen proposal remains in the UNKNOWN step for readback.
++                retained = (draft,planning_flow.engine._pending_commit)
++                planning_flow.engine._draft = None
++                planning_flow.engine._pending_commit = None
++                return retained
++        return reference
++
++    calendar_workflow.cleanup()
++    turn_chain = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
++    turn_reference = multi_pending()
++
+     semantic_confirmation = None
+     # These values are also needed by Calendar when the optional memory
+     # dialogue services are not installed (for example in direct routing
+@@ -233,7 +302,8 @@
+         if planning_flow is None:
+             return False
+         draft = planning_flow.engine.current
+-        return draft is not None and draft.dialogue.confirmation != 'DECLINED'
++        return (draft is not None and draft.dialogue.confirmation != 'DECLINED'
++                and planning_flow.engine._saved is None)
+ 
+     analyzer = understanding or (memory_dialogue.understanding if memory_dialogue is not None else None)
+     features, compound = IntentUnderstanding.business_prompt_signals(transcript)
+@@ -247,7 +317,7 @@
+         if availability is not None:
+             answer = await availability(transcript,audio_context)
+             if answer is not None:
+-                return handled('planning_availability',answer)
++                return await handled('planning_availability',answer)
+     # Reuse the established independent-chat boundary for both pending and IDLE.
+     ordinary_chat = (not features and not weak_features and (
+         re.fullmatch(r'(?:cam on(?: ban)?|chao ban|tam biet|ban khoe khong)(?: nhe| nha| a)?', normalized)
+@@ -257,74 +327,57 @@
+     if not compound and getattr(session, 'valid', False):
+         receipt = await handle_deadline_receipt(transcript, calendar_workflow, schedule, context, audio_context)
+         if receipt is not None:
+-            return handled('deadline_receipt', receipt)
++            return await handled('deadline_receipt', receipt)
+     receipt = await handle_reminder_receipt(session, transcript, audio_context)
+     if receipt is not None:
+-        return handled('reminder', receipt)
+-    if getattr(session, 'valid', False) and not compound:
+-        async def resolve_reminder(snapshot):
+-            if analyzer is None:
+-                return None
+-            key = session.key
+-            resolver = (memory_dialogue if memory_dialogue is not None
+-                        and memory_dialogue.understanding is analyzer else DialogueManager(analyzer, None))
+-            turn = await resolver.resolve_recovery(transcript, snapshot, key, audio_context)
+-            audio_context.check()
+-            return turn if session.key == key and getattr(session, 'valid', False) else None
+-
+-        reminder_reply = await calendar_workflow.reminders.handle(
+-            transcript, context, schedule, audio_context,
+-            other_pending=bool(calendar_workflow.stop_snapshot(context, 'calendar')
+-                               or calendar_workflow.has_task_draft(context) or other_pending()),
+-            resolve=resolve_reminder)
+-        if reminder_reply is not None:
+-            return handled('reminder', reminder_reply)
++        return await handled('reminder', receipt)
+     if (confirmation == ConfirmationKind.OTHER and may_be_personal_memory_query(transcript)
+             and calendar_workflow._calendar_intent(transcript) not in ('create', 'update', 'delete')
+             and (not compound or set(features) <= {'PA-04', 'PA-05'})):
+         key = session.key
+         if not getattr(session, 'valid', False):
+-            return handled('memory_read', 'Phiên thiết bị chưa được xác thực để đọc trí nhớ.')
++            return await handled('memory_read', 'Phiên thiết bị chưa được xác thực để đọc trí nhớ.')
+         reply = await handle_voice_memory(session, transcript, audio_context, on_rows=remember_memory)
+         if reply is not None:
+-            return handled('memory_read', reply)
++            return await handled('memory_read', reply)
+         if analyzer is None:
+-            return handled('memory_read', 'Bạn muốn tra cứu mục thông tin đã lưu nào?')
++            return await handled('memory_read', 'Bạn muốn tra cứu mục thông tin đã lưu nào?')
+         resolver = (memory_dialogue if memory_dialogue is not None
+                     and memory_dialogue.understanding is analyzer else DialogueManager(analyzer, None))
+         try:
+             snapshot, read_result, keys = await memory_read_recovery_context(session, transcript, audio_context)
+             audio_context.check()
+             if session.key != key or not getattr(session, 'valid', False):
+-                return handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
++                return await handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
+             turn = await resolver.resolve_recovery(transcript, snapshot, key, audio_context)
+             audio_context.check()
+             if session.key != key or not getattr(session, 'valid', False):
+-                return handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
++                return await handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
+             if turn is not None and turn.kind == 'chat':
+-                return handled('general_chat', admit_general_chat())
++                return await handled('general_chat', admit_general_chat())
+             analysis = turn.independent_analysis if turn is not None else None
+             if turn is not None and turn.kind == 'query' and analysis is not None:
+                 op = analysis.operations[0]
+                 if op.feature == 'PA-04' and op.action == 'query':
+                     matches = (tuple(keys[index] for index in turn.memory_matches)
+                                if turn.memory_matches is not None else None)
+-                    return handled('memory_read', await handle_semantic_memory_query(
++                    return await handled('memory_read', await handle_semantic_memory_query(
+                         session, op, audio_context, on_rows=remember_memory,
+                         read_result=read_result, selected_keys=matches))
+         except BackendError as error:
+-            return handled('memory_read', _memory_read_error(error))
++            return await handled('memory_read', _memory_read_error(error))
+         except Exception as error:
+             audio_context.check()
+             trace_event('pa04.memory.semantic_read', 'ERROR', context=audio_context,
+                         operation='memory.query', error_type=type(error).__name__)
+-            return handled('memory_read', 'Tôi chưa thể xác minh thông tin ghi nhớ phù hợp lúc này.')
+-        return handled('memory_read', 'Bạn muốn tra cứu mục thông tin đã lưu nào?')
++            return await handled('memory_read', 'Tôi chưa thể xác minh thông tin ghi nhớ phù hợp lúc này.')
++        return await handled('memory_read', 'Bạn muốn tra cứu mục thông tin đã lưu nào?')
+     calendar_draft = calendar_workflow.active_draft_context(context)
+     memory_active = pending is not None and pending.status != 'CANCELLED'
+     planning_draft = planning_flow.engine.current if planning_flow is not None else None
+     planning_active = (planning_draft is not None
+-                       and planning_draft.dialogue.confirmation != 'DECLINED')
++                       and planning_draft.dialogue.confirmation != 'DECLINED'
++                       and planning_flow.engine._saved is None)
+     async def handle_validated_analysis(analysis, *, multi=False, read_features=()):
+         nonlocal remembered_read
+         if analysis.scope == 'ambiguous' or not analysis.operations:
+@@ -333,6 +386,33 @@
+             return 'Bạn muốn thay đổi nhiều thông tin của một mục hay thao tác với các mục riêng? Hãy nói rõ từng mục.'
+         if len(analysis.operations) > 1:
+             operations = analysis.operations
++            if all(not op.depends_on for op in operations) and any(op.action!='query' for op in operations):
++                active_chain = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
++                if (pending_routes() or calendar_workflow.reminders.pending(context)
++                        or (active_chain and active_chain['status']=='RUNNING')):
++                    return 'Bạn hãy xử lý bản nháp đang chờ trước khi bắt đầu chuỗi thao tác độc lập.'
++                chain = {'created':calendar_workflow._now(), 'status':'RUNNING',
++                         'analysis':analysis, 'index':0, 'steps':[
++                             {'operation':op, 'status':'NOT_STARTED', 'pending':None,
++                              'backend':None} for op in operations]}
++                calendar_workflow._multi_intent[calendar_workflow._key(context)] = chain
++                return await advance_multi(chain)
++            if (len(operations)==2 and (operations[0].feature,operations[0].action)==('PA-06','create')
++                    and (operations[1].feature,operations[1].action)==('PA-02','create')
++                    and not operations[0].depends_on and operations[1].depends_on==[operations[0].id]):
++                offset = operations[1].entities.reminder_offset_minutes
++                if type(offset) is not int or not 0<=offset<=10080:
++                    return 'Bạn muốn nhắc trước mỗi buổi bao nhiêu phút?'
++                if planning_flow is None or pending_routes() or calendar_workflow.reminders.pending(context):
++                    return 'Bạn hãy hoàn tất yêu cầu đang chờ trước khi lập kế hoạch kèm nhắc nhở.'
++                plan_analysis = analysis.model_copy(update={'operations':[operations[0]]})
++                from app.personal_assistant.planning_engine import Schedule
++                entities = operations[0].entities
++                if entities.reschedule_requested or entities.recurrence:
++                    return 'Bạn hãy làm rõ phạm vi lập kế hoạch mới trước khi đặt nhắc nhở.'
++                return await planning_flow.handle(
++                    transcript,audio_context,proposal=(plan_analysis,Schedule('date_range')),
++                    reminder_offset=offset,tool_context=context,adapter=schedule)
+             if ((operations[0].feature,operations[0].action)==('PA-10','create')
+                     and all(op.depends_on==[operations[0].id] for op in operations[1:])
+                     and all((op.feature,op.action) in {
+@@ -358,7 +438,7 @@
+                             return 'Mốc cảnh báo phải là các số phút dương khác nhau trong giới hạn một năm.'
+                 merged = operations[0].model_copy(update={'entities':entities})
+                 reply = await calendar_workflow.start_task_creation(
+-                    transcript,context,schedule,audio_context,operation=merged)
++                    operations[0].source_text,context,schedule,audio_context,operation=merged)
+                 draft = calendar_workflow._task_drafts.get(calendar_workflow._key(context))
+                 if draft and warning is not None:
+                     draft['requested_deadline_warning'] = warning
+@@ -393,6 +473,18 @@
+                     feature=op.feature, action=op.action)
+         if op.feature == 'PA-02':
+             return await calendar_workflow.reminders.from_operation(op, context, schedule, audio_context)
++        if op.feature == 'PA-01' and op.action in ('create','update','delete'):
++            if calendar_workflow.stop_snapshot(context,'calendar'):
++                return 'Bạn hãy xử lý bản nháp lịch đang chờ trước.'
++            if op.action == 'create':
++                return await calendar_workflow.start_recovered_create(op,context,schedule,audio_context)
++            return await calendar_workflow.start_recovered_saved(op,context,schedule,audio_context)
++        if op.feature == 'PA-06' and op.action == 'create':
++            if planning_flow is None:
++                return 'Phiên này chưa hỗ trợ lập kế hoạch.'
++            from app.personal_assistant.planning_engine import Schedule
++            return await planning_flow.handle(transcript,audio_context,
++                proposal=(analysis,Schedule('date_range')),tool_context=context,adapter=schedule)
+         if (op.feature == 'PA-06' and op.action == 'query' and planning_flow is not None
+                 and re.search(r'\branh\b', normalize_confirmation(transcript))):
+             return await planning_flow.read_availability(transcript,audio_context,operation=op)
+@@ -561,6 +653,93 @@
+             }
+         return targets
+ 
++    async def advance_multi(chain):
++        nonlocal transcript
++        replies = []
++        while chain['index'] < len(chain['steps']):
++            audio_context.check()
++            if not getattr(session, 'valid', False):
++                return 'Phiên thiết bị đã thay đổi. Các bước chưa thực hiện được giữ lại.'
++            if multi_pending() is not None:
++                return 'Hãy xử lý bản nháp độc lập đang chờ trước khi tiếp tục chuỗi.'
++            step = chain['steps'][chain['index']]
++            operation = step['operation']
++            original = transcript
++            try:
++                transcript = operation.source_text
++                single = chain['analysis'].model_copy(update={'operations':[operation],
++                                                               'raw_input':transcript})
++                reply = await handle_validated_analysis(single,read_features=('PA-04','PA-18'))
++            finally:
++                transcript = original
++            reference = multi_pending()
++            step['response'] = reply
++            if reference is not None:
++                step.update(status='WAITING', pending=reference)
++                return ' '.join([*replies,reply or 'Bạn hãy bổ sung thông tin cho bước đang chờ.'])
++            step['status'] = 'READ' if operation.action == 'query' else 'NOT_EXECUTED'
++            replies.append(reply or 'Bước này chưa được thực hiện.')
++            chain['index'] += 1
++        chain['status'] = 'FINISHED'
++        counts = {status:sum(step['status']==status for step in chain['steps'])
++                  for status in ('SUCCESS','REJECTED','UNKNOWN','FAILED','NOT_EXECUTED')}
++        replies.append(f"Kết quả: {counts['SUCCESS']} thao tác đã xác minh, {counts['REJECTED']} bị từ chối, "
++                       f"{counts['UNKNOWN']} chưa rõ kết quả, {counts['FAILED']+counts['NOT_EXECUTED']} chưa thực hiện được.")
++        return ' '.join(replies)
++
++    # A completed previous step may have consumed the turn budget before the
++    # next prepare. Resume preparation only; this confirmation executes nothing.
++    continuation = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
++    if (continuation and continuation['status']=='RUNNING'
++            and continuation['index'] < len(continuation['steps'])
++            and continuation['steps'][continuation['index']]['status']=='NOT_STARTED'
++            and (confirmation==ConfirmationKind.CONFIRM or normalized in ('tiep tuc','tiep tuc chuoi'))):
++        return await handled('compound_request',await advance_multi(continuation))
++
++    chain = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
++    if (chain and chain['status'] == 'RUNNING' and getattr(session,'valid',False)
++            and re.fullmatch(r'(?:huy|dung) (?:toan bo|ca) (?:chuoi|cac yeu cau)(?: dang cho)?',normalized)):
++        current = chain['steps'][chain['index']]
++        reference = current['pending']
++        if multi_pending() is not reference and multi_pending() != reference:
++            return await handled('pending_stop','Bản nháp đã thay đổi; tôi chưa hủy chuỗi.')
++        if isinstance(reference,dict) and reference.get('state') in ('EXECUTING','RECONCILING'):
++            return await handled('pending_stop','Kết quả ghi đang chưa rõ. Tôi không hủy hoặc gửi lại thao tác đó.')
++        if reference is calendar_workflow.reminders.pending(context):
++            await calendar_workflow.reminders._reject(reference,context,schedule,audio_context)
++        elif isinstance(reference,tuple) and planning_flow:
++            planning_flow.engine.decline_pending(planning_flow.engine.current.revision,ConfirmationKind.CANCEL)
++        else:
++            for domain in ('calendar','task'):
++                snapshot = calendar_workflow.stop_snapshot(context,domain)
++                if snapshot and reference is (calendar_workflow._drafts if domain=='calendar'
++                                              else calendar_workflow._task_drafts).get(calendar_workflow._key(context)):
++                    calendar_workflow.stop_draft(context,snapshot)
++        for step in chain['steps'][chain['index']:]:
++            step['status'] = 'CANCELLED'
++        chain['status'] = 'CANCELLED'
++        audio_context.business_result = None
++        return await handled('pending_stop','Đã dừng các bước chưa thực hiện. Giữ nguyên kết quả đã lưu.')
++
++    if getattr(session, 'valid', False) and not compound:
++        async def resolve_reminder(snapshot):
++            if analyzer is None:
++                return None
++            key = session.key
++            resolver = (memory_dialogue if memory_dialogue is not None
++                        and memory_dialogue.understanding is analyzer else DialogueManager(analyzer, None))
++            turn = await resolver.resolve_recovery(transcript, snapshot, key, audio_context)
++            audio_context.check()
++            return turn if session.key == key and getattr(session, 'valid', False) else None
++
++        reminder_reply = await calendar_workflow.reminders.handle(
++            transcript, context, schedule, audio_context,
++            other_pending=bool(calendar_workflow.stop_snapshot(context, 'calendar')
++                               or calendar_workflow.has_task_draft(context) or other_pending()),
++            resolve=resolve_reminder)
++        if reminder_reply is not None:
++            return await handled('reminder', reminder_reply)
++
+     domain_terms = {'calendar': r'lich|su kien', 'task': r'cong viec',
+                     'memory': r'ghi nho|so thich|thoi quen', 'planning': r'ke hoach'}
+     resume = re.fullmatch(
+@@ -576,20 +755,20 @@
+                     and target['state'] not in {'EXECUTING', 'RECONCILING', 'CONFIRMED',
+                                                  'READY_FOR_EXECUTION', 'RUNNING'}}
+         if len(eligible) != 1:
+-            return handled('pending_stop', 'Bạn muốn tiếp tục bản nháp nào?' if eligible else
++            return await handled('pending_stop', 'Bạn muốn tiếp tục bản nháp nào?' if eligible else
+                            'Phiên này không có bản nháp phù hợp còn chờ xử lý.')
+         domain, target = next(iter(eligible.items()))
+         if domain == 'calendar':
+             current = calendar_workflow.collection_recovery_context(context)
+             if current:
+-                return handled('calendar_workflow', current['question'])
+-        return handled('pending_stop', target.get('question') or
++                return await handled('calendar_workflow', current['question'])
++        return await handled('pending_stop', target.get('question') or
+                        'Bản nháp vẫn còn hiệu lực. Bạn muốn bổ sung, sửa hay dừng yêu cầu?')
+ 
+     if not compound and getattr(session,'valid',False):
+         plan_cancel = await calendar_workflow.start_saved_plan_cancellation(transcript,context,schedule,audio_context)
+         if plan_cancel is not None:
+-            return handled('plan_cancellation',plan_cancel)
++            return await handled('plan_cancellation',plan_cancel)
+ 
+     stop = pending_stop_control(transcript)
+     routing_text = normalize_confirmation(calendar_workflow.routing_source(transcript))
+@@ -617,7 +796,7 @@
+             if not snapshot:
+                 reply = ('Bạn muốn dừng bản nháp nào? Hãy nêu rõ nghiệp vụ đang chờ.'
+                          if targets else 'Phiên này không có bản nháp tương ứng đang chờ.')
+-                return handled('pending_stop', reply)
++                return await handled('pending_stop', reply)
+             original_key = session.key
+             if stop == ConfirmationKind.OTHER and analyzer is not None:
+                 resolver = (memory_dialogue if memory_dialogue is not None
+@@ -637,25 +816,28 @@
+                                 reply = await calendar_workflow.apply_collection_recovery(
+                                     turn, collection, transcript, context, schedule, audio_context)
+                                 if reply is not None:
+-                                    return handled('calendar_workflow', reply)
+-                    return handled('pending_stop', 'Bản nháp vẫn đang chờ. Bạn muốn thay đổi thông tin nào?')
++                                    return await handled('calendar_workflow', reply)
++                    return await handled('pending_stop', 'Bản nháp vẫn đang chờ. Bạn muốn thay đổi thông tin nào?')
+                 elif turn is not None and turn.kind in ('new', 'query', 'chat'):
+                     if (session.key == original_key and getattr(session, 'valid', False)
+                             and (selected not in ('calendar', 'task')
+                                  or calendar_workflow.stop_snapshot(context, selected) == snapshot)):
+-                        return handled('pending_stop', await dispatch_recovered(turn))
+-                    return handled('pending_stop', 'Yêu cầu đang chờ đã thay đổi. Bạn hãy nói lại.')
++                        return await handled('pending_stop', await dispatch_recovered(turn))
++                    return await handled('pending_stop', 'Yêu cầu đang chờ đã thay đổi. Bạn hãy nói lại.')
+                 elif turn is not None and turn.kind == 'decline_option':
+-                    return handled('pending_stop', snapshot.get('question') or
++                    return await handled('pending_stop', snapshot.get('question') or
+                                    'Bản nháp vẫn đang chờ. Bạn muốn tiếp tục theo phương án nào?')
+             if stop == ConfirmationKind.OTHER:
+-                return handled('pending_stop', snapshot.get('question') or
++                return await handled('pending_stop', snapshot.get('question') or
+                                'Bản nháp vẫn đang chờ. Bạn muốn đổi phương án hay dừng yêu cầu?')
+             if stop != ConfirmationKind.OTHER:
+                 audio_context.check()
+                 if session.key != original_key or not getattr(session, 'valid', False):
+-                    return handled('pending_stop', 'Phiên đã thay đổi. Bản nháp chưa được hủy.')
++                    return await handled('pending_stop', 'Phiên đã thay đổi. Bản nháp chưa được hủy.')
+                 stopped = False
++                stopped_reference = (calendar_workflow._drafts.get(calendar_workflow._key(context)) if selected=='calendar' else
++                    calendar_workflow._task_drafts.get(calendar_workflow._key(context)) if selected=='task' else
++                    ('planning',snapshot['pending_id'],snapshot['revision']) if selected=='planning' else None)
+                 if selected in ('calendar', 'task'):
+                     stopped = calendar_workflow.stop_draft(context, snapshot)
+                 elif selected == 'planning':
+@@ -683,7 +865,9 @@
+                             await memory_sessions.finish(*memory_key, transcript, None, **memory_device)
+                     except (KeyError, PermissionError, ValueError, LLMError):
+                         pass
+-                return handled('pending_stop', 'Đã dừng yêu cầu đang chờ.' if stopped else
++                if stopped:
++                    audio_context.business_result = {'reference':stopped_reference,'status':'REJECTED','backend':None}
++                return await handled('pending_stop', 'Đã dừng yêu cầu đang chờ.' if stopped else
+                                'Chưa thể xác nhận đã dừng yêu cầu. Bản nháp có thể đã đổi hoặc thao tác đang được xử lý.')
+     preserve_calendar = False
+     bypass_memory = False
+@@ -695,12 +879,12 @@
+     if (planning_active and getattr(planning_draft,'conflict_proposal',None)
+             and not compound and planning_conflict_consent(transcript)):
+         if len(pending_routes())>1 and not re.search(r'\bke hoach\b', normalized):
+-            return handled('confirmation_disambiguation','Bạn muốn lưu kế hoạch hay lịch đang chờ dù bị trùng?')
+-        return handled('planning',await planning_flow.handle(transcript,audio_context))
++            return await handled('confirmation_disambiguation','Bạn muốn lưu kế hoạch hay lịch đang chờ dù bị trùng?')
++        return await handled('planning',await planning_flow.handle(transcript,audio_context))
+     if (confirmation == ConfirmationKind.CONFIRM and len(pending_routes()) > 1
+             and not confirmation_scope(transcript, classified=confirmation)
+             and not named_plan_control):
+-        return handled('pending_stop', 'Bạn muốn xác nhận bản nháp nào? Hãy nêu rõ nghiệp vụ đang chờ.')
++        return await handled('pending_stop', 'Bạn muốn xác nhận bản nháp nào? Hãy nêu rõ nghiệp vụ đang chờ.')
+ 
+     if calendar_draft or memory_active or planning_active:
+         # Conditions attached to consent are not actionable, even when the
+@@ -708,7 +892,7 @@
+         if re.search(r'\b(?:neu|mien la|voi dieu kien|nhung)\b', normalized) and (
+                 re.search(r'\b(?:dong y|xac nhan|ok(?:ay)?|duoc|dung roi|luu di)\b', normalized)
+                 or re.match(r'^(?:u|uh|um|vang|da)\b', normalized)):
+-            return handled('confirmation_clarification',
++            return await handled('confirmation_clarification',
+                            'Bạn muốn xác nhận ngay hay cần làm rõ điều kiện trước?')
+ 
+         calendar_intent = calendar_workflow._calendar_intent(transcript)
+@@ -733,7 +917,7 @@
+         if separate:
+             if ((calendar_draft and calendar_intent in {'create', 'update', 'delete'} and not new_plan)
+                     or (memory_active and memory_write) or (planning_active and new_plan)):
+-                return handled('confirmation_disambiguation',
++                return await handled('confirmation_disambiguation',
+                                'Nghiệp vụ này đang có bản nháp. Bạn muốn giữ bản nháp hay hủy nó trước khi bắt đầu yêu cầu mới?')
+             preserve_calendar = bool(calendar_draft)
+             bypass_memory = not (memory_write or memory_read)
+@@ -741,12 +925,12 @@
+         elif confirmation == ConfirmationKind.OTHER and calendar_workflow.is_pending_supplement(
+                 transcript, calendar_draft):
+             if memory_active or planning_active:
+-                return handled('confirmation_disambiguation',
++                return await handled('confirmation_disambiguation',
+                                'Bạn muốn bổ sung cho yêu cầu lịch hay yêu cầu đang chờ khác?')
+             bypass_memory = True
+ 
+     if named_plan_control:
+-        return handled('planning', await planning_flow.handle(transcript, audio_context))
++        return await handled('planning', await planning_flow.handle(transcript, audio_context))
+ 
+     if (calendar_draft and calendar_draft['operation'] == 'calendar.update'
+             and calendar_draft['state'] in ('COLLECTING_UPDATE', 'WAITING_CONFIRMATION')
+@@ -756,7 +940,7 @@
+             and confirmation == ConfirmationKind.OTHER
+             and calendar_workflow._calendar_intent(transcript) is None
+             and re.match(r'^(?:hay )?(?:doi|sua|lui|chuyen|keo dai)\b', normalized)):
+-        return handled('calendar_workflow', await calendar_workflow.handle(
++        return await handled('calendar_workflow', await calendar_workflow.handle(
+             transcript, context, schedule, audio_context, update_analyzer=analyzer))
+ 
+     if (calendar_pending and calendar_pending['conflict'] and not preserve_calendar
+@@ -766,12 +950,12 @@
+             and scope != 'memory'
+             and not has_explicit_question_or_conditional_form(transcript)):
+         if calendar_workflow.direct_conflict_consent(transcript, calendar_pending):
+-            return handled('calendar_workflow', await calendar_workflow.handle(
++            return await handled('calendar_workflow', await calendar_workflow.handle(
+                 transcript, context, schedule, audio_context,
+                 conflict_revision=calendar_pending['revision']))
+         if (confirmation == ConfirmationKind.OTHER
+                 and calendar_workflow.direct_conflict_revision(transcript, calendar_pending)):
+-            return handled('calendar_workflow', await calendar_workflow.handle(
++            return await handled('calendar_workflow', await calendar_workflow.handle(
+                 transcript, context, schedule, audio_context))
+         if confirmation == ConfirmationKind.OTHER and analyzer is not None:
+             pa01_delete_diagnostic('confirmation.fallback', route='conflict_recovery',
+@@ -790,13 +974,13 @@
+             audio_context.check()
+             if (session.key != original_key or not getattr(session, 'valid', False)
+                     or calendar_workflow.pending_confirmation_context(context) != calendar_pending):
+-                return handled('calendar_workflow', 'Lịch nháp đã thay đổi. Bạn hãy nói lại quyết định.')
++                return await handled('calendar_workflow', 'Lịch nháp đã thay đổi. Bạn hãy nói lại quyết định.')
+             if turn is not None and turn.kind == 'confirm_conflict':
+-                return handled('calendar_workflow', await calendar_workflow.handle(
++                return await handled('calendar_workflow', await calendar_workflow.handle(
+                     transcript, context, schedule, audio_context,
+                     conflict_revision=calendar_pending['revision']))
+             if turn is not None and turn.kind in ('reject', 'cancel'):
+-                return handled('calendar_workflow', await calendar_workflow.handle(
++                return await handled('calendar_workflow', await calendar_workflow.handle(
+                     transcript, context, schedule, audio_context,
+                     classified_confirmation=ConfirmationKind(turn.kind.upper()),
+                     resolved_confirmation_scope='calendar'))
+@@ -804,10 +988,10 @@
+                 reply = await calendar_workflow.apply_conflict_correction(
+                     turn, calendar_pending, transcript, context, schedule, audio_context)
+                 if reply is not None:
+-                    return handled('calendar_workflow', reply)
++                    return await handled('calendar_workflow', reply)
+             if turn is not None and turn.kind in ('new', 'query', 'chat'):
+-                return handled('calendar_workflow', await dispatch_recovered(turn))
+-            return handled('calendar_workflow', 'Bạn muốn lưu lịch dù trùng, đổi giờ hay từ chối lịch nháp?')
++                return await handled('calendar_workflow', await dispatch_recovered(turn))
++            return await handled('calendar_workflow', 'Bạn muốn lưu lịch dù trùng, đổi giờ hay từ chối lịch nháp?')
+ 
+     async def semantic_fallback(*, multi=False, candidates=None, routing_context=None,
+                                 explicit_report=False):
+@@ -886,10 +1070,10 @@
+                 draft = calendar_workflow._drafts.get(calendar_workflow._key(context))
+                 if draft and draft.get('operation')=='create':
+                     draft['requested_reminder_offset'] = offset
+-                    return handled('compound_request',(reply or 'Bạn hãy bổ sung thông tin lịch.') +
++                    return await handled('compound_request',(reply or 'Bạn hãy bổ sung thông tin lịch.') +
+                                    f' Sau khi lưu lịch, sẽ chuẩn bị nhắc trước {offset} phút để bạn xác nhận.')
+-                return handled('compound_request',reply or 'Chưa tạo lịch và nhắc nhở.')
+-        return handled('compound_request', await semantic_fallback(multi=True))
++                return await handled('compound_request',reply or 'Chưa tạo lịch và nhắc nhở.')
++        return await handled('compound_request', await semantic_fallback(multi=True))
+ 
+     if calendar_workflow.has_task_draft(context):
+         task_reply = await calendar_workflow.continue_task_creation(
+@@ -897,36 +1081,36 @@
+             other_pending=bool(calendar_pending or calendar_workflow.active_draft_context(context)
+                                or other_pending()), planning_engine=planning_flow.engine if planning_flow else None)
+         if task_reply is not None:
+-            return handled('task_creation', task_reply)
++            return await handled('task_creation', task_reply)
+ 
+     if confirmation == ConfirmationKind.OTHER:
+         deadline_config = await calendar_workflow.configure_deadline_warning(transcript,context,schedule,audio_context)
+         if deadline_config is not None:
+-            return handled('deadline_configuration',deadline_config)
++            return await handled('deadline_configuration',deadline_config)
+ 
+     if confirmation == ConfirmationKind.OTHER and not other_pending():
+         plan_update = await calendar_workflow.start_saved_plan_update(
+             transcript,context,schedule,audio_context,planning_engine=planning_flow.engine if planning_flow else None)
+         if plan_update is not None:
+-            return handled('plan_update',plan_update)
++            return await handled('plan_update',plan_update)
+ 
+     if confirmation == ConfirmationKind.OTHER and (not features or features == ('PA-10',)):
+         task_reply = await calendar_workflow.start_task_update(transcript, context, schedule, audio_context)
+         if task_reply is not None:
+-            return handled('task_creation', task_reply)
++            return await handled('task_creation', task_reply)
+         if features == ('PA-10',) and re.match(
+                 r'^(?:hay )?(?:doi|sua|cap nhat) (?:ten|mo ta|noi dung|han|deadline) cong viec\b',
+                 normalized):
+-            return handled('scoped_fallback', await semantic_fallback())
++            return await handled('scoped_fallback', await semantic_fallback())
+         task_reply = await calendar_workflow.start_task_creation(transcript, context, schedule, audio_context)
+         if task_reply is not None:
+-            return handled('task_creation', task_reply)
++            return await handled('task_creation', task_reply)
+ 
+     if confirmation == ConfirmationKind.OTHER and not _contextual_request(normalized):
+         deadline_reply = await calendar_workflow.query_deadlines(transcript, context, schedule, audio_context)
+         if deadline_reply is not None:
+             remembered_read = calendar_workflow.recent_query_context(context) is not None
+-            return handled('deadline_query', deadline_reply)
++            return await handled('deadline_query', deadline_reply)
+ 
+     if confirmation == ConfirmationKind.OTHER:
+         reference_reply = await calendar_workflow.related_reference(
+@@ -934,12 +1118,12 @@
+             read_memory=lambda key: read_referenced_memory(session, key, audio_context),
+             has_other_pending=other_pending)
+         if reference_reply is not None:
+-            return handled('recent_reference', reference_reply)
++            return await handled('recent_reference', reference_reply)
+         if not features or features == ('PA-10',):
+             task_reply = await calendar_workflow.query_tasks(transcript, context, schedule, audio_context)
+             if task_reply is not None:
+                 remembered_read = calendar_workflow.recent_query_context(context) is not None
+-                return handled('task_query', task_reply)
++                return await handled('task_query', task_reply)
+ 
+     if (not separate and confirmation == ConfirmationKind.OTHER and analyzer is not None
+             and (features or weak_features) and _contextual_request(normalized)
+@@ -970,8 +1154,8 @@
+                                            and current.dialogue.confirmation == snapshot['confirmation'])
+                 audio_context.check()
+                 if current_matches and session.key == original_key and getattr(session, 'valid', False):
+-                    return handled('pending_stop', await dispatch_recovered(turn))
+-                return handled('pending_stop', 'Yêu cầu đang chờ đã thay đổi. Bạn hãy nói lại.')
++                    return await handled('pending_stop', await dispatch_recovered(turn))
++                return await handled('pending_stop', 'Yêu cầu đang chờ đã thay đổi. Bạn hãy nói lại.')
+             if turn is not None and turn.kind in ('supplement', 'correct') and domain == 'calendar':
+                 collection = calendar_workflow.collection_recovery_context(context)
+                 if (collection and session.key == original_key and getattr(session, 'valid', False)
+@@ -979,13 +1163,13 @@
+                     reply = await calendar_workflow.apply_collection_recovery(
+                         turn, collection, transcript, context, schedule, audio_context)
+                     if reply is not None:
+-                        return handled('calendar_workflow', reply)
++                        return await handled('calendar_workflow', reply)
+             if turn is not None:
+-                return handled('pending_stop', 'Bạn muốn tiếp tục bản nháp hay xử lý một yêu cầu khác?')
++                return await handled('pending_stop', 'Bạn muốn tiếp tục bản nháp hay xử lý một yêu cầu khác?')
+ 
+     if memory_dialogue is not None and memory_sessions is not None and not bypass_memory:
+         if pending is None and scope == 'memory':
+-            return handled('memory_confirmation_unmatched',
++            return await handled('memory_confirmation_unmatched',
+                            'Hiện không có yêu cầu ghi nhớ nào đang chờ xác nhận.')
+         timezone = 'Asia/Ho_Chi_Minh'
+         memory_mutation = asks_to_manage_memory(transcript)
+@@ -1017,7 +1201,7 @@
+                             context=audio_context, operation='memory.create',
+                             error_type=type(error).__name__)
+                 audio_context.check()
+-                return handled('memory_workflow',
++                return await handled('memory_workflow',
+                                'Bạn hãy nói rõ thông tin muốn ghi nhớ. Chưa có thông tin nào được lưu.')
+             trace_event('pa04.memory.semantic_create', 'END', started_at=semantic_started,
+                         context=audio_context, operation='memory.create',
+@@ -1028,7 +1212,7 @@
+                            for op in semantic_analysis.operations)):
+                 # An advisory result cannot be consumed by the memory writer
+                 # just because the initial phrase looked like a save request.
+-                return handled('memory_scope_reclassified',
++                return await handled('memory_scope_reclassified',
+                                await handle_validated_analysis(semantic_analysis))
+             # The semantic analysis is already complete and evidence checked;
+             # the established consent workflow receives it without reinference.
+@@ -1057,7 +1241,7 @@
+                                normalized=normalized, decision=confirmation.value, scope=scope,
+                                operation=confirmation_candidate['operation'] if confirmation_candidate else None)
+         if pending is None and scope == 'memory':
+-            return handled('memory_confirmation_unmatched',
++            return await handled('memory_confirmation_unmatched',
+                            '\u0048\u0069\u1ec7\u006e \u006b\u0068\u00f4\u006e\u0067 \u0063\u00f3 \u0079\u00ea\u0075 \u0063\u1ea7\u0075 \u0067\u0068\u0069 \u006e\u0068\u1edb \u006e\u00e0\u006f \u0111\u0061\u006e\u0067 \u0063\u0068\u1edd \u0078\u00e1\u0063 \u006e\u0068\u1ead\u006e.')
+         calendar_intent = None
+         if (pending is not None and confirmation == ConfirmationKind.OTHER
+@@ -1075,7 +1259,7 @@
+                 if scope == 'calendar':
+                     use_memory_workflow = False
+                 elif scope != 'memory':
+-                    return handled(
++                    return await handled(
+                         'confirmation_disambiguation',
+                         'Bạn đang có một yêu cầu lịch và một yêu cầu ghi nhớ cùng chờ. '
+                         'Bạn muốn xác nhận yêu cầu nào: lịch hay ghi nhớ?'
+@@ -1085,7 +1269,7 @@
+                 if calendar_intent in {'create', 'query', 'update', 'delete'}:
+                     use_memory_workflow = False
+                 else:
+-                    return handled(
++                    return await handled(
+                         'confirmation_disambiguation',
+                         'Bạn đang có một yêu cầu lịch và một yêu cầu ghi nhớ cùng chờ. '
+                         'Bạn muốn tiếp tục yêu cầu nào: lịch hay ghi nhớ?'
+@@ -1131,7 +1315,7 @@
+                         if pending is not None and pending.voice_memory_facts
+                         else '\u0042\u1ea1n mu\u1ed1n x\u00e1c nh\u1eadn, t\u1eeb ch\u1ed1i hay h\u1ee7y y\u00eau c\u1ea7u \u0111ang ch\u1edd?'
+                     )
+-                    return handled(
++                    return await handled(
+                         'confirmation_clarification',
+                         clarification
+                     )
+@@ -1143,7 +1327,7 @@
+                         if pending is not None and pending.voice_memory_facts
+                         else '\u0042\u1ea1n mu\u1ed1n x\u00e1c nh\u1eadn, t\u1eeb ch\u1ed1i hay h\u1ee7y y\u00eau c\u1ea7u \u0111ang ch\u1edd?'
+                     )
+-                return handled(
++                return await handled(
+                     'confirmation_clarification',
+                     clarification
+                 )
+@@ -1153,7 +1337,7 @@
+                         context=audio_context, operation='memory.create', status='ROUTED',
+                         expected_count=len(voice_create[1]) if voice_create[1] else 0)
+         if voice_create is not None and not voice_create[1]:
+-            return handled('memory_workflow', 'Nội dung này không được phép lưu vào trí nhớ.')
++            return await handled('memory_workflow', 'Nội dung này không được phép lưu vào trí nhớ.')
+         if use_memory_workflow and (pending is not None or voice_create is not None
+                                     or semantic_memory_create or memory_mutation):
+             await memory_sessions.claim(*memory_key, **memory_device)
+@@ -1162,10 +1346,10 @@
+                 if semantic_analysis is not None:
+                     audio_context.check()
+                     if session.key != semantic_key or not getattr(session, 'valid', False):
+-                        return handled('memory_workflow',
++                        return await handled('memory_workflow',
+                                        'Phiên ghi nhớ không còn hiệu lực. Bạn hãy nhắc lại yêu cầu.')
+                 if pending and pending.voice_memory_facts and pending.voice_memory_device != session.key.device_id:
+-                    return handled('memory_workflow', 'Yêu cầu ghi nhớ đang chờ thuộc phiên thiết bị khác.')
++                    return await handled('memory_workflow', 'Yêu cầu ghi nhớ đang chờ thuộc phiên thiết bị khác.')
+                 if (pending is not None or voice_create is not None
+                         or semantic_memory_create or memory_mutation):
+                     trusted = memory_write_context()
+@@ -1191,15 +1375,15 @@
+                         if voice_create is None and not (pending and pending.voice_memory_facts):
+                             raise
+                         await memory_sessions.save_pending(*memory_key, None, **memory_device)
+-                        return handled('memory_workflow', 'Yêu cầu ghi nhớ chưa sẵn sàng. Chưa có xác nhận lưu.')
++                        return await handled('memory_workflow', 'Yêu cầu ghi nhớ chưa sẵn sàng. Chưa có xác nhận lưu.')
+                     unchanged_memory = (result is pending and result.voice_memory_facts
+                                         and voice_create is None and not memory_mutation)
+                     if unchanged_memory:
+                         # The pending action did not consume the turn. Keep its exact revision.
+                         if read_memory:
+-                            return handled('memory', await handle_voice_memory(
++                            return await handled('memory', await handle_voice_memory(
+                                 session, transcript, audio_context, on_rows=remember_memory))
+-                        return handled(
++                        return await handled(
+                             'memory_workflow',
+                             'Bạn nói “Đồng ý” để lưu hoặc “Không đồng ý” để hủy nhé.'
+                         )
+@@ -1219,10 +1403,10 @@
+                             reply = voice_memory_consent_prompt(result.voice_memory_facts)
+                         else:
+                             reply = ' '.join(result.questions)
+-                        return handled('memory_workflow', reply)
++                        return await handled('memory_workflow', reply)
+                     else:
+                         await memory_sessions.save_pending(*memory_key, result, **memory_device)
+-                        return handled('memory_workflow', ' '.join(result.questions) or None)
++                        return await handled('memory_workflow', ' '.join(result.questions) or None)
+             finally:
+                 cleanup_started = time.monotonic()
+                 await memory_sessions.finish(*memory_key, transcript, None, **memory_device)
+@@ -1230,32 +1414,33 @@
+                             context=audio_context, operation='memory.create', status='FINISHED')
+ 
+     if pending is None and scope == 'memory':
+-        return handled('memory_confirmation_unmatched',
++        return await handled('memory_confirmation_unmatched',
+                        'Hiện không có yêu cầu ghi nhớ nào đang chờ xác nhận.')
+ 
+     if features in (('PA-02',), ('PA-11',)) and confirmation == ConfirmationKind.OTHER:
+         unavailable = _known_unavailable_voice_action(features, normalized)
+         if unavailable == 'task.priority_query':
+-            return handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ xem mức ưu tiên công việc.')
++            return await handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ xem mức ưu tiên công việc.')
+         if unavailable == 'task.update_priority':
+-            return handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ đổi mức ưu tiên. Công việc chưa thay đổi.')
+-        return handled('scoped_fallback', await semantic_fallback())
++            return await handled('tool_unavailable', 'Phiên giọng nói hiện chưa hỗ trợ đổi mức ưu tiên. Công việc chưa thay đổi.')
++        return await handled('scoped_fallback', await semantic_fallback())
+     if confirmation == ConfirmationKind.OTHER and (
+             features == ('PA-22',)
+             or (features == ('PA-12',) and 'ke hoach' not in normalized)):
+-        return handled('scoped_fallback', await semantic_fallback())
++        return await handled('scoped_fallback', await semantic_fallback())
+     memory_reply = await handle_voice_memory(session, transcript, audio_context, on_rows=remember_memory)
+     if memory_reply is not None:
+-        return handled('memory', memory_reply)
++        return await handled('memory', memory_reply)
+     if planning_flow is not None and not bypass_planning:
+         planning_reply = await planning_flow.handle(
+             transcript, audio_context,
++            tool_context=context,adapter=schedule,
+             other_pending=bool(calendar_pending or _memory_pending_confirmation_context(pending)))
+         if planning_reply is not None:
+-            return handled('planning', planning_reply)
++            return await handled('planning', planning_reply)
+     if features in (('PA-10',), ('PA-06',)) and confirmation == ConfirmationKind.OTHER and (
+             features == ('PA-10',) or not normalized.startswith('xem ')):
+-        return handled('scoped_fallback', await semantic_fallback())
++        return await handled('scoped_fallback', await semantic_fallback())
+     if features == ('PA-14',) and confirmation == ConfirmationKind.OTHER:
+         clear_check = (normalized.startswith(('kiem tra ', 'xem ', 'cho toi kiem tra '))
+                        or (' co ' in f' {normalized} ' and normalized.endswith(' khong')))
+@@ -1263,13 +1448,13 @@
+                  if clear_check else None)
+         if reply is None and clear_check:
+             reply = calendar_workflow.conflict_clarification(transcript)
+-        return handled('scoped_read', reply if reply is not None else await semantic_fallback())
++        return await handled('scoped_read', reply if reply is not None else await semantic_fallback())
+     reply = await calendar_workflow.query(
+         transcript, context, schedule, audio_context, preserve_pending=True)
+     if reply is not None:
+-        return handled('calendar_query', reply)
++        return await handled('calendar_query', reply)
+     if features == ('PA-18',) and confirmation == ConfirmationKind.OTHER:
+-        return handled('scoped_fallback', await semantic_fallback(
++        return await handled('scoped_fallback', await semantic_fallback(
+             explicit_report=calendar_workflow.is_explicit_report(transcript)))
+ 
+     # The Calendar handler may retire the last read context on a topic change.
+@@ -1307,25 +1492,25 @@
+                 and (features or _contextual_request(normalized)
+                      or calendar_workflow.has_collection_recovery_evidence(transcript))
+                 and calendar_workflow.collection_recovery_context(context) == collection):
+-            return handled('calendar_workflow', await recover_calendar_collection(collection))
++            return await handled('calendar_workflow', await recover_calendar_collection(collection))
+     if reply is not None:
+-        return handled('calendar_workflow', reply)
++        return await handled('calendar_workflow', reply)
+     # A memory-shaped request must terminate in the memory workflow. Falling
+     # through to the general LLM lets it fabricate a successful save response
+     # without a Backend commit or readback. Calendar routing has already had
+     # the opportunity to handle calendar operations above.
+     if asks_to_manage_memory(transcript) or is_unresolved_explicit_memory_create(transcript):
+-        return handled('memory_workflow',
++        return await handled('memory_workflow',
+                        'Tôi chưa thể xác định hoặc lưu thông tin ghi nhớ. Chưa có dữ liệu nào được lưu.')
+     # Calendar-looking requests must fail closed.  Do not hand an unhandled
+     # mutation to Gemma, which could produce a natural-language success claim
+     # without a Backend event ID or MySQL write receipt.
+     intent = calendar_workflow._calendar_intent(transcript)
+     if intent == 'create':
+-        return handled('calendar_create_fallback',
++        return await handled('calendar_create_fallback',
+                        'Lịch chưa được tạo vì hệ thống chưa xử lý được yêu cầu Calendar qua Backend.')
+     if intent == 'query':
+-        return handled('calendar_query_fallback', 'Hiện không thể truy vấn lịch qua Backend.')
++        return await handled('calendar_query_fallback', 'Hiện không thể truy vấn lịch qua Backend.')
+     candidates = tuple(dict.fromkeys(features + _weak_business_features(
+         normalized, context_features=contextual_features)))
+     if (confirmation == ConfirmationKind.OTHER and not preserve_calendar and not calendar_draft
+@@ -1335,22 +1520,22 @@
+             and not has_explicit_question_or_conditional_form(transcript)):
+         reply = await calendar_workflow.recover_update(
+             transcript, context, schedule, audio_context, analyzer)
+-        return handled('calendar_workflow', reply or 'Bạn muốn sửa lịch nào và thay đổi thông tin gì?')
++        return await handled('calendar_workflow', reply or 'Bạn muốn sửa lịch nào và thay đổi thông tin gì?')
+     if candidates and confirmation == ConfirmationKind.OTHER:
+         if candidates == features and not routing_context:
+-            return handled('scoped_fallback', await semantic_fallback())
+-        return handled('scoped_fallback', await semantic_fallback(
++            return await handled('scoped_fallback', await semantic_fallback())
++        return await handled('scoped_fallback', await semantic_fallback(
+             candidates=candidates, routing_context=routing_context))
+     if ordinary_chat and confirmation == ConfirmationKind.OTHER:
+-        return handled('general_chat', admit_general_chat())
++        return await handled('general_chat', admit_general_chat())
+     # Never replace an authoritative pending with an invented IDLE snapshot.
+     targets = pending_routes()
+     if targets:
+         question = next(iter(targets.values())).get('question') if len(targets) == 1 else None
+-        return handled('pending_clarification', question or
++        return await handled('pending_clarification', question or
+                        'Bạn muốn xác nhận, sửa hay hủy yêu cầu nào đang chờ?')
+     if confirmation != ConfirmationKind.OTHER:
+-        return handled('confirmation_without_pending', 'Bạn muốn xác nhận yêu cầu nào?')
++        return await handled('confirmation_without_pending', 'Bạn muốn xác nhận yêu cầu nào?')
+     # Absence of a business match is insufficient evidence for General Chat.
+     # Reuse the same scoped analyzer and turn budget used by pending recovery.
+     if analyzer is not None and getattr(session, 'valid', False):
+@@ -1364,12 +1549,12 @@
+             audio_context.check()
+             if session.key == original_key and session.valid and turn is not None:
+                 if turn.kind == 'chat':
+-                    return handled('general_chat', admit_general_chat())
++                    return await handled('general_chat', admit_general_chat())
+                 if turn.kind in ('new', 'query'):
+-                    return handled('recovered_request', await dispatch_recovered(turn))
++                    return await handled('recovered_request', await dispatch_recovered(turn))
+         except (UnderstandingError, LLMError, AudioError, ValueError):
+             audio_context.check()
+-    return handled('unresolved_request', 'Tôi chưa hiểu rõ. Bạn muốn tôi làm gì?')
++    return await handled('unresolved_request', 'Tôi chưa hiểu rõ. Bạn muốn tôi làm gì?')
+ 
+ 
+ def create_local_robot(state, ws, session, session_id, version):
+--- a/BE/test/planning-commit.spec.ts
++++ b/BE/test/planning-commit.spec.ts
+@@ -25,7 +25,7 @@
+         return [[{id:'9',title:draft.sessions[0].title,start_at:draft.sessions[0].starts_at,
+           end_at:draft.sessions[0].ends_at,status:'scheduled'}]];
+       if (sql.includes('INSERT INTO audit_logs')) {
+-        staged = { entity_id: args[1], metadata: { fingerprint: args[3] } };
++        staged = { entity_id: args[1], metadata: { fingerprint: args[3],events:JSON.parse(String(args[5])) } };
+       }
+       return [{ insertId: 9 }];
+     });
+@@ -49,8 +49,10 @@
+ 
+   it('commits a plan, linked event and task, then replays the durable receipt', async () => {
+     const { commit, connection, read } = setup();
+-    await expect(commit()).resolves.toEqual({ plan_id: '9', replay: false });
+-    await expect(commit()).resolves.toEqual({ plan_id: '9', replay: true });
++    const events=[{id:'9',title:draft.sessions[0].title,starts_at:draft.sessions[0].starts_at,
++                   ends_at:draft.sessions[0].ends_at}];
++    await expect(commit()).resolves.toEqual({ plan_id: '9', replay: false,events });
++    await expect(commit()).resolves.toEqual({ plan_id: '9', replay: true,events });
+     expect(read).toHaveBeenCalledTimes(1);
+     expect(read).toHaveBeenCalledWith('7', new Date(draft.period_start), new Date(draft.period_end), connection);
+     const inserts = connection.execute.mock.calls.filter(([sql]) => sql.startsWith('INSERT'));
+@@ -81,7 +83,7 @@
+     expect(connection.rollback).toHaveBeenCalledTimes(1);
+     expect(connection.commit).not.toHaveBeenCalled();
+     connection.execute.mockImplementation(original);
+-    await expect(commit()).resolves.toEqual({ plan_id: '9', replay: false });
++    await expect(commit()).resolves.toMatchObject({ plan_id: '9', replay: false });
+   });
+ 
+   it('checks effective occurrences, including recurrences, at commit time', async () => {
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -112,6 +112,7 @@
+         self.ttl = ttl_seconds
+         self._drafts = {}
+         self._task_drafts = {}
++        self._multi_intent = {}
+         self._recent_queries = {}
+         self._now = now or time.monotonic
+         self._clock = clock or (lambda: datetime.now(ZoneInfo(timezone)))
+@@ -1231,7 +1232,8 @@
+             return self._fail(draft, 'Backend không xác nhận được yêu cầu. Lịch chưa thay đổi.')
+         result = await self.mutate_saved('event.' + operation, payload['event_id'], payload, context,
+                                          adapter, request_context, proof['confirmation_proof'])
+-        self._drafts.pop(self._key(context), None)
++        if self._drafts.get(self._key(context)) is draft:
++            self._drafts.pop(self._key(context), None)
+         return result
+ 
+     @staticmethod
+@@ -2337,24 +2339,41 @@
+                 except (BackendError,HTTPError,TimeoutError):
+                     pass
+             self._task_drafts.pop(key, None)
++            if request_context is not None:
++                request_context.business_result = {'reference': draft, 'status': 'REJECTED', 'backend': None}
+             return 'Đã hủy đề xuất cảnh báo deadline.' if warning else 'Đã hủy bản nháp công việc.'
+         if task_confirm or control == ConfirmationKind.CONFIRM:
+             if not draft.get('args'):
+                 return 'Bản nháp công việc chưa đủ thông tin hoặc chưa được Backend chuẩn bị.'
+             draft['state'] = 'EXECUTING'
++            if request_context is not None:
++                request_context.business_result = {'reference': draft, 'status': 'UNKNOWN', 'backend': None}
+             try:
+                 tool = 'deadline.configure' if warning else 'task.update' if updating else 'task.create'
+                 result = await self._saved_tool(adapter, tool, draft['args'], context, request_context)
+             except (BackendError, HTTPError, TimeoutError):
+                 result = None
++            if self._task_drafts.get(key) is not draft:
++                if result and result.status=='SUCCESS' and result.backend_confirmed and result.receipt:
++                    if request_context is not None:
++                        request_context.business_result.update(status='SUCCESS',backend=result.data)
++                return 'Bản nháp đã thay đổi trong lúc xử lý. Giữ yêu cầu mới; hãy kiểm tra kết quả thao tác trước.'
+             if (updating or warning) and result and result.status == 'CONFLICT':
++                if request_context is not None:
++                    request_context.business_result.update(status='FAILED')
+                 self._task_drafts.pop(key, None)
+                 return 'Bản nháp hết hiệu lực hoặc công việc đã thay đổi. Bạn hãy xem lại trước khi cập nhật.'
+             if not result or result.status != 'SUCCESS' or not result.backend_confirmed or not result.receipt:
+                 draft['state'] = 'RECONCILING'
++                if result and result.status in ('VALIDATION_ERROR','FORBIDDEN','NOT_FOUND','CONFLICT'):
++                    if request_context is not None:
++                        request_context.business_result.update(status='FAILED')
++                    self._task_drafts.pop(key,None)
+                 action = 'cập nhật cảnh báo deadline cho' if warning else 'cập nhật' if updating else 'tạo'
+                 return f'Chưa xác minh được kết quả {action} công việc. Tôi sẽ không tự gửi lại yêu cầu.'
+             action = 'cập nhật' if updating else 'tạo'
++            if request_context is not None:
++                request_context.business_result.update(status='SUCCESS', backend=result.data)
+             self._task_drafts.pop(key, None)
+             if not updating and not warning and draft.get('requested_deadline_warning') is not None:
+                 following = {'created':self._now(),'deadline_warning':draft['requested_deadline_warning'],
+@@ -2819,6 +2838,9 @@
+ 
+     def cleanup(self):
+         now = self._now()
++        for key, value in list(self._multi_intent.items()):
++            if now - value['created'] > self.ttl:
++                self._multi_intent.pop(key, None)
+         for key, value in list(self._task_drafts.items()):
+             if now - value['created'] > self.ttl:
+                 self._task_drafts.pop(key, None)
+@@ -2829,6 +2851,7 @@
+                 self._recent_queries.pop(key, None)
+ 
+     def disconnect(self, context):
++        self._multi_intent.pop(self._key(context), None)
+         self.reminders.disconnect(context)
+         self._drafts.pop(self._key(context), None)
+         self._task_drafts.pop(self._key(context), None)
+@@ -2840,6 +2863,9 @@
+             return 'Chưa thể lưu lịch vì thiếu confirmation proof hợp lệ.'
+         payload = dict(arguments); payload.update(event_id=event_id, confirmed=True,
+                                                    confirmation_proof=confirmation_proof)
++        if request_context is not None:
++            request_context.business_result = {'reference': self._drafts.get(self._key(context)),
++                                               'status': 'UNKNOWN', 'backend': None}
+         mutation_started = time.monotonic()
+         trace_event('backend.mutation', 'START', started_at=mutation_started, context=context)
+         try:
+@@ -2862,6 +2888,8 @@
+                                    event_id=event_id, status=getattr(adapter, 'last_http_status', None),
+                                    result_status=result.status)
+         if result.status == 'CONFLICT':
++            if request_context is not None:
++                request_context.business_result.update(status='FAILED')
+             return 'Lịch hoặc tình trạng trùng đã thay đổi. Hãy yêu cầu lại để kiểm tra và xác nhận lại.'
+         if result.status != 'SUCCESS':
+             return 'Backend chưa xác nhận thay đổi lịch. Hãy kiểm tra lịch trước khi thử lại.'
+@@ -2903,6 +2931,8 @@
+                                    query_from=getattr(lookup,'from_iso',None), query_to=getattr(lookup,'to_iso',None))
+         if not verified:
+             return 'Backend đã phản hồi thao tác ghi, nhưng chưa xác minh được kết quả. Hệ thống sẽ không tự gửi lại.'
++        if request_context is not None:
++            request_context.business_result.update(status='SUCCESS', backend=result.data)
+         if operation=='event.update': return 'Đã cập nhật lịch.'
+         reply=('Đã xóa buổi đã chọn, giữ nguyên các buổi khác.' if payload.get('occurrence_start') else
+                'Đã xóa toàn bộ chuỗi.' if payload.get('edit_scope')=='series' else 'Đã xóa lịch.')
+@@ -3539,6 +3569,8 @@
+             draft['state'] = 'EXECUTING'
+             trace_event('calendar.create.execute', 'START', context=request_context,
+                         operation='event.create', status='confirmed')
++            if request_context is not None:
++                request_context.business_result = {'reference': draft, 'status': 'UNKNOWN', 'backend': None}
+             reply = await adapter.execute('event.create', args, context,
+                 operation_id=self._operation_id(), request_context=request_context)
+             trace_event('calendar.create.execute', 'END', context=request_context,
+@@ -3575,9 +3607,12 @@
+                         http_status=getattr(adapter, 'last_http_status', None))
+             if not verified:
+                 return self._fail(draft, 'Lịch chưa được xác nhận lưu trong MySQL; hệ thống sẽ không báo thành công.')
++            if request_context is not None:
++                request_context.business_result.update(status='SUCCESS', backend=reply.data)
+             draft['state'] = 'SUCCESS'
+             _trace('transition', context, state='COMPLETED', reason='read_after_write_verified')
+-            self._drafts.pop(key, None)
++            if self._drafts.get(key) is draft:
++                self._drafts.pop(key, None)
+             if draft.get('requested_reminder_offset') is not None:
+                 proposal = await self.reminders.offer(
+                     event_id, context, adapter, request_context, offset=draft['requested_reminder_offset'])
+--- a/AI_SERVER/tests/test_multi_intent_dispatch.py
++++ b/AI_SERVER/tests/test_multi_intent_dispatch.py
+@@ -0,0 +1,423 @@
++"""PA-23 acceptance via the production post-STT dispatcher, isolated adapters."""
++import asyncio
++from copy import deepcopy
++from datetime import datetime, time, timedelta
++from types import SimpleNamespace
++from uuid import UUID
++from zoneinfo import ZoneInfo
++
++import pytest
++
++from app.models.llm import ConversationKey
++from app.models.audio import AudioError, ErrorCode
++from app.personal_assistant.backend_schedule import BackendScheduleAdapter
++from app.personal_assistant.planning import PlanningEngine
++from app.personal_assistant.planning_context import PlanningCommitError
++from app.personal_assistant.planning_engine import PlanningContext
++from app.personal_assistant.schema import Analysis, Entities, Operation, Temporal
++from app.personal_assistant.tool_boundary import BackendToolReply
++from app.personal_assistant.execution_contracts import BackendReceipt
++from app.services.audio_context import AudioContext
++from app.services.calendar_voice import CalendarVoiceWorkflow
++from app.services.live_local import handle_local_voice_transcript
++from app.services.planning_voice import PlanningVoiceFlow
++
++ZONE = ZoneInfo('Asia/Ho_Chi_Minh')
++NOW = datetime(2030, 12, 3, 8, tzinfo=ZONE)
++KEY = ConversationKey('7', 'multi', '9')
++
++
++class Fixture:
++    def __init__(self, operations):
++        self.session = SimpleNamespace(key=KEY, valid=True, delegation_token='fixture')
++        self.calendar = CalendarVoiceWorkflow(clock=lambda: NOW)
++        self.operations = operations
++        self.text = ' và '.join(op.source_text for op in operations)
++        self.analysis = Analysis(raw_input=self.text,scope='pa',operations=operations,
++                                 model='fixture',timezone=ZONE.key,reference_time=NOW)
++        self.analyzer_calls = 0
++        self.calls = []
++        self.pending = {}
++        self.events = {}
++        self.reminders = []
++        self.fail_reminder = set()
++        self.unknown_reminder = set()
++        self.unknown_task = False
++        self.plan_fail = False
++        self.adapter = BackendScheduleAdapter('http://unused.invalid','fixture',delegation_provider=self.token)
++        self.adapter._task_write_exchange = self.task_exchange
++        self.adapter.reminder_exchange = self.reminder_exchange
++        self.adapter.reminder_notify_ready = True
++        self.plan_count = 0
++        fixture = self
++
++        class Reader:
++            saved_events = ()
++
++            async def read(self, session, period, request_context):
++                assert session.key == KEY
++                return PlanningContext(KEY,source_version='a'*64,wake_time=time(7),sleep_time=time(22))
++
++            async def commit(self, session, proposal, request_context):
++                fixture.plan_count += 1
++                if fixture.plan_fail:
++                    raise PlanningCommitError('CONFLICT')
++                rows = [dict(id=str(100+i),title=title,starts_at=start.isoformat(),
++                             ends_at=end.isoformat(),version='b'*64,status='scheduled')
++                        for i,(title,start,end) in enumerate(proposal.sessions)]
++                fixture.events = {row['id']:row for row in rows}
++                self.saved_events = tuple(rows)
++                return '50'
++
++        self.flow = PlanningVoiceFlow(PlanningEngine(self.session,Reader()),
++                                     clock=lambda:NOW,calendar=self.calendar)
++
++    async def analyze(self,*args,**kwargs):
++        self.analyzer_calls += 1
++        assert self.analyzer_calls == 1, 'Confirmation must not reanalyze the original request'
++        return self.analysis
++
++    async def token(self,*args):
++        return 'fixture'
++
++    async def say(self,text=None,session=None):
++        return await handle_local_voice_transcript(session or self.session,text or self.text,
++            AudioContext(deadline=None),self.adapter,self.calendar,KEY.session_id,
++            planning_flow=self.flow,understanding=self)
++
++    async def task_exchange(self,action,payload,context,*args,**kwargs):
++        assert (context.user_id,context.session_id,context.device_id)==('7','multi','9')
++        self.calls.append((action,deepcopy(payload)))
++        if action=='create-prepare':
++            key=str(UUID(int=len(self.pending)+1))
++            self.pending[key]=deepcopy(payload)
++            return {'pending_id':key}
++        assert action=='create-confirm'
++        if self.unknown_task and len([a for a,_ in self.calls if a==action])==1:
++            raise TimeoutError('Unknown write')
++        body=self.pending[payload['pending_id']]
++        return dict(id=str(len(self.calls)),user_id='7',title=body['title'],status='pending',
++                    priority=body.get('priority','MEDIUM'),due_at=body['due_at'],parent_task_id=None)
++
++    async def reminder_exchange(self,action,payload,context,*args):
++        assert context.user_id=='7' and context.device_id=='9'
++        self.calls.append((action,deepcopy(payload)))
++        if action=='events':
++            assert set(payload)=={'event_id'}, 'No name lookup for just-created plan events'
++            return {'items':[deepcopy(self.events[payload['event_id']])]}
++        if action=='query':return {'items':[]}
++        if action=='create-prepare':
++            key='r-'+payload['event_id'];self.pending[key]=deepcopy(payload)
++            return {'pending_id':key}
++        if action=='create-reject':return {'rejected':True}
++        assert action=='create-confirm'
++        body=self.pending[payload['pending_id']]
++        if body['event_id'] in self.unknown_reminder:raise TimeoutError('Unknown reminder result')
++        if body['event_id'] in self.fail_reminder:return {'conflict':True}
++        event=self.events[body['event_id']]
++        row=dict(id=str(len(self.reminders)+1),user_id='7',event_id=event['id'],channel='BOTH',
++                 status='pending',remind_at=(datetime.fromisoformat(event['starts_at'])-
++                 timedelta(minutes=body['offset_minutes'])).isoformat(),
++                 deliveries=[{'channel':'WEB'},{'channel':'VOICE','device_id':'9'}])
++        self.reminders.append(row)
++        return row
++
++
++def task(index,title):
++    text=f'Tạo công việc {title} hạn ngày 06/12/2030 lúc 9 giờ sáng'
++    return Operation(id=f'op{index}',intent='task.create',feature='PA-10',action='create',
++        source_text=text,entities=Entities(title=title,deadline=Temporal(
++            raw='ngày 06/12/2030 lúc 9 giờ sáng',date='2030-12-06',time='09:00')))
++
++
++def plan_operations():
++    text='Lập kế hoạch Piano 2 buổi mỗi buổi 30 phút ngày 04/12/2030'
++    return [Operation(id='op1',intent='plan.create',feature='PA-06',action='create',source_text=text,
++        entities=Entities(goal='Piano',session_count=2,duration_minutes=30,
++            start=Temporal(raw='04/12/2030',date='2030-12-04'),
++            end=Temporal(raw='04/12/2030',date='2030-12-04'))),
++        Operation(id='op2',intent='reminder.create',feature='PA-02',action='create',
++            source_text='tạo nhắc nhở trước 25 phút',depends_on=['op1'],
++            entities=Entities(reminder_offset_minutes=25))]
++
++
++@pytest.mark.parametrize('decision,status,mutations',[
++    ('Đồng ý','SUCCESS',2),('Không đồng ý','REJECTED',1),
++    ('Hủy toàn bộ chuỗi','CANCELLED',0)])
++def test_sequential_mutations_through_dispatcher(decision,status,mutations):
++    async def run():
++        f=Fixture([task(1,'Alpha'),task(2,'Beta')])
++        first=await f.say()
++        assert 'Alpha' in first and f.analyzer_calls==1,first
++        assert not any(a=='create-confirm' for a,_ in f.calls)
++        reply=await f.say(decision)
++        if status!='CANCELLED':
++            assert 'Beta' in reply,reply
++            await f.say('Đồng ý')
++        chain=next(iter(f.calendar._multi_intent.values()))
++        assert chain['steps'][0]['status']==status,chain
++        assert sum(a=='create-confirm' for a,_ in f.calls)==mutations
++        assert f.analyzer_calls==1
++        await f.say('Đồng ý')
++        assert sum(a=='create-confirm' for a,_ in f.calls)==mutations
++    asyncio.run(run())
++
++
++def test_unknown_mutation_advances_independent_step_without_replay():
++    async def run():
++        f=Fixture([task(1,'Alpha'),task(2,'Beta')]);f.unknown_task=True
++        await f.say();reply=await f.say('Đồng ý')
++        assert 'Beta' in reply,reply
++        await f.say('Đồng ý')
++        chain=next(iter(f.calendar._multi_intent.values()))
++        assert [s['status'] for s in chain['steps']]==['UNKNOWN','SUCCESS']
++        ids=[p['pending_id'] for a,p in f.calls if a=='create-confirm']
++        assert len(ids)==len(set(ids))==2
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize('failed',[False,True])
++def test_plan_many_reminders_through_dispatcher_with_partial_failure(failed):
++    async def run():
++        f=Fixture(plan_operations())
++        reply=await f.say()
++        assert '2/2' in reply and '25' in reply,reply
++        assert f.plan_count==0
++        reply=await f.say('Đồng ý')
++        assert f.plan_count==1 and 'đúng không' in reply,reply
++        assert not f.reminders
++        if failed:f.fail_reminder.add('100')
++        reply=await f.say('Đồng ý')
++        assert 'đúng không' in reply,reply
++        reply=await f.say('Đồng ý')
++        assert len(f.reminders)==(1 if failed else 2),reply
++        assert f.plan_count==1 and f.analyzer_calls==1
++        assert all(p['offset_minutes']==25 for a,p in f.calls if a=='create-prepare')
++        assert {d['channel'] for r in f.reminders for d in r['deliveries']}=={'WEB','VOICE'}
++    asyncio.run(run())
++
++
++def test_failed_plan_never_prepares_reminder():
++    async def run():
++        f=Fixture(plan_operations());f.plan_fail=True
++        await f.say();reply=await f.say('Đồng ý')
++        assert f.plan_count==1 and not f.calls and not f.reminders,reply
++    asyncio.run(run())
++
++
++def test_other_owner_cannot_confirm_or_replace_original_chain():
++    async def run():
++        f=Fixture([task(1,'Alpha'),task(2,'Beta')]);await f.say()
++        stranger=SimpleNamespace(key=ConversationKey('8','multi','10'),valid=True)
++        await f.say('Đồng ý',session=stranger)
++        assert not any(a=='create-confirm' for a,_ in f.calls)
++        assert next(iter(f.calendar._multi_intent.values()))['index']==0
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize('decision', ['Không đồng ý','Đồng ý'])
++def test_plan_reminder_rejection_or_unknown_keeps_plan_and_continues(decision):
++    async def run():
++        f=Fixture(plan_operations());await f.say();await f.say('Đồng ý')
++        if decision=='Đồng ý':f.unknown_reminder.add('100')
++        reply=await f.say(decision)
++        assert 'đúng không' in reply,reply
++        reply=await f.say('Đồng ý')
++        assert len(f.reminders)==1 and f.plan_count==1,reply
++        results=next(iter(f.calendar._multi_intent.values()))['reminder_results']
++        assert [r['status'] for r in results]==[
++            'REJECTED' if decision=='Không đồng ý' else 'UNKNOWN','SUCCESS']
++        assert sum(a=='create-confirm' and p['pending_id']=='r-100' for a,p in f.calls)==(decision=='Đồng ý')
++    asyncio.run(run())
++
++
++def test_existing_pending_blocks_new_chain_without_overwrite():
++    async def run():
++        f=Fixture([task(1,'Alpha'),task(2,'Beta')])
++        await f.say(task(1,'Existing').source_text)
++        original=next(iter(f.calendar._task_drafts.values()))
++        await f.say()
++        assert next(iter(f.calendar._task_drafts.values())) is original
++        assert not f.calendar._multi_intent
++        assert not any(a=='create-confirm' for a,_ in f.calls)
++    asyncio.run(run())
++
++
++def test_cancelling_remaining_chain_keeps_first_verified_result():
++    async def run():
++        f=Fixture([task(1,'Alpha'),task(2,'Beta')])
++        await f.say();await f.say('Đồng ý');await f.say('Hủy toàn bộ chuỗi')
++        chain=next(iter(f.calendar._multi_intent.values()))
++        assert [s['status'] for s in chain['steps']]==['SUCCESS','CANCELLED']
++        assert chain['steps'][0]['backend']['title']=='Alpha'
++        assert sum(a=='create-confirm' for a,_ in f.calls)==1
++    asyncio.run(run())
++
++
++def test_plan_reminder_whole_chain_cancel_keeps_plan():
++    async def run():
++        f=Fixture(plan_operations());await f.say();await f.say('Đồng ý')
++        reply=await f.say('Hủy toàn bộ chuỗi')
++        assert f.plan_count==1 and not f.reminders and not f.calendar.reminders._pending,reply
++        results=next(iter(f.calendar._multi_intent.values()))['reminder_results']
++        assert len(results)==2 and all(r['status']=='REJECTED' for r in results)
++    asyncio.run(run())
++
++
++def test_mixed_independent_plan_and_task_share_dispatcher():
++    async def run():
++        f=Fixture([plan_operations()[0],task(2,'Report')])
++        await f.say();reply=await f.say('Đồng ý')
++        assert 'Report' in reply and f.plan_count==1,reply
++        reply=await f.say('Đồng ý')
++        chain=next(iter(f.calendar._multi_intent.values()))
++        assert [s['status'] for s in chain['steps']]==['SUCCESS','SUCCESS'],reply
++        assert sum(a=='create-confirm' for a,_ in f.calls)==1
++        assert f.analyzer_calls==1
++    asyncio.run(run())
++
++
++def test_failed_independent_plan_continues_task_without_reminders():
++    async def run():
++        f=Fixture([plan_operations()[0],task(2,'Report')]);f.plan_fail=True
++        await f.say();reply=await f.say('Đồng ý')
++        assert 'Report' in reply and f.plan_count==1 and not f.reminders,reply
++        await f.say('Đồng ý')
++        chain=next(iter(f.calendar._multi_intent.values()))
++        assert [s['status'] for s in chain['steps']]==['FAILED','SUCCESS']
++    asyncio.run(run())
++
++
++def test_unrelated_pending_is_preserved_when_chain_advances():
++    async def run():
++        f=Fixture([task(1,'Alpha'),task(2,'Beta')]);await f.say()
++        key=next(iter(f.calendar._task_drafts))
++        other=dict(created=f.calendar._now(),operation='create',state='COLLECTING_INFO',title='Other')
++        f.calendar._drafts[key]=other
++        reply=await f.say('Xác nhận tạo công việc')
++        assert f.calendar._drafts[key] is other
++        chain=f.calendar._multi_intent[key]
++        assert chain['index']==1 and chain['steps'][1]['status']=='NOT_STARTED',reply
++        assert sum(a=='create-confirm' for a,_ in f.calls)==1
++    asyncio.run(run())
++
++
++def test_plan_saved_before_prepare_deadline_resumes_only_reminders():
++    async def run():
++        f=Fixture(plan_operations());await f.say()
++        exchange=f.adapter.reminder_exchange
++        async def expire(action,*args):
++            if action=='events':raise AudioError(ErrorCode.DEADLINE_EXCEEDED)
++            return await exchange(action,*args)
++        f.adapter.reminder_exchange=expire
++        with pytest.raises(AudioError):await f.say('Đồng ý')
++        assert f.plan_count==1 and f.flow.engine._saved=='50'
++        assert 'plan_reminder_queue' in next(iter(f.calendar.reminders._pending.values()))
++        f.adapter.reminder_exchange=exchange
++        reply=await f.say('Tiếp tục')
++        assert 'đúng không' in reply,reply
++        await f.say('Đồng ý');await f.say('Đồng ý')
++        assert f.plan_count==1 and len(f.reminders)==2 and f.analyzer_calls==1
++    asyncio.run(run())
++
++
++def test_replaced_pending_survives_previous_mutation_readback():
++    async def run():
++        f=Fixture([task(1,'Alpha'),task(2,'Beta')]);await f.say()
++        key=next(iter(f.calendar._task_drafts));exchange=f.adapter._task_write_exchange
++        replacement=dict(created=f.calendar._now(),title='Other',state='COLLECTING_INFO')
++        async def replace(action,*args,**kwargs):
++            result=await exchange(action,*args,**kwargs)
++            if action=='create-confirm':f.calendar._task_drafts[key]=replacement
++            return result
++        f.adapter._task_write_exchange=replace
++        await f.say('Đồng ý')
++        assert f.calendar._task_drafts[key] is replacement
++        chain=f.calendar._multi_intent[key]
++        assert chain['steps'][0]['status']=='SUCCESS' and chain['steps'][1]['status']=='NOT_STARTED'
++    asyncio.run(run())
++
++
++def test_task_priority_warning_dependency_dispatch_regression():
++    async def run():
++        operations=[task(1,'Report'),
++            Operation(id='op2',intent='priority.update',feature='PA-11',action='update',
++                source_text='đặt mức ưu tiên cao',depends_on=['op1'],entities=Entities(priority='high')),
++            Operation(id='op3',intent='deadline.update',feature='PA-22',action='update',
++                source_text='đổi cảnh báo deadline trước 2 ngày',depends_on=['op1'],
++                entities=Entities(deadline_warning_minutes=[2880]))]
++        f=Fixture(operations)
++        original=f.adapter.execute
++
++        async def configuration(task_id,*args):
++            f.calls.append(('warning-read',task_id))
++            return dict(id=task_id,user_id='7',title='Report',enabled=True,minutes=[4320,1440],revision='c'*64)
++
++        async def prepare(args,*_):
++            f.calls.append(('warning-prepare',args.model_dump()))
++            return {'pending_id':str(UUID(int=100))}
++
++        async def execute(tool,args,context,**kwargs):
++            if tool!='deadline.configure':return await original(tool,args,context,**kwargs)
++            f.calls.append(('warning-confirm',args.model_dump()))
++            return BackendToolReply('SUCCESS',dict(id=args.target_id,title='Report'),True,BackendReceipt(
++                execution_id='warning',tool_id=tool,operation_id=kwargs['operation_id'],
++                user_id=context.user_id,session_id=context.session_id,correlation_id=context.correlation_id))
++
++        f.adapter.deadline_configuration=configuration
++        f.adapter.prepare_deadline_configuration=prepare
++        f.adapter.execute=execute
++        reply=await f.say()
++        assert any(a=='create-prepare' for a,_ in f.calls),reply
++        prepared=next(p for a,p in f.calls if a=='create-prepare')
++        assert prepared['priority']=='HIGH'
++        reply=await f.say('Đồng ý')
++        assert 'Bạn đồng ý không' in reply,reply
++        assert not any(a=='warning-confirm' for a,_ in f.calls)
++        reply=await f.say('Đồng ý')
++        assert 'Đã cập nhật cảnh báo' in reply,reply
++        assert sum(a=='create-confirm' for a,_ in f.calls)==1
++        assert sum(a=='warning-confirm' for a,_ in f.calls)==1
++        assert f.analyzer_calls==1
++    asyncio.run(run())
++
++
++def test_calendar_reminder_dependency_dispatch_regression():
++    async def run():
++        text='Tạo lịch Piano ngày 04/12/2030 từ 9 giờ sáng đến 10 giờ sáng'
++        operations=[Operation(id='op1',intent='calendar.create',feature='PA-01',action='create',source_text=text,
++            entities=Entities(title='Piano',start=Temporal(raw='ngày 04/12/2030 từ 9 giờ sáng',date='2030-12-04',time='09:00'),
++                end=Temporal(raw='10 giờ sáng',time='10:00'))),
++            plan_operations()[1]]
++        f=Fixture(operations);original=f.adapter.execute
++
++        async def prepare(operation,payload,*_):
++            f.event_payload=deepcopy(payload)
++            return {'pending_id':'calendar-proof'}
++
++        async def confirm(pending,payload,*_):
++            assert pending=='calendar-proof' and payload==f.event_payload
++            return {'confirmation_proof':'server-proof'}
++
++        async def execute(tool,args,context,**kwargs):
++            if tool=='event.check_conflict':return BackendToolReply('SUCCESS',{'has_conflict':False,'conflict_version':'d'*64})
++            if tool=='event.create':
++                f.calls.append((tool,deepcopy(args)))
++                assert args['confirmation_proof']=='server-proof'
++                f.events['100']={'id':'100','title':args['title'],'starts_at':args['starts_at'],
++                    'ends_at':args['ends_at'],'version':'b'*64,'status':'scheduled'}
++                return BackendToolReply('SUCCESS',{'id':'100'},True)
++            if tool=='schedule.query':return BackendToolReply('SUCCESS',{'items':list(f.events.values())})
++            return await original(tool,args,context,**kwargs)
++
++        f.adapter.prepare_confirmation=prepare;f.adapter.confirm_confirmation=confirm;f.adapter.execute=execute
++        reply=await f.say()
++        assert 'xác nhận' in reply,reply
++        reply=await f.say('Đồng ý')
++        assert 'Đã lưu lịch' in reply and 'đúng không' in reply,reply
++        assert not f.reminders
++        reply=await f.say('Đồng ý')
++        assert 'Đã đặt nhắc nhở' in reply and len(f.reminders)==1,reply
++        assert sum(a=='event.create' for a,_ in f.calls)==1
++        assert f.analyzer_calls==1
++    asyncio.run(run())

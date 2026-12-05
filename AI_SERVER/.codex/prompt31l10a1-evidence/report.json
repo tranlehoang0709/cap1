@@ -1,0 +1,21 @@
+{
+  "status": "PARTIAL",
+  "tests_passed": 23,
+  "safety_xfailed": 3,
+  "production_file": "app/services/live_local.py",
+  "added": 36,
+  "deleted": 5,
+  "implemented": [
+    "Clear CREATE admission before native chat using existing intent and temporal parser",
+    "Workflow-owned execution evidence scoped to session key",
+    "Existing reconciliation utterance path checks receipt without mutation",
+    "General Chat still admitted if direct path has no result"
+  ],
+  "limits": [
+    "Arbitrary followup such as da tao chua still not proven routed to execution context without semantic interpretation",
+    "Free-form text-only false success and Memory absence remain open",
+    "Tests are dispatcher/mock Backend targeted checks, no runtime deployment",
+    "No write grant, restart, real mutation or inference"
+  ],
+  "test_lines": 46
+}

@@ -59,6 +59,35 @@ def test_pa06_b01_merge_overlap_nested_adjacent_and_half_open():
         interval(1, 7, 8), interval(1, 10, 12))
 
 
+def test_direct_availability_and_numbered_plan_share_allocator_without_model():
+    from app.services.calendar_voice import CalendarVoiceWorkflow
+    from app.services.planning_voice import PlanningVoiceFlow
+
+    class ContextReader:
+        async def read(self, session, period, request_context):
+            return PlanningContext(KEY, busy=(interval(1, 7, 9), interval(1, 8, 10)))
+
+        async def commit(self, *args):
+            raise AssertionError('Preview must not write')
+
+    async def run():
+        engine = PlanningEngine(SimpleNamespace(key=KEY,valid=True), ContextReader())
+        flow = PlanningVoiceFlow(engine,clock=lambda:NOW,calendar=CalendarVoiceWorkflow(clock=lambda:NOW))
+        reply = await flow.handle('Tìm khung giờ rảnh 30 phút ngày mai', RequestContext())
+        assert '00:00 đến 00:30' in reply and '10:00 đến 10:30' in reply
+        assert engine.current is None
+        request = 'Lập kế hoạch Piano 2 buổi, mỗi buổi 30 phút vào buổi sáng ngày mai'
+        reply = await flow.handle(request,RequestContext())
+        assert '2/2 buổi' in reply
+        assert [slot.duration_minutes for slot in engine.current.allocation.slots] == [30,30]
+        slots = engine.current.allocation.slots
+        assert all(not slot.interval.intersection(interval(1,7,10)) for slot in slots)
+        assert slots[0].interval.end <= slots[1].interval.start
+        assert engine.current.dialogue.confirmation=='UNCONFIRMED'
+        assert 'hủy' in await flow.handle('Không đồng ý',RequestContext())
+    asyncio.run(run())
+
+
 def test_pa06_b02_occurrence_exceptions_and_overnight_utc_boundary():
     overnight = Interval(at(1, 21), at(2, 1))
     boundary = interval(2, 0, 8)
@@ -205,9 +234,10 @@ class FakeGemma:
         return json.dumps(next(self.answers))
 
 
-class RequestContext:
-    async def run(self, callback):
-        return await callback()
+from app.services.audio_context import AudioContext
+
+def RequestContext():
+    return AudioContext(deadline=None)
 
 
 def proposal(text, planning_type, entities=None, **details):
@@ -323,8 +353,8 @@ def test_pa06_d03_direct_semantic_irrelevant_and_unknown_habits():
         assert not fake.calls
         assert await semantic.habit('Học đàn', habits, 'fixture', KEY, ctx) == habits[1]
         assert await semantic.habit('Nộp thuế', habits, 'fixture', KEY, ctx) is None
-        with pytest.raises(ValueError):
-            await semantic.habit('Đọc sách', habits, 'fixture', KEY, ctx)
+        assert await semantic.habit('Đọc sách', habits, 'fixture', KEY, ctx) is None
+        assert len(fake.calls) == 3
     asyncio.run(run())
 
 
@@ -514,7 +544,7 @@ def test_planning_context_expands_daily_rule_and_excludes_cancelled_occurrence()
     assert result.source_version == 'c' * 64
 
 
-def test_voice_planning_routes_explicit_input_then_replays_same_save_payload():
+def test_voice_planning_routes_explicit_input_then_reconciles_without_replay():
     from app.services.planning_voice import PlanningVoiceFlow
 
     class Writer(Reader):
@@ -529,6 +559,10 @@ def test_voice_planning_routes_explicit_input_then_replays_same_save_payload():
             if len(self.payloads) == 1:
                 raise PlanningCommitError('TIMEOUT')
             return '12'
+
+        async def reconcile(self,session,proposal,request_context):
+            assert proposal.payload()==self.payloads[0]
+            return {'status':'SUCCESS','data':{'plan_id':'12'}}
 
     writer = Writer()
     request = 'Lên kế hoạch luyện đàn ngày mai hai buổi, mỗi buổi 30 phút'
@@ -549,9 +583,9 @@ def test_voice_planning_routes_explicit_input_then_replays_same_save_payload():
         assert not writer.payloads
         assert 'Chưa nhận được xác nhận' in await flow.handle('Đồng ý, lưu kế hoạch đi', RequestContext())
         assert 'Đã lưu kế hoạch' in await flow.handle('Đồng ý, lưu kế hoạch đi', RequestContext())
-        assert writer.payloads[0] == writer.payloads[1]
+        assert len(writer.payloads)==1
         assert 'Mã kế hoạch là 12' in await flow.handle('Xác nhận', RequestContext())
-        assert len(writer.payloads) == 2
+        assert len(writer.payloads) == 1
         session.valid = False
         with pytest.raises(PermissionError):
             await flow.handle('Xác nhận', RequestContext())

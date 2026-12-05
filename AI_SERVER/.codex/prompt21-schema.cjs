@@ -1,0 +1,10 @@
+const root=process.cwd();
+require(root+'/BE/node_modules/dotenv').config({path:root+'/BE/.env',quiet:true});
+const mysql=require(root+'/BE/node_modules/mysql2/promise');
+(async()=>{const c=await mysql.createConnection({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:process.env.DB_NAME,timezone:'Z'});
+try {await c.query('SET TRANSACTION READ ONLY');await c.beginTransaction();
+const [columns]=await c.query("SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('personal_tasks','personal_reminders','reminder_deliveries','users')");
+const [count]=await c.query("SELECT COUNT(*) AS tables_count FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'");
+require('fs').writeFileSync(root+'/AI_SERVER/.codex/prompt21-schema-readonly.json',JSON.stringify({source:'BE/.env; not proof of active process environment',count,columns},null,2));
+console.log(JSON.stringify({count,task_columns:columns.filter(r=>r.TABLE_NAME==='personal_tasks').map(r=>r.COLUMN_NAME),user_timezone:columns.filter(r=>r.TABLE_NAME==='users'&&/timezone/.test(r.COLUMN_NAME))}));
+}finally{await c.rollback();await c.end();}})().catch(e=>{console.error(e.code||e.name);process.exitCode=1;});

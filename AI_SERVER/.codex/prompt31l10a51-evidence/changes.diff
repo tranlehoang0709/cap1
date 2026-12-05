@@ -1,0 +1,272 @@
+--- before/AI_SERVER/app/services/device_auth.py
++++ after/AI_SERVER/app/services/device_auth.py
+@@ -84,11 +84,10 @@
+     async def calendar_delegation(self, scope, context):
+         if not self.valid:
+             raise BackendError(BackendCode.BINDING)
+-        task_scope = scope in ('task.query', 'task.create', 'task.update', 'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.delivery')
+-        options = {'expected_owner': self.key.user_id} if task_scope else {}
++        options = {'expected_owner': self.key.user_id}
+         result = await self.client.issue_device_delegation(
+             self._proof, self.key.session_id, uuid4().hex, scope, context, **options)
+-        if task_scope and (not self.valid or
++        if (not self.valid or
+                 (result.scope, result.session_id, result.device_id) !=
+                 (scope, self.key.session_id, self.key.device_id)):
+             raise BackendError(BackendCode.BINDING)
+--- before/AI_SERVER/.codex/prompt31l9b2-evidence/start_isolated.py
++++ after/AI_SERVER/.codex/prompt31l9b2-evidence/start_isolated.py
+@@ -166,6 +166,7 @@
+         try:result=original_factory(*args,**kwargs)
+         finally:os.environ['CALENDAR_VOICE_WRITES_ENABLED']='false'
+         if allowed:
++            CREATE_SESSIONS.clear()  # Retire the previous authenticated test session.
+             CREATE_SESSIONS.add(key.session_id)
+             grants=[{'userId':str(key.user_id),'deviceId':str(key.device_id),'sessionId':key.session_id,
+                 'expiresAt':CREATE_TEST['expiresAt'],'title':p['title'],'startsAt':p['starts_at'],
+@@ -195,7 +196,7 @@
+         os.environ['PA01_DIAG_CAPTURE_TURNS']='100'
+         diagnostic._pa01_capture_deadline=time.monotonic()+3600
+         pointer=json.loads((OUT/'active-capture.json').read_text())
+-        pointer.update(capture_seconds=3600,max_turns=100)
++        pointer.update(capture_seconds=3600,max_turns=20)
+         (OUT/'active-capture.json').write_text(json.dumps(pointer,indent=2),encoding='utf-8')
+     diagnostic._PA01_CAPTURE_STAGES |= {'native.request','native.response','native.backend_read','native.turn',
+         'native.validation','native.workflow_result','native.workflow_backend','native.reminder_backend',
+--- before/BE/src/modules/devices/devices.service.ts
++++ after/BE/src/modules/devices/devices.service.ts
+@@ -4,9 +4,43 @@
+ import { DevicesServiceError } from './devices.errors';
+ import { PairingService } from '../pairing/pairing.service';
+ import { DevicePrincipal, DeviceRecord, PairingRequestRecord } from './devices.types';
++import { ConfigService } from '@nestjs/config';
++
++export function isolatedDeviceGrant(config: ConfigService, userId: string, deviceId: string) {
++  if (process.env.NODE_ENV !== 'test' || config.get('database.host') !== '127.0.0.1'
++    || config.get('database.port') !== 43316 || config.get('database.name') !== 'aiva_iot_test_31i2') return;
++  let grants: any;
++  try { grants = JSON.parse(config.get<string>('toolExecution.isolatedCalendarCreateGrants') || '[]'); }
++  catch { return; }
++  return Array.isArray(grants) ? grants.find(g => g?.mode === 'natural' && g.maxCreates === 10
++    && g.userId === userId && g.deviceId === deviceId && !!deviceId
++    && Number.isFinite(Date.parse(g.expiresAt)) && Date.now() < Date.parse(g.expiresAt)
++    && Date.parse(g.expiresAt) - Date.now() <= 3600000) : undefined;
++}
+ 
+ @Injectable()
+ export class DevicesService {
++  private readonly toolSessions = new Map<string, {owner: string; session: string; expires: number; retired: Set<string>}>();
++
++  // Credential, owner and account checks precede this binding at delegation issuance.
++  activateToolSession(owner: string, device: string, session: string, expiresAt: string) {
++    const expires = Date.parse(expiresAt), previous = this.toolSessions.get(device);
++    if (!session || !Number.isFinite(expires) || expires <= Date.now()) throw new ForbiddenException('Grant expired');
++    if (previous && previous.expires > Date.now()) {
++      if (previous.owner !== owner || previous.expires !== expires || previous.retired.has(session))
++        throw new ForbiddenException('Retired or mismatched device session');
++      if (previous.session !== session) previous.retired.add(previous.session);
++      this.toolSessions.set(device, {...previous, session});
++    } else this.toolSessions.set(device, {owner, session, expires, retired: new Set()});
++  }
++
++  assertToolSession(owner: string, device: string, session: string, expiresAt: string) {
++    const active = this.toolSessions.get(device);
++    if (!active || active.owner !== owner || active.session !== session
++      || active.expires !== Date.parse(expiresAt) || active.expires <= Date.now())
++      throw new ForbiddenException('Inactive device session');
++  }
++
+   constructor(private readonly repository: DevicesRepository, private readonly pairing: PairingService) {}
+ 
+   async register(uid: string, name?: string, model?: string, actorId: string | null = null) {
+--- before/BE/src/modules/auth/auth.service.ts
++++ after/BE/src/modules/auth/auth.service.ts
+@@ -17,7 +17,7 @@
+ import { AuthRepository, OtpPurpose } from './auth.repository';
+ import { AccessTokenPayload, RefreshTokenPayload, ToolDelegationPayload, TokenPair } from './auth.types';
+ import { SmtpMailerService } from './smtp-mailer.service';
+-import { DevicesService } from '../devices/devices.service';
++import { DevicesService, isolatedDeviceGrant } from '../devices/devices.service';
+ 
+ const OTP_TTL_MS = 5 * 60 * 1000;
+ const OTP_MAX_ATTEMPTS = 5;
+@@ -407,7 +407,15 @@
+       if ((input.expectedOwner !== undefined || ['task.query', 'task.create', 'task.update', 'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.delivery'].includes(input.scope)) && owner !== input.expectedOwner) {
+         throw new UnauthorizedException('Device owner does not match the active session');
+       }
+-      return await this.issueToolDelegation(owner, input.scope, input.sessionId, principal.deviceId);
++      const grant = isolatedDeviceGrant(this.config, owner, principal.deviceId);
++      if (grant?.allowReconnect === true && input.scope === 'event.create') {
++        if (input.expectedOwner !== owner) throw new UnauthorizedException('Expected owner required');
++        this.devices!.assertToolSession(owner, principal.deviceId, input.sessionId, grant.expiresAt);
++      }
++      const result = await this.issueToolDelegation(owner, input.scope, input.sessionId, principal.deviceId);
++      if (grant?.allowReconnect === true && input.scope === 'schedule.query')
++        this.devices!.activateToolSession(owner, principal.deviceId, input.sessionId, grant.expiresAt);
++      return result;
+     } catch (error) {
+       this.consumedDeviceProofNonces.delete(input.proofNonce);
+       const detail = error instanceof Error
+--- before/BE/src/modules/calendar/tool-execution.controller.ts
++++ after/BE/src/modules/calendar/tool-execution.controller.ts
+@@ -12,7 +12,7 @@
+ import { ListRemindersQueryDto, ListTasksQueryDto, ResolveTaskReferenceDto } from '../personal-assistant/dto/personal-assistant.dto';
+ import { PersonalAssistantService } from '../personal-assistant/personal-assistant.service';
+ import { ToolReminderAttemptDto, ToolReminderChangeDto, ToolReminderChangeCommitDto, ToolReminderEventQueryDto, ToolReminderPrepareDto, ToolSeriesReminderPrepareDto, ToolReminderQueryDto, ToolTaskUpdateDto } from './tool-execution.dto';
+-import { DevicesService } from '../devices/devices.service';
++import { DevicesService, isolatedDeviceGrant } from '../devices/devices.service';
+ import { CalendarConfirmationService } from './confirmation.service';
+ import { ToolExecutionReceiptDto } from './tool-execution.dto';
+ 
+@@ -804,7 +804,12 @@
+       const payload = await this.jwt.verifyAsync<{ sub: string; typ: string; scope: string; sid: string; did?: string }>(token, { secret: this.config.getOrThrow<string>('auth.accessTokenSecret'), issuer: 'aiva-iot', audience: 'aiva-backend-tool-execution' });
+       if (payload.typ !== 'tool_delegation' || payload.scope !== scope || payload.sid !== sessionId || !payload.sub) throw new Error();
+       if (payload.did !== undefined && (!deviceId || payload.did !== deviceId)) throw new Error();
+-      if (payload.did !== undefined) await this.devices.getOwned(payload.sub, payload.did);
++      if (payload.did !== undefined) {
++        await this.devices.getOwned(payload.sub, payload.did);
++        const grant = isolatedDeviceGrant(this.config, payload.sub, payload.did);
++        if (scope === 'event.create' && grant?.allowReconnect === true)
++          this.devices.assertToolSession(payload.sub, payload.did, sessionId, grant.expiresAt);
++      }
+       const user = await this.users.getUserById(payload.sub); const role = await this.users.getUserRole(payload.sub);
+       if (user.status !== 'active' || !user.email_verified_at) throw new Error();
+       return { user: { id: user.id, email: user.email, display_name: user.display_name, role }, payload };
+@@ -824,11 +829,12 @@
+       try { grants = JSON.parse(this.config.get<string>('toolExecution.isolatedCalendarCreateGrants') || '[]'); }
+       catch { throw new ForbiddenException('Invalid isolated Calendar grant'); }
+       if (Array.isArray(grants)) {
+-        const natural=grants.find(g=>g && g.mode==='natural' && g.maxCreates===10
+-          && g.userId===userId && g.deviceId===deviceId && !!deviceId && g.sessionId===sessionId && !!sessionId
+-          && Number.isFinite(Date.parse(g.expiresAt)) && Date.now()<Date.parse(g.expiresAt)
+-          && Date.parse(g.expiresAt)-Date.now()<=60*60*1000);
+-        if (natural) return {userId,deviceId:deviceId!,sessionId:sessionId!,expiresAt:natural.expiresAt,maxCreates:10};
++        const natural = deviceId && isolatedDeviceGrant(this.config, userId, deviceId);
++        if (natural && sessionId) {
++          if (natural.allowReconnect === true) this.devices.assertToolSession(userId, deviceId!, sessionId, natural.expiresAt);
++          else if (natural.sessionId !== sessionId) throw new ForbiddenException('Calendar grant session mismatch');
++          return {userId,deviceId:deviceId!,sessionId,expiresAt:natural.expiresAt,maxCreates:10};
++        }
+       }
+       if (Array.isArray(grants) && grants.some(g => g && typeof g === 'object'
+         && g.userId === userId && g.deviceId === deviceId && !!deviceId
+--- before/BE/src/modules/calendar/voice-mutation.ts
++++ after/BE/src/modules/calendar/voice-mutation.ts
+@@ -251,8 +251,8 @@
+         // every other voice mutation for this owner. Replays returned earlier.
+         const [used]=await c.execute<any[]>(`SELECT COUNT(*) AS used FROM personal_events
+           WHERE user_id=? AND created_at>=UTC_TIMESTAMP()-INTERVAL 60 MINUTE
+-          AND JSON_SEARCH(voice_mutation_receipts,'one',?,NULL,'$.*.session_id') IS NOT NULL
+-          AND JSON_SEARCH(voice_mutation_receipts,'one',?,NULL,'$.*.device_id') IS NOT NULL`,[v.userId,v.sessionId,v.deviceId]);
++          AND voice_create_key IS NOT NULL
++          AND JSON_SEARCH(voice_mutation_receipts,'one',?,NULL,'$.*.device_id') IS NOT NULL`,[v.userId,v.deviceId]);
+         if (Number(used[0].used)>=quota.maxCreates) throw new ForbiddenException('Calendar CREATE test quota exhausted');
+       }
+       const [overlaps]=await c.execute<any[]>(
+--- before/BE/test/calendar-natural-create-quota.spec.ts
++++ after/BE/test/calendar-natural-create-quota.spec.ts
+@@ -12,11 +12,14 @@
+   await expect(controller().assertCalendarWriteAllowed(op,u,d,{},undefined,s)).rejects.toMatchObject({status:403});
+  await expect(controller({...grant,expiresAt:new Date(0).toISOString()}).assertCalendarWriteAllowed('create','9','6',{},undefined,'test')).rejects.toMatchObject({status:403});
+ });
+-it('checks quota after user lock, rejects eleventh create and rolls back',async()=>{
++it.each(['test','reconnected'])('keeps quota under user lock in session %s',async(sessionId)=>{
+  const sql:string[]=[];const c={beginTransaction:jest.fn(),commit:jest.fn(),rollback:jest.fn(),release:jest.fn(),execute:jest.fn(async(q:string)=>{sql.push(q);return [q.includes('COUNT(*)')?[{used:10}]:[]];})};
+- await expect(executeVoiceMutation({getConnection:async()=>c} as any,v,grant)).rejects.toMatchObject({status:403});
++ await expect(executeVoiceMutation({getConnection:async()=>c} as any,{...v,sessionId},{...grant,sessionId})).rejects.toMatchObject({status:403});
+  expect(sql[0]).toContain('FOR UPDATE');expect(sql.findIndex(x=>x.includes('voice_create_key'))).toBeLessThan(sql.findIndex(x=>x.includes('COUNT(*)')));
+  expect(c.rollback).toHaveBeenCalled();expect(c.commit).not.toHaveBeenCalled();
++ const countCall=c.execute.mock.calls.find(([q])=>q.includes('COUNT(*)'))!;
++ expect(countCall[0]).not.toContain('$.*.session_id');
++ expect(countCall[0]).toContain('voice_create_key IS NOT NULL');
+ });
+ it('replay returns original id before quota counting or insertion',async()=>{
+  const key=createHash('sha256').update('create:same').digest('hex');const c={beginTransaction:jest.fn(),commit:jest.fn(),rollback:jest.fn(),release:jest.fn(),execute:jest.fn(async(q:string)=>[q.includes('voice_create_key')?[{id:'86',voice_mutation_receipts:{[key]:{payload_hash:payloadHash(v)}}}]:[]])};
+--- before/BE/test/reconnect-authorization.spec.ts
++++ after/BE/test/reconnect-authorization.spec.ts
+@@ -0,0 +1,57 @@
++import { ConfigService } from '@nestjs/config';
++import { DevicesService, isolatedDeviceGrant } from '../src/modules/devices/devices.service';
++import { ToolExecutionController } from '../src/modules/calendar/tool-execution.controller';
++import { AuthService } from '../src/modules/auth/auth.service';
++import { CalendarConfirmationService } from '../src/modules/calendar/confirmation.service';
++
++const expiresAt = new Date(Date.now()+1800000).toISOString();
++const grant = {mode:'natural',userId:'9',deviceId:'6',sessionId:'old',allowReconnect:true,maxCreates:10,expiresAt};
++function setup(g:any=grant) {
++ const config=new ConfigService({database:{host:'127.0.0.1',port:43316,name:'aiva_iot_test_31i2'},toolExecution:{isolatedCalendarCreateGrants:JSON.stringify([g]),calendarWritesEnabled:false}});
++ const devices=new DevicesService(null as any,null as any);
++ const controller=new ToolExecutionController(null as any,config,null as any,null as any,devices) as any;
++ return {config,devices,controller};
++}
++it('rebinds without reviving retired sessions or extending expiry',async()=>{
++ const {devices,controller}=setup();
++ devices.activateToolSession('9','6','old',expiresAt);
++ expect(await controller.assertCalendarWriteAllowed('create','9','6',{},undefined,'old')).toMatchObject({expiresAt,maxCreates:10});
++ devices.activateToolSession('9','6','new',expiresAt);
++ expect(await controller.assertCalendarWriteAllowed('create','9','6',{},undefined,'new')).toMatchObject({expiresAt,maxCreates:10});
++ await expect(controller.assertCalendarWriteAllowed('create','9','6',{},undefined,'old')).rejects.toMatchObject({status:403});
++ expect(()=>devices.activateToolSession('9','6','old',expiresAt)).toThrow();
++ expect(()=>devices.activateToolSession('9','6','new',new Date(Date.parse(expiresAt)+1000).toISOString())).toThrow();
++ for(const [op,u,d] of [['create','10','6'],['create','9','4'],['update','9','6'],['delete','9','6']])
++  await expect(controller.assertCalendarWriteAllowed(op,u,d,{},undefined,'new')).rejects.toMatchObject({status:403});
++});
++it('expired grants and missing authentication fail closed',async()=>{
++ const {config,controller,devices}=setup({...grant,expiresAt:new Date(0).toISOString()});
++ expect(isolatedDeviceGrant(config,'9','6')).toBeUndefined();
++ expect(()=>devices.activateToolSession('9','6','new',new Date(0).toISOString())).toThrow();
++ await expect(controller.assertCalendarWriteAllowed('create','9','6',{},undefined,'new')).rejects.toMatchObject({status:403});
++ await expect(setup().controller.assertCalendarWriteAllowed('create','9','6',{},undefined,'new')).rejects.toMatchObject({status:403});
++});
++it('credential-authenticated reconnect issues new delegation and rejects old binding',async()=>{
++ const {config,devices}=setup();
++ config.set('DEVICE_AUTH_CONTRACT_APPROVED','true');config.set('auth.accessTokenSecret','test');
++ jest.spyOn(devices,'verifyCredential').mockResolvedValue({deviceId:'6',deviceUid:'fixture'} as any);
++ jest.spyOn(devices,'ownerForDevice').mockResolvedValue('9');
++ jest.spyOn(devices,'getOwned').mockResolvedValue({} as any);
++ const auth=new AuthService(null as any,{canLogin:async()=>({allowed:true})} as any,
++   {signAsync:async(p:any)=>JSON.stringify(p)} as any,config,undefined,devices);
++ let nonce=0;
++ const issue=(sessionId:string,scope:any,expectedOwner='9')=>auth.issueDeviceToolDelegation({deviceUid:'fixture',credential:'private',sessionId,scope,expectedOwner,proofNonce:String(++nonce)});
++ await issue('old','schedule.query');await issue('old','event.create');
++ await expect(issue('evil','schedule.query','10')).rejects.toMatchObject({status:401});
++ devices.assertToolSession('9','6','old',expiresAt);
++ await issue('new','schedule.query');
++ expect(await issue('new','event.create')).toMatchObject({session_id:'new',device_id:'6'});
++ await expect(issue('old','event.create')).rejects.toMatchObject({status:403});
++ await expect(issue('old','schedule.query')).rejects.toMatchObject({status:403});
++});
++it('pending and confirmation proof do not migrate to a different session',()=>{
++ const confirmations=new CalendarConfirmationService(new ConfigService({toolExecution:{voiceMutationSecret:'test-only-secret'}}));
++ const payload={title:'fixture',starts_at:'2027-01-01T00:00:00Z',ends_at:'2027-01-01T01:00:00Z',timezone:'UTC',idempotency_key:'new',allow_conflict:false,conflict_version:'a'.repeat(64)};
++ const p=confirmations.prepare({userId:'9',deviceId:'6',sessionId:'old',operation:'create',payload});
++ expect(()=>confirmations.confirm(p.pending_id,'9','6','new',payload,'event.create')).toThrow();
++});
+--- before/AI_SERVER/tests/test_reconnect_authorization_31l10a51.py
++++ after/AI_SERVER/tests/test_reconnect_authorization_31l10a51.py
+@@ -0,0 +1,25 @@
++import pytest
++import asyncio
++from types import SimpleNamespace
++from unittest.mock import AsyncMock
++from app.services.device_auth import AuthorizedSession
++from app.models.backend import DeviceProof, Authorization
++from pydantic import SecretStr
++
++def test_calendar_delegation_owner_and_binding():
++    asyncio.run(check())
++
++async def check():
++    client = SimpleNamespace(issue_device_delegation=AsyncMock())
++    session = AuthorizedSession(client, DeviceProof(deviceUid='fixture', credential=SecretStr('x'*43)),
++                                Authorization(allowed=True, ownerUserId='9', deviceId='6'))
++    client.issue_device_delegation.return_value = SimpleNamespace(scope='event.create', session_id=session.key.session_id,
++                                                               device_id='6', delegation_token=SecretStr('token'))
++    assert await session.calendar_delegation('event.create', None) == 'token'
++    assert client.issue_device_delegation.call_args.kwargs['expected_owner'] == '9'
++    client.issue_device_delegation.return_value.session_id = 'old'
++    with pytest.raises(Exception):
++        await session.calendar_delegation('event.create', None)
++    session.valid = False
++    with pytest.raises(Exception):
++        await session.calendar_delegation('event.create', None)

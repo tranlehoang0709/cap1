@@ -1,0 +1,87 @@
+[
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "http": 200
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "http": 200
+  },
+  {
+    "method": "GET",
+    "path": "/ai/providers",
+    "http": 200
+  },
+  {
+    "method": "GET",
+    "path": "/ai/providers/4/models",
+    "http": 200
+  },
+  {
+    "method": "POST",
+    "path": "/admin/ai/models",
+    "http": 201
+  },
+  {
+    "method": "PATCH",
+    "path": "/user/ai/profile",
+    "http": 200
+  },
+  {
+    "method": "GET",
+    "path": "/admin/ai/quotas/users/9/providers/4",
+    "http": 200
+  },
+  {
+    "method": "PUT",
+    "path": "/admin/ai/quotas/users/9/providers/4",
+    "http": 200
+  },
+  {
+    "method": "POST",
+    "path": "/devices/admin",
+    "http": 201
+  },
+  {
+    "method": "POST",
+    "path": "/user/devices/pairing-requests",
+    "http": 201
+  },
+  {
+    "method": "POST",
+    "path": "/admin/pairing-requests/6/approve",
+    "http": 200
+  },
+  {
+    "method": "POST",
+    "path": "/devices/admin/6/credential",
+    "http": 201
+  },
+  {
+    "method": "POST",
+    "path": "/internal/devices/authorize",
+    "http": 200
+  },
+  {
+    "method": "POST",
+    "path": "/internal/ai/resolve-config",
+    "http": 200
+  },
+  {
+    "method": "POST",
+    "path": "/internal/ai/authorize-request",
+    "http": 200
+  },
+  {
+    "method": "POST",
+    "path": "/internal/ai/usage",
+    "http": 200
+  },
+  {
+    "method": "POST",
+    "path": "/auth/login",
+    "http": 200
+  }
+]

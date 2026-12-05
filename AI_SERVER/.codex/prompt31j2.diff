@@ -1,0 +1,342 @@
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -3707,6 +3707,13 @@
+             trace_event('calendar.create.execute', 'END', context=request_context,
+                         operation='event.create', status=reply.status,
+                         http_status=getattr(adapter, 'last_http_status', None))
++            if (reply.status == 'CONFLICT' and draft.get('recurrence_rule')
++                    and (reply.data or {}).get('blocker') == 'CALENDAR_CONFLICT_CHANGED'
++                    and self._drafts.get(key) is draft):
++                if request_context is not None:
++                    request_context.business_result = None
++                draft.pop('pending_id', None)
++                return await self._advance_create_draft(draft, key, context, adapter, request_context)
+             if reply.status != 'SUCCESS':
+                 return self._fail(draft, self._mutation_failure(reply.status))
+             event_id = str((reply.data or {}).get('id') or '') if getattr(reply, 'backend_confirmed', False) else ''
+@@ -3761,7 +3768,9 @@
+             if self._drafts.get(key) is draft:
+                 self._drafts.pop(key, None)
+             if series_rows:
+-                proposal = self.reminders.offer_series(series_rows, context, draft.get('requested_reminder_offset'))
++                proposal = await self.reminders.offer_series(
++                    series_rows, context, adapter, request_context, draft['starts_at'], series_end,
++                    draft.get('requested_reminder_offset'))
+                 return 'Đã lưu chuỗi lịch. ' + proposal
+             if draft.get('requested_reminder_offset') is not None:
+                 proposal = await self.reminders.offer(
+@@ -3778,6 +3787,18 @@
+                 return draft.get('failure_message') or 'Yêu cầu trước đã thất bại; hãy tạo một yêu cầu lịch mới.'
+             if draft.get('state') in ('CONFIRMED', 'EXECUTING'):
+                 return 'Yêu cầu lưu lịch đang được xử lý.'
++            if draft.get('recurrence_rule'):
++                revised = self._parse(transcript, partial=True)
++                if not revised.get('invalid') and any(revised.get(field) for field in (
++                        'date', 'repeat_frequency', 'repeat_until', 'repeat_weekdays', 'ends_at')):
++                    candidate = dict(draft)
++                    for field in ('date', 'starts_at', 'ends_at', 'repeat_frequency', 'repeat_until', 'repeat_weekdays'):
++                        if revised.get(field):
++                            candidate[field] = revised[field]
++                    if bool(revised.get('starts_at')) != bool(revised.get('ends_at')):
++                        return 'B\u1ea1n h\u00e3y n\u00f3i c\u1ea3 gi\u1edd b\u1eaft \u0111\u1ea7u v\u00e0 k\u1ebft th\u00fac m\u1edbi.'
++                    candidate.pop('pending_id', None)
++                    return await self._advance_create_draft(candidate, key, context, adapter, request_context)
+             draft.pop('pending_id', None)
+             draft['state'] = 'PREPARED'
+             change = re.fullmatch(rf'\s*{self._CLOCK}(?:\s+di)?', low[revision.end():])
+--- a/AI_SERVER/app/services/reminder_voice.py
++++ b/AI_SERVER/app/services/reminder_voice.py
+@@ -269,10 +269,14 @@
+     async def _reject(self, draft, context, adapter, request_context):
+         if draft['state'] == 'RECONCILING':
+             return 'Kết quả ghi chưa rõ. Hãy kiểm tra danh sách nhắc nhở.'
+-        if draft.get('change_action') and draft.get('pending_id'):
++        if (draft.get('change_action') or 'series_rows' in draft) and draft.get('pending_id'):
++            series = 'series_rows' in draft
++            payload = {'pending_id': draft['pending_id']}
++            if not series:
++                payload['action'] = draft['change_action']
+             try:
+-                result = await adapter.reminder_exchange('change-reject',
+-                    {'pending_id':draft['pending_id'],'action':draft['change_action']},context,request_context)
++                result = await adapter.reminder_exchange('series-reject' if series else 'change-reject',
++                    payload, context, request_context)
+             except (BackendError, HTTPError, TimeoutError, AudioError):
+                 result = None
+             if self.pending(context) is not draft:
+@@ -430,16 +434,66 @@
+                 f"{sum(r['status']=='FAILED' for r in rows)} chưa thực hiện được, "
+                 f"{sum(r['status']=='UNKNOWN' for r in rows)} chưa rõ kết quả. Kế hoạch vẫn được giữ.")
+ 
+-    def offer_series(self, events, context, offset=None):
++    async def offer_series(self, events, context, adapter, request_context, start, end, offset=None):
+         key = self.calendar._key(context)
+         if self.pending(context) or (offset is None and key in self._offer_disabled):
+             return ''
+         offset = 10 if offset is None else offset
++        both = getattr(adapter, 'reminder_notify_ready', False) is True
++        expected = {row['original_start_at']: row for row in events}
++        try:
++            prepared = await adapter.reminder_exchange('series-prepare', {
++                'event_id': str(events[0]['id']), 'from': start, 'to': end,
++                'offset_minutes': offset, 'both': both,
++                'occurrence_starts': list(expected),
++            }, context, request_context)
++            slots = (prepared or {}).get('slots', [])
++            if (not (prepared or {}).get('pending_id') or len(slots) != len(expected)
++                    or {slot['original_start_at'] for slot in slots} != expected.keys()
++                    or any(self._time(slot['remind_at']) !=
++                           self._time(expected[slot['original_start_at']]['starts_at']) - timedelta(minutes=offset)
++                           for slot in slots) or self.pending(context)):
++                return 'Ch\u01b0a x\u00e1c minh \u0111\u01b0\u1ee3c ph\u1ea1m vi nh\u1eafc cho chu\u1ed7i.'
++        except (BackendError,HTTPError,TimeoutError,ValueError,KeyError,TypeError):
++            request_context.check()
++            return 'Ch\u01b0a chu\u1ea9n b\u1ecb \u0111\u01b0\u1ee3c nh\u1eafc cho chu\u1ed7i.'
++        question = f'B\u1ea1n c\u00f3 mu\u1ed1n \u0111\u1eb7t nh\u1eafc tr\u01b0\u1edbc {offset} ph\u00fat cho c\u1ea3 {len(slots)} bu\u1ed5i kh\u00f4ng?'
+         self._pending[key] = {
+-            'created': self.calendar._now(), 'state': 'COLLECTING_INFO', 'offset': offset,
+-            'plan_reminder_queue': events, 'plan_reminder_results': [],
++            'created': self.calendar._now(), 'state': 'WAITING_CONFIRMATION', 'offset': offset,
++            'pending_id': prepared['pending_id'], 'series_rows': expected, 'both': both,
++            'question': question,
+         }
+-        return f'Bạn có muốn đặt nhắc trước {offset} phút cho cả {len(events)} buổi không?'
++        return question
++
++    async def _confirm_series(self, draft, context, adapter, request_context):
++        draft['state'] = 'RECONCILING'
++        try:
++            reply = await adapter.reminder_exchange('series-confirm', {
++                'pending_id': draft['pending_id'],
++            }, context, request_context)
++        except (BackendError, HTTPError, TimeoutError):
++            reply = None
++        if self.pending(context) is not draft:
++            return 'Phi\u00ean nh\u1eafc nh\u1edf \u0111\u00e3 thay \u0111\u1ed5i.'
++        rows = (reply or {}).get('results')
++        expected = draft['series_rows']
++        if not isinstance(rows, list) or len(rows) != len(expected) or {
++                row.get('original_start_at') for row in rows if isinstance(row, dict)} != expected.keys():
++            return 'Ch\u01b0a x\u00e1c minh \u0111\u01b0\u1ee3c k\u1ebft qu\u1ea3 nh\u1eafc c\u1ea3 chu\u1ed7i.'
++        success = failed = 0
++        for row in rows:
++            event = expected[row['original_start_at']]
++            due = self._time(event['starts_at']) - timedelta(minutes=draft['offset'])
++            if row.get('status') == 'SUCCESS' and self.verify_receipt({
++                    'row': event, 'due': due, 'immediate': False, 'both': draft['both'],
++                }, row.get('data'), context):
++                success += 1
++            elif row.get('status') == 'FAILED':
++                failed += 1
++        self.disconnect(context)
++        unknown = len(expected) - success - failed
++        return (f'\u0110\u00e3 \u0111\u1eb7t {success}/{len(expected)} nh\u1eafc nh\u1edf. '
++                f'{failed} ch\u01b0a \u0111\u1eb7t \u0111\u01b0\u1ee3c, {unknown} ch\u01b0a r\u00f5 k\u1ebft qu\u1ea3.')
+ 
+     async def prepare_plan_reminder(self, events, offset, context, adapter, request_context, *, results=()):
+         results = list(results)
+@@ -578,6 +632,14 @@
+     async def handle(self, transcript, context, adapter, request_context, *, other_pending, resolve=None):
+         text = normalize_confirmation(transcript)
+         draft = self.pending(context)
++        if draft and 'series_rows' in draft and not other_pending:
++            decision = classify_confirmation(transcript)
++            if decision in (ConfirmationKind.CONFIRM, ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
++                if draft['state'] == 'RECONCILING':
++                    return ('Chưa rõ kết quả nhắc cả chuỗi.')
++                if decision == ConfirmationKind.CONFIRM:
++                    return await self._confirm_series(draft, context, adapter, request_context)
++                return await self._reject(draft, context, adapter, request_context)
+         if draft and 'plan_reminder_queue' in draft and not other_pending:
+             decision = classify_confirmation(transcript)
+             if decision in (ConfirmationKind.REJECT,ConfirmationKind.CANCEL) or re.fullmatch(
+--- a/AI_SERVER/app/personal_assistant/backend_schedule.py
++++ b/AI_SERVER/app/personal_assistant/backend_schedule.py
+@@ -196,7 +196,7 @@
+                 response = await request_context.run(lambda: client.get(
+                     url + ('/events' if action == 'events' else ''),
+                     params={**params, **payload}, headers=headers))
+-            elif action in ('create-prepare', 'create-confirm', 'change-prepare', 'change-confirm', 'change-reject', 'voice-claim', 'voice-ready', 'voice-complete'):
++            elif action in ('create-prepare', 'create-confirm', 'series-prepare', 'series-confirm', 'series-reject', 'change-prepare', 'change-confirm', 'change-reject', 'voice-claim', 'voice-ready', 'voice-complete'):
+                 response = await request_context.run(lambda: client.post(
+                     f'{url}/{action}', params=params, headers=headers, json=payload))
+             else:
+@@ -435,6 +435,8 @@
+             if response.status_code in (401, 403): return BackendToolReply('FORBIDDEN')
+             if response.status_code == 404: return BackendToolReply('NOT_FOUND')
+             if response.status_code == 409:
++                if tool_id == 'event.create' and response.json().get('code') == 'CALENDAR_CONFLICT_CHANGED':
++                    return BackendToolReply('CONFLICT', {'blocker': 'CALENDAR_CONFLICT_CHANGED'})
+                 if tool_id == 'event.check_conflict':
+                     blocker = response.json().get('code')
+                     if blocker in ('REMINDER_TIME_INVALID','REMINDER_DELIVERY_UNCERTAIN','REMINDER_OCCURRENCE_UNBOUND','RECURRENCE_POLICY_REQUIRED'):
+--- a/BE/src/modules/calendar/confirmation.service.ts
++++ b/BE/src/modules/calendar/confirmation.service.ts
+@@ -2,7 +2,7 @@
+ import { ConfigService } from '@nestjs/config';
+ import { createHash, createHmac, randomUUID } from 'node:crypto';
+ 
+-type TaskConfirmationScope = 'plan.update' | 'plan.create.conflict' | 'deadline.configure' | 'task.create' | 'task.update' | 'reminder.create' | 'reminder.update' | 'reminder.delete';
++type TaskConfirmationScope = 'plan.update' | 'plan.create.conflict' | 'deadline.configure' | 'task.create' | 'task.update' | 'reminder.create' | 'reminder.create.series' | 'reminder.update' | 'reminder.delete';
+ export type PendingCalendarOperation = { id:string; userId:string; deviceId:string; sessionId:string; operation:'create'|'update'|'delete'|TaskConfirmationScope; payload:any; payloadHash:string; expiresAt:number; used:boolean;
+   execution?: {status:'SUCCESS'|'FAILED'|'UNKNOWN'; result?:any} };
+ 
+--- a/BE/src/modules/calendar/tool-execution.dto.ts
++++ b/BE/src/modules/calendar/tool-execution.dto.ts
+@@ -105,6 +105,16 @@
+   both?: boolean;
+ }
+ 
++export class ToolSeriesReminderPrepareDto {
++  @Matches(/^[1-9]\d{0,18}$/) event_id!: string;
++  @IsInt() @Min(0) @Max(10080) offset_minutes!: number;
++  @IsBoolean() both!: boolean;
++  @IsISO8601() from!: string;
++  @IsISO8601() to!: string;
++  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(100) @ArrayUnique() @IsISO8601({}, {each:true})
++  occurrence_starts!: string[];
++}
++
+ export class ToolReminderChangeDto {
+   @Matches(/^[1-9]\d{0,18}$/) reminder_id!: string;
+   @Matches(/^[a-f0-9]{64}$/) expected_revision!: string;
+--- a/BE/src/modules/calendar/tool-execution.controller.ts
++++ b/BE/src/modules/calendar/tool-execution.controller.ts
+@@ -11,7 +11,7 @@
+ import { ToolDelegatedEventDto, ToolDelegatedDeleteDto, ToolDelegatedEventQueryDto, ToolDelegationQueryDto, ToolAssistantQueryDto, ToolTaskLookupQueryDto, ToolTaskReadQueryDto, ToolTaskCreateDto, ToolTaskCommitDto } from './tool-execution.dto';
+ import { ListRemindersQueryDto, ListTasksQueryDto, ResolveTaskReferenceDto } from '../personal-assistant/dto/personal-assistant.dto';
+ import { PersonalAssistantService } from '../personal-assistant/personal-assistant.service';
+-import { ToolReminderAttemptDto, ToolReminderChangeDto, ToolReminderChangeCommitDto, ToolReminderEventQueryDto, ToolReminderPrepareDto, ToolReminderQueryDto, ToolTaskUpdateDto } from './tool-execution.dto';
++import { ToolReminderAttemptDto, ToolReminderChangeDto, ToolReminderChangeCommitDto, ToolReminderEventQueryDto, ToolReminderPrepareDto, ToolSeriesReminderPrepareDto, ToolReminderQueryDto, ToolTaskUpdateDto } from './tool-execution.dto';
+ import { DevicesService } from '../devices/devices.service';
+ import { CalendarConfirmationService } from './confirmation.service';
+ import { ToolExecutionReceiptDto } from './tool-execution.dto';
+@@ -108,6 +108,86 @@
+       channel: draft.both ? 'BOTH' : 'WEB', device_id: draft.both ? payload.did : undefined,
+       message: 'Nhắc lịch',
+     }, { expectedVersion: draft.expected_version, immediate: draft.immediate }));
++  }
++
++  @Public()
++  @Post('reminders/series-prepare')
++  @HttpCode(200)
++  async prepareSeriesReminder(@Headers('authorization') authorization: string | undefined,
++    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
++    @Body() body: ToolSeriesReminderPrepareDto) {
++    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.create');
++    if (!payload.did || !this.confirmations || !this.personalAssistant)
++      throw new ServiceUnavailableException('Device-bound series reminders unavailable');
++    if (Date.parse(body.from) >= Date.parse(body.to))
++      throw new BadRequestException('Invalid reminder scope');
++    const {items} = await this.personalAssistant.readReminderEvents(user.id,body.event_id,body.from,body.to);
++    const approved = new Set(body.occurrence_starts);
++    const slots = items.map(row=>({
++      original_start_at:row.original_start_at, starts_at:row.starts_at, ends_at:row.ends_at,
++      title:row.title, timezone:row.timezone, recurrence_rule:row.recurrence_rule,
++      remind_at:new Date(Date.parse(row.starts_at)-body.offset_minutes*60000).toISOString(),
++    }));
++    if (slots.length !== approved.size || slots.some(slot=>!slot.recurrence_rule ||
++        !approved.delete(slot.original_start_at) || Date.parse(slot.remind_at)<=Date.now()))
++      throw new ConflictException('Series reminder scope changed or contains a past reminder time');
++    const pending = this.confirmations.prepare({userId:user.id,deviceId:payload.did,sessionId:query.session_id,
++      operation:'reminder.create.series',payload:{event_id:body.event_id,offset_minutes:body.offset_minutes,both:body.both,slots}});
++    return {...pending,slots};
++  }
++
++  @Public()
++  @Post('reminders/series-reject')
++  @HttpCode(200)
++  async rejectSeriesReminder(@Headers('authorization') authorization: string | undefined,
++    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
++    @Body() body: ToolTaskCommitDto) {
++    const {user,payload} = await this.authorize(authorization,serviceToken,query.session_id,query.device_id,'reminder.create');
++    if (!payload.did || !this.confirmations) throw new ForbiddenException('Device confirmation required');
++    this.confirmations.consumeTask(body.pending_id,user.id,payload.did,query.session_id,'reminder.create.series');
++    return {rejected:true};
++  }
++
++  @Public()
++  @Post('reminders/series-confirm')
++  @HttpCode(200)
++  async confirmSeriesReminder(@Headers('authorization') authorization: string | undefined,
++    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
++    @Body() body: ToolTaskCommitDto) {
++    const {user,payload} = await this.authorize(authorization,serviceToken,query.session_id,query.device_id,'reminder.create');
++    const service=this.personalAssistant, deviceId=payload.did;
++    if (!deviceId || !service || !this.confirmations)
++      throw new ServiceUnavailableException('Device-bound series reminders unavailable');
++    return this.confirmations.executeTask(body.pending_id,user.id,deviceId,query.session_id,'reminder.create.series',async draft=>{
++      const results = [];
++      for (const slot of draft.slots) {
++        const key = slot.original_start_at;
++        try {
++          const {items} = await service.readReminderEvents(user.id,draft.event_id,undefined,undefined,key);
++          const row = items[0];
++          if (!row || row.status !== 'scheduled' || row.original_start_at !== key ||
++              (['starts_at','ends_at','title','timezone','recurrence_rule'] as const).some(k=>row[k]!==slot[k]) ||
++              Date.parse(slot.remind_at)<=Date.now()) {
++            results.push({original_start_at:key,status:'FAILED'});
++            continue;
++          }
++          const written = await service.createReminder(user.id,{
++            event_id:draft.event_id,occurrence_start:key,offset_minutes:draft.offset_minutes,
++            channel:draft.both?'BOTH':'WEB',device_id:draft.both?deviceId:undefined,message:slot.title,
++          },{expectedVersion:row.version,immediate:false});
++          const read = await service.getReminder(user.id,written.id);
++          const verified = read.event_id===draft.event_id && read.original_start_at===key &&
++            read.advance_minutes===draft.offset_minutes && Date.parse(read.remind_at)===Date.parse(slot.remind_at) &&
++            read.deliveries.some(d=>d.channel==='WEB') &&
++            (!draft.both || read.deliveries.some(d=>d.channel==='VOICE' && d.device_id===deviceId));
++          results.push({original_start_at:key,status:verified?'SUCCESS':'UNKNOWN',...(verified?{data:read}:{})});
++        } catch (error) {
++          results.push({original_start_at:key,status:
++            error && typeof error==='object' && 'transactionRolledBack' in error ? 'FAILED' : 'UNKNOWN'});
++        }
++      }
++      return {results};
++    });
+   }
+ 
+   @Public()
+--- a/BE/src/modules/calendar/voice-mutation.ts
++++ b/BE/src/modules/calendar/voice-mutation.ts
+@@ -247,7 +247,7 @@
+         [v.userId]);
+       const checked=createConflictSnapshot(overlaps,new Date(v.startsAt!),new Date(v.endsAt!),v.recurrenceRule,v.timezone);
+       if (checked.conflict_version !== v.conflictVersion)
+-        throw new ConflictException('Calendar conflicts changed; confirmation required again');
++        throw new ConflictException({code:'CALENDAR_CONFLICT_CHANGED',message:'Calendar conflicts changed; confirmation required again'});
+       if (checked.has_conflict !== v.allowConflict)
+         throw new ConflictException(checked.has_conflict
+           ? 'Calendar event conflicts with an existing event'
+--- a/BE/test/reminder-mutations.spec.ts
++++ b/BE/test/reminder-mutations.spec.ts
+@@ -177,3 +177,28 @@
+     expect(repo.updateReminderFields).not.toHaveBeenCalled();
+   });
+ });
++
++describe('series reminder confirmation', () => {
++  it('binds the queue to owner, device and session, and replays only its receipt', async () => {
++    const service = new CalendarConfirmationService({get:()=> 'test-secret'} as any);
++    const scope = 'reminder.create.series' as const;
++    const fixture = {userId:'7',deviceId:'9',sessionId:'series-test',operation:scope,
++      payload:{slots:['2030-12-07T00:00:00.000Z','2030-12-08T00:00:00.000Z'],offset_minutes:10}};
++    const {pending_id:id} = service.prepare(fixture);
++    const result = {results:[{status:'SUCCESS'},{status:'FAILED'}]};
++    const work = jest.fn(async (payload:unknown)=> {
++      expect(payload).toEqual(fixture.payload);
++      return result;
++    });
++    await expect(service.executeTask(id,'8','9','series-test',scope,work)).rejects.toThrow();
++    await expect(service.executeTask(id,'7','10','series-test',scope,work)).rejects.toThrow();
++    await expect(service.executeTask(id,'7','9','other',scope,work)).rejects.toThrow();
++    await expect(service.executeTask(id,'7','9','series-test','reminder.create',work)).rejects.toThrow();
++    expect(await service.executeTask(id,'7','9','series-test',scope,work)).toEqual(result);
++    expect(await service.executeTask(id,'7','9','series-test',scope,work)).toEqual(result);
++    expect(work).toHaveBeenCalledTimes(1);
++    const rejected = service.prepare(fixture).pending_id;
++    service.consumeTask(rejected,'7','9','series-test',scope);
++    await expect(service.executeTask(rejected,'7','9','series-test',scope,work)).rejects.toThrow();
++  });
++});

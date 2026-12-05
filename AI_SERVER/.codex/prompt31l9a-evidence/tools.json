@@ -1,0 +1,318 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "schedule_query",
+      "description": "Truy vấn lịch trình",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "target_query": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "period_text": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Exact date/period words from the request; omit if absent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "memory_query",
+      "description": "Truy vấn trí nhớ đã được đồng ý lưu",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "target_query": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "category": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "period_text": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Exact date/period words from the request; omit if absent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "task_query",
+      "description": "Truy vấn công việc",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "target_query": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "not_started",
+              "in_progress",
+              "paused",
+              "completed",
+              "overdue",
+              "cancelled",
+              "not_completed",
+              "acknowledged"
+            ],
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent"
+            ],
+            "type": "string"
+          },
+          "period_text": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Exact date/period words from the request; omit if absent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "task_progress_query",
+      "description": "Truy vấn công việc",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "target_query": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "period_text": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Exact date/period words from the request; omit if absent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "task_unfinished_query",
+      "description": "Truy vấn mục chưa hoàn thành của công việc",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "target_query": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "period_text": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Exact date/period words from the request; omit if absent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "reminder_query",
+      "description": "Truy vấn nhắc nhở",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "target_query": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "period_text": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Exact date/period words from the request; omit if absent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "planning_query",
+      "description": "Truy vấn kế hoạch cá nhân/học tập",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "target_query": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "period_text": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Exact date/period words from the request; omit if absent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "reporting_query",
+      "description": "Tổng hợp báo cáo từ dữ liệu thật",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "period_text": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Exact date/period words from the request; omit if absent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "memory_create_proposal",
+      "description": "Đề nghị tạo trí nhớ đã được đồng ý lưu. Prepare a proposal only. Server asks for consent/confirmation before writing.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "content": {
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "category": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "period_text": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Exact date/period words from the request; omit if absent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "event_create_proposal",
+      "description": "Đề nghị tạo lịch cá nhân. Prepare a proposal only. Server asks for consent/confirmation before writing.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "maxLength": 16000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "period_text": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Exact date/period words from the request; omit if absent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  }
+]

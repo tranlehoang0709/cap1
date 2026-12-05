@@ -1,0 +1,25 @@
+{
+  "status": "BLOCKED_REAL_RECOVERY",
+  "new_requests": 8,
+  "operations_ready_for_calendar": 0,
+  "mutation": false,
+  "deployed": false,
+  "findings": [
+    "Three exact followups and full-user-history final followup timed out at12 seconds",
+    "Partial structured outputs included PA06 create instead of PA01; not valid operations",
+    "Recurring direct path produced real Backend conflict snapshot4/7=57.14%; no confirmation or mutation",
+    "Recurring name followup produced update+Memory fields and did not yield usable draft correction",
+    "General Chat bypassed recovery and answered naturally"
+  ],
+  "latency": {
+    "chat_ttft_s": 14.09,
+    "chat_total_s": 18.23,
+    "recovery_overhead_s": "11.18-12.01; failed followups no extra native retry"
+  },
+  "harness_limits": [
+    "First sequential run omitted failed user turns from subsequent history; final request repeated with complete correct user history and timed out",
+    "Request7 had shell-corrupted Vietnamese and is excluded from conclusions; still counted toward8-request cap"
+  ],
+  "reusable": "Existing user-only evidence aggregation -> scoped recovery -> validator -> workflow boundary; no new engine. Not ready to extend other domains.",
+  "runtime": "No restart or grant renewal because acceptance condition failed"
+}

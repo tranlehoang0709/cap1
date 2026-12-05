@@ -1,0 +1,180 @@
+--- before/app/services/voice_memory.py
++++ after/app/services/voice_memory.py
+@@ -51,7 +51,7 @@
+ def _profile_read_pattern(subject_attribute, question):
+     """Require a self-owned attribute and an information or recall frame."""
+     return re.compile(
+-        rf'^{_PROFILE_GREETING}{_PROFILE_VOCATIVE}(?:{subject_attribute}\s+{question}'
++        rf'^{_PROFILE_GREETING}{_PROFILE_VOCATIVE}(?:(?:hiện\s+tại|bây\s+giờ)\s+)?(?:{subject_attribute}\s+{question}'
+         rf'|{_PROFILE_RECALL}{subject_attribute}(?:\s+{question})?\s+không)'
+         rf'{_PROFILE_END}', re.I)
+ 
+@@ -65,7 +65,9 @@
+ _NON_SELF_PROFILE_NAME = _profile_read_pattern(
+     rf'(?:(?:họ\s+)?tên\s+(?:của\s+)?(?:{_PROFILE_NON_SELF}(?:\s+(?:của\s+)?{_PROFILE_SELF})?|[^?.,!]+\s+của\s+{_PROFILE_SELF})'
+     rf'|{_PROFILE_NON_SELF}\s+tên)', r'(?:là\s+)?gì')
+-_QUERIES['summary'] = re.compile(r"\b(?:bạn\s+biết|hãy\s+cho\s+tôi\s+biết)\s+(?:những\s+)?thông\s+tin\s+(?:gì\s+)?về\s+tôi\b", re.I)
++_QUERIES['summary'] = re.compile(
++    r"\b(?:bạn\s+biết|hãy\s+cho\s+tôi\s+biết)\s+(?:những\s+)?thông\s+tin\s+(?:gì\s+)?về\s+tôi\b"
++    r'|\bbạn\s+(?:đang\s+)?ghi\s+nhớ\s+những\s+gì\s+về\s+(?:tôi|mình)\b', re.I)
+ _SELF_REFERENCE = re.compile(
+     r"\b(?:tôi|mình)\b|\b(?:của\s+(?:tôi|mình)|về\s+(?:tôi|mình))\b", re.I)
+ _RECALL_QUESTION = re.compile(r"[?？]|\b(?:gì|đâu|nào|mấy|bao\s+nhiêu|khi\s+nào|lúc\s+nào|ra\s+sao)\b", re.I)
+@@ -192,6 +194,7 @@
+     value = _n(str(text or ''))
+     return bool(_REMEMBER.search(value)) and not (
+         asks_to_manage_memory(value)
++        or asks_for_personal_memory(value)
+         or _NEGATED.search(value)
+         or _QUESTION.search(value)
+         or _RECALL_ADDRESS.search(value)
+@@ -277,7 +280,7 @@
+ 
+ 
+ async def handle_voice_memory(session, transcript, context, *, on_rows=None):
+-    normalized = _n(transcript)
++    normalized = re.sub(rf'^{_PROFILE_GREETING}', '', _n(transcript), flags=re.I).strip()
+     queried = [k for k,p in _QUERIES.items() if p.search(normalized)]
+     folded = _fold_query(normalized).strip(' .!?')
+     if (re.fullmatch(r'thoi quen (?:cua )?(?:toi|minh) (?:la )?(?:gi|nao)', folded)
+@@ -296,6 +299,15 @@
+         # A preference topic/filter needs semantic selection; a category-wide
+         # answer would ignore what the user asked to retrieve.
+         return None
++    habit = re.fullmatch(r'(?:tôi|mình)\s+thường\s+(.+?)\s+'
++                         r'(?:lúc\s+mấy\s+giờ|khi\s+nào|vào\s+lúc\s+nào)[?.!]*', normalized, re.I)
++    if habit and not queried:
++        from app.personal_assistant.schema import Operation, Entities, MemoryUnderstanding
++        operation = Operation(id='op1', feature='PA-04', action='query', intent='truy vấn thói quen',
++            source_text=transcript, entities=Entities(category='habit', target_query=habit[1]),
++            memory=MemoryUnderstanding(interaction='query_request', storage_policy='READ_ONLY',
++                                       query_fields=['content']))
++        return await _read_semantic_memory(session, operation, context, categories={'habit'}, on_rows=on_rows)
+     if not queried:
+         if may_be_personal_memory_query(normalized):
+             return None
+--- before/app/personal_assistant/planning_context.py
++++ after/app/personal_assistant/planning_context.py
+@@ -49,6 +49,7 @@
+         if key and value:
+             values.setdefault(key, value)
+     habits = []
++    daily_times = {'wake_time': set(), 'sleep_time': set()}
+     for key, value in values.items():
+         if key.startswith('habit.item.'):
+             details = metadata.get(key, {})
+@@ -56,13 +57,22 @@
+             habits.append(Habit(key, value, period if period in PERIODS else None,
+                                 _time(details.get('time')), details.get('frequency'),
+                                 details.get('recurrence')))
++            # Voice memories already store these routines as consented habits.
++            # Reuse the time reader rather than expecting unwriteable profile keys.
++            routine = re.match(r'^(thức dậy|dậy|đi ngủ|ngủ)\s+(?:lúc\s+)?'
++                               r'((?:[01]?\d|2[0-3]):[0-5]\d)[.!]?$', value, re.I)
++            if routine:
++                field = 'wake_time' if routine[1].casefold() in ('thức dậy', 'dậy') else 'sleep_time'
++                daily_times[field].add(_time(routine[2]))
+     return dict(habits=tuple(habits),
+                 preferences=tuple(value for key, value in values.items()
+                                   if key.startswith('preference.item.')),
+                 profile=tuple((key, value) for key, value in values.items()
+                               if key.startswith('profile.')),
+-                wake_time=_time(values.get('profile.wake_time')),
+-                sleep_time=_time(values.get('profile.sleep_time')))
++                wake_time=_time(values.get('profile.wake_time')) or (
++                    next(iter(daily_times['wake_time'])) if len(daily_times['wake_time']) == 1 else None),
++                sleep_time=_time(values.get('profile.sleep_time')) or (
++                    next(iter(daily_times['sleep_time'])) if len(daily_times['sleep_time']) == 1 else None))
+ 
+ 
+ def _datetime(value):
+--- before/tests/test_memory_acceptance_31l.py
++++ after/tests/test_memory_acceptance_31l.py
+@@ -0,0 +1,87 @@
++import asyncio
++from types import SimpleNamespace
++import pytest
++from app.models import backend as dto
++from app.models.llm import ConversationKey
++from app.services.audio_context import AudioContext
++from app.services.voice_memory import handle_voice_memory, may_be_personal_memory_query
++from tests.test_multi_intent_dispatch import Fixture, task
++
++
++def session():
++    data = [('profile.name','Nguyễn Minh'), ('profile.residence','Đà Nẵng'),
++        ('preference.item.1111111111111111','cầu lông'), ('preference.item.2222222222222222','đọc sách'),
++        ('habit.item.3333333333333333','thức dậy lúc 06:00'),
++        ('habit.item.4444444444444444','đi ngủ lúc 23:00'),
++        ('habit.item.5555555555555555','học tiếng Anh từ 19:00 đến 20:00')]
++    async def read(context, **kw):
++        assert not kw.get('write')
++        return dto.DevicePersonalMemoryResult(saved=False, name='Nguyễn Minh', residence='Đà Nẵng',
++            items=[dict(key=k,value=v) for k,v in data])
++    return SimpleNamespace(key=ConversationKey('7','memory-31l','9'), valid=True, personal_memory=read)
++
++
++@pytest.mark.parametrize('prefix',['','Hello. '])
++@pytest.mark.parametrize('punctuation',[True,False])
++@pytest.mark.parametrize('text,expected,excluded',[
++    ('Tên tôi là gì?','Nguyễn Minh','Đà Nẵng'),
++    ('Hiện tại tôi đang sống ở đâu?','Đà Nẵng','Nguyễn Minh'),
++    ('Tôi có những sở thích gì?','cầu lông','thức dậy'),
++    ('Tôi có những thói quen gì?','thức dậy','cầu lông'),
++    ('Tôi thường thức dậy lúc mấy giờ?','06:00','23:00'),
++    ('Tôi thường đi ngủ lúc mấy giờ?','23:00','06:00'),
++    ('Tôi thường học tiếng Anh khi nào?','19:00','thức dậy'),
++    ('Bạn đang ghi nhớ những gì về tôi?','Nguyễn Minh','NOT_A_FACT')])
++def test_read_requested_memory_only(prefix,punctuation,text,expected,excluded):
++    async def run():
++        query=prefix+(text if punctuation else text.rstrip('?'))
++        assert may_be_personal_memory_query(query)
++        answer=await handle_voice_memory(session(),query,AudioContext(deadline=None))
++        assert expected in answer and excluded not in answer,answer
++    asyncio.run(run())
++
++
++def test_memory_read_preserves_calendar_draft_and_uses_no_analyzer():
++    async def run():
++        voice=Fixture([task(1,'Fixture')])
++        voice.session.personal_memory=session().personal_memory
++        await voice.say('Tạo lịch gặp đối tác ngày mai')
++        before={key:dict(value) for key,value in voice.calendar._drafts.items()}
++        answer=await voice.say('Hello. Hiện tại tôi đang sống ở đâu?')
++        assert 'Đà Nẵng' in answer and voice.calendar._drafts==before
++        assert voice.analyzer_calls==0
++    asyncio.run(run())
++
++
++def test_planning_reads_consented_daily_habits_without_profile_key_invention():
++    from datetime import time
++    from app.personal_assistant.planning_context import _memory
++    async def run():
++        result=await session().personal_memory(AudioContext(deadline=None))
++        facts=_memory(result)
++        assert facts['wake_time']==time(6) and facts['sleep_time']==time(23)
++        assert 'cầu lông' in facts['preferences']
++        result.items.append(dict(key='habit.item.6666666666666666',value='thức dậy lúc 07:00'))
++        assert _memory(result)['wake_time'] is None
++        result.items[:]=[row for row in result.items if not row['key'].startswith('habit.')]
++        assert _memory(result)['wake_time'] is None and not _memory(result)['habits']
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize('invalidate',['owner','session','device','valid'])
++def test_changed_binding_during_read_never_reveals_facts(invalidate):
++    async def run():
++        target=session()
++        reader=target.personal_memory
++        async def rebound(context,**kw):
++            result=await reader(context,**kw)
++            values=['7','memory-31l','9']
++            if invalidate=='valid':target.valid=False
++            else:
++                values[['owner','session','device'].index(invalidate)]='other'
++                target.key=ConversationKey(*values)
++            return result
++        target.personal_memory=rebound
++        answer=await handle_voice_memory(target,'Tên tôi là gì?',AudioContext(deadline=None))
++        assert 'Nguyễn Minh' not in answer
++    asyncio.run(run())

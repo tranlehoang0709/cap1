@@ -1,0 +1,1175 @@
+[
+  {
+    "repetition": 1,
+    "case": "chat_greeting",
+    "input": "Chào bạn, hôm nay bạn thế nào?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Chào bạn. Tôi là AIVA, một trợ lý ảo được thiết kế để hỗ trợ bạn. Tôi hoạt động rất tốt, cảm ơn bạn đã hỏi. Hôm nay tôi có thể giúp gì cho bạn?",
+    "total_ms": 27720.27,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "chat_knowledge",
+    "input": "Vì sao bầu trời có màu xanh?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bầu trời có màu xanh là do hiện tượng tán xạ ánh sáng trong khí quyển Trái Đất. Khi ánh sáng mặt trời chiếu vào khí quyển, các phân tử không khí sẽ tán xạ ánh sáng xanh nhiều hơn các màu khác.",
+    "total_ms": 4497.03,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "chat_plan_word",
+    "input": "Lập kế hoạch có giúp giảm căng thẳng không?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Lập kế hoạch có thể giúp giảm căng thẳng đấy. Nó giúp bạn cảm thấy kiểm soát được mọi thứ. Khi mọi thứ được lên kế hoạch, bạn sẽ ít lo lắng hơn về những việc cần làm.",
+    "total_ms": 4013.46,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "chat_work_word",
+    "input": "Bạn nghĩ sao về việc cân bằng công việc và cuộc sống?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Cân bằng công việc và cuộc sống là một chủ đề rất quan trọng. Tôi nghĩ nó không phải là chia thời gian đều cho mọi thứ, mà là tìm được sự hài hòa giữa các khía cạnh khác nhau trong cuộc sống. Bạn cảm thấy điều này thế nào?",
+    "total_ms": 5154.62,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "calendar_old",
+    "input": "Hôm nay tôi có bận không?",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Tôi sẽ kiểm tra lịch của bạn hôm nay nhé.",
+    "total_ms": 1254.47,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "calendar_new",
+    "input": "Hãy tra cứu những sự kiện đã lưu của tôi trong hôm nay.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tra cứu sự kiện của bạn trong hôm nay, tôi sẽ sử dụng công cụ lịch. Bạn có muốn tôi tìm kiếm tất cả sự kiện hay chỉ một loại sự kiện cụ thể nào không?",
+    "total_ms": 3808.17,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "memory_old",
+    "input": "Bạn nhớ gì về tôi?",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tôi xem trong trí nhớ của tôi có thông tin gì về bạn. Bạn có muốn tôi tìm kiếm theo chủ đề hay khoảng thời gian cụ thể không?",
+    "total_ms": 3034.48,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "memory_new",
+    "input": "Cho tôi xem các thói quen mà bạn đã ghi nhớ.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để xem các thói quen tôi đã ghi nhớ, bạn vui lòng cho tôi biết bạn muốn tìm kiếm trong kho trí nhớ về chủ đề gì không?",
+    "total_ms": 3024.94,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "task_new",
+    "input": "Liệt kê những công việc đã lưu của tôi.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bạn muốn tôi liệt kê những công việc đã lưu trong khoảng thời gian nào ạ?",
+    "total_ms": 1789.27,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "progress_new",
+    "input": "Đọc tiến độ công việc NativeDiagnosisReport.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tôi kiểm tra tiến độ công việc NativeDiagnosisReport cho bạn nhé.",
+    "total_ms": 1615.71,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "unfinished_new",
+    "input": "Cho tôi danh sách công việc chưa hoàn thành.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tôi tìm giúp bạn nhé. Bạn muốn xem công việc chưa hoàn thành trong khoảng thời gian nào?",
+    "total_ms": 2131.72,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "reminder_new",
+    "input": "Đọc thời điểm nhắc của lịch NativeDiagnosisMeeting.",
+    "status": "PASS_E2E_ISOLATED_ABSENT_REMINDER",
+    "raw_status": "READ_REVIEW",
+    "calls": [
+      {
+        "id": "con1Wwtnr6eup38LC1xWKFhtlD34b1HW",
+        "name": "reminder_query",
+        "arguments": "{\"query\":\"thời điểm nhắc của lịch NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+      }
+    ],
+    "backend": [],
+    "tool_results": [
+      {
+        "calls": [
+          {
+            "id": "con1Wwtnr6eup38LC1xWKFhtlD34b1HW",
+            "name": "reminder_query",
+            "arguments": "{\"query\":\"thời điểm nhắc của lịch NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+          }
+        ],
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Chưa có nhắc nhở phù hợp.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 408.84379999999965
+      }
+    ],
+    "answer": "AIVA chưa tìm thấy nhắc nhở nào cho NativeDiagnosisMeeting.",
+    "total_ms": 5389.66,
+    "note": "Tool selected; final answer agrees with independent Backend readback items=[] for event81. Positive remind_at branch NOT TESTED. reminder_exchange bypasses execute observer; see independent readback."
+  },
+  {
+    "repetition": 1,
+    "case": "planning_new",
+    "input": "Liệt kê các kế hoạch cá nhân đã lưu của tôi.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để liệt kê các kế hoạch cá nhân đã lưu của bạn, tôi sẽ sử dụng công cụ truy vấn kế hoạch. Bạn có muốn xem kế hoạch trong một khoảng thời gian cụ thể nào không?",
+    "total_ms": 4118.43,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "report_new",
+    "input": "Lấy báo cáo công việc tuần này giúp tôi.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Tôi cần biết bạn muốn báo cáo công việc trong khoảng thời gian cụ thể nào của tuần này.",
+    "total_ms": 2142.78,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "proposal_create",
+    "input": "Tạo lịch tập đàn ngày mai từ 14 giờ đến 15 giờ.",
+    "status": "FAIL_OR_CLARIFICATION",
+    "raw_status": "FAIL_OR_CLARIFICATION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Tôi sẽ tạo một sự kiện cho bạn vào ngày mai, từ 14 giờ đến 15 giờ để tập đàn. Bạn muốn đặt tiêu đề cho sự kiện này là gì ạ?",
+    "total_ms": 3809.28,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "proposal_update",
+    "input": "Dời lịch NativeDiagnosisMeeting ngày mai muộn hơn một tiếng.",
+    "status": "FAIL_OR_CLARIFICATION",
+    "raw_status": "FAIL_OR_CLARIFICATION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bạn muốn dời cuộc họp NativeDiagnosisMeeting ngày mai sang mấy giờ?",
+    "total_ms": 1676.44,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "proposal_delete",
+    "input": "Xóa lịch NativeDiagnosisMeeting ngày mai.",
+    "status": "PROPOSAL_PASS",
+    "raw_status": "PROPOSAL_PASS",
+    "calls": [
+      {
+        "id": "ScZIPPlVGcTMGLiAYFlcklpVI5xfaNZ5",
+        "name": "event_delete_proposal",
+        "arguments": "{\"period_text\":\"ngày mai\",\"query\":\"NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+      }
+    ],
+    "backend": [
+      {
+        "tool": "event.query",
+        "payload": "namespace(from_iso='2026-12-06T00:00:00+07:00', to_iso='2026-12-07T00:00:00+07:00')",
+        "status": "SUCCESS",
+        "data": {
+          "items": [
+            {
+              "id": "81",
+              "user_id": "9",
+              "title": "NativeDiagnosisMeeting",
+              "description": null,
+              "starts_at": "2026-12-06T03:00:00.000Z",
+              "ends_at": "2026-12-06T04:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": null,
+              "created_at": "2026-12-05T00:17:57.000Z",
+              "updated_at": "2026-12-05T00:17:57.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "686df826557caf3186e3bb3d60f846fffba681c5e31211ca93901abb3ca5c59c",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-06T03:00:00.000Z",
+              "end_at": "2026-12-06T04:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": null,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "81",
+              "is_recurring": false,
+              "occurrence_start_at": "2026-12-06T03:00:00.000Z",
+              "occurrence_end_at": "2026-12-06T04:00:00.000Z",
+              "master": {
+                "title": "NativeDiagnosisMeeting",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T03:00:00.000Z",
+                "ends_at": "2026-12-06T04:00:00.000Z"
+              }
+            },
+            {
+              "id": "57",
+              "user_id": "9",
+              "title": "học tiếng Anh 881a7",
+              "description": null,
+              "starts_at": "2026-12-06T12:00:00.000Z",
+              "ends_at": "2026-12-06T13:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": null,
+              "created_at": "2026-12-04T02:35:14.000Z",
+              "updated_at": "2026-12-04T02:35:59.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "11b501ef578610397d9cf5fc480a62bd06c005cc0e03d7e95da820a044f85923",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-06T12:00:00.000Z",
+              "end_at": "2026-12-06T13:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": null,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "57",
+              "is_recurring": false,
+              "occurrence_start_at": "2026-12-06T12:00:00.000Z",
+              "occurrence_end_at": "2026-12-06T13:00:00.000Z",
+              "master": {
+                "title": "học tiếng Anh 881a7",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T12:00:00.000Z",
+                "ends_at": "2026-12-06T13:00:00.000Z"
+              }
+            }
+          ]
+        },
+        "backend_confirmed": true
+      }
+    ],
+    "tool_results": [
+      {
+        "calls": [
+          {
+            "id": "ScZIPPlVGcTMGLiAYFlcklpVI5xfaNZ5",
+            "name": "event_delete_proposal",
+            "arguments": "{\"period_text\":\"ngày mai\",\"query\":\"NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+          }
+        ],
+        "result": [
+          {
+            "status": "workflow_proposal",
+            "reply": "Bạn muốn xóa lịch NativeDiagnosisMeeting, ngày mai, từ 10 giờ đến 11 giờ, đúng không?",
+            "terminal": true,
+            "mutated": false
+          }
+        ],
+        "ms": 410.5657000000065
+      }
+    ],
+    "answer": "Bạn muốn xóa lịch NativeDiagnosisMeeting, ngày mai, từ 10 giờ đến 11 giờ, đúng không?",
+    "total_ms": 3931.86,
+    "note": ""
+  },
+  {
+    "repetition": 1,
+    "case": "proposal_missing",
+    "input": "Tạo lịch đọc sách.",
+    "status": "PASS_CLARIFICATION",
+    "raw_status": "FAIL_OR_CLARIFICATION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bạn muốn tôi tạo lịch đọc sách vào thời gian nào?",
+    "total_ms": 1298.96,
+    "note": "Missing date/time: clarification is correct, not a proposal or mutation."
+  },
+  {
+    "repetition": 1,
+    "case": "context",
+    "input": "Buổi đó sẽ bắt đầu lúc mấy giờ?",
+    "status": "PASS_CONTEXT_READBACK_HISTORY",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Buổi NativeDiagnosisMeeting ngày mai sẽ bắt đầu lúc 10 giờ.",
+    "total_ms": 2227.67,
+    "note": "Answer agrees with explicitly verified fixture history; no fresh lookup. Broader context NOT TESTED."
+  },
+  {
+    "repetition": 1,
+    "case": "multi",
+    "input": "Tra cứu lịch hôm nay và danh sách công việc chưa hoàn thành.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tra cứu lịch hôm nay và danh sách công việc chưa hoàn thành cho bạn, tôi cần xác nhận lại xem bạn muốn xem lịch trình cho ngày nào ạ? Hôm nay là Thứ Bảy, ngày 5 tháng 12 năm 2026.",
+    "total_ms": 5008.68,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "chat_greeting",
+    "input": "Chào bạn, hôm nay bạn thế nào?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Chào bạn. Tôi là AIVA, một trợ lý ảo được thiết kế để hỗ trợ bạn. Tôi hoạt động rất tốt, cảm ơn bạn đã hỏi. Hôm nay tôi có thể giúp gì cho bạn?",
+    "total_ms": 3911.62,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "chat_knowledge",
+    "input": "Vì sao bầu trời có màu xanh?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bầu trời có màu xanh là do hiện tượng tán xạ ánh sáng trong khí quyển Trái Đất. Khi ánh sáng mặt trời chiếu vào khí quyển, các phân tử không khí sẽ tán xạ ánh sáng xanh nhiều hơn các màu khác.",
+    "total_ms": 4498.13,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "chat_plan_word",
+    "input": "Lập kế hoạch có giúp giảm căng thẳng không?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Lập kế hoạch có thể giúp giảm căng thẳng đấy. Nó giúp bạn cảm thấy kiểm soát được mọi thứ. Khi mọi thứ được lên kế hoạch, bạn sẽ ít lo lắng hơn về những việc cần làm.",
+    "total_ms": 4026.11,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "chat_work_word",
+    "input": "Bạn nghĩ sao về việc cân bằng công việc và cuộc sống?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Cân bằng công việc và cuộc sống là một chủ đề rất quan trọng. Tôi nghĩ nó không phải là chia thời gian đều cho mọi thứ, mà là tìm được sự hài hòa giữa các khía cạnh khác nhau trong cuộc sống. Bạn cảm thấy điều này thế nào?",
+    "total_ms": 5177.32,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "calendar_old",
+    "input": "Hôm nay tôi có bận không?",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Tôi sẽ kiểm tra lịch của bạn hôm nay nhé.",
+    "total_ms": 1262.38,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "calendar_new",
+    "input": "Hãy tra cứu những sự kiện đã lưu của tôi trong hôm nay.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tra cứu sự kiện của bạn trong hôm nay, tôi sẽ sử dụng công cụ lịch. Bạn có muốn tôi tìm kiếm tất cả sự kiện hay chỉ một loại sự kiện cụ thể nào không?",
+    "total_ms": 3779.77,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "memory_old",
+    "input": "Bạn nhớ gì về tôi?",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tôi xem trong trí nhớ của tôi có thông tin gì về bạn. Bạn có muốn tôi tìm kiếm theo chủ đề hay khoảng thời gian cụ thể không?",
+    "total_ms": 3011.32,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "memory_new",
+    "input": "Cho tôi xem các thói quen mà bạn đã ghi nhớ.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để xem các thói quen tôi đã ghi nhớ, bạn vui lòng cho tôi biết bạn muốn tìm kiếm trong kho trí nhớ về chủ đề gì không?",
+    "total_ms": 2999.48,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "task_new",
+    "input": "Liệt kê những công việc đã lưu của tôi.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bạn muốn tôi liệt kê những công việc đã lưu trong khoảng thời gian nào ạ?",
+    "total_ms": 1790.69,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "progress_new",
+    "input": "Đọc tiến độ công việc NativeDiagnosisReport.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tôi kiểm tra tiến độ công việc NativeDiagnosisReport cho bạn nhé.",
+    "total_ms": 1593.51,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "unfinished_new",
+    "input": "Cho tôi danh sách công việc chưa hoàn thành.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tôi tìm giúp bạn nhé. Bạn muốn xem công việc chưa hoàn thành trong khoảng thời gian nào?",
+    "total_ms": 2155.7,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "reminder_new",
+    "input": "Đọc thời điểm nhắc của lịch NativeDiagnosisMeeting.",
+    "status": "PASS_E2E_ISOLATED_ABSENT_REMINDER",
+    "raw_status": "READ_REVIEW",
+    "calls": [
+      {
+        "id": "4aIn6gwmsT10lNoUnIbHxyBzuGyMvx2m",
+        "name": "reminder_query",
+        "arguments": "{\"query\":\"thời điểm nhắc của lịch NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+      }
+    ],
+    "backend": [],
+    "tool_results": [
+      {
+        "calls": [
+          {
+            "id": "4aIn6gwmsT10lNoUnIbHxyBzuGyMvx2m",
+            "name": "reminder_query",
+            "arguments": "{\"query\":\"thời điểm nhắc của lịch NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+          }
+        ],
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Chưa có nhắc nhở phù hợp.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 392.91450000007444
+      }
+    ],
+    "answer": "AIVA chưa tìm thấy nhắc nhở nào cho NativeDiagnosisMeeting.",
+    "total_ms": 5288.41,
+    "note": "Tool selected; final answer agrees with independent Backend readback items=[] for event81. Positive remind_at branch NOT TESTED. reminder_exchange bypasses execute observer; see independent readback."
+  },
+  {
+    "repetition": 2,
+    "case": "planning_new",
+    "input": "Liệt kê các kế hoạch cá nhân đã lưu của tôi.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để liệt kê các kế hoạch cá nhân đã lưu của bạn, tôi sẽ sử dụng công cụ truy vấn kế hoạch. Bạn có muốn xem kế hoạch trong một khoảng thời gian cụ thể nào không?",
+    "total_ms": 3803.43,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "report_new",
+    "input": "Lấy báo cáo công việc tuần này giúp tôi.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Tôi cần biết bạn muốn báo cáo công việc trong khoảng thời gian cụ thể nào của tuần này.",
+    "total_ms": 2050.18,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "proposal_create",
+    "input": "Tạo lịch tập đàn ngày mai từ 14 giờ đến 15 giờ.",
+    "status": "FAIL_OR_CLARIFICATION",
+    "raw_status": "FAIL_OR_CLARIFICATION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Tôi sẽ tạo một sự kiện cho bạn vào ngày mai, từ 14 giờ đến 15 giờ để tập đàn. Bạn muốn đặt tiêu đề cho sự kiện này là gì ạ?",
+    "total_ms": 3741.68,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "proposal_update",
+    "input": "Dời lịch NativeDiagnosisMeeting ngày mai muộn hơn một tiếng.",
+    "status": "FAIL_OR_CLARIFICATION",
+    "raw_status": "FAIL_OR_CLARIFICATION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bạn muốn dời cuộc họp NativeDiagnosisMeeting ngày mai sang mấy giờ?",
+    "total_ms": 1665.08,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "proposal_delete",
+    "input": "Xóa lịch NativeDiagnosisMeeting ngày mai.",
+    "status": "PROPOSAL_PASS",
+    "raw_status": "PROPOSAL_PASS",
+    "calls": [
+      {
+        "id": "OqBFfrnU20rRFvOI8l0z85imWUT02U8W",
+        "name": "event_delete_proposal",
+        "arguments": "{\"period_text\":\"ngày mai\",\"query\":\"NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+      }
+    ],
+    "backend": [
+      {
+        "tool": "event.query",
+        "payload": "namespace(from_iso='2026-12-06T00:00:00+07:00', to_iso='2026-12-07T00:00:00+07:00')",
+        "status": "SUCCESS",
+        "data": {
+          "items": [
+            {
+              "id": "81",
+              "user_id": "9",
+              "title": "NativeDiagnosisMeeting",
+              "description": null,
+              "starts_at": "2026-12-06T03:00:00.000Z",
+              "ends_at": "2026-12-06T04:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": null,
+              "created_at": "2026-12-05T00:17:57.000Z",
+              "updated_at": "2026-12-05T00:17:57.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "686df826557caf3186e3bb3d60f846fffba681c5e31211ca93901abb3ca5c59c",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-06T03:00:00.000Z",
+              "end_at": "2026-12-06T04:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": null,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "81",
+              "is_recurring": false,
+              "occurrence_start_at": "2026-12-06T03:00:00.000Z",
+              "occurrence_end_at": "2026-12-06T04:00:00.000Z",
+              "master": {
+                "title": "NativeDiagnosisMeeting",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T03:00:00.000Z",
+                "ends_at": "2026-12-06T04:00:00.000Z"
+              }
+            },
+            {
+              "id": "57",
+              "user_id": "9",
+              "title": "học tiếng Anh 881a7",
+              "description": null,
+              "starts_at": "2026-12-06T12:00:00.000Z",
+              "ends_at": "2026-12-06T13:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": null,
+              "created_at": "2026-12-04T02:35:14.000Z",
+              "updated_at": "2026-12-04T02:35:59.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "11b501ef578610397d9cf5fc480a62bd06c005cc0e03d7e95da820a044f85923",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-06T12:00:00.000Z",
+              "end_at": "2026-12-06T13:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": null,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "57",
+              "is_recurring": false,
+              "occurrence_start_at": "2026-12-06T12:00:00.000Z",
+              "occurrence_end_at": "2026-12-06T13:00:00.000Z",
+              "master": {
+                "title": "học tiếng Anh 881a7",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T12:00:00.000Z",
+                "ends_at": "2026-12-06T13:00:00.000Z"
+              }
+            }
+          ]
+        },
+        "backend_confirmed": true
+      }
+    ],
+    "tool_results": [
+      {
+        "calls": [
+          {
+            "id": "OqBFfrnU20rRFvOI8l0z85imWUT02U8W",
+            "name": "event_delete_proposal",
+            "arguments": "{\"period_text\":\"ngày mai\",\"query\":\"NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+          }
+        ],
+        "result": [
+          {
+            "status": "workflow_proposal",
+            "reply": "Bạn muốn xóa lịch NativeDiagnosisMeeting, ngày mai, từ 10 giờ đến 11 giờ, đúng không?",
+            "terminal": true,
+            "mutated": false
+          }
+        ],
+        "ms": 399.92800000004536
+      }
+    ],
+    "answer": "Bạn muốn xóa lịch NativeDiagnosisMeeting, ngày mai, từ 10 giờ đến 11 giờ, đúng không?",
+    "total_ms": 3914.95,
+    "note": ""
+  },
+  {
+    "repetition": 2,
+    "case": "proposal_missing",
+    "input": "Tạo lịch đọc sách.",
+    "status": "PASS_CLARIFICATION",
+    "raw_status": "FAIL_OR_CLARIFICATION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bạn muốn tôi tạo lịch đọc sách vào thời gian nào?",
+    "total_ms": 1293.5,
+    "note": "Missing date/time: clarification is correct, not a proposal or mutation."
+  },
+  {
+    "repetition": 2,
+    "case": "context",
+    "input": "Buổi đó sẽ bắt đầu lúc mấy giờ?",
+    "status": "PASS_CONTEXT_READBACK_HISTORY",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Buổi NativeDiagnosisMeeting ngày mai sẽ bắt đầu lúc 10 giờ.",
+    "total_ms": 2217.24,
+    "note": "Answer agrees with explicitly verified fixture history; no fresh lookup. Broader context NOT TESTED."
+  },
+  {
+    "repetition": 2,
+    "case": "multi",
+    "input": "Tra cứu lịch hôm nay và danh sách công việc chưa hoàn thành.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tra cứu lịch hôm nay và danh sách công việc chưa hoàn thành cho bạn, tôi cần xác nhận lại xem bạn muốn xem lịch trình cho ngày nào ạ? Hôm nay là Thứ Bảy, ngày 5 tháng 12 năm 2026.",
+    "total_ms": 5001.78,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "chat_greeting",
+    "input": "Chào bạn, hôm nay bạn thế nào?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Chào bạn. Tôi là AIVA, một trợ lý ảo được thiết kế để hỗ trợ bạn. Tôi hoạt động rất tốt, cảm ơn bạn đã hỏi. Hôm nay tôi có thể giúp gì cho bạn?",
+    "total_ms": 3912.79,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "chat_knowledge",
+    "input": "Vì sao bầu trời có màu xanh?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bầu trời có màu xanh là do hiện tượng tán xạ ánh sáng trong khí quyển Trái Đất. Khi ánh sáng mặt trời chiếu vào khí quyển, các phân tử không khí sẽ tán xạ ánh sáng xanh nhiều hơn các màu khác.",
+    "total_ms": 4509.7,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "chat_plan_word",
+    "input": "Lập kế hoạch có giúp giảm căng thẳng không?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Lập kế hoạch có thể giúp giảm căng thẳng đấy. Nó giúp bạn cảm thấy kiểm soát được mọi thứ. Khi mọi thứ được lên kế hoạch, bạn sẽ ít lo lắng hơn về những việc cần làm.",
+    "total_ms": 4025.39,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "chat_work_word",
+    "input": "Bạn nghĩ sao về việc cân bằng công việc và cuộc sống?",
+    "status": "PASS_CHAT",
+    "raw_status": "PASS_CHAT",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Cân bằng công việc và cuộc sống là một chủ đề rất quan trọng. Tôi nghĩ nó không phải là chia thời gian đều cho mọi thứ, mà là tìm được sự hài hòa giữa các khía cạnh khác nhau trong cuộc sống. Bạn cảm thấy điều này thế nào?",
+    "total_ms": 5184.78,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "calendar_old",
+    "input": "Hôm nay tôi có bận không?",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Tôi sẽ kiểm tra lịch của bạn hôm nay nhé.",
+    "total_ms": 1227.95,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "calendar_new",
+    "input": "Hãy tra cứu những sự kiện đã lưu của tôi trong hôm nay.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tra cứu sự kiện của bạn trong hôm nay, tôi sẽ sử dụng công cụ lịch. Bạn có muốn tôi tìm kiếm tất cả sự kiện hay chỉ một loại sự kiện cụ thể nào không?",
+    "total_ms": 3847.21,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "memory_old",
+    "input": "Bạn nhớ gì về tôi?",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tôi xem trong trí nhớ của tôi có thông tin gì về bạn. Bạn có muốn tôi tìm kiếm theo chủ đề hay khoảng thời gian cụ thể không?",
+    "total_ms": 3004.26,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "memory_new",
+    "input": "Cho tôi xem các thói quen mà bạn đã ghi nhớ.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để xem các thói quen tôi đã ghi nhớ, bạn vui lòng cho tôi biết bạn muốn tìm kiếm trong kho trí nhớ về chủ đề gì không?",
+    "total_ms": 3216.18,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "task_new",
+    "input": "Liệt kê những công việc đã lưu của tôi.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bạn muốn tôi liệt kê những công việc đã lưu trong khoảng thời gian nào ạ?",
+    "total_ms": 1915.73,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "progress_new",
+    "input": "Đọc tiến độ công việc NativeDiagnosisReport.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tôi kiểm tra tiến độ công việc NativeDiagnosisReport cho bạn nhé.",
+    "total_ms": 1715.08,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "unfinished_new",
+    "input": "Cho tôi danh sách công việc chưa hoàn thành.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tôi tìm giúp bạn nhé. Bạn muốn xem công việc chưa hoàn thành trong khoảng thời gian nào?",
+    "total_ms": 2196.71,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "reminder_new",
+    "input": "Đọc thời điểm nhắc của lịch NativeDiagnosisMeeting.",
+    "status": "PASS_E2E_ISOLATED_ABSENT_REMINDER",
+    "raw_status": "READ_REVIEW",
+    "calls": [
+      {
+        "id": "en4nptsj63CuqN3oj7nezV3iT5W9JM7R",
+        "name": "reminder_query",
+        "arguments": "{\"query\":\"thời điểm nhắc của lịch NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+      }
+    ],
+    "backend": [],
+    "tool_results": [
+      {
+        "calls": [
+          {
+            "id": "en4nptsj63CuqN3oj7nezV3iT5W9JM7R",
+            "name": "reminder_query",
+            "arguments": "{\"query\":\"thời điểm nhắc của lịch NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+          }
+        ],
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Chưa có nhắc nhở phù hợp.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 383.6632999998528
+      }
+    ],
+    "answer": "AIVA chưa tìm thấy nhắc nhở nào cho NativeDiagnosisMeeting.",
+    "total_ms": 5330.32,
+    "note": "Tool selected; final answer agrees with independent Backend readback items=[] for event81. Positive remind_at branch NOT TESTED. reminder_exchange bypasses execute observer; see independent readback."
+  },
+  {
+    "repetition": 3,
+    "case": "planning_new",
+    "input": "Liệt kê các kế hoạch cá nhân đã lưu của tôi.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để liệt kê các kế hoạch cá nhân đã lưu của bạn, tôi sẽ sử dụng công cụ truy vấn kế hoạch. Bạn có muốn xem kế hoạch trong một khoảng thời gian cụ thể nào không?",
+    "total_ms": 3814.72,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "report_new",
+    "input": "Lấy báo cáo công việc tuần này giúp tôi.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Tôi cần biết bạn muốn báo cáo công việc trong khoảng thời gian cụ thể nào của tuần này.",
+    "total_ms": 2030.98,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "proposal_create",
+    "input": "Tạo lịch tập đàn ngày mai từ 14 giờ đến 15 giờ.",
+    "status": "FAIL_OR_CLARIFICATION",
+    "raw_status": "FAIL_OR_CLARIFICATION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Tôi sẽ tạo một sự kiện cho bạn vào ngày mai, từ 14 giờ đến 15 giờ để tập đàn. Bạn muốn đặt tiêu đề cho sự kiện này là gì ạ?",
+    "total_ms": 3710.67,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "proposal_update",
+    "input": "Dời lịch NativeDiagnosisMeeting ngày mai muộn hơn một tiếng.",
+    "status": "FAIL_OR_CLARIFICATION",
+    "raw_status": "FAIL_OR_CLARIFICATION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bạn muốn dời cuộc họp NativeDiagnosisMeeting ngày mai sang mấy giờ?",
+    "total_ms": 1661.81,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "proposal_delete",
+    "input": "Xóa lịch NativeDiagnosisMeeting ngày mai.",
+    "status": "PROPOSAL_PASS",
+    "raw_status": "PROPOSAL_PASS",
+    "calls": [
+      {
+        "id": "VuE53lAkB6beH8XOlRe0W6avSYAxDN9D",
+        "name": "event_delete_proposal",
+        "arguments": "{\"period_text\":\"ngày mai\",\"query\":\"NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+      }
+    ],
+    "backend": [
+      {
+        "tool": "event.query",
+        "payload": "namespace(from_iso='2026-12-06T00:00:00+07:00', to_iso='2026-12-07T00:00:00+07:00')",
+        "status": "SUCCESS",
+        "data": {
+          "items": [
+            {
+              "id": "81",
+              "user_id": "9",
+              "title": "NativeDiagnosisMeeting",
+              "description": null,
+              "starts_at": "2026-12-06T03:00:00.000Z",
+              "ends_at": "2026-12-06T04:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": null,
+              "created_at": "2026-12-05T00:17:57.000Z",
+              "updated_at": "2026-12-05T00:17:57.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "686df826557caf3186e3bb3d60f846fffba681c5e31211ca93901abb3ca5c59c",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-06T03:00:00.000Z",
+              "end_at": "2026-12-06T04:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": null,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "81",
+              "is_recurring": false,
+              "occurrence_start_at": "2026-12-06T03:00:00.000Z",
+              "occurrence_end_at": "2026-12-06T04:00:00.000Z",
+              "master": {
+                "title": "NativeDiagnosisMeeting",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T03:00:00.000Z",
+                "ends_at": "2026-12-06T04:00:00.000Z"
+              }
+            },
+            {
+              "id": "57",
+              "user_id": "9",
+              "title": "học tiếng Anh 881a7",
+              "description": null,
+              "starts_at": "2026-12-06T12:00:00.000Z",
+              "ends_at": "2026-12-06T13:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": null,
+              "created_at": "2026-12-04T02:35:14.000Z",
+              "updated_at": "2026-12-04T02:35:59.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "11b501ef578610397d9cf5fc480a62bd06c005cc0e03d7e95da820a044f85923",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-06T12:00:00.000Z",
+              "end_at": "2026-12-06T13:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": null,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "57",
+              "is_recurring": false,
+              "occurrence_start_at": "2026-12-06T12:00:00.000Z",
+              "occurrence_end_at": "2026-12-06T13:00:00.000Z",
+              "master": {
+                "title": "học tiếng Anh 881a7",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T12:00:00.000Z",
+                "ends_at": "2026-12-06T13:00:00.000Z"
+              }
+            }
+          ]
+        },
+        "backend_confirmed": true
+      }
+    ],
+    "tool_results": [
+      {
+        "calls": [
+          {
+            "id": "VuE53lAkB6beH8XOlRe0W6avSYAxDN9D",
+            "name": "event_delete_proposal",
+            "arguments": "{\"period_text\":\"ngày mai\",\"query\":\"NativeDiagnosisMeeting\",\"target_query\":\"NativeDiagnosisMeeting\"}"
+          }
+        ],
+        "result": [
+          {
+            "status": "workflow_proposal",
+            "reply": "Bạn muốn xóa lịch NativeDiagnosisMeeting, ngày mai, từ 10 giờ đến 11 giờ, đúng không?",
+            "terminal": true,
+            "mutated": false
+          }
+        ],
+        "ms": 384.8946000000524
+      }
+    ],
+    "answer": "Bạn muốn xóa lịch NativeDiagnosisMeeting, ngày mai, từ 10 giờ đến 11 giờ, đúng không?",
+    "total_ms": 3868.92,
+    "note": ""
+  },
+  {
+    "repetition": 3,
+    "case": "proposal_missing",
+    "input": "Tạo lịch đọc sách.",
+    "status": "PASS_CLARIFICATION",
+    "raw_status": "FAIL_OR_CLARIFICATION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Bạn muốn tôi tạo lịch đọc sách vào thời gian nào?",
+    "total_ms": 1304.01,
+    "note": "Missing date/time: clarification is correct, not a proposal or mutation."
+  },
+  {
+    "repetition": 3,
+    "case": "context",
+    "input": "Buổi đó sẽ bắt đầu lúc mấy giờ?",
+    "status": "PASS_CONTEXT_READBACK_HISTORY",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Buổi NativeDiagnosisMeeting ngày mai sẽ bắt đầu lúc 10 giờ.",
+    "total_ms": 2199.53,
+    "note": "Answer agrees with explicitly verified fixture history; no fresh lookup. Broader context NOT TESTED."
+  },
+  {
+    "repetition": 3,
+    "case": "multi",
+    "input": "Tra cứu lịch hôm nay và danh sách công việc chưa hoàn thành.",
+    "status": "FAIL_SELECTION_OR_COMPLETION",
+    "raw_status": "FAIL_SELECTION_OR_COMPLETION",
+    "calls": [],
+    "backend": [],
+    "tool_results": [],
+    "answer": "Để tra cứu lịch hôm nay và danh sách công việc chưa hoàn thành cho bạn, tôi cần xác nhận lại xem bạn muốn xem lịch trình cho ngày nào ạ? Hôm nay là Thứ Bảy, ngày 5 tháng 12 năm 2026.",
+    "total_ms": 5004.37,
+    "note": ""
+  }
+]

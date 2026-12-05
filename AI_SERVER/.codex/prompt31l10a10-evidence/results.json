@@ -1,0 +1,35 @@
+[
+  {
+    "case": "required",
+    "changed_fields": [
+      "tool_choice"
+    ],
+    "first_event_s": 0.8653023000001667,
+    "http": 200,
+    "total_s": 3.725349900000083,
+    "text": "",
+    "finish_reason": [
+      "tool_calls"
+    ],
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"period_text\":\"21/12/2026\",\"query\":\"ôn toán\",\"title\":\"Ôn Toán\"}"
+      }
+    ]
+  },
+  {
+    "case": "named",
+    "changed_fields": [
+      "tool_choice"
+    ],
+    "first_event_s": 0.11510889999999563,
+    "http": 200,
+    "total_s": 2.062837599999966,
+    "text": "Tôi có thể tạo một đề xuất lịch cho bạn. Bạn muốn tiêu đề cho sự kiện này là gì ạ?",
+    "finish_reason": [
+      "stop"
+    ],
+    "calls": []
+  }
+]

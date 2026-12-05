@@ -281,15 +281,21 @@ def _candidates(free, activity, duration, preferred, habit_time, zone):
 
 def allocate(operation: Operation, schedule: Schedule, context: PlanningContext, *,
              reference: datetime, zone: ZoneInfo, habit: Habit | None = None,
-             retained: tuple[Slot, ...] = ()) -> Allocation:
-    if operation.feature != 'PA-06' or operation.action != 'create':
-        raise ValueError('Scheduling requires a PA-06 create proposal')
+             retained: tuple[Slot, ...] = (), preserve_order=False) -> Allocation:
+    availability = operation.action == 'query' and schedule.planning_type == 'free_time'
+    if operation.feature != 'PA-06' or (operation.action not in ('create', 'update') and not availability):
+        raise ValueError('Scheduling requires a PA-06 proposal')
     period, missing = planning_period(operation, schedule, reference, zone)
     wake = schedule.wake_time if schedule.wake_time is not None else context.wake_time
     sleep = schedule.sleep_time if schedule.sleep_time is not None else context.sleep_time
-    if wake is None:
+    calendar_only = availability or (operation.action == 'create' and bool(schedule.required_period))
+    # A calendar query has no lifestyle prerequisite. Explicit windows also
+    # take precedence over saved daily availability for a new proposal.
+    if calendar_only:
+        wake = sleep = None
+    if wake is None and not calendar_only:
         missing += ('wake_time',)
-    if sleep is None:
+    if sleep is None and not calendar_only:
         missing += ('sleep_time',)
     pending_tasks = tuple(row for row in context.tasks if row.get('status') not in ('completed', 'cancelled'))
     goal = operation.entities.goal or operation.entities.title
@@ -299,7 +305,7 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
         missing += ('constraints',)
     if missing or context.blockers:
         return Allocation(period=period, missing=missing, blockers=context.blockers)
-    if wake == sleep or wake.tzinfo is not None or sleep.tzinfo is not None:
+    if not calendar_only and (wake == sleep or wake.tzinfo is not None or sleep.tzinfo is not None):
         raise ValueError('Invalid wake/sleep window')
     preferred = operation.entities.preferred_period
     if preferred is not None and preferred not in PERIODS:
@@ -309,7 +315,7 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
     optional_preferences = tuple(preference for preference in context.preferences
                                  if goal and (goal.casefold() in preference.casefold()
                                               or preference.casefold() in goal.casefold()))
-    if goal and any(plan.get('status') not in ('completed', 'cancelled', 'canceled')
+    if operation.action == 'create' and goal and any(plan.get('status') not in ('completed', 'cancelled', 'canceled')
                     and any(str(plan.get(field) or '').strip().casefold() == goal.strip().casefold()
                             for field in ('title', 'goal')) for plan in context.plans):
         return Allocation(period=period, blockers=('matching_existing_plan',))
@@ -319,7 +325,9 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
                                    row.get('deadline'), row.get('priority') or 'medium')
                           for row in pending_tasks)
             schedule = replace(schedule, activities=tasks)
-    windows = tuple(_windows(period, reference, wake, sleep, zone))
+    windows = ((Interval(max(period.start, reference), period.end),)
+               if calendar_only and reference < period.end else
+               () if calendar_only else tuple(_windows(period, reference, wake, sleep, zone)))
     if schedule.excluded_weekdays or schedule.earliest_time is not None:
         allowed = []
         day = period.start.astimezone(zone).date()
@@ -361,6 +369,8 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
                 PRIORITIES.index(item.priority))
 
     ordered = sorted((item for item in activities if item.key not in retained_keys), key=rank_activity)
+    if preserve_order:
+        ordered = [item for item in activities if item.key not in retained_keys]
 
     def run(retry=False):
         remaining = free
@@ -374,7 +384,8 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
             week = _week(day)
             weeks[week] = weeks.get(week, 0) + 1
         queue = sorted(ordered, key=lambda item: (item.optional, item.required_window is None,
-                                                 -int(item.duration_minutes or schedule.suggested_duration))) if retry else ordered
+                                                 -int(item.duration_minutes or schedule.suggested_duration))) if retry and not preserve_order else ordered
+        cursor = period.start
         for activity in queue:
             direct = activity.preferred_period or preferred
             period_hint = direct or (habit.period if habit else None)
@@ -382,7 +393,8 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
             duration = timedelta(minutes=activity.duration_minutes or schedule.suggested_duration)
             candidates = (candidate for candidate in _candidates(
                 remaining, activity, duration, period_hint, time_hint, zone)
-                if weekly is None or weeks.get(_week(candidate[3]), 0) < weekly)
+                if (not preserve_order or candidate[0].start >= cursor)
+                and (weekly is None or weeks.get(_week(candidate[3]), 0) < weekly))
 
             def rank(candidate):
                 interval, _, match, day = candidate
@@ -407,6 +419,10 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
             week = _week(day)
             weeks[week] = weeks.get(week, 0) + 1
             remaining = subtract(remaining, (interval,))
+            if preserve_order:
+                cursor = interval.end
+                remaining = tuple(Interval(max(piece.start, cursor), piece.end)
+                                  for piece in remaining if piece.end > cursor)
         return Allocation(period, remaining, tuple(sorted(slots, key=lambda slot: slot.interval)),
                           unscheduled=tuple(unscheduled), required=required,
                           applied_habit=habit.key if used_habit else None,

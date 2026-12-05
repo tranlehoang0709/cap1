@@ -1,0 +1,103 @@
+{
+  "scope": "Shared native transport and grounded workflow bridge; not proof of stable automatic selection",
+  "historical_success": {
+    "artifact": "verified-baselines.json",
+    "case": "create_9",
+    "tool": "event_create_proposal",
+    "choice": "auto",
+    "finish_reason": "tool_calls",
+    "raw_arguments": {
+      "period_text": "21/12/2026",
+      "query": "?n to?n",
+      "title": "?n To?n"
+    },
+    "ttft_s": 12.6756744,
+    "total_s": 15.619959,
+    "validation": "accepted",
+    "proposal_confirmation_execution_receipt": "Not established by historical probe"
+  },
+  "canonical_flow": [
+    "Authenticated Backend configuration -> local_voice_prompt(base profile, display name, native_tools=True)",
+    "LLMRequest: original user text, isolated conversation history, allowed tools, auto choice, trusted reference time",
+    "LlamaServerAdapter: one serialization; single language/time augmentation; tools and tool_choice at payload top level; stream=True; enable_thinking=False",
+    "Provider assembles native tool_calls fragments by index/id; accepts complete tool_calls finish only; no argument extraction from text",
+    "LLMRunner: bound conversation, bounded tool rounds, mixed-stream safety, role=tool/tool_call_id continuation or terminal server reply",
+    "Registry.native_tool_analysis: named allowed tool, grounded original text, Interpretation/Operation validation",
+    "Existing dispatcher -> domain workflow -> lookup/conflict -> proposal/pending",
+    "Authenticated user confirmation bound to pending/revision -> Backend authorization/mutation -> receipt/readback -> server terminal response"
+  ],
+  "request_contract": {
+    "model": "Gemma Q4_0 unchanged",
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "top_k": 64,
+    "max_tokens": 768,
+    "tool_choice": "auto",
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    },
+    "do_not_change_production_prompt": true
+  },
+  "reuse_domains": [
+    "Calendar",
+    "Planning",
+    "Memory",
+    "Task",
+    "Task Progress",
+    "Reminder",
+    "Reporting",
+    "PA-23"
+  ],
+  "extension_rule": "Expose only existing authorized workflow aliases. Reuse shared transport/validator/dispatcher; never create per-domain native routers or claim the model reliably selects a tool for every domain.",
+  "integration_bug_fixed": "31L.10A.7 smoke harness fed a captured wire system message back into Provider, duplicating language/time additions. Harness now resolves Backend base profile and uses the same builder as runtime; historical outputs preserved.",
+  "evidence_31l10a8": {
+    "offline_wire_parity": true,
+    "recorded_sse_reassembled": true,
+    "validator_create": true,
+    "offline_is_native_e2e": false,
+    "corrected_smoke_requests": 2,
+    "corrected_smoke_input": "T?o l?ch h?c ??n ng?y 07/12/2026 t? 11:00 ??n 12:00",
+    "old_catalog_calls": 0,
+    "current_catalog_calls": 0,
+    "schema_difference": [
+      "start",
+      "end"
+    ],
+    "schema_difference_not_proven_causal": true,
+    "generation_s": [
+      22.5563286,
+      22.5588962
+    ],
+    "raw_current_smoke_artifact": "../../.codex/prompt31l10a8-evidence/corrected-native-smoke.json"
+  },
+  "limitations": [
+    "Historical single CREATE success is capability evidence, not stability evidence",
+    "Old short-system Calendar query successes cannot be deployed by replacing the active Conversation Profile",
+    "Current two smoke utterances differ from the historical CREATE utterance; they do not prove exact historical request now fails",
+    "Long-profile/system interaction observed in earlier Calendar query A/B is not proof of a specific offending instruction across domains",
+    "Three free-text execution-safety xfails remain",
+    "Do not keep probing/prompts indefinitely; no Provider/runtime change without evidence"
+  ],
+  "required_development_31l10a11": {
+    "default": "auto",
+    "opt_in": "nativeToolChoice=required in development launcher config; not activated until functional gate passes",
+    "choices": [
+      "conversation_reply",
+      "clarification_request",
+      "unsupported_request",
+      "authorized existing business aliases"
+    ],
+    "named_function_objects": "rejected",
+    "single_inference": "Registry control choices and required workflow reads/proposals terminate in Server reply, no mandatory model continuation",
+    "calendar_arguments": "Required-only catalog reuses sparse create_9 title/query/period_text; existing workflow normalizes original user dates/times",
+    "clarification_context": "Only previous authenticated user evidence after a Registry clarification result, never assistant facts; no pending/proof synthesized",
+    "failure_policy": "Required text-only/stop is invalid; do not publish it as verified execution",
+    "safety": "3 free-text xfails unchanged; conversation_reply remains generated content, not proof of mutation",
+    "tests": "../../.codex/prompt31l10a11-evidence/final-tests.log",
+    "live_results": "../../.codex/prompt31l10a11-evidence/live-results-v2.json"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "production_added": 0,
+  "production_removed": 0,
+  "test_suite_added": 0,
+  "test_suite_removed": 0,
+  "diagnostics": [
+    {
+      "file": "AI_SERVER\\.codex\\prompt31l9-evidence\\compare.py",
+      "type": "diagnostic_only",
+      "added": 121,
+      "removed": 0,
+      "ast": "PASS"
+    },
+    {
+      "file": "AI_SERVER\\.codex\\prompt31l9-evidence\\native-check.py",
+      "type": "diagnostic_only",
+      "added": 42,
+      "removed": 0,
+      "ast": "PASS"
+    },
+    {
+      "file": "AI_SERVER\\.codex\\prompt31l9-evidence\\native-followup.py",
+      "type": "diagnostic_only",
+      "added": 47,
+      "removed": 0,
+      "ast": "PASS"
+    },
+    {
+      "file": "AI_SERVER\\.codex\\prompt31l9-evidence\\native-multi-read.py",
+      "type": "diagnostic_only",
+      "added": 57,
+      "removed": 0,
+      "ast": "PASS"
+    },
+    {
+      "file": "AI_SERVER\\.codex\\prompt31l9-evidence\\native-read-integration.py",
+      "type": "diagnostic_only",
+      "added": 84,
+      "removed": 0,
+      "ast": "PASS"
+    },
+    {
+      "file": "AI_SERVER\\.codex\\prompt31l9-evidence\\native-registry.py",
+      "type": "diagnostic_only",
+      "added": 118,
+      "removed": 0,
+      "ast": "PASS"
+    },
+    {
+      "file": "AI_SERVER\\.codex\\prompt31l9-evidence\\probe.py",
+      "type": "diagnostic_only",
+      "added": 54,
+      "removed": 0,
+      "ast": "PASS"
+    },
+    {
+      "file": "AI_SERVER\\.codex\\prompt31l9-evidence\\recovery-baseline.py",
+      "type": "diagnostic_only",
+      "added": 26,
+      "removed": 0,
+      "ast": "PASS"
+    }
+  ]
+}

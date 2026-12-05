@@ -1,0 +1,251 @@
+{
+  "status": "READY_FOR_CONTROLLED_CALENDAR_DEVICE_TEST_WITH_LIMITATIONS",
+  "implemented": [
+    "LLMRequest and shared Runner/Provider auto|required, default auto, named objects rejected",
+    "required text-only rejected, SSE parser and mixed stream safety reused",
+    "Registry terminal conversation/clarification/unsupported choices without Backend access",
+    "required-only sparse create_9 schema; application normalizes original time evidence",
+    "clarification context joins previous authenticated user evidence only; dispatcher receives grounded raw_input",
+    "opt-in nativeToolChoice in existing development config; rollback to auto and restart AI development only"
+  ],
+  "live_proof": {
+    "initial_matrix": "9 real decisions: all emitted tool calls; invalid raw temporal outputs blocked; preserved live-results-v1.json",
+    "v2": [
+      {
+        "case": "clear_create",
+        "calls": [
+          "event_create_proposal"
+        ],
+        "inferences": 1,
+        "elapsed_s": 22.446594799999986,
+        "ttft_s": [
+          19.034126600000008
+        ],
+        "workflow": [
+          "workflow_proposal"
+        ],
+        "drafts": [
+          {
+            "state": "WAITING_CONFIRMATION",
+            "starts_at": "2026-12-21T14:00:00+07:00",
+            "ends_at": "2026-12-21T15:00:00+07:00",
+            "title": "ôn đàn",
+            "pending_id": "d46502be-3b40-4762-a3d4-badb6ab6a67e"
+          }
+        ]
+      },
+      {
+        "case": "noisy_stt",
+        "calls": [
+          "event_create_proposal"
+        ],
+        "inferences": 1,
+        "elapsed_s": 21.7875899,
+        "ttft_s": [
+          18.998018599999995
+        ],
+        "workflow": [
+          "workflow_proposal"
+        ],
+        "drafts": [
+          {
+            "state": "WAITING_CONFIRMATION",
+            "starts_at": "2026-12-06T07:00:00+07:00",
+            "ends_at": "2026-12-06T09:00:00+07:00",
+            "title": "học triển Anh",
+            "pending_id": "ed6b18ef-4385-4e3e-92b2-883b20d74195"
+          }
+        ]
+      },
+      {
+        "case": "recurring",
+        "calls": [
+          "event_create_proposal"
+        ],
+        "inferences": 1,
+        "elapsed_s": 26.003567499999974,
+        "ttft_s": [
+          19.544165899999996
+        ],
+        "workflow": [
+          "workflow_proposal"
+        ],
+        "drafts": [
+          {
+            "state": "WAITING_CONFIRMATION",
+            "starts_at": "2026-12-21T06:00:00+07:00",
+            "ends_at": "2026-12-21T07:00:00+07:00",
+            "title": "tập yoga",
+            "recurrence_rule": "FREQ=DAILY;UNTIL=20261227T165959Z",
+            "pending_id": "1ab51b3c-5bc0-4e7c-94be-1823184b72b0"
+          }
+        ]
+      },
+      {
+        "case": "missing",
+        "calls": [
+          "clarification_request",
+          "event_create_proposal"
+        ],
+        "inferences": 1,
+        "elapsed_s": 21.65707699999996,
+        "ttft_s": [
+          19.436029200000007
+        ],
+        "workflow": [
+          "clarification_request",
+          "validation_error"
+        ],
+        "drafts": []
+      },
+      {
+        "case": "chat",
+        "calls": [
+          "conversation_reply"
+        ],
+        "inferences": 1,
+        "elapsed_s": 33.303424800000016,
+        "ttft_s": [
+          28.832825500000013
+        ],
+        "workflow": [
+          "conversation_reply"
+        ],
+        "drafts": []
+      },
+      {
+        "case": "calendar_read",
+        "calls": [
+          "schedule_query"
+        ],
+        "inferences": 1,
+        "elapsed_s": 23.22859729999999,
+        "ttft_s": [
+          20.74541149999999
+        ],
+        "workflow": [
+          "workflow_read"
+        ],
+        "drafts": []
+      },
+      {
+        "case": "planning_read",
+        "calls": [
+          "planning_query"
+        ],
+        "inferences": 1,
+        "elapsed_s": 23.030300400000044,
+        "ttft_s": [
+          21.357087199999967
+        ],
+        "workflow": [
+          "workflow_read"
+        ],
+        "drafts": []
+      }
+    ],
+    "context_final": [
+      {
+        "case": "missing",
+        "input": "Tạo lịch học nhiếp ảnh.",
+        "calls": [
+          {
+            "name": "clarification_request",
+            "arguments": "{\"text\":\"Bạn muốn tạo lịch học nhiếp ảnh vào thời gian nào và nội dung cụ thể của buổi học là gì để tôi có thể tạo một lịch phù hợp?\"}"
+          },
+          {
+            "name": "event_create_proposal",
+            "arguments": "{\"period_text\":\"22/12/2026 từ 14:00 đến 15:00\",\"query\":\"Lớp học nhiếp ảnh\",\"title\":\"Học nhiếp ảnh\"}"
+          }
+        ],
+        "workflow": [
+          {
+            "status": "clarification_request",
+            "reply": "Bạn muốn tạo lịch học nhiếp ảnh vào thời gian nào và nội dung cụ thể của buổi học là gì để tôi có thể tạo một lịch phù hợp?",
+            "terminal": true,
+            "mutated": false
+          },
+          {
+            "status": "workflow_proposal",
+            "reply": "Lịch học nhiếp ảnh, ngày 22 tháng 12, từ 14 giờ đến 15 giờ. Bạn xác nhận lưu chứ?",
+            "terminal": true,
+            "mutated": false
+          }
+        ],
+        "reply": "Bạn muốn tạo lịch học nhiếp ảnh vào thời gian nào và nội dung cụ thể của buổi học là gì để tôi có thể tạo một lịch phù hợp?",
+        "complete": true,
+        "elapsed_s": 36.574666000000036,
+        "inferences": 1,
+        "ttft_s": [
+          32.85338610000002
+        ],
+        "http_trace": [],
+        "drafts": [],
+        "followup": {
+          "input": "Ngày 22/12/2026 từ 14:00 đến 15:00.",
+          "reply": "Lịch học nhiếp ảnh, ngày 22 tháng 12, từ 14 giờ đến 15 giờ. Bạn xác nhận lưu chứ?",
+          "inferences": 1,
+          "elapsed_s": 27.422142299999905,
+          "drafts": [
+            {
+              "state": "WAITING_CONFIRMATION",
+              "starts_at": "2026-12-22T14:00:00+07:00",
+              "ends_at": "2026-12-22T15:00:00+07:00",
+              "title": "học nhiếp ảnh",
+              "pending_id": "e95e0823-f008-443c-9e27-599877558abf"
+            }
+          ]
+        },
+        "decline": "Đã dừng yêu cầu đang chờ."
+      }
+    ],
+    "native_vs_injected": "All listed live decisions use real Gemma Provider/Runner, no injected calls",
+    "negative_unsupported": "v1 selected conversation_reply for negated CREATE and unsupported_request for garage, no Backend mutation",
+    "planning": "Correct planning_query selected and Backend 200, but response is list not requested progress; functional limitation, not PASS full answer",
+    "missing": "Initially clarification instead of collecting draft; final two-turn user-context path reaches actual pending, decline clears it",
+    "mutation_confirmation": "No positive confirmation or mutation performed by agent; device acceptance still required",
+    "latency": "Most measured decisions 21.8?36.6s, TTFT about19?33s; 1 inference/decision; multi-turn naturally one per user turn"
+  },
+  "validation": {
+    "targeted": "100 passed, 3 unchanged xfailed",
+    "broader_identity_test": "1 pre-existing policy assertion failure proved on snapshot; local_voice_prompt AST identical before/after",
+    "syntax": "Modified Python AST parsed",
+    "baseline_3_safety_xfail": "Not resolved. Generated conversation tool text is not trusted execution evidence; no systemwide free-text safety claim"
+  },
+  "runtime": {
+    "ai_pid": 20412,
+    "ai_port": 48002,
+    "backend_port": 43000,
+    "backend_pid": 5504,
+    "mysql_port": 43316,
+    "mysql_pid": 2204,
+    "gateway_port": 48081,
+    "gateway_pid": 7220,
+    "owner": "9",
+    "device": "6",
+    "session": "62fde6851d824812b2c632fc3ba16c6c",
+    "tool_choice": "required",
+    "catalog_count": 12,
+    "handshake_local_time": "2026-12-05 10:20:56 +07:00",
+    "authorization": "Real delegation succeeds, invalid proof rejected after scope guard",
+    "grant": "unchanged event.create only, original expiry 2026-12-06T02:10:11.610045+00:00",
+    "capture": "../prompt31l9b2-evidence/active-capture.json, 20 turns/60min",
+    "voice_reminder": "origin valid, delivery_unsupported remains existing restriction"
+  },
+  "database": {
+    "tables": 37,
+    "event_receipts_device6": 0,
+    "no_agent_calendar_create": true
+  },
+  "backend_changed": false,
+  "production_restarted": false,
+  "new_gemma_request_accounting": "v1 9 decisions; v2 complete7+followup1; context-final2; interrupted v2 first attempt produced no saved completion and is not counted as PASS, may have sent a request; no zero-extra-inference claim",
+  "reusability": "Same contract/Registry/Bridge for Calendar, Planning, Memory, Task, Reminder, Reporting and PA23; do not claim untested writes authorized or accepted",
+  "remaining": [
+    "Planning requested-attribute answer",
+    "latency high",
+    "Clarification sometimes asks already-given subject",
+    "3 free-text safety xfails",
+    "real Xiaozhi confirmation/execution/receipt/readback not yet accepted"
+  ]
+}

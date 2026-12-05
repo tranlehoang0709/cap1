@@ -1,0 +1,12 @@
+{
+  "case": "progress_new",
+  "native_e2e": false,
+  "response": [
+    {
+      "status": "workflow_read",
+      "reply": "Công việc NativeDiagnosisReport (trạng thái: pending): tiến độ 0%.",
+      "terminal": false,
+      "mutated": false
+    }
+  ]
+}

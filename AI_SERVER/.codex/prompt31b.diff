@@ -1,0 +1,107 @@
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -323,7 +323,11 @@
+         re.fullmatch(r'(?:cam on(?: ban)?|chao ban|tam biet|ban khoe khong)(?: nhe| nha| a)?', normalized)
+         or (not normalized and re.fullmatch(
+             r'(?:xin chào|hello|alo)[.!\s]*', transcript.strip(), re.IGNORECASE))
+-        or re.match(r'^(?:giai thich|dinh nghia|cho vi du|ke chuyen)\s+\S+', normalized)))
++        or re.match(r'^(?:giai thich|dinh nghia|cho vi du|ke chuyen)\s+\S+', normalized)
++        or re.fullmatch(
++            r'(?:ban|tro ly) (?:co the |biet )?(?:lam|giup|ho tro) '
++            r'(?:duoc )?(?:nhung )?gi(?: duoc)?(?: (?:cho )?(?:toi|minh))?'
++            r'(?: (?:vay|a))?', normalized)))
+     if not compound and getattr(session, 'valid', False):
+         receipt = await handle_deadline_receipt(transcript, calendar_workflow, schedule, context, audio_context)
+         if receipt is not None:
+@@ -1743,12 +1747,21 @@
+         return await handled('confirmation_without_pending', 'Bạn muốn xác nhận yêu cầu nào?')
+     # Absence of a business match is insufficient evidence for General Chat.
+     # Reuse the same scoped analyzer and turn budget used by pending recovery.
++    timed_create = None
++    if getattr(session, 'valid', False) and re.match(
++            r'^(?:(?:hay|giup toi|toi muon|vui long) )*(?:tao|them|dat|lap)\b', normalized):
++        parsed = calendar_workflow._parse(transcript, partial=True)
++        if parsed.get('date') and not parsed.get('invalid') and not parsed.get('negated'):
++            timed_create = {field: parsed[field] for field in ('date', 'starts_at', 'ends_at')
++                            if parsed.get(field)}
+     if analyzer is not None and getattr(session, 'valid', False):
+         resolver = (memory_dialogue if memory_dialogue is not None
+                     and memory_dialogue.understanding is analyzer else DialogueManager(analyzer, None))
+         original_key = session.key
+         snapshot = {'domain': 'dialogue', 'operation': 'route',
+                     'state': 'IDLE', 'timezone': calendar_workflow.timezone}
++        if timed_create:
++            snapshot.update(fields=timed_create, missing=['object_type'])
+         try:
+             turn = await resolver.resolve_recovery(transcript, snapshot, original_key, audio_context)
+             audio_context.check()
+@@ -1759,6 +1772,8 @@
+                     return await handled('recovered_request', await dispatch_recovered(turn))
+         except (UnderstandingError, LLMError, AudioError, ValueError):
+             audio_context.check()
++    if timed_create:
++        return await handled('unresolved_request', 'Bạn muốn tạo lịch, công việc hay mục nào khác?')
+     return await handled('unresolved_request', 'Tôi chưa hiểu rõ. Bạn muốn tôi làm gì?')
+ 
+ 
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -1449,6 +1449,12 @@
+         except ValueError as error:
+             return str(error)
+         temporal = self._calendar_temporal_spans(temporal_source, query_period)
++        question = re.sub(rf'\b{re.escape(query_period)}\b', ' ', command) if query_period else command
++        question = ' '.join(question.split())
++        if not named and re.fullmatch(
++                r'(?:(?:toi|minh) )?(?:da |dang |con |se )?co '
++                r'(?:lich(?: trinh)?|su kien)(?: (?:gi|nao))?(?: khong)?', question):
++            return await self._read_schedule(start, end, label, None, context, adapter, request_context)
+         representation = extract_calendar_roles(original, 'query', temporal, named)
+         title_filter = grounded_calendar_title(representation, original)
+         if any(role.role in ('AMBIGUITY', 'CONTEXT_REFERENCE', 'NEGATION') for role in representation.roles):
+--- a/AI_SERVER/tests/test_runtime_routing_31b.py
++++ b/AI_SERVER/tests/test_runtime_routing_31b.py
+@@ -0,0 +1,43 @@
++import asyncio
++
++import pytest
++
++from app.personal_assistant.tool_boundary import BackendToolReply
++from app.services.audio_context import AudioContext
++from app.services.live_local import handle_local_voice_transcript
++from tests.test_multi_intent_dispatch import Fixture, task
++
++
++@pytest.mark.parametrize('utterance', [
++    'Hello! Bạn có thể giúp gì được cho tôi.',
++    'Trợ lý có thể hỗ trợ những gì?',
++])
++def test_capability_question_admits_general_chat(utterance):
++    fixture = Fixture([task(1, 'Report')])
++    context = AudioContext(deadline=None)
++    reply = asyncio.run(handle_local_voice_transcript(
++        fixture.session, utterance, context, fixture.adapter,
++        fixture.calendar, 'multi', understanding=fixture))
++    assert reply is None
++    assert context.general_chat_admission == (fixture.session.key, utterance)
++    assert fixture.analyzer_calls == 0
++
++
++@pytest.mark.parametrize('utterance', [
++    'Hello, hôm nay đã có lịch trình gì?',
++    'Ngày mai tôi còn có lịch nào không?',
++])
++def test_day_question_does_not_treat_question_as_title(utterance):
++    fixture = Fixture([task(1, 'Report')])
++    calls = []
++
++    async def read(tool, args, *_, **kwargs):
++        calls.append((tool, vars(args)))
++        return BackendToolReply('SUCCESS', {'items': []})
++
++    fixture.adapter.execute = read
++    reply = asyncio.run(fixture.say(utterance))
++    assert reply in ('Hôm nay bạn chưa có lịch.', 'Ngày mai bạn chưa có lịch.')
++    assert calls[0][0] == 'schedule.query'
++    assert set(calls[0][1]) == {'from_iso', 'to_iso'}
++    assert fixture.analyzer_calls == 0

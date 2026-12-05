@@ -1,0 +1,16 @@
+[
+  {
+    "owner": "9",
+    "http": 200,
+    "items": 1,
+    "name_present": false,
+    "residence_present": false
+  },
+  {
+    "owner": "10",
+    "http": 200,
+    "items": 0,
+    "name_present": false,
+    "residence_present": false
+  }
+]

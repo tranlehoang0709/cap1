@@ -1,0 +1,116 @@
+[
+  {
+    "file": "BE/test/ownership.spec.ts",
+    "added": 1,
+    "removed": 1,
+    "kind": "test"
+  },
+  {
+    "file": "BE/src/modules/devices/memory-confirmation.service.ts",
+    "added": 2,
+    "removed": 0,
+    "kind": "production"
+  },
+  {
+    "file": "BE/src/modules/devices/memory-update-confirmation.ts",
+    "added": 2,
+    "removed": 0,
+    "kind": "production"
+  },
+  {
+    "file": "BE/src/modules/devices/ownership.repository.ts",
+    "added": 19,
+    "removed": 6,
+    "kind": "production"
+  },
+  {
+    "file": "BE/src/modules/devices/ownership.service.ts",
+    "added": 4,
+    "removed": 0,
+    "kind": "production"
+  },
+  {
+    "file": "BE/src/modules/devices/dto/memory-update.dto.ts",
+    "added": 13,
+    "removed": 3,
+    "kind": "production"
+  },
+  {
+    "file": "AI_SERVER/tests/test_memory_tool_contracts.py",
+    "added": 4,
+    "removed": 4,
+    "kind": "test"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+    "added": 56,
+    "removed": 4,
+    "kind": "production"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/dialogue.py",
+    "added": 39,
+    "removed": 4,
+    "kind": "production"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/memory_contracts.py",
+    "added": 1,
+    "removed": 0,
+    "kind": "production"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/memory_workflow.py",
+    "added": 15,
+    "removed": 3,
+    "kind": "production"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/tool_boundary.py",
+    "added": 3,
+    "removed": 2,
+    "kind": "production"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/tool_contracts.py",
+    "added": 4,
+    "removed": 0,
+    "kind": "production"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "added": 2,
+    "removed": 2,
+    "kind": "production"
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 46,
+    "removed": 9,
+    "kind": "production"
+  },
+  {
+    "file": "AI_SERVER/app/services/memory_confirmation.py",
+    "added": 2,
+    "removed": 0,
+    "kind": "production"
+  },
+  {
+    "file": "AI_SERVER/app/services/voice_memory.py",
+    "added": 49,
+    "removed": 1,
+    "kind": "production"
+  },
+  {
+    "file": "AI_SERVER/tests/test_memory_crud_31l1.py",
+    "added": 46,
+    "removed": 0,
+    "kind": "test"
+  },
+  {
+    "file": "BE/test/memory-voice-31l1.spec.ts",
+    "added": 48,
+    "removed": 0,
+    "kind": "test"
+  }
+]

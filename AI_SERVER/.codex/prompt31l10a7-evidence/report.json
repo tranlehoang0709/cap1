@@ -1,0 +1,69 @@
+{
+  "status": "PARTIAL_NATIVE_CREATE_NOT_PASSED",
+  "root_cause_of_missing_catalog": [
+    "development launcher forced proposals=False",
+    "read-only capability allowlist excluded event.create",
+    "native factory asserted all proposal tools absent"
+  ],
+  "fixed": [
+    "9 authorized tools including Calendar CREATE proposal",
+    "Existing Temporal schema reused for grounded start/end arguments",
+    "General Chat no longer invokes disabled experimental context recovery classification",
+    "approved finite 24-hour development event.create policy; reconnect preserves static expiry; probe quota removed only for this policy; production blocked"
+  ],
+  "tests": {
+    "python_pass": 59,
+    "backend_pass": 21,
+    "safety_xfail_unchanged": 3,
+    "backend_build": "PASS",
+    "real_backend_proposal": [
+      "single: WAITING_CONFIRMATION",
+      "recurring: 7 occurrences, WAITING_CONFIRMATION"
+    ],
+    "injected_call_is_native_e2e": false,
+    "gemma_auto_smoke": {
+      "requests": 3,
+      "create_tool_calls": 0,
+      "general_chat": "text-only, no false tool call"
+    },
+    "smoke_condition": "Reused captured conversation system message through existing LlamaServerAdapter; Provider also appends current time metadata. This is a smoke, not exact Xiaozhi Native E2E acceptance."
+  },
+  "runtime": {
+    "ai_port": 48002,
+    "ai_pid": 1572,
+    "backend_port": 43000,
+    "backend_pid": 7812,
+    "gateway_port": 48081,
+    "gateway_pid": 17252,
+    "mysql_port": 43316,
+    "mysql_pid": 13688,
+    "owner": "9",
+    "device": "6",
+    "session": "381a0267cce74d0f84c2f5d93d5b13f6",
+    "catalog": "../prompt31l9b2-evidence/native-catalog.json",
+    "capture": "../prompt31l9b2-evidence/active-capture.json",
+    "grant": {
+      "userId": "9",
+      "deviceId": "6",
+      "mode": "development",
+      "scopes": [
+        "event.create"
+      ],
+      "allowReconnect": true,
+      "expiresAt": "2026-12-06T02:10:11.610045+00:00"
+    },
+    "delegation": "PASS actual Python -> AI guard -> Backend; invalid confirmation proof rejected after scope guard"
+  },
+  "no_event_created": true,
+  "mysql_tables": 37,
+  "remaining": [
+    "Gemma auto tool selection did not occur for both CREATE smoke cases; no more prompt/probe iteration performed",
+    "No actual user confirmation/mutation/receipt success this round",
+    "Other business writes not authorized by the approved 24-hour Calendar-only scope",
+    "Three free-text safety xfails remain"
+  ],
+  "approval_review": {
+    "initial_policy_rejected": "year 9999 and no quota conflicted with prior finite grant",
+    "resolution": "User explicitly approved 24 hours, no probe quota, owner9/device6 event.create only; activated with a fixed expiry, never renewed by reconnect"
+  }
+}

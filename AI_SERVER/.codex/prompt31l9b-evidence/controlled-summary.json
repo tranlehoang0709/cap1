@@ -1,0 +1,280 @@
+[
+  {
+    "configuration": "A",
+    "tools": 1,
+    "component_tokens": {
+      "system": 216,
+      "transcript": 9,
+      "tools_json": 139
+    },
+    "rendered_tokens": 312,
+    "prompt_tokens": 313,
+    "completion_tokens": 23,
+    "finish": "stop",
+    "calls": [],
+    "text": "Để kiểm tra lịch của bạn, bạn có thể cho mình biết bạn muốn xem lịch cho ngày nào không?",
+    "first_delta_ms": 3233.62,
+    "total_ms": 4948.64,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 313,
+      "prompt_ms": 3219.025,
+      "prompt_per_token_ms": 10.284424920127796,
+      "prompt_per_second": 97.23441104061013,
+      "predicted_n": 23,
+      "predicted_ms": 1714.492,
+      "predicted_per_token_ms": 77.93145454545454,
+      "predicted_per_second": 12.831789241361289
+    }
+  },
+  {
+    "configuration": "B",
+    "tools": 1,
+    "component_tokens": {
+      "system": 614,
+      "transcript": 9,
+      "tools_json": 139
+    },
+    "rendered_tokens": 710,
+    "prompt_tokens": 711,
+    "completion_tokens": 51,
+    "finish": "stop",
+    "calls": [],
+    "text": "Hôm nay là Thứ Bảy, ngày 5 tháng 12 năm 2026. Để kiểm tra lịch của bạn, bạn cho tôi biết bạn muốn tôi kiểm tra xem bạn có lịch gì trong ngày hôm nay không nhé.",
+    "first_delta_ms": 7516.83,
+    "total_ms": 11581.01,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 711,
+      "prompt_ms": 7507.598,
+      "prompt_per_token_ms": 10.559209563994374,
+      "prompt_per_second": 94.70405847516078,
+      "predicted_n": 51,
+      "predicted_ms": 4063.525,
+      "predicted_per_token_ms": 81.2705,
+      "predicted_per_second": 12.304587765548385
+    }
+  },
+  {
+    "configuration": "C",
+    "tools": 3,
+    "component_tokens": {
+      "system": 216,
+      "transcript": 9,
+      "tools_json": 503
+    },
+    "rendered_tokens": 549,
+    "prompt_tokens": 550,
+    "completion_tokens": 9,
+    "finish": "tool_calls",
+    "calls": [
+      {
+        "index": 0,
+        "id": "l1i3Z11JQG0Xhywqyx1YqJXL3an4XSnh",
+        "type": "function",
+        "function": {
+          "name": "schedule_query",
+          "arguments": "{}"
+        }
+      }
+    ],
+    "text": "",
+    "first_delta_ms": 6314.38,
+    "total_ms": 6488.65,
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 550,
+      "prompt_ms": 5761.623,
+      "prompt_per_token_ms": 10.47567818181818,
+      "prompt_per_second": 95.45921348897699,
+      "predicted_n": 9,
+      "predicted_ms": 708.212,
+      "predicted_per_token_ms": 88.5265,
+      "predicted_per_second": 11.29605259442088
+    }
+  },
+  {
+    "configuration": "D",
+    "tools": 3,
+    "component_tokens": {
+      "system": 614,
+      "transcript": 9,
+      "tools_json": 503
+    },
+    "rendered_tokens": 947,
+    "prompt_tokens": 948,
+    "completion_tokens": 29,
+    "finish": "stop",
+    "calls": [],
+    "text": "Tôi sẽ kiểm tra lịch của bạn nhé. Bạn muốn tôi kiểm tra cho ngày hôm nay hay một khoảng thời gian cụ thể nào khác?",
+    "first_delta_ms": 7752.11,
+    "total_ms": 10193.4,
+    "timings": {
+      "cache_n": 194,
+      "prompt_n": 754,
+      "prompt_ms": 7730.873,
+      "prompt_per_token_ms": 10.253147214854112,
+      "prompt_per_second": 97.53102916061356,
+      "predicted_n": 29,
+      "predicted_ms": 2440.445,
+      "predicted_per_token_ms": 87.15875000000001,
+      "predicted_per_second": 11.473317366299998
+    }
+  },
+  {
+    "configuration": "E",
+    "tools": 8,
+    "component_tokens": {
+      "system": 216,
+      "transcript": 9,
+      "tools_json": 1204
+    },
+    "rendered_tokens": 950,
+    "prompt_tokens": 951,
+    "completion_tokens": 46,
+    "finish": "stop",
+    "calls": [],
+    "text": "Để kiểm tra xem hôm nay bạn có bận không, tôi cần biết bạn muốn kiểm tra lịch trình hay các công việc của bạn. Bạn muốn tôi kiểm tra **lịch trình** hay **công việc**?",
+    "first_delta_ms": 9281.66,
+    "total_ms": 12994.72,
+    "timings": {
+      "cache_n": 33,
+      "prompt_n": 918,
+      "prompt_ms": 9231.205,
+      "prompt_per_token_ms": 10.055778867102397,
+      "prompt_per_second": 99.44530535287647,
+      "predicted_n": 46,
+      "predicted_ms": 3712.381,
+      "predicted_per_token_ms": 82.49735555555556,
+      "predicted_per_second": 12.121600665448941
+    }
+  },
+  {
+    "configuration": "F",
+    "tools": 8,
+    "component_tokens": {
+      "system": 614,
+      "transcript": 9,
+      "tools_json": 1204
+    },
+    "rendered_tokens": 1348,
+    "prompt_tokens": 1349,
+    "completion_tokens": 25,
+    "finish": "stop",
+    "calls": [],
+    "text": "Để kiểm tra lịch của bạn, bạn có thể cho tôi biết bạn muốn xem lịch trong khoảng thời gian nào không?",
+    "first_delta_ms": 9875.54,
+    "total_ms": 11862.35,
+    "timings": {
+      "cache_n": 431,
+      "prompt_n": 918,
+      "prompt_ms": 9842.292,
+      "prompt_per_token_ms": 10.721450980392156,
+      "prompt_per_second": 93.2709576184084,
+      "predicted_n": 25,
+      "predicted_ms": 1986.223,
+      "predicted_per_token_ms": 82.75929166666667,
+      "predicted_per_second": 12.083235366824368
+    }
+  },
+  {
+    "configuration": "G",
+    "tools": 17,
+    "component_tokens": {
+      "system": 216,
+      "transcript": 9,
+      "tools_json": 2814
+    },
+    "rendered_tokens": 1949,
+    "prompt_tokens": 1950,
+    "completion_tokens": 47,
+    "finish": "stop",
+    "calls": [],
+    "text": "Để kiểm tra lịch của bạn hôm nay, tôi cần biết bạn muốn xem lịch cho ngày nào. Bạn có muốn tôi kiểm tra lịch cho hôm nay, ngày 5 tháng 12 năm 2026 không?",
+    "first_delta_ms": 16249.08,
+    "total_ms": 20136.06,
+    "timings": {
+      "cache_n": 434,
+      "prompt_n": 1516,
+      "prompt_ms": 16207.438,
+      "prompt_per_token_ms": 10.690922163588391,
+      "prompt_per_second": 93.53730059001306,
+      "predicted_n": 47,
+      "predicted_ms": 3886.303,
+      "predicted_per_token_ms": 84.48484782608695,
+      "predicted_per_second": 11.836441986124086
+    }
+  },
+  {
+    "configuration": "H",
+    "tools": 17,
+    "component_tokens": {
+      "system": 614,
+      "transcript": 9,
+      "tools_json": 2814
+    },
+    "rendered_tokens": 2347,
+    "prompt_tokens": 2348,
+    "completion_tokens": 38,
+    "finish": "stop",
+    "calls": [],
+    "text": "Để kiểm tra xem hôm nay bạn có bận không, tôi cần biết bạn đang muốn kiểm tra lịch trình của ngày nào. Bạn có thể cho tôi biết cụ thể hơn không?",
+    "first_delta_ms": 16094.55,
+    "total_ms": 19286.81,
+    "timings": {
+      "cache_n": 832,
+      "prompt_n": 1516,
+      "prompt_ms": 16049.062,
+      "prompt_per_token_ms": 10.586452506596306,
+      "prompt_per_second": 94.46034914688472,
+      "predicted_n": 38,
+      "predicted_ms": 3191.762,
+      "predicted_per_token_ms": 86.26383783783784,
+      "predicted_per_second": 11.59234303810873
+    }
+  },
+  {
+    "configuration": "I",
+    "tools": 17,
+    "component_tokens": {
+      "system": 614,
+      "transcript": 9,
+      "tools_json": 2814
+    },
+    "rendered_tokens": 2376,
+    "prompt_tokens": 2377,
+    "completion_tokens": 43,
+    "finish": "stop",
+    "calls": [],
+    "text": "Để xem lịch ngày hôm nay, tôi cần biết chính xác bạn muốn xem thông tin gì. Bạn có muốn tôi tra cứu tất cả các sự kiện hay chỉ xem một loại sự kiện cụ thể nào không?",
+    "first_delta_ms": 802.93,
+    "total_ms": 4526.71,
+    "timings": {
+      "cache_n": 2334,
+      "prompt_n": 43,
+      "prompt_ms": 749.119,
+      "prompt_per_token_ms": 17.421372093023255,
+      "prompt_per_second": 57.40076009285574,
+      "predicted_n": 43,
+      "predicted_ms": 3723.357,
+      "predicted_per_token_ms": 88.65135714285714,
+      "predicted_per_second": 11.280143161131205
+    }
+  },
+  {
+    "configuration": "J (real pending)",
+    "tools": 17,
+    "component_tokens": {
+      "system": "not separately tokenized",
+      "tools_json": "same full17"
+    },
+    "rendered_tokens": null,
+    "prompt_tokens": 2417,
+    "completion_tokens": 12,
+    "finish": "stop",
+    "calls": [],
+    "text": "Tôi sẽ kiểm tra lịch của bạn trong hôm nay.",
+    "first_delta_ms": null,
+    "total_ms": null
+  }
+]

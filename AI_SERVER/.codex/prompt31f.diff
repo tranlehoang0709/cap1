@@ -1,0 +1,192 @@
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -186,7 +186,7 @@
+ 
+     async def handled(handler, reply):
+         if handler not in ('calendar_query', 'calendar_workflow', 'recent_reference', 'task_creation',
+-                           'pending_stop') and not remembered_read:
++                           'pending_stop', 'create_clarification') and not remembered_read:
+             calendar_workflow.forget_recent_query(context)
+         pa01_delete_diagnostic('CREATE.post_stt_handler', handler=handler, response=reply)
+         if handler == 'memory_workflow':
+@@ -328,6 +328,24 @@
+             r'(?:ban|tro ly) (?:co the |biet )?(?:lam|giup|ho tro) '
+             r'(?:duoc )?(?:nhung )?gi(?: duoc)?(?: (?:cho )?(?:toi|minh))?'
+             r'(?: (?:vay|a))?', normalized)))
++    recent = calendar_workflow.recent_query_context(context)
++    if recent and recent['domain'] == 'create_clarification' and getattr(session, 'valid', False):
++        saved = calendar_workflow._recent_queries[calendar_workflow._key(context)][4]
++        if confirmation in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
++            calendar_workflow.forget_recent_query(context)
++            return await handled('pending_stop', 'Đã dừng yêu cầu đang làm rõ.')
++        calendar_target = re.fullmatch(
++            r'(?:(?:la|tao|dat) )?(?:lich|su kien)(?: (?:do|nay))?', normalized)
++        if calendar_target and not (calendar_workflow.schedule_query_only or calendar_pending
++                                    or calendar_workflow.active_draft_context(context) or other_pending()
++                                    or calendar_workflow.has_task_draft(context)
++                                    or calendar_workflow.reminders.pending(context)):
++            calendar_workflow.forget_recent_query(context)
++            draft = {**saved, 'operation': 'create', 'state': 'COLLECTING_INFO',
++                     'created': calendar_workflow._now(), 'timezone': calendar_workflow.timezone}
++            return await handled('calendar_workflow', await calendar_workflow._advance_create_draft(
++                draft, calendar_workflow._key(context), context, schedule, audio_context))
++        calendar_workflow.forget_recent_query(context)
+     if not compound and getattr(session, 'valid', False):
+         receipt = await handle_deadline_receipt(transcript, calendar_workflow, schedule, context, audio_context)
+         if receipt is not None:
+@@ -1773,7 +1791,8 @@
+         except (UnderstandingError, LLMError, AudioError, ValueError):
+             audio_context.check()
+     if timed_create:
+-        return await handled('unresolved_request', 'Bạn muốn tạo lịch, công việc hay mục nào khác?')
++        calendar_workflow.remember_recent_query(context, 'create_clarification', [], read_args=timed_create)
++        return await handled('create_clarification', 'Bạn muốn tạo lịch, công việc hay mục nào khác?')
+     return await handled('unresolved_request', 'Tôi chưa hiểu rõ. Bạn muốn tôi làm gì?')
+ 
+ 
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -1284,6 +1284,16 @@
+                 return 'Bạn muốn xem lịch số mấy? Nếu danh sách đã hết hạn, hãy xem lại lịch.'
+             return f"{row['title']}, {self._local_event_slot(row)}."
+         command = self._command(transcript)
++        self.cleanup()
++        recent = self._recent_queries.get(self._key(context))
++        followup = re.fullmatch(r'con (hom nay|ngay mai|ngay kia|tuan nay|tuan sau)(?: thi sao)?', command)
++        if (followup and recent and recent[1] == 'calendar' and recent[3] == 'schedule.query'
++                and context.delegation_token):
++            start, end, _ = self._saved_range(followup[1])
++            label = {'hom nay': 'Hôm nay', 'ngay mai': 'Ngày mai', 'ngay kia': 'Ngày kia',
++                     'tuan nay': 'Tuần này', 'tuan sau': 'Tuần sau'}[followup[1]]
++            return await self._read_schedule(start, end, label, recent[4].get('title_filter'),
++                                             context, adapter, request_context)
+         if re.match(r'(?:(?:hay|toi muon|toi can|giup toi|vui long) )*'
+                     r'(?:xoa|huy|sua|doi|cap nhat|tao|them|lap|danh dau)\b', command):
+             return None
+@@ -1472,6 +1482,8 @@
+             return 'Hiện không thể truy vấn lịch của bạn.'
+         if title_filter:
+             items = [item for item in items if self._fold(item.get('title') or '') == self._fold(title_filter)]
++        self.remember_recent_query(context, 'calendar', items, read_tool='schedule.query',
++                                   read_args={'title_filter': title_filter})
+         if not items and title_filter:
+             return f'Không tìm thấy lịch {title_filter} trong khoảng thời gian bạn hỏi.'
+         if not items:
+@@ -1487,7 +1499,6 @@
+                 rendered.append(f'{title}, {self._spoken_slot(begins, ends, include_day=begins.date() != start.date() or end.date() > start.date() + timedelta(days=1))}')
+             except (KeyError, TypeError, ValueError):
+                 rendered.append(title)
+-        self.remember_recent_query(context, 'calendar', visible)
+         choices = [f'{i}. {line}' for i, line in enumerate(rendered, 1)]
+         return f'{label or "Hôm nay"} bạn có lịch ' + '; '.join(choices) + '.'
+ 
+--- a/AI_SERVER/app/services/reminder_voice.py
++++ b/AI_SERVER/app/services/reminder_voice.py
+@@ -601,6 +601,16 @@
+             r'(?:(?:hay|toi muon) )?(doi|sua|cap nhat|bat|tat|xoa|huy) '
+             r'(?:(?:thoi gian|gio|loi) )?nhac(?: nho)?(?: (?:cua|cho))?(?: lich)?(?: (.*))?', text)
+         try:
++            # A timing-only correction belongs to the verified event proposal.
++            # Saved-reminder mutations with an explicit target still use request().
++            correction = re.fullmatch(
++                r'(?:(?:hay|toi muon) )?(?:doi|sua|cap nhat) (?:gio |thoi gian )?'
++                r'nhac(?: nho)? (?:sang |thanh )?(?:truoc|som hon) \d{1,5}\s*(?:phut|gio)'
++                r'(?: nhe| nha| a)?', text)
++            if (correction and offset is not None and draft and not draft.get('change_action')
++                    and draft['state']=='WAITING_CONFIRMATION' and not other_pending and not conditional):
++                return await self._prepare(draft['row'], offset, context, adapter,
++                                           request_context, replacing=draft)
+             if mutation and not conditional and not (draft and mutation[1] == 'huy' and not mutation[2]):
+                 action = {'doi':'update','sua':'update','cap nhat':'update','bat':'enable',
+                           'tat':'disable','xoa':'delete','huy':'delete'}[mutation[1]]
+@@ -711,6 +721,8 @@
+                             'question': draft.get('question') if draft else None}
+                 turn = await resolve(snapshot)
+                 if self.pending(context) is not draft or turn is None:
++                    if draft and draft.get('default_offer') and not other_pending:
++                        return 'Bạn muốn nhắc trước bao nhiêu phút, giữ mức 10 phút hay bỏ nhắc?'
+                     return 'Bạn hãy nêu rõ lịch, khoảng nhắc hoặc quyết định của mình.'
+                 if draft and draft['state'] == 'WAITING_CONFIRMATION' and not other_pending and not conditional:
+                     if turn.kind == 'confirm':
+@@ -733,6 +745,8 @@
+                                 return await self._prepare(draft['row'], absolute, context, adapter,
+                                                            request_context, replacing=draft)
+                 analysis = turn.independent_analysis
++                if draft and draft.get('default_offer') and not other_pending and turn.kind == 'clarify':
++                    return 'Bạn muốn nhắc trước bao nhiêu phút, giữ mức 10 phút hay bỏ nhắc?'
+                 if analysis and turn.kind in ('new', 'query'):
+                     op = analysis.operations[0]
+                     if op.feature == 'PA-02':
+--- a/AI_SERVER/tests/test_context_31f.py
++++ b/AI_SERVER/tests/test_context_31f.py
+@@ -0,0 +1,70 @@
++import asyncio
++
++from app.personal_assistant.tool_boundary import BackendToolReply
++from app.services.audio_context import AudioContext
++from app.services.live_local import handle_local_voice_transcript
++from tests.test_multi_intent_dispatch import Fixture, task
++
++
++def test_calendar_clarification_reuses_grounded_times():
++    async def run():
++        fixture = Fixture([task(1, 'Report')])
++
++        async def say(text):
++            return await handle_local_voice_transcript(
++                fixture.session, text, AudioContext(deadline=None), fixture.adapter,
++                fixture.calendar, 'multi')
++
++        reply = await say('Tạo một mục ngày mai từ 7 giờ tối đến 8 giờ tối')
++        assert 'loại' in reply or 'công việc hay mục' in reply, reply
++        assert not fixture.calendar._drafts
++        reply = await say('Là lịch')
++        assert 'tên' in reply, reply
++        draft = next(iter(fixture.calendar._drafts.values()))
++        assert draft['date'] == '2030-12-04'
++        assert 'T19:00' in draft['starts_at'] and 'T20:00' in draft['ends_at']
++        assert not fixture.calls
++
++    asyncio.run(run())
++
++
++def test_empty_calendar_query_keeps_day_followup_context():
++    async def run():
++        fixture = Fixture([task(1, 'Report')])
++        calls = []
++
++        async def read(tool, args, *_, **kwargs):
++            assert tool == 'schedule.query'
++            calls.append(args.from_iso)
++            return BackendToolReply('SUCCESS', {'items': []})
++
++        fixture.adapter.execute = read
++        assert 'chưa có lịch' in await fixture.say('Hôm nay tôi có lịch gì?')
++        assert 'Ngày mai' in await fixture.say('Còn ngày mai thì sao?')
++        assert [date[:10] for date in calls] == ['2030-12-03', '2030-12-04']
++        assert fixture.analyzer_calls == 0
++
++    asyncio.run(run())
++
++
++def test_timing_correction_keeps_verified_reminder_event():
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++
++    async def run():
++        fixture = Fixture([task(1, 'Report')])
++        fixture.events['100'] = {
++            'id': '100', 'title': 'Piano', 'starts_at': '2030-12-04T19:00:00+07:00',
++            'ends_at': '2030-12-04T20:00:00+07:00', 'version': 'b' * 64,
++            'status': 'scheduled',
++        }
++        context = TrustedToolContext('7','multi','multi',device_id='9',dialogue_ready=True)
++        await fixture.calendar.reminders.offer('100', context, fixture.adapter, AudioContext(deadline=None))
++        reply = await fixture.say('Đổi thời gian nhắc sang trước 30 phút')
++        draft = fixture.calendar.reminders.pending(context)
++        assert 'đúng không' in reply
++        assert draft['row']['id']=='100' and draft['offset']==30
++        assert not fixture.reminders and fixture.analyzer_calls==0
++        await fixture.say('Đồng ý')
++        assert len(fixture.reminders)==1 and fixture.reminders[0]['event_id']=='100'
++
++    asyncio.run(run())

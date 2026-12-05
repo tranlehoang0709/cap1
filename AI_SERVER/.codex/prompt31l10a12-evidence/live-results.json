@@ -1,0 +1,74 @@
+[
+  {
+    "case": "recurring_runtime",
+    "input": "Hello, tạo lịch trập thể dục mỗi sáng từ 6 giờ đến 7 giờ, trong vòng 7 ngày, bắt đầu từ ngày mai.",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"period_text\":\"7 ngày, bắt đầu từ ngày mai\",\"query\":\"tập thể dục mỗi sáng từ 6 giờ đến 7 giờ\",\"title\":\"Tập thể dục\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Khung giờ này trùng lịch. Có 6/7 buổi trùng. Chuỗi kết thúc ngày 2026-12-12. Tỷ lệ trùng vượt 30%. Bạn nên chọn khung giờ khác. Bạn có muốn lưu lịch trập thể dục ngày mai, từ 6 giờ đến 7 giờ dù trùng không?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Khung giờ này trùng lịch. Có 6/7 buổi trùng. Chuỗi kết thúc ngày 2026-12-12. Tỷ lệ trùng vượt 30%. Bạn nên chọn khung giờ khác. Bạn có muốn lưu lịch trập thể dục ngày mai, từ 6 giờ đến 7 giờ dù trùng không?",
+    "complete": true,
+    "elapsed_s": 25.738468799999964,
+    "inferences": 1,
+    "ttft_s": [
+      21.212135800000055
+    ],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "state": "WAITING_CONFLICT_CONFIRMATION",
+        "starts_at": "2026-12-06T06:00:00+07:00",
+        "ends_at": "2026-12-06T07:00:00+07:00",
+        "title": "trập thể dục",
+        "recurrence_rule": "FREQ=DAILY;UNTIL=20261212T165959Z"
+      }
+    ]
+  },
+  {
+    "case": "query_runtime",
+    "input": "Hello! Kiểm tra xem ngày mai cho có lịch gì không?",
+    "calls": [
+      {
+        "name": "schedule_query",
+        "arguments": "{\"period_text\":\"ngày mai\",\"query\":\"Lịch trình\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_read",
+        "reply": "Ngày mai bạn có lịch 1. học tiếng Anh, từ 9 giờ đến 10 giờ; 2. NativeDiagnosisMeeting, từ 10 giờ đến 11 giờ; 3. học tiếng Anh 881a7, từ 19 giờ đến 20 giờ.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Ngày mai bạn có lịch 1. học tiếng Anh, từ 9 giờ đến 10 giờ; 2. NativeDiagnosisMeeting, từ 10 giờ đến 11 giờ; 3. học tiếng Anh 881a7, từ 19 giờ đến 20 giờ.",
+    "complete": true,
+    "elapsed_s": 46.15607780000005,
+    "inferences": 1,
+    "ttft_s": [
+      44.287561499999924
+    ],
+    "http_trace": [
+      [
+        "schedule.query",
+        200
+      ]
+    ],
+    "drafts": []
+  }
+]

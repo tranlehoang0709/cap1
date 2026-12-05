@@ -1,0 +1,76 @@
+{
+  "status": "READY_FOR_NATURAL_CREATE_TEST",
+  "session": {
+    "owner": "9",
+    "device": "6",
+    "session": "a89718a29b034f4e8a6a88c7ddca4eb0",
+    "websocket_session": "d906657cc0594533b5273f9ff4829dcc",
+    "grants": [
+      {
+        "userId": "9",
+        "deviceId": "6",
+        "sessionId": "a89718a29b034f4e8a6a88c7ddca4eb0",
+        "expiresAt": "2026-12-05T01:39:54.403277+00:00",
+        "mode": "natural",
+        "maxCreates": 10
+      }
+    ]
+  },
+  "pids": {
+    "ai": 8112,
+    "backend": 13340,
+    "gateway": 17252,
+    "mysql": 13688
+  },
+  "quota": {
+    "max": 10,
+    "window_minutes": 60,
+    "used": 0,
+    "atomic": "user row lock inside existing transaction; successful receipt-backed event rows counted; replay returns before quota"
+  },
+  "tests": {
+    "backend_passed": 15,
+    "python_passed": 16,
+    "safety_xfailed": 3,
+    "build": "PASS"
+  },
+  "capture": {
+    "seconds": 3600,
+    "max_turns": 20
+  },
+  "limits": [
+    "No actual CREATE performed for the user",
+    "Quota locking/replay boundary covered by targeted tests and actual MySQL count query, not a live ten-create concurrency load",
+    "Natural draft wording still depends on existing semantic recovery; no new Gemma probes",
+    "Free-form text-only safety xfails remain",
+    "Reminder writes unavailable; no UPDATE/DELETE/Memory/Planning mutation",
+    "Reconnect changes session and will need a new exact session grant; no automatic expansion"
+  ],
+  "changes": [
+    {
+      "file": "../BE/src/modules/calendar/voice-mutation.ts",
+      "added": 14,
+      "deleted": 1
+    },
+    {
+      "file": "../BE/src/modules/calendar/tool-execution.controller.ts",
+      "added": 9,
+      "deleted": 2
+    },
+    {
+      "file": "../BE/src/modules/calendar/calendar.repository.ts",
+      "added": 2,
+      "deleted": 2
+    },
+    {
+      "file": "app/services/live_local.py",
+      "added": 14,
+      "deleted": 0
+    },
+    {
+      "file": ".codex/prompt31l9b2-evidence/start_isolated.py",
+      "added": 16,
+      "deleted": 1
+    }
+  ]
+}

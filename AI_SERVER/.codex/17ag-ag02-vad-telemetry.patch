@@ -1,0 +1,155 @@
+--- a/xiaozhi-esp32/main/application.cc
++++ b/xiaozhi-esp32/main/application.cc
+@@ -51,6 +51,7 @@
+         .callback = [](void* arg) {
+             auto* app = static_cast<Application*>(arg);
+             xEventGroupSetBits(app->event_group_, MAIN_EVENT_VAD_SILENCE_TIMEOUT);
++            ESP_LOGI(TAG, "LAN_VAD timer_expire at_us=%lld", static_cast<long long>(esp_timer_get_time()));
+         },
+         .arg = this,
+         .dispatch_method = ESP_TIMER_TASK,
+@@ -69,7 +70,8 @@
+     }
+ #if CONFIG_AIVA_LAN_BOOTSTRAP
+     if (lan_vad_silence_timer_ != nullptr) {
+-        esp_timer_stop(lan_vad_silence_timer_);
++        const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
++        ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=destroy result=%d", static_cast<int>(timer_stop));
+         esp_timer_delete(lan_vad_silence_timer_);
+     }
+ #endif
+@@ -106,17 +108,24 @@
+         if (speaking) {
+             lan_vad_speech_seen_.store(true);
+             lan_vad_silence_since_us_.store(0);
+-            if (lan_vad_silence_timer_ != nullptr)
+-                esp_timer_stop(lan_vad_silence_timer_);
++            if (lan_vad_silence_timer_ != nullptr) {
++                const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
++                ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=speech result=%d", static_cast<int>(timer_stop));
++            }
+         } else if (lan_vad_speech_seen_.load()) {
+             lan_vad_silence_since_us_.store(esp_timer_get_time());
+             if (lan_vad_silence_timer_ != nullptr) {
+-                esp_timer_stop(lan_vad_silence_timer_);
+-                esp_timer_start_once(lan_vad_silence_timer_, 2000000);
++                const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
++                const auto timer_start = esp_timer_start_once(lan_vad_silence_timer_, 2000000);
++                ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=silence_reset result=%d", static_cast<int>(timer_stop));
++                ESP_LOGI(TAG, "LAN_VAD timer_start delay_us=2000000 result=%d", static_cast<int>(timer_start));
+             }
+         }
+ #endif
+         xEventGroupSetBits(event_group_, MAIN_EVENT_VAD_CHANGE);
++#if CONFIG_AIVA_LAN_BOOTSTRAP
++        ESP_LOGI(TAG, "LAN_VAD transition=%s seen=%d silence_since_us=%lld", speaking ? "speech" : "silence", lan_vad_speech_seen_.load(), static_cast<long long>(lan_vad_silence_since_us_.load()));
++#endif
+     };
+     callbacks.on_playback_drained = [this]() {
+         xEventGroupSetBits(event_group_, MAIN_EVENT_PLAYBACK_DRAINED);
+@@ -955,9 +964,12 @@
+                             const auto remaining = 2000000 - (esp_timer_get_time() - silence_since);
+                             if (remaining <= 0) {
+                                 xEventGroupSetBits(event_group_, MAIN_EVENT_VAD_SILENCE_TIMEOUT);
++                                ESP_LOGI(TAG, "LAN_VAD timer_expire reason=admission remaining_us=%lld", static_cast<long long>(remaining));
+                             } else if (lan_vad_silence_timer_ != nullptr) {
+-                                esp_timer_stop(lan_vad_silence_timer_);
+-                                esp_timer_start_once(lan_vad_silence_timer_, remaining);
++                                const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
++                                const auto timer_start = esp_timer_start_once(lan_vad_silence_timer_, remaining);
++                                ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=admission_reset result=%d", static_cast<int>(timer_stop));
++                                ESP_LOGI(TAG, "LAN_VAD timer_start reason=admission delay_us=%lld result=%d", static_cast<long long>(remaining), static_cast<int>(timer_start));
+                             }
+                         }
+                     }
+@@ -966,8 +978,10 @@
+                 if (active_server_turn_id_ != turn_id)
+                     return;
+                 if (status_name == "processing") {
+-                    if (lan_vad_silence_timer_ != nullptr)
+-                        esp_timer_stop(lan_vad_silence_timer_);
++                    if (lan_vad_silence_timer_ != nullptr) {
++                        const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
++                        ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=processing result=%d", static_cast<int>(timer_stop));
++                    }
+                     lan_audio_capture_pending_ = false;
+                     Board::GetInstance().GetDisplay()->SetStatus("Đang xử lý...");
+                 } else if (status_name == "failed") {
+@@ -1231,8 +1245,10 @@
+         ESP_LOGI(TAG, "LAN microphone turn ended; Opus packets sent=%lu speech_seen=%d",
+                  static_cast<unsigned long>(lan_audio_packets_sent_),
+                  lan_vad_speech_seen_.load() ? 1 : 0);
+-        if (lan_vad_silence_timer_ != nullptr)
+-            esp_timer_stop(lan_vad_silence_timer_);
++        if (lan_vad_silence_timer_ != nullptr) {
++            const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
++            ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=listen_stop result=%d", static_cast<int>(timer_stop));
++        }
+         lan_vad_speech_seen_.store(false);
+         lan_vad_silence_since_us_.store(0);
+         lan_turn_speech_seen_ = false;
+@@ -1255,11 +1271,13 @@
+         lan_mic_admission_pending_ || !lan_vad_speech_seen_.load() ||
+         audio_service_.IsVoiceDetected() || silence_since == 0 ||
+         esp_timer_get_time() - silence_since < 2000000) {
++        ESP_LOGI(TAG, "LAN_VAD timeout_blocked state=%d admitted=%d pending=%d seen=%d voice=%d silence_since_us=%lld now_us=%lld", static_cast<int>(GetDeviceState()), !active_server_turn_id_.empty(), lan_mic_admission_pending_, lan_vad_speech_seen_.load(), audio_service_.IsVoiceDetected(), static_cast<long long>(silence_since), static_cast<long long>(esp_timer_get_time()));
+         return;
+     }
+     lan_vad_speech_seen_.store(false);
+     lan_vad_silence_since_us_.store(0);
+     lan_turn_speech_seen_ = false;
++    ESP_LOGI(TAG, "LAN_VAD timeout_accepted elapsed_us=%lld", static_cast<long long>(esp_timer_get_time() - silence_since));
+     HandleStopListeningEvent();  // One server boundary after 2,000 ms of AFE silence.
+ #endif
+ }
+@@ -1326,8 +1344,10 @@
+     lan_pending_wake_audio_.clear();
+     lan_vad_speech_seen_.store(false);
+     lan_vad_silence_since_us_.store(0);
+-    if (lan_vad_silence_timer_ != nullptr)
+-        esp_timer_stop(lan_vad_silence_timer_);
++    if (lan_vad_silence_timer_ != nullptr) {
++        const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
++        ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=wake_reset result=%d", static_cast<int>(timer_stop));
++    }
+     // Keep the existing AFE/VAD active while the server admits the turn.
+     // Encoded frames are held in the bounded RAM queue until its scoped ACK.
+     audio_service_.EnableVoiceProcessing(true);
+@@ -1420,8 +1440,10 @@
+         case kDeviceStateUnknown:
+         case kDeviceStateIdle:
+ #if CONFIG_AIVA_LAN_BOOTSTRAP
+-            if (lan_vad_silence_timer_ != nullptr)
+-                esp_timer_stop(lan_vad_silence_timer_);
++            if (lan_vad_silence_timer_ != nullptr) {
++                const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
++                ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=idle result=%d", static_cast<int>(timer_stop));
++            }
+             lan_vad_speech_seen_.store(false);
+             lan_vad_silence_since_us_.store(0);
+             lan_turn_speech_seen_ = false;
+@@ -1518,8 +1540,10 @@
+         lan_vad_speech_seen_.store(false);
+         lan_vad_silence_since_us_.store(0);
+         lan_turn_speech_seen_ = false;
+-        if (lan_vad_silence_timer_ != nullptr)
+-            esp_timer_stop(lan_vad_silence_timer_);
++        if (lan_vad_silence_timer_ != nullptr) {
++            const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
++            ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=listen_start_reset result=%d", static_cast<int>(timer_stop));
++        }
+     }
+ #endif
+ 
+--- a/xiaozhi-esp32/main/protocols/protocol.cc
++++ b/xiaozhi-esp32/main/protocols/protocol.cc
+@@ -100,7 +100,8 @@
+ void Protocol::SendStopListening() {
+     std::string message =
+         "{\"session_id\":\"" + session_id_ + "\",\"type\":\"listen\",\"state\":\"stop\"}";
+-    SendText(message);
++    const bool sent = SendText(message);
++    ESP_LOGI(TAG, "listen.stop sent=%d", sent);
+ }
+ 
+ void Protocol::SendMcpMessage(const std::string& payload) {

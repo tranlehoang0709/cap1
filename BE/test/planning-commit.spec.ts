@@ -1,4 +1,4 @@
-import { commitPlanningDraft } from '../src/modules/calendar/planning-commit';
+import { commitPlanningDraft, readPlanningReceipt } from '../src/modules/calendar/planning-commit';
 
 describe('PA-06 commit transaction', () => {
   const now = Date.now();
@@ -17,8 +17,16 @@ describe('PA-06 commit transaction', () => {
     const execute = jest.fn(async (sql: string, args: unknown[]) => {
       if (sql.startsWith('SELECT id FROM users')) return [[{ id: '7' }]];
       if (sql.includes('SELECT entity_id')) return [saved ? [saved] : []];
+      if (sql.startsWith('SELECT title,goal,status'))
+        return [[{title:draft.title,goal:draft.goal,status:'active'}]];
+      if (sql.includes('AS linked_event'))
+        return [[{step:1,title:draft.sessions[0].title,due_at:draft.sessions[0].ends_at,status:'pending',linked_event:'9'}]];
+      if (sql.startsWith('SELECT id,title,start_at,end_at,status'))
+        return [[{id:'9',title:draft.sessions[0].title,start_at:draft.sessions[0].starts_at,
+          end_at:draft.sessions[0].ends_at,status:'scheduled'}]];
       if (sql.includes('INSERT INTO audit_logs')) {
-        staged = { entity_id: args[1], metadata: { fingerprint: args[3] } };
+        staged = { entity_id: args[1], metadata: { fingerprint: args[3],events:JSON.parse(String(args[5])),
+          event_ids:JSON.parse(String(args[4])),binding:JSON.parse(String(args[6])) } };
       }
       return [{ insertId: 9 }];
     });
@@ -42,8 +50,10 @@ describe('PA-06 commit transaction', () => {
 
   it('commits a plan, linked event and task, then replays the durable receipt', async () => {
     const { commit, connection, read } = setup();
-    await expect(commit()).resolves.toEqual({ plan_id: '9', replay: false });
-    await expect(commit()).resolves.toEqual({ plan_id: '9', replay: true });
+    const events=[{id:'9',title:draft.sessions[0].title,starts_at:draft.sessions[0].starts_at,
+                   ends_at:draft.sessions[0].ends_at}];
+    await expect(commit()).resolves.toEqual({ plan_id: '9', replay: false,events });
+    await expect(commit()).resolves.toEqual({ plan_id: '9', replay: true,events });
     expect(read).toHaveBeenCalledTimes(1);
     expect(read).toHaveBeenCalledWith('7', new Date(draft.period_start), new Date(draft.period_end), connection);
     const inserts = connection.execute.mock.calls.filter(([sql]) => sql.startsWith('INSERT'));
@@ -51,6 +61,17 @@ describe('PA-06 commit transaction', () => {
     expect(inserts[2][0]).toContain('event_id');
     expect(inserts[2][1]).toContain('9');
     await expect(commit({ ...draft, goal: 'Mục tiêu khác' })).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('reconciles the durable bound receipt with readback, without a second commit',async()=>{
+    const f=setup();const binding={deviceId:'42',sessionId:'s'};
+    await commitPlanningDraft(f.pool as never,f.read,'7',draft,{binding});
+    const writes=f.connection.execute.mock.calls.filter(([sql])=>sql.startsWith('INSERT')).length;
+    expect(await readPlanningReceipt(f.pool as never,'7',draft,binding)).toMatchObject({status:'SUCCESS',data:{plan_id:'9'}});
+    expect(await readPlanningReceipt(f.pool as never,'7',draft,{...binding,sessionId:'other'})).toMatchObject({status:'UNKNOWN'});
+    expect(await readPlanningReceipt(f.pool as never,'7',{...draft,title:'Changed'},binding)).toMatchObject({status:'UNKNOWN'});
+    expect(f.connection.execute.mock.calls.filter(([sql])=>sql.startsWith('INSERT'))).toHaveLength(writes);
+    expect(f.connection.commit).toHaveBeenCalledTimes(1);
   });
 
   it('rejects an unconfirmed plan and a changed context before any write', async () => {
@@ -74,7 +95,7 @@ describe('PA-06 commit transaction', () => {
     expect(connection.rollback).toHaveBeenCalledTimes(1);
     expect(connection.commit).not.toHaveBeenCalled();
     connection.execute.mockImplementation(original);
-    await expect(commit()).resolves.toEqual({ plan_id: '9', replay: false });
+    await expect(commit()).resolves.toMatchObject({ plan_id: '9', replay: false });
   });
 
   it('checks effective occurrences, including recurrences, at commit time', async () => {
@@ -85,4 +106,48 @@ describe('PA-06 commit transaction', () => {
     fixture.context.occurrences[0] = { key: 'series:4', starts_at: future(40), ends_at: future(50) };
     await expect(fixture.commit()).resolves.toMatchObject({ plan_id: '9' });
   });
+
+  it('rolls back when the saved event cannot be read back for the owner', async () => {
+    const {commit,connection}=setup();
+    const original=connection.execute.getMockImplementation()!;
+    connection.execute.mockImplementation(async (sql,args)=>
+      sql.startsWith('SELECT id,title,start_at,end_at,status') ? [[]] : original(sql,args));
+    await expect(commit()).rejects.toThrow('readback mismatch');
+    expect(connection.rollback).toHaveBeenCalledTimes(1);
+    expect(connection.commit).not.toHaveBeenCalled();
+    expect(connection.execute.mock.calls.some(([sql])=>sql.includes('INSERT INTO audit_logs'))).toBe(false);
+  });
+  it.each([0,1,3,4])('conflict snapshot counts each of ten sessions once: %i',async count=>{
+    const f=setup();
+    const sessions=Array.from({length:10},(_,i)=>({title:'Session',starts_at:future(2+i*10),ends_at:future(7+i*10)}));
+    f.context.occurrences=sessions.slice(0,count).flatMap((slot,i)=>[
+      {key:'busy'+i,starts_at:slot.starts_at,ends_at:slot.ends_at},
+      {key:'duplicate'+i,starts_at:slot.starts_at,ends_at:slot.ends_at},
+    ]);
+    const body={...draft,sessions};
+    const snapshot=await commitPlanningDraft(f.pool as never,f.read,'7',body,{preview:true});
+    expect(snapshot).toMatchObject({conflicting_sessions:count,total_sessions:10});
+    expect(f.connection.execute.mock.calls.some(([sql])=>sql.startsWith('INSERT'))).toBe(false);
+    if(count) await expect(f.commit(body)).rejects.toThrow('overlaps');
+    const authorizeConflict=jest.fn(()=>{throw new Error('verified gate reached');});
+    if(count) {
+      await expect(commitPlanningDraft(f.pool as never,f.read,'7',{
+        ...body,conflict_pending_id:'11111111-1111-4111-8111-111111111111',
+      },{binding:{deviceId:'42',sessionId:'s'},authorizeConflict})).rejects.toThrow('verified gate reached');
+      expect(authorizeConflict).toHaveBeenCalledTimes(1);
+      expect(f.connection.rollback).toHaveBeenCalled();
+    }
+  });
+
+  it('commits an authorized conflict and replays without consuming confirmation twice',async()=>{
+    const f=setup();
+    f.context.occurrences=[{key:'busy',starts_at:draft.sessions[0].starts_at,ends_at:draft.sessions[0].ends_at}];
+    const body={...draft,conflict_pending_id:'11111111-1111-4111-8111-111111111111'};
+    const authorizeConflict=jest.fn();
+    const options={binding:{deviceId:'42',sessionId:'s'},authorizeConflict};
+    expect(await commitPlanningDraft(f.pool as never,f.read,'7',body,options)).toMatchObject({plan_id:'9',replay:false});
+    expect(await commitPlanningDraft(f.pool as never,f.read,'7',body,options)).toMatchObject({plan_id:'9',replay:true});
+    expect(authorizeConflict).toHaveBeenCalledTimes(1);
+  });
+
 });

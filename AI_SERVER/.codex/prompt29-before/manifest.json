@@ -1,0 +1,20 @@
+[
+  "AI_SERVER/app/services/live_local.py",
+  "AI_SERVER/app/services/calendar_voice.py",
+  "AI_SERVER/app/services/reminder_voice.py",
+  "AI_SERVER/app/services/planning_voice.py",
+  "AI_SERVER/app/personal_assistant/planning.py",
+  "AI_SERVER/app/personal_assistant/planning_context.py",
+  "AI_SERVER/app/personal_assistant/backend_schedule.py",
+  "BE/src/modules/calendar/confirmation.service.ts",
+  "BE/src/modules/calendar/tool-execution.controller.ts",
+  "BE/src/modules/calendar/tool-execution.dto.ts",
+  "BE/src/modules/calendar/calendar.repository.ts",
+  "BE/src/modules/calendar/voice-mutation.ts",
+  "BE/src/modules/calendar/planning-commit.ts",
+  "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+  "AI_SERVER/tests/test_multi_intent_dispatch.py",
+  "BE/test/planning-commit.spec.ts",
+  "AI_SERVER/tests/test_planning_engine.py",
+  "BE/test/reminder-mutations.spec.ts"
+]

@@ -1,0 +1,29 @@
+{
+  "status": "PASS_ISOLATED_REAL_GEMMA_READ_TOOL_AND_STREAM",
+  "input": "Hôm nay tôi có bận không?",
+  "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+  "function": {
+    "name": "schedule_query",
+    "arguments": "{\"query\":\"Lịch hôm nay\"}"
+  },
+  "tool_ms": 3387.2089000000187,
+  "backend_requests": [
+    [
+      "schedule.query",
+      200
+    ]
+  ],
+  "tool_result": {
+    "verified_readback": "Hôm nay bạn chưa có lịch.",
+    "read_only": true,
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "answer": "Bạn chưa có lịch gì cho hôm nay.",
+  "first_answer_token_ms": 811.6423999999824,
+  "answer_ms": 1516.7161999999053,
+  "total_ms": 5145.718400000078,
+  "finish": "stop",
+  "content_deltas": 9,
+  "mutations": 0,
+  "note": "Direct diagnostic HTTP transport; production provider has not been changed"
+}

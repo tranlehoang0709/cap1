@@ -1,0 +1,37 @@
+{
+  "status": "BLOCKED_NATIVE_SELECTION_NO_PROVEN_RUNTIME_FIX",
+  "production_application_lines_changed": 0,
+  "backend_and_authorization_changed": false,
+  "restart_performed": false,
+  "new_gemma_requests": 2,
+  "targeted_tests": {
+    "passed": 44,
+    "unchanged_safety_xfail": 3
+  },
+  "fix": "Diagnostic harness builds prompt once from actual Backend profile; no captured wire-message roundtrip or stale capture dependency",
+  "comparison": "artifact-comparison.json",
+  "historical_create": "create_9: real auto call + validation, not execution",
+  "offline": "offline-replay.json: exact wire parity and real SSE fragment replay, not live E2E",
+  "smoke": "corrected-native-smoke.json: old/current catalogs both text-only on same new utterance",
+  "stage_status": {
+    "exposure": "Previously verified; unchanged",
+    "native_selection": "0/2 corrected smoke; BLOCKED",
+    "arguments": "Recorded CREATE real call validates on current bridge",
+    "proposal": "No live call this round; prior injected Backend test remains integration evidence only",
+    "confirmation": "NOT TESTED this round",
+    "execution": "NOT TESTED; no mutation",
+    "receipt_readback": "No new execution receipt asserted"
+  },
+  "prohibited_changes_avoided": [
+    "Backend",
+    "active Conversation Profile",
+    "model",
+    "STT/TTS/VAD/firmware",
+    "database schema",
+    "endpoint",
+    "credential",
+    "grant",
+    "production services"
+  ],
+  "technical_method": "../../docs/native-tool-calling/verified-method.json"
+}

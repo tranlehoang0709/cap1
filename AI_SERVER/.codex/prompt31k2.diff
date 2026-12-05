@@ -1,0 +1,33 @@
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -378,9 +378,13 @@
+         """Rank authorized candidates for clarification; never select a mutation target."""
+         weights = SimilarityWeights(lexical=0.5, edit=0.5, context=0.0, temporal=0.0)
+         ranked = []
++        name_phrase = ' '.join(re.findall(r'\w+', name))
+         for row in rows:
+-            title = str(row.get('title') or '')
+-            edit_score = normalized_levenshtein_similarity(name, self._fold(title))
++            title = self._fold(row.get('title') or '')
++            title_phrase = ' '.join(re.findall(r'\w+', title))
++            if not name_phrase or f' {name_phrase} ' not in f' {title_phrase} ':
++                continue
++            edit_score = normalized_levenshtein_similarity(name, title)
+             hybrid_score = hybrid_entity_similarity(
+                 {'lexical': edit_score, 'edit': edit_score,
+                  'context': None, 'temporal': None}, weights)
+--- a/AI_SERVER/tests/test_calendar_query_31i3.py
++++ b/AI_SERVER/tests/test_calendar_query_31i3.py
+@@ -36,3 +36,12 @@
+         assert '13 gi\u1edd' in reply and '16 gi\u1edd' not in reply, reply
+         assert voice.analyzer_calls == 0
+     asyncio.run(run())
++
++
++def test_calendar_mutation_ranker_excludes_unrelated_titles():
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++
++    rows = [{'id': '1', 'title': 'Họp nhóm đồ án'}, {'id': '2', 'title': 'Luyện tiếng Nhật'}]
++    ranked = CalendarVoiceWorkflow()._rank_saved_candidates('tieng nhat', rows)
++    assert [row['id'] for _, _, row in ranked] == ['2']
++    assert CalendarVoiceWorkflow()._rank_saved_candidates('chay bo', rows) == []

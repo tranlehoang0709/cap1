@@ -1,0 +1,72 @@
+{
+  "status": "BLOCKED_DEVICE_SMOKE",
+  "production_source_changes": 0,
+  "production_restart": false,
+  "device_endpoint_changed": false,
+  "funnel_changed": false,
+  "services": [
+    {"name":"Gemma","port":8001,"pid":8236,"readiness":"model discovery passed; unchanged Q4_0"},
+    {"name":"Isolated Backend","port":43000,"pid":3788,"readiness":"health HTTP 200; device fixture auth HTTP 200; config service auth HTTP 401"},
+    {"name":"Isolated MySQL","port":43316,"pid":10776,"readiness":"37 base tables verified"},
+    {"name":"Isolated AI Server","port":48002,"pid":17688,"readiness":"media /ready HTTP 200; device handshake BLOCKED"},
+    {"name":"Production Backend / AI / Gateway","ports":[3000,8002,8081],"readiness":"No listener observed and local HTTP ConnectError; not started/restarted"},
+    {"name":"Tailscale Funnel","port":443,"readiness":"Existing proxy http://127.0.0.1:8081 unchanged"}
+  ],
+  "endpoints": {
+    "test_health":"http://127.0.0.1:48002/ready",
+    "test_ws_loopback":"ws://127.0.0.1:48002/ws/robot",
+    "test_public_wss":null,
+    "existing_public_wss":"wss://desktop-m27leua.tail022082.ts.net/ws/robot"
+  },
+  "blockers":[
+    "Credential from the existing local Xiaozhi configuration is rejected by isolated Backend (401). Known synthetic device credentials succeed (200). Actual NVS credential equality has not been read back from hardware.",
+    "WebSocket with that configured credential is rejected (403). No authenticated real-device handshake has occurred.",
+    "Isolated Backend lacks matching config/quota integration settings; resolve-config service authentication is 401. Test owner profile preferredProviderId/preferredLlmModelId are null. No quota bypass or fake resolved config was introduced.",
+    "No separate secure public test Gateway/Funnel endpoint is configured. The firmware requires WSS; the loopback WS address is not a device-ready endpoint."
+  ],
+  "read_only_policy": {
+    "tools":["schedule_query","memory_query","task_query","task_progress_query","task_unfinished_query","reminder_query","planning_query","reporting_query"],
+    "checks_passed":12,
+    "checks_level":"In-memory diagnostic wiring tests; not application or Xiaozhi runtime acceptance",
+    "business_writes":"Denied at tool publication, adapter support, HTTP mutation endpoint and delegation scope boundaries",
+    "control_posts":"Existing isolated authentication, heartbeat, quota accounting and conversation audit remain allowed; these are not business CRUD permissions",
+    "automatic_reminder_delivery":"Disabled by read-only adapter; reminder query only"
+  },
+  "fixtures": {
+    "owner":"9 (synthetic account, not yet bound to physical device)",
+    "event":{"id":"81","title":"NativeDiagnosisMeeting","local_start":"2026-12-06 10:00 +07:00","local_end":"2026-12-06 11:00 +07:00"},
+    "task":{"id":"55","title":"NativeDiagnosisReport","progress_percent":0},
+    "reminder":"Backend confirms none linked to event 81; only absence response is covered by this fixture",
+    "verification":"Backend readback unchanged; no new fixture CRUD mutation performed"
+  },
+  "capture": {
+    "configured_file":"turn.jsonl",
+    "limits":"Existing device-bound 20-turn/15-minute gate, including reconnect; private diagnostic files only",
+    "selector":"Currently test device ID 4; MUST replace with authenticated physical-device test binding before actual smoke and restart only isolated AI Server to re-arm",
+    "wav":"turn-<session_ref>-<turn_ref>.wav, 16 kHz mono PCM before STT",
+    "native":"Full model request, native SSE response and Backend read payload/result use the existing bounded capture gate",
+    "pre_tts":"Existing CP04.pre_tts_response and playback lifecycle trace",
+    "actual_device_audio_captured":false
+  },
+  "next_actions": [
+    "Codex must complete approved isolated device-owner provisioning using existing auth APIs and the existing credential; do not rotate or overwrite device credentials or copy production business data.",
+    "Complete isolated config/quota setup and select the existing LOCAL provider/model through supported configuration; do not bypass admission.",
+    "Prepare and verify a separate WSS test Gateway before requesting endpoint-switch approval. Do not repoint the current 443 Funnel.",
+    "Record actual device URL/protocol before switch; request approval, then apply only endpoint configuration via existing USB console. Do not flash firmware.",
+    "Re-arm device-bound capture, verify owner/auth/hello, and only then report READY. User has no required device action now."
+  ],
+  "smoke_utterances_after_ready": [
+    "Chào AIVA, vì sao nên ngủ sớm?",
+    "Ngày 6 tháng 12 năm 2026 tôi có lịch gì?",
+    "Buổi đó bắt đầu lúc mấy giờ?",
+    "Lịch NativeDiagnosisMeeting có nhắc nhở không?",
+    "Tiến độ công việc NativeDiagnosisReport là bao nhiêu?",
+    "During a longer General Chat response, use hello to interrupt; then ask another read-only query.",
+    "Only after agreement, disconnect/reconnect device WiFi or power and repeat a read query."
+  ],
+  "restore": {
+    "now":"No restoration needed: device URL, credential, firmware and Funnel unchanged.",
+    "after_future_approved_switch":"Use the pre-recorded original WSS URL and protocol with the existing ws console command, then reboot. Do not write proof, NVS credential, WiFi or OTA firmware. The ws command also updates the OTA bootstrap URL; restore both using the original authority.",
+    "stop_test":"Codex verifies PID and command line, then stops only the isolated 48002 process. Keep Gemma, Backend 43000 and MySQL 43316 unless separately authorized."
+  }
+}

@@ -102,10 +102,10 @@ def test_confirmation_without_exact_consent_is_deferred_not_a_write():
 
 
 @pytest.mark.parametrize('tool', ['memory.create', 'memory.update', 'memory.delete'])
-def test_valid_memory_calls_remain_not_implemented_without_dispatch(tool):
+def test_valid_memory_calls_remain_unavailable_without_adapter_dispatch(tool):
     operation = call(tool)
     result = execute(operation, approved(operation))
-    expected = 'TEMPORARILY_UNAVAILABLE' if tool == 'memory.create' else 'NOT_IMPLEMENTED'
+    expected = 'TEMPORARILY_UNAVAILABLE'
     assert result.code == expected and result.executed is False
 
 
@@ -135,7 +135,7 @@ def test_item_and_topic_scopes_are_exactly_one_and_revision_required(tool):
     assert model.model_validate(group).topic_group == 'drinks'
     operation = call(tool, **group)
     operation.arguments.pop('memory_id', None)
-    assert execute(operation, approved(operation)).code == 'NOT_IMPLEMENTED'
+    assert execute(operation, approved(operation)).code == ('TEMPORARILY_UNAVAILABLE' if operation.tool_id in ('memory.update', 'memory.delete') else 'NOT_IMPLEMENTED')
 
 
 def test_update_mode_snapshot_and_revision_are_not_taken_from_llm():
@@ -163,7 +163,7 @@ def test_idempotency_is_stable_on_retry_and_confirmation_does_not_cover_edits():
 
 def test_revoked_storage_consent_does_not_prevent_confirmed_deletion():
     operation = call('memory.delete')
-    assert execute(operation, approved(operation, consent_to_store=False)).code == 'NOT_IMPLEMENTED'
+    assert execute(operation, approved(operation, consent_to_store=False)).code == ('TEMPORARILY_UNAVAILABLE' if operation.tool_id in ('memory.update', 'memory.delete') else 'NOT_IMPLEMENTED')
 
 
 def test_blank_or_unversioned_scope_never_means_all_memories():

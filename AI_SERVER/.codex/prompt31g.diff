@@ -1,0 +1,50 @@
+﻿diff --git a/AI_SERVER/.codex/prompt31g-before/calendar_voice.py b/AI_SERVER/app/services/calendar_voice.py
+index add8991b..e61c10d4 100644
+--- a/AI_SERVER/.codex/prompt31g-before/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -3086,6 +3086,12 @@ class CalendarVoiceWorkflow:
+             h2, m2, p2 = right.groups()
+             start_clock = self._clock_value(h1, m1, p1)
+             end_clock = self._clock_value(h2, m2, p2)
++            # A trailing period can qualify a whole ascending range. Keep
++            # standalone clocks and ranges crossing a period boundary strict.
++            if not p1 and p2 and self._fold(p2) in ('sang', 'chieu', 'toi') and end_clock:
++                shared_start = self._clock_value(h1, m1, p2)
++                if shared_start and shared_start < end_clock:
++                    start_clock = shared_start
+             if not partial and (start_clock is None or end_clock is None):
+                 return parsed({'unclear_time': True}, 'unclear_time')
+         else:
+diff --git a/AI_SERVER/.codex/prompt31g-before/test_context_31f.py b/AI_SERVER/tests/test_context_31f.py
+index fc449051..1840d233 100644
+--- a/AI_SERVER/.codex/prompt31g-before/test_context_31f.py
++++ b/AI_SERVER/tests/test_context_31f.py
+@@ -68,3 +68,28 @@ def test_timing_correction_keeps_verified_reminder_event():
+         assert len(fixture.reminders)==1 and fixture.reminders[0]['event_id']=='100'
+ 
+     asyncio.run(run())
++
++
++def test_existing_calendar_draft_accepts_range_with_trailing_period():
++    async def run():
++        fixture = Fixture([task(1, 'Report')])
++
++        async def backend(tool, *args, **kwargs):
++            assert tool == 'event.check_conflict'
++            return BackendToolReply('SUCCESS', {'has_conflict': False, 'conflict_version': 'f' * 64})
++
++        async def prepare(*args, **kwargs):
++            return {'pending_id': 'verified-proposal'}
++
++        fixture.adapter.execute = backend
++        fixture.adapter.prepare_confirmation = prepare
++        await fixture.say('Tạo lịch học tiếng Nhật')
++        await fixture.say('Lực bắt đầu từ ngày mai lúc 7 giờ đến 8 giờ sáng.')
++        draft = next(iter(fixture.calendar._drafts.values()))
++        assert draft['title'] == 'học tiếng Nhật'
++        assert draft['starts_at'] == '2030-12-04T07:00:00+07:00'
++        assert draft['ends_at'] == '2030-12-04T08:00:00+07:00'
++        assert draft['state'] == 'WAITING_CONFIRMATION'
++        assert fixture.analyzer_calls == 0
++
++    asyncio.run(run())

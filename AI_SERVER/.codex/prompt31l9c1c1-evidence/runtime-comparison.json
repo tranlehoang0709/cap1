@@ -1,0 +1,18 @@
+{
+  "unchanged": [
+    "build_info",
+    "model_path",
+    "chat_template",
+    "total_slots"
+  ],
+  "history_messages": [
+    {
+      "role": "user",
+      "content": "Hello Tạo lịch hộp nhóm ngày mai, từ 9h tới 10h sáng"
+    },
+    {
+      "role": "assistant",
+      "content": "Tôi có thể giúp bạn tạo lịch. Bạn muốn đặt sự kiện này với tiêu đề gì ạ?"
+    }
+  ]
+}

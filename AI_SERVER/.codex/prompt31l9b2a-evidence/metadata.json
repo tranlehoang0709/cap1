@@ -1,0 +1,16 @@
+{
+  "users": [
+    {
+      "id": 10,
+      "email": "other@example.invalid",
+      "role": "USER"
+    },
+    {
+      "id": 9,
+      "email": "owner@example.invalid",
+      "role": "USER"
+    }
+  ],
+  "providers": [],
+  "models": []
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "owner": "9",
+    "case": "summary",
+    "native_e2e": false,
+    "category": null,
+    "query_fields": [],
+    "native_backend_reads": 0,
+    "existing_reader_backend_reads": 1
+  },
+  {
+    "owner": "9",
+    "case": "preference",
+    "native_e2e": false,
+    "category": "preference",
+    "query_fields": [],
+    "native_backend_reads": 0,
+    "existing_reader_backend_reads": 0
+  },
+  {
+    "owner": "9",
+    "case": "profile",
+    "native_e2e": false,
+    "category": "personal_information",
+    "query_fields": [],
+    "native_backend_reads": 0,
+    "existing_reader_backend_reads": 0
+  },
+  {
+    "owner": "10",
+    "case": "summary",
+    "native_e2e": false,
+    "category": null,
+    "query_fields": [],
+    "native_backend_reads": 0,
+    "existing_reader_backend_reads": 1
+  },
+  {
+    "owner": "10",
+    "case": "preference",
+    "native_e2e": false,
+    "category": "preference",
+    "query_fields": [],
+    "native_backend_reads": 0,
+    "existing_reader_backend_reads": 0
+  },
+  {
+    "owner": "10",
+    "case": "profile",
+    "native_e2e": false,
+    "category": "personal_information",
+    "query_fields": [],
+    "native_backend_reads": 0,
+    "existing_reader_backend_reads": 0
+  }
+]

@@ -52,6 +52,7 @@ class MemoryRecord(StrictModel):
     topic_group: str | None = Field(default=None, min_length=1, max_length=128)
     revision: int | None = Field(default=None, ge=1)
     updated_at: str | None = None
+    memory_type: str | None = None
     expires_at: str | None = None
 
     @field_validator('updated_at', 'expires_at')

@@ -1,0 +1,421 @@
+--- before/app/clients/local/llama.py
++++ after/app/clients/local/llama.py
+@@ -114,7 +114,8 @@
+             if not request.continuation:
+                 messages.append({"role": "user", "content": request.transcript})
+             if response_schema is None:
+-                now = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
++                now = (request.reference_time.astimezone(ZoneInfo("Asia/Ho_Chi_Minh"))
++                       if request.reference_time is not None else datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")))
+                 tomorrow = now + timedelta(days=1)
+                 weekdays = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm",
+                             "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
+--- before/app/models/llm.py
++++ after/app/models/llm.py
+@@ -3,6 +3,7 @@
+ from dataclasses import dataclass
+ from enum import StrEnum
+ import json
++from datetime import datetime
+ 
+ from app.core.llm_config import LLMSettings
+ 
+@@ -103,6 +104,8 @@
+     tools: tuple[dict, ...] = ()
+     tool_choice: str = 'auto'
+     continuation: bool = False
++    # Trusted Server time for one logical native turn, preserved on continuation.
++    reference_time: datetime | None = None
+ 
+     def __post_init__(self):
+         if (not isinstance(self.key, ConversationKey) or not isinstance(self.turn_id, str) or not self.turn_id.strip()
+@@ -112,6 +115,8 @@
+             or not isinstance(self.config, LLMSettings)
+             or not isinstance(self.tools, tuple) or len(self.tools) > 32
+             or self.tool_choice != 'auto' or type(self.continuation) is not bool
++            or (self.reference_time is not None and (
++                not isinstance(self.reference_time, datetime) or self.reference_time.utcoffset() is None))
+             or (self.continuation and (not self.history or self.history[-1].role != 'tool'))):
+             raise LLMError(LLMErrorCode.INVALID_INPUT)
+         names = []
+--- before/app/personal_assistant/tool_registry.py
++++ after/app/personal_assistant/tool_registry.py
+@@ -195,10 +195,16 @@
+         args['period_text'] = {'type': 'string', 'maxLength': 300,
+                               'description': 'Exact date/period words from the request; omit if absent.'}
+         description = get_tool(tool_id).purpose
++        required = []
++        if name == 'task_progress_query':
++            # Without a task selector the shared PA-12 handler lists plans;
++            # that is not a valid answer about a particular task's progress.
++            description = 'Đọc tiến độ của một công việc; dùng tên hoặc tham chiếu nguyên văn của người dùng.'
++            required = ['target_query']
+         if action != 'query':
+             description += '. Prepare a proposal only. Server asks for consent/confirmation before writing.'
+         tools.append({'type': 'function', 'function': {'name': name, 'description': description,
+-            'parameters': {'type': 'object', 'properties': args, 'required': [],
++            'parameters': {'type': 'object', 'properties': args, 'required': required,
+                            'additionalProperties': False}}})
+     return tuple(tools)
+ 
+@@ -218,6 +224,8 @@
+     permitted = definition['function']['parameters']['properties']
+     if set(args) - set(permitted):
+         raise ValueError('Tool arguments must quote this user turn')
++    if any(not args.get(field) for field in definition['function']['parameters']['required']):
++        raise ValueError('Missing native tool selector')
+     if 'query' in args and (not isinstance(args['query'], str) or not args['query'].strip()
+                             or len(args['query']) > 16000):
+         raise ValueError('Invalid query text')
+--- before/app/services/backend_execution.py
++++ after/app/services/backend_execution.py
+@@ -204,6 +204,7 @@
+             tail = request.history[len(prefix):]
+             if (rounds > 2 or request.key != previous.key or request.transcript != previous.transcript
+                     or request.system_prompt != previous.system_prompt or request.tools != previous.tools
++                    or request.reference_time != previous.reference_time
+                     or request.config != previous.config or request.history[:len(prefix)] != prefix
+                     or len(tail) != len(issued) + 1 or tail[0] != Message('assistant', '', tool_calls=issued)
+                     or any(m.role != 'tool' or m.tool_call_id != c.id for m, c in zip(tail[1:], issued))):
+--- before/app/services/calendar_voice.py
++++ after/app/services/calendar_voice.py
+@@ -1334,6 +1334,42 @@
+         return bool(re.fullmatch(r'(?:xem|liet ke) (?:cac |danh sach )?ke hoach(?: cua toi)?',
+                                  self._command(transcript)))
+ 
++    async def query_plans(self, transcript, context, adapter, request_context, *, lists_plans=False, target=None):
++        """Shared saved-plan reader for direct admission and validated native operations."""
++        folded = self._fold(target if target is not None else transcript)
++        self.forget_recent_query(context)
++        if not context.delegation_token:
++            return 'Phiên xác thực kế hoạch chưa sẵn sàng.'
++        result = await adapter.execute('plan.query', SimpleNamespace(), context,
++            operation_id=self._operation_id(), request_context=request_context)
++        if result.status != 'SUCCESS': return 'Hiện không thể truy vấn tiến độ kế hoạch của bạn.'
++        plans = (result.data or {}).get('plans', [])
++        plans = [p for p in plans if isinstance(p, dict) and p.get('title')]
++        if not plans:
++            return 'Không tìm thấy kế hoạch đã lưu.'
++        named = [p for p in plans if re.search(
++            rf'(?<!\w){re.escape(self._fold(p["title"]))}(?!\w)', folded)]
++        if target and not named:
++            return 'Không tìm thấy kế hoạch phù hợp.'
++        if lists_plans or len(named) != 1:
++            visible = named or plans
++            self.remember_recent_query(context, 'plan', visible)
++            return 'Kế hoạch đã lưu: ' + '; '.join(
++                f"{index}. {p['title']}" for index, p in enumerate(visible[:10], 1)) + (
++                '. Tôi chỉ đọc 10 mục đầu.' if len(visible) > 10 else '.')
++        plan = named[0]
++        self.remember_recent_query(context, 'plan', [plan])
++        title=str(plan.get('title') or 'Học tiếng Anh'); total=int(plan.get('total_sessions',0))
++        completed=int(plan.get('completed_sessions',0)); remaining=int(plan.get('remaining_sessions',0))
++        progress=int(plan.get('progress_percent',0))
++        plan_label = title if title.casefold().startswith('kế hoạch ') else 'Kế hoạch ' + title
++        if re.search(r'da hoan thanh bao nhieu buoi', folded):
++            return f"Bạn đã hoàn thành {completed} trên {total} buổi của {plan_label}."
++        if re.search(r'con bao nhieu buoi', folded):
++            return f"Bạn còn {remaining} trên {total} buổi chưa hoàn thành trong {plan_label}."
++        return (f"{plan_label}: {completed}/{total} buổi đã hoàn thành, "
++                f"còn {remaining} buổi, tiến độ {progress}%.")
++
+     async def query(self, transcript, context, adapter, request_context, *, preserve_pending=False):
+         reference = re.fullmatch(rf'(?:xem|doc|cho xem) lich ({self._RECENT_REFERENCE})',
+                                  self._command(transcript))
+@@ -1379,36 +1415,7 @@
+         asks_plan = bool(re.search(r'\b(ke hoach|bao nhieu buoi|con bao nhieu buoi)\b', folded))
+         lists_plans = self.is_plan_list_query(original)
+         if lists_plans or asks_plan and re.search(r'\b(tien do|hoan thanh|con)\b', folded):
+-            self.forget_recent_query(context)
+-            if not context.delegation_token:
+-                return 'Phiên xác thực kế hoạch chưa sẵn sàng.'
+-            result = await adapter.execute('plan.query', SimpleNamespace(), context,
+-                operation_id=self._operation_id(), request_context=request_context)
+-            if result.status != 'SUCCESS': return 'Hiện không thể truy vấn tiến độ kế hoạch của bạn.'
+-            plans = (result.data or {}).get('plans', [])
+-            plans = [p for p in plans if isinstance(p, dict) and p.get('title')]
+-            if not plans:
+-                return 'Không tìm thấy kế hoạch đã lưu.'
+-            named = [p for p in plans if re.search(
+-                rf'(?<!\w){re.escape(self._fold(p["title"]))}(?!\w)', folded)]
+-            if lists_plans or len(named) != 1:
+-                visible = named or plans
+-                self.remember_recent_query(context, 'plan', visible)
+-                return 'Kế hoạch đã lưu: ' + '; '.join(
+-                    f"{index}. {p['title']}" for index, p in enumerate(visible[:10], 1)) + (
+-                    '. Tôi chỉ đọc 10 mục đầu.' if len(visible) > 10 else '.')
+-            plan = named[0]
+-            self.remember_recent_query(context, 'plan', [plan])
+-            title=str(plan.get('title') or 'Học tiếng Anh'); total=int(plan.get('total_sessions',0))
+-            completed=int(plan.get('completed_sessions',0)); remaining=int(plan.get('remaining_sessions',0))
+-            progress=int(plan.get('progress_percent',0))
+-            plan_label = title if title.casefold().startswith('kế hoạch ') else 'Kế hoạch ' + title
+-            if re.search(r'da hoan thanh bao nhieu buoi', folded):
+-                return f"Bạn đã hoàn thành {completed} trên {total} buổi của {plan_label}."
+-            if re.search(r'con bao nhieu buoi', folded):
+-                return f"Bạn còn {remaining} trên {total} buổi chưa hoàn thành trong {plan_label}."
+-            return (f"{plan_label}: {completed}/{total} buổi đã hoàn thành, "
+-                    f"còn {remaining} buổi, tiến độ {progress}%.")
++            return await self.query_plans(temporal_source, context, adapter, request_context, lists_plans=lists_plans)
+         asks_report = bool(re.search(r'\b(bao cao|tong ket|da hoan thanh bao nhieu)\b', folded))
+         asks_week_incomplete = asks_report and bool(re.search(r'chua hoan thanh.*tuan nay', folded))
+         if asks_report or asks_week_incomplete:
+@@ -4504,10 +4511,13 @@
+         return f"Bạn còn {len(items)} công việc chưa hoàn thành: {'; '.join(parts)}{extra}.{missed_line}"
+ 
+ 
++    @staticmethod
+     def _format_task_progress(row):
+         title = row.get('title') or 'Công việc'
+         status = row.get('status') or 'chưa rõ'
+-        progress = row.get('progress_percent')
++        progress = row.get('effective_progress_percent')
++        if progress is None:
++            progress = row.get('progress_percent')
+         agg = row.get('aggregated_progress_percent')
+         active_sub = row.get('active_subtask_count')
+         subtasks = row.get('subtasks') or []
+--- before/app/services/live_local.py
++++ after/app/services/live_local.py
+@@ -547,8 +547,8 @@
+                 and re.search(r'\branh\b', normalize_confirmation(transcript))):
+             return await planning_flow.read_availability(transcript,audio_context,operation=op)
+         if op.feature == 'PA-06' and op.action == 'query':
+-            reply = await calendar_workflow.query(transcript, context, schedule, audio_context,
+-                                                  preserve_pending=True)
++            reply = await calendar_workflow.query_plans(transcript, context, schedule, audio_context,
++                                                        target=op.entities.target_query)
+             remembered_read = calendar_workflow.recent_query_context(context) is not None
+             return reply or 'Bạn muốn xem danh sách hay tiến độ của kế hoạch nào?'
+         if op.feature == 'PA-06' and op.action in ('cancel','delete'):
+--- before/app/services/llm.py
++++ after/app/services/llm.py
+@@ -7,6 +7,7 @@
+ import time
+ import json
+ from dataclasses import replace
++from datetime import datetime, timezone
+ from typing import Protocol
+ 
+ from app.core.llm_config import LLMSettings
+@@ -190,7 +191,8 @@
+             if tools and (tool_handler is None or type(max_tool_rounds) is not int or not 1 <= max_tool_rounds <= 3):
+                 raise LLMError(LLMErrorCode.INVALID_INPUT)
+             base_request = request
+-            request = replace(request, tools=tuple(tools))
++            reference_time = datetime.now(timezone.utc) if tools else None
++            request = replace(request, tools=tuple(tools), reference_time=reference_time)
+             tool_history = ()
+             executed = {}
+             tool_ids = set()
+@@ -262,6 +264,7 @@
+                             done = ProviderDone(True, 'completed', done.usage)
+                             break
+                         request = replace(base_request, tools=tuple(tools), continuation=True,
++                            reference_time=reference_time,
+                             history=base_request.history + (Message('user', base_request.transcript),) + tool_history)
+                         calls = []
+                         done = None
+--- before/tests/test_native_stabilization_31l9b.py
++++ after/tests/test_native_stabilization_31l9b.py
+@@ -0,0 +1,200 @@
++import asyncio
++from dataclasses import replace
++from datetime import datetime, timezone, timedelta
++
++import pytest
++
++from app.core.llm_config import LLMSettings
++from app.models.audio import TranscriptionResult
++from app.models.llm import (LLMRequest, LLMError, NativeToolCall, ProviderToolCall,
++                            ProviderDone, ProviderDelta, Message, Usage)
++from app.services.llm import LLMRunner
++from tests.test_llm import make_turn, make_conversation
++from tests.test_native_tools_31l9a import TOOLS
++
++
++def test_native_runner_keeps_one_server_reference_time_for_tool_continuation():
++    async def run():
++        seen=[]
++        class Adapter:
++            async def stream(self, request, context):
++                seen.append(request)
++                assert request.reference_time is not None
++                assert request.reference_time.utcoffset() is not None
++                if not request.continuation:
++                    yield ProviderToolCall(NativeToolCall('id','schedule_query','{}'))
++                    yield ProviderDone(True,'tool_calls')
++                else:
++                    yield ProviderDelta('Verified read. ')
++                    yield ProviderDone(True,'completed')
++        async def handler(*args):return [dict(status='read',reply='Verified read.')]
++        conversation=make_conversation();turn=make_turn()
++        events=[event async for event in LLMRunner(LLMSettings()).stream(Adapter(),conversation,
++            conversation.key,turn,TranscriptionResult('today',True),'System',turn.audio.context,
++            tools=TOOLS,tool_handler=handler)]
++        assert events[-1].complete and len(seen)==2
++        assert seen[0].reference_time==seen[1].reference_time
++        await turn.aclose();conversation.release(turn)
++    asyncio.run(run())
++
++
++def test_legacy_request_does_not_require_a_reference_time():
++    request=LLMRequest(make_conversation().key,'turn','hello','System',(),LLMSettings())
++    assert request.reference_time is None
++
++
++def test_next_native_turn_gets_a_fresh_clock(monkeypatch):
++    import app.services.llm as runner_module
++    moments=iter([datetime(2026,12,5,tzinfo=timezone.utc),datetime(2026,12,6,tzinfo=timezone.utc)])
++    class Clock:
++        @staticmethod
++        def now(zone):return next(moments)
++    monkeypatch.setattr(runner_module,'datetime',Clock)
++    async def run():
++        seen=[]
++        class Adapter:
++            async def stream(self,request,context):
++                seen.append(request.reference_time)
++                yield ProviderDelta('Hello. ')
++                yield ProviderDone(True,'completed')
++        async def handler(*args):raise AssertionError('Chat must not execute a tool')
++        conversation=make_conversation()
++        for turn_id in ('t1','t2'):
++            turn=make_turn(turn_id)
++            [event async for event in LLMRunner(LLMSettings()).stream(Adapter(),conversation,
++                conversation.key,turn,TranscriptionResult('hello',True),'System',turn.audio.context,
++                tools=TOOLS,tool_handler=handler)]
++            await turn.aclose();conversation.release(turn)
++        assert seen[0].date().isoformat()=='2026-12-05'
++        assert seen[1].date().isoformat()=='2026-12-06'
++    asyncio.run(run())
++
++
++def test_reference_time_requires_a_server_timezone():
++    with pytest.raises(LLMError):
++        LLMRequest(make_conversation().key,'turn','hello','System',(),LLMSettings(),
++                   reference_time=datetime(2026,12,5))
++
++
++def test_native_task_progress_cannot_silently_read_unrelated_plans():
++    from app.personal_assistant.tool_registry import native_tool_analysis
++    request=LLMRequest(make_conversation().key,'turn','Progress of Project Alpha','System',(),LLMSettings())
++    with pytest.raises(ValueError):
++        native_tool_analysis(NativeToolCall('id','task_progress_query',
++            '{"query":"Progress of Project Alpha"}'),request,{'task.query'})
++    operation=native_tool_analysis(NativeToolCall('id','task_progress_query',
++        '{"target_query":"Project Alpha"}'),request,{'task.query'}).operations[0]
++    assert operation.entities.target_query=='Project Alpha'
++
++
++def test_existing_task_progress_formatter_accepts_one_verified_record():
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    reply=CalendarVoiceWorkflow()._format_task_progress(dict(
++        title='Project Alpha',status='pending',progress_percent=40))
++    assert 'Project Alpha' in reply and '40%' in reply
++
++
++@pytest.mark.parametrize('value',[0,40,100])
++def test_task_progress_uses_backend_effective_progress(value):
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    reply=CalendarVoiceWorkflow()._format_task_progress(dict(title='Project Alpha',status='pending',
++        progress_percent=None,effective_progress_percent=value))
++    assert f'{value}%' in reply
++
++
++@pytest.mark.parametrize('target,expected',[('Project Alpha','Project Alpha'),('Missing Plan','Không tìm thấy')])
++def test_shared_plan_reader_respects_verified_target(target,expected):
++    from types import SimpleNamespace
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    from app.services.audio_context import AudioContext
++    async def run():
++        calls=[]
++        class Backend:
++            async def execute(self,tool,args,context,**kwargs):
++                assert context.user_id=='owner' and tool=='plan.query'
++                calls.append(tool)
++                return SimpleNamespace(status='SUCCESS',data={'plans':[
++                    {'id':'1','title':'Project Alpha'},{'id':'2','title':'Project Beta'}]})
++        flow=CalendarVoiceWorkflow()
++        reply=await flow.query_plans('Read saved plans',TrustedToolContext('owner','session','correlation',
++            device_id='device',delegation_token='test-delegation'),Backend(),AudioContext(deadline=None),target=target)
++        assert expected in reply and 'Project Beta' not in reply
++        assert calls==['plan.query']
++    asyncio.run(run())
++
++
++def test_native_plan_read_does_not_reclassify_a_validated_operation():
++    from types import SimpleNamespace
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.live_local import handle_native_tool_calls
++    from app.services.audio_context import AudioContext
++    async def run():
++        session=SimpleNamespace(key=make_conversation().key,valid=True,delegation_token='test-delegation')
++        class Backend:
++            async def execute(self,tool,args,context,**kwargs):
++                assert tool=='plan.query' and context.user_id==session.key.user_id
++                return SimpleNamespace(status='SUCCESS',data={'plans':[{'id':'1','title':'Project Alpha'}]})
++        flow=CalendarVoiceWorkflow()
++        async def forbidden(*args,**kwargs):raise AssertionError('Do not reclassify a native plan query')
++        flow.query=forbidden
++        request=LLMRequest(session.key,'turn','Liệt kê các kế hoạch cá nhân đã lưu của tôi.','System',(),LLMSettings())
++        result=await handle_native_tool_calls(request,(NativeToolCall('id','planning_query','{}'),),
++            AudioContext(deadline=None),session=session,schedule=Backend(),calendar_workflow=flow,
++            voice_session_id='voice',allowed_tools={'plan.query'})
++        assert 'Project Alpha' in result[0]['reply'] and not result[0]['mutated']
++    asyncio.run(run())
++
++
++def test_provider_uses_trusted_reference_time_across_local_midnight():
++    import json
++    import httpx
++    from pydantic import SecretStr
++    from app.clients.local.llama import LlamaServerAdapter
++    from app.core.runtime_config import LocalLLMSettings
++    from app.services.audio_context import AudioContext
++    async def run():
++        captured=[]
++        async def reply(request):
++            if request.url.path.endswith('/models'):
++                return httpx.Response(200,json={'data':[{'id':'fixture'}]})
++            captured.append(json.loads(request.content))
++            packets=[{'choices':[{'delta':{'content':'Done.'}}]},
++                     {'choices':[{'delta':{},'finish_reason':'stop'}]}]
++            return httpx.Response(200,text=''.join('data: '+json.dumps(p)+'\n\n' for p in packets)+'data: [DONE]\n\n')
++        adapter=LlamaServerAdapter(LocalLLMSettings(api_key=SecretStr('test')))
++        adapter._client=httpx.AsyncClient(transport=httpx.MockTransport(reply))
++        try:
++            request=LLMRequest(make_conversation().key,'turn','today','System',(),LLMSettings(),
++                reference_time=datetime(2030,12,31,23,59,59,tzinfo=timezone.utc))
++            [event async for event in adapter.stream(request,AudioContext(deadline=None))]
++            system=captured[0]['messages'][0]['content']
++            assert '2031-01-01 06:59:59 +0700' in system
++            assert '2031-01-02' in system
++        finally:await adapter.aclose()
++    asyncio.run(run())
++
++
++def test_quota_continuation_cannot_change_the_reference_clock():
++    from tests.test_backend_client import BackendFixture,client,prepared,context,request
++    from app.services.backend_execution import QuotaLLMAdapter,UsageReporter
++    from app.services.mock_llm import MockLLMAdapter
++    from app.clients.backend import BackendError
++    async def run():
++        fixture=BackendFixture()
++        async with client(fixture) as api:
++            session=await prepared(api)
++            now=datetime.now(timezone.utc)
++            call=NativeToolCall('issued','schedule_query','{}')
++            quota=QuotaLLMAdapter(MockLLMAdapter((ProviderToolCall(call),
++                ProviderDone(True,'tool_calls',Usage(10,2,12)))),session,UsageReporter(api,max_entries=4),
++                mock_only=True,max_total_tokens='1000',report_context_factory=context)
++            original=replace(request(session),tools=TOOLS,reference_time=now)
++            stream=quota.stream(original,context())
++            await anext(stream);await anext(stream);await stream.aclose()
++            history=(Message('user',original.transcript),Message('assistant','',tool_calls=(call,)),
++                     Message('tool','{}',tool_call_id=call.id))
++            forged=replace(original,continuation=True,history=history,reference_time=now+timedelta(seconds=1))
++            with pytest.raises(BackendError):[event async for event in quota.stream(forged,context())]
++            assert original.turn_id in quota._native_pending
++    asyncio.run(run())

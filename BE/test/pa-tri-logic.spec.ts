@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PersonalAssistantService } from '../src/modules/personal-assistant/personal-assistant.service';
 import { PersonalAssistantRepository } from '../src/modules/personal-assistant/personal-assistant.repository';
 
@@ -13,6 +13,10 @@ function setup() {
     findMemoryByIdRaw: jest.fn(),
     deleteMemoryById: jest.fn(),
     updateMemoryFields: jest.fn(),
+    findTaskByIdRaw: jest.fn(),
+    detachSubtasksOnParentDelete: jest.fn(),
+    softDeleteTask: jest.fn(),
+    syncPlanCompletionStatus: jest.fn(),
   };
   return { repo, service: new PersonalAssistantService(repo as unknown as PersonalAssistantRepository) };
 }
@@ -45,6 +49,24 @@ describe('PA-04 and PA-06 isolated service logic, without database writes', () =
     const { repo, service } = setup();
     await expect(service.createPlan('2', { title: 'Plan', goal: 'Goal', total_sessions: 1, sessions: [{ title: '   ' }], confirmed: true })).rejects.toBeInstanceOf(BadRequestException);
     expect(repo.insertTask).not.toHaveBeenCalled();
+  });
+});
+
+describe('PA-10 confirmed task deletion version guard', () => {
+  it('rejects a task changed after the delete confirmation was prepared', async () => {
+    const { repo, service } = setup();
+    repo.findTaskByIdRaw.mockResolvedValue({
+      id: '22', user_id: '2', updated_at: new Date('2026-12-01T00:00:00Z'),
+      title: 'Task', description: null, due_at: null, priority: 'MEDIUM', status: 'pending',
+      progress_percent: 0, plan_id: null, event_id: null, parent_task_id: null,
+      session_number: null, completed_at: null, cancelled_at: null, cancel_reason: null,
+      deleted_at: null,
+    });
+
+    await expect((service.deleteTask as any)('2', '22', 'a'.repeat(64)))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(repo.detachSubtasksOnParentDelete).not.toHaveBeenCalled();
+    expect(repo.softDeleteTask).not.toHaveBeenCalled();
   });
 });
 
@@ -128,6 +150,7 @@ describe('PA-06 atomic creation', () => {
     const connection = {
       beginTransaction: jest.fn(), commit: jest.fn(), rollback: jest.fn(), release: jest.fn(),
       execute: jest.fn(async (sql: string) => {
+        if (sql.includes('FROM personal_reminders') && sql.includes('FOR UPDATE')) return [[]];
         if (sql.includes('INSERT INTO personal_plans')) return [{ insertId: 11 }];
         if (sql.includes('INSERT INTO personal_tasks')) {
           insertedTasks++;
@@ -154,4 +177,21 @@ describe('PA-04 concurrent edits', () => {
     await expect(service.updateMemory('2', '1', { consent: true, memory_value: 'stale edit', expected_revision: 'a'.repeat(64) } as never)).rejects.toMatchObject({ status: 409 });
     expect(repo.updateMemoryFields).not.toHaveBeenCalled();
   });
+});
+
+
+it('queries incomplete tasks on the 37-table layout without optional link columns', async () => {
+  const execute = jest.fn(async (sql: string) => {
+    if (sql.includes('information_schema.COLUMNS')) {
+      return [[{ TABLE_NAME: 'personal_tasks', COLUMN_NAME: 'step_order' }]];
+    }
+    if (sql.includes('COUNT(*)')) return [[{ total: 0 }]];
+    expect(sql).toContain('NULL AS event_title');
+    expect(sql).not.toContain('t.event_id');
+    expect(sql).not.toContain('p.deleted_at');
+    return [[]];
+  });
+  const repo = new PersonalAssistantRepository({ execute } as never);
+  await expect(repo.listIncompleteTasks('10', 1, 10)).resolves.toEqual({ items: [], total: 0 });
+  expect(execute).toHaveBeenCalledTimes(3);
 });

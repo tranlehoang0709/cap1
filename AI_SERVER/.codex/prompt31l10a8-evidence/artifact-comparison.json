@@ -1,0 +1,32 @@
+{
+  "build_info": {
+    "equal": true,
+    "before": "b12283-f3b407ca1",
+    "current": "b12283-f3b407ca1"
+  },
+  "model_path": {
+    "equal": true,
+    "before": "C:\\Users\\troc\\.cache\\huggingface\\hub\\models--ggml-org--gemma-4-e4b-it-GGUF\\snapshots\\8903cb408c7df39cde2ed15fac397e6d7be92951\\gemma-4-E4B-it-Q4_0.gguf",
+    "current": "C:\\Users\\troc\\.cache\\huggingface\\hub\\models--ggml-org--gemma-4-e4b-it-GGUF\\snapshots\\8903cb408c7df39cde2ed15fac397e6d7be92951\\gemma-4-E4B-it-Q4_0.gguf"
+  },
+  "total_slots": {
+    "equal": true,
+    "before": 1,
+    "current": 1
+  },
+  "chat_template": {
+    "equal": true,
+    "before": "603a42db292c25278e9b23d94c7abbe77453f13e26a053c43c5c2f900b4136f7",
+    "current": "603a42db292c25278e9b23d94c7abbe77453f13e26a053c43c5c2f900b4136f7"
+  },
+  "catalog": {
+    "names_equal": true,
+    "changed_tools": [
+      "event_create_proposal"
+    ],
+    "create_added_arguments": [
+      "end",
+      "start"
+    ]
+  }
+}

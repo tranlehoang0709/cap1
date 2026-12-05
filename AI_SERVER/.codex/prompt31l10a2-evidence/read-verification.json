@@ -1,0 +1,62 @@
+[
+  {
+    "event_id": "87",
+    "status": {
+      "text": "Kiểm tra kết quả",
+      "reply": "Backend đã xác minh lịch được lưu.",
+      "chat_admitted": false
+    },
+    "query": {
+      "text": "Ngày 11/01/2027 tôi có lịch Nghi?m thu A2 5c2f3e khi nào?",
+      "reply": "Ngày 11/01/2027 bạn có lịch 1. Nghi?m thu A2 5c2f3e, từ 9 giờ đến 10 giờ.",
+      "chat_admitted": false
+    },
+    "context_retained_after_query": true,
+    "chat": {
+      "text": "Tại sao nên ngủ sớm?",
+      "reply": null,
+      "chat_admitted": true
+    },
+    "ambiguous": {
+      "text": "Tôi muốn tạo gì đó",
+      "reply": null,
+      "chat_admitted": true
+    },
+    "http_trace": [
+      [
+        "schedule.query",
+        200
+      ]
+    ]
+  },
+  {
+    "event_id": "88",
+    "status": {
+      "text": "Kiểm tra kết quả",
+      "reply": "Backend đã xác minh lịch được lưu.",
+      "chat_admitted": false
+    },
+    "query": {
+      "text": "Ngày 11/01/2027 tôi có lịch Nghi?m thu A2 f4a213 khi nào?",
+      "reply": "Ngày 11/01/2027 bạn có lịch 1. Nghi?m thu A2 f4a213, từ 11 giờ đến 12 giờ.",
+      "chat_admitted": false
+    },
+    "context_retained_after_query": true,
+    "chat": {
+      "text": "Tại sao nên ngủ sớm?",
+      "reply": null,
+      "chat_admitted": true
+    },
+    "ambiguous": {
+      "text": "Tôi muốn tạo gì đó",
+      "reply": null,
+      "chat_admitted": true
+    },
+    "http_trace": [
+      [
+        "schedule.query",
+        200
+      ]
+    ]
+  }
+]

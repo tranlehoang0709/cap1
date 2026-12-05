@@ -1,0 +1,201 @@
+[
+  {
+    "file": "app/clients/local/llama.py",
+    "kind": "production",
+    "added": 2,
+    "deleted": 1,
+    "sha256_before": "775cc86ef7195aa03b69782f1d637c52f187ce58d6557498c38ede578667765e",
+    "sha256_after": "a29454c2bc331f52981998e15483b3e9d57c67603c1cac69c1df9a7727da0d8a",
+    "edits": [
+      {
+        "before_start": 117,
+        "before_count": 1,
+        "after_start": 117,
+        "after_count": 2,
+        "function": "LlamaServerAdapter.stream"
+      }
+    ]
+  },
+  {
+    "file": "app/models/llm.py",
+    "kind": "production",
+    "added": 5,
+    "deleted": 0,
+    "sha256_before": "2a6df262d94825dbecce62bb314b624e9ddb8253ed37abe4195e214656abbfe7",
+    "sha256_after": "176349bed088a0669764482aa3ed850460d7585f1e45b7f3e900db73493b0990",
+    "edits": [
+      {
+        "before_start": 6,
+        "before_count": 0,
+        "after_start": 6,
+        "after_count": 1,
+        "function": "<module>"
+      },
+      {
+        "before_start": 106,
+        "before_count": 0,
+        "after_start": 107,
+        "after_count": 2,
+        "function": "LLMRequest"
+      },
+      {
+        "before_start": 115,
+        "before_count": 0,
+        "after_start": 118,
+        "after_count": 2,
+        "function": "LLMRequest.__post_init__"
+      }
+    ]
+  },
+  {
+    "file": "app/personal_assistant/tool_registry.py",
+    "kind": "production",
+    "added": 9,
+    "deleted": 1,
+    "sha256_before": "bc85029207283b6d30640718c19565f3974011af810092a560e8e67a90ca918a",
+    "sha256_after": "c7ac80f1ec4d34487de0366ba90c5e873f4238bf9ee57fd72edb74c00f0e3227",
+    "edits": [
+      {
+        "before_start": 198,
+        "before_count": 0,
+        "after_start": 198,
+        "after_count": 6,
+        "function": "native_tool_definitions"
+      },
+      {
+        "before_start": 201,
+        "before_count": 1,
+        "after_start": 207,
+        "after_count": 1,
+        "function": "native_tool_definitions"
+      },
+      {
+        "before_start": 221,
+        "before_count": 0,
+        "after_start": 227,
+        "after_count": 2,
+        "function": "native_tool_analysis"
+      }
+    ]
+  },
+  {
+    "file": "app/services/backend_execution.py",
+    "kind": "production",
+    "added": 1,
+    "deleted": 0,
+    "sha256_before": "fd6d6e78b10a6ac1f5187383e4232f6f69f929a00a780bc9067e4c6c223a0ed5",
+    "sha256_after": "e98cd89e4e2e9fcb1fe99a92ed6bc745afe2ebc8b4829800e6bc6c1e459eab48",
+    "edits": [
+      {
+        "before_start": 207,
+        "before_count": 0,
+        "after_start": 207,
+        "after_count": 1,
+        "function": "QuotaLLMAdapter.stream"
+      }
+    ]
+  },
+  {
+    "file": "app/services/calendar_voice.py",
+    "kind": "production",
+    "added": 41,
+    "deleted": 31,
+    "sha256_before": "ef81b07e5f76e7b929ce0e568f1312ad84bd608cbfd9a6978003b90dbb2fd1bd",
+    "sha256_after": "39f1999744cd79ed41dd219c1813145627240db643ad70ae4ff33e30a051ee6f",
+    "edits": [
+      {
+        "before_start": 1337,
+        "before_count": 0,
+        "after_start": 1337,
+        "after_count": 36,
+        "function": "CalendarVoiceWorkflow.query_plans"
+      },
+      {
+        "before_start": 1382,
+        "before_count": 30,
+        "after_start": 1418,
+        "after_count": 1,
+        "function": "CalendarVoiceWorkflow.query"
+      },
+      {
+        "before_start": 4507,
+        "before_count": 0,
+        "after_start": 4514,
+        "after_count": 1,
+        "function": "CalendarVoiceWorkflow"
+      },
+      {
+        "before_start": 4510,
+        "before_count": 1,
+        "after_start": 4518,
+        "after_count": 3,
+        "function": "CalendarVoiceWorkflow._format_task_progress"
+      }
+    ]
+  },
+  {
+    "file": "app/services/live_local.py",
+    "kind": "production",
+    "added": 2,
+    "deleted": 2,
+    "sha256_before": "c238e3e2055eaba471a6ebf392707cd158d9831233cad4375648007360daf3e3",
+    "sha256_after": "094844279810ac877570b2c580e8ae1705e2690fa93cb9b336524cbb0ea274d6",
+    "edits": [
+      {
+        "before_start": 550,
+        "before_count": 2,
+        "after_start": 550,
+        "after_count": 2,
+        "function": "handle_local_voice_transcript.handle_validated_analysis"
+      }
+    ]
+  },
+  {
+    "file": "app/services/llm.py",
+    "kind": "production",
+    "added": 4,
+    "deleted": 1,
+    "sha256_before": "577c4aea4c9f5c508ef4369418e33ad08d95de299d2bc9bf211519f70688d90a",
+    "sha256_after": "ea9dbba4e94e06347e4c6ba2997785d446ab38e87dd4505b69eecf23b77440cb",
+    "edits": [
+      {
+        "before_start": 10,
+        "before_count": 0,
+        "after_start": 10,
+        "after_count": 1,
+        "function": "<module>"
+      },
+      {
+        "before_start": 193,
+        "before_count": 1,
+        "after_start": 194,
+        "after_count": 2,
+        "function": "LLMRunner.stream"
+      },
+      {
+        "before_start": 265,
+        "before_count": 0,
+        "after_start": 267,
+        "after_count": 1,
+        "function": "LLMRunner.stream"
+      }
+    ]
+  },
+  {
+    "file": "tests/test_native_stabilization_31l9b.py",
+    "kind": "test",
+    "added": 200,
+    "deleted": 0,
+    "sha256_before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sha256_after": "5cc40b58cd5d013fea3628e70fc567c1c2beeb286e17f8cdb0756fb9eaaf4f16",
+    "edits": [
+      {
+        "before_start": 1,
+        "before_count": 0,
+        "after_start": 1,
+        "after_count": 200,
+        "function": "<module>"
+      }
+    ]
+  }
+]

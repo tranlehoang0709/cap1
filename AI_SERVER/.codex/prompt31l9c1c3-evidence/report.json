@@ -1,0 +1,15 @@
+{
+  "status": "BLOCKED",
+  "request_count": 8,
+  "production_changes": 0,
+  "calls": 2,
+  "accepted_calls": 1,
+  "business_total_s": {
+    "min": 12.570537800000238,
+    "max": 18.958408299999064,
+    "median": 15.585036800001035
+  },
+  "architecture": "If invoked on every transcript this adds a mandatory model decision before Conversation Profile, similar to the old semantic admission gate. Conditional activation needs another admission policy, not implemented. Text-only outcome is not proof no tool is needed.",
+  "latency_limit": "Measured selection overhead only; two-call total not measured. Tool stage costs must be added to existing conversation/workflow/TTS latency, cannot promise exact total.",
+  "decision": "Not enough evidence to integrate. Keep Conversation Profile and current production untouched."
+}

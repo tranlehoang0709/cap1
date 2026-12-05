@@ -1,0 +1,8 @@
+{
+  "baseline_failures": 65,
+  "current_failures": 65,
+  "added": [],
+  "removed": [],
+  "exact_match": true,
+  "summary": "65 failed, 833 passed in 11.77s"
+}

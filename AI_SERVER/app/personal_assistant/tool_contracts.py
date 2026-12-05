@@ -39,6 +39,7 @@ class QueryArgs(ZonedArgs):
 
 
 class TaskQueryArgs(StrictModel):
+    priority: Literal['LOW','MEDIUM','HIGH'] | None = None
     reference: str | None = Field(default=None, min_length=1, max_length=500)
     task_id: str | None = Field(default=None, pattern=r'^[1-9]\d{0,18}$')
 
@@ -141,6 +142,7 @@ class PlanChanges(EventChanges):
 
 
 class TaskChanges(EventChanges):
+    transition: Literal["complete", "reopen", "cancel", "delete"] | None = None
     deadline: Deadline | None = None
     priority: Literal['low', 'medium', 'high', 'urgent'] | None = None
 
@@ -245,6 +247,8 @@ class MemoryUpdateArgs(MemoryTarget):
     expected_memory_type: str | None = Field(default=None, repr=False)
     expected_content: str | None = Field(default=None, repr=False)
     confirmation_proof: str | None = Field(default=None, repr=False)
+    expected_updated_at: str | None = None
+    expires_at: str | None = None
 
     @field_validator('content')
     @classmethod
@@ -259,6 +263,8 @@ class MemoryDeleteArgs(MemoryTarget):
     expected_memory_type: str | None = Field(default=None, repr=False)
     expected_content: str | None = Field(default=None, repr=False)
     confirmation_proof: str | None = Field(default=None, repr=False)
+    expected_updated_at: str | None = None
+    expires_at: str | None = None
 
 
 class MemoryProposalOutput(StrictModel):
@@ -305,8 +311,20 @@ class StatusArgs(TargetArgs):
     status: Literal['not_started', 'in_progress', 'paused', 'completed', 'cancelled']
 
 
-class DeadlineConfigureArgs(TargetArgs):
-    content: str = Field(min_length=1, max_length=4000)
+class DeadlineConfigureArgs(TargetArgs, ZonedArgs):
+    expected_revision: str = Field(pattern=r'^[a-f0-9]{64}$')
+    minutes: list[int] | None = Field(default=None, min_length=1, max_length=8)
+    enabled: bool | None = None
+    pending_id: str | None = Field(default=None, pattern=r'^[0-9a-f-]{36}$')
+
+    @model_validator(mode='after')
+    def valid_configuration(self):
+        if self.minutes is None and self.enabled is None:
+            raise ValueError('Explicit configuration change required')
+        if self.minutes is not None and (len(set(self.minutes)) != len(self.minutes) or
+                any(type(n) is not int or n < 1 or n > 525600 for n in self.minutes)):
+            raise ValueError('Invalid deadline warning offsets')
+        return self
 
 
 class RecordOutput(StrictModel):
@@ -326,9 +344,17 @@ class TaskRecordOutput(RecordOutput):
     deadline_state: Literal['overdue', 'within_1_day', 'within_3_days', 'upcoming'] | None = None
 
 
+class MissedPlanRecord(StrictModel):
+    plan_id: str = Field(pattern=r'^[1-9]\d{0,18}$')
+    consecutive_missed_sessions: int = Field(ge=1, le=365)
+    first_missed_task_id: str = Field(pattern=r'^[1-9]\d{0,18}$')
+    missed_sessions: list[int] = Field(default_factory=list, max_length=365)
+
+
 class TaskQueryOutput(StrictModel):
     items: list[TaskRecordOutput]
     summary: str | None = Field(default=None, max_length=4000)
+    missed_plans: list[MissedPlanRecord] = Field(default_factory=list)
 
 class TaskReadRecord(RecordOutput):
     id: str = Field(pattern=r'^[1-9]\d{0,18}$')
@@ -336,6 +362,12 @@ class TaskReadRecord(RecordOutput):
     parent_task_title: str | None = None
     due_at: str | None = None
     version: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
+    priority: Literal['LOW','MEDIUM','HIGH'] | None = None
+    progress_percent: int | None = Field(default=None, ge=0, le=100)
+    aggregated_progress_percent: int | None = Field(default=None, ge=0, le=100)
+    active_subtask_count: int | None = Field(default=None, ge=0)
+    subtask_count: int | None = Field(default=None, ge=0)
+    effective_progress_percent: int | None = Field(default=None, ge=0, le=100)
     subtasks: list['TaskReadRecord'] = Field(default_factory=list)
 
 

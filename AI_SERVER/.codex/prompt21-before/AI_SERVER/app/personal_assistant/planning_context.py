@@ -1,0 +1,179 @@
+"""Read-only PA-06 bridge to the existing device and schedule readers."""
+from dataclasses import dataclass
+from datetime import datetime, time
+from types import SimpleNamespace
+import re
+from uuid import uuid4
+
+from app.models.llm import ConversationKey
+from app.personal_assistant.backend_schedule import BackendScheduleAdapter
+from app.personal_assistant.planning_engine import Habit, Interval, PERIODS, PlanningContext
+from app.personal_assistant.tool_boundary import TrustedToolContext
+
+
+@dataclass(frozen=True)
+class Occurrence:
+    """One effective occurrence after Backend recurrence and exception expansion."""
+    key: str
+    interval: Interval
+    cancelled: bool = False
+
+
+class PlanningCommitError(ValueError):
+    def __init__(self, status):
+        super().__init__(f'Planning save unverified ({status})')
+        self.status = status
+
+
+def busy_occurrences(period, occurrences):
+    return tuple(overlap for item in occurrences if not item.cancelled
+                 if (overlap := period.intersection(item.interval)))
+
+
+def _time(value):
+    if value:
+        try:
+            clock = time.fromisoformat(value)
+        except ValueError:
+            return None
+        if clock.tzinfo is None:
+            return clock
+    return None
+
+
+def _memory(result):
+    metadata = result.habitMetadata or {}
+    values = {}
+    for row in result.items:
+        key, value = row.get('key'), row.get('value')
+        if key and value:
+            values.setdefault(key, value)
+    habits = []
+    for key, value in values.items():
+        if key.startswith('habit.item.'):
+            details = metadata.get(key, {})
+            period = (details.get('period') or '').upper()
+            habits.append(Habit(key, value, period if period in PERIODS else None,
+                                _time(details.get('time')), details.get('frequency'),
+                                details.get('recurrence')))
+    return dict(habits=tuple(habits),
+                preferences=tuple(value for key, value in values.items()
+                                  if key.startswith('preference.item.')),
+                profile=tuple((key, value) for key, value in values.items()
+                              if key.startswith('profile.')),
+                wake_time=_time(values.get('profile.wake_time')),
+                sleep_time=_time(values.get('profile.sleep_time')))
+
+
+def _datetime(value):
+    result = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    if result.utcoffset() is None:
+        raise ValueError('Backend timestamp requires timezone')
+    return result
+
+
+
+class PlanningContextReader:
+    def __init__(self, adapter, *, planning_context_api=False):
+        self.adapter = adapter
+        self.planning_context_api = planning_context_api
+
+    @classmethod
+    def for_session(cls, session, backend_url, tool_service_token):
+        return cls(BackendScheduleAdapter(
+            backend_url, tool_service_token, delegation_provider=session.calendar_delegation),
+            planning_context_api=True)
+
+    async def read(self, session, period: Interval | None, request_context) -> PlanningContext:
+        if not session.valid:
+            raise PermissionError('Planning context requires an authorized session')
+        key: ConversationKey = session.key
+        context = TrustedToolContext(key.user_id, key.session_id, uuid4().hex,
+                                     device_id=key.device_id)
+        memory = await session.personal_memory(request_context)
+        if memory.saved:
+            raise ValueError('Planning expected a read-only memory response')
+        facts = _memory(memory)
+        if not session.valid or session.key != key:
+            raise PermissionError('Planning session changed during memory read')
+        if period is None:
+            return PlanningContext(key, **facts)
+
+        # The existing range query misses recurrence masters before the range.
+        # Read raw events without a lower bound to detect that coverage gap.
+        calendar_args = SimpleNamespace(to_iso=period.end.isoformat(), mode='incomplete')
+        replies = {}
+        queries = (('planning.context', SimpleNamespace(from_iso=period.start.isoformat(),
+                    to_iso=period.end.isoformat())),) if self.planning_context_api else (
+            ('assistant.query', calendar_args), ('plan.query', SimpleNamespace()))
+        for tool, arguments in queries:
+            replies[tool] = await self.adapter.execute(
+                tool, arguments, context, operation_id='op1', request_context=request_context)
+        blockers = []
+        for tool, reply in replies.items():
+            receipt = reply.receipt
+            if (reply.status != 'SUCCESS' or not reply.backend_confirmed or receipt is None
+                    or (receipt.user_id, receipt.session_id, receipt.correlation_id, receipt.tool_id)
+                    != (key.user_id, key.session_id, context.correlation_id, tool)):
+                blockers.append(tool)
+        if blockers:
+            return PlanningContext(key, blockers=tuple(blockers), **facts)
+        if self.planning_context_api:
+            summary = replies['planning.context'].data
+            plans = summary['plans']
+        else:
+            summary, plans = replies['assistant.query'].data, replies['plan.query'].data['plans']
+        rows = (*summary['events'], *summary['tasks'], *plans)
+        if any(str(row.get('user_id')) != key.user_id for row in rows):
+            raise PermissionError('Planning context owner mismatch')
+        occurrences = []
+        if self.planning_context_api:
+            blockers.extend(summary['blockers'])
+            occurrences.extend(Occurrence(row['key'], Interval(_datetime(row['starts_at']),
+                                                               _datetime(row['ends_at'])))
+                               for row in summary['occurrences'])
+        else:
+            for row in summary['events']:
+                if row.get('deleted_at') or row.get('status') in ('cancelled', 'canceled'):
+                    continue
+                if row.get('recurrence_rule'):
+                    blockers.append('calendar_occurrences_and_exceptions')
+                elif row.get('ends_at'):
+                    interval = Interval(_datetime(row['starts_at']), _datetime(row['ends_at']))
+                    occurrences.append(Occurrence(str(row['id']), interval))
+                elif _datetime(row['starts_at']) >= period.start:
+                    blockers.append('calendar_event_end_time')
+        if not self.planning_context_api and any(plan.get('status') not in ('completed', 'cancelled', 'canceled')
+               and plan.get('total_sessions') and (
+                   not plan.get('start_at') or _datetime(plan['start_at']) < period.end)
+               for plan in plans):
+            blockers.append('existing_plan_session_times')
+        event_ids = {str(row['id']) for row in summary['events']
+                     if not row.get('deleted_at') and row.get('status') not in ('cancelled', 'canceled')}
+        tasks = tuple({**row, 'deadline': _datetime(row['due_at']) if row.get('due_at') else None,
+                       'priority': str(row.get('priority') or 'medium').lower()}
+                      for row in summary['tasks'])
+        tasks = tuple(row for row in tasks if str(row.get('event_id')) not in event_ids)
+        if not session.valid or session.key != key:
+            raise PermissionError('Planning session changed during context read')
+        version = summary.get('version') if self.planning_context_api else None
+        if self.planning_context_api and (not isinstance(version, str) or not re.fullmatch('[a-f0-9]{64}', version)):
+            blockers.append('planning_context_version')
+        return PlanningContext(key, busy=busy_occurrences(period, occurrences), tasks=tasks,
+                               plans=tuple(plans), blockers=tuple(dict.fromkeys(blockers)),
+                               source_version=version, **facts)
+
+    async def commit(self, session, proposal, request_context):
+        if not self.planning_context_api or not session.valid:
+            raise PermissionError('Planning write requires an authorized device session')
+        key = session.key
+        context = TrustedToolContext(key.user_id, key.session_id, proposal.operation_id,
+                                     device_id=key.device_id)
+        reply = await self.adapter.execute('planning.commit', proposal.payload(), context,
+                                           operation_id='op1', request_context=request_context)
+        receipt = reply.receipt
+        if (reply.status != 'SUCCESS' or not reply.backend_confirmed or receipt is None
+                or (receipt.tool_id, receipt.user_id, receipt.session_id, receipt.correlation_id)
+                != ('planning.commit', key.user_id, key.session_id, proposal.operation_id)):
+            raise PlanningCommitError(reply.status if reply.status != 'SUCCESS' else 'UNVERIFIED')
+        return reply.data['plan_id']

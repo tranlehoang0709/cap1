@@ -1,0 +1,17 @@
+{
+  "status": "BLOCKED_CREATE_READ_ONLY_READY",
+  "ai_pid": 21060,
+  "capture_seconds": 900,
+  "capture_turns": 20,
+  "owner": "9",
+  "device": "6",
+  "grant_active": false,
+  "test_passed": 9,
+  "blockers": [
+    "Test launcher ReadOnlyAdapter rejects event.create and HTTP guard rejects write delegations/mutations",
+    "Backend isolated grants are startup config and currently empty; cannot add exact reconnect session grant without Backend configuration reload",
+    "Native text-only safety remains unresolved outside the controlled workflow"
+  ],
+  "production_source_changes": 0,
+  "other_services_restarted": false
+}

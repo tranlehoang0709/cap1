@@ -1,0 +1,247 @@
+[
+  {
+    "file": "AI_SERVER/app/personal_assistant/dialogue.py",
+    "kind": "production",
+    "added": 48,
+    "removed": 59,
+    "sha256": "9e741c9eb243da4a21516dfeb8d125b55d6cda029151648839bd1e3eaf410cba",
+    "hunks": [
+      "@@ -14,10 +14,10 @@",
+      "@@ -66,6 +66,7 @@",
+      "@@ -82,24 +83,23 @@",
+      "@@ -144,8 +144,7 @@",
+      "@@ -164,35 +163,23 @@",
+      "@@ -200,23 +187,21 @@",
+      "@@ -239,22 +224,26 @@"
+    ],
+    "ast": "PASS",
+    "functions": [
+      {
+        "name": "turn_schema",
+        "line": 82
+      },
+      {
+        "name": "analyze_recovery",
+        "line": 136
+      }
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/schema.py",
+    "kind": "production",
+    "added": 20,
+    "removed": 2,
+    "sha256": "8baeabe14ee0ba8b0ce6bca647500e33d90a916ab107df00cdfb2608f630dd2a",
+    "hunks": [
+      "@@ -226,13 +226,31 @@"
+    ],
+    "ast": "PASS",
+    "functions": [
+      {
+        "name": "interpretation_payload",
+        "line": 229
+      },
+      {
+        "name": "generation_schema",
+        "line": 246
+      }
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/understanding.py",
+    "kind": "production",
+    "added": 7,
+    "removed": 18,
+    "sha256": "a5b65ebe1cf21ff1fba9677503a625c19912fb9cdffa891875a8c8d15abbbb06",
+    "hunks": [
+      "@@ -22,7 +22,7 @@",
+      "@@ -540,7 +540,7 @@",
+      "@@ -603,28 +603,17 @@"
+    ],
+    "ast": "PASS",
+    "functions": [
+      {
+        "name": "analyze",
+        "line": 513
+      }
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/prompt.py",
+    "kind": "production",
+    "added": 3,
+    "removed": 2,
+    "sha256": "4d5b859e354c78e4d0ceefb1c8d525c65bff0d2a76151e42f49d1cc7b112e4cc",
+    "hunks": [
+      "@@ -121,7 +121,7 @@",
+      "@@ -172,7 +172,8 @@"
+    ],
+    "ast": "PASS",
+    "functions": [
+      {
+        "name": "_compact_system_prompt",
+        "line": 119
+      },
+      {
+        "name": "system_prompt",
+        "line": 160
+      }
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "kind": "production",
+    "added": 32,
+    "removed": 16,
+    "sha256": "0eeaac6a836acef7dd042e7feb69aae6a8ccf4c1684d557a3daa693d248c950c",
+    "hunks": [
+      "@@ -413,6 +413,14 @@",
+      "@@ -505,6 +513,8 @@",
+      "@@ -585,6 +595,15 @@",
+      "@@ -595,6 +614,8 @@",
+      "@@ -611,6 +632,13 @@",
+      "@@ -654,13 +682,10 @@",
+      "@@ -668,18 +693,9 @@"
+    ],
+    "ast": "PASS",
+    "functions": [
+      {
+        "name": "handle_local_voice_transcript",
+        "line": 165
+      },
+      {
+        "name": "read_calendar_operation",
+        "line": 416
+      }
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/voice_memory.py",
+    "kind": "production",
+    "added": 4,
+    "removed": 1,
+    "sha256": "ebb727bbc225a44db438940d67b842cb295b31ec7428ac9c4cd2dc42a0dd3cc0",
+    "hunks": [
+      "@@ -315,7 +315,7 @@",
+      "@@ -356,6 +356,9 @@"
+    ],
+    "ast": "PASS",
+    "functions": [
+      {
+        "name": "voice_memory_create_from_semantic_analysis",
+        "line": 302
+      }
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/calendar_voice.py",
+    "kind": "production",
+    "added": 70,
+    "removed": 16,
+    "sha256": "d8ce314275eb5c55edf3ef97d01de0a83db2c4cef5d4ad40e1299bd2a17b4497",
+    "hunks": [
+      "@@ -39,7 +39,7 @@",
+      "@@ -547,7 +547,7 @@",
+      "@@ -1460,6 +1460,9 @@",
+      "@@ -1743,6 +1746,24 @@",
+      "@@ -1820,6 +1841,14 @@",
+      "@@ -1847,11 +1876,7 @@",
+      "@@ -2009,10 +2034,30 @@",
+      "@@ -2216,13 +2261,13 @@",
+      "@@ -4223,13 +4268,19 @@",
+      "@@ -4389,7 +4440,6 @@",
+      "@@ -4439,13 +4489,19 @@",
+      "@@ -4482,5 +4538,3 @@"
+    ],
+    "ast": "PASS",
+    "functions": [
+      {
+        "name": "start_recovered_saved",
+        "line": 528
+      },
+      {
+        "name": "scoped_read",
+        "line": 1742
+      },
+      {
+        "name": "_task_list_request",
+        "line": 1845
+      },
+      {
+        "name": "query_tasks",
+        "line": 1852
+      },
+      {
+        "name": "start_saved_plan_update",
+        "line": 1960
+      },
+      {
+        "name": "start_task_update",
+        "line": 2245
+      }
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/reminder_voice.py",
+    "kind": "production",
+    "added": 3,
+    "removed": 2,
+    "sha256": "e570ed106b5c5554f78298c285c856114d1aa289018c8efc84b6f01fe9d6b1a8",
+    "hunks": [
+      "@@ -238,14 +238,15 @@"
+    ],
+    "ast": "PASS",
+    "functions": [
+      {
+        "name": "_request_change",
+        "line": 238
+      }
+    ]
+  },
+  {
+    "file": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+    "kind": "production",
+    "added": 4,
+    "removed": 2,
+    "sha256": "a03d230406443f8e133cb7df5192d3a43bddea2be3b2a4ef8b5af42ad2e8d49f",
+    "hunks": [
+      "@@ -469,7 +469,7 @@",
+      "@@ -1149,9 +1149,11 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/tests/test_semantic_contract_31l8.py",
+    "kind": "test",
+    "added": 6,
+    "removed": 8,
+    "sha256": "18eaccc26d451956656b8ba66e276d94e4d1d8e5deb23d55a965a9776487deb4",
+    "hunks": [
+      "@@ -24,14 +24,12 @@",
+      "@@ -47,8 +45,8 @@"
+    ],
+    "ast": "PASS",
+    "functions": []
+  },
+  {
+    "file": "AI_SERVER/tests/test_shared_semantic_31l8a.py",
+    "kind": "test",
+    "added": 184,
+    "removed": 0,
+    "sha256": "4f1ac3f12057ae2f798dedfa1d47859b293f10480c0b3aa668e84c64768bb383",
+    "hunks": [
+      "@@ -0,0 +1,184 @@"
+    ],
+    "ast": "PASS",
+    "functions": []
+  },
+  {
+    "file": "BE/test/shared-semantic-plan-31l8a.spec.ts",
+    "kind": "test",
+    "added": 27,
+    "removed": 0,
+    "sha256": "bcd6d1688c8eae84ef857521e0d08d2b0579db27dbf3ffbaf064ec839eb62db4",
+    "hunks": [
+      "@@ -0,0 +1,27 @@"
+    ]
+  }
+]

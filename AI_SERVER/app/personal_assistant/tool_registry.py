@@ -113,9 +113,9 @@ _specs = [
     _spec('memory.query', 'PA-04', MemoryQueryArgs, read=True, output=MemoryQueryOutput,
           status='AVAILABLE'),
     _spec('memory.update', 'PA-04', c.MemoryUpdateArgs,
-          output=c.MemoryMutationOutput,
+          output=c.MemoryMutationOutput, status='AVAILABLE',
           prerequisites=('target_resolved', 'sensitive_data_checked', 'memory_consent', 'content_read_back')),
-    _spec('memory.delete', 'PA-04', c.MemoryDeleteArgs, output=c.MemoryMutationOutput,
+    _spec('memory.delete', 'PA-04', c.MemoryDeleteArgs, output=c.MemoryMutationOutput, status='AVAILABLE',
           prerequisites=('target_resolved', 'content_read_back')),
     _spec('plan.create', 'PA-06', c.PlanCreateArgs,
           prerequisites=('conflict_checked', 'conflict_decision_if_needed', 'content_read_back')),
@@ -139,7 +139,7 @@ _specs = [
     _spec('report.generate', 'PA-18', c.QueryArgs, read=True, output=c.ReportOutput, status='AVAILABLE'),
     _spec('deadline.query', 'PA-22', c.QueryArgs, read=True, output=c.TaskQueryOutput, status='AVAILABLE'),
     _spec('deadline.acknowledge', 'PA-22', c.TargetArgs, prerequisites=('target_resolved',)),
-    _spec('deadline.configure', 'PA-22', c.DeadlineConfigureArgs, prerequisites=('target_resolved',)),
+    _spec('deadline.configure', 'PA-22', c.DeadlineConfigureArgs, prerequisites=('target_resolved',), status='AVAILABLE'),
 ]
 TOOLS = MappingProxyType({spec.tool_id: spec for spec in _specs})
 CAPABILITIES = MappingProxyType({
@@ -151,3 +151,199 @@ CAPABILITIES = MappingProxyType({
 
 def get_tool(tool_id):
     return TOOLS.get(tool_id)
+
+
+# Native names are aliases of existing operations, never arbitrary API names.
+# Publication requires an explicit per-session capability allowlist.
+_NATIVE = {
+    'schedule_query': ('schedule.query', 'PA-08', 'query', ('target_query',)),
+    'memory_query': ('memory.query', 'PA-04', 'query', ('target_query', 'category')),
+    'task_query': ('task.query', 'PA-10', 'query', ('target_query', 'status', 'priority')),
+    'task_progress_query': ('task.query', 'PA-12', 'query', ('target_query',)),
+    'task_unfinished_query': ('task.unfinished_query', 'PA-15', 'query', ('target_query',)),
+    'reminder_query': ('reminder.query', 'PA-02', 'query', ('target_query',)),
+    'planning_query': ('plan.query', 'PA-06', 'query', ('target_query',)),
+    'reporting_query': ('report.generate', 'PA-18', 'query', ()),
+    'memory_create_proposal': ('memory.create', 'PA-04', 'propose', ('content', 'category')),
+    'memory_update_proposal': ('memory.update', 'PA-04', 'update', ('target_query', 'content', 'category')),
+    'memory_delete_proposal': ('memory.delete', 'PA-04', 'delete', ('target_query', 'category')),
+    'event_create_proposal': ('event.create', 'PA-01', 'create', ('title', 'start', 'end')),
+    'event_update_proposal': ('event.update', 'PA-01', 'update', ('target_query',)),
+    'event_delete_proposal': ('event.delete', 'PA-01', 'delete', ('target_query',)),
+    'task_create_proposal': ('task.create', 'PA-10', 'create', ('title', 'priority')),
+    'task_update_proposal': ('task.update', 'PA-10', 'update', ('target_query', 'content', 'status', 'priority')),
+    'reminder_update_proposal': ('reminder.update', 'PA-02', 'update', ('target_query', 'reminder_offset_minutes')),
+}
+
+
+_NATIVE_CONVERSATION = {
+    'conversation_reply': 'Answer ordinary conversation or general knowledge without Backend access. For stored personal data or business actions use the relevant business tool instead. Do not claim a business action was performed.',
+    'clarification_request': 'Ask a focused clarification when the domain or requested action is genuinely unclear. For a known Calendar CREATE with missing details use event_create_proposal so its workflow collects them.',
+    'unsupported_request': 'Explain briefly when the requested capability is unavailable. Do not claim execution or access to unavailable data.',
+}
+
+
+def native_conversation_result(call, *, enabled=False):
+    """Terminal dialogue choices inside the shared Registry, without execution rights."""
+    if call.name not in _NATIVE_CONVERSATION:
+        return None
+    if not enabled:
+        raise ValueError('Conversation tool not enabled')
+    import json
+    from pydantic import BaseModel, ConfigDict, Field
+    class Reply(BaseModel):
+        model_config = ConfigDict(extra='forbid', strict=True)
+        text: str = Field(min_length=1, max_length=2400)
+    reply = Reply.model_validate(json.loads(call.arguments)).text
+    if not reply.strip():
+        raise ValueError('Empty conversation response')
+    return {'status': call.name, 'reply': reply, 'terminal': True, 'mutated': False}
+
+
+def native_tool_definitions(allowed_tools, *, proposals=False, controls=False):
+    """Expose only caller-verified workflow capabilities; no authority in JSON."""
+    from app.personal_assistant.schema import Entities, MemoryUnderstanding
+    entity_schema = Entities.model_json_schema()
+    properties = entity_schema['properties']
+    tools = []
+    for name, (tool_id, feature, action, fields) in _NATIVE.items():
+        if tool_id not in allowed_tools or (action != 'query' and not proposals):
+            continue
+        # The original transcript already belongs to the request. Do not ask
+        # the model to regenerate it as an argument or make it authoritative.
+        args = {'query': dict(c.QueryArgs.model_json_schema()['properties']['query'])}
+        for field in fields:
+            schema = properties[field]
+            if 'anyOf' in schema:
+                schema = next(v for v in schema['anyOf'] if v.get('type') != 'null')
+            if '$ref' in schema:
+                schema = entity_schema['$defs'][schema['$ref'].rsplit('/', 1)[-1]]
+            args[field] = {k: v for k, v in schema.items() if k not in ('default', 'title')}
+        if name == 'memory_query':
+            # Scope belongs to the existing reader. An omitted scope is a
+            # general recall; omitted fields request content, never IDs.
+            args['category'] = {'type': 'string', 'enum': [
+                'all', 'personal_information', 'addressing', 'preference', 'habit']}
+            args['query_fields'] = dict(MemoryUnderstanding.model_json_schema()['properties']['query_fields'])
+            args['query_fields'].update(minItems=1, uniqueItems=True)
+        args['period_text'] = {'type': 'string', 'maxLength': 300,
+                              'description': 'Exact date/period words from the request; omit if absent.'}
+        if controls and name == 'event_create_proposal':
+            # Reuse the proven sparse create_9 contract. The workflow owns time normalization.
+            args.pop('start', None)
+            args.pop('end', None)
+        description = get_tool(tool_id).purpose
+        required = []
+        if name == 'task_progress_query':
+            # Without a task selector the shared PA-12 handler lists plans;
+            # that is not a valid answer about a particular task's progress.
+            description = 'Đọc tiến độ của một công việc; dùng tên hoặc tham chiếu nguyên văn của người dùng.'
+            required = ['target_query']
+        if action != 'query':
+            description += '. Prepare a proposal only. Server asks for consent/confirmation before writing.'
+        tools.append({'type': 'function', 'function': {'name': name, 'description': description,
+            'parameters': {'type': 'object', 'properties': args, 'required': required,
+                           'additionalProperties': False}}})
+    if controls:
+        for name, description in _NATIVE_CONVERSATION.items():
+            tools.append({'type': 'function', 'function': {'name': name, 'description': description,
+                'parameters': {'type': 'object', 'properties': {'text': {
+                    'type': 'string', 'minLength': 1, 'maxLength': 2400}},
+                    'required': ['text'], 'additionalProperties': False}}})
+    return tuple(tools)
+
+
+def native_tool_analysis(call, request, allowed_tools, *, proposals=False, controls=False):
+    """Adapt grounded arguments to the existing validated semantic bridge."""
+    import json
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app.personal_assistant.schema import Entities, Temporal, Operation, Interpretation, MemoryUnderstanding
+    from app.personal_assistant.understanding import guard, quoted_span
+    from app.personal_assistant.semantic_roles import grounded_native_value
+    definition = next((t for t in native_tool_definitions(allowed_tools, proposals=proposals, controls=controls)
+                       if t['function']['name'] == call.name), None)
+    if definition is None:
+        raise ValueError('Tool is not authorized for this session')
+    args = json.loads(call.arguments)
+    permitted = definition['function']['parameters']['properties']
+    if set(args) - set(permitted):
+        raise ValueError('Tool arguments must quote this user turn')
+    if any(not args.get(field) for field in definition['function']['parameters']['required']):
+        raise ValueError('Missing native tool selector')
+    if 'query' in args and (not isinstance(args['query'], str) or not args['query'].strip()
+                            or len(args['query']) > 16000):
+        raise ValueError('Invalid query text')
+    # A query paraphrase is descriptive only; all lookup dates and grounding
+    # below use the original request, never the model's rewritten sentence.
+    _, feature, action, fields = _NATIVE[call.name]
+    source = request.transcript
+    if controls and call.name == 'event_create_proposal' and isinstance(args.get('title'), str) and args['title']:
+        # A prior clarification is conversation context, never execution proof.
+        # Only authenticated user words supply the missing title; assistant text cannot.
+        previous_tool = next((m for m in reversed(request.history) if m.role == 'tool'), None)
+        try:
+            clarifying = previous_tool is not None and json.loads(previous_tool.text).get('status') == 'clarification_request'
+        except (ValueError, AttributeError):
+            clarifying = False
+        if clarifying and args['title'].casefold() not in source.casefold():
+            previous_user = next((m for m in reversed(request.history) if m.role == 'user'), None)
+            if previous_user and len(previous_user.text) + len(source) <= 16000:
+                source = previous_user.text + chr(10) + source
+    values = {k: args[k] for k in fields if k in args}
+    for field in ('target_query', 'title', 'content'):
+        if field in values:
+            value = values[field]
+            if not isinstance(value, str) or not value:
+                raise ValueError('Ungrounded field')
+            quote = (grounded_native_value(value, source, approximate_title=True)
+                     if controls and field == 'title' and call.name == 'event_create_proposal'
+                     else quoted_span(value, source))
+            if quote.casefold() != value.casefold() and not (
+                    controls and field == 'title' and call.name == 'event_create_proposal'):
+                raise ValueError('Non-contiguous native field')
+            values[field] = quote
+    period = args.get('period_text')
+    if period is not None:
+        if not isinstance(period, str) or not period:
+            raise ValueError('Ungrounded temporal evidence')
+        quote = grounded_native_value(period, source, independent=True) if controls and call.name == 'event_create_proposal' else quoted_span(period, source)
+        if quote is None:
+            period = None
+        else:
+            if quote.casefold() != period.casefold():
+                raise ValueError('Non-contiguous temporal evidence')
+            period = quote
+    entities = Entities.model_validate(values)
+    if period and entities.start is None and not (controls and call.name == 'event_create_proposal'):
+        entities.start = Temporal(raw=period)
+    memory = None
+    if feature == 'PA-04':
+        memory = MemoryUnderstanding(interaction={
+            'query': 'query_request', 'propose': 'statement',
+            'update': 'update_request', 'delete': 'delete_request'}[action])
+        if action == 'query':
+            category = args.get('category', 'all')
+            if category not in permitted['category']['enum']:
+                raise ValueError('Unsupported memory query category')
+            query_fields = args.get('query_fields', ['content'])
+            if (not isinstance(query_fields, list) or not query_fields
+                    or any(not isinstance(field, str) for field in query_fields)
+                    or len(set(query_fields)) != len(query_fields)):
+                raise ValueError('Invalid memory query fields')
+            memory.query_fields = MemoryUnderstanding(
+                interaction='query_request', query_fields=query_fields).query_fields
+            if category != 'habit' and query_fields != ['content']:
+                raise ValueError('Memory attributes require a habit query')
+            if category == 'all' and entities.target_query:
+                raise ValueError('A targeted memory query needs a category')
+            entities.category = category
+    operation = Operation(id='op1', intent=request.transcript[:300], source_text=source,
+                          feature=feature, action=action, entities=entities, memory=memory)
+    analysis = guard(Interpretation(scope='pa', operations=[operation]), source,
+                     datetime.now(ZoneInfo('Asia/Ho_Chi_Minh')), 'Asia/Ho_Chi_Minh', request.config.model)
+    # Guard hydrates the full internal model. Restore sparse patch semantics
+    # before the existing workflows inspect model_fields_set for allowed edits.
+    for op in analysis.operations:
+        op.entities = Entities.model_validate(op.entities.model_dump(exclude_none=True, exclude_defaults=True))
+    return analysis

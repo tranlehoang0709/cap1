@@ -1,0 +1,605 @@
+[
+  {
+    "mode": "new_clock",
+    "repetition": 1,
+    "total_ms": 45418.742900001234,
+    "stages": [
+      {
+        "at_ms": 20717.70699999979,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 1919,
+          "prompt_ms": 19229.581,
+          "prompt_per_token_ms": 10.020625846795205,
+          "prompt_per_second": 99.79416608193388,
+          "predicted_n": 18,
+          "predicted_ms": 1444.868,
+          "predicted_per_token_ms": 84.99223529411765,
+          "predicted_per_second": 11.765780680311282
+        },
+        "usage": {
+          "completion_tokens": 18,
+          "prompt_tokens": 1919,
+          "total_tokens": 1937,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      },
+      {
+        "at_ms": 45417.663600001106,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 2205,
+          "prompt_ms": 22493.591,
+          "prompt_per_token_ms": 10.201175056689342,
+          "prompt_per_second": 98.02792270918414,
+          "predicted_n": 24,
+          "predicted_ms": 1950.452,
+          "predicted_per_token_ms": 84.80226086956522,
+          "predicted_per_second": 11.792138437654451
+        },
+        "usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 2205,
+          "total_tokens": 2229,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      }
+    ],
+    "request_starts_ms": null,
+    "backend": [
+      {
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Hôm nay bạn có lịch 1. Alpha65220, từ 7 giờ đến 8 giờ; 2. shared-9066aff2, từ 7 giờ đến 8 giờ; 3. shared-d13ec1ba, từ 7 giờ đến 8 giờ; 4. shared-258a0765, từ 9 giờ đến 10 giờ; 5. shared-dd2b4b45, từ 9 giờ đến 10 giờ; 6. shared-407477ff, từ 9 giờ đến 10 giờ; 7. shared-24277402, từ 9 giờ đến 10 giờ; 8. shared-89b331be, từ 9 giờ đến 10 giờ; 9. shared-10219f51, từ 9 giờ đến 10 giờ; 10. shared-e2057317, từ 9 giờ đến 10 giờ.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 213.8398999995843
+      }
+    ],
+    "answer": "Hôm nay bạn có nhiều lịch từ 7 giờ đến 10 giờ với các sự kiện khác nhau."
+  },
+  {
+    "mode": "frozen_clock",
+    "repetition": 1,
+    "total_ms": 26199.18719999987,
+    "stages": [
+      {
+        "at_ms": 21056.34789999749,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 1919,
+          "prompt_ms": 19568.437,
+          "prompt_per_token_ms": 10.19720531526837,
+          "prompt_per_second": 98.06608468525104,
+          "predicted_n": 18,
+          "predicted_ms": 1445.366,
+          "predicted_per_token_ms": 85.0215294117647,
+          "predicted_per_second": 11.761726787540319
+        },
+        "usage": {
+          "completion_tokens": 18,
+          "prompt_tokens": 1919,
+          "total_tokens": 1937,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      },
+      {
+        "at_ms": 26198.019100000238,
+        "timings": {
+          "cache_n": 1936,
+          "prompt_n": 269,
+          "prompt_ms": 2920.422,
+          "prompt_per_token_ms": 10.856587360594796,
+          "prompt_per_second": 92.10997588704646,
+          "predicted_n": 24,
+          "predicted_ms": 1966.287,
+          "predicted_per_token_ms": 85.49073913043479,
+          "predicted_per_second": 11.697173403475688
+        },
+        "usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 2205,
+          "total_tokens": 2229,
+          "prompt_tokens_details": {
+            "cached_tokens": 1936
+          }
+        }
+      }
+    ],
+    "request_starts_ms": null,
+    "backend": [
+      {
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Hôm nay bạn có lịch 1. Alpha65220, từ 7 giờ đến 8 giờ; 2. shared-9066aff2, từ 7 giờ đến 8 giờ; 3. shared-d13ec1ba, từ 7 giờ đến 8 giờ; 4. shared-258a0765, từ 9 giờ đến 10 giờ; 5. shared-dd2b4b45, từ 9 giờ đến 10 giờ; 6. shared-407477ff, từ 9 giờ đến 10 giờ; 7. shared-24277402, từ 9 giờ đến 10 giờ; 8. shared-89b331be, từ 9 giờ đến 10 giờ; 9. shared-10219f51, từ 9 giờ đến 10 giờ; 10. shared-e2057317, từ 9 giờ đến 10 giờ.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 219.67489999951795
+      }
+    ],
+    "answer": "Hôm nay bạn có nhiều lịch từ 7 giờ đến 10 giờ với các sự kiện khác nhau."
+  },
+  {
+    "mode": "new_clock",
+    "repetition": 2,
+    "total_ms": 45917.21860000325,
+    "stages": [
+      {
+        "at_ms": 21204.898400003003,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 1919,
+          "prompt_ms": 19710.091,
+          "prompt_per_token_ms": 10.271021886399167,
+          "prompt_per_second": 97.36129579513357,
+          "predicted_n": 18,
+          "predicted_ms": 1450.334,
+          "predicted_per_token_ms": 85.31376470588236,
+          "predicted_per_second": 11.721437958428886
+        },
+        "usage": {
+          "completion_tokens": 18,
+          "prompt_tokens": 1919,
+          "total_tokens": 1937,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      },
+      {
+        "at_ms": 45916.144599999825,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 2205,
+          "prompt_ms": 22483.62,
+          "prompt_per_token_ms": 10.19665306122449,
+          "prompt_per_second": 98.07139597627072,
+          "predicted_n": 24,
+          "predicted_ms": 1953.579,
+          "predicted_per_token_ms": 84.93821739130435,
+          "predicted_per_second": 11.77326332848582
+        },
+        "usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 2205,
+          "total_tokens": 2229,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      }
+    ],
+    "request_starts_ms": null,
+    "backend": [
+      {
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Hôm nay bạn có lịch 1. Alpha65220, từ 7 giờ đến 8 giờ; 2. shared-9066aff2, từ 7 giờ đến 8 giờ; 3. shared-d13ec1ba, từ 7 giờ đến 8 giờ; 4. shared-258a0765, từ 9 giờ đến 10 giờ; 5. shared-dd2b4b45, từ 9 giờ đến 10 giờ; 6. shared-407477ff, từ 9 giờ đến 10 giờ; 7. shared-24277402, từ 9 giờ đến 10 giờ; 8. shared-89b331be, từ 9 giờ đến 10 giờ; 9. shared-10219f51, từ 9 giờ đến 10 giờ; 10. shared-e2057317, từ 9 giờ đến 10 giờ.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 229.88660000191885
+      }
+    ],
+    "answer": "Hôm nay bạn có nhiều lịch từ 7 giờ đến 10 giờ với các sự kiện khác nhau."
+  },
+  {
+    "mode": "frozen_clock",
+    "repetition": 2,
+    "total_ms": 27071.82389999798,
+    "stages": [
+      {
+        "at_ms": 21958.950399999594,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 1919,
+          "prompt_ms": 20376.616,
+          "prompt_per_token_ms": 10.618351224596145,
+          "prompt_per_second": 94.17657966366936,
+          "predicted_n": 18,
+          "predicted_ms": 1538.324,
+          "predicted_per_token_ms": 90.48964705882354,
+          "predicted_per_second": 11.050987958323475
+        },
+        "usage": {
+          "completion_tokens": 18,
+          "prompt_tokens": 1919,
+          "total_tokens": 1937,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      },
+      {
+        "at_ms": 27070.649099998263,
+        "timings": {
+          "cache_n": 1936,
+          "prompt_n": 269,
+          "prompt_ms": 2900.481,
+          "prompt_per_token_ms": 10.782457249070633,
+          "prompt_per_second": 92.74323810430063,
+          "predicted_n": 24,
+          "predicted_ms": 1964.471,
+          "predicted_per_token_ms": 85.41178260869565,
+          "predicted_per_second": 11.707986526652721
+        },
+        "usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 2205,
+          "total_tokens": 2229,
+          "prompt_tokens_details": {
+            "cached_tokens": 1936
+          }
+        }
+      }
+    ],
+    "request_starts_ms": null,
+    "backend": [
+      {
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Hôm nay bạn có lịch 1. Alpha65220, từ 7 giờ đến 8 giờ; 2. shared-9066aff2, từ 7 giờ đến 8 giờ; 3. shared-d13ec1ba, từ 7 giờ đến 8 giờ; 4. shared-258a0765, từ 9 giờ đến 10 giờ; 5. shared-dd2b4b45, từ 9 giờ đến 10 giờ; 6. shared-407477ff, từ 9 giờ đến 10 giờ; 7. shared-24277402, từ 9 giờ đến 10 giờ; 8. shared-89b331be, từ 9 giờ đến 10 giờ; 9. shared-10219f51, từ 9 giờ đến 10 giờ; 10. shared-e2057317, từ 9 giờ đến 10 giờ.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 211.58049999939976
+      }
+    ],
+    "answer": "Hôm nay bạn có nhiều lịch từ 7 giờ đến 10 giờ với các sự kiện khác nhau."
+  },
+  {
+    "mode": "new_clock",
+    "repetition": 3,
+    "total_ms": 45749.45459999799,
+    "stages": [
+      {
+        "at_ms": 21187.18539999827,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 1919,
+          "prompt_ms": 19698.819,
+          "prompt_per_token_ms": 10.265147993746742,
+          "prompt_per_second": 97.41700758811987,
+          "predicted_n": 18,
+          "predicted_ms": 1442.963,
+          "predicted_per_token_ms": 84.88017647058824,
+          "predicted_per_second": 11.781313865982703
+        },
+        "usage": {
+          "completion_tokens": 18,
+          "prompt_tokens": 1919,
+          "total_tokens": 1937,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      },
+      {
+        "at_ms": 45748.52269999974,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 2205,
+          "prompt_ms": 22348.018,
+          "prompt_per_token_ms": 10.135155555555556,
+          "prompt_per_second": 98.66646787200548,
+          "predicted_n": 24,
+          "predicted_ms": 1954.454,
+          "predicted_per_token_ms": 84.97626086956521,
+          "predicted_per_second": 11.767992493044094
+        },
+        "usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 2205,
+          "total_tokens": 2229,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      }
+    ],
+    "request_starts_ms": null,
+    "backend": [
+      {
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Hôm nay bạn có lịch 1. Alpha65220, từ 7 giờ đến 8 giờ; 2. shared-9066aff2, từ 7 giờ đến 8 giờ; 3. shared-d13ec1ba, từ 7 giờ đến 8 giờ; 4. shared-258a0765, từ 9 giờ đến 10 giờ; 5. shared-dd2b4b45, từ 9 giờ đến 10 giờ; 6. shared-407477ff, từ 9 giờ đến 10 giờ; 7. shared-24277402, từ 9 giờ đến 10 giờ; 8. shared-89b331be, từ 9 giờ đến 10 giờ; 9. shared-10219f51, từ 9 giờ đến 10 giờ; 10. shared-e2057317, từ 9 giờ đến 10 giờ.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 215.47110000028624
+      }
+    ],
+    "answer": "Hôm nay bạn có nhiều lịch từ 7 giờ đến 10 giờ với các sự kiện khác nhau."
+  },
+  {
+    "mode": "frozen_clock",
+    "repetition": 3,
+    "total_ms": 26112.848900000245,
+    "stages": [
+      {
+        "at_ms": 20914.99919999842,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 1919,
+          "prompt_ms": 19438.668,
+          "prompt_per_token_ms": 10.129582073996874,
+          "prompt_per_second": 98.72075596949338,
+          "predicted_n": 18,
+          "predicted_ms": 1431.23,
+          "predicted_per_token_ms": 84.19,
+          "predicted_per_second": 11.87789523696401
+        },
+        "usage": {
+          "completion_tokens": 18,
+          "prompt_tokens": 1919,
+          "total_tokens": 1937,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      },
+      {
+        "at_ms": 26111.7665999991,
+        "timings": {
+          "cache_n": 1936,
+          "prompt_n": 269,
+          "prompt_ms": 2971.322,
+          "prompt_per_token_ms": 11.045806691449815,
+          "prompt_per_second": 90.53209312218601,
+          "predicted_n": 24,
+          "predicted_ms": 1974.22,
+          "predicted_per_token_ms": 85.83565217391305,
+          "predicted_per_second": 11.650170700327218
+        },
+        "usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 2205,
+          "total_tokens": 2229,
+          "prompt_tokens_details": {
+            "cached_tokens": 1936
+          }
+        }
+      }
+    ],
+    "request_starts_ms": null,
+    "backend": [
+      {
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Hôm nay bạn có lịch 1. Alpha65220, từ 7 giờ đến 8 giờ; 2. shared-9066aff2, từ 7 giờ đến 8 giờ; 3. shared-d13ec1ba, từ 7 giờ đến 8 giờ; 4. shared-258a0765, từ 9 giờ đến 10 giờ; 5. shared-dd2b4b45, từ 9 giờ đến 10 giờ; 6. shared-407477ff, từ 9 giờ đến 10 giờ; 7. shared-24277402, từ 9 giờ đến 10 giờ; 8. shared-89b331be, từ 9 giờ đến 10 giờ; 9. shared-10219f51, từ 9 giờ đến 10 giờ; 10. shared-e2057317, từ 9 giờ đến 10 giờ.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 216.12720000121044
+      }
+    ],
+    "answer": "Hôm nay bạn có nhiều lịch từ 7 giờ đến 10 giờ với các sự kiện khác nhau."
+  },
+  {
+    "mode": "source_reference",
+    "repetition": 1,
+    "total_ms": 27277.66680000059,
+    "stages": [
+      {
+        "at_ms": 21049.41350000081,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 1919,
+          "prompt_ms": 19561.06,
+          "prompt_per_token_ms": 10.193361125586243,
+          "prompt_per_second": 98.10306803414538,
+          "predicted_n": 18,
+          "predicted_ms": 1446.84,
+          "predicted_per_token_ms": 85.10823529411765,
+          "predicted_per_second": 11.749744270271766
+        },
+        "usage": {
+          "completion_tokens": 18,
+          "prompt_tokens": 1919,
+          "total_tokens": 1937,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      },
+      {
+        "at_ms": 27276.45829999892,
+        "timings": {
+          "cache_n": 1936,
+          "prompt_n": 269,
+          "prompt_ms": 2940.366,
+          "prompt_per_token_ms": 10.930728624535316,
+          "prompt_per_second": 91.4852096643751,
+          "predicted_n": 36,
+          "predicted_ms": 3035.715,
+          "predicted_per_token_ms": 86.73471428571429,
+          "predicted_per_second": 11.529409051903752
+        },
+        "usage": {
+          "completion_tokens": 36,
+          "prompt_tokens": 2205,
+          "total_tokens": 2241,
+          "prompt_tokens_details": {
+            "cached_tokens": 1936
+          }
+        }
+      }
+    ],
+    "request_starts_ms": [
+      1.692399997409666,
+      21267.53489999828
+    ],
+    "backend": [
+      {
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Hôm nay bạn có lịch 1. Alpha65220, từ 7 giờ đến 8 giờ; 2. shared-9066aff2, từ 7 giờ đến 8 giờ; 3. shared-d13ec1ba, từ 7 giờ đến 8 giờ; 4. shared-258a0765, từ 9 giờ đến 10 giờ; 5. shared-dd2b4b45, từ 9 giờ đến 10 giờ; 6. shared-407477ff, từ 9 giờ đến 10 giờ; 7. shared-24277402, từ 9 giờ đến 10 giờ; 8. shared-89b331be, từ 9 giờ đến 10 giờ; 9. shared-10219f51, từ 9 giờ đến 10 giờ; 10. shared-e2057317, từ 9 giờ đến 10 giờ.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 216.0790999987512
+      }
+    ],
+    "answer": "Hôm nay bạn có nhiều lịch từ 7 giờ đến 10 giờ với các sự kiện như Alpha65220 và nhiều sự kiện chia sẻ khác."
+  },
+  {
+    "mode": "source_reference",
+    "repetition": 2,
+    "total_ms": 25771.557700001722,
+    "stages": [
+      {
+        "at_ms": 20604.76390000258,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 1919,
+          "prompt_ms": 19116.001,
+          "prompt_per_token_ms": 9.961438770192808,
+          "prompt_per_second": 100.38710502264568,
+          "predicted_n": 18,
+          "predicted_ms": 1444.892,
+          "predicted_per_token_ms": 84.99364705882353,
+          "predicted_per_second": 11.765585247893961
+        },
+        "usage": {
+          "completion_tokens": 18,
+          "prompt_tokens": 1919,
+          "total_tokens": 1937,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      },
+      {
+        "at_ms": 25770.62020000085,
+        "timings": {
+          "cache_n": 1936,
+          "prompt_n": 269,
+          "prompt_ms": 2936.08,
+          "prompt_per_token_ms": 10.914795539033458,
+          "prompt_per_second": 91.61875698209859,
+          "predicted_n": 24,
+          "predicted_ms": 1954.24,
+          "predicted_per_token_ms": 84.96695652173914,
+          "predicted_per_second": 11.769281152775504
+        },
+        "usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 2205,
+          "total_tokens": 2229,
+          "prompt_tokens_details": {
+            "cached_tokens": 1936
+          }
+        }
+      }
+    ],
+    "request_starts_ms": [
+      2.099200002703583,
+      20847.724999999627
+    ],
+    "backend": [
+      {
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Hôm nay bạn có lịch 1. Alpha65220, từ 7 giờ đến 8 giờ; 2. shared-9066aff2, từ 7 giờ đến 8 giờ; 3. shared-d13ec1ba, từ 7 giờ đến 8 giờ; 4. shared-258a0765, từ 9 giờ đến 10 giờ; 5. shared-dd2b4b45, từ 9 giờ đến 10 giờ; 6. shared-407477ff, từ 9 giờ đến 10 giờ; 7. shared-24277402, từ 9 giờ đến 10 giờ; 8. shared-89b331be, từ 9 giờ đến 10 giờ; 9. shared-10219f51, từ 9 giờ đến 10 giờ; 10. shared-e2057317, từ 9 giờ đến 10 giờ.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 241.0120000022289
+      }
+    ],
+    "answer": "Hôm nay bạn có nhiều lịch từ 7 giờ đến 10 giờ với các sự kiện khác nhau."
+  },
+  {
+    "mode": "source_reference",
+    "repetition": 3,
+    "total_ms": 25949.65990000128,
+    "stages": [
+      {
+        "at_ms": 20794.299799999862,
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 1919,
+          "prompt_ms": 19304.933,
+          "prompt_per_token_ms": 10.059892131318396,
+          "prompt_per_second": 99.40464439840325,
+          "predicted_n": 18,
+          "predicted_ms": 1446.88,
+          "predicted_per_token_ms": 85.11058823529413,
+          "predicted_per_second": 11.749419440451177
+        },
+        "usage": {
+          "completion_tokens": 18,
+          "prompt_tokens": 1919,
+          "total_tokens": 1937,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      },
+      {
+        "at_ms": 25948.726999999053,
+        "timings": {
+          "cache_n": 1936,
+          "prompt_n": 269,
+          "prompt_ms": 2923.577,
+          "prompt_per_token_ms": 10.868315985130112,
+          "prompt_per_second": 92.01057471720429,
+          "predicted_n": 24,
+          "predicted_ms": 1979.726,
+          "predicted_per_token_ms": 86.07504347826088,
+          "predicted_per_second": 11.617769327674637
+        },
+        "usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 2205,
+          "total_tokens": 2229,
+          "prompt_tokens_details": {
+            "cached_tokens": 1936
+          }
+        }
+      }
+    ],
+    "request_starts_ms": [
+      1.9074999981967267,
+      21012.549999999464
+    ],
+    "backend": [
+      {
+        "result": [
+          {
+            "status": "workflow_read",
+            "reply": "Hôm nay bạn có lịch 1. Alpha65220, từ 7 giờ đến 8 giờ; 2. shared-9066aff2, từ 7 giờ đến 8 giờ; 3. shared-d13ec1ba, từ 7 giờ đến 8 giờ; 4. shared-258a0765, từ 9 giờ đến 10 giờ; 5. shared-dd2b4b45, từ 9 giờ đến 10 giờ; 6. shared-407477ff, từ 9 giờ đến 10 giờ; 7. shared-24277402, từ 9 giờ đến 10 giờ; 8. shared-89b331be, từ 9 giờ đến 10 giờ; 9. shared-10219f51, từ 9 giờ đến 10 giờ; 10. shared-e2057317, từ 9 giờ đến 10 giờ.",
+            "terminal": false,
+            "mutated": false
+          }
+        ],
+        "ms": 216.31909999996424
+      }
+    ],
+    "answer": "Hôm nay bạn có nhiều lịch từ 7 giờ đến 10 giờ với các sự kiện khác nhau."
+  }
+]

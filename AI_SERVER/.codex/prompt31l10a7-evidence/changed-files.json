@@ -1,0 +1,98 @@
+[
+  {
+    "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "kind": "production",
+    "added": 6,
+    "removed": 3,
+    "hunks": [
+      "@@ -167,7 +167,7 @@",
+      "@@ -179,7 +179,8 @@",
+      "@@ -191,6 +192,8 @@",
+      "@@ -253,7 +256,7 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "kind": "production",
+    "added": 2,
+    "removed": 0,
+    "hunks": [
+      "@@ -346,6 +346,8 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/.codex/prompt31l9b2-evidence/start_isolated.py",
+    "kind": "development configuration",
+    "added": 27,
+    "removed": 8,
+    "hunks": [
+      "@@ -63,15 +63,22 @@",
+      "@@ -156,7 +163,10 @@",
+      "@@ -172,13 +182,22 @@",
+      "@@ -192,13 +211,13 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/.codex/prompt31l9b2a-evidence/start-backend.cjs",
+    "kind": "development configuration",
+    "added": 3,
+    "removed": 1,
+    "hunks": [
+      "@@ -13,7 +13,9 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/scripts/start-native-dev.ps1",
+    "kind": "development configuration",
+    "added": 6,
+    "removed": 0,
+    "hunks": [
+      "@@ -51,6 +51,12 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/config/native-development.json",
+    "kind": "development configuration",
+    "added": 10,
+    "removed": 0,
+    "hunks": [
+      "@@ -0,0 +1,10 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/devices/devices.service.ts",
+    "kind": "production",
+    "added": 4,
+    "removed": 2,
+    "hunks": [
+      "@@ -12,10 +12,12 @@"
+    ]
+  },
+  {
+    "file": "BE/src/modules/calendar/tool-execution.controller.ts",
+    "kind": "production",
+    "added": 1,
+    "removed": 0,
+    "hunks": [
+      "@@ -833,6 +833,7 @@"
+    ]
+  },
+  {
+    "file": "BE/test/reconnect-authorization.spec.ts",
+    "kind": "test",
+    "added": 12,
+    "removed": 0,
+    "hunks": [
+      "@@ -55,3 +55,15 @@"
+    ]
+  },
+  {
+    "file": "AI_SERVER/tests/test_native_exposure_31l10a7.py",
+    "kind": "test",
+    "added": 45,
+    "removed": 0,
+    "hunks": [
+      "@@ -0,0 +1,45 @@"
+    ]
+  }
+]

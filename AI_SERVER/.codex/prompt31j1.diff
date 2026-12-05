@@ -1,0 +1,554 @@
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -3021,14 +3021,14 @@
+         return result
+ 
+     @classmethod
+-    def _clock_value(cls, hour, minute, part):
++    def _clock_value(cls, hour, minute, part, *, explicit_24h=False):
+         if len(hour) > 2 or len(minute or '') > 2:
+             return None
+         hour, minute = int(hour), int(minute or 0)
+         part = cls._fold(part or '')
+         if hour > 23 or minute > 59 or (part and not 1 <= hour <= 12):
+             return None
+-        if not part and 1 <= hour <= 12:
++        if not part and not explicit_24h and 1 <= hour <= 12:
+             return None
+         if part in ('sang', 'dem') and hour == 12:
+             hour = 0
+@@ -3069,10 +3069,48 @@
+                 first = shared_start
+         return first, last
+ 
++    _CREATE_REPEAT = re.compile(r'\b(?:h[a\u00e0\u1eb1]ng|m[o\u1ed7]i)\s+(ng[a\u00e0]y|tu[a\u1ea7]n)\b', re.I)
++
+     def _parse(self, text, *, partial=False, operation='create'):
+         utterance = normalize_utterance(text)
+-        named = calendar_named_title(utterance, separate_temporal_tail=operation == 'create')
+-        text = calendar_evidence_projection(utterance, (named[2],)) if named else utterance
++        recurrence = {}
++        recurrence_spans = []
++        if operation in ('create', 'followup'):
++            quoted = calendar_named_title(utterance, separate_temporal_tail=True)
++            recurrence_source = calendar_evidence_projection(
++                utterance, (quoted[2],)) if quoted and utterance[quoted[2][0]] in '"\u201c' else utterance
++            repeat = self._CREATE_REPEAT.search(recurrence_source)
++            if repeat:
++                recurrence['repeat_frequency'] = 'DAILY' if self._fold(repeat[1]) == 'ngay' else 'WEEKLY'
++                recurrence_spans.append(repeat.span())
++            weekdays = re.search(
++                r'\b(?:v[a\u00e0]o\s+)?th[u\u1ee9]\s+(?:hai|ba|t[u\u01b0]|n[a\u0103]m|s[a\u00e1]u|b[a\u1ea3]y)'
++                r'(?:(?:\s*[,;]\s*|\s+v[a\u00e0]\s+)(?:th[u\u1ee9]\s+)?(?:hai|ba|t[u\u01b0]|n[a\u0103]m|s[a\u00e1]u|b[a\u1ea3]y))*',
++                recurrence_source, re.I)
++            if weekdays and (repeat or not re.search(r'\b(?:lich|su kien)\b', self._fold(utterance))):
++                modes = {'hai':'MO','ba':'TU','tu':'WE','nam':'TH','sau':'FR','bay':'SA'}
++                recurrence['repeat_weekdays'] = tuple(dict.fromkeys(
++                    modes[word] for word in re.findall(r'\b(?:hai|ba|tu|nam|sau|bay)\b', self._fold(weekdays[0]))
++                ))
++                recurrence_spans.append(weekdays.span())
++            until = re.search(
++                r'\b(?:[d\u0111][e\u1ebf]n|t[o\u1edb]i)\s+ng[a\u00e0]y\s+(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b',
++                recurrence_source, re.I)
++            if until and (repeat or until.start() == 0):
++                try:
++                    recurrence['repeat_until'] = datetime(int(until[3]),int(until[2]),int(until[1])).date().isoformat()
++                except ValueError:
++                    return {'invalid': True}
++                recurrence_spans.append(until.span())
++            if repeat:
++                offset = re.search(r'\bnh[a\u1eaf]c(?:\s+nh[o\u1edf])?\s+tr[u\u01b0][o\u1edb]c\s+\d+\s*(?:ph[u\u00fa]t|gi[o\u1edd])\b',
++                                   recurrence_source, re.I)
++                if offset:
++                    recurrence['requested_reminder_offset'] = self.reminders._offset(self._fold(offset[0]))
++                    recurrence_spans.append(offset.span())
++        projected = calendar_evidence_projection(utterance, recurrence_spans)
++        named = calendar_named_title(projected, separate_temporal_tail=operation == 'create')
++        text = calendar_evidence_projection(projected, (named[2],)) if named else projected
+         pa01_delete_diagnostic('CREATE.parse_input', operation=operation, partial=partial,
+                                text=utterance, temporal_projection=text, naming_spans=named)
+ 
+@@ -3116,6 +3154,10 @@
+             h1, m1, p1 = left.groups()
+             h2, m2, p2 = right.groups()
+             start_clock, end_clock = self._clock_range(h1, m1, p1, h2, m2, p2)
++            if ':' in left[0] and not p1:
++                start_clock = self._clock_value(h1, m1, p1, explicit_24h=True)
++            if ':' in right[0] and not p2:
++                end_clock = self._clock_value(h2, m2, p2, explicit_24h=True)
+             if not partial and (start_clock is None or end_clock is None):
+                 return parsed({'unclear_time': True}, 'unclear_time')
+         else:
+@@ -3154,9 +3196,13 @@
+                 (end.date() < start.date() or (end.date() == start.date() and end <= start))):
+             return parsed({'invalid': True}, 'invalid_interval')
+ 
++        if recurrence and explicit:
++            connector = re.search(r'\b(?:t[u\u1eeb]|b[a\u1eaf]t\s+[d\u0111][a\u1ea7]u)\s+$', text[:explicit.start()], re.I)
++            if connector:
++                recurrence_spans.append((connector.start(), explicit.start()))
+         temporal = tuple(dict.fromkeys(
+             [match.span() for match in (explicit, *relative_matches, duration) if match]
+-            + ([temporal_clock] if temporal_clock else [])))
++            + ([temporal_clock] if temporal_clock else []) + recurrence_spans))
+         representation = extract_calendar_roles(utterance, operation, temporal, named)
+         title = grounded_calendar_title(representation, utterance)
+         blockers = [role.role for role in representation.roles
+@@ -3166,7 +3212,7 @@
+                                             'title_role_blocked' if blockers else 'title_not_grounded'),
+                                blockers=blockers)
+         result = {'title': title, 'starts_at': start.isoformat() if start else None,
+-                  'ends_at': end.isoformat() if end else None, 'timezone': self.timezone}
++                  'ends_at': end.isoformat() if end else None, 'timezone': self.timezone, **recurrence}
+         if any(role.role == 'NEGATION' for role in representation.roles):
+             result['negated'] = True
+         if partial:
+@@ -3192,13 +3238,18 @@
+             return 'INVALID'
+         draft['conflict_version'] = version
+         draft['has_conflict'] = data['has_conflict']
++        if draft.get('recurrence_rule'):
++            draft['total_occurrences'] = data.get('total_occurrences')
++            draft['conflicting_occurrences'] = data.get('conflicting_occurrences')
++            draft['suggest_alternative'] = data.get('suggest_alternative')
+         return data['has_conflict']
+ 
+     @staticmethod
+     def _create_payload(draft):
+         return {key: draft.get(key) for key in ('title', 'starts_at', 'ends_at', 'timezone',
+                                                  'idempotency_key', 'conflict_version',
+-                                                 'allow_conflict')}
++                                                 'allow_conflict')} | (
++            {'recurrence_rule': draft['recurrence_rule']} if draft.get('recurrence_rule') else {})
+ 
+     @staticmethod
+     def _valid_create_conflict_proof(draft):
+@@ -3229,6 +3280,11 @@
+         start = datetime.fromisoformat(draft['starts_at'])
+         end = datetime.fromisoformat(draft['ends_at'])
+         notice = 'Danh sách lịch trùng đã thay đổi.' if changed else 'Khung giờ này trùng lịch.'
++        if draft.get('recurrence_rule'):
++            notice += (f" Có {draft['conflicting_occurrences']}/{draft['total_occurrences']} buổi trùng."
++                       f" Chuỗi kết thúc ngày {draft['repeat_until']}.")
++            if draft.get('suggest_alternative'):
++                notice += ' Tỷ lệ trùng vượt 30%. Bạn nên chọn khung giờ khác.'
+         return f'{notice} Bạn có muốn lưu lịch {draft["title"]} {self._spoken_slot(start, end)} dù trùng không?'
+ 
+     async def _prepare_create(self, draft, context, adapter, request_context):
+@@ -3263,7 +3319,12 @@
+ 
+     @staticmethod
+     def _missing(draft):
+-        return [field for field in ('title', 'date', 'starts_at', 'ends_at') if not draft.get(field)]
++        required = ['title', 'date', 'starts_at', 'ends_at']
++        if draft.get('repeat_frequency'):
++            required.append('repeat_until')
++            if draft['repeat_frequency'] == 'WEEKLY':
++                required.append('repeat_weekdays')
++        return [field for field in required if not draft.get(field)]
+ 
+     def _ask_missing(self, draft):
+         prompts = {
+@@ -3272,6 +3333,8 @@
+             'starts_at': 'Lịch bắt đầu lúc mấy giờ, buổi nào?',
+             'ends_at': 'Lịch kết thúc lúc mấy giờ?',
+         }
++        prompts.update(repeat_until='Bạn muốn lặp đến ngày nào?',
++                       repeat_weekdays='Bạn muốn lặp vào những thứ nào?')
+         return prompts[self._missing(draft)[0]]
+ 
+     async def handle(self, transcript, context, adapter, request_context, *,
+@@ -3649,8 +3712,10 @@
+             event_id = str((reply.data or {}).get('id') or '') if getattr(reply, 'backend_confirmed', False) else ''
+             if not event_id:
+                 return self._fail(draft, 'Lịch chưa được tạo vì phản hồi Backend không có event ID hợp lệ.')
++            series_end = (datetime.fromisoformat(draft['repeat_until']).replace(tzinfo=ZoneInfo(self.timezone))
++                          + timedelta(days=1)).isoformat() if draft.get('recurrence_rule') else draft['ends_at']
+             verification = await adapter.execute('schedule.query', SimpleNamespace(
+-                from_iso=draft['starts_at'], to_iso=draft['ends_at']), context,
++                from_iso=draft['starts_at'], to_iso=series_end), context,
+                 operation_id=self._operation_id(), request_context=request_context)
+             items = (verification.data or {}).get('items', []) if verification.status == 'SUCCESS' else []
+             expected_start = datetime.fromisoformat(draft['starts_at']).astimezone(ZoneInfo(self.timezone))
+@@ -3668,6 +3733,19 @@
+                 if matches:
+                     verified = True
+                     break
++            series_rows = []
++            if draft.get('recurrence_rule'):
++                originals = set()
++                for item in items:
++                    original = item.get('original_start_at')
++                    if (str(item.get('id')) == event_id and item.get('recurrence_rule') == draft['recurrence_rule']
++                            and item.get('title') == draft['title'] and original and original not in originals):
++                        start = self._event_time(item, 'starts_at')
++                        end = self._event_time(item, 'ends_at')
++                        if start.time() == expected_start.time() and end - start == expected_end - expected_start:
++                            series_rows.append(item)
++                            originals.add(original)
++                verified = len(series_rows) == draft.get('total_occurrences') and bool(series_rows)
+             _trace('result', context, event_id=event_id, verified=verified, status=verification.status)
+             trace_event('calendar.create.readback', 'END', context=request_context,
+                         operation='event.create', status=verification.status,
+@@ -3682,6 +3760,9 @@
+             _trace('transition', context, state='COMPLETED', reason='read_after_write_verified')
+             if self._drafts.get(key) is draft:
+                 self._drafts.pop(key, None)
++            if series_rows:
++                proposal = self.reminders.offer_series(series_rows, context, draft.get('requested_reminder_offset'))
++                return 'Đã lưu chuỗi lịch. ' + proposal
+             if draft.get('requested_reminder_offset') is not None:
+                 proposal = await self.reminders.offer(
+                     event_id, context, adapter, request_context, offset=draft['requested_reminder_offset'])
+@@ -3773,7 +3854,10 @@
+                 update.pop('ends_at', None)
+                 update.pop('date', None)
+             candidate = dict(draft)
+-            for name in ('title', 'date', 'starts_at', 'ends_at'):
++            if field == 'repeat_until' and update.get('date') and not update.get('repeat_until'):
++                update['repeat_until'] = update.pop('date')
++            for name in ('title', 'date', 'starts_at', 'ends_at', 'repeat_frequency', 'repeat_until',
++                         'repeat_weekdays', 'requested_reminder_offset'):
+                 if update.get(name) and (name != 'title' or title_prefix or field == 'title'):
+                     candidate[name] = update[name]
+             parsed = candidate
+@@ -3811,6 +3895,15 @@
+                              + timedelta(days=max(0, (end.date() - start.date()).days))).isoformat()
+         if datetime.fromisoformat(parsed['ends_at']) <= datetime.fromisoformat(parsed['starts_at']):
+             return 'Giờ kết thúc phải sau giờ bắt đầu. Bạn hãy nói lại khung giờ.'
++        if parsed.get('repeat_frequency'):
++            limit = datetime.fromisoformat(parsed['repeat_until']).replace(
++                hour=23, minute=59, second=59, tzinfo=final_start.tzinfo)
++            if limit < final_start:
++                return 'Ngày kết thúc lặp phải cùng ngày hoặc sau ngày bắt đầu.'
++            weekly = ';BYDAY=' + ','.join(parsed['repeat_weekdays']) if parsed['repeat_frequency'] == 'WEEKLY' else ''
++            parsed['recurrence_rule'] = (
++                f"FREQ={parsed['repeat_frequency']}{weekly};UNTIL="
++                + limit.astimezone(ZoneInfo('UTC')).strftime('%Y%m%dT%H%M%SZ'))
+         parsed['confirmed'] = False; parsed['conflict_checked'] = False; parsed['idempotency_key'] = 'voice-' + uuid4().hex
+         parsed['allow_conflict'] = False
+         parsed['state'] = 'PREPARED'
+@@ -3835,4 +3928,12 @@
+         self._drafts[key]['state'] = 'WAITING_CONFIRMATION'
+         start = datetime.fromisoformat(parsed['starts_at']).astimezone(ZoneInfo(self.timezone))
+         end = datetime.fromisoformat(parsed['ends_at']).astimezone(ZoneInfo(self.timezone))
++        if parsed.get('recurrence_rule'):
++            weekdays = ', '.join(parsed.get('repeat_weekdays', ()))
++            period = ('hằng ngày' if parsed['repeat_frequency'] == 'DAILY' else 'hằng tuần')
++            if weekdays:
++                weekday_names = dict(zip(('MO','TU','WE','TH','FR','SA','SU'), (2,3,4,5,6,7,8)))
++                period += ' vào ' + ', '.join(f'thứ {weekday_names[day]}' for day in parsed['repeat_weekdays'])
++            return (f"Lịch {parsed['title']} {period}, {self._spoken_slot(start, end)}, "
++                    f"đến ngày {parsed['repeat_until']}, {parsed['total_occurrences']} buổi. Bạn xác nhận lưu chứ?")
+         return self._create_confirmation(parsed['title'], start, end)
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -957,7 +957,9 @@
+         audio_context.business_result = None
+         return await handled('pending_stop','Đã dừng các bước chưa thực hiện. Giữ nguyên kết quả đã lưu.')
+ 
+-    if getattr(session, 'valid', False) and not compound:
++    recurring_create = calendar_intent == 'create' and calendar_workflow._CREATE_REPEAT.search(
++        calendar_workflow.routing_source(transcript))
++    if getattr(session, 'valid', False) and not compound and not recurring_create:
+         async def resolve_reminder(snapshot):
+             if analyzer is None:
+                 return None
+--- a/AI_SERVER/app/services/reminder_voice.py
++++ b/AI_SERVER/app/services/reminder_voice.py
+@@ -430,6 +430,17 @@
+                 f"{sum(r['status']=='FAILED' for r in rows)} chưa thực hiện được, "
+                 f"{sum(r['status']=='UNKNOWN' for r in rows)} chưa rõ kết quả. Kế hoạch vẫn được giữ.")
+ 
++    def offer_series(self, events, context, offset=None):
++        key = self.calendar._key(context)
++        if self.pending(context) or (offset is None and key in self._offer_disabled):
++            return ''
++        offset = 10 if offset is None else offset
++        self._pending[key] = {
++            'created': self.calendar._now(), 'state': 'COLLECTING_INFO', 'offset': offset,
++            'plan_reminder_queue': events, 'plan_reminder_results': [],
++        }
++        return f'Bạn có muốn đặt nhắc trước {offset} phút cho cả {len(events)} buổi không?'
++
+     async def prepare_plan_reminder(self, events, offset, context, adapter, request_context, *, results=()):
+         results = list(results)
+         remaining = list(events)
+@@ -439,12 +450,14 @@
+             failed={'event_id':event['id'],'status':'FAILED','event':event,'offset':selected_offset}
+             try:
+                 request_context.check()
+-                rows = await self._events('',context,adapter,request_context,event_id=event['id'])
++                rows = await self._events('',context,adapter,request_context,event_id=str(event['id']),
++                                          original=event.get('original_start_at'))
+                 if not rows or len(rows)!=1:
+                     results.append(failed)
+                     continue
+                 row = rows[0]
+-                if (str(row['id'])!=event['id'] or row['title']!=event['title']
++                if (str(row['id'])!=str(event['id']) or row['title']!=event['title']
++                        or row.get('original_start_at')!=event.get('original_start_at')
+                         or self._time(row['starts_at'])!=self._time(event['starts_at'])
+                         or self._time(row['ends_at'])!=self._time(event['ends_at'])):
+                     results.append(failed)
+@@ -470,7 +483,9 @@
+         counts = {state:sum(row['status']==state for row in results)
+                   for state in ('SUCCESS','FAILED','REJECTED','UNKNOWN')}
+         return (f"Đã đặt {counts['SUCCESS']} nhắc nhở; {counts['FAILED']} chưa đặt được, "
+-                f"{counts['REJECTED']} bị từ chối, {counts['UNKNOWN']} chưa rõ kết quả. Kế hoạch vẫn được giữ.")
++                f"{counts['REJECTED']} bị từ chối, {counts['UNKNOWN']} chưa rõ kết quả."
++                + ('' if any((r.get('event') or r.get('draft', {}).get('row', {})).get('original_start_at')
++                             for r in results) else ' K\u1ebf ho\u1ea1ch v\u1eabn \u0111\u01b0\u1ee3c gi\u1eef.'))
+ 
+     async def _query(self, context, adapter, request_context, event_id=None):
+         result = await adapter.reminder_exchange(
+--- a/AI_SERVER/app/personal_assistant/backend_schedule.py
++++ b/AI_SERVER/app/personal_assistant/backend_schedule.py
+@@ -406,7 +406,7 @@
+                           '/internal/tool-execution/event-query')
+                     response = await exchange(lambda: client.get(self.base_url + path, params=params, headers=headers))
+                 elif tool_id == 'event.check_conflict':
+-                    body = {key: arguments[key] for key in ('starts_at', 'ends_at', 'event_id', 'edit_scope', 'occurrence_start', 'exceptions_policy','title','description','location') if key in arguments}
++                    body = {key: arguments[key] for key in ('starts_at', 'ends_at', 'event_id', 'edit_scope', 'occurrence_start', 'exceptions_policy','title','description','location','recurrence_rule','timezone') if key in arguments}
+                     response = await exchange(lambda: client.post(self.base_url + '/internal/tool-execution/event-check-conflict', params=params, json=body, headers=headers))
+                 elif tool_id == 'planning.commit':
+                     response = await exchange(lambda: client.post(
+@@ -416,7 +416,7 @@
+                     body = {key: arguments[key] for key in ('title', 'starts_at', 'ends_at',
+                             'timezone', 'confirmed', 'idempotency_key', 'confirmation_proof',
+                             'expected_version', 'conflict_version', 'allow_conflict', 'edit_scope',
+-                            'description', 'location', 'occurrence_start', 'exceptions_policy') if key in arguments}
++                            'description', 'location', 'occurrence_start', 'exceptions_policy','recurrence_rule') if key in arguments}
+                     if tool_id == 'event.update': params['event_id'] = arguments['event_id']
+                     path = '/internal/tool-execution/event-update' if tool_id == 'event.update' else '/internal/tool-execution/event-create'
+                     response = await exchange(lambda: client.post(self.base_url + path, params=params, json=body, headers=headers))
+--- a/BE/src/modules/calendar/voice-mutation.ts
++++ b/BE/src/modules/calendar/voice-mutation.ts
+@@ -4,8 +4,8 @@
+ import { parseRecurrenceRule, generateOccurrenceStartMs, occurrenceExceptions, originalOccurrence, eventSeriesRow, expandRecurringEvents, overlappingOccurrences, projectSeries, SeriesChanges, seriesTimes } from '../personal-assistant/recurrence';
+ import { eventReminderChanges, cancelEventReminders } from './reminder-storage';
+ 
+-export type VoiceMutation = { userId:string; deviceId:string; sessionId:string; operation:'create'|'update'|'delete'; operationId:string; eventId?:string; title?:string; startsAt?:string; endsAt?:string; timezone?:string; conflictVersion?:string; allowConflict?:boolean; editScope?:'single'|'series'; description?:string; location?:string; occurrenceStart?:string; exceptionsPolicy?:'keep'|'apply' };
+-export type SavedVoiceMutation = VoiceMutation & { expectedVersion?: string; conflictVersion?: string; exceptionsPolicy?:'keep'|'apply' };
++export type VoiceMutation = { recurrenceRule?:string; userId:string; deviceId:string; sessionId:string; operation:'create'|'update'|'delete'; operationId:string; eventId?:string; title?:string; startsAt?:string; endsAt?:string; timezone?:string; conflictVersion?:string; allowConflict?:boolean; editScope?:'single'|'series'; description?:string; location?:string; occurrenceStart?:string; exceptionsPolicy?:'keep'|'apply' };
++export type SavedVoiceMutation = VoiceMutation & { recurrenceRule?: string; expectedVersion?: string; conflictVersion?: string; exceptionsPolicy?:'keep'|'apply' };
+ export const eventVersionSql = "SHA2(JSON_ARRAY(title,description,location,start_at,end_at,timezone,recurrence_rule,recurrence_exceptions,status,updated_at,deleted_at),256)";
+ export function conflictVersion(rows: {id: string; version: string}[]) {
+   return createHash('sha256').update(JSON.stringify(rows.map(r => [String(r.id), r.version]))).digest('hex');
+@@ -20,7 +20,7 @@
+   const operation=scope.slice(6) as VoiceMutation['operation'];
+   if (!['create','update','delete'].includes(operation)) throw new BadRequestException('Invalid operation');
+   return {userId,deviceId,sessionId,operation,operationId:body.idempotency_key,
+-    ...(operation==='create' ? {} : {eventId:body.event_id,expectedVersion:body.expected_version,
++    ...(operation==='create' ? {recurrenceRule:body.recurrence_rule} : {eventId:body.event_id,expectedVersion:body.expected_version,
+       editScope:body.edit_scope,occurrenceStart:body.occurrence_start}),
+     title:body.title,startsAt:body.starts_at,endsAt:body.ends_at,timezone:body.timezone ?? (operation==='delete'?undefined:'UTC'),
+     ...(operation==='delete' ? {} : {conflictVersion:body.conflict_version,allowConflict:body.allow_conflict}),
+@@ -95,19 +95,10 @@
+   } catch(error) {await c.rollback();throw error;} finally {c.release();}
+ }
+ 
+-export async function updateConflictSnapshot(conn: Pick<PoolConnection,'execute'>, userId:string,
+-  id:string, start:Date, end:Date, scope?:string, lock=false, original?:string, changes:SeriesChanges={}) {
+-  const [rows] = await conn.execute<RowDataPacket[]>(
+-    `SELECT id,user_id,title,description,location,start_at,end_at,timezone,recurrence_rule,recurrence_exceptions,
+-      status,${eventVersionSql} AS version FROM personal_events
+-     WHERE user_id=? AND deleted_at IS NULL ORDER BY id${lock ? ' FOR UPDATE' : ''}`, [userId]);
+-  const target = rows.find(r => String(r.id) === id);
+-  if (!target) throw new ConflictException('Calendar target unavailable');
+-  if (target.status !== 'scheduled') throw new ConflictException('Calendar target is not scheduled');
+   const json = (value:string) => {
+     try {return JSON.parse(value);} catch {throw new ConflictException('Invalid stored recurrence encoding');}
+   };
+-  const expand = (r:RowDataPacket, left:Date, right:Date, limit:number, complete=false) => {
++function expandConflictOccurrences(r:RowDataPacket, left:Date, right:Date, limit:number, complete=false) {
+     if (!Number.isFinite(left.getTime()) || !Number.isFinite(right.getTime()) || right < left ||
+         (r.recurrence_rule && right.getTime() === left.getTime()))
+       throw new ConflictException('Calendar occurrence has no verified duration');
+@@ -154,7 +145,40 @@
+     const normalized = eventSeriesRow({...r,start_at:left,end_at:right});
+     return expandRecurringEvents([normalized],new Date(-8.64e15),new Date(limit)).map(o=>({
+       startMs:Date.parse(o.start_at),endMs:Date.parse(o.end_at!),original:o.original_start_at}));
+-  };
++  }
++
++export function createConflictSnapshot(rows: RowDataPacket[], start: Date, end: Date,
++  recurrenceRule?: string, timezone = 'UTC') {
++  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start >= end)
++    throw new BadRequestException('Invalid calendar range');
++  let proposed = [{startMs:start.getTime(),endMs:end.getTime()}];
++  if (recurrenceRule !== undefined) {
++    try { new Intl.DateTimeFormat('en', {timeZone:timezone}); }
++    catch { throw new BadRequestException('Invalid calendar timezone'); }
++    proposed = expandConflictOccurrences({id:'candidate',title:'',status:'scheduled',
++      recurrence_rule:recurrenceRule,timezone} as RowDataPacket,start,end,8.64e15,true);
++    if (!proposed.length || proposed.some((slot,index)=>index>0 && slot.startMs<proposed[index-1].endMs))
++      throw new ConflictException('Invalid or overlapping proposed occurrences');
++  }
++  const hits = proposed.map(slot=>overlappingOccurrences(rows,new Date(slot.startMs),new Date(slot.endMs))
++    .map(o=>({id:o.occurrence_id,version:rows.find(row=>String(row.id)===o.id)!.version})));
++  const count = hits.filter(matches=>matches.length>0).length;
++  const ratio = count/proposed.length;
++  return {has_conflict:count>0,conflicting_occurrences:count,total_occurrences:proposed.length,
++    conflict_ratio:ratio,suggest_alternative:ratio>0.3,
++    conflict_version:recurrenceRule === undefined ? conflictVersion(hits[0]) :
++      createHash('sha256').update(JSON.stringify([recurrenceRule,timezone,proposed,hits])).digest('hex')};
++}
++
++export async function updateConflictSnapshot(conn: Pick<PoolConnection,'execute'>, userId:string,
++  id:string, start:Date, end:Date, scope?:string, lock=false, original?:string, changes:SeriesChanges={}) {
++  const [rows] = await conn.execute<RowDataPacket[]>(
++    `SELECT id,user_id,title,description,location,start_at,end_at,timezone,recurrence_rule,recurrence_exceptions,
++      status,${eventVersionSql} AS version FROM personal_events
++     WHERE user_id=? AND deleted_at IS NULL ORDER BY id${lock ? ' FOR UPDATE' : ''}`, [userId]);
++  const target = rows.find(r => String(r.id) === id);
++  if (!target) throw new ConflictException('Calendar target unavailable');
++  if (target.status !== 'scheduled') throw new ConflictException('Calendar target is not scheduled');
+   let selected:ReturnType<typeof originalOccurrence> | undefined;
+   if (target.recurrence_rule && scope === 'single' && original) {
+     try {selected=originalOccurrence(eventSeriesRow(target),original);} catch {throw new ConflictException('Original occurrence is not in the series');}
+@@ -178,12 +202,12 @@
+   }
+   const projectedRaw={...target,recurrence_exceptions:projected.recurrence_exceptions};
+   const proposed = selected ? [{startMs:start.getTime(),endMs:end.getTime()}] : scope==='series' ?
+-    expand(projectedRaw,new Date(target.start_at),new Date(target.end_at),8.64e15,true) : expand(target,start,end,8.64e15,true);
++    expandConflictOccurrences(projectedRaw,new Date(target.start_at),new Date(target.end_at),8.64e15,true) : expandConflictOccurrences(target,start,end,8.64e15,true);
+   if (!proposed.length) throw new ConflictException('No occurrences in update scope');
+   const limit = Math.max(...proposed.map(o => o.endMs));
+   const others = rows.filter(r=>r!==target && r.status === 'scheduled').flatMap(r =>
+-    expand(r,new Date(r.start_at),new Date(r.end_at ?? r.start_at),limit));
+-  if (selected) others.push(...expand(target,new Date(target.start_at),new Date(target.end_at),limit)
++    expandConflictOccurrences(r,new Date(r.start_at),new Date(r.end_at ?? r.start_at),limit));
++  if (selected) others.push(...expandConflictOccurrences(target,new Date(target.start_at),new Date(target.end_at),limit)
+     .filter(o=>o.original!==original));
+   const overlaps = (a:{startMs:number;endMs:number},b:{startMs:number;endMs:number}) =>
+     a.startMs < b.endMs && b.startMs < a.endMs;
+@@ -221,14 +245,14 @@
+       const [overlaps]=await c.execute<any[]>(
+         'SELECT *,' + eventVersionSql + ' AS version FROM personal_events WHERE user_id=? AND deleted_at IS NULL ORDER BY id FOR UPDATE',
+         [v.userId]);
+-      const occurrences=overlappingOccurrences(overlaps,new Date(v.startsAt!),new Date(v.endsAt!));
+-      if (conflictVersion(occurrences.map(o=>({id:o.occurrence_id,version:overlaps.find(r=>String(r.id)===o.id)!.version}))) !== v.conflictVersion)
++      const checked=createConflictSnapshot(overlaps,new Date(v.startsAt!),new Date(v.endsAt!),v.recurrenceRule,v.timezone);
++      if (checked.conflict_version !== v.conflictVersion)
+         throw new ConflictException('Calendar conflicts changed; confirmation required again');
+-      if ((occurrences.length > 0) !== v.allowConflict)
+-        throw new ConflictException(occurrences.length
++      if (checked.has_conflict !== v.allowConflict)
++        throw new ConflictException(checked.has_conflict
+           ? 'Calendar event conflicts with an existing event'
+           : 'Calendar conflict override no longer applies');
+-      const [r]=await c.query<any>("INSERT INTO personal_events(user_id,title,start_at,end_at,timezone,voice_create_key,voice_mutation_receipts,created_at,updated_at) VALUES(?,?,?,?,?,?,JSON_OBJECT(?,JSON_OBJECT('user_id',?,'device_id',?,'session_id',?,'operation',?,'payload_hash',?,'status','committed')),UTC_TIMESTAMP(),UTC_TIMESTAMP())",[v.userId,v.title,mysqlDate(v.startsAt),mysqlDate(v.endsAt),v.timezone??'UTC',k,receipt(v),v.userId,v.deviceId,v.sessionId,v.operation,hash]);
++      const [r]=await c.query<any>("INSERT INTO personal_events(user_id,title,start_at,end_at,timezone,recurrence_rule,voice_create_key,voice_mutation_receipts,created_at,updated_at) VALUES(?,?,?,?,?,?,?,JSON_OBJECT(?,JSON_OBJECT('user_id',?,'device_id',?,'session_id',?,'operation',?,'payload_hash',?,'status','committed')),UTC_TIMESTAMP(),UTC_TIMESTAMP())",[v.userId,v.title,mysqlDate(v.startsAt),mysqlDate(v.endsAt),v.timezone??'UTC',v.recurrenceRule??null,k,receipt(v),v.userId,v.deviceId,v.sessionId,v.operation,hash]);
+       id=String(r.insertId);
+     } else {
+       if(!id)throw new BadRequestException('eventId required');
+--- a/BE/src/modules/calendar/confirmation.service.ts
++++ b/BE/src/modules/calendar/confirmation.service.ts
+@@ -116,7 +116,7 @@
+     const body={userId,deviceId,sessionId,operation:p.operation,operationId:payload.idempotency_key,eventId:payload.event_id,title:payload.title,startsAt:payload.starts_at,endsAt:payload.ends_at,timezone:payload.timezone,expectedVersion:payload.expected_version,conflictVersion:payload.conflict_version,allowConflict:payload.allow_conflict};
+     const fields = p.operation === 'delete' ? {...body,editScope:payload.edit_scope,occurrenceStart:payload.occurrence_start} : p.operation === 'update' ? {...body,editScope:payload.edit_scope,
+       description:payload.description,location:payload.location,occurrenceStart:payload.occurrence_start,
+-      exceptionsPolicy:payload.exceptions_policy} : body;
++      exceptionsPolicy:payload.exceptions_policy} : {...body,recurrenceRule:payload.recurrence_rule};
+     return { confirmation_proof:createHmac('sha256',this.secretProvider.get<string>('toolExecution.voiceMutationSecret')??'').update(JSON.stringify(fields,Object.keys(fields).sort())).digest('base64url'), payload_hash:p.payloadHash };
+   }
+ }
+--- a/BE/src/modules/calendar/calendar.repository.ts
++++ b/BE/src/modules/calendar/calendar.repository.ts
+@@ -5,7 +5,7 @@
+ import { recordReminderReceipt } from './reminder-receipt';
+ import { Pool, PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+ import { MYSQL_POOL } from '../../database/database.constants';
+-import { conflictVersion, eventVersionSql, updateConflictSnapshot,executeCalendarDelete } from './voice-mutation';
++import { createConflictSnapshot, eventVersionSql, updateConflictSnapshot,executeCalendarDelete } from './voice-mutation';
+ import { createHash } from 'node:crypto';
+ import { planningOccurrences } from './planning-occurrences';
+ import { eventSeriesRow, expandRecurringEvents, overlappingOccurrences, seriesTimes, SeriesChanges } from '../personal-assistant/recurrence';
+@@ -61,13 +61,11 @@
+     return updateConflictSnapshot(this.pool,userId,id,start,end,scope,false,original,changes);
+   }
+ 
+-  async voiceCreateConflict(userId: string, start: Date, end: Date) {
++  async voiceCreateConflict(userId: string, start: Date, end: Date, recurrenceRule?:string, timezone?:string) {
+     const [rows] = await this.pool.execute<(RowDataPacket & {id:string; version:string})[]>(
+       'SELECT *,' + eventVersionSql + ' AS version FROM personal_events WHERE user_id=? AND deleted_at IS NULL ORDER BY id',
+       [userId]);
+-    const overlaps=overlappingOccurrences(rows,start,end);
+-    return {has_conflict: overlaps.length > 0, conflict_version: conflictVersion(overlaps.map(o=>({
+-      id:o.occurrence_id,version:rows.find(r=>String(r.id)===o.id)!.version})))};
++    return createConflictSnapshot(rows,start,end,recurrenceRule,timezone);
+   }
+ 
+   async listEvents(userId: string, from?: Date, to?: Date, voice = false): Promise<CalendarEventRow[]> {
+--- a/BE/src/modules/calendar/tool-execution.controller.ts
++++ b/BE/src/modules/calendar/tool-execution.controller.ts
+@@ -617,8 +617,12 @@
+     if (!('starts_at' in checked) || !('ends_at' in checked))
+       throw new BadRequestException('Calendar conflict range is required');
+     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
++    if (body.recurrence_rule !== undefined && (typeof body.recurrence_rule !== 'string' ||
++        !body.recurrence_rule.trim() || body.recurrence_rule.length > 500))
++      throw new BadRequestException('Invalid recurrence rule');
+     return { ...checked, ...await this.repository.voiceCreateConflict(
+-      user.id, new Date(checked.starts_at), new Date(checked.ends_at)) };
++      user.id, new Date(checked.starts_at), new Date(checked.ends_at), body.recurrence_rule,
++      typeof body.timezone === 'string' ? body.timezone : undefined) };
+   }
+ 
+   @Public()
+--- a/BE/test/recurring-update.spec.ts
++++ b/BE/test/recurring-update.spec.ts
+@@ -1,5 +1,5 @@
+ import { ConflictException, ForbiddenException } from '@nestjs/common';
+-import { executeVoiceMutation, updateConflictSnapshot, verifyConfirmationProof, payloadHash } from '../src/modules/calendar/voice-mutation';
++import { createConflictSnapshot, executeVoiceMutation, updateConflictSnapshot, verifyConfirmationProof, payloadHash } from '../src/modules/calendar/voice-mutation';
+ import { createHash } from 'node:crypto';
+ import { eventReminderChanges } from '../src/modules/calendar/reminder-storage';
+ import { CalendarConfirmationService } from '../src/modules/calendar/confirmation.service';
+@@ -144,3 +144,23 @@
+     await expect(eventReminderChanges(connection,'7','21',at(10,11),true)).rejects.toThrow(ConflictException);
+   });
+ });
++
++describe('recurring CREATE conflict proof', () => {
++  it.each([0, 2, 3, 4])('counts %i of 10 once and binds the conflict snapshot', count => {
++    const rows = Array.from({length:count * 2}, (_, index) => ({
++      id:String(index + 1), title:'busy', status:'scheduled', version:'before',
++      start_at:at(10 + Math.floor(index / 2)), end_at:at(10 + Math.floor(index / 2),10),
++      timezone:'UTC',
++    }));
++    const check = () => createConflictSnapshot(rows as any,at(10),at(10,10),'FREQ=DAILY;COUNT=10');
++    const result = check();
++    expect(result).toMatchObject({
++      total_occurrences:10, conflicting_occurrences:count, conflict_ratio:count / 10,
++      has_conflict:count > 0, suggest_alternative:count > 3,
++    });
++    if (rows.length) {
++      rows[0].version='changed';
++      expect(check().conflict_version).not.toEqual(result.conflict_version);
++    }
++  });
++});
+--- /dev/null
++++ b/AI_SERVER/tests/test_recurring_create_31j1.py
+@@ -0,0 +1,19 @@
++import pytest
++
++from app.services.calendar_voice import CalendarVoiceWorkflow
++
++
++@pytest.mark.parametrize(('repeat', 'clock', 'frequency', 'days'), [
++    ('h\u1eb1ng ng\u00e0y', '06:00', 'DAILY', None),
++    ('v\u00e0o th\u1ee9 Hai, th\u1ee9 T\u01b0 v\u00e0 th\u1ee9 S\u00e1u h\u1eb1ng tu\u1ea7n', '19:00', 'WEEKLY', ('MO', 'WE', 'FR')),
++])
++def test_recurring_create_preserves_title_and_inclusive_end(repeat, clock, frequency, days):
++    flow = CalendarVoiceWorkflow()
++    end = f'{int(clock[:2]) + 1:02d}:00'
++    parsed = flow._parse(f'T\u1ea1o l\u1ecbch Piano {repeat} t\u1eeb ng\u00e0y 07/12/2026 '
++                         f'\u0111\u1ebfn ng\u00e0y 13/12/2026, t\u1eeb {clock} \u0111\u1ebfn {end}', partial=True)
++    assert parsed['title'] == 'Piano'
++    assert parsed['starts_at'] == f'2026-12-07T{clock}:00+07:00'
++    assert parsed['repeat_frequency'] == frequency and parsed.get('repeat_weekdays') == days
++    assert parsed['repeat_until'] == '2026-12-13'
++    assert not flow._missing(parsed)

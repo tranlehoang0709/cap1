@@ -1,0 +1,14 @@
+{
+  "case": "required",
+  "changed_fields": [
+    "tool_choice"
+  ],
+  "packets": [],
+  "first_event_s": null,
+  "http": 200,
+  "exception": "TypeError",
+  "total_s": 0.06691449999993893,
+  "text": "",
+  "finish_reason": [],
+  "calls": []
+}

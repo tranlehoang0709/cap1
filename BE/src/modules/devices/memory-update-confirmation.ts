@@ -9,6 +9,8 @@ export interface MemoryUpdateConfirmationBinding {
   readonly expectedContent: string;
   readonly newType?: string;
   readonly newContent?: string;
+  readonly expectedUpdatedAt?: string;
+  readonly expiresAt?: string;
 }
 
 export interface MemoryUpdateConfirmationVerifier {

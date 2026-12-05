@@ -1,0 +1,109 @@
+--- before/AI_SERVER/app/services/voice_memory.py
++++ after/AI_SERVER/app/services/voice_memory.py
+@@ -115,6 +115,14 @@
+     return _extract_facts(text) if _REMEMBER.search(text) else ()
+ 
+ 
++def unresolved_memory_statement(text):
++    """Admission evidence only; a matched clause has no storage authority."""
++    value = _memory_clause(text)
++    return (not asks_for_personal_memory(value) and not asks_to_manage_memory(value)
++            and not voice_memory_create(value,'Asia/Ho_Chi_Minh')
++            and any(pattern.search(value) for pattern in (_NAME,_RESIDENCE,_PREFERENCE,_HABIT)))
++
++
+ def asks_for_personal_memory(text): return any(p.search(_memory_clause(text)) for p in _QUERIES.values())
+ 
+ 
+@@ -408,7 +416,8 @@
+         if extract_consented_facts(transcript):
+             return 'Tôi chưa thể chuẩn bị yêu cầu ghi nhớ lúc này. Chưa có thông tin nào được lưu.'
+         if _REMEMBER.search(transcript) and not _NEGATED.search(transcript): return "Bạn muốn tôi ghi nhớ thông tin nào?"
+-        if any(p.search(transcript) for p in (_NAME,_RESIDENCE,_PREFERENCE,_HABIT)): return 'Nếu muốn lưu, bạn hãy nói "Hãy nhớ" rồi nhắc lại thông tin.'
++        if any(p.search(transcript) for p in (_NAME,_RESIDENCE,_PREFERENCE,_HABIT)):
++            return 'Bạn muốn tôi ghi nhớ thông tin mới hay thay đổi thông tin đã lưu? Chưa có thay đổi nào được ghi.'
+         return None
+     return await _read_voice_memory(session, queried, context, on_rows=on_rows)
+ 
+--- before/AI_SERVER/app/services/live_local.py
++++ after/AI_SERVER/app/services/live_local.py
+@@ -26,6 +26,7 @@
+     voice_memory_create_from_semantic_analysis,
+     voice_memory_change,
+     existing_memory_change,
++    unresolved_memory_statement,
+ )
+ from app.services.reminder_voice import handle_deadline_receipt, handle_reminder_receipt
+ from app.personal_assistant.backend_schedule import BackendScheduleAdapter
+@@ -636,6 +637,8 @@
+         if op.feature == 'PA-04' and op.action in ('update', 'delete'):
+             if memory_dialogue is None or memory_sessions is None or proof is None:
+                 return 'Phiên thiết bị chưa sẵn sàng để thay đổi trí nhớ.'
++            if not op.entities.target_query or (op.action=='update' and not op.entities.content):
++                return 'Bạn muốn thay đổi thông tin hay thói quen nào, và giá trị mới là gì? Chưa có thay đổi nào được ghi.'
+             await memory_sessions.claim(*memory_key, **memory_device)
+             try:
+                 if await memory_sessions.pending(*memory_key, **memory_device) is not None:
+@@ -1720,6 +1723,22 @@
+             features == ('PA-22',)
+             or (features == ('PA-12',) and 'ke hoach' not in normalized)):
+         return await handled('scoped_fallback', await semantic_fallback())
++    if (confirmation == ConfirmationKind.OTHER and unresolved_memory_statement(transcript)
++            and analyzer is not None and getattr(session,'valid',False)):
++        snapshot = dict(domain='memory',state='IDLE')
++        key = session.key
++        resolver = memory_dialogue if memory_dialogue is not None and memory_dialogue.understanding is analyzer else DialogueManager(analyzer,None)
++        try:
++            turn = await resolver.resolve_recovery(transcript,snapshot,key,audio_context)
++            audio_context.check()
++            if session.key != key or not getattr(session,'valid',False):
++                return await handled('memory_workflow','Phiên đã thay đổi. Chưa có thông tin nào được lưu.')
++            if turn is not None and turn.kind in ('new','query'):
++                return await handled('memory_workflow',await dispatch_recovered(turn))
++        except Exception as error:
++            audio_context.check()
++            trace_event('memory.statement_recovery','ERROR',context=audio_context,error_type=type(error).__name__)
++        return await handled('memory_workflow','Bạn muốn thay đổi thông tin hay thói quen nào đã lưu? Chưa có thay đổi nào được ghi.')
+     memory_reply = await handle_voice_memory(session, transcript, audio_context, on_rows=remember_memory)
+     if memory_reply is not None:
+         return await handled('memory', memory_reply)
+--- before/AI_SERVER/tests/test_memory_natural_31l6.py
++++ after/AI_SERVER/tests/test_memory_natural_31l6.py
+@@ -0,0 +1,37 @@
++import asyncio
++import pytest
++from app.services.voice_memory import unresolved_memory_statement
++from app.personal_assistant.dialogue import DialogueManager
++from tests.test_multi_intent_dispatch import Fixture,task
++
++@pytest.mark.parametrize('text',[
++    'Dạo trước tôi thức dậy lúc 6 giờ, nhưng bây giờ tôi thường thức dậy lúc 7 giờ sáng.',
++    'Dạo trước thì tôi có thức dạy lúc 6h sáng, nhưng bây giờ tôi thường thức dạy lúc 7h sáng hơn.',
++    'Trước đây tôi thích cầu lông, giờ tôi thích bơi lội hơn.',
++    'Trước kia tôi sống ở Đà Nẵng nhưng hiện nay tôi sống tại Huế.',
++    'Gần đây tôi thường đi ngủ lúc 22 giờ.',
++    'Hôm nay tôi thường thức dậy sớm hơn.',
++    'Sau này tôi thường đi ngủ sớm.',
++    'Có lẽ tôi thường thức dậy lúc 7 giờ.',
++])
++def test_unresolved_information_is_semantic_admission_not_authority(text):
++    assert unresolved_memory_statement(text)
++
++@pytest.mark.parametrize('text',['Tên tôi là gì?','Tôi thích đọc sách.','Tạo lịch họp ngày mai',
++    'Đổi nhắc nhở trước 15 phút','Tạo công việc báo cáo','Xem kế hoạch Ôn thi'])
++def test_working_direct_or_other_domains_are_not_redirected(text):
++    assert not unresolved_memory_statement(text)
++
++def test_dispatcher_attempts_shared_recovery_once_and_fails_closed(monkeypatch):
++    async def run():
++        voice=Fixture([task(1,'Fixture')]);calls=[]
++        async def recover(self,content,snapshot,key,context):
++            assert context.claim_semantic_recovery()
++            calls.append((content,snapshot))
++            raise TimeoutError('fixture semantic deadline')
++        monkeypatch.setattr(DialogueManager,'resolve_recovery',recover)
++        answer=await voice.say('Trước đây tôi thức dậy lúc 6 giờ, bây giờ tôi thường thức dậy lúc 7 giờ sáng.')
++        assert len(calls)==1 and calls[0][1]['domain']=='memory'
++        assert 'thói quen' in answer and 'Hãy nhớ' not in answer
++        assert not voice.calls and not voice.calendar._drafts
++    asyncio.run(run())

@@ -1,0 +1,57 @@
+{
+  "status": "PARTIAL_PASS_INTEGRATION",
+  "create": {
+    "single_event": 82,
+    "recurring_event": 83,
+    "occurrences": 7,
+    "receipt": "SUCCESS",
+    "readback": "verified again after MySQL recovery"
+  },
+  "replay": {
+    "event_id": 86,
+    "http": 201,
+    "replay": true,
+    "same_event_readback_count": 7
+  },
+  "owner": {
+    "expected_owner_mismatch": 401,
+    "cross_device": 401,
+    "other_owner_read": "items empty, target null"
+  },
+  "tests": {
+    "backend_passed": 31,
+    "python_passed": 10,
+    "safety_xfailed": 3,
+    "baseline_failures": 6
+  },
+  "limits": [
+    "Expired confirmation verified in unit test only, not wall-clock real Backend test",
+    "Python adapter replay returned UNAVAILABLE although direct HTTP replay succeeded; not fixed in this task",
+    "Initial duplicate-confirmation test also accepted proactive Reminder proposals: 1 plus 7 reminders created in isolated data; retained and not cleaned with unauthorized DELETE",
+    "No Native runtime or Gemma test",
+    "No production restart or connected-device write grant"
+  ],
+  "schema_tables": 37,
+  "changes": [
+    {
+      "file": "BE/src/modules/auth/auth.service.ts",
+      "added": 1,
+      "deleted": 1
+    },
+    {
+      "file": "BE/src/config/configuration.ts",
+      "added": 2,
+      "deleted": 0
+    },
+    {
+      "file": "BE/src/modules/calendar/tool-execution.controller.ts",
+      "added": 18,
+      "deleted": 2
+    },
+    {
+      "file": "BE/test/calendar-create-isolated-grant.spec.ts",
+      "added": 37,
+      "deleted": 0
+    }
+  ]
+}

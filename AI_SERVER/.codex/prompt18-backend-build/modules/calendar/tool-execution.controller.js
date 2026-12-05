@@ -1,0 +1,822 @@
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ToolExecutionController = void 0;
+const common_1 = require("@nestjs/common");
+const config_1 = require("@nestjs/config");
+const jwt_1 = require("@nestjs/jwt");
+const public_decorator_1 = require("../../common/decorators/public.decorator");
+const users_service_1 = require("../users/users.service");
+const calendar_service_1 = require("./calendar.service");
+const calendar_repository_1 = require("./calendar.repository");
+const voice_mutation_1 = require("./voice-mutation");
+const tool_execution_dto_1 = require("./tool-execution.dto");
+const personal_assistant_dto_1 = require("../personal-assistant/dto/personal-assistant.dto");
+const personal_assistant_service_1 = require("../personal-assistant/personal-assistant.service");
+const tool_execution_dto_2 = require("./tool-execution.dto");
+const devices_service_1 = require("../devices/devices.service");
+const confirmation_service_1 = require("./confirmation.service");
+let ToolExecutionController = class ToolExecutionController {
+    jwt;
+    config;
+    users;
+    calendar;
+    devices;
+    repository;
+    confirmations;
+    personalAssistant;
+    constructor(jwt, config, users, calendar, devices, repository, confirmations, personalAssistant) {
+        this.jwt = jwt;
+        this.config = config;
+        this.users = users;
+        this.calendar = calendar;
+        this.devices = devices;
+        this.repository = repository;
+        this.confirmations = confirmations;
+        this.personalAssistant = personalAssistant;
+    }
+    async readReminders(authorization, serviceToken, query) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.query');
+        if (!payload.did)
+            throw new common_1.UnauthorizedException('Device-bound reminder delegation required');
+        if (!this.personalAssistant)
+            throw new common_1.ServiceUnavailableException('Reminder reads unavailable');
+        const filters = new personal_assistant_dto_1.ListRemindersQueryDto();
+        filters.event_id = query.event_id;
+        filters.limit = 50;
+        const result = await this.personalAssistant.listReminders(user.id, filters);
+        return result;
+    }
+    async readReminderEvents(authorization, serviceToken, query) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.query');
+        if (!payload.did)
+            throw new common_1.UnauthorizedException('Device-bound reminder delegation required');
+        if (!this.personalAssistant)
+            throw new common_1.ServiceUnavailableException('Reminder reads unavailable');
+        return this.personalAssistant.readReminderEvents(user.id, query.event_id, query.from, query.to);
+    }
+    async prepareReminder(authorization, serviceToken, query, body) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.create');
+        if (!payload.did)
+            throw new common_1.UnauthorizedException('Device-bound reminder delegation required');
+        if (!this.personalAssistant || !this.confirmations)
+            throw new common_1.ServiceUnavailableException('Reminder creation unavailable');
+        const { items } = await this.personalAssistant.readReminderEvents(user.id, body.event_id);
+        if (items[0]?.version !== body.expected_version)
+            throw new common_1.ConflictException('Event snapshot changed');
+        return this.confirmations.prepare({
+            userId: user.id, deviceId: payload.did, sessionId: query.session_id,
+            operation: 'reminder.create', payload: {
+                event_id: body.event_id, expected_version: body.expected_version,
+                offset_minutes: body.offset_minutes, immediate: body.immediate, both: body.both === true,
+            },
+        });
+    }
+    async confirmReminder(authorization, serviceToken, query, body) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.create');
+        if (!payload.did)
+            throw new common_1.UnauthorizedException('Device-bound reminder delegation required');
+        if (!this.personalAssistant || !this.confirmations)
+            throw new common_1.ServiceUnavailableException('Reminder creation unavailable');
+        const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id, 'reminder.create');
+        return this.personalAssistant.createReminder(user.id, {
+            event_id: draft.event_id, offset_minutes: draft.offset_minutes,
+            channel: draft.both ? 'BOTH' : 'WEB', device_id: draft.both ? payload.did : undefined,
+            message: 'Nhắc lịch',
+        }, { expectedVersion: draft.expected_version, immediate: draft.immediate });
+    }
+    async prepareReminderChange(authorization, serviceToken, query, body) {
+        const scope = body.action === 'delete' ? 'reminder.delete' : 'reminder.update';
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, scope);
+        if (!payload.did || !this.personalAssistant || !this.confirmations)
+            throw new common_1.ServiceUnavailableException('Device-bound reminder changes unavailable');
+        const preview = await this.personalAssistant.updateReminder(user.id, body.reminder_id, body, { action: body.action, expectedRevision: body.expected_revision, deviceId: payload.did, preview: true });
+        const pending = this.confirmations.prepare({ userId: user.id, deviceId: payload.did,
+            sessionId: query.session_id, operation: scope, payload: { ...body, event_version: preview.event_version } });
+        return { ...pending, preview };
+    }
+    async confirmReminderChange(authorization, serviceToken, query, body) {
+        const scope = body.action === 'delete' ? 'reminder.delete' : 'reminder.update';
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, scope);
+        if (!payload.did || !this.personalAssistant || !this.confirmations)
+            throw new common_1.ServiceUnavailableException('Device-bound reminder changes unavailable');
+        const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id, scope);
+        if (draft.action !== body.action)
+            throw new common_1.ConflictException('Reminder confirmation action changed');
+        return this.personalAssistant.updateReminder(user.id, draft.reminder_id, draft, { action: draft.action, expectedRevision: draft.expected_revision,
+            expectedEventVersion: draft.event_version, deviceId: payload.did });
+    }
+    async rejectReminderChange(authorization, serviceToken, query, body) {
+        const scope = body.action === 'delete' ? 'reminder.delete' : 'reminder.update';
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, scope);
+        if (!payload.did || !this.confirmations)
+            throw new common_1.ForbiddenException('Device confirmation required');
+        this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id, scope);
+        return { rejected: true };
+    }
+    async claimVoiceReminder(authorization, serviceToken, query) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.delivery');
+        if (!payload.did || !this.personalAssistant)
+            throw new common_1.UnauthorizedException('Device-bound delivery required');
+        const item = await this.personalAssistant.voiceReminderDelivery(user.id, payload.did);
+        if (!item)
+            return { item: null };
+        const grant = await this.jwt.signAsync({
+            typ: 'reminder_playback', sub: user.id, did: payload.did, sid: query.session_id,
+            delivery: item.delivery_id, reminder: item.reminder_id,
+        }, { secret: this.config.getOrThrow('auth.accessTokenSecret'),
+            issuer: 'aiva-iot', audience: 'reminder-playback', expiresIn: 120 });
+        return { item, grant };
+    }
+    async readyVoiceReminder(authorization, serviceToken, query, body) {
+        const grant = await this.voiceGrant(authorization, serviceToken, query, body);
+        return { item: await this.personalAssistant.voiceReminderDelivery(grant.sub, grant.did, grant) };
+    }
+    async completeVoiceReminder(authorization, serviceToken, query, body) {
+        const grant = await this.voiceGrant(authorization, serviceToken, query, body);
+        return this.personalAssistant.completeVoiceReminderDelivery(grant.sub, grant.did, grant.delivery, grant.reminder);
+    }
+    async voiceGrant(authorization, serviceToken, query, body) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.delivery');
+        if (!payload.did || !this.personalAssistant)
+            throw new common_1.UnauthorizedException('Device-bound delivery required');
+        try {
+            const grant = await this.jwt.verifyAsync(body.grant, { secret: this.config.getOrThrow('auth.accessTokenSecret'),
+                issuer: 'aiva-iot', audience: 'reminder-playback' });
+            if (grant.typ !== 'reminder_playback' || grant.sub !== user.id || grant.did !== payload.did ||
+                grant.sid !== query.session_id || !/^[1-9]\d{0,18}$/.test(grant.delivery) ||
+                !/^[1-9]\d{0,18}$/.test(grant.reminder))
+                throw new Error();
+            return grant;
+        }
+        catch {
+            throw new common_1.UnauthorizedException('Invalid playback grant');
+        }
+    }
+    async prepareTaskCreate(authorization, serviceToken, query, body) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.create');
+        if (!payload.did)
+            throw new common_1.UnauthorizedException('Device-bound task delegation required');
+        if (!this.personalAssistant || !this.confirmations)
+            throw new common_1.ServiceUnavailableException('Task creation unavailable');
+        if (!body.title.trim())
+            throw new common_1.BadRequestException('Task title is required');
+        if (!body.due_at || !Number.isFinite(Date.parse(body.due_at))) {
+            throw new common_1.BadRequestException('Task deadline is required');
+        }
+        if (body.parent_task_id)
+            await this.personalAssistant.getTask(user.id, body.parent_task_id);
+        return this.confirmations.prepare({
+            userId: user.id, deviceId: payload.did, sessionId: query.session_id, operation: 'task.create',
+            payload: { title: body.title.trim(), due_at: body.due_at,
+                description: body.description, parent_task_id: body.parent_task_id },
+        });
+    }
+    async confirmTaskCreate(authorization, serviceToken, query, body) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.create');
+        if (!payload.did)
+            throw new common_1.UnauthorizedException('Device-bound task delegation required');
+        if (!this.personalAssistant || !this.confirmations)
+            throw new common_1.ServiceUnavailableException('Task creation unavailable');
+        const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id);
+        return this.personalAssistant.createTask(user.id, draft);
+    }
+    async readTasks(authorization, serviceToken, query) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.query');
+        if (!payload.did)
+            throw new common_1.UnauthorizedException('Device-bound task delegation required');
+        if (!this.personalAssistant)
+            throw new common_1.ServiceUnavailableException('Task reads unavailable');
+        if (!query.task_id) {
+            const page = new personal_assistant_dto_1.ListTasksQueryDto();
+            page.limit = 10;
+            return this.personalAssistant.listTasks(user.id, page);
+        }
+        try {
+            const task = await this.personalAssistant.getTask(user.id, query.task_id);
+            return { items: [{ ...task, version: this.personalAssistant.taskVersion(task) }], total: 1 };
+        }
+        catch (error) {
+            if (error instanceof common_1.ForbiddenException)
+                throw new common_1.NotFoundException('Task was not found');
+            throw error;
+        }
+    }
+    async prepareTaskUpdate(authorization, serviceToken, query, body) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.update');
+        if (!payload.did)
+            throw new common_1.UnauthorizedException('Device-bound task delegation required');
+        if (!this.personalAssistant || !this.confirmations)
+            throw new common_1.ServiceUnavailableException('Task updates unavailable');
+        const current = await this.personalAssistant.getTask(user.id, body.task_id);
+        if (this.personalAssistant.taskVersion(current) !== body.expected_version) {
+            throw new common_1.ConflictException('Task was modified before preparation');
+        }
+        const changes = {
+            ...(typeof body.title === 'string' ? { title: body.title.trim() } : {}),
+            ...(typeof body.description === 'string' ? { description: body.description.trim() } : {}),
+            ...(typeof body.due_at === 'string' ? { due_at: body.due_at } : {}),
+        };
+        if (!Object.keys(changes).length || changes.title === '')
+            throw new common_1.BadRequestException('Valid task changes required');
+        return this.confirmations.prepare({ userId: user.id, deviceId: payload.did, sessionId: query.session_id,
+            operation: 'task.update', payload: { task_id: current.id, expected_version: body.expected_version, changes } });
+    }
+    async confirmTaskUpdate(authorization, serviceToken, query, body) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.update');
+        if (!payload.did)
+            throw new common_1.UnauthorizedException('Device-bound task delegation required');
+        if (!this.personalAssistant || !this.confirmations)
+            throw new common_1.ServiceUnavailableException('Task updates unavailable');
+        const draft = this.confirmations.consumeTask(body.pending_id, user.id, payload.did, query.session_id, 'task.update');
+        return this.personalAssistant.updateTask(user.id, draft.task_id, draft.changes, draft.expected_version);
+    }
+    async resolveTask(authorization, serviceToken, query, body) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'task.query');
+        if (!payload.did)
+            throw new common_1.UnauthorizedException('Device-bound task delegation required');
+        if (!this.personalAssistant)
+            throw new common_1.ServiceUnavailableException('Task reads unavailable');
+        const match = await this.personalAssistant.resolveTaskReference(user.id, body.reference, true);
+        const task = await this.personalAssistant.getTask(user.id, match.id);
+        return { items: [task], total: 1 };
+    }
+    async eventPrepare(authorization, serviceToken, query, body) {
+        const owner = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, query.scope);
+        if (!this.confirmations || !query.device_id || !body.operation)
+            throw new common_1.BadRequestException('Confirmation prepare data required');
+        if (body.operation !== query.scope.slice('event.'.length) || !['event.create', 'event.update', 'event.delete'].includes(query.scope))
+            throw new common_1.BadRequestException('Calendar confirmation scope mismatch');
+        if (body.operation === 'create' && (!body.payload
+            || typeof body.payload.allow_conflict !== 'boolean'
+            || !/^[a-f0-9]{64}$/.test(body.payload.conflict_version ?? '')))
+            throw new common_1.BadRequestException('Calendar conflict consent and snapshot are required');
+        return this.confirmations.prepare({ userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id, operation: body.operation, payload: body.payload });
+    }
+    async eventConfirm(authorization, serviceToken, query, body) {
+        const owner = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, query.scope);
+        if (!this.confirmations || !query.device_id || !body.pending_id || !body.payload)
+            throw new common_1.BadRequestException('Confirmation data required');
+        return this.confirmations.confirm(body.pending_id, owner.payload.sub, query.device_id, query.session_id, body.payload, query.scope);
+    }
+    async schedule(authorization, serviceToken, query) {
+        const expected = this.config.get('toolExecution.serviceToken') ?? '';
+        if (!expected || !serviceToken || serviceToken !== expected) {
+            throw new common_1.UnauthorizedException('Tool service authentication required');
+        }
+        const [scheme, token] = (authorization ?? '').split(' ');
+        if (scheme?.toLowerCase() !== 'bearer' || !token)
+            throw new common_1.UnauthorizedException('Delegation required');
+        try {
+            const payload = await this.jwt.verifyAsync(token, {
+                secret: this.config.getOrThrow('auth.accessTokenSecret'),
+                issuer: 'aiva-iot', audience: 'aiva-backend-tool-execution',
+            });
+            if (payload.typ !== 'tool_delegation' || payload.scope !== 'schedule.query' || !payload.sub || !payload.sid)
+                throw new Error();
+            if (payload.sid !== query.session_id)
+                throw new Error();
+            if (payload.did !== undefined) {
+                if (!query.device_id || query.device_id !== payload.did)
+                    throw new Error();
+                await this.devices.getOwned(payload.sub, payload.did);
+            }
+            const user = await this.users.getUserById(payload.sub);
+            const role = await this.users.getUserRole(payload.sub);
+            if (user.status !== 'active' || !user.email_verified_at)
+                throw new Error();
+            return this.calendar.listEvents({ id: user.id, email: user.email, display_name: user.display_name, role }, query.from, query.to);
+        }
+        catch {
+            throw new common_1.UnauthorizedException('Invalid or expired delegation');
+        }
+    }
+    async eventQuery(authorization, serviceToken, query) {
+        const { user } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'event.query');
+        if (query.event_id) {
+            if (!this.repository)
+                throw new common_1.ServiceUnavailableException('Calendar repository unavailable');
+            const target = await this.repository.voiceEventState(user.id, query.event_id);
+            return { items: target && target.deleted_at == null ? [target] : [], target };
+        }
+        return this.calendar.listEvents(user, query.from, query.to, true);
+    }
+    async assistantSummary(authorization, serviceToken, query) {
+        const { user } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'schedule.query');
+        if (!this.repository)
+            throw new common_1.ServiceUnavailableException('Calendar repository unavailable');
+        const from = query.from ? new Date(query.from) : undefined;
+        const to = query.to ? new Date(query.to) : undefined;
+        const events = query.include_events === false ? [] : (await this.calendar.listEvents(user, query.from, query.to)).items;
+        const tasks = query.include_tasks === false ? [] : await this.repository.listAssistantTasks(user.id, query.mode ?? 'date', from, to);
+        return { events, tasks };
+    }
+    async assistantReport(authorization, serviceToken, query) {
+        const { user } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'schedule.query');
+        if (!this.repository || !query.from || !query.to)
+            throw new common_1.BadRequestException('Report range required');
+        const from = new Date(query.from);
+        const to = new Date(query.to);
+        if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from >= to) {
+            throw new common_1.BadRequestException('Invalid report range');
+        }
+        return this.repository.getAssistantTaskReport(user.id, from, to);
+    }
+    async planningContext(authorization, serviceToken, query) {
+        const { user } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'schedule.query');
+        const from = query.from ? Date.parse(query.from) : NaN;
+        const to = query.to ? Date.parse(query.to) : NaN;
+        if (!Number.isFinite(from) || !Number.isFinite(to) || from >= to) {
+            throw new common_1.BadRequestException('A valid planning range is required');
+        }
+        if (!this.repository)
+            throw new common_1.ServiceUnavailableException('Calendar repository unavailable');
+        return this.repository.listPlanningContext(user.id, new Date(from), new Date(to));
+    }
+    async planningCommit(authorization, serviceToken, query, body) {
+        const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'planning.commit');
+        if (!payload.did || payload.did !== query.device_id) {
+            throw new common_1.ForbiddenException('A device-bound planning delegation is required');
+        }
+        if (!this.repository)
+            throw new common_1.ServiceUnavailableException('Calendar repository unavailable');
+        return this.repository.commitPlanningDraft(user.id, body);
+    }
+    async assistantPlanProgress(authorization, serviceToken, query) {
+        const { user } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'schedule.query');
+        if (!this.repository)
+            throw new common_1.ServiceUnavailableException('Calendar repository unavailable');
+        return { plans: await this.repository.listAssistantPlanProgress(user.id) };
+    }
+    async eventConflict(authorization, serviceToken, query, body) {
+        const { user } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'event.check_conflict');
+        const checked = await this.calendar.checkConflict(user, body);
+        if (typeof body.event_id === 'string')
+            return checked;
+        if (!('starts_at' in checked) || !('ends_at' in checked))
+            throw new common_1.BadRequestException('Calendar conflict range is required');
+        if (!this.repository)
+            throw new common_1.ServiceUnavailableException('Calendar repository unavailable');
+        return { ...checked, ...await this.repository.voiceCreateConflict(user.id, new Date(checked.starts_at), new Date(checked.ends_at)) };
+    }
+    async eventCreate(authorization, serviceToken, query, body) {
+        const owner = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'event.create');
+        if (body.confirmed !== true)
+            throw new common_1.BadRequestException('Calendar confirmation required');
+        if (!body.confirmation_proof)
+            throw new common_1.BadRequestException('Calendar confirmation proof required');
+        if (typeof body.allow_conflict !== 'boolean' || !/^[a-f0-9]{64}$/.test(body.conflict_version ?? ''))
+            throw new common_1.BadRequestException('Calendar conflict consent and snapshot are required');
+        await this.assertCalendarWriteAllowed('create', owner.payload.sub, query.device_id, body);
+        const secret = this.config.get('toolExecution.voiceMutationSecret');
+        if (!secret || !query.device_id)
+            throw new common_1.ForbiddenException('Calendar voice write proof is not configured');
+        const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id,
+            operation: 'create', operationId: body.idempotency_key, title: body.title,
+            startsAt: body.starts_at, endsAt: body.ends_at, timezone: body.timezone ?? 'UTC',
+            conflictVersion: body.conflict_version, allowConflict: body.allow_conflict };
+        (0, voice_mutation_1.verifyConfirmationProof)(body.confirmation_proof, operation, secret);
+        if (!this.repository)
+            throw new common_1.ServiceUnavailableException('Calendar repository unavailable');
+        return this.repository.executeVoiceMutation(operation);
+    }
+    async eventUpdate(authorization, serviceToken, query, body) {
+        const owner = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'event.update');
+        if (body.confirmed !== true)
+            throw new common_1.BadRequestException('Calendar confirmation required');
+        const secret = this.config.get('toolExecution.voiceMutationSecret');
+        if (!query.event_id)
+            throw new common_1.BadRequestException('Event ID required');
+        await this.assertCalendarWriteAllowed('update', owner.payload.sub, query.device_id, body, query.event_id);
+        if (!secret || !query.device_id)
+            throw new common_1.ForbiddenException('Calendar writes are disabled');
+        const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id, operation: 'update', operationId: body.idempotency_key, eventId: query.event_id, title: body.title, startsAt: body.starts_at, endsAt: body.ends_at, timezone: body.timezone ?? 'UTC', expectedVersion: body.expected_version, conflictVersion: body.conflict_version };
+        (0, voice_mutation_1.verifyConfirmationProof)(body.confirmation_proof, operation, secret);
+        if (!this.repository)
+            throw new common_1.ServiceUnavailableException('Calendar repository unavailable');
+        return this.repository.executeVoiceMutation(operation);
+    }
+    async eventDelete(authorization, serviceToken, query, body) {
+        const owner = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'event.delete');
+        if (body.confirmed !== true)
+            throw new common_1.BadRequestException('Calendar confirmation required');
+        const secret = this.config.get('toolExecution.voiceMutationSecret');
+        await this.assertCalendarWriteAllowed('delete', owner.payload.sub, query.device_id, body, body.event_id);
+        if (!secret || !query.device_id)
+            throw new common_1.ForbiddenException('Calendar writes are disabled');
+        const operation = { userId: owner.payload.sub, deviceId: query.device_id, sessionId: query.session_id, operation: 'delete', operationId: body.idempotency_key, eventId: body.event_id, expectedVersion: body.expected_version };
+        (0, voice_mutation_1.verifyConfirmationProof)(body.confirmation_proof, operation, secret);
+        if (!this.repository)
+            throw new common_1.ServiceUnavailableException('Calendar repository unavailable');
+        return this.repository.executeVoiceMutation(operation);
+    }
+    async authorize(authorization, serviceToken, sessionId, deviceId, scope) {
+        const expected = this.config.get('toolExecution.serviceToken') ?? '';
+        if (!expected || serviceToken !== expected)
+            throw new common_1.UnauthorizedException('Tool service authentication required');
+        const [scheme, token] = (authorization ?? '').split(' ');
+        if (scheme?.toLowerCase() !== 'bearer' || !token)
+            throw new common_1.UnauthorizedException('Delegation required');
+        try {
+            const payload = await this.jwt.verifyAsync(token, { secret: this.config.getOrThrow('auth.accessTokenSecret'), issuer: 'aiva-iot', audience: 'aiva-backend-tool-execution' });
+            if (payload.typ !== 'tool_delegation' || payload.scope !== scope || payload.sid !== sessionId || !payload.sub)
+                throw new Error();
+            if (payload.did !== undefined && (!deviceId || payload.did !== deviceId))
+                throw new Error();
+            if (payload.did !== undefined)
+                await this.devices.getOwned(payload.sub, payload.did);
+            const user = await this.users.getUserById(payload.sub);
+            const role = await this.users.getUserRole(payload.sub);
+            if (user.status !== 'active' || !user.email_verified_at)
+                throw new Error();
+            return { user: { id: user.id, email: user.email, display_name: user.display_name, role }, payload };
+        }
+        catch {
+            throw new common_1.UnauthorizedException('Invalid or expired delegation');
+        }
+    }
+    async assertCalendarWriteAllowed(operation, userId, deviceId, body, eventId) {
+        if (this.config.get('toolExecution.calendarWritesEnabled') === true)
+            return;
+        const test = this.config.get('toolExecution.productionCalendarTest');
+        const expiresAt = Date.parse(test?.expiresAt ?? '');
+        if (!test?.enabled || this.config.get('database.name') !== 'aiva_iot'
+            || !Number.isFinite(expiresAt) || Date.now() >= expiresAt
+            || userId !== test.userId || !deviceId || deviceId !== test.deviceId) {
+            throw new common_1.ForbiddenException('Calendar writes are disabled');
+        }
+        if (operation === 'update')
+            throw new common_1.ForbiddenException('Calendar test updates are disabled');
+        if (operation === 'create') {
+            if (body.title !== test.title || Date.parse(body.starts_at ?? '') !== Date.parse(test.startsAt)
+                || Date.parse(body.ends_at ?? '') !== Date.parse(test.endsAt)
+                || body.timezone !== test.timezone) {
+                throw new common_1.ForbiddenException('Calendar test payload is outside the approved scope');
+            }
+            return;
+        }
+        if (!eventId || !this.repository)
+            throw new common_1.ForbiddenException('Calendar test cleanup target is unavailable');
+        const existing = await this.repository.findEvent(userId, eventId);
+        if (!existing || existing.title !== test.title || existing.timezone !== test.timezone
+            || existing.starts_at.getTime() !== Date.parse(test.startsAt)
+            || existing.ends_at?.getTime() !== Date.parse(test.endsAt)) {
+            throw new common_1.ForbiddenException('Calendar test cleanup target is outside the approved scope');
+        }
+    }
+};
+exports.ToolExecutionController = ToolExecutionController;
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('reminders'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_2.ToolReminderQueryDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "readReminders", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('reminders/events'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_2.ToolReminderEventQueryDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "readReminderEvents", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('reminders/create-prepare'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        tool_execution_dto_2.ToolReminderPrepareDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "prepareReminder", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('reminders/create-confirm'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        tool_execution_dto_1.ToolTaskCommitDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "confirmReminder", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('reminders/change-prepare'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        tool_execution_dto_2.ToolReminderChangeDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "prepareReminderChange", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('reminders/change-confirm'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        tool_execution_dto_2.ToolReminderChangeCommitDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "confirmReminderChange", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('reminders/change-reject'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        tool_execution_dto_2.ToolReminderChangeCommitDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "rejectReminderChange", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('reminders/voice-claim'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "claimVoiceReminder", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('reminders/voice-ready'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        tool_execution_dto_2.ToolReminderAttemptDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "readyVoiceReminder", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('reminders/voice-complete'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        tool_execution_dto_2.ToolReminderAttemptDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "completeVoiceReminder", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('tasks/create-prepare'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        tool_execution_dto_1.ToolTaskCreateDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "prepareTaskCreate", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('tasks/create-confirm'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        tool_execution_dto_1.ToolTaskCommitDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "confirmTaskCreate", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('tasks'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskLookupQueryDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "readTasks", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('tasks/update-prepare'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        tool_execution_dto_2.ToolTaskUpdateDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "prepareTaskUpdate", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('tasks/update-confirm'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        tool_execution_dto_1.ToolTaskCommitDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "confirmTaskUpdate", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('tasks/resolve'),
+    (0, common_1.HttpCode)(200),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolTaskReadQueryDto,
+        personal_assistant_dto_1.ResolveTaskReferenceDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "resolveTask", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('event-prepare'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegatedEventQueryDto, Object]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "eventPrepare", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('event-confirm'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegatedEventQueryDto, Object]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "eventConfirm", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('schedule'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegationQueryDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "schedule", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('event-query'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegatedEventQueryDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "eventQuery", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('assistant-summary'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolAssistantQueryDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "assistantSummary", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('assistant-report'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegationQueryDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "assistantReport", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('planning-context'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegationQueryDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "planningContext", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('planning-commit'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegationQueryDto, Object]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "planningCommit", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('assistant-plan-progress'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegationQueryDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "assistantPlanProgress", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('event-check-conflict'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegatedEventQueryDto, Object]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "eventConflict", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('event-create'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegatedEventQueryDto, tool_execution_dto_1.ToolDelegatedEventDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "eventCreate", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('event-update'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegatedEventQueryDto, tool_execution_dto_1.ToolDelegatedEventDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "eventUpdate", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)('event-delete'),
+    __param(0, (0, common_1.Headers)('authorization')),
+    __param(1, (0, common_1.Headers)('x-ai-tool-service')),
+    __param(2, (0, common_1.Query)()),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, tool_execution_dto_1.ToolDelegatedEventQueryDto, tool_execution_dto_1.ToolDelegatedDeleteDto]),
+    __metadata("design:returntype", Promise)
+], ToolExecutionController.prototype, "eventDelete", null);
+exports.ToolExecutionController = ToolExecutionController = __decorate([
+    (0, common_1.Controller)('internal/tool-execution'),
+    __metadata("design:paramtypes", [jwt_1.JwtService, config_1.ConfigService,
+        users_service_1.UsersService, calendar_service_1.CalendarService,
+        devices_service_1.DevicesService, calendar_repository_1.CalendarRepository,
+        confirmation_service_1.CalendarConfirmationService,
+        personal_assistant_service_1.PersonalAssistantService])
+], ToolExecutionController);
+//# sourceMappingURL=tool-execution.controller.js.map

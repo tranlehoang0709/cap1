@@ -1,0 +1,473 @@
+{
+  "turns": [
+    {
+      "turn": "3e28d1a728e065b2",
+      "wake_uart_line": 422,
+      "stop_uart_line": 465,
+      "wake_to_stop_s": 15.98,
+      "wav_s": 17.82,
+      "frames": 297,
+      "reassertions": 2,
+      "events": [
+        {
+          "uart_line": 448,
+          "speech_ms": 269371,
+          "silence_ms": 280141,
+          "duration_ms": 10770,
+          "estimated_wav_interval": [
+            1.97,
+            12.74
+          ],
+          "rms": 9262,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 453,
+          "speech_ms": 281931,
+          "silence_ms": 282031,
+          "duration_ms": 100,
+          "estimated_wav_interval": [
+            14.53,
+            14.63
+          ],
+          "rms": 582,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 458,
+          "speech_ms": 283131,
+          "silence_ms": 283221,
+          "duration_ms": 90,
+          "estimated_wav_interval": [
+            15.73,
+            15.82
+          ],
+          "rms": 3159,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        }
+      ]
+    },
+    {
+      "turn": "90d77522e69d8978",
+      "wake_uart_line": 482,
+      "stop_uart_line": 542,
+      "wake_to_stop_s": 5.73,
+      "wav_s": 7.56,
+      "frames": 126,
+      "reassertions": 6,
+      "events": [
+        {
+          "uart_line": 501,
+          "speech_ms": 292591,
+          "silence_ms": 292761,
+          "duration_ms": 170,
+          "estimated_wav_interval": [
+            1.96,
+            2.13
+          ],
+          "rms": 11677,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 510,
+          "speech_ms": 293151,
+          "silence_ms": 293251,
+          "duration_ms": 100,
+          "estimated_wav_interval": [
+            2.52,
+            2.62
+          ],
+          "rms": 5744,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 515,
+          "speech_ms": 293411,
+          "silence_ms": 293601,
+          "duration_ms": 190,
+          "estimated_wav_interval": [
+            2.78,
+            2.97
+          ],
+          "rms": 2016,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 522,
+          "speech_ms": 293731,
+          "silence_ms": 294621,
+          "duration_ms": 890,
+          "estimated_wav_interval": [
+            3.1,
+            3.99
+          ],
+          "rms": 13811,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 527,
+          "speech_ms": 295011,
+          "silence_ms": 295231,
+          "duration_ms": 220,
+          "estimated_wav_interval": [
+            4.38,
+            4.6
+          ],
+          "rms": 1765,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 532,
+          "speech_ms": 295581,
+          "silence_ms": 295681,
+          "duration_ms": 100,
+          "estimated_wav_interval": [
+            4.95,
+            5.05
+          ],
+          "rms": 911,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 537,
+          "speech_ms": 296061,
+          "silence_ms": 296191,
+          "duration_ms": 130,
+          "estimated_wav_interval": [
+            5.43,
+            5.56
+          ],
+          "rms": 665,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        }
+      ]
+    },
+    {
+      "turn": "fe14257c9ceef518",
+      "wake_uart_line": 560,
+      "stop_uart_line": 593,
+      "wake_to_stop_s": 5.64,
+      "wav_s": 7.5,
+      "frames": 125,
+      "reassertions": 1,
+      "events": [
+        {
+          "uart_line": 583,
+          "speech_ms": 308491,
+          "silence_ms": 309721,
+          "duration_ms": 1230,
+          "estimated_wav_interval": [
+            3.22,
+            4.45
+          ],
+          "rms": 12146,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 588,
+          "speech_ms": 310681,
+          "silence_ms": 310771,
+          "duration_ms": 90,
+          "estimated_wav_interval": [
+            5.41,
+            5.5
+          ],
+          "rms": 391,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        }
+      ]
+    },
+    {
+      "turn": "e5873cd096ae6b26",
+      "wake_uart_line": 615,
+      "stop_uart_line": 669,
+      "wake_to_stop_s": 14.61,
+      "wav_s": 16.44,
+      "frames": 274,
+      "reassertions": 4,
+      "events": [
+        {
+          "uart_line": 640,
+          "speech_ms": 325841,
+          "silence_ms": 335481,
+          "duration_ms": 9640,
+          "estimated_wav_interval": [
+            1.95,
+            11.59
+          ],
+          "rms": 5193,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 646,
+          "speech_ms": 335691,
+          "silence_ms": 335791,
+          "duration_ms": 100,
+          "estimated_wav_interval": [
+            11.8,
+            11.9
+          ],
+          "rms": 409,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 651,
+          "speech_ms": 336561,
+          "silence_ms": 336681,
+          "duration_ms": 120,
+          "estimated_wav_interval": [
+            12.67,
+            12.79
+          ],
+          "rms": 435,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 656,
+          "speech_ms": 337101,
+          "silence_ms": 337431,
+          "duration_ms": 330,
+          "estimated_wav_interval": [
+            13.21,
+            13.54
+          ],
+          "rms": 960,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 664,
+          "speech_ms": 338121,
+          "silence_ms": 338331,
+          "duration_ms": 210,
+          "estimated_wav_interval": [
+            14.23,
+            14.44
+          ],
+          "rms": 662,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        }
+      ]
+    },
+    {
+      "turn": "45bdcfa47f2b8cd6",
+      "wake_uart_line": 690,
+      "stop_uart_line": 756,
+      "wake_to_stop_s": 18.39,
+      "wav_s": 20.22,
+      "frames": 337,
+      "reassertions": 6,
+      "events": [
+        {
+          "uart_line": 704,
+          "speech_ms": 353911,
+          "silence_ms": 353961,
+          "duration_ms": 50,
+          "estimated_wav_interval": [
+            1.96,
+            2.01
+          ],
+          "rms": 4057,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 716,
+          "speech_ms": 354141,
+          "silence_ms": 354621,
+          "duration_ms": 480,
+          "estimated_wav_interval": [
+            2.19,
+            2.67
+          ],
+          "rms": 9260,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 727,
+          "speech_ms": 355161,
+          "silence_ms": 365511,
+          "duration_ms": 10350,
+          "estimated_wav_interval": [
+            3.21,
+            13.56
+          ],
+          "rms": 6706,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 734,
+          "speech_ms": 366621,
+          "silence_ms": 366841,
+          "duration_ms": 220,
+          "estimated_wav_interval": [
+            14.67,
+            14.89
+          ],
+          "rms": 524,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 739,
+          "speech_ms": 367941,
+          "silence_ms": 368161,
+          "duration_ms": 220,
+          "estimated_wav_interval": [
+            15.99,
+            16.21
+          ],
+          "rms": 1148,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 744,
+          "speech_ms": 368761,
+          "silence_ms": 369471,
+          "duration_ms": 710,
+          "estimated_wav_interval": [
+            16.81,
+            17.52
+          ],
+          "rms": 1100,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 749,
+          "speech_ms": 369951,
+          "silence_ms": 370171,
+          "duration_ms": 220,
+          "estimated_wav_interval": [
+            18.0,
+            18.22
+          ],
+          "rms": 521,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        }
+      ]
+    },
+    {
+      "turn": "d706a1a5f4cf464f",
+      "wake_uart_line": 822,
+      "stop_uart_line": 892,
+      "wake_to_stop_s": 7.43,
+      "wav_s": 9.24,
+      "frames": 154,
+      "reassertions": 8,
+      "events": [
+        {
+          "uart_line": 843,
+          "speech_ms": 432481,
+          "silence_ms": 432841,
+          "duration_ms": 360,
+          "estimated_wav_interval": [
+            1.94,
+            2.3
+          ],
+          "rms": 6517,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 850,
+          "speech_ms": 433071,
+          "silence_ms": 433161,
+          "duration_ms": 90,
+          "estimated_wav_interval": [
+            2.53,
+            2.62
+          ],
+          "rms": 3937,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 855,
+          "speech_ms": 433491,
+          "silence_ms": 434791,
+          "duration_ms": 1300,
+          "estimated_wav_interval": [
+            2.95,
+            4.25
+          ],
+          "rms": 15315,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 860,
+          "speech_ms": 434961,
+          "silence_ms": 435591,
+          "duration_ms": 630,
+          "estimated_wav_interval": [
+            4.42,
+            5.05
+          ],
+          "rms": 12852,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 867,
+          "speech_ms": 435781,
+          "silence_ms": 435891,
+          "duration_ms": 110,
+          "estimated_wav_interval": [
+            5.24,
+            5.35
+          ],
+          "rms": 1165,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 872,
+          "speech_ms": 436131,
+          "silence_ms": 436231,
+          "duration_ms": 100,
+          "estimated_wav_interval": [
+            5.59,
+            5.69
+          ],
+          "rms": 461,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 877,
+          "speech_ms": 436611,
+          "silence_ms": 436711,
+          "duration_ms": 100,
+          "estimated_wav_interval": [
+            6.07,
+            6.17
+          ],
+          "rms": 454,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 882,
+          "speech_ms": 437001,
+          "silence_ms": 437091,
+          "duration_ms": 90,
+          "estimated_wav_interval": [
+            6.46,
+            6.55
+          ],
+          "rms": 411,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        },
+        {
+          "uart_line": 887,
+          "speech_ms": 437641,
+          "silence_ms": 437781,
+          "duration_ms": 140,
+          "estimated_wav_interval": [
+            7.1,
+            7.24
+          ],
+          "rms": 764,
+          "acoustic_class": "UNDETERMINED: approximate alignment, no raw pre-AFE capture or controlled environment label"
+        }
+      ]
+    }
+  ],
+  "raw_stats_windows_ending_during_six_turn_period": {
+    "windows": 34,
+    "samples": 2570400,
+    "clip_shift12": 74396,
+    "clip_shift16": 0
+  },
+  "alignment_warning": "WAV is Opus-decoded post-AFE with queued wake audio; alignment by final stop is approximate, AFE latency unmeasured. Not raw AFE input."
+}

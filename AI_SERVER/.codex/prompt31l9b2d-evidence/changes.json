@@ -1,0 +1,32 @@
+[
+  {
+    "file": ".codex/prompt31l9b2-evidence/start_isolated.py",
+    "added": 128,
+    "deleted": 10,
+    "hunks": [
+      "@@ -1,5 +1,6 @@",
+      "@@ -10,10 +11,49 @@",
+      "@@ -26,8 +66,7 @@",
+      "@@ -48,18 +87,18 @@",
+      "@@ -70,7 +109,17 @@",
+      "@@ -78,19 +127,88 @@"
+    ]
+  },
+  {
+    "file": "scripts/start-native-dev.ps1",
+    "added": 9,
+    "deleted": 2,
+    "hunks": [
+      "@@ -1,4 +1,4 @@",
+      "@@ -14,7 +14,14 @@"
+    ]
+  },
+  {
+    "file": "tests/test_business_trace_31l9b2d.py",
+    "added": 119,
+    "deleted": 0,
+    "hunks": [
+      "@@ -0,0 +1,119 @@"
+    ]
+  }
+]

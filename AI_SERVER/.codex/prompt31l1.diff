@@ -1,0 +1,826 @@
+--- before/BE/test/ownership.spec.ts
++++ after/BE/test/ownership.spec.ts
+@@ -246,7 +246,7 @@
+     expect(connection.rollback).toHaveBeenCalled();expect(connection.release).toHaveBeenCalledTimes(2);
+   });
+   it('requires post-commit readback for each exact active, consented owner/type/content',async()=>{
+-    execute.mockResolvedValueOnce([[{user_id:'7',memory_type:'preference.item.0123456789abcdef',content:'cà phê',consented_at:new Date()}]]);
++    execute.mockResolvedValueOnce([[{id:'42',updated_at:new Date('2026-12-04T00:00:00Z'),user_id:'7',memory_type:'preference.item.0123456789abcdef',content:'cà phê',consented_at:new Date()}]]);
+     await expect(repository.readVoicePersonalMemory('7', [['preference.item.0123456789abcdef','cà phê']]))
+       .resolves.toMatchObject({saved:true,items:[{key:'preference.item.0123456789abcdef',value:'cà phê'}]});
+     const [sql,values]=execute.mock.calls[0];
+--- before/BE/src/modules/devices/memory-confirmation.service.ts
++++ after/BE/src/modules/devices/memory-confirmation.service.ts
+@@ -11,6 +11,8 @@
+   async verifyAndConsume(proof: string, binding: MemoryUpdateConfirmationBinding): Promise<boolean> {
+     const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
+     if (!secret) return false;
++    if (binding.expiresAt && (!Number.isFinite(Date.parse(binding.expiresAt)) ||
++        Date.parse(binding.expiresAt) <= Date.now() || Date.parse(binding.expiresAt) > Date.now() + 300_000)) return false;
+     const payload = JSON.stringify(binding, Object.keys(binding).sort());
+     const expected = createHmac('sha256', secret).update(payload).digest('base64url');
+     if (!/^[A-Za-z0-9_-]{43,128}$/.test(proof) || proof.length !== expected.length) return false;
+--- before/BE/src/modules/devices/memory-update-confirmation.ts
++++ after/BE/src/modules/devices/memory-update-confirmation.ts
+@@ -9,6 +9,8 @@
+   readonly expectedContent: string;
+   readonly newType?: string;
+   readonly newContent?: string;
++  readonly expectedUpdatedAt?: string;
++  readonly expiresAt?: string;
+ }
+ 
+ export interface MemoryUpdateConfirmationVerifier {
+--- before/BE/src/modules/devices/ownership.repository.ts
++++ after/BE/src/modules/devices/ownership.repository.ts
+@@ -38,12 +38,16 @@
+   }
+   async readVoicePersonalMemory(userId: string, expectedValues: Array<[string, string]> = []) {
+     const [rows] = await this.pool.execute<RowDataPacket[]>(
+-      `SELECT user_id, memory_type, content, habit_period, habit_time, habit_frequency, habit_recurrence, consented_at FROM personal_memories
++      `SELECT CAST(id AS CHAR) AS id, user_id, memory_type, content, updated_at, habit_period, habit_time, habit_frequency, habit_recurrence, consented_at FROM personal_memories
+        WHERE user_id = ? AND (memory_type IN ('profile.name', 'profile.residence') OR memory_type LIKE 'preference.item.%' OR memory_type LIKE 'habit.item.%')
+          AND deleted_at IS NULL AND consent_revoked_at IS NULL AND consented_at IS NOT NULL
+          AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())
+        ORDER BY updated_at DESC, id DESC`, [userId]);
+-    const items = rows.map(row => ({ key: String(row.memory_type), value: String(row.content) }));
++    if (rows.some(row => !row.id || !Number.isFinite(new Date(row.updated_at).getTime()))) {
++      throw new InternalServerErrorException('VOICE_MEMORY_SNAPSHOT_FAILED');
++    }
++    const items = rows.map(row => ({ key: String(row.memory_type), value: String(row.content),
++      id: String(row.id), updated_at: new Date(row.updated_at).toISOString() }));
+     const habitMetadata = Object.fromEntries(rows
+       .filter(row => String(row.memory_type).startsWith('habit.item.'))
+       .map(row => [String(row.memory_type), {
+@@ -96,11 +100,14 @@
+     const live = `deleted_at IS NULL AND consent_revoked_at IS NULL
+       AND consented_at IS NOT NULL AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())`;
+     const [currentRows] = await this.connection.execute<RowDataPacket[]>(
+-      `SELECT memory_type, content FROM personal_memories
++      `SELECT memory_type, content, updated_at FROM personal_memories
+        WHERE id = ? AND user_id = ? AND ${live} LIMIT 1 FOR UPDATE`, [memoryId, ownerId]);
+     const current = currentRows[0];
+     if (!current) throw new NotFoundException('MEMORY_NOT_FOUND');
+     if (current.memory_type !== expectedType || current.content !== expectedContent) {
++      throw new ConflictException('MEMORY_UPDATE_STALE');
++    }
++    if (binding.expectedUpdatedAt && new Date(current.updated_at).toISOString() !== binding.expectedUpdatedAt) {
+       throw new ConflictException('MEMORY_UPDATE_STALE');
+     }
+     if (newType === expectedType && newContent === expectedContent) {
+@@ -118,10 +125,13 @@
+     }
+ 
+     let updated: ResultSetHeader;
++    const habit = expectedType.startsWith('habit.item.');
++    const clocks = [...newContent.matchAll(/\b((?:[01]\d|2[0-3]):[0-5]\d)\b/g)];
++    const habitTime = clocks.length === 1 ? clocks[0][1] : null;
+     try {
+       [updated] = await this.connection.execute<ResultSetHeader>(
+-        `UPDATE personal_memories SET memory_type = ?, content = ?, updated_at = UTC_TIMESTAMP()
+-         WHERE id = ? AND user_id = ? AND ${live}`, [newType, newContent, memoryId, ownerId]);
++        `UPDATE personal_memories SET memory_type = ?, content = ?, updated_at = UTC_TIMESTAMP()${habit ? ', habit_time = ?, habit_period = NULL' : ''}
++         WHERE id = ? AND user_id = ? AND ${live}`, [newType, newContent, ...(habit ? [habitTime] : []), memoryId, ownerId]);
+     } catch (error) {
+       if ((error as { code?: string }).code === 'ER_DUP_ENTRY') {
+         throw new ConflictException('MEMORY_UPDATE_DUPLICATE');
+@@ -145,11 +155,14 @@
+     const live = `deleted_at IS NULL AND consent_revoked_at IS NULL
+       AND consented_at IS NOT NULL AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())`;
+     const [rows] = await this.connection.execute<RowDataPacket[]>(
+-      `SELECT memory_type, content FROM personal_memories WHERE id=? AND user_id=? AND ${live} LIMIT 1 FOR UPDATE`,
++      `SELECT memory_type, content, updated_at FROM personal_memories WHERE id=? AND user_id=? AND ${live} LIMIT 1 FOR UPDATE`,
+       [memoryId, ownerId]);
+     const current = rows[0];
+     if (!current) throw new NotFoundException('MEMORY_NOT_FOUND');
+     if (current.memory_type !== expectedType || current.content !== expectedContent) {
++      throw new ConflictException('MEMORY_DELETE_STALE');
++    }
++    if (binding.expectedUpdatedAt && new Date(current.updated_at).toISOString() !== binding.expectedUpdatedAt) {
+       throw new ConflictException('MEMORY_DELETE_STALE');
+     }
+     const [result] = await this.connection.execute<ResultSetHeader>(
+--- before/BE/src/modules/devices/ownership.service.ts
++++ after/BE/src/modules/devices/ownership.service.ts
+@@ -192,6 +192,8 @@
+       const binding: MemoryUpdateConfirmationBinding = {
+         operation: 'memory.update', ownerId: authorized.ownerUserId, deviceId: authorized.deviceId,
+         memoryId: input.memory_id, expectedType: input.expected_memory_type,
++        ...(input.expected_updated_at ? {expectedUpdatedAt: input.expected_updated_at} : {}),
++        ...(input.expires_at ? {expiresAt: input.expires_at} : {}),
+         expectedContent: input.expected_content, newContent: input.new_content,
+         newType: memoryTypeForUpdate(input.expected_memory_type, input.new_content),
+       };
+@@ -215,6 +217,8 @@
+       const binding: MemoryUpdateConfirmationBinding = {
+         operation: 'memory.delete', ownerId: authorized.ownerUserId, deviceId: authorized.deviceId,
+         memoryId: input.memory_id, expectedType: input.expected_memory_type,
++        ...(input.expected_updated_at ? {expectedUpdatedAt: input.expected_updated_at} : {}),
++        ...(input.expires_at ? {expiresAt: input.expires_at} : {}),
+         expectedContent: input.expected_content,
+       };
+       if (await verifier.verifyAndConsume(input.confirmation_proof, binding) !== true) {
+--- before/BE/src/modules/devices/dto/memory-update.dto.ts
++++ after/BE/src/modules/devices/dto/memory-update.dto.ts
+@@ -4,7 +4,7 @@
+ 
+ const memoryType = /^(?:profile\.(?:name|residence)|(?:preference|habit)\.item\.[0-9a-f]{16})$/;
+ const fields = new Set(['deviceUid', 'credential', 'expectedOwner', 'memory_id',
+-  'expected_memory_type', 'expected_content', 'new_content', 'confirmation_proof']);
++  'expected_memory_type', 'expected_content', 'new_content', 'confirmation_proof', 'expected_updated_at', 'expires_at']);
+ 
+ export interface MemoryUpdateInput {
+   deviceUid: string;
+@@ -15,18 +15,23 @@
+   expected_content: string;
+   new_content: string;
+   confirmation_proof: string;
++  expected_updated_at?: string;
++  expires_at?: string;
+ }
+ 
+ export interface MemoryDeleteInput {
+   deviceUid: string; credential: string; expectedOwner: string;
+   memory_id: string; expected_memory_type: string; expected_content: string;
+   confirmation_proof: string;
++  expected_updated_at?: string;
++  expires_at?: string;
+ }
+ 
+ export function memoryDeleteInput(body: unknown): MemoryDeleteInput {
+   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadRequestException('INVALID_INPUT');
+   const input = body as Record<string, unknown>;
+-  const allowed = new Set(['deviceUid','credential','expectedOwner','memory_id','expected_memory_type','expected_content','confirmation_proof']);
++  for (const key of ['expected_updated_at','expires_at']) if (input[key] !== undefined && (typeof input[key] !== 'string' || !Number.isFinite(Date.parse(input[key] as string)))) throw new BadRequestException('INVALID_MEMORY_SNAPSHOT');
++  const allowed = new Set(['deviceUid','credential','expectedOwner','memory_id','expected_memory_type','expected_content','confirmation_proof','expected_updated_at','expires_at']);
+   if (Object.keys(input).some(k => !allowed.has(k)) ||
+       typeof input.deviceUid !== 'string' || typeof input.credential !== 'string' ||
+       typeof input.expectedOwner !== 'string' || typeof input.expected_content !== 'string' ||
+@@ -39,7 +44,9 @@
+       !/^[A-Za-z0-9_.-]{32,512}$/.test(input.confirmation_proof)) throw new BadRequestException('INVALID_INPUT');
+   return {deviceUid: input.deviceUid, credential: input.credential, expectedOwner: input.expectedOwner,
+     memory_id: memoryId, expected_memory_type: input.expected_memory_type,
+-    expected_content: input.expected_content, confirmation_proof: input.confirmation_proof};
++    expected_content: input.expected_content, confirmation_proof: input.confirmation_proof,
++    ...(input.expected_updated_at ? {expected_updated_at: input.expected_updated_at as string} : {}),
++    ...(input.expires_at ? {expires_at: input.expires_at as string} : {})};
+ }
+ 
+ export function memoryUpdateInput(body: unknown): MemoryUpdateInput {
+@@ -47,6 +54,7 @@
+     throw new BadRequestException('INVALID_MEMORY_UPDATE');
+   }
+   const input = body as Record<string, unknown>;
++  for (const key of ['expected_updated_at','expires_at']) if (input[key] !== undefined && (typeof input[key] !== 'string' || !Number.isFinite(Date.parse(input[key] as string)))) throw new BadRequestException('INVALID_MEMORY_SNAPSHOT');
+   if (Object.keys(input).some(key => !fields.has(key)) ||
+       typeof input.expected_memory_type !== 'string' || !memoryType.test(input.expected_memory_type) ||
+       typeof input.expected_content !== 'string' || !input.expected_content.trim() ||
+@@ -67,5 +75,7 @@
+     expected_content: input.expected_content,
+     new_content: input.new_content,
+     confirmation_proof: input.confirmation_proof,
++    ...(input.expected_updated_at ? {expected_updated_at: input.expected_updated_at as string} : {}),
++    ...(input.expires_at ? {expires_at: input.expires_at as string} : {}),
+   };
+ }
+--- before/AI_SERVER/tests/test_memory_tool_contracts.py
++++ after/AI_SERVER/tests/test_memory_tool_contracts.py
+@@ -102,10 +102,10 @@
+ 
+ 
+ @pytest.mark.parametrize('tool', ['memory.create', 'memory.update', 'memory.delete'])
+-def test_valid_memory_calls_remain_not_implemented_without_dispatch(tool):
++def test_valid_memory_calls_remain_unavailable_without_adapter_dispatch(tool):
+     operation = call(tool)
+     result = execute(operation, approved(operation))
+-    expected = 'TEMPORARILY_UNAVAILABLE' if tool == 'memory.create' else 'NOT_IMPLEMENTED'
++    expected = 'TEMPORARILY_UNAVAILABLE'
+     assert result.code == expected and result.executed is False
+ 
+ 
+@@ -135,7 +135,7 @@
+     assert model.model_validate(group).topic_group == 'drinks'
+     operation = call(tool, **group)
+     operation.arguments.pop('memory_id', None)
+-    assert execute(operation, approved(operation)).code == 'NOT_IMPLEMENTED'
++    assert execute(operation, approved(operation)).code == ('TEMPORARILY_UNAVAILABLE' if operation.tool_id in ('memory.update', 'memory.delete') else 'NOT_IMPLEMENTED')
+ 
+ 
+ def test_update_mode_snapshot_and_revision_are_not_taken_from_llm():
+@@ -163,7 +163,7 @@
+ 
+ def test_revoked_storage_consent_does_not_prevent_confirmed_deletion():
+     operation = call('memory.delete')
+-    assert execute(operation, approved(operation, consent_to_store=False)).code == 'NOT_IMPLEMENTED'
++    assert execute(operation, approved(operation, consent_to_store=False)).code == ('TEMPORARILY_UNAVAILABLE' if operation.tool_id in ('memory.update', 'memory.delete') else 'NOT_IMPLEMENTED')
+ 
+ 
+ def test_blank_or_unversioned_scope_never_means_all_memories():
+--- before/AI_SERVER/app/personal_assistant/backend_schedule.py
++++ after/AI_SERVER/app/personal_assistant/backend_schedule.py
+@@ -133,6 +133,8 @@
+             return await self.delegation_provider(scope, request_context)
+         return context.delegation_token
+     def supports(self, tool_id):
++        if tool_id == 'memory.query':
++            return bool(self.base_url)
+         if tool_id in ('deadline.configure', 'task.query', 'task.create', 'task.update', 'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.cancel', 'reminder.delivery'):
+             return bool(self.base_url and self.service_token and self.delegation_provider)
+         if tool_id == 'memory.create':
+@@ -176,7 +178,8 @@
+             return {'status':'UNKNOWN'}
+     def availability(self, tool_id):
+         ok = self.supports(tool_id)
+-        return ToolAvailability(status='AVAILABLE' if ok else 'UNAVAILABLE', endpoint_verified=ok, contract_verified=ok, auth_verified=ok)
++        return ToolAvailability(status='AVAILABLE' if ok else 'UNAVAILABLE', endpoint_verified=ok, contract_verified=ok,
++                                auth_verified=ok, revision_verified=ok and tool_id in ('memory.update','memory.delete'))
+ 
+     async def reminder_exchange(self, action, payload, context, request_context):
+         scope = ('reminder.delivery' if action in ('voice-claim', 'voice-ready', 'voice-complete')
+@@ -250,6 +253,44 @@
+ 
+     async def _execute(self, tool_id, arguments, context, *, operation_id, idempotency_key=None, request_context):
+         if not self.supports(tool_id): return BackendToolReply('UNAVAILABLE')
++        if tool_id == 'memory.query':
++            if not callable(context.voice_memory_writer) or not context.device_id:
++                return BackendToolReply('UNAVAILABLE')
++            from app.services.voice_memory import _fold_query, _matches_memory_target
++            from app.personal_assistant.memory_contracts import query_digest
++            import hashlib
++            result = await context.voice_memory_writer(request_context, write=None)
++            query = _fold_query(arguments.query)
++            profile = ('profile.residence' if re.search(r'noi|song|cu tru', query) else
++                       'profile.name' if re.search(r'\bten\b', query) else None)
++            group = 'preference' if 'so thich' in query else 'habit' if re.search(r'thoi quen|thuc day|di ngu', query) else None
++            target = re.sub(r'\b(?:hay|quen|xoa|toan bo|tat ca|so thich|thoi quen|gio|cua toi|da ghi nho)\b', ' ', query)
++            rows = []
++            for item in result.items:
++                kind = item['key']
++                if query.startswith('id:'):
++                    if item.get('id') != query[3:]:
++                        continue
++                if query.startswith('key:') and kind != query[4:]:
++                    continue
++                if profile and kind != profile or group and not kind.startswith(group + '.'):
++                    continue
++                if not profile and not query.startswith(('id:','key:')) and target.strip() and not _matches_memory_target(target, item['value']):
++                    continue
++                if not item.get('id') or not item.get('updated_at'):
++                    return BackendToolReply('UNAVAILABLE')
++                revision = int(hashlib.sha256((kind+'\0'+item['value']+'\0'+item['updated_at']).encode()).hexdigest()[:15],16)+1
++                if arguments.memory_id and arguments.memory_id != item['id']:
++                    continue
++                rows.append(dict(id=item['id'], owner_user_id=context.user_id, memory_type=kind,
++                    category='personal_information' if kind.startswith('profile.') else kind.split('.')[0],
++                    content=item['value'], consent_to_store=True, consent_to_use=True, active=True,
++                    sensitivity_reviewed=True, relevance=1.0, revision=revision, updated_at=item['updated_at']))
++            if len(rows) > arguments.limit:
++                return BackendToolReply('UNAVAILABLE')
++            return BackendToolReply('SUCCESS',dict(query_digest=query_digest(arguments.query),items=rows),True,
++                BackendReceipt(execution_id='memory-read-'+operation_id,tool_id=tool_id,operation_id=operation_id,
++                    user_id=context.user_id,session_id=context.session_id,correlation_id=context.correlation_id))
+         if tool_id in ('reminder.update', 'reminder.cancel', 'reminder.delete'):
+             if not arguments.pending_id or request_context is None:
+                 return BackendToolReply('FORBIDDEN')
+@@ -339,14 +380,15 @@
+             proof = getattr(arguments, 'confirmation_proof', None)
+             if not all(isinstance(v, str) and v for v in (uid, credential, expected_type, expected_content, proof)):
+                 return BackendToolReply('UNAVAILABLE')
+-            token = context.delegation_token
+-            if not token:
++            if not callable(context.voice_memory_writer) or not self.device_service_token:
+                 return BackendToolReply('UNAVAILABLE')
+             body = {'deviceUid': uid, 'credential': credential,
+                     'expectedOwner': context.user_id, 'memory_id': arguments.memory_id,
+                     'expected_memory_type': expected_type, 'expected_content': expected_content,
+                     'confirmation_proof': proof}
+             if tool_id == 'memory.update': body['new_content'] = arguments.content
++            for field in ('expected_updated_at','expires_at'):
++                if getattr(arguments,field,None): body[field]=getattr(arguments,field)
+             try:
+                 async with httpx.AsyncClient(timeout=self.timeout_seconds, trust_env=False) as client:
+                     response = await client.post(self.base_url +
+@@ -361,9 +403,19 @@
+                 if response.status_code == 409: return BackendToolReply('CONFLICT')
+                 if response.status_code >= 400: return BackendToolReply('UNAVAILABLE')
+                 data = response.json()
++                verified = await context.voice_memory_writer(request_context, write=None)
++                matching = [row for row in verified.items if row.get('id') == arguments.memory_id]
++                if tool_id == 'memory.delete':
++                    if data.get('deleted') is not True or matching:
++                        return BackendToolReply('UNAVAILABLE')
++                elif (data.get('updated') is not True or len(matching)!=1
++                      or matching[0]['value']!=arguments.content or data.get('content')!=arguments.content):
++                    return BackendToolReply('UNAVAILABLE')
++                data = dict(owner_user_id=context.user_id,memory_id=arguments.memory_id,
++                            revision=arguments.expected_revision+1,proposal_revision=arguments.proposal_revision)
+                 receipt = BackendReceipt(execution_id='memory-' + operation_id, tool_id=tool_id,
+                     operation_id=operation_id, user_id=context.user_id,
+-                    session_id=context.session_id, correlation_id=context.correlation_id)
++                    session_id=context.session_id, correlation_id=context.correlation_id,idempotency_key=idempotency_key)
+                 return BackendToolReply('SUCCESS', data, True, receipt)
+             except (httpx.HTTPError, ValueError, TypeError):
+                 return BackendToolReply('UNAVAILABLE')
+--- before/AI_SERVER/app/personal_assistant/dialogue.py
++++ after/AI_SERVER/app/personal_assistant/dialogue.py
+@@ -459,8 +459,26 @@
+                 ('create', 'propose', 'update', 'delete') for op in state.analysis.operations):
+             wf = await self.orchestrator.sync_memory(state.analysis, context,
+                 workflow_id=state.workflow_id, modes=state.memory_modes, voice_facts=state.voice_memory_facts)
+-            if state.status in ('AWAITING_CONFIRMATION', 'READY_FOR_EXECUTION'):
+-                if state.voice_memory_facts and state.confirmation == 'CONFIRMED':
++            managed = (not state.voice_memory_facts and trusted_context is not None
++                       and callable(context.voice_memory_writer)
++                       and all(op.action in ('update','delete') for op in state.analysis.operations))
++            if managed:
++                context = replace(context, dialogue_ready=True)
++            if managed and state.confirmation != 'CONFIRMED':
++                wf = await self.orchestrator.run(wf.id, context)
++                for item in wf.memory_operations:
++                    if item.stage != 'SELECT_SCOPE' or item.selected_ids:
++                        continue
++                    all_scope = item.action == 'delete' and re.search(r'\b(?:toàn bộ|tất cả)\b', state.analysis.raw_input, re.I)
++                    if len(item.candidates) == 1 or all_scope and item.candidates:
++                        wf = await self.orchestrator.select_memory(wf.id,context,revision=wf.revision,
++                            operation_id=item.operation_id,record_ids=[row.id for row in item.candidates],
++                            mode=state.memory_modes.get(item.operation_id))
++                wf = await self.orchestrator.memory_readback(wf.id,context,revision=wf.revision)
++                state.status = 'AWAITING_CONFIRMATION' if wf.state == 'WAITING_FOR_CONFIRMATION' else 'AWAITING_CLARIFICATION'
++                state.questions = [re.sub(r'^Phạm vi: [^;]+; ', '', question) for question in wf.questions] or ['Chưa tìm thấy thông tin phù hợp đã ghi nhớ.']
++            if state.status in ('AWAITING_CONFIRMATION', 'READY_FOR_EXECUTION') or managed and state.confirmation == 'CONFIRMED':
++                if (state.voice_memory_facts or managed) and state.confirmation == 'CONFIRMED':
+                     if trusted_context is None or state.workflow_revision != wf.revision:
+                         raise ValueError('Stale or unauthenticated voice memory confirmation')
+                     confirm_started = time.monotonic()
+@@ -478,7 +496,7 @@
+                                 workflow_state=wf.state, response_status=wf.code)
+                 else:
+                     wf = await self.orchestrator.memory_readback(wf.id, context, revision=wf.revision)
+-                if not state.voice_memory_facts and state.confirmation == 'CONFIRMED':
++                if not state.voice_memory_facts and not managed and state.confirmation == 'CONFIRMED':
+                     wf = await self.orchestrator.confirm(wf.id, context, revision=wf.revision)
+             state.workflow_id, state.workflow_revision = wf.id, wf.revision
+             state.workflow_status, state.workflow_code = wf.state, wf.code
+@@ -569,6 +587,23 @@
+                     return pending
+                 turn = DialogueTurn(kind='new')
+             else:
++                choice = re.fullmatch(r'(?:(?:chọn|mục)\s+)?([1-9]\d*)[.!]?', content.strip(), re.I)
++                if choice and pending.workflow_id and trusted_context is not None:
++                    tool_context = self._context(pending,key,trusted=trusted_context)
++                    wf = await self.orchestrator.store.get(pending.workflow_id,tool_context)
++                    unresolved = [item for item in wf.memory_operations if item.stage == 'SELECT_SCOPE']
++                    if len(unresolved) == 1 and int(choice[1]) <= len(unresolved[0].candidates):
++                        item = unresolved[0]
++                        wf = await self.orchestrator.select_memory(wf.id,tool_context,revision=wf.revision,
++                            operation_id=item.operation_id,record_ids=[item.candidates[int(choice[1])-1].id],
++                            mode=pending.memory_modes.get(item.operation_id))
++                        wf = await self.orchestrator.memory_readback(wf.id,tool_context,revision=wf.revision)
++                        state = pending.model_copy(deep=True)
++                        state.workflow_revision, state.workflow_status = wf.revision, wf.state
++                        state.revision += 1
++                        state.questions = [re.sub(r'^Phạm vi: [^;]+; ', '', question) for question in wf.questions]
++                        state.status = 'AWAITING_CONFIRMATION'
++                        return state
+                 turn = await self.resolve(content, pending, key, context, history=history)
+                 if turn is None:
+                     return pending.model_copy(update={
+@@ -607,7 +642,7 @@
+                                   voice_memory_device=key.device_id if facts else None)
+             for op in analysis.operations:
+                 if op.feature == 'PA-04' and op.action == 'update':
+-                    mode = explicit_memory_mode(op.source_text)
++                    mode = 'replace' if analysis.model == 'direct-memory-change' else explicit_memory_mode(op.source_text)
+                     if mode:
+                         state.memory_modes[op.id] = mode
+             state.uncertain = bool(re.search(r'không chắc|nghe (?:nhầm|sai)|có lẽ|hình như', content, re.I))
+--- before/AI_SERVER/app/personal_assistant/memory_contracts.py
++++ after/AI_SERVER/app/personal_assistant/memory_contracts.py
+@@ -52,6 +52,7 @@
+     topic_group: str | None = Field(default=None, min_length=1, max_length=128)
+     revision: int | None = Field(default=None, ge=1)
+     updated_at: str | None = None
++    memory_type: str | None = None
+     expires_at: str | None = None
+ 
+     @field_validator('updated_at', 'expires_at')
+--- before/AI_SERVER/app/personal_assistant/memory_workflow.py
++++ after/AI_SERVER/app/personal_assistant/memory_workflow.py
+@@ -7,6 +7,7 @@
+ import unicodedata
+ from typing import Literal
+ from uuid import uuid4
++from datetime import datetime, timedelta, timezone
+ 
+ from pydantic import Field
+ 
+@@ -32,6 +33,7 @@
+     lookup_operation_id: str | None = None
+     write_operation_ids: list[str] = Field(default_factory=list)
+     readback_revision: int | None = None
++    expires_at: str | None = None
+     voice_facts: dict[str, str] | None = Field(default=None, repr=False)
+     habit_metadata: dict[str, dict[str, str | None]] | None = Field(default=None, repr=False)
+ 
+@@ -165,7 +167,9 @@
+                 op.stage = op.stage if op.stage in ('CONFIRMED', 'ACKNOWLEDGED') else 'READBACK'
+                 wf.questions.append('Nội dung dự kiến lưu: ' + op.content + '. Bạn đồng ý lưu chứ?')
+             elif not op.selected_ids:
+-                wf.questions.append('Cần đọc và chọn đúng mục/nhóm trí nhớ: ' + (op.query or '(chưa xác định)'))
++                wf.questions.append(('Bạn muốn chọn thông tin nào? ' + '; '.join(
++                    f'{index}. {row.content}' for index,row in enumerate(op.candidates,1))) if op.candidates
++                    else 'Chưa tìm thấy thông tin phù hợp đã ghi nhớ.')
+             elif op.action == 'update' and not op.mode:
+                 op.stage = 'SELECT_MODE'
+                 wf.questions.append('Bạn muốn bổ sung hay thay thế nội dung hiện tại?')
+@@ -194,6 +198,8 @@
+             self._memory_refresh(wf)
+             for op in wf.memory_operations:
+                 if op.stage == 'READBACK':
++                    if op.readback_revision != wf.revision:
++                        op.expires_at = (datetime.now(timezone.utc) + timedelta(seconds=120)).isoformat()
+                     op.readback_revision = wf.revision
+         return await self.store.get(workflow_id, context)
+ 
+@@ -232,6 +238,8 @@
+                         continue
+                     if op.stage != 'READBACK' or op.readback_revision != revision:
+                         raise ValueError('Verified scope and before/after readback required')
++                    if op.expires_at and datetime.fromisoformat(op.expires_at) <= datetime.now(timezone.utc):
++                        raise ValueError('Expired memory confirmation')
+                 used = {o.operation_id for o in wf.memory_operations} | {s.call.operation_id for s in wf.steps}
+                 for op in wf.memory_operations:
+                     if op.stage in ('CONFIRMED', 'ACKNOWLEDGED'):
+@@ -247,6 +255,8 @@
+                             args.update(memory_id=record.id, expected_revision=record.revision)
+                             args.update(expected_memory_type=record_type,
+                                         expected_content=record.content)
++                            if record.updated_at and op.expires_at:
++                                args.update(expected_updated_at=record.updated_at, expires_at=op.expires_at)
+                             if op.action == 'update':
+                                 args['update_mode'] = op.mode
+                             # Proof is issued only after the workflow has passed
+@@ -261,7 +271,8 @@
+                                         memoryId=record.id, expectedType=record_type,
+                                         expectedContent=record.content,
+                                         newType=_memory_type_for_update(record_type, new_content) if op.action == 'update' else None,
+-                                        newContent=new_content))
++                                        newContent=new_content, expectedUpdatedAt=record.updated_at,
++                                        expiresAt=op.expires_at))
+                         if op.action != 'delete':
+                             args['content'] = op.content
+                             if op.voice_facts is not None:
+@@ -388,7 +399,8 @@
+                 op = next(o for o in wf.memory_operations if call.operation_id in o.write_operation_ids)
+                 proofs = frozenset((call.operation_id, p) for p in ('sensitive_data_checked', 'memory_consent', 'content_read_back', 'target_resolved'))
+                 initial_create = (InitialMemoryCreateDispatch(step.confirmed_key)
+-                                  if call.tool_id == 'memory.create' and call.arguments.get('voice_facts')
++                                  if (call.tool_id == 'memory.create' and call.arguments.get('voice_facts')
++                                      or call.tool_id in ('memory.update', 'memory.delete') and callable(context.voice_memory_writer))
+                                   and step.attempts == 0 and step.confirmed_key else None)
+                 ctx = replace(context, dialogue_ready=True, completed_dependencies=frozenset(done),
+                     initial_memory_create_dispatch=initial_create,
+--- before/AI_SERVER/app/personal_assistant/tool_boundary.py
++++ after/AI_SERVER/app/personal_assistant/tool_boundary.py
+@@ -252,7 +252,8 @@
+             return result('FORBIDDEN', 'MEMORY_REVISION_NOT_VERIFIED')
+         first_create = None
+         if call.tool_id in ('memory.create', 'memory.update', 'memory.delete') and not self.can_retry_write(call.tool_id):
+-            if (call.tool_id == 'memory.create' and call.arguments.get('voice_facts')
++            if ((call.tool_id == 'memory.create' and call.arguments.get('voice_facts')
++                 or call.tool_id in ('memory.update', 'memory.delete') and call.arguments.get('confirmation_proof'))
+                     and callable(context.voice_memory_writer) and context.device_id
+                     and context.device_uid and context.device_credential):
+                 first_create = context.initial_memory_create_dispatch
+@@ -354,7 +355,7 @@
+                             return uncertain('UNAVAILABLE', 'MEMORY_CREATE_READBACK_MISMATCH')
+                         return result('SUCCESS', 'BACKEND_CONFIRMED', executed=True,
+                                       data=output.model_dump(mode='json'), outcome='CONFIRMED', receipt=reply.receipt)
+-                    if first_create is not None:
++                    if first_create is not None and call.tool_id == 'memory.create':
+                         return uncertain('UNAVAILABLE', 'MEMORY_CREATE_READBACK_REQUIRED')
+                     scope_matches = (output.memory_id == call.arguments['memory_id']
+                         if call.arguments.get('memory_id') else
+--- before/AI_SERVER/app/personal_assistant/tool_contracts.py
++++ after/AI_SERVER/app/personal_assistant/tool_contracts.py
+@@ -247,6 +247,8 @@
+     expected_memory_type: str | None = Field(default=None, repr=False)
+     expected_content: str | None = Field(default=None, repr=False)
+     confirmation_proof: str | None = Field(default=None, repr=False)
++    expected_updated_at: str | None = None
++    expires_at: str | None = None
+ 
+     @field_validator('content')
+     @classmethod
+@@ -261,6 +263,8 @@
+     expected_memory_type: str | None = Field(default=None, repr=False)
+     expected_content: str | None = Field(default=None, repr=False)
+     confirmation_proof: str | None = Field(default=None, repr=False)
++    expected_updated_at: str | None = None
++    expires_at: str | None = None
+ 
+ 
+ class MemoryProposalOutput(StrictModel):
+--- before/AI_SERVER/app/personal_assistant/tool_registry.py
++++ after/AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -113,9 +113,9 @@
+     _spec('memory.query', 'PA-04', MemoryQueryArgs, read=True, output=MemoryQueryOutput,
+           status='AVAILABLE'),
+     _spec('memory.update', 'PA-04', c.MemoryUpdateArgs,
+-          output=c.MemoryMutationOutput,
++          output=c.MemoryMutationOutput, status='AVAILABLE',
+           prerequisites=('target_resolved', 'sensitive_data_checked', 'memory_consent', 'content_read_back')),
+-    _spec('memory.delete', 'PA-04', c.MemoryDeleteArgs, output=c.MemoryMutationOutput,
++    _spec('memory.delete', 'PA-04', c.MemoryDeleteArgs, output=c.MemoryMutationOutput, status='AVAILABLE',
+           prerequisites=('target_resolved', 'content_read_back')),
+     _spec('plan.create', 'PA-06', c.PlanCreateArgs,
+           prerequisites=('conflict_checked', 'conflict_decision_if_needed', 'content_read_back')),
+--- before/AI_SERVER/app/services/live_local.py
++++ after/AI_SERVER/app/services/live_local.py
+@@ -8,7 +8,7 @@
+ from app.clients.local.voice import OPUS_FORMAT
+ from app.core.llm_config import LLMSettings
+ from app.models.llm import Message
+-from app.clients.backend import BackendError
++from app.clients.backend import BackendCode, BackendError
+ from app.models.tts import PlaybackLimits, TTSConfig
+ from app.services.audio_context import AudioContext, VoiceDeadlines
+ from app.services.backend_execution import QuotaLLMAdapter
+@@ -24,6 +24,7 @@
+     _memory_read_error,
+     voice_memory_consent_prompt, voice_memory_create,
+     voice_memory_create_from_semantic_analysis,
++    voice_memory_change,
+ )
+ from app.services.reminder_voice import handle_deadline_receipt, handle_reminder_receipt
+ from app.personal_assistant.backend_schedule import BackendScheduleAdapter
+@@ -632,7 +633,19 @@
+             finally:
+                 await memory_sessions.finish(*memory_key, transcript, None, **memory_device)
+         if op.feature == 'PA-04' and op.action in ('update', 'delete'):
+-            return 'Phiên giọng nói chưa hỗ trợ thực thi sửa hoặc xóa trí nhớ.'
++            if memory_dialogue is None or memory_sessions is None or proof is None:
++                return 'Phiên thiết bị chưa sẵn sàng để thay đổi trí nhớ.'
++            await memory_sessions.claim(*memory_key, **memory_device)
++            try:
++                if await memory_sessions.pending(*memory_key, **memory_device) is not None:
++                    return 'Phiên đang có yêu cầu ghi nhớ chờ xử lý.'
++                result = await memory_dialogue.turn(transcript,key=session.key,timezone=analysis.timezone,
++                    context=audio_context,analysis=analysis,trusted_context=memory_write_context(),
++                    classified_confirmation=ConfirmationKind.OTHER)
++                await memory_sessions.save_pending(*memory_key,result,**memory_device)
++                return ' '.join(result.questions)
++            finally:
++                await memory_sessions.finish(*memory_key,transcript,None,**memory_device)
+         if op.feature == 'PA-06' and op.action in ('cancel','delete'):
+             return await handle_validated_analysis(analysis, read_features=())
+         if op.feature == 'PA-06' and op.action in ('update', 'query'):
+@@ -666,12 +679,22 @@
+         return 'Phiên này chưa hỗ trợ chuyển yêu cầu đã phân tích sang thao tác đó.'
+ 
+     def memory_write_context():
++        bound_key = session.key
++        async def verified_memory(request_context, *, write=None, habit_metadata=None):
++            if (not getattr(session,'valid',False) or session.key != bound_key
++                    or (bound_key.user_id,bound_key.session_id) != memory_key):
++                raise BackendError(BackendCode.BINDING)
++            result = await session.personal_memory(request_context,write=write,habit_metadata=habit_metadata)
++            request_context.check()
++            if session.key != bound_key or not getattr(session,'valid',False):
++                raise BackendError(BackendCode.BINDING)
++            return result
+         return TrustedToolContext(*memory_key, voice_session_id,
+-            device_id=session.key.device_id, allowed_tools=frozenset({'memory.create'}),
++            device_id=session.key.device_id, allowed_tools=frozenset({'memory.create','memory.query','memory.update','memory.delete'}),
+             device_uid=getattr(proof, 'deviceUid', None),
+             device_credential=proof.credential.get_secret_value() if proof is not None else None,
+-            voice_memory_writer=(getattr(session, 'personal_memory', None)
+-                                 if proof is not None and getattr(session, 'valid', False) else None))
++            voice_memory_writer=(verified_memory if callable(getattr(session,'personal_memory',None))
++                                 and proof is not None and getattr(session, 'valid', False) else None))
+ 
+     def pending_routes():
+         targets = {domain: snapshot for domain in ('calendar', 'task')
+@@ -1426,7 +1449,14 @@
+         read_memory = (not memory_mutation and not explicit_memory_save
+                        and may_be_personal_memory_query(transcript))
+         voice_create = voice_memory_create(transcript, timezone)
+-        semantic_analysis = None
++        semantic_analysis = voice_memory_change(transcript, timezone) if memory_mutation else None
++        if semantic_analysis and re.search(r'\bthông tin đó\b',transcript,re.I):
++            previous = calendar_workflow._recent_queries.get(calendar_workflow._key(context))
++            if (not previous or previous[1] not in ('memory','habit','preference') or len(previous[2]) != 1
++                    or not previous[2][0] or not (previous[2][0].get('id') or previous[2][0].get('key'))):
++                return await handled('memory_workflow','Bạn muốn quên thông tin nào đã ghi nhớ?')
++            record = previous[2][0]
++            semantic_analysis.operations[0].entities.target_query = ('id:'+record['id'] if record.get('id') else 'key:'+record['key'])
+         semantic_key = session.key
+         semantic_memory_create = (
+             voice_create is None
+@@ -1617,11 +1647,12 @@
+                                     context=audio_context, operation='memory.create',
+                                     workflow_state=getattr(result, 'workflow_status', None) or result.status,
+                                     confirmation=result.confirmation or 'UNCONFIRMED')
+-                    except (KeyError, PermissionError, ValueError):
++                    except (KeyError, PermissionError, ValueError, RuntimeError):
+                         trace_event('pa04.memory.workflow', 'ERROR', started_at=workflow_started,
+                                     context=audio_context, operation='memory.create',
+                                     error_category='workflow_rejected')
+-                        if voice_create is None and not (pending and pending.voice_memory_facts):
++                        if (voice_create is None and not (pending and pending.voice_memory_facts)
++                                and not (pending and all(op.feature=='PA-04' and op.action in ('update','delete') for op in pending.analysis.operations))):
+                             raise
+                         await memory_sessions.save_pending(*memory_key, None, **memory_device)
+                         return await handled('memory_workflow', 'Yêu cầu ghi nhớ chưa sẵn sàng. Chưa có xác nhận lưu.')
+@@ -1654,7 +1685,13 @@
+                             reply = ' '.join(result.questions)
+                         return await handled('memory_workflow', reply)
+                     else:
+-                        await memory_sessions.save_pending(*memory_key, result, **memory_device)
++                        terminal = result.status == 'CANCELLED' or result.confirmation == 'CONFIRMED'
++                        await memory_sessions.save_pending(*memory_key, None if terminal else result, **memory_device)
++                        if result.workflow_status == 'COMPLETED':
++                            return await handled('memory_workflow', 'Đã cập nhật thông tin ghi nhớ.' if
++                                result.analysis.operations[0].action == 'update' else 'Đã xóa thông tin ghi nhớ.')
++                        if result.confirmation == 'CONFIRMED':
++                            return await handled('memory_workflow','Chưa xác minh được thay đổi. Tôi không gửi lại thao tác.')
+                         return await handled('memory_workflow', ' '.join(result.questions) or None)
+             finally:
+                 cleanup_started = time.monotonic()
+--- before/AI_SERVER/app/services/memory_confirmation.py
++++ after/AI_SERVER/app/services/memory_confirmation.py
+@@ -23,6 +23,8 @@
+     expectedContent: str
+     newType: str | None = None
+     newContent: str | None = None
++    expectedUpdatedAt: str | None = None
++    expiresAt: str | None = None
+ 
+     def payload(self) -> bytes:
+         values = {k: v for k, v in self.__dict__.items() if v is not None}
+--- before/AI_SERVER/app/services/voice_memory.py
++++ after/AI_SERVER/app/services/voice_memory.py
+@@ -148,7 +148,51 @@
+ 
+ 
+ def asks_to_manage_memory(text):
+-    return bool(_MANAGEMENT.search(_n(text)))
++    return bool(_MANAGEMENT.search(_n(text))) or voice_memory_change(text, 'Asia/Ho_Chi_Minh') is not None
++
++
++def voice_memory_change(text, timezone):
++    """Deterministic attribute changes; resolution/permission stay in MemoryWorkflow."""
++    from app.personal_assistant.schema import Analysis, Operation, Entities, MemoryUnderstanding
++    value = re.sub(rf'^{_PROFILE_GREETING}', '', _n(text), flags=re.I).strip(' .!?')
++    action = 'update'
++    target = content = None
++    category = None
++    deletion = re.fullmatch(r'(?:(?:hãy|vui lòng)\s+)?(?:quên|xóa|xoá)\s+(.+?)(?:\s+đi)?', value, re.I)
++    if deletion and re.search(r'nơi|sống|sở thích|thói quen|thức dậy|đi ngủ|thông tin đó', deletion[1], re.I):
++        action, target = 'delete', deletion[1]
++    else:
++        residence = re.fullmatch(r'(?:tôi|mình)\s+chuyển(?:\s+đến)?\s+sống\s+(?:ở|tại)\s+(.+?)(?:\s+rồi)?', value, re.I)
++        preference = re.fullmatch(r'(?:tôi|mình)\s+không\s+còn\s+thích\s+(.+?)\s+nữa[,;]?\s*'
++                                  r'(?:hãy\s+)?(?:cập nhật|đổi|thay)\s+(?:thành|sang)\s+(.+)', value, re.I)
++        routine = re.fullmatch(r'(?:(?:hãy|vui lòng)\s+)?(?:đổi|sửa|cập nhật)\s+giờ\s+(thức dậy|đi ngủ)'
++                               r'(?:\s+của\s+(?:tôi|mình))?\s+(?:thành|sang)\s+(.+)', value, re.I)
++        if not routine:
++            routine = re.fullmatch(r'(?:bây giờ|hiện tại)\s+(?:tôi|mình)\s+(?:thường\s+)?'
++                                   r'(thức dậy|đi ngủ)\s+lúc\s+(.+)', value, re.I)
++        if residence:
++            target, content, category = 'nơi sống', residence[1], 'personal_information'
++        elif preference:
++            target, content, category = 'sở thích '+preference[1], preference[2], 'preference'
++        elif routine:
++            from app.services.calendar_voice import CalendarVoiceWorkflow
++            clock = re.fullmatch(CalendarVoiceWorkflow._CLOCK, routine[2], re.I)
++            parsed = CalendarVoiceWorkflow._clock_value(*clock.groups()) if clock else None
++            if not parsed:
++                return None
++            target, category = routine[1], 'habit'
++            content = f'{target} lúc {parsed[0]:02d}:{parsed[1]:02d}'
++    if not target:
++        return None
++    if category is None:
++        category = 'preference' if 'sở thích' in target.casefold() else 'habit' if re.search(r'thói quen|thức dậy|đi ngủ',target,re.I) else 'personal_information'
++    op=Operation(id='op1',feature='PA-04',action=action,intent='thay đổi trí nhớ',source_text=text,
++        entities=Entities(category=category,target_query=target,content=content),
++        memory=MemoryUnderstanding(interaction='update_request' if action=='update' else 'delete_request'))
++    from app.personal_assistant.memory_understanding import guard_memory
++    guard_memory(op)
++    return Analysis(raw_input=text,scope='pa',operations=[op],timezone=timezone,
++                    reference_time=datetime.now(ZoneInfo(timezone)),model='direct-memory-change')
+ 
+ 
+ def voice_memory_consent_prompt(facts):
+@@ -413,6 +457,10 @@
+             answers[category] = f'{label} của bạn: ' + '; '.join(
+                 f"{index}. {row['value']}" for index, row in enumerate(rows[:10], 1)) + (
+                 '. Tôi chỉ đọc 10 mục đầu.' if len(rows) > 10 else '.')
++    elif on_rows is not None and len(queried) == 1 and queried[0] in ('name','residence'):
++        selected = [row for row in rows if row['key'] == 'profile.'+queried[0]]
++        if selected:
++            on_rows('memory', selected)
+     metadata = getattr(result, 'habitMetadata', {}) or {}
+     if 'habit' in queried and metadata:
+         details = []
+--- before/AI_SERVER/tests/test_memory_crud_31l1.py
++++ after/AI_SERVER/tests/test_memory_crud_31l1.py
+@@ -0,0 +1,46 @@
++import asyncio
++from datetime import datetime, timezone
++import pytest
++from app.services.voice_memory import voice_memory_change
++from tests.test_pa_memory_workflow import engine,ctx,analysis
++
++
++@pytest.mark.parametrize('text,action,target,content',[
++    ('Tôi chuyển đến sống ở Huế rồi.','update','nơi sống','Huế'),
++    ('Mình chuyển đến sống tại Hà Nội.','update','nơi sống','Hà Nội'),
++    ('Hãy đổi giờ thức dậy của tôi thành 7 giờ sáng.','update','thức dậy','thức dậy lúc 07:00'),
++    ('Bây giờ tôi thường đi ngủ lúc 10 giờ 30 tối.','update','đi ngủ','đi ngủ lúc 22:30'),
++    ('Tôi không còn thích cầu lông nữa, hãy cập nhật thành bơi lội.','update','sở thích cầu lông','bơi lội'),
++    ('Hãy quên thông tin nơi tôi sống.','delete','thông tin nơi tôi sống',None),
++    ('Xóa sở thích cầu lông của tôi.','delete','sở thích cầu lông của tôi',None),
++    ('Xóa toàn bộ sở thích đã ghi nhớ.','delete','toàn bộ sở thích đã ghi nhớ',None),
++])
++def test_direct_change_uses_existing_operation_contract(text,action,target,content):
++    result=voice_memory_change(text,'Asia/Ho_Chi_Minh')
++    op=result.operations[0]
++    assert op.action==action and op.entities.target_query==target and op.entities.content==content
++    assert not result.executed
++
++
++@pytest.mark.parametrize('text', ['Tôi thường đi ngủ lúc 23:00.',
++    'Hãy đổi giờ thức dậy của tôi thành 29 giờ sáng.',
++    'Xóa lịch học ngày mai.', 'Hủy bản nháp ghi nhớ.', 'Mẹ tôi chuyển đến sống ở Huế.'])
++def test_other_scope_or_invalid_time_is_not_memory_mutation(text):
++    assert voice_memory_change(text,'Asia/Ho_Chi_Minh') is None
++
++
++def test_expired_workflow_cannot_mint_confirmation_or_dispatch(monkeypatch):
++    async def run():
++        service,backend=engine(monkeypatch)
++        context=ctx()
++        wf=await service.sync_memory(analysis('update',content='uống trà',query='đồ uống'),context)
++        wf=await service.run(wf.id,context)
++        wf=await service.select_memory(wf.id,context,revision=wf.revision,operation_id='op1',record_ids=['m1'],mode='replace')
++        wf=await service.memory_readback(wf.id,context,revision=wf.revision)
++        async with service.store.edit(wf.id,context) as current:
++            current.memory_operations[0].expires_at='2000-01-01T00:00:00+00:00'
++        before=len(backend.calls)
++        with pytest.raises(ValueError,match='Expired'):
++            await service.confirm_memory(wf.id,context,revision=wf.revision)
++        assert len(backend.calls)==before
++    asyncio.run(run())
+--- before/BE/test/memory-voice-31l1.spec.ts
++++ after/BE/test/memory-voice-31l1.spec.ts
+@@ -0,0 +1,48 @@
++import { ConfigService } from '@nestjs/config';
++import { createHmac } from 'node:crypto';
++import { MemoryConfirmationService } from '../src/modules/devices/memory-confirmation.service';
++import { MemoryUpdateConfirmationBinding } from '../src/modules/devices/memory-update-confirmation';
++import { OwnershipTransaction } from '../src/modules/devices/ownership.repository';
++
++const secret = 'isolated-memory-unit-secret';
++const binding: MemoryUpdateConfirmationBinding = {operation:'memory.update', ownerId:'9', deviceId:'4',
++  memoryId:'10', expectedType:'profile.residence', expectedContent:'Đà Nẵng',newType:'profile.residence',newContent:'Huế',
++  expectedUpdatedAt:'2026-12-01T00:00:00.000Z'};
++function proof(value:MemoryUpdateConfirmationBinding) {
++  return createHmac('sha256',secret).update(JSON.stringify(value,Object.keys(value).sort())).digest('base64url');
++}
++describe('device Memory confirmation snapshot and expiry',()=>{
++  it.each([-1000,301000])('rejects expired or excessive expiry (%s)',async offset=>{
++    const service=new MemoryConfirmationService({get:()=>secret} as unknown as ConfigService);
++    const value={...binding,expiresAt:new Date(Date.now()+offset).toISOString()};
++    expect(await service.verifyAndConsume(proof(value),value)).toBe(false);
++  });
++  it('binds owner/device/snapshot and consumes an accepted proof once',async()=>{
++    const service=new MemoryConfirmationService({get:()=>secret} as unknown as ConfigService);
++    const value={...binding,expiresAt:new Date(Date.now()+120000).toISOString()};
++    expect(await service.verifyAndConsume(proof(value),{...value,ownerId:'10'})).toBe(false);
++    expect(await service.verifyAndConsume(proof(value),{...value,deviceId:'5'})).toBe(false);
++    expect(await service.verifyAndConsume(proof(value),value)).toBe(true);
++    expect(await service.verifyAndConsume(proof(value),value)).toBe(false);
++  });
++  it('checks updated_at under the same mutation transaction before writing',async()=>{
++    const execute=jest.fn().mockResolvedValue([[{memory_type:binding.expectedType,content:binding.expectedContent,
++      updated_at:new Date('2026-12-02T00:00:00.000Z')}]]);
++    const tx=Object.create(OwnershipTransaction.prototype) as OwnershipTransaction;
++    Object.assign(tx,{connection:{execute}});
++    await expect(tx.updateSelectiveMemory(binding)).rejects.toMatchObject({status:409});
++    expect(execute).toHaveBeenCalledTimes(1);
++  });
++  it('replaces stale habit clock metadata in the existing update',async()=>{
++    const kind='habit.item.0123456789abcdef';
++    const execute=jest.fn().mockResolvedValueOnce([[{memory_type:kind,content:'thức dậy lúc 06:00'}]])
++      .mockResolvedValueOnce([[]]).mockResolvedValueOnce([{affectedRows:1}])
++      .mockResolvedValueOnce([[{id:'10',memory_type:kind,content:'thức dậy lúc 07:00'}]]);
++    const tx=Object.create(OwnershipTransaction.prototype) as OwnershipTransaction;
++    Object.assign(tx,{connection:{execute}});
++    await tx.updateSelectiveMemory({...binding,expectedUpdatedAt:undefined,expectedType:kind,newType:kind,
++      expectedContent:'thức dậy lúc 06:00',newContent:'thức dậy lúc 07:00'});
++    expect(execute.mock.calls[2][0]).toContain('habit_time = ?, habit_period = NULL');
++    expect(execute.mock.calls[2][1]).toContain('07:00');
++  });
++});

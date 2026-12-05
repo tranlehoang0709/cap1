@@ -1,0 +1,1379 @@
+--- a/AI_SERVER/app/clients/local/llama.py
++++ b/AI_SERVER/app/clients/local/llama.py
+@@ -11,7 +11,8 @@
+ 
+ from app.core.runtime_config import LocalLLMSettings
+ from app.models.audio import AudioError, ErrorCode
+-from app.models.llm import LLMError, LLMErrorCode, ProviderDelta, ProviderDone, Usage
++from app.models.llm import (LLMError, LLMErrorCode, ProviderDelta, ProviderDone, Usage,
++                            NativeToolCall, ProviderToolCall)
+ 
+ 
+ class LocalLLMError(RuntimeError):
+@@ -102,8 +103,16 @@
+             model = await context.run(self.discover_model)
+             messages = [{"role": "system", "content": request.system_prompt +
+                          "\nLuôn trả lời bằng tiếng Việt."}]
+-            messages.extend({"role": item.role, "content": item.text} for item in request.history)
+-            messages.append({"role": "user", "content": request.transcript})
++            for item in request.history:
++                message = {"role": item.role, "content": item.text}
++                if item.tool_calls:
++                    message['tool_calls'] = [{'id': call.id, 'type': 'function',
++                        'function': {'name': call.name, 'arguments': call.arguments}} for call in item.tool_calls]
++                if item.tool_call_id:
++                    message['tool_call_id'] = item.tool_call_id
++                messages.append(message)
++            if not request.continuation:
++                messages.append({"role": "user", "content": request.transcript})
+             if response_schema is None:
+                 now = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
+                 tomorrow = now + timedelta(days=1)
+@@ -117,7 +126,11 @@
+                     "giờ hiện tại và thời gian tương đối; trả lời đúng trọng tâm thay vì lời chúc chung chung. "
+                     "Thông tin này không cung cấp quyền truy cập tin tức trực tiếp khác."
+                 )
+-            approximate_tokens = sum(len(item["content"]) for item in messages) // 4 + request.config.max_output_tokens
++            input_chars = (len(json.dumps(messages, ensure_ascii=False))
++                           + len(json.dumps(request.tools, ensure_ascii=False))
++                           if request.tools or any(item.tool_calls for item in request.history)
++                           else sum(len(item['content']) for item in messages))
++            approximate_tokens = input_chars // 4 + request.config.max_output_tokens
+             if approximate_tokens > self.settings.max_context_tokens:
+                 raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
+             client = self._http()
+@@ -137,6 +150,10 @@
+                 payload["response_format"] = {"type": "json_schema", "json_schema": {
+                     "name": "pa_interpretation", "schema": response_schema}}
+                 payload["max_tokens"] = min(request.config.max_output_tokens, 4096)
++            if request.tools:
++                if response_schema is not None:
++                    raise LLMError(LLMErrorCode.INVALID_INPUT)
++                payload.update(tools=list(request.tools), tool_choice=request.tool_choice)
+             outgoing = client.build_request("POST", self.settings.base_url + "/chat/completions",
+                                             headers=self._headers(), json=payload)
+             business = response_schema is not None and context.is_business_inference
+@@ -171,6 +188,7 @@
+                 pa01_delete_diagnostic('gemma.request', request_id=request.turn_id,
+                                        phase='headers', elapsed_ms=(time.monotonic() - request_started) * 1000)
+             done = False
++            calls = {}
+             async for line in self._lines(response, context):
+                 if not line.startswith("data:"):
+                     continue
+@@ -190,6 +208,26 @@
+                     choices = event.get("choices", [])
+                     if choices:
+                         choice = choices[0]
++                        for fragment in choice.get('delta', {}).get('tool_calls', []):
++                            index = fragment.get('index')
++                            if type(index) is not int or not 0 <= index < 4 or not request.tools:
++                                raise LLMError(LLMErrorCode.INVALID_STREAM)
++                            current = calls.setdefault(index, {'id': '', 'name': '', 'arguments': ''})
++                            if fragment.get('type', 'function') != 'function':
++                                raise LLMError(LLMErrorCode.INVALID_STREAM)
++                            if fragment.get('id'):
++                                if current['id'] and current['id'] != fragment['id']:
++                                    raise LLMError(LLMErrorCode.INVALID_STREAM)
++                                current['id'] = fragment['id']
++                            function = fragment.get('function', {})
++                            for name in ('name', 'arguments'):
++                                part = function.get(name, '')
++                                if not isinstance(part, str):
++                                    raise LLMError(LLMErrorCode.INVALID_STREAM)
++                                current[name] += part
++                            if (len(current['arguments']) > 16000 or len(current['name']) > 128
++                                    or not isinstance(current['id'], str) or len(current['id']) > 128):
++                                raise LLMError(LLMErrorCode.INVALID_STREAM)
+                         text = choice.get("delta", {}).get("content")
+                         reasoning = choice.get('delta', {}).get('reasoning_content')
+                         if isinstance(reasoning, str):
+@@ -200,11 +238,24 @@
+                             yield ProviderDelta(text)
+                         finish = choice.get("finish_reason")
+                         if finish is not None:
+-                            done = finish == "stop"
+-                            reason = "completed" if done else ("token_limit" if finish == "length" else "incomplete")
++                            done = finish in ('stop', 'tool_calls')
++                            reason = ('tool_calls' if finish == 'tool_calls' else 'completed' if done
++                                      else 'token_limit' if finish == 'length' else 'incomplete')
+                 except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+                     raise LLMError(LLMErrorCode.INVALID_STREAM) from None
+             if 'reason' not in locals():
++                raise LLMError(LLMErrorCode.INVALID_STREAM)
++            if reason == 'tool_calls':
++                if not calls or sorted(calls) != list(range(len(calls))):
++                    raise LLMError(LLMErrorCode.INVALID_STREAM)
++                parsed = [NativeToolCall(value['id'], value['name'], value['arguments'])
++                          for _, value in sorted(calls.items())]
++                allowed = {item['function']['name'] for item in request.tools}
++                if len({call.id for call in parsed}) != len(parsed) or any(call.name not in allowed for call in parsed):
++                    raise LLMError(LLMErrorCode.INVALID_STREAM)
++                for call in parsed:
++                    yield ProviderToolCall(call)
++            elif calls and done:
+                 raise LLMError(LLMErrorCode.INVALID_STREAM)
+             yield ProviderDone(done, reason, usage)
+         except LLMError:
+--- a/AI_SERVER/app/models/llm.py
++++ b/AI_SERVER/app/models/llm.py
+@@ -2,6 +2,7 @@
+ 
+ from dataclasses import dataclass
+ from enum import StrEnum
++import json
+ 
+ from app.core.llm_config import LLMSettings
+ 
+@@ -43,12 +44,51 @@
+ 
+ 
+ @dataclass(frozen=True)
++class NativeToolCall:
++    id: str
++    name: str
++    arguments: str
++
++    def __post_init__(self):
++        if (not isinstance(self.id, str) or not 0 < len(self.id) <= 128
++                or not isinstance(self.name, str) or not 0 < len(self.name) <= 128
++                or not isinstance(self.arguments, str) or len(self.arguments) > 16000):
++            raise LLMError(LLMErrorCode.INVALID_STREAM)
++        try:
++            def unique_object(pairs):
++                result = {}
++                for key, item in pairs:
++                    if key in result:
++                        raise ValueError('Duplicate argument key')
++                    result[key] = item
++                return result
++
++            def invalid_constant(value):
++                raise ValueError('Non-JSON numeric constant')
++
++            value = json.loads(self.arguments, object_pairs_hook=unique_object,
++                               parse_constant=invalid_constant)
++        except (ValueError, TypeError, RecursionError):
++            raise LLMError(LLMErrorCode.INVALID_STREAM) from None
++        if not isinstance(value, dict):
++            raise LLMError(LLMErrorCode.INVALID_STREAM)
++
++
++@dataclass(frozen=True)
+ class Message:
+     role: str
+     text: str
++    tool_calls: tuple[NativeToolCall, ...] = ()
++    tool_call_id: str | None = None
+ 
+     def __post_init__(self):
+-        if self.role not in ("user", "assistant") or not isinstance(self.text, str):
++        if (self.role not in ("user", "assistant", "tool") or not isinstance(self.text, str)
++                or not isinstance(self.tool_calls, tuple) or len(self.tool_calls) > 4
++                or any(not isinstance(call, NativeToolCall) for call in self.tool_calls)
++                or (self.tool_calls and self.role != 'assistant')
++                or ((self.role == 'tool') != bool(self.tool_call_id))
++                or (self.tool_call_id is not None and (not isinstance(self.tool_call_id, str)
++                                                       or len(self.tool_call_id) > 128))):
+             raise LLMError(LLMErrorCode.INVALID_INPUT)
+ 
+ 
+@@ -60,13 +100,29 @@
+     system_prompt: str
+     history: tuple[Message, ...]
+     config: LLMSettings
++    tools: tuple[dict, ...] = ()
++    tool_choice: str = 'auto'
++    continuation: bool = False
+ 
+     def __post_init__(self):
+         if (not isinstance(self.key, ConversationKey) or not isinstance(self.turn_id, str) or not self.turn_id.strip()
+             or not isinstance(self.transcript, str) or not self.transcript.strip()
+             or not isinstance(self.system_prompt, str) or not isinstance(self.history, tuple)
+             or any(not isinstance(message, Message) for message in self.history)
+-            or not isinstance(self.config, LLMSettings)):
++            or not isinstance(self.config, LLMSettings)
++            or not isinstance(self.tools, tuple) or len(self.tools) > 32
++            or self.tool_choice != 'auto' or type(self.continuation) is not bool
++            or (self.continuation and (not self.history or self.history[-1].role != 'tool'))):
++            raise LLMError(LLMErrorCode.INVALID_INPUT)
++        names = []
++        for tool in self.tools:
++            function = tool.get('function') if isinstance(tool, dict) else None
++            if (not isinstance(function, dict) or tool.get('type') != 'function'
++                    or not isinstance(function.get('name'), str) or not function['name']
++                    or not isinstance(function.get('parameters'), dict)):
++                raise LLMError(LLMErrorCode.INVALID_INPUT)
++            names.append(function['name'])
++        if len(set(names)) != len(names):
+             raise LLMError(LLMErrorCode.INVALID_INPUT)
+ 
+ 
+@@ -94,14 +150,23 @@
+ 
+ 
+ @dataclass(frozen=True)
++class ProviderToolCall:
++    call: NativeToolCall
++
++    def __post_init__(self):
++        if not isinstance(self.call, NativeToolCall):
++            raise LLMError(LLMErrorCode.INVALID_STREAM)
++
++
++@dataclass(frozen=True)
+ class ProviderDone:
+     complete: bool
+     reason: str
+     usage: Usage | None = None
+ 
+     def __post_init__(self):
+-        if (type(self.complete) is not bool or self.reason not in ("completed", "token_limit", "incomplete", "output_limit")
+-            or self.complete != (self.reason == "completed")
++        if (type(self.complete) is not bool or self.reason not in ("completed", "tool_calls", "token_limit", "incomplete", "output_limit")
++            or self.complete != (self.reason in ("completed", "tool_calls"))
+             or (self.usage is not None and not isinstance(self.usage, Usage))):
+             raise LLMError(LLMErrorCode.INVALID_STREAM)
+ 
+--- a/AI_SERVER/app/personal_assistant/dialogue.py
++++ b/AI_SERVER/app/personal_assistant/dialogue.py
+@@ -321,7 +321,10 @@
+         operation_sources = {op.source_text for op in pending.analysis.operations}
+         retained = []
+         seen = {content}
+-        for user, answer in reversed(tuple(zip(history[::2], history[1::2]))):
++        # Tool envelopes are transport history, not user/assistant utterances.
++        utterances = tuple(message for message in history
++                           if message.role in ('user', 'assistant') and not message.tool_calls)
++        for user, answer in reversed(tuple(zip(utterances[::2], utterances[1::2]))):
+             if (user.role != 'user' or answer.role != 'assistant'
+                     or answer.text not in snapshot['questions']
+                     or user.text not in operation_sources or user.text in seen):
+--- a/AI_SERVER/app/personal_assistant/tool_registry.py
++++ b/AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -151,3 +151,106 @@
+ 
+ def get_tool(tool_id):
+     return TOOLS.get(tool_id)
++
++
++# Native names are aliases of existing operations, never arbitrary API names.
++# Publication requires an explicit per-session capability allowlist.
++_NATIVE = {
++    'schedule_query': ('schedule.query', 'PA-08', 'query', ('target_query',)),
++    'memory_query': ('memory.query', 'PA-04', 'query', ('target_query', 'category')),
++    'task_query': ('task.query', 'PA-10', 'query', ('target_query', 'status', 'priority')),
++    'task_progress_query': ('task.query', 'PA-12', 'query', ('target_query',)),
++    'task_unfinished_query': ('task.unfinished_query', 'PA-15', 'query', ('target_query',)),
++    'reminder_query': ('reminder.query', 'PA-02', 'query', ('target_query',)),
++    'planning_query': ('plan.query', 'PA-06', 'query', ('target_query',)),
++    'reporting_query': ('report.generate', 'PA-18', 'query', ()),
++    'memory_create_proposal': ('memory.create', 'PA-04', 'propose', ('content', 'category')),
++    'memory_update_proposal': ('memory.update', 'PA-04', 'update', ('target_query', 'content', 'category')),
++    'memory_delete_proposal': ('memory.delete', 'PA-04', 'delete', ('target_query', 'category')),
++    'event_create_proposal': ('event.create', 'PA-01', 'create', ('title',)),
++    'event_update_proposal': ('event.update', 'PA-01', 'update', ('target_query',)),
++    'event_delete_proposal': ('event.delete', 'PA-01', 'delete', ('target_query',)),
++    'task_create_proposal': ('task.create', 'PA-10', 'create', ('title', 'priority')),
++    'task_update_proposal': ('task.update', 'PA-10', 'update', ('target_query', 'content', 'status', 'priority')),
++    'reminder_update_proposal': ('reminder.update', 'PA-02', 'update', ('target_query', 'reminder_offset_minutes')),
++}
++
++
++def native_tool_definitions(allowed_tools, *, proposals=False):
++    """Expose only caller-verified workflow capabilities; no authority in JSON."""
++    from app.personal_assistant.schema import Entities
++    properties = Entities.model_json_schema()['properties']
++    tools = []
++    for name, (tool_id, feature, action, fields) in _NATIVE.items():
++        if tool_id not in allowed_tools or (action != 'query' and not proposals):
++            continue
++        # The original transcript already belongs to the request. Do not ask
++        # the model to regenerate it as an argument or make it authoritative.
++        args = {'query': dict(c.QueryArgs.model_json_schema()['properties']['query'])}
++        for field in fields:
++            schema = properties[field]
++            if 'anyOf' in schema:
++                schema = next(v for v in schema['anyOf'] if v.get('type') != 'null')
++            args[field] = {k: v for k, v in schema.items() if k not in ('default', 'title')}
++        args['period_text'] = {'type': 'string', 'maxLength': 300,
++                              'description': 'Exact date/period words from the request; omit if absent.'}
++        description = get_tool(tool_id).purpose
++        if action != 'query':
++            description += '. Prepare a proposal only. Server asks for consent/confirmation before writing.'
++        tools.append({'type': 'function', 'function': {'name': name, 'description': description,
++            'parameters': {'type': 'object', 'properties': args, 'required': [],
++                           'additionalProperties': False}}})
++    return tuple(tools)
++
++
++def native_tool_analysis(call, request, allowed_tools, *, proposals=False):
++    """Adapt grounded arguments to the existing validated semantic bridge."""
++    import json
++    from datetime import datetime
++    from zoneinfo import ZoneInfo
++    from app.personal_assistant.schema import Entities, Temporal, Operation, Interpretation, MemoryUnderstanding
++    from app.personal_assistant.understanding import guard, quoted_span
++    definition = next((t for t in native_tool_definitions(allowed_tools, proposals=proposals)
++                       if t['function']['name'] == call.name), None)
++    if definition is None:
++        raise ValueError('Tool is not authorized for this session')
++    args = json.loads(call.arguments)
++    permitted = definition['function']['parameters']['properties']
++    if set(args) - set(permitted):
++        raise ValueError('Tool arguments must quote this user turn')
++    if 'query' in args and (not isinstance(args['query'], str) or not args['query'].strip()
++                            or len(args['query']) > 16000):
++        raise ValueError('Invalid query text')
++    # A query paraphrase is descriptive only; all lookup dates and grounding
++    # below use the original request, never the model's rewritten sentence.
++    _, feature, action, fields = _NATIVE[call.name]
++    values = {k: args[k] for k in fields if k in args}
++    for field in ('target_query', 'title', 'content'):
++        if field in values:
++            value = values[field]
++            if not isinstance(value, str) or not value:
++                raise ValueError('Ungrounded field')
++            quote = quoted_span(value, request.transcript)
++            if quote.casefold() != value.casefold():
++                raise ValueError('Non-contiguous native field')
++            values[field] = quote
++    period = args.get('period_text')
++    if period is not None and (not isinstance(period, str) or not period or period not in request.transcript):
++        raise ValueError('Ungrounded temporal evidence')
++    entities = Entities.model_validate(values)
++    if period:
++        entities.start = Temporal(raw=period)
++    memory = None
++    if feature == 'PA-04':
++        memory = MemoryUnderstanding(interaction={
++            'query': 'query_request', 'propose': 'statement',
++            'update': 'update_request', 'delete': 'delete_request'}[action])
++    operation = Operation(id='op1', intent=request.transcript[:300], source_text=request.transcript,
++                          feature=feature, action=action, entities=entities, memory=memory)
++    analysis = guard(Interpretation(scope='pa', operations=[operation]), request.transcript,
++                     datetime.now(ZoneInfo('Asia/Ho_Chi_Minh')), 'Asia/Ho_Chi_Minh', request.config.model)
++    # Guard hydrates the full internal model. Restore sparse patch semantics
++    # before the existing workflows inspect model_fields_set for allowed edits.
++    for op in analysis.operations:
++        op.entities = Entities.model_validate(op.entities.model_dump(exclude_none=True, exclude_defaults=True))
++    return analysis
+--- a/AI_SERVER/app/services/backend_execution.py
++++ b/AI_SERVER/app/services/backend_execution.py
+@@ -4,12 +4,13 @@
+ import logging
+ import sys
+ import time
++import json
+ from uuid import uuid4
+ 
+ from app.clients.backend import BackendCode, BackendError
+ from app.models import backend as dto
+ from app.models.audio import AudioError, ErrorCode, positive_int
+-from app.models.llm import LLMError, LLMErrorCode, ProviderDone
++from app.models.llm import LLMError, LLMErrorCode, ProviderDone, ProviderToolCall, Message
+ from app.services.mock_llm import MockLLMAdapter
+ from app.services.user_rate_limit import UserRateLimit
+ from app.core.logging import get_logger, log_event
+@@ -80,6 +81,7 @@
+         self._provider_started = set()
+         self._prepared = {}
+         self._pending_completions = {}
++        self._native_pending = {}
+         self.defer_turn_completion = defer_turn_completion
+         self.expected_system_prompt = expected_system_prompt
+         self.credential_source = credential_source
+@@ -116,7 +118,7 @@
+                 or self.budget is None or int(self.budget) <= 0):
+             raise BackendError(BackendCode.BLOCKED)
+ 
+-    async def prepare(self, turn_id, context):
++    async def prepare(self, turn_id, context, *, continuation=False, previous_persisted=None):
+         self._validate_mode()
+         session, config = self.session, self.session.config
+         if not session.valid or config is None or turn_id in self._prepared:
+@@ -124,8 +126,8 @@
+         request_id = str(uuid4())
+         self.reporter.rate_limit.claim(session.key.user_id)
+         self.reporter.reserve(request_id)
+-        persisted = None
+-        if not self.mock_only:
++        persisted = previous_persisted if continuation else None
++        if not self.mock_only and not continuation:
+             persisted = await session.client.start_turn(dto.TurnStart(userId=session.key.user_id,
+                 deviceId=None if session.key.device_id == 'web' else session.key.device_id,
+                 channel='web' if session.key.device_id == 'web' else 'robot'), context)
+@@ -171,6 +173,7 @@
+     async def finish_turn(self, turn_id, *, played: bool):
+         """Persist a completed answer only after the output sink confirms playback."""
+         pending = self._pending_completions.pop(turn_id, None)
++        self._native_pending.pop(turn_id, None)
+         self._prepared.pop(turn_id, None)
+         if pending is None or not played or self.mock_only:
+             return False
+@@ -192,15 +195,34 @@
+                      request.system_prompt.startswith(self.expected_system_prompt + "\n\nTrusted PA-04 memory context:")))
+             or (self.expected_system_prompt is None and request.system_prompt != config.profile.systemPrompt)):
+             raise BackendError(BackendCode.BINDING)
+-        if request.turn_id in self._attempted:
++        continuation = self._native_pending.get(request.turn_id) if request.continuation else None
++        if request.continuation:
++            if continuation is None:
++                raise BackendError(BackendCode.DUPLICATE)
++            previous, issued, persisted, rounds = continuation
++            prefix = previous.history + (() if previous.continuation else (Message('user', previous.transcript),))
++            tail = request.history[len(prefix):]
++            if (rounds > 2 or request.key != previous.key or request.transcript != previous.transcript
++                    or request.system_prompt != previous.system_prompt or request.tools != previous.tools
++                    or request.config != previous.config or request.history[:len(prefix)] != prefix
++                    or len(tail) != len(issued) + 1 or tail[0] != Message('assistant', '', tool_calls=issued)
++                    or any(m.role != 'tool' or m.tool_call_id != c.id for m, c in zip(tail[1:], issued))):
++                raise BackendError(BackendCode.BINDING)
++        elif request.turn_id in self._attempted:
+             raise BackendError(BackendCode.DUPLICATE)
+         if not self.mock_only and (len(request.system_prompt.encode()) + len(request.transcript.encode())
+-                + sum(len(m.text.encode()) for m in request.history) + request.config.max_output_tokens > int(self.budget)):
++                + (len(json.dumps(request.tools).encode()) if request.tools else 0)
++                + sum(len(m.text.encode()) + sum(len(c.arguments.encode()) for c in m.tool_calls)
++                      for m in request.history) + request.config.max_output_tokens > int(self.budget)):
+             raise BackendError(BackendCode.LIMIT)
++        if continuation:
++            self._native_pending.pop(request.turn_id)
++            self._prepared.pop(request.turn_id, None)
++            await self.prepare(request.turn_id, context, continuation=True, previous_persisted=persisted)
+         if request.turn_id not in self._prepared:
+             await self.prepare(request.turn_id, context)
+         request_id, persisted = self._prepared[request.turn_id]
+-        if not self.mock_only and persisted:
++        if not self.mock_only and persisted and not request.continuation:
+             # Persist the transcript as soon as STT has produced it. This is
+             # independent of TTS/playback acknowledgement.
+             await session.client.record_user_message(session.key.user_id, persisted.sessionId,
+@@ -211,6 +233,8 @@
+         usage = None
+         answer = ''
+         status = "failed"
++        issued = []
++        native_complete = False
+         started = time.monotonic()
+         try:
+             if not self.mock_only and self.execution_slots is not None:
+@@ -233,6 +257,9 @@
+                 if isinstance(event, ProviderDone):
+                     usage = event.usage
+                     status = "success" if event.complete else "failed"
++                    native_complete = event.complete and event.reason == 'tool_calls' and bool(issued)
++                elif isinstance(event, ProviderToolCall):
++                    issued.append(event.call)
+                 elif hasattr(event, 'text'):
+                     answer = (answer + event.text)[:501]
+                 yield event
+@@ -242,7 +269,7 @@
+                 or isinstance(exc, AudioError) and exc.code == ErrorCode.CANCELLED
+                 or isinstance(exc, LLMError) and exc.code == LLMErrorCode.CANCELLED):
+                 status = "cancelled"
+-            elif exc is not None:
++            elif exc is not None and not (isinstance(exc, GeneratorExit) and native_complete):
+                 status = "failed"
+             try:
+                 context.check()
+@@ -285,6 +312,9 @@
+                                 await session.client.complete_turn(dto.TurnComplete(userId=session.key.user_id,
+                                     sessionId=persisted.sessionId, requestId=request_id,
+                                     content=request.transcript, response=answer), self.report_context_factory())
++                    if native_complete and status == 'success':
++                        self._native_pending[request.turn_id] = (
++                            request, tuple(issued), persisted, continuation[3] + 1 if continuation else 1)
+                 elif not self.mock_only and exc is None:
+                     # Keep admission pending when Gemini supplied no actual usage.
+                     raise BackendError(BackendCode.BLOCKED)
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -32,7 +32,7 @@
+ from app.personal_assistant.backend_schedule import BackendScheduleAdapter
+ from app.personal_assistant.tool_boundary import TrustedToolContext
+ from app.personal_assistant.dialogue import DialogueManager
+-from app.models.llm import LLMError
++from app.models.llm import LLMError, LLMErrorCode
+ from app.models.audio import AudioError
+ from app.personal_assistant.confirmation import (
+     ConfirmationKind, classify_confirmation, confirmation_scope, normalize_confirmation,
+@@ -136,7 +136,7 @@
+             'status': 'AWAITING_CONFIRMATION'}
+ 
+ 
+-def local_voice_prompt(base_prompt: str, user_display_name: str | None) -> str:
++def local_voice_prompt(base_prompt: str, user_display_name: str | None, *, native_tools=False) -> str:
+     """Bind first-person identity to the Backend-authorized device owner."""
+     if not isinstance(base_prompt, str):
+         raise TypeError("base_prompt must be text")
+@@ -145,12 +145,18 @@
+     return (base_prompt.rstrip() + "\n\nVoice response policy:\n"
+         "- Trả lời bằng tiếng Việt và văn bản thuần. Ưu tiên 1–3 câu cho câu hỏi thông thường. "
+         "Khi người dùng muốn nghe kể chuyện hoặc giải thích, có thể trả lời dài hơn. "
+-        "Dùng các câu ngắn, kết thúc từng câu bằng dấu câu. Không xuất Markdown hoặc JSON.\n"
++        "Dùng các câu ngắn, kết thúc từng câu bằng dấu câu. Không xuất Markdown hoặc JSON.\n" +
++        ("- Bạn có các công cụ do Server cấp. Khi cần dữ liệu đã lưu, dùng công cụ đọc phù hợp; "
++        "không cần xin thêm quyền đọc dữ liệu của chính người dùng. Chỉ công cụ hiện có mới khả dụng. "
++        "Gọi công cụ qua tool_calls, không viết arguments vào nội dung trả lời. "
++        "Công cụ thay đổi chỉ chuẩn bị đề xuất; Server xử lý consent, confirmation và ghi dữ liệu. "
++        "Chỉ trả lời kết quả từ công cụ; không tự tuyên bố đã thay đổi dữ liệu.\n"
++        if native_tools else
+         "- Phân tích ý định nghiệp vụ thuộc tầng ngữ nghĩa. Kết quả Calendar, Reminder, "
+         "Task, Memory và Planning do handler dựng từ bằng chứng Backend. "
+         "Bạn chỉ tạo nội dung hội thoại, không có quyền thực thi hoặc xác nhận kết quả nghiệp vụ. "
+         "Không tuyên bố đã tạo, sửa, xóa, lưu hay hoàn thành nghiệp vụ từ lời yêu cầu hoặc lịch sử. "
+-        "Khi chưa hiểu ý định hoặc thiếu căn cứ, yêu cầu làm rõ.\n"
++        "Khi chưa hiểu ý định hoặc thiếu căn cứ, yêu cầu làm rõ.\n") +
+         "\nAuthenticated voice identity policy:\n"
+         "- Trợ lý là AIVA. Khi người dùng hỏi 'Bạn tên gì?', hãy tự giới thiệu là AIVA.\n"
+         "- Đại từ 'tôi' trong lời người dùng chỉ người dùng đã được Backend xác thực, không chỉ trợ lý.\n"
+@@ -165,7 +171,7 @@
+ async def handle_local_voice_transcript(session, transcript, audio_context, schedule,
+                                        calendar_workflow, voice_session_id, memory_dialogue=None,
+                                        memory_sessions=None, planning_flow=None, *, understanding=None,
+-                                       history=()):
++                                       history=(), native_mode=False, native_analysis=None):
+     """Shared post-STT conversation entrypoint used by robot and PC text tests."""
+     pa01_delete_diagnostic('CREATE.post_stt_input', text=transcript)
+     remembered_read = False
+@@ -305,6 +311,14 @@
+         return (draft is not None and draft.dialogue.confirmation != 'DECLINED'
+                 and planning_flow.engine._saved is None)
+ 
++    if native_mode and native_analysis is None and not (
++            pending or multi_pending() or calendar_pending or other_pending()
++            or turn_chain and turn_chain.get('status') == 'RUNNING'):
++        # Native chat gets first interpretation; established pending controls
++        # retain their authoritative direct route.
++        if confirmation == ConfirmationKind.OTHER:
++            return admit_general_chat()
++
+     analyzer = understanding or (memory_dialogue.understanding if memory_dialogue is not None else None)
+     features, compound = IntentUnderstanding.business_prompt_signals(transcript)
+     normalized = normalize_confirmation(transcript)
+@@ -312,101 +326,103 @@
+                            decision=confirmation.value, scope=scope,
+                            operation=calendar_pending['operation'] if calendar_pending else None)
+     weak_features = _weak_business_features(normalized)
+-    if planning_flow is not None and not compound:
+-        availability = getattr(planning_flow,'read_availability',None)
+-        if availability is not None:
+-            answer = await availability(transcript,audio_context)
+-            if answer is not None:
+-                return await handled('planning_availability',answer)
+-    # Reuse the established independent-chat boundary for both pending and IDLE.
+-    ordinary_chat = (not features and not weak_features and (
+-        re.fullmatch(r'(?:cam on(?: ban)?|chao ban|tam biet|ban khoe khong)(?: nhe| nha| a)?', normalized)
+-        or (not normalized and re.fullmatch(
+-            r'(?:xin chào|hello|alo)[.!\s]*', transcript.strip(), re.IGNORECASE))
+-        or re.match(r'^(?:giai thich|dinh nghia|cho vi du|ke chuyen)\s+\S+', normalized)
+-        or re.fullmatch(
+-            r'(?:ban|tro ly) (?:co the |biet )?(?:lam|giup|ho tro) '
+-            r'(?:duoc )?(?:nhung )?gi(?: duoc)?(?: (?:cho )?(?:toi|minh))?'
+-            r'(?: (?:vay|a))?', normalized)))
+-    recent = calendar_workflow.recent_query_context(context)
+-    if recent and recent['domain'] == 'create_clarification' and getattr(session, 'valid', False):
+-        saved = calendar_workflow._recent_queries[calendar_workflow._key(context)][4]
+-        if confirmation in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
++    calendar_intent = None
++    if native_analysis is None:
++        if planning_flow is not None and not compound:
++            availability = getattr(planning_flow,'read_availability',None)
++            if availability is not None:
++                answer = await availability(transcript,audio_context)
++                if answer is not None:
++                    return await handled('planning_availability',answer)
++        # Reuse the established independent-chat boundary for both pending and IDLE.
++        ordinary_chat = (not features and not weak_features and (
++            re.fullmatch(r'(?:cam on(?: ban)?|chao ban|tam biet|ban khoe khong)(?: nhe| nha| a)?', normalized)
++            or (not normalized and re.fullmatch(
++                r'(?:xin chào|hello|alo)[.!\s]*', transcript.strip(), re.IGNORECASE))
++            or re.match(r'^(?:giai thich|dinh nghia|cho vi du|ke chuyen)\s+\S+', normalized)
++            or re.fullmatch(
++                r'(?:ban|tro ly) (?:co the |biet )?(?:lam|giup|ho tro) '
++                r'(?:duoc )?(?:nhung )?gi(?: duoc)?(?: (?:cho )?(?:toi|minh))?'
++                r'(?: (?:vay|a))?', normalized)))
++        recent = calendar_workflow.recent_query_context(context)
++        if recent and recent['domain'] == 'create_clarification' and getattr(session, 'valid', False):
++            saved = calendar_workflow._recent_queries[calendar_workflow._key(context)][4]
++            if confirmation in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
++                calendar_workflow.forget_recent_query(context)
++                return await handled('pending_stop', 'Đã dừng yêu cầu đang làm rõ.')
++            calendar_target = re.fullmatch(
++                r'(?:(?:la|tao|dat) )?(?:lich|su kien)(?: (?:do|nay))?', normalized)
++            if calendar_target and not (calendar_workflow.schedule_query_only or calendar_pending
++                                        or calendar_workflow.active_draft_context(context) or other_pending()
++                                        or calendar_workflow.has_task_draft(context)
++                                        or calendar_workflow.reminders.pending(context)):
++                calendar_workflow.forget_recent_query(context)
++                draft = {**saved, 'operation': 'create', 'state': 'COLLECTING_INFO',
++                         'created': calendar_workflow._now(), 'timezone': calendar_workflow.timezone}
++                return await handled('calendar_workflow', await calendar_workflow._advance_create_draft(
++                    draft, calendar_workflow._key(context), context, schedule, audio_context))
+             calendar_workflow.forget_recent_query(context)
+-            return await handled('pending_stop', 'Đã dừng yêu cầu đang làm rõ.')
+-        calendar_target = re.fullmatch(
+-            r'(?:(?:la|tao|dat) )?(?:lich|su kien)(?: (?:do|nay))?', normalized)
+-        if calendar_target and not (calendar_workflow.schedule_query_only or calendar_pending
+-                                    or calendar_workflow.active_draft_context(context) or other_pending()
+-                                    or calendar_workflow.has_task_draft(context)
+-                                    or calendar_workflow.reminders.pending(context)):
+-            calendar_workflow.forget_recent_query(context)
+-            draft = {**saved, 'operation': 'create', 'state': 'COLLECTING_INFO',
+-                     'created': calendar_workflow._now(), 'timezone': calendar_workflow.timezone}
+-            return await handled('calendar_workflow', await calendar_workflow._advance_create_draft(
+-                draft, calendar_workflow._key(context), context, schedule, audio_context))
+-        calendar_workflow.forget_recent_query(context)
+-    if not compound and getattr(session, 'valid', False):
+-        receipt = await handle_deadline_receipt(transcript, calendar_workflow, schedule, context, audio_context)
++        if not compound and getattr(session, 'valid', False):
++            receipt = await handle_deadline_receipt(transcript, calendar_workflow, schedule, context, audio_context)
++            if receipt is not None:
++                return await handled('deadline_receipt', receipt)
++        receipt = await handle_reminder_receipt(session, transcript, audio_context)
+         if receipt is not None:
+-            return await handled('deadline_receipt', receipt)
+-    receipt = await handle_reminder_receipt(session, transcript, audio_context)
+-    if receipt is not None:
+-        return await handled('reminder', receipt)
+-    calendar_intent = calendar_workflow._calendar_intent(transcript)
+-    if (confirmation == ConfirmationKind.OTHER and not compound
+-            and calendar_workflow.is_plan_list_query(transcript)):
+-        return await handled('recent_reference', await calendar_workflow.query(
+-            transcript, context, schedule, audio_context, preserve_pending=True))
+-    reminder_timing_query = calendar_workflow.reminders.timing_query_target(normalized)
+-    if (confirmation == ConfirmationKind.OTHER and not compound and not reminder_timing_query
+-            and calendar_intent == 'query' and may_be_personal_memory_query(transcript)):
+-        reply = await calendar_workflow.query(
+-            transcript, context, schedule, audio_context, preserve_pending=True)
+-        if reply is not None:
+-            return await handled('calendar_query', reply)
+-    if (confirmation == ConfirmationKind.OTHER and not reminder_timing_query
+-            and may_be_personal_memory_query(transcript)
+-            and calendar_intent is None
+-            and (not compound or set(features) <= {'PA-04', 'PA-05'})):
+-        key = session.key
+-        if not getattr(session, 'valid', False):
+-            return await handled('memory_read', 'Phiên thiết bị chưa được xác thực để đọc trí nhớ.')
+-        reply = await handle_voice_memory(session, transcript, audio_context, on_rows=remember_memory)
+-        if reply is not None:
+-            return await handled('memory_read', reply)
+-        if analyzer is None:
++            return await handled('reminder', receipt)
++        calendar_intent = calendar_workflow._calendar_intent(transcript)
++        if (confirmation == ConfirmationKind.OTHER and not compound
++                and calendar_workflow.is_plan_list_query(transcript)):
++            return await handled('recent_reference', await calendar_workflow.query(
++                transcript, context, schedule, audio_context, preserve_pending=True))
++        reminder_timing_query = calendar_workflow.reminders.timing_query_target(normalized)
++        if (confirmation == ConfirmationKind.OTHER and not compound and not reminder_timing_query
++                and calendar_intent == 'query' and may_be_personal_memory_query(transcript)):
++            reply = await calendar_workflow.query(
++                transcript, context, schedule, audio_context, preserve_pending=True)
++            if reply is not None:
++                return await handled('calendar_query', reply)
++        if (confirmation == ConfirmationKind.OTHER and not reminder_timing_query
++                and may_be_personal_memory_query(transcript)
++                and calendar_intent is None
++                and (not compound or set(features) <= {'PA-04', 'PA-05'})):
++            key = session.key
++            if not getattr(session, 'valid', False):
++                return await handled('memory_read', 'Phiên thiết bị chưa được xác thực để đọc trí nhớ.')
++            reply = await handle_voice_memory(session, transcript, audio_context, on_rows=remember_memory)
++            if reply is not None:
++                return await handled('memory_read', reply)
++            if analyzer is None:
++                return await handled('memory_read', 'Bạn muốn tra cứu mục thông tin đã lưu nào?')
++            resolver = (memory_dialogue if memory_dialogue is not None
++                        and memory_dialogue.understanding is analyzer else DialogueManager(analyzer, None))
++            try:
++                snapshot, read_result, keys = await memory_read_recovery_context(session, transcript, audio_context)
++                audio_context.check()
++                if session.key != key or not getattr(session, 'valid', False):
++                    return await handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
++                turn = await resolver.resolve_recovery(transcript, snapshot, key, audio_context)
++                audio_context.check()
++                if session.key != key or not getattr(session, 'valid', False):
++                    return await handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
++                if turn is not None and turn.kind == 'chat':
++                    return await handled('general_chat', admit_general_chat())
++                analysis = turn.independent_analysis if turn is not None else None
++                if turn is not None and turn.kind == 'query' and analysis is not None:
++                    op = analysis.operations[0]
++                    if op.feature == 'PA-04' and op.action == 'query':
++                        matches = (tuple(keys[index] for index in turn.memory_matches)
++                                   if turn.memory_matches is not None else None)
++                        return await handled('memory_read', await handle_semantic_memory_query(
++                            session, op, audio_context, on_rows=remember_memory,
++                            read_result=read_result, selected_keys=matches))
++            except BackendError as error:
++                return await handled('memory_read', _memory_read_error(error))
++            except Exception as error:
++                audio_context.check()
++                trace_event('pa04.memory.semantic_read', 'ERROR', context=audio_context,
++                            operation='memory.query', error_type=type(error).__name__)
++                return await handled('memory_read', 'Tôi chưa thể xác minh thông tin ghi nhớ phù hợp lúc này.')
+             return await handled('memory_read', 'Bạn muốn tra cứu mục thông tin đã lưu nào?')
+-        resolver = (memory_dialogue if memory_dialogue is not None
+-                    and memory_dialogue.understanding is analyzer else DialogueManager(analyzer, None))
+-        try:
+-            snapshot, read_result, keys = await memory_read_recovery_context(session, transcript, audio_context)
+-            audio_context.check()
+-            if session.key != key or not getattr(session, 'valid', False):
+-                return await handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
+-            turn = await resolver.resolve_recovery(transcript, snapshot, key, audio_context)
+-            audio_context.check()
+-            if session.key != key or not getattr(session, 'valid', False):
+-                return await handled('memory_read', 'Phiên thiết bị đã thay đổi. Bạn hãy hỏi lại.')
+-            if turn is not None and turn.kind == 'chat':
+-                return await handled('general_chat', admit_general_chat())
+-            analysis = turn.independent_analysis if turn is not None else None
+-            if turn is not None and turn.kind == 'query' and analysis is not None:
+-                op = analysis.operations[0]
+-                if op.feature == 'PA-04' and op.action == 'query':
+-                    matches = (tuple(keys[index] for index in turn.memory_matches)
+-                               if turn.memory_matches is not None else None)
+-                    return await handled('memory_read', await handle_semantic_memory_query(
+-                        session, op, audio_context, on_rows=remember_memory,
+-                        read_result=read_result, selected_keys=matches))
+-        except BackendError as error:
+-            return await handled('memory_read', _memory_read_error(error))
+-        except Exception as error:
+-            audio_context.check()
+-            trace_event('pa04.memory.semantic_read', 'ERROR', context=audio_context,
+-                        operation='memory.query', error_type=type(error).__name__)
+-            return await handled('memory_read', 'Tôi chưa thể xác minh thông tin ghi nhớ phù hợp lúc này.')
+-        return await handled('memory_read', 'Bạn muốn tra cứu mục thông tin đã lưu nào?')
+     calendar_draft = calendar_workflow.active_draft_context(context)
+     memory_active = pending is not None and pending.status != 'CANCELLED'
+     planning_draft = planning_flow.engine.current if planning_flow is not None else None
+@@ -887,6 +903,30 @@
+             return await schedule.execution_receipt('event.'+operation,payload,context,audio_context)
+         return {'status':'UNKNOWN'}
+ 
++    if native_analysis is not None:
++        from app.personal_assistant.dialogue import RecoveryTurn
++        if (not getattr(session, 'valid', False) or native_analysis.raw_input != transcript
++                or any(op.action in ('confirm', 'acknowledge') for op in native_analysis.operations)):
++            raise ValueError('Invalid native interpretation')
++        if any(op.action != 'query' for op in native_analysis.operations) and (
++                pending or multi_pending() or other_pending()):
++            return 'Bạn hãy xác nhận hoặc hủy yêu cầu đang chờ trước.'
++        for operation in native_analysis.operations:
++            if operation.feature == 'PA-08' and operation.action == 'query' and operation.entities.start is None:
++                # The same adapter used by the verified read probe: Server
++                # owns temporal scope, even when the model omits that field.
++                from app.personal_assistant.schema import Temporal
++                try:
++                    window = calendar_workflow._pa08_window(
++                        calendar_workflow._fold(transcript), transcript, default_today=False)
++                except ValueError as error:
++                    return str(error)
++                if window:
++                    operation.entities.start = Temporal(raw=transcript)
++        turn = RecoveryTurn(kind='new')
++        turn._independent_analysis = native_analysis
++        return await dispatch_recovered(turn)
++
+     reconciliation_control=re.fullmatch(
+         r'(thu lai|kiem tra(?: lai)? ket qua|xac minh(?: lai)? ket qua|tiep tuc chuoi)'
+         r'(?: (?:chuoi|yeu cau|cac buoc|buoc|nhac nho|con lai|con thieu|chua thanh cong))*',normalized)
+@@ -1925,7 +1965,39 @@
+     return await handled('unresolved_request', 'Tôi chưa hiểu rõ. Bạn muốn tôi làm gì?')
+ 
+ 
+-def create_local_robot(state, ws, session, session_id, version):
++async def handle_native_tool_calls(request, calls, audio_context, *, session, schedule,
++                                   calendar_workflow, voice_session_id, allowed_tools,
++                                   proposals=False, memory_dialogue=None, memory_sessions=None,
++                                   planning_flow=None, understanding=None, history=()):
++    """Native transport adapter into the same post-STT workflows, not execution rights."""
++    from app.personal_assistant.tool_registry import native_tool_analysis
++    results = []
++    for call in calls:
++        audio_context.check()
++        if not session.valid or session.key != request.key:
++            raise ValueError('Native session changed')
++        try:
++            analysis = native_tool_analysis(call, request, allowed_tools, proposals=proposals)
++            reply = await handle_local_voice_transcript(session, request.transcript, audio_context,
++                schedule, calendar_workflow, voice_session_id, memory_dialogue, memory_sessions,
++                planning_flow, understanding=understanding, history=history, native_analysis=analysis)
++            audio_context.check()
++            if not session.valid or session.key != request.key:
++                raise LLMError(LLMErrorCode.CANCELLED)
++            write = any(op.action != 'query' for op in analysis.operations)
++            results.append({'status': 'workflow_proposal' if write else 'workflow_read',
++                            'reply': reply or 'Bạn hãy làm rõ yêu cầu.',
++                            'terminal': write, 'mutated': False})
++        except (ValueError, UnderstandingError):
++            results.append({'status': 'validation_error', 'reply': 'Bạn hãy nói rõ đối tượng và thông tin cần xử lý.',
++                            'terminal': True, 'mutated': False})
++        finally:
++            if session.valid and session.key == request.key:
++                audio_context.general_chat_admission = (request.key, request.transcript)
++    return results
++
++
++def create_local_robot(state, ws, session, session_id, version, *, enable_native_tools=False):
+     from app.personal_assistant.planning import PlanningEngine
+     from app.personal_assistant.planning_context import PlanningContextReader
+     from app.personal_assistant.planning_semantic import PlanningSemantic
+@@ -1937,6 +2009,7 @@
+     prompt = local_voice_prompt(
+         config.profile.systemPrompt or state.local_llm_settings.system_prompt,
+         config.userDisplayName,
++        native_tools=enable_native_tools,
+     )
+     limits = LLMSettings(_env_file=None, model=config.model.modelCode,
+         max_output_tokens=state.local_llm_settings.max_output_tokens,
+@@ -2006,7 +2079,7 @@
+             reply = await handle_local_voice_transcript(
+                 session, transcript, audio_context, schedule, calendar_workflow, session_id,
+                 memory_dialogue, memory_sessions, planning_flow, understanding=understanding,
+-                history=orch.conversation.history)
++                history=orch.conversation.history, native_mode=enable_native_tools)
+         except Exception:
+             if not audio_context.inference_timeout:
+                 raise
+@@ -2018,6 +2091,26 @@
+             if reply is None:
+                 return 'Tôi cần thêm thời gian để hiểu yêu cầu. Bạn hãy chia nhỏ và nói từng phần nhé.'
+         return reply
++    from app.personal_assistant.tool_registry import native_tool_definitions
++    # Explicit deployment gate. No production configuration is changed here.
++    native_capabilities = frozenset(tool for tool in (
++        'schedule.query', 'memory.query', 'task.query', 'task.unfinished_query',
++        'reminder.query', 'plan.query', 'report.generate', 'memory.create',
++        'memory.update', 'memory.delete', 'event.create', 'event.update', 'event.delete',
++        'task.create', 'task.update', 'reminder.update') if schedule.supports(tool))
++    native_proposals = bool(getattr(session, '_proof', None))
++    if calendar_workflow.schedule_query_only:
++        native_capabilities -= {'event.create', 'event.update', 'event.delete'}
++
++    async def native_handler(request, calls, audio_context):
++        if session.orchestrator is not orch:
++            raise ValueError('Native orchestrator changed')
++        return await handle_native_tool_calls(request, calls, audio_context, session=session,
++            schedule=schedule, calendar_workflow=calendar_workflow, voice_session_id=session_id,
++            allowed_tools=native_capabilities, proposals=native_proposals, memory_dialogue=memory_dialogue,
++            memory_sessions=memory_sessions, planning_flow=planning_flow, understanding=understanding,
++            history=orch.conversation.history)
++
+     input_bytes = state.local_stt.settings.pcm_input_limit_bytes
+     frames = max(1, input_bytes // 1920)
+     codec = OpusCodec(16000, 60)
+@@ -2046,7 +2139,10 @@
+                 ambiguous=robot.business_ambiguous_seconds,
+                 complex=robot.business_complex_seconds),
+             transcript_handler=transcript_handler, require_chat_admission=True,
+-            pa01_session_ref=diagnostic_session_ref)
++            pa01_session_ref=diagnostic_session_ref,
++            native_tools=(native_tool_definitions(native_capabilities, proposals=native_proposals)
++                          if enable_native_tools else ()),
++            native_tool_handler=native_handler if enable_native_tools else None)
+         session.bind(orch)
+         # Coalesce direct replies; General Chat opts into sentence streaming.
+         orch.playback.coalesce_segments = True
+--- a/AI_SERVER/app/services/llm.py
++++ b/AI_SERVER/app/services/llm.py
+@@ -5,13 +5,15 @@
+ import re
+ import logging
+ import time
++import json
++from dataclasses import replace
+ from typing import Protocol
+ 
+ from app.core.llm_config import LLMSettings
+ from app.models.audio import AudioError, ErrorCode, TranscriptionResult, positive_int
+ from app.models.llm import (
+     ConversationKey, LLMError, LLMErrorCode, LLMRequest, LLMResult, Message,
+-    ProviderDelta, ProviderDone, TextChunk,
++    ProviderDelta, ProviderDone, ProviderToolCall, TextChunk,
+ )
+ from app.services.audio_context import AudioContext
+ from app.services.turn_input import HalfDuplexTurn, TurnPhase
+@@ -21,7 +23,7 @@
+ 
+ 
+ class LLMAdapter(Protocol):
+-    def stream(self, request: LLMRequest, context: AudioContext) -> AsyncIterator[ProviderDelta | ProviderDone]: ...
++    def stream(self, request: LLMRequest, context: AudioContext) -> AsyncIterator[ProviderDelta | ProviderToolCall | ProviderDone]: ...
+ 
+ 
+ class Conversation:
+@@ -39,6 +41,7 @@
+         self._attempted: set[str] = set()
+         self._turn: HalfDuplexTurn | None = None
+         self._pending: dict[str, tuple[LLMRequest, LLMResult | None]] = {}
++        self._tool_history: dict[str, tuple[Message, ...]] = {}
+ 
+     @property
+     def key(self):
+@@ -59,7 +62,8 @@
+         if len(self._attempted) >= self.max_turns:
+             raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
+         # Reserve enough history budget for the complete answer before paying provider.
+-        if sum(len(item.text) for item in self.history) + len(transcript.text) + config.max_output_chars > self.max_history_chars:
++        if sum(len(item.text) + sum(len(c.arguments) for c in item.tool_calls)
++               for item in self.history) + len(transcript.text) + config.max_output_chars > self.max_history_chars:
+             raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
+         self._turn = turn
+         self._attempted.add(turn.turn_id)
+@@ -72,6 +76,14 @@
+         if pending is None or pending[0] != request:
+             raise LLMError(LLMErrorCode.SESSION_BUSY)
+         self._pending[request.turn_id] = (request, result if result.complete else None)
++
++    def stage_tools(self, request, messages):
++        if self._pending.get(request.turn_id, (None,))[0] != request:
++            raise LLMError(LLMErrorCode.SESSION_BUSY)
++        if sum(len(m.text) + sum(len(c.arguments) for c in m.tool_calls)
++               for m in self.history + messages) + len(request.transcript) + request.config.max_output_chars > self.max_history_chars:
++            raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
++        self._tool_history[request.turn_id] = messages
+ 
+     def release(self, turn: HalfDuplexTurn, *, interrupted: bool = False) -> None:
+         """Only release after explicit close; never reopen during SPEAKING."""
+@@ -80,13 +92,14 @@
+         if turn.phase != TurnPhase.CLOSED:
+             raise LLMError(LLMErrorCode.SESSION_BUSY)
+         pending = self._pending.pop(turn.turn_id, None)
++        tool_history = self._tool_history.pop(turn.turn_id, ())
+         if pending is not None:
+             request, result = pending
+             if interrupted:
+                 self._history += (Message("user", request.transcript),
+                                   Message("assistant", "[response interrupted]"))
+             elif result is not None:
+-                self._history += (Message("user", request.transcript), Message("assistant", result.text))
++                self._history += (Message("user", request.transcript),) + tool_history + (Message("assistant", result.text),)
+         self._turn = None
+ 
+ 
+@@ -153,7 +166,8 @@
+ 
+     async def stream(self, adapter: LLMAdapter, conversation: Conversation, key: ConversationKey,
+                      turn: HalfDuplexTurn, transcript: TranscriptionResult, system_prompt: str,
+-                     context: AudioContext) -> AsyncIterator[TextChunk | LLMResult]:
++                     context: AudioContext, *, tools=(), tool_handler=None,
++                     max_tool_rounds=2) -> AsyncIterator[TextChunk | LLMResult]:
+         stream = None
+         acquired = False
+         try:
+@@ -173,10 +187,19 @@
+             trace_event("llm.slot_wait", "END", started_at=slot_started,
+                         request_id=turn.turn_id, context=key, status="acquired")
+             request = conversation.claim(key, turn, transcript, system_prompt, self.config)
++            if tools and (tool_handler is None or type(max_tool_rounds) is not int or not 1 <= max_tool_rounds <= 3):
++                raise LLMError(LLMErrorCode.INVALID_INPUT)
++            base_request = request
++            request = replace(request, tools=tuple(tools))
++            tool_history = ()
++            executed = {}
++            tool_ids = set()
++            rounds = 0
+             output = SentenceOutput(self.config.max_output_chars,
+                                     complete_sentences_only=self.config.voice_chat_streaming)
+             stream = adapter.stream(request, context)
+             done = None
++            calls = []
+             while True:
+                 try:
+                     event = await context.run(lambda: anext(stream))
+@@ -194,6 +217,59 @@
+                         break
+                 elif isinstance(event, ProviderDone) and type(event.complete) is bool:
+                     done = event
++                    if done.reason == 'tool_calls':
++                        if (not done.complete or not calls or rounds >= max_tool_rounds
++                                or output.parts or output.pending):
++                            raise LLMError(LLMErrorCode.INVALID_STREAM)
++                        await stream.aclose()
++                        stream = None
++                        rounds += 1
++                        if len({c.id for c in calls}) != len(calls) or tool_ids.intersection(c.id for c in calls):
++                            raise LLMError(LLMErrorCode.INVALID_STREAM)
++                        allowed = {t['function']['name'] for t in tools}
++                        if any(call.name not in allowed for call in calls):
++                            raise LLMError(LLMErrorCode.INVALID_INPUT)
++                        results = []
++                        for call in calls:
++                            fingerprint = (call.name, json.dumps(json.loads(call.arguments), sort_keys=True))
++                            if fingerprint not in executed:
++                                value = await context.run(lambda: tool_handler(base_request, (call,), context))
++                                if (not isinstance(value, (tuple, list)) or len(value) != 1
++                                        or not isinstance(value[0], dict)
++                                        or not isinstance(value[0].get('reply'), str)
++                                        or not isinstance(value[0].get('status'), str)
++                                        or len(json.dumps(value[0], ensure_ascii=False)) > 12000
++                                        or ('terminal' in value[0] and type(value[0]['terminal']) is not bool)):
++                                    raise LLMError(LLMErrorCode.INVALID_STREAM)
++                                executed[fingerprint] = value[0]
++                            results.append(executed[fingerprint])
++                            if executed[fingerprint].get('terminal') and len(calls) > 1:
++                                # A proposal owns the existing pending slot. Do
++                                # not prepare another write behind that consent.
++                                for skipped in calls[len(results):]:
++                                    results.append({'status': 'not_executed', 'terminal': True,
++                                        'reply': 'Hãy hoàn tất yêu cầu đang chờ trước khi xử lý phần tiếp theo.'})
++                                break
++                        tool_ids.update(call.id for call in calls)
++                        tool_history += (Message('assistant', '', tool_calls=tuple(calls)),) + tuple(
++                            Message('tool', json.dumps(value, ensure_ascii=False), tool_call_id=call.id)
++                            for call, value in zip(calls, results))
++                        conversation.stage_tools(base_request, tool_history)
++                        if any(value.get('terminal') for value in results):
++                            # Only the workflow may voice a proposal/uncertain write result.
++                            for chunk in output.push(' '.join(value['reply'] for value in results)):
++                                yield chunk
++                            done = ProviderDone(True, 'completed', done.usage)
++                            break
++                        request = replace(base_request, tools=tuple(tools), continuation=True,
++                            history=base_request.history + (Message('user', base_request.transcript),) + tool_history)
++                        calls = []
++                        done = None
++                        stream = adapter.stream(request, context)
++                elif isinstance(event, ProviderToolCall):
++                    if not tools or len(calls) >= 4:
++                        raise LLMError(LLMErrorCode.INVALID_STREAM)
++                    calls.append(event.call)
+                 else:
+                     raise LLMError(LLMErrorCode.INVALID_STREAM)
+             if done is None:
+@@ -207,10 +283,11 @@
+                 raise LLMError(LLMErrorCode.EMPTY_RESPONSE)
+             result = LLMResult(text, done.complete, done.reason, done.usage)
+             # Close remote HTTP/client before committing history or final delivery.
+-            await stream.aclose()
++            if stream is not None:
++                await stream.aclose()
+             stream = None
+             context.check()
+-            conversation.commit(request, result)
++            conversation.commit(base_request, result)
+             yield result
+         except LLMError as error:
+             log_event(logger, logging.WARNING, "llm.runner_error", "LLM runner failed",
+--- a/AI_SERVER/app/services/orchestrator.py
++++ b/AI_SERVER/app/services/orchestrator.py
+@@ -108,6 +108,7 @@
+                  chat_generation_seconds: float = 90,
+                  chat_playback_seconds: float = 180,
+                  chat_segment_chars: int | None = None,
++                 native_tools=(), native_tool_handler=None,
+                  clock_ms: Callable[[], float] = lambda: time.monotonic() * 1000):
+         self.key = key  # Must come from trusted auth, never wire session_id.
+         self.stt, self.llm, self.tts, self.output = stt, llm, tts, output
+@@ -124,6 +125,8 @@
+         self.chat_generation_seconds = chat_generation_seconds
+         self.chat_playback_seconds = chat_playback_seconds
+         self.chat_segment_chars = chat_segment_chars
++        self.native_tools = tuple(native_tools)
++        self.native_tool_handler = native_tool_handler
+         self.clock = clock_ms
+         self.conversation = Conversation(key, max_turns=limits.history_turns, max_history_chars=limits.history_chars)
+         self.playback = PlaybackScheduler(key, playback_limits)
+@@ -531,7 +534,10 @@
+                     context.deadline = context.response_started_at + (
+                         self.chat_playback_seconds if self.chat_runner else self.limits.turn_deadline_seconds)
+                 runner = self.chat_runner or self.runner
+-                texts = runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt, turn.audio.context)
++                native_options = ({'tools': self.native_tools, 'tool_handler': self.native_tool_handler}
++                                  if self.native_tools else {})
++                texts = runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt,
++                                      turn.audio.context, **native_options)
+             phase = "playback" if direct is not None else "chat_playback"
+             diagnostic_token = pa01_diagnostic_session_ref.set(self.pa01_session_ref)
+             voice_token = voice_turn_ref.set(self._ref())
+--- /dev/null
++++ b/AI_SERVER/tests/test_native_tools_31l9a.py
+@@ -0,0 +1,286 @@
++import asyncio
++import json
++from dataclasses import replace
++import httpx
++import pytest
++from pydantic import SecretStr
++from app.core.llm_config import LLMSettings
++from app.core.runtime_config import LocalLLMSettings
++from app.clients.local.llama import LlamaServerAdapter
++from app.models.llm import (LLMRequest, Message, ProviderDelta, ProviderDone,
++                            ProviderToolCall, NativeToolCall, LLMError)
++from app.services.llm import LLMRunner
++from app.services.audio_context import AudioContext
++from tests.test_llm import make_turn, make_conversation
++from app.models.audio import TranscriptionResult
++
++TOOLS=({'type':'function','function':{'name':'schedule_query','description':'Read',
++    'parameters':{'type':'object','properties':{'query':{'type':'string'}},'required':['query']}}},)
++
++def test_provider_assembles_native_fragments_and_preserves_tool_history():
++    async def run():
++        packets=[{'choices':[{'delta':{'tool_calls':[{'index':0,'id':'call-1','type':'function',
++            'function':{'name':'schedule_','arguments':'{"qu'}}]}}]},
++            {'choices':[{'delta':{'tool_calls':[{'index':0,'function':{'name':'query','arguments':'ery":"today"}'}}]}}]},
++            {'choices':[{'delta':{},'finish_reason':'tool_calls'}]}]
++        seen=[]
++        async def respond(request):
++            if request.url.path.endswith('/models'):return httpx.Response(200,json={'data':[{'id':'fixture'}]})
++            seen.append(json.loads(request.content))
++            return httpx.Response(200,text=''.join('data: '+json.dumps(p)+'\n\n' for p in packets)+'data: [DONE]\n\n')
++        adapter=LlamaServerAdapter(LocalLLMSettings(api_key=SecretStr('fixture')))
++        adapter._client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
++        conv=make_conversation();context=AudioContext(deadline=None)
++        call=NativeToolCall('previous','schedule_query','{"query":"yesterday"}')
++        request=LLMRequest(conv.key,'turn','today','System',
++            (Message('assistant','',tool_calls=(call,)),Message('tool','{}',tool_call_id='previous')),
++            LLMSettings(),tools=TOOLS,continuation=True)
++        events=[e async for e in adapter.stream(request,context)]
++        assert events[0]==ProviderToolCall(NativeToolCall('call-1','schedule_query','{"query":"today"}'))
++        assert events[1].reason=='tool_calls' and events[1].complete
++        assert seen[0]['tools']==list(TOOLS) and seen[0]['tool_choice']=='auto'
++        assert seen[0]['messages'][-1]['role']=='tool'
++        await adapter.aclose()
++    asyncio.run(run())
++
++def test_runner_returns_results_to_same_conversation_and_streams_answer():
++    async def run():
++        requests=[];executed=[];closed=[]
++        class Adapter:
++            async def stream(self,request,context):
++                requests.append(request)
++                try:
++                    if not request.continuation:
++                        yield ProviderToolCall(NativeToolCall('call-1','schedule_query','{"query":"today"}'))
++                        yield ProviderDone(True,'tool_calls')
++                    else:
++                        assert request.history[-1].role=='tool'
++                        assert request.key==requests[0].key
++                        yield ProviderDelta('No events. ')
++                        yield ProviderDone(True,'completed')
++                finally:closed.append(True)
++        async def handler(request,calls,context):
++            assert len(closed)==1  # remote generation closed before Backend
++            executed.extend(calls)
++            return ({'status':'readback','reply':'No events.'},)
++        conv=make_conversation();turn=make_turn()
++        events=[e async for e in LLMRunner(LLMSettings()).stream(Adapter(),conv,conv.key,turn,
++            TranscriptionResult('today',True),'System',turn.audio.context,tools=TOOLS,tool_handler=handler)]
++        assert len(executed)==1 and len(requests)==2 and events[-1].complete
++        await turn.aclose();conv.release(turn)
++        assert [m.role for m in conv.history]==['user','assistant','tool','assistant']
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize('arguments', ['[]', 'null', '{', '"text"', '3',
++    '{"query":"a","query":"b"}', '{"value":NaN}', '{"value":Infinity}'])
++def test_native_arguments_require_complete_json_object(arguments):
++    with pytest.raises(LLMError):
++        NativeToolCall('id', 'schedule_query', arguments)
++
++
++@pytest.mark.parametrize('mode', ['parallel', 'duplicate', 'terminal', 'invalid_result', 'round_limit',
++                                  'duplicate_id', 'timeout', 'cancel'])
++def test_runner_native_lifecycle(mode):
++    async def run():
++        count=0; executions=[]; closed=[]
++        class Adapter:
++            async def stream(self,request,context):
++                nonlocal count
++                count+=1
++                try:
++                    if count==1 or mode in ('round_limit','duplicate_id'):
++                        yield ProviderToolCall(NativeToolCall('id' if mode=='duplicate_id' else f'id-{count}',
++                            'schedule_query','{"query":"today"}'))
++                        if mode in ('parallel','duplicate'):
++                            yield ProviderToolCall(NativeToolCall('second','schedule_query',
++                                '{"query":"tomorrow"}' if mode=='parallel' else '{"query":"today"}'))
++                        yield ProviderDone(True,'tool_calls')
++                    else:
++                        yield ProviderDelta('Read answer. ')
++                        yield ProviderDone(True,'completed')
++                finally:closed.append(True)
++        async def handler(request,calls,context):
++            executions.extend(calls)
++            if mode=='timeout':
++                from app.models.audio import AudioError, ErrorCode
++                raise AudioError(ErrorCode.TIMEOUT)
++            if mode=='cancel':raise asyncio.CancelledError()
++            return [{}] if mode=='invalid_result' else [dict(status='proposal' if mode=='terminal' else 'read',
++                reply='Confirm this change?',terminal=mode=='terminal')]
++        conv=make_conversation();turn=make_turn();runner=LLMRunner(LLMSettings())
++        async def collect():return [e async for e in runner.stream(Adapter(),conv,conv.key,turn,
++            TranscriptionResult('today',True),'System',turn.audio.context,tools=TOOLS,tool_handler=handler)]
++        if mode in ('invalid_result','round_limit','duplicate_id','timeout'):
++            with pytest.raises(LLMError):await collect()
++        elif mode=='cancel':
++            with pytest.raises(asyncio.CancelledError):await collect()
++        else:
++            events=await collect();assert events[-1].complete
++            assert len(executions)==(2 if mode=='parallel' else 1)
++            assert count==(1 if mode=='terminal' else 2)
++        assert not runner._slots.locked() and closed
++        await turn.aclose();conv.release(turn,interrupted=mode not in ('parallel','duplicate','terminal'))
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize('finish,args,valid', [('tool_calls','{}',True),('length','{',False),
++    ('tool_calls','{',False),('stop','{}',False)])
++def test_provider_distinguishes_incomplete_calls(finish,args,valid):
++    async def run():
++        async def respond(request):
++            if request.url.path.endswith('/models'):return httpx.Response(200,json={'data':[{'id':'fixture'}]})
++            packets=[{'choices':[{'delta':{'tool_calls':[{'index':0,'id':'id','type':'function',
++                'function':{'name':'schedule_query','arguments':args}}]}}]},
++                {'choices':[{'delta':{},'finish_reason':finish}]}]
++            return httpx.Response(200,text=''.join('data: '+json.dumps(p)+'\n\n' for p in packets)+'data: [DONE]\n\n')
++        adapter=LlamaServerAdapter(LocalLLMSettings(api_key=SecretStr('fixture')))
++        adapter._client=httpx.AsyncClient(transport=httpx.MockTransport(respond))
++        req=LLMRequest(make_conversation().key,'turn','today','System',(),LLMSettings(),tools=TOOLS)
++        try:
++            if not valid and finish!='length':
++                with pytest.raises(LLMError):[e async for e in adapter.stream(req,AudioContext(deadline=None))]
++            else:
++                events=[e async for e in adapter.stream(req,AudioContext(deadline=None))]
++                assert any(isinstance(e,ProviderToolCall) for e in events)==valid
++                assert events[-1].complete==valid
++        finally:await adapter.aclose()
++    asyncio.run(run())
++
++
++def test_registry_authorization_and_quoted_arguments():
++    from app.personal_assistant.tool_registry import native_tool_definitions,native_tool_analysis
++    definitions=native_tool_definitions({'memory.create','schedule.query'})
++    assert [t['function']['name'] for t in definitions]==['schedule_query']
++    request=LLMRequest(make_conversation().key,'turn','today','System',(),LLMSettings())
++    analysis=native_tool_analysis(NativeToolCall('id','schedule_query','{}'),request,{'schedule.query'})
++    assert analysis.operations[0].feature=='PA-08'
++    assert native_tool_analysis(NativeToolCall('id','schedule_query','{}'),request,
++        {'schedule.query'}).raw_input==request.transcript
++    assert native_tool_analysis(NativeToolCall('id','schedule_query','{"query":"other"}'),request,
++        {'schedule.query'}).raw_input=='today'
++    for name,args,allowed in [('schedule_query','{"query":null}',{'schedule.query'}),
++            ('schedule_query','{"query":"today","owner_id":"9"}',{'schedule.query'}),
++            ('memory_create_proposal','{"query":"today"}',{'memory.create'}),
++            ('schedule_query','{}',set())]:
++        with pytest.raises(ValueError):
++            native_tool_analysis(NativeToolCall('id',name,args),request,allowed)
++
++
++def test_quota_continuation_requires_issued_calls_and_new_admission():
++    from tests.test_backend_client import BackendFixture,client,prepared,context,request
++    from app.services.backend_execution import QuotaLLMAdapter,UsageReporter
++    from app.services.mock_llm import MockLLMAdapter
++    from app.models.llm import Usage
++    from app.clients.backend import BackendError
++    async def run():
++        fixture=BackendFixture()
++        async with client(fixture) as api:
++            session=await prepared(api)
++            call=NativeToolCall('issued','schedule_query','{"query":"today"}')
++            usage=Usage(10,2,12)
++            delegate=MockLLMAdapter((ProviderToolCall(call),ProviderDone(True,'tool_calls',usage)))
++            quota=QuotaLLMAdapter(delegate,session,UsageReporter(api,max_entries=5),mock_only=True,
++                max_total_tokens='1000',report_context_factory=context)
++            original=replace(request(session),tools=TOOLS)
++            stream=quota.stream(original,context())
++            assert isinstance(await anext(stream),ProviderToolCall)
++            assert (await anext(stream)).reason=='tool_calls'
++            await stream.aclose()
++            assert original.turn_id in quota._native_pending
++            follow=replace(original,continuation=True,history=(Message('user',original.transcript),
++                Message('assistant','',tool_calls=(call,)),Message('tool','{}',tool_call_id='issued')))
++            with pytest.raises(BackendError):
++                [e async for e in quota.stream(replace(follow,transcript='forged'),context())]
++            quota.delegate=MockLLMAdapter((ProviderDelta('Answer.'),ProviderDone(True,'completed',usage)))
++            assert len([e async for e in quota.stream(follow,context())])==2
++            with pytest.raises(BackendError):
++                [e async for e in quota.stream(follow,context())]
++            assert sum(r.url.path=='/internal/ai/authorize-request' for r in fixture.calls)==2
++            reports=[json.loads(r.content) for r in fixture.calls if r.url.path=='/internal/ai/usage']
++            assert len(reports)==2 and all(r['status']=='success' for r in reports)
++            assert reports[0]['requestId']!=reports[1]['requestId']
++    asyncio.run(run())
++
++
++def test_native_title_preserves_original_case_without_guessing():
++    from app.personal_assistant.tool_registry import native_tool_analysis
++    request=LLMRequest(make_conversation().key,'turn','create study python','System',(),LLMSettings())
++    op=native_tool_analysis(NativeToolCall('id','event_create_proposal','{"title":"Study Python"}'),
++        request,{'event.create'},proposals=True).operations[0]
++    assert op.entities.title=='study python'
++
++
++def test_native_prompt_is_opt_in_and_keeps_existing_chat_policy():
++    from app.services.live_local import local_voice_prompt
++    ordinary=local_voice_prompt('System','Owner')
++    native=local_voice_prompt('System','Owner',native_tools=True)
++    assert 'tool_calls' not in ordinary and 'tool_calls' in native
++    assert 'Authenticated voice identity policy:' in ordinary
++    assert 'Authenticated voice identity policy:' in native
++
++
++def test_native_idle_admission_does_not_require_keyword_classification(monkeypatch):
++    from types import SimpleNamespace
++    from app.services.live_local import handle_local_voice_transcript
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.personal_assistant.understanding import IntentUnderstanding
++    def forbidden(*args):raise AssertionError('Native idle must reach conversational Gemma first')
++    monkeypatch.setattr(IntentUnderstanding,'business_prompt_signals',forbidden)
++    async def run():
++        session=SimpleNamespace(key=make_conversation().key,valid=True)
++        context=AudioContext(deadline=None)
++        reply=await handle_local_voice_transcript(session,'A natural conversation',context,None,
++            CalendarVoiceWorkflow(),'voice',native_mode=True)
++        assert reply is None and context.general_chat_admission==(session.key,'A natural conversation')
++    asyncio.run(run())
++
++
++def test_native_calendar_query_uses_verified_temporal_scope_not_question_as_title():
++    from types import SimpleNamespace
++    from app.services.live_local import handle_native_tool_calls
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    async def run():
++        session=SimpleNamespace(key=make_conversation().key,valid=True)
++        class Schedule:
++            async def execute(self,tool,args,context,**kwargs):
++                assert tool=='schedule.query' and context.user_id==session.key.user_id
++                return SimpleNamespace(status='SUCCESS',backend_confirmed=True,data={'items':[
++                    dict(id='1',title='FixtureA',starts_at=args.from_iso,ends_at=args.to_iso),
++                    dict(id='2',title='FixtureB',starts_at=args.from_iso,ends_at=args.to_iso)]})
++        text='Hôm nay tôi có bận không?'
++        request=LLMRequest(session.key,'turn',text,'System',(),LLMSettings())
++        result=await handle_native_tool_calls(request,(NativeToolCall('id','schedule_query','{}'),),
++            AudioContext(deadline=None),session=session,schedule=Schedule(),
++            calendar_workflow=CalendarVoiceWorkflow(),voice_session_id='voice',allowed_tools={'schedule.query'})
++        assert 'FixtureA' in result[0]['reply'] and 'FixtureB' in result[0]['reply']
++        assert not result[0]['terminal'] and not result[0]['mutated']
++    asyncio.run(run())
++
++
++def test_native_write_tool_only_prepares_existing_confirmation_workflow():
++    from types import SimpleNamespace
++    from app.services.live_local import handle_native_tool_calls
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    async def run():
++        session=SimpleNamespace(key=make_conversation().key,valid=True)
++        executed=[]
++        class Schedule:
++            async def prepare_confirmation(self,operation,payload,context,request_context):
++                assert operation=='create' and payload['title']=='học lập trình'
++                return {'pending_id':'test-proposal-only'}
++            async def execute(self,tool,args,context,**kwargs):
++                executed.append(tool)
++                assert tool=='event.check_conflict'
++                return SimpleNamespace(status='SUCCESS',data={'has_conflict':False,'conflict_version':'a'*64})
++        text='Tạo lịch học lập trình ngày mai từ 9 giờ sáng đến 10 giờ sáng.'
++        request=LLMRequest(session.key,'turn',text,'System',(),LLMSettings())
++        flow=CalendarVoiceWorkflow(schedule_query_only=False)
++        result=await handle_native_tool_calls(request,(NativeToolCall('id','event_create_proposal',
++            '{"title":"học lập trình"}'),),AudioContext(deadline=None),session=session,
++            schedule=Schedule(),calendar_workflow=flow,voice_session_id='voice',
++            allowed_tools={'event.create'},proposals=True)
++        assert result[0]['terminal'] and not result[0]['mutated']
++        assert executed==['event.check_conflict'],result
++        assert next(iter(flow._drafts.values()))['state']=='WAITING_CONFIRMATION'
++    asyncio.run(run())

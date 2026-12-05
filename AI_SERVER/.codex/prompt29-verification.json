@@ -1,0 +1,120 @@
+{
+  "prompt": "29",
+  "branch": "tichhopv7",
+  "runtime": "NOT TESTED",
+  "overall_gate": "BLOCKED by pre-existing regression failures; scoped acceptance PASS",
+  "python": {
+    "passed": 133,
+    "failed": 4,
+    "scoped_passed": 128,
+    "new_tests": 20,
+    "new_dispatcher_cases": 15,
+    "new_transport_cases": 5,
+    "legacy_file": "tests/test_calendar_voice.py",
+    "legacy_failures": [
+      "test_create_tomorrow_uses_current_vietnam_date_and_reads_date_back",
+      "test_create_confirm_cancel_and_session_isolation",
+      "test_missing_information_and_modify_draft",
+      "test_conflict_and_expired_draft_are_safe"
+    ]
+  },
+  "backend": {
+    "passed": 124,
+    "failed": 1,
+    "suites_passed": 11,
+    "suites_failed": 1,
+    "new_receipt_tests": 8,
+    "legacy_failure": "calendar-voice-write-gate.spec.ts: expects 403, receives 400",
+    "baseline_verified": "The same failure was executed with a temporary copy of the pre-29 controller. Temporary files were removed; current source was never replaced."
+  },
+  "checks": {
+    "typescript_build": "PASS: tsc -p tsconfig.build.json --outDir ../AI_SERVER/.codex/prompt29-build --tsBuildInfoFile ../AI_SERVER/.codex/prompt29-build.tsbuildinfo",
+    "python_ast": "PASS",
+    "git_diff_check": "PASS; pre-existing LF/CRLF warnings only"
+  },
+  "mutation_requests": [
+    {
+      "case": "Task committed, HTTP response lost; independent Task continues",
+      "before_reconcile": 2,
+      "after_reconcile": 2,
+      "final_status": [
+        "SUCCESS",
+        "SUCCESS"
+      ]
+    },
+    {
+      "case": "Missing receipt or readback mismatch, explicit retry",
+      "before_retry": 2,
+      "after_retry": 2,
+      "final_status": [
+        "UNKNOWN",
+        "SUCCESS"
+      ]
+    },
+    {
+      "case": "Proven rollback of first Task, retry only that step",
+      "initial_requests": 2,
+      "after_retry_requests": 3,
+      "verified_results": 2,
+      "new_confirmation_required": true
+    },
+    {
+      "case": "Cancelled HTTP after commit, explicit receipt reconciliation",
+      "task_requests": 2,
+      "replayed": 0
+    },
+    {
+      "case": "Plan committed, response lost, then two reminders",
+      "plan_requests": 1,
+      "reminder_requests": 2,
+      "plan_replayed": 0
+    },
+    {
+      "case": "Second reminder failed, explicit retry",
+      "plan_requests": 1,
+      "reminder_attempts": 3,
+      "verified_reminders": 2,
+      "first_reminder_requests": 1
+    },
+    {
+      "case": "Unknown reminder, missing receipt",
+      "unknown_reminder_requests": 1,
+      "retry_requests": 0
+    },
+    {
+      "case": "Calendar unknown, dependent reminder skipped, independent Task succeeds, then receipt resolves Calendar",
+      "calendar_requests": 1,
+      "task_requests": 1,
+      "reminder_requests": 1
+    },
+    {
+      "case": "Repeated Backend confirmation after success",
+      "confirm_requests": 2,
+      "service_mutations": 1
+    },
+    {
+      "case": "Unused confirmation expires; late confirm rejected",
+      "service_mutations": 0
+    }
+  ],
+  "gemma": {
+    "real_calls": 0,
+    "mock_analysis": "One initial multi-intent analysis; no additional analysis for receipt, retry or confirmation"
+  },
+  "authorization": "Owner/session/device + execution scope + immutable pending payload/Calendar hash/Plan fingerprint checked; no proof grants from model output",
+  "api_impact": "POST /internal/tool-execution/execution-receipt: read-only lookup. Confirm endpoints return cached verified result for identical successful execution, without mutation replay.",
+  "database_impact": "No schema/migration or live data mutation. Reuses existing audit_logs, Calendar receipt JSON and confirmation memory.",
+  "restart_limits": [
+    "Task/Reminder/deadline/saved-Plan UPDATE receipts reside in existing Backend confirmation memory. Restart or pruning can remove them; absent evidence stays UNKNOWN.",
+    "Calendar/Plan CREATE durable receipts can be queried only with trusted bound execution input; historical Plan receipts without binding fail closed.",
+    "AI_SERVER orchestration context is not durable; restart cannot reconstruct the original operation list or authorize remaining mutations automatically.",
+    "New internal API requires Backend reload plus AI_SERVER reload; neither service was restarted."
+  ],
+  "test_contract_updates": [
+    "Planning retry test now asserts reconciliation and exactly one commit, per Prompt29.",
+    "Reminder replay test now asserts identical cached result and no extra service mutation, per Prompt29."
+  ],
+  "source_diff": "AI_SERVER/.codex/prompt29.diff",
+  "file_hunks": "AI_SERVER/.codex/prompt29-files.json",
+  "snapshot": "AI_SERVER/.codex/prompt29-before/manifest.json"
+}

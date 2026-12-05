@@ -1,0 +1,117 @@
+--- before/app/personal_assistant/tool_registry.py
++++ after/app/personal_assistant/tool_registry.py
+@@ -178,7 +178,7 @@
+ 
+ def native_tool_definitions(allowed_tools, *, proposals=False):
+     """Expose only caller-verified workflow capabilities; no authority in JSON."""
+-    from app.personal_assistant.schema import Entities
++    from app.personal_assistant.schema import Entities, MemoryUnderstanding
+     properties = Entities.model_json_schema()['properties']
+     tools = []
+     for name, (tool_id, feature, action, fields) in _NATIVE.items():
+@@ -192,6 +192,13 @@
+             if 'anyOf' in schema:
+                 schema = next(v for v in schema['anyOf'] if v.get('type') != 'null')
+             args[field] = {k: v for k, v in schema.items() if k not in ('default', 'title')}
++        if name == 'memory_query':
++            # Scope belongs to the existing reader. An omitted scope is a
++            # general recall; omitted fields request content, never IDs.
++            args['category'] = {'type': 'string', 'enum': [
++                'all', 'personal_information', 'addressing', 'preference', 'habit']}
++            args['query_fields'] = dict(MemoryUnderstanding.model_json_schema()['properties']['query_fields'])
++            args['query_fields'].update(minItems=1, uniqueItems=True)
+         args['period_text'] = {'type': 'string', 'maxLength': 300,
+                               'description': 'Exact date/period words from the request; omit if absent.'}
+         description = get_tool(tool_id).purpose
+@@ -253,6 +260,22 @@
+         memory = MemoryUnderstanding(interaction={
+             'query': 'query_request', 'propose': 'statement',
+             'update': 'update_request', 'delete': 'delete_request'}[action])
++        if action == 'query':
++            category = args.get('category', 'all')
++            if category not in permitted['category']['enum']:
++                raise ValueError('Unsupported memory query category')
++            query_fields = args.get('query_fields', ['content'])
++            if (not isinstance(query_fields, list) or not query_fields
++                    or any(not isinstance(field, str) for field in query_fields)
++                    or len(set(query_fields)) != len(query_fields)):
++                raise ValueError('Invalid memory query fields')
++            memory.query_fields = MemoryUnderstanding(
++                interaction='query_request', query_fields=query_fields).query_fields
++            if category != 'habit' and query_fields != ['content']:
++                raise ValueError('Memory attributes require a habit query')
++            if category == 'all' and entities.target_query:
++                raise ValueError('A targeted memory query needs a category')
++            entities.category = category
+     operation = Operation(id='op1', intent=request.transcript[:300], source_text=request.transcript,
+                           feature=feature, action=action, entities=entities, memory=memory)
+     analysis = guard(Interpretation(scope='pa', operations=[operation]), request.transcript,
+--- before/app/services/voice_memory.py
++++ after/app/services/voice_memory.py
+@@ -467,6 +467,11 @@
+     category = operation.entities.category
+     target = _n(operation.entities.target_query or '')
+     query_fields = tuple(operation.memory.query_fields)
++    if category == 'all':
++        if target or query_fields != ('content',):
++            return 'Bạn muốn xem toàn bộ thông tin đã lưu hay một nhóm cụ thể?'
++        return await _read_voice_memory(session, ('summary',), context,
++                                        on_rows=on_rows, read_result=read_result)
+     if category not in ('personal_information', 'addressing', 'preference', 'habit'):
+         return 'Bạn muốn hỏi tên, nơi sống, sở thích hay thói quen đã lưu?'
+     if not query_fields:
+--- before/tests/test_memory_native_integration_31l9b3a1.py
++++ after/tests/test_memory_native_integration_31l9b3a1.py
+@@ -0,0 +1,52 @@
++import asyncio,json
++import pytest
++from app.models.llm import NativeToolCall,LLMRequest,ConversationKey
++from app.core.llm_config import LLMSettings
++from app.personal_assistant.tool_registry import native_tool_analysis,native_tool_definitions
++from app.services.voice_memory import handle_semantic_memory_query
++from app.services.audio_context import AudioContext
++from app.models.backend import DevicePersonalMemoryResult
++
++def analysis(args):
++    request=LLMRequest(ConversationKey('9','test','6'),'turn','Thông tin đã lưu của tôi.','System',(),LLMSettings())
++    return native_tool_analysis(NativeToolCall('id','memory_query',json.dumps(args)),request,{'memory.query'}).operations[0]
++
++def test_defaults_are_general_read_content():
++    op=analysis({})
++    assert op.entities.category=='all' and op.memory.query_fields==['content']
++    assert op.memory.storage_policy=='READ_ONLY' and not op.confirmation_required
++
++@pytest.mark.parametrize('category',['personal_information','addressing','preference','habit'])
++def test_supported_group_defaults_content(category):
++    op=analysis({'category':category})
++    assert op.entities.category==category and op.memory.query_fields==['content']
++
++@pytest.mark.parametrize('args',[
++    {'category':'unknown'},{'category':None},{'query_fields':[]},{'query_fields':['id']},
++    {'query_fields':'content'},{'query_fields':['content','content']},
++    {'category':'preference','query_fields':['time']},
++    {'category':'all','query_fields':['time']},{'owner_id':'10'},
++    {'category':'personal_information','query_fields':['frequency']}])
++def test_invalid_scope_rejected_before_lookup(args):
++    with pytest.raises(ValueError):analysis(args)
++
++def test_habit_explicit_fields_preserved():
++    assert analysis({'category':'habit','query_fields':['content','time']}).memory.query_fields==['content','time']
++
++def test_catalog_publishes_supported_memory_scope():
++    schema=native_tool_definitions({'memory.query'})[0]['function']['parameters']['properties']
++    assert schema['category']['enum']==['all','personal_information','addressing','preference','habit']
++    assert schema['query_fields']['items']['enum']==['content','period','time','frequency','recurrence']
++
++@pytest.mark.parametrize('category',['all','personal_information','addressing','preference','habit'])
++def test_each_group_reuses_authenticated_reader(category):
++    async def run():
++        class Session:
++            key=ConversationKey('9','test','6');valid=True;reads=0
++            async def personal_memory(self,context,*,write=None):
++                assert write is None;self.reads+=1
++                return DevicePersonalMemoryResult(saved=False,name=None,residence=None,items=[])
++        s=Session();reply=await handle_semantic_memory_query(s,analysis({'category':category}),AudioContext(deadline=None))
++        assert s.reads==1 and reply
++        assert 'muốn hỏi' not in reply and 'tần suất của thông tin' not in reply
++    asyncio.run(run())

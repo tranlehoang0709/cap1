@@ -1,0 +1,63 @@
+{
+  "sdkconfig_value_changes": {},
+  "artifacts": [
+    {
+      "file": "xiaozhi.bin",
+      "size": 2811888,
+      "sha256": "ceb9285dc88082dadb44aa58c3795861475b8a5c8af758abae1a116b0a1f2f78",
+      "same_as_17e": false
+    },
+    {
+      "file": "bootloader/bootloader.bin",
+      "size": 16752,
+      "sha256": "e37b5300b30efb6e83588b5984a265c4742f9b6233c12ebb0906d39ef906d823",
+      "same_as_17e": false
+    },
+    {
+      "file": "partition_table/partition-table.bin",
+      "size": 3072,
+      "sha256": "4811619cacae08ef2e0e71b7220c6033a346ca5da7ca179082408c963ef530b5",
+      "same_as_17e": true
+    },
+    {
+      "file": "generated_assets.bin",
+      "size": 3550730,
+      "sha256": "f77c0e6015ff9a51655b2309a456d284dc71cdc3570997ee0e991a99e944e3d6",
+      "same_as_17e": true
+    }
+  ],
+  "dependencies_lock_unchanged": true,
+  "tests": {
+    "focused_pytest": {
+      "passed": 206,
+      "duration_seconds": 5.6
+    },
+    "offline_lan_scenarios": [
+      "success and next wake",
+      "timeout and next wake with stale controls/orphan audio",
+      "cancellation and next wake",
+      "five consecutive turns",
+      "stale playback generation rejected"
+    ],
+    "live_device_vad": "NOT TESTED: diagnostic image not flashed"
+  },
+  "source_delta": [
+    {
+      "file": "main/application.cc",
+      "added": 41,
+      "deleted": 17,
+      "non_telemetry_tokens": "identical; added if braces reviewed"
+    },
+    {
+      "file": "main/protocols/protocol.cc",
+      "added": 2,
+      "deleted": 1,
+      "non_telemetry_tokens": "identical; added if braces reviewed"
+    }
+  ],
+  "ai_server_restart": "Not performed: no listener on port 8002; offline regressions completed, diagnostic firmware awaiting flash approval",
+  "patch_reverse_check": "PASS",
+  "git_diff_check": "PASS; existing LF/CRLF warnings only",
+  "bootloader_build_difference": "Compile timestamp bytes 0x54-0x5b and footer checksum/SHA only; do not flash generated bootloader",
+  "rollback": "Verified physical ota_0 at 0x20000, seq=1 state=VALID crc valid. After rechecking OTA/device, restore application-current.bin only; preserve actual bootloader, partitions, assets, NVS and otadata. Full backup is private emergency recovery only. No flash executed."
+}

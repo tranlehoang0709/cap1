@@ -26,6 +26,7 @@ export interface RuntimeConfiguration {
   crypto: { encryptionKey: string };
   toolExecution: {
     serviceToken: string; calendarWritesEnabled: boolean; voiceMutationSecret: string;
+    isolatedCalendarCreateGrants: string;
     productionCalendarTest: { enabled: boolean; userId: string; deviceId: string; expiresAt: string;
       title: string; startsAt: string; endsAt: string; timezone: string };
   };
@@ -190,6 +191,7 @@ export default function configuration(): RuntimeConfiguration {
       // delegation, ownership and signed voice confirmation remain enforced by
       // the Calendar controllers when this gate is enabled.
       calendarWritesEnabled: process.env.CALENDAR_WRITES_ENABLED === 'true',
+      isolatedCalendarCreateGrants: process.env.ISOLATED_CALENDAR_CREATE_GRANTS ?? '',
       voiceMutationSecret: process.env.VOICE_MUTATION_SECRET ?? '',
       productionCalendarTest: {
         enabled: process.env.PRODUCTION_CALENDAR_TEST_ENABLED === 'true',

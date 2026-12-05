@@ -1,0 +1,53 @@
+--- before/run.bat
++++ after/run.bat
+@@ -1,8 +1,7 @@
+ @echo off
+ setlocal EnableExtensions EnableDelayedExpansion
+ 
+-rem Default: application services in separate visible CMD windows.
+-rem Permanent isolated Xiaozhi environment remains available as native-start.
++rem Default: application CMD windows plus the permanent isolated Xiaozhi stack.
+ 
+ set "ROOT=%~dp0"
+ set "BE_DIR=%ROOT%BE"
+@@ -14,7 +13,7 @@
+ 
+ set "ACTION=%~1"
+ if not defined ACTION set "ACTION=start"
+-if /I "%ACTION%"=="start" goto start_all
++if /I "%ACTION%"=="start" goto start_combined
+ if /I "%ACTION%"=="native-start" goto start_native
+ if /I "%ACTION%"=="dry-run" (
+   set "DRY_RUN=1"
+@@ -42,6 +41,11 @@
+ echo Existing scoped development permissions are preserved. Production Funnel 443 is unchanged.
+ echo Opening realtime AI log. Close this window to stop viewing logs only.
+ goto native_logs
++
++:start_combined
++call :start_all
++if errorlevel 1 exit /b %ERRORLEVEL%
++goto start_native
+ 
+ :native_logs
+ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%AI_DIR%\scripts\start-native-dev.ps1" -LogsOnly
+@@ -74,6 +78,7 @@
+ echo AI Local:    http://127.0.0.1:8002/ready
+ echo AI Cloud:    http://127.0.0.1:8000/health
+ echo Run "run.bat status" after the model finishes loading.
++if defined DRY_RUN echo [DRY-RUN] Default start also launches isolated Xiaozhi 43316/43000/48002/48081 and Funnel 8443.
+ exit /b 0
+ 
+ :status_all
+--- before/AI_SERVER/scripts/start-native-dev.ps1
++++ after/AI_SERVER/scripts/start-native-dev.ps1
+@@ -60,6 +60,9 @@
+ if (-not (Listener 43000)) { Launch 'node.exe' @('.codex/prompt31l9b2a-evidence/start-backend.cjs') 'backend' }
+ WaitHttp 'http://127.0.0.1:43000/health'
+ $env:SMOKE_TEST_DEVICE_ID='6'
++if (-not $env:AIVA_NOTIFY_AUDIO_ORIGIN) {
++    $env:AIVA_NOTIFY_AUDIO_ORIGIN='https://desktop-m27leua.tail022082.ts.net:8443'
++}
+ if ($CalendarCreateTestConfig) {
+     $env:CALENDAR_CREATE_TEST_CONFIG=(Resolve-Path -LiteralPath $CalendarCreateTestConfig).Path
+ }

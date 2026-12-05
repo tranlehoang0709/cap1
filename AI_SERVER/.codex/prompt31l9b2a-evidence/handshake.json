@@ -1,0 +1,49 @@
+[
+  {
+    "case": "direct",
+    "handshake": true,
+    "hello": {
+      "type": "hello",
+      "version": 1,
+      "transport": "websocket",
+      "session_id": "ecbf8840462c4961a01a5132722d97ec",
+      "features": {
+        "aiva_half_duplex_v1": true,
+        "aiva_lan_v1": true
+      },
+      "audio_params": {
+        "format": "opus",
+        "sample_rate": 16000,
+        "channels": 1,
+        "frame_duration": 60
+      }
+    },
+    "audio_sent": false
+  },
+  {
+    "case": "gateway",
+    "handshake": true,
+    "hello": {
+      "type": "hello",
+      "version": 1,
+      "transport": "websocket",
+      "session_id": "408c7789514a4784b470b2a245367478",
+      "features": {
+        "aiva_half_duplex_v1": true,
+        "aiva_lan_v1": true
+      },
+      "audio_params": {
+        "format": "opus",
+        "sample_rate": 16000,
+        "channels": 1,
+        "frame_duration": 60
+      }
+    },
+    "audio_sent": false
+  },
+  {
+    "case": "ota",
+    "http": 200,
+    "websocket_url": "wss://desktop-m27leua.tail022082.ts.net:8443/ws/robot"
+  }
+]

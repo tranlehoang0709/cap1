@@ -1,0 +1,22 @@
+[
+  {
+    "file": "AI_SERVER/app/personal_assistant/planning_context.py",
+    "added": 10,
+    "removed": 4
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 8,
+    "removed": 0
+  },
+  {
+    "file": "AI_SERVER/app/services/voice_memory.py",
+    "added": 65,
+    "removed": 15
+  },
+  {
+    "file": "AI_SERVER/tests/test_memory_language_31l3.py",
+    "added": 55,
+    "removed": 0
+  }
+]

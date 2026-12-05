@@ -1,0 +1,249 @@
+INFO:     Started server process [9632]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-03T21:03:14.312223+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8081 (Press CTRL+C to quit)
+{"timestamp":"2026-12-03T21:05:03.315234+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-03T21:05:03.410052+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:65356 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T21:07:52.996096+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"83e47b5dd83d4a38"}
+{"timestamp":"2026-12-03T21:08:10.229961+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"83e47b5dd83d4a38"}
+{"timestamp":"2026-12-03T21:08:39.400008+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"83e47b5dd83d4a38"}
+{"timestamp":"2026-12-03T21:08:56.042949+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-03T21:08:56.052037+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:62334 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T21:09:46.077995+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"be5cc9ccda4673e2"}
+{"timestamp":"2026-12-03T21:10:03.788272+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"be5cc9ccda4673e2"}
+{"timestamp":"2026-12-03T21:12:14.451607+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-03T21:12:14.463054+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:52503 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T21:26:20.649028+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-03T21:26:20.657129+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:54235 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T21:28:21.495000+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-03T21:28:21.502587+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:52261 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T21:32:41.709339+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"e58048d57aaf61b3"}
+{"timestamp":"2026-12-03T21:32:56.154263+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"e58048d57aaf61b3"}
+{"timestamp":"2026-12-03T21:33:15.088420+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"e58048d57aaf61b3"}
+{"timestamp":"2026-12-03T21:40:44.959715+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-03T21:40:44.987216+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:62063 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T22:44:50.257550+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-03T22:44:50.265401+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:61136 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T22:47:02.061174+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-03T22:47:02.069095+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:51675 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T22:49:32.281294+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-03T22:49:32.289590+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:54050 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T23:17:29.330332+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-03T23:17:29.339942+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:58351 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T23:19:00.011257+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-03T23:19:00.022377+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:51210 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T23:45:40.086724+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-03T23:45:40.094994+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:60678 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-04T00:40:52.023894+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-04T00:40:52.032349+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:50452 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-04T00:41:10.169451+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"18ff104fe5da93ee"}
+{"timestamp":"2026-12-04T00:41:28.004498+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"18ff104fe5da93ee"}
+{"timestamp":"2026-12-04T00:41:39.377061+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"18ff104fe5da93ee"}
+{"timestamp":"2026-12-04T00:42:03.960640+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"18ff104fe5da93ee"}
+{"timestamp":"2026-12-04T00:42:25.159012+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"18ff104fe5da93ee"}
+{"timestamp":"2026-12-04T00:42:40.906852+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"18ff104fe5da93ee"}
+{"timestamp":"2026-12-04T00:42:54.498347+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"18ff104fe5da93ee"}
+{"timestamp":"2026-12-04T00:43:59.959795+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"18ff104fe5da93ee"}
+{"timestamp":"2026-12-04T00:55:25.546504+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-04T00:55:25.555965+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:64545 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-04T01:25:47.038886+00:00","level":"WARNING","event":"gateway.request.denied","message":"Gateway request denied","error_code":"NOT_ALLOWED","stage":"http"}
+{"timestamp":"2026-12-04T01:26:14.793492+00:00","level":"WARNING","event":"gateway.request.denied","message":"Gateway request denied","error_code":"NOT_ALLOWED","stage":"http"}
+{"timestamp":"2026-12-04T01:27:54.972388+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-04T01:27:54.980309+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:56247 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-04T01:34:29.936873+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T01:35:07.310253+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T01:35:22.135183+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T01:35:41.279499+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T01:36:01.494187+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T01:36:19.732181+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T01:36:42.497856+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T01:37:00.457231+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T01:37:12.739934+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T01:37:30.112633+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T01:37:48.381730+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T02:31:54.313455+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T02:32:17.611341+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T02:32:43.202886+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T02:33:07.816714+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"79194314a4868191"}
+{"timestamp":"2026-12-04T02:33:33.655858+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-04T02:33:33.665819+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:56358 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-04T02:33:50.954201+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"20940be3b58e0b31"}
+{"timestamp":"2026-12-04T02:34:02.944751+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"20940be3b58e0b31"}
+{"timestamp":"2026-12-04T02:37:26.851021+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+Exception in callback _ProactorBasePipeTransport._call_connection_lost()
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost()>
+Traceback (most recent call last):
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\troc\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+{"timestamp":"2026-12-04T02:37:26.867583+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+INFO:     127.0.0.1:51895 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-04T02:38:37.592755+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"b648974be5edf5bc"}

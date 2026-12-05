@@ -1,0 +1,17 @@
+[
+  {
+    "file": "AI_SERVER/app/services/voice_memory.py",
+    "added": 10,
+    "removed": 1
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 19,
+    "removed": 0
+  },
+  {
+    "file": "AI_SERVER/tests/test_memory_natural_31l6.py",
+    "added": 37,
+    "removed": 0
+  }
+]

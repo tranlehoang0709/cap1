@@ -1,0 +1,28 @@
+[
+  {
+    "file": "app/personal_assistant/tool_registry.py",
+    "added": 24,
+    "deleted": 1,
+    "hunks": [
+      "@@ -178,7 +178,7 @@",
+      "@@ -192,6 +192,13 @@",
+      "@@ -253,6 +260,22 @@"
+    ]
+  },
+  {
+    "file": "app/services/voice_memory.py",
+    "added": 5,
+    "deleted": 0,
+    "hunks": [
+      "@@ -467,6 +467,11 @@"
+    ]
+  },
+  {
+    "file": "tests/test_memory_native_integration_31l9b3a1.py",
+    "added": 52,
+    "deleted": 0,
+    "hunks": [
+      "@@ -0,0 +1,52 @@"
+    ]
+  }
+]

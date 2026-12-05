@@ -1,0 +1,20 @@
+[
+  "BE/src/modules/personal-assistant/recurrence.ts",
+  "BE/src/modules/calendar/reminder-storage.ts",
+  "BE/src/modules/calendar/voice-mutation.ts",
+  "BE/src/modules/calendar/calendar.repository.ts",
+  "BE/src/modules/calendar/calendar.service.ts",
+  "BE/src/modules/calendar/confirmation.service.ts",
+  "BE/src/modules/calendar/tool-execution.controller.ts",
+  "BE/src/modules/calendar/tool-execution.dto.ts",
+  "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+  "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+  "BE/src/modules/personal-assistant/personal-assistant.controller.ts",
+  "AI_SERVER/app/services/calendar_voice.py",
+  "AI_SERVER/app/personal_assistant/backend_schedule.py",
+  "AI_SERVER/app/personal_assistant/schema.py",
+  "AI_SERVER/app/personal_assistant/delete_semantics.py",
+  "AI_SERVER/app/personal_assistant/prompts/domains/calendar_reminders.md",
+  "frontend/next-app/src/lib/personal-assistant.ts",
+  "frontend/next-app/src/components/user/PersonalAssistantTasks.tsx"
+]

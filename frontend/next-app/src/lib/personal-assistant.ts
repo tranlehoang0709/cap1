@@ -138,16 +138,23 @@ export const personalAssistantOperations: Record<string, Operation> = {
     path: '/user/plans',
     fields: ['title', 'description', 'goal', 'total_sessions', 'start_date', 'end_date', 'sessions', 'confirmed'],
   },
+  personalPlanUpdatePreview: {
+    method: 'POST',
+    role: 'USER',
+    path: '/user/plans/:id/update-preview',
+    fields: ['title', 'description', 'goal', 'status', 'start_date', 'end_date', 'slots'],
+  },
   personalPlanUpdate: {
     method: 'PATCH',
     role: 'USER',
     path: '/user/plans/:id',
-    fields: ['title', 'description', 'goal', 'total_sessions', 'start_date', 'end_date', 'status', 'sessions', 'confirmed'],
+    fields: ['title', 'description', 'goal', 'start_date', 'end_date', 'status', 'slots', 'confirmed', 'expected_version', 'allow_conflict'],
   },
-  personalPlanDelete: {
-    method: 'DELETE',
+  personalPlanCancel: {
+    method: 'POST',
     role: 'USER',
-    path: '/user/plans/:id',
+    path: '/user/plans/:id/cancel',
+    fields: ['scope','session_number','expected_version'],
   },
   personalPlanSessionComplete: {
     method: 'POST',
@@ -195,7 +202,7 @@ export const personalAssistantOperations: Record<string, Operation> = {
     method: 'DELETE',
     role: 'USER',
     path: '/user/events/:id',
-    query: ['scope', 'occurrence_index'],
+    query: ['scope', 'original_start_at','expected_version'],
   },
   personalReminders: {
     method: 'GET',
@@ -352,6 +359,7 @@ export type RecurrenceRule = {
 };
 
 export type PersonalEvent = {
+  version?:string;
   id: string;
   plan_id: string | null;
   plan_title: string | null;
@@ -524,17 +532,16 @@ const createPlanSchema = z
 const updatePlanSchema = z
   .object({
     confirmed: z.boolean().optional(),
-    sessions: z.array(z.object({
-      session_number: z.number().int().min(1).max(365).optional(),
-      title: z.string().trim().min(1).max(500),
-      description: z.string().trim().max(4000).nullable().optional(),
-      due_at: isoDateTimeString.nullable().optional(),
-      priority: z.enum(['HIGH', 'MEDIUM', 'LOW']).optional(),
-    }).strict()).max(365).optional(),
+    expected_version: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    allow_conflict: z.boolean().optional(),
+    slots: z.array(z.object({
+      task_id: z.string().regex(/^[1-9]\d{0,18}$/),
+      starts_at: isoDateTimeString,
+      ends_at: isoDateTimeString,
+    }).strict()).min(1).max(365).optional(),
     title: z.string().trim().min(1, 'Tiêu đề kế hoạch không được để trống.').max(255).optional(),
     description: z.string().trim().max(4000).nullable().optional(),
     goal: z.string().trim().max(500).nullable().optional(),
-    total_sessions: z.number().int().min(1).max(365).optional(),
     status: z.enum(['active', 'completed', 'paused', 'cancelled']).optional(),
     start_date: z.string().trim().max(32).nullable().optional(),
     end_date: z.string().trim().max(32).nullable().optional(),
@@ -545,11 +552,10 @@ const updatePlanSchema = z
       val.title !== undefined ||
       val.description !== undefined ||
       val.goal !== undefined ||
-      val.total_sessions !== undefined ||
       val.status !== undefined ||
       val.start_date !== undefined ||
       val.end_date !== undefined ||
-      val.sessions !== undefined,
+      val.slots !== undefined,
     { message: 'Cần ít nhất một thông tin cập nhật kế hoạch.' }
   );
 
@@ -677,10 +683,16 @@ export function validatePersonalAssistantBody(
   if (operation === 'personalTaskCancel') {
     return cancelTaskSchema.parse(body);
   }
+  if (operation === 'personalPlanCancel') {
+    return z.object({scope:z.enum(['remaining','session']),
+      session_number:z.number().int().min(1).max(365).optional(),
+      expected_version:z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    }).strict().refine(value=>(value.scope==='session')===(value.session_number!==undefined)).parse(body);
+  }
   if (operation === 'personalPlanCreate') {
     return createPlanSchema.parse(body);
   }
-  if (operation === 'personalPlanUpdate') {
+  if (operation === 'personalPlanUpdate' || operation === 'personalPlanUpdatePreview') {
     return updatePlanSchema.parse(body);
   }
   if (operation === 'personalEventCreate') {
@@ -1245,6 +1257,7 @@ export function parsePersonalEvents(data: unknown): PersonalEvent[] {
       typeof row.recurrence_index === 'number' ? row.recurrence_index : null,
     recurrence_exception: Boolean(row.recurrence_exception),
     occurrence_id: typeof row.occurrence_id === 'string' ? row.occurrence_id : undefined,
+    version: typeof row.version==='string'?row.version:undefined,
     original_start_at: typeof row.original_start_at === 'string' ? row.original_start_at : undefined,
     is_recurring: Boolean(row.is_recurring || row.recurrence_rule || row.series_id),
     has_conflict: Boolean(row.has_conflict),

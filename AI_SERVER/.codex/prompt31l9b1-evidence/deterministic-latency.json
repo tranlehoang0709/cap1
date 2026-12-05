@@ -1,0 +1,26 @@
+[
+  {
+    "native": false,
+    "runner": "before",
+    "first_chunk_ms": 21.68729999993957,
+    "total_ms": 88.68249999977706
+  },
+  {
+    "native": false,
+    "runner": "after",
+    "first_chunk_ms": 33.04100000013932,
+    "total_ms": 99.81879999986631
+  },
+  {
+    "native": true,
+    "runner": "before",
+    "first_chunk_ms": 33.14300000010917,
+    "total_ms": 99.9602000001687
+  },
+  {
+    "native": true,
+    "runner": "after",
+    "first_chunk_ms": 99.19920000038474,
+    "total_ms": 99.2166000000907
+  }
+]

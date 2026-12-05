@@ -1,5 +1,19 @@
 # AIVA-IoT Multi-Agent
 
+## Native Tool Calling — reuse verified mechanisms
+
+- Reuse the existing Provider, LLMRunner, Tool Registry, Semantic Bridge and domain workflows. Do not create parallel tool routers or execution engines.
+- Consult `AI_SERVER/docs/native-tool-calling/verified-baselines.json` before changing tool serialization, schemas or request parameters. Preserve recorded requests, raw calls and validation evidence; forced selection and injected calls are not automatic Native E2E passes.
+- Preserve General Chat and Conversation Profile. Keep experimental conversation recovery disabled for acceptance unless separately verified and explicitly enabled.
+- Tool calls prepare proposals; only authenticated user confirmation bound to pending/revision permits execution. Report success only from verified Backend receipt/readback. Assistant history is not execution evidence.
+- Keep scoped authorization, idempotency and resource isolation. Single-agent requests override delegation defaults for that task.
+- Native replay discipline (31L.10A.8): `create_9` in the verified baseline contains a real auto-selected Calendar CREATE call, but proves selection/validation only, not mutation or reliability across utterances. Reuse the shared Provider/Runner/Registry/Bridge for every domain.
+- Build `LLMRequest.system_prompt` from the Backend profile through `local_voice_prompt`; never feed an already serialized wire system message back into the Provider. The Provider owns its language/time additions. Pin trusted reference time only in offline golden-request tests.
+- Keep wire parity and recorded SSE replay tests separate from live selection, proposal, user confirmation, execution and receipt/readback acceptance. Current regression: `AI_SERVER/tests/test_native_proven_request_31l10a8.py`. Technical method: `AI_SERVER/docs/native-tool-calling/verified-method.json`.
+- Required profile (31L.10A.11) is opt-in: `auto` remains the shared default; only string choices `auto`/`required` are supported, never named-function objects. Do not enable a development required profile before live functional checks pass.
+- Reuse Registry conversation/clarification/unsupported choices for required decisions, with no Backend authority. Business calls still use the same validator, workflow and real user confirmation. Terminal Server results avoid a mandatory second inference.
+- Required Calendar CREATE uses the proven sparse native arguments; Server normalizes time from original user evidence. Context after a clarification may reuse authenticated user words, never assistant promises or fabricated execution history.
+
 Phiên Codex chính là Manager. Với nhiệm vụ triển khai, Manager giữ nguyên yêu cầu gốc, xác định phạm vi và phân công cho hai custom subagent của dự án. Manager không sửa source nghiệp vụ.
 
 1. Manager giao aiva_tester đọc yêu cầu gốc và tài liệu liên quan, lập test case độc lập trước khi giao triển khai.

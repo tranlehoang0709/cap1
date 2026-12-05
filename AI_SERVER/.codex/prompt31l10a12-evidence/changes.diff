@@ -1,0 +1,211 @@
+--- before/AI_SERVER/app/personal_assistant/tool_registry.py
++++ after/AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -260,6 +260,7 @@
+     from zoneinfo import ZoneInfo
+     from app.personal_assistant.schema import Entities, Temporal, Operation, Interpretation, MemoryUnderstanding
+     from app.personal_assistant.understanding import guard, quoted_span
++    from app.personal_assistant.semantic_roles import grounded_native_value
+     definition = next((t for t in native_tool_definitions(allowed_tools, proposals=proposals, controls=controls)
+                        if t['function']['name'] == call.name), None)
+     if definition is None:
+@@ -295,18 +296,24 @@
+             value = values[field]
+             if not isinstance(value, str) or not value:
+                 raise ValueError('Ungrounded field')
+-            quote = quoted_span(value, source)
+-            if quote.casefold() != value.casefold():
++            quote = (grounded_native_value(value, source, approximate_title=True)
++                     if controls and field == 'title' and call.name == 'event_create_proposal'
++                     else quoted_span(value, source))
++            if quote.casefold() != value.casefold() and not (
++                    controls and field == 'title' and call.name == 'event_create_proposal'):
+                 raise ValueError('Non-contiguous native field')
+             values[field] = quote
+     period = args.get('period_text')
+     if period is not None:
+         if not isinstance(period, str) or not period:
+             raise ValueError('Ungrounded temporal evidence')
+-        quote = quoted_span(period, source)
+-        if quote.casefold() != period.casefold():
+-            raise ValueError('Non-contiguous temporal evidence')
+-        period = quote
++        quote = grounded_native_value(period, source, independent=True) if controls and call.name == 'event_create_proposal' else quoted_span(period, source)
++        if quote is None:
++            period = None
++        else:
++            if quote.casefold() != period.casefold():
++                raise ValueError('Non-contiguous temporal evidence')
++            period = quote
+     entities = Entities.model_validate(values)
+     if period and entities.start is None and not (controls and call.name == 'event_create_proposal'):
+         entities.start = Temporal(raw=period)
+--- before/AI_SERVER/app/personal_assistant/semantic_roles.py
++++ after/AI_SERVER/app/personal_assistant/semantic_roles.py
+@@ -1,10 +1,42 @@
+ """Internal evidence-grounded representation; contains no execution authority."""
+ import re
+ import unicodedata
++from collections import Counter
+ from typing import Literal
+ from pydantic import Field
+ from app.core.logging import trace_event
+ from app.personal_assistant.schema import StrictModel, CalendarUpdateProposal, CalendarDeleteProposal
++
++
++def grounded_native_value(value, source, *, independent=False, approximate_title=False):
++    """Locate evidence without granting authority to a normalized model value."""
++    from app.personal_assistant.understanding import quoted_span, UnderstandingError
++    from app.personal_assistant.semantic_algorithms import levenshtein_distance
++    def words(text):
++        return ''.join(' ' if unicodedata.category(c).startswith(('P','Z')) else c.casefold()
++                       for c in unicodedata.normalize('NFC', text)).split()
++    try:
++        quote = quoted_span(value, source)
++        if quote.casefold() == value.casefold():
++            return quote
++    except UnderstandingError:
++        pass
++    requested, available = words(value), words(source)
++    if independent and requested and not (Counter(requested) - Counter(available)):
++        # Caller uses the original transcript for temporal parsing. Reordered
++        # evidence is not converted into an authoritative new date/time string.
++        return None
++    if approximate_title and len(requested) >= 3:
++        candidates = []
++        for index in range(len(available)-len(requested)+1):
++            candidate = available[index:index+len(requested)]
++            edits = [levenshtein_distance(a,b) for a,b in zip(requested,candidate)]
++            if sum(edits) == 1 and sum(a==b for a,b in zip(requested,candidate)) >= len(requested)-1:
++                candidates.append(candidate)
++        if len(candidates) == 1:
++            # Return the actual words, not a guessed correction or a model title.
++            return quoted_span(' '.join(candidates[0]), source)
++    raise UnderstandingError('ungrounded_native_value')
+ 
+ class SemanticRole(StrictModel):
+     role: Literal['INTENT', 'ACTION', 'TARGET_ENTITY', 'SOURCE_DATE', 'SOURCE_TIME',
+--- before/AI_SERVER/app/services/calendar_voice.py
++++ after/AI_SERVER/app/services/calendar_voice.py
+@@ -1550,6 +1550,8 @@
+         representation = extract_calendar_roles(original, 'query', temporal, named)
+         title_filter = grounded_calendar_title(representation, original)
+         if any(role.role in ('AMBIGUITY', 'CONTEXT_REFERENCE', 'NEGATION') for role in representation.roles):
++            if query_period and not named and any(role.role == 'AMBIGUITY' for role in representation.roles):
++                return None  # Let the existing semantic tool path resolve the requested scope.
+             return 'Bạn muốn xem lịch tên gì?'
+         timing = calendar_query_tail(original)
+         attribute = timing.lastgroup if timing else None
+@@ -3347,19 +3349,22 @@
+                 first = shared_start
+         return first, last
+ 
+-    _CREATE_REPEAT = re.compile(r'\b(?:h[a\u00e0\u1eb1]ng|m[o\u1ed7]i)\s+(ng[a\u00e0]y|tu[a\u1ea7]n)\b', re.I)
++    _CREATE_REPEAT = re.compile(r'\b(?:h[a\u00e0\u1eb1]ng|m[o\u1ed7]i)\s+(ng[a\u00e0]y|tu[a\u1ea7]n|s[a\u00e1]ng|tr[u\u01b0]a|chi[e\u1ec1]u|t[o\u1ed1]i)\b', re.I)
+ 
+     def _parse(self, text, *, partial=False, operation='create'):
+         utterance = normalize_utterance(text)
+         recurrence = {}
+         recurrence_spans = []
++        recurrence_period = None
+         if operation in ('create', 'followup'):
+             quoted = calendar_named_title(utterance, separate_temporal_tail=True)
+             recurrence_source = calendar_evidence_projection(
+                 utterance, (quoted[2],)) if quoted and utterance[quoted[2][0]] in '"\u201c' else utterance
+             repeat = self._CREATE_REPEAT.search(recurrence_source)
+             if repeat:
+-                recurrence['repeat_frequency'] = 'DAILY' if self._fold(repeat[1]) == 'ngay' else 'WEEKLY'
++                recurrence['repeat_frequency'] = 'WEEKLY' if self._fold(repeat[1]) == 'tuan' else 'DAILY'
++                if self._fold(repeat[1]) not in ('ngay', 'tuan'):
++                    recurrence_period = repeat[1]
+                 recurrence_spans.append(repeat.span())
+             weekdays = re.search(
+                 r'\b(?:v[a\u00e0]o\s+)?th[u\u1ee9]\s+(?:hai|ba|t[u\u01b0]|n[a\u0103]m|s[a\u00e1]u|b[a\u1ea3]y)'
+@@ -3424,13 +3429,24 @@
+         endpoints = next(((left, right) for left, right in zip(clocks, clocks[1:])
+                           if re.fullmatch(r'[ \t,]*(?:đến|den|tới|toi)[ \t,]+',
+                                           text[left.end():right.start()], re.I)), None)
+-        duration = re.search(r'\b(?:trong\s+)?(\d+)\s*(?:tiếng|tieng)\b', text, re.I)
++        duration = re.search(r'\b(?:trong\s+)?(\d+)\s*(tiếng|tieng|ngày|ngay)\b', text, re.I)
++        if duration and self._fold(duration[2]) == 'ngay':
++            if recurrence.get('repeat_frequency') != 'DAILY' or not has_date or not 1 <= int(duration[1]) <= 366:
++                return parsed({'invalid': True}, 'unclear_recurrence_count')
++            counted_until = (base + timedelta(days=int(duration[1])-1)).date().isoformat()
++            if recurrence.get('repeat_until') and recurrence['repeat_until'] != counted_until:
++                return parsed({'invalid': True}, 'conflicting_recurrence_count')
++            recurrence['repeat_until'] = counted_until
++            recurrence_spans.append(duration.span())
++            duration = None
+         if endpoints:
+             left, right = endpoints
+             prefix = re.search(rf'\b(?:{clock_prefix})\s+$', text[:left.start()], re.I)
+             temporal_clock = (prefix.start() if prefix else left.start(), right.end())
+             h1, m1, p1 = left.groups()
+             h2, m2, p2 = right.groups()
++            if recurrence_period and not p1 and not p2:
++                p1 = p2 = recurrence_period
+             start_clock, end_clock = self._clock_range(h1, m1, p1, h2, m2, p2)
+             if ':' in left[0] and not p1:
+                 start_clock = self._clock_value(h1, m1, p1, explicit_24h=True)
+--- before/AI_SERVER/tests/test_required_grounding_31l10a12.py
++++ after/AI_SERVER/tests/test_required_grounding_31l10a12.py
+@@ -0,0 +1,60 @@
++import json
++import pytest
++from app.core.llm_config import LLMSettings
++from app.models.llm import LLMRequest, ConversationKey, NativeToolCall
++from app.personal_assistant.tool_registry import native_tool_analysis
++from app.personal_assistant.understanding import UnderstandingError
++from app.services.calendar_voice import CalendarVoiceWorkflow
++from datetime import datetime
++from zoneinfo import ZoneInfo
++
++def request(text):
++    return LLMRequest(ConversationKey('9','test','6'),'turn',text,'System',(),LLMSettings())
++
++def test_reordered_independent_evidence_and_small_title_normalization():
++    text='Tạo lịch trập thể dục hằng ngày từ ngày 07/12/2026 đến ngày 13/12/2026 từ 6 giờ đến 7 giờ sáng.'
++    call=NativeToolCall('call','event_create_proposal',json.dumps({'title':'Tập thể dục','period_text':'từ 6 giờ đến 7 giờ sáng, hằng ngày'}))
++    analysis=native_tool_analysis(call,request(text),{'event.create'},proposals=True,controls=True)
++    # Preserve original evidence. The actual proposal may normalize casing but never invent facts.
++    assert analysis.operations[0].entities.title=='trập thể dục'
++
++@pytest.mark.parametrize('title,period',[
++    ('đi khám bệnh','ngày mai'),('tập thể dục','ngày mai lúc 11 giờ'),
++    ('tập thể dục','ngày mai ngày mai'),
++])
++def test_new_values_or_duplicate_evidence_not_accepted(title,period):
++    text='Tạo lịch tập thể dục ngày mai lúc 6 giờ đến 7 giờ sáng.'
++    call=NativeToolCall('call','event_create_proposal',json.dumps({'title':title,'period_text':period}))
++    with pytest.raises((UnderstandingError,ValueError)):
++        native_tool_analysis(call,request(text),{'event.create'},proposals=True,controls=True)
++
++def test_auto_keeps_strict_original_contract():
++    call=NativeToolCall('call','event_create_proposal','{"title":"Tập thể dục"}')
++    with pytest.raises((UnderstandingError,ValueError)):
++        native_tool_analysis(call,request('Tạo lịch trập thể dục ngày mai.'),{'event.create'},proposals=True)
++
++def test_existing_recurrence_parser_daily_period_and_day_count():
++    flow=CalendarVoiceWorkflow(clock=lambda:datetime(2026,12,5,tzinfo=ZoneInfo('Asia/Ho_Chi_Minh')))
++    parsed=flow._parse('Tạo lịch tập thể dục mỗi sáng từ 6 giờ đến 7 giờ, trong vòng 7 ngày, bắt đầu từ ngày mai.',partial=True)
++    assert parsed['repeat_frequency']=='DAILY'
++    assert parsed['repeat_until']=='2026-12-12'
++    assert parsed['starts_at'].startswith('2026-12-06T06:00')
++
++@pytest.mark.parametrize('text',[
++    'Tạo lịch tập yoga mỗi sáng từ 6 giờ đến 7 giờ trong 0 ngày bắt đầu ngày mai.',
++    'Tạo lịch tập yoga mỗi sáng từ 6 giờ đến 7 giờ trong 7 ngày từ ngày 07/12/2026 đến ngày 15/12/2026.',
++])
++def test_recurrence_count_invalid_or_conflicting_rejected(text):
++    assert CalendarVoiceWorkflow()._parse(text,partial=True).get('invalid')
++
++def test_ambiguous_day_query_deferred_instead_of_requesting_title():
++    import asyncio
++    from types import SimpleNamespace
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    from app.services.audio_context import AudioContext
++    flow=CalendarVoiceWorkflow()
++    context=TrustedToolContext('9','test','ws',device_id='6',delegation_token='fixture',dialogue_ready=True)
++    class Adapter:
++        async def execute(self,*a,**k):return SimpleNamespace(status='SUCCESS',data={'items':[]})
++    result=asyncio.run(flow.query('Hello! Kiểm tra xem ngày mai cho có lịch gì không?',context,Adapter(),AudioContext(deadline=None)))
++    assert result != 'Bạn muốn xem lịch tên gì?'

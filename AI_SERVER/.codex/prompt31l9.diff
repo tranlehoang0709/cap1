@@ -1,0 +1,573 @@
+--- /dev/null
++++ AI_SERVER\.codex\prompt31l9-evidence\compare.py
+@@ -0,0 +1,121 @@
++"""Isolated conversation/tool feasibility probe; never executes generated writes."""
++import asyncio
++import json
++import time
++from pathlib import Path
++from datetime import datetime
++from zoneinfo import ZoneInfo
++from dotenv import load_dotenv
++import httpx
++from app.clients.local.llama import LlamaServerAdapter
++from app.core.runtime_config import LocalLLMSettings
++from app.personal_assistant.prompt import foundation_chat_prompt
++from app.personal_assistant.schema import generation_schema, interpretation_payload, Interpretation
++from app.personal_assistant.understanding import guard
++
++ROOT=Path('.codex/prompt31l9-evidence')
++CASES=[
++ ('chat_food','Hôm nay tôi nên ăn gì?','chat'),
++ ('chat_learning','Làm sao để học tiếng Anh hiệu quả?','chat'),
++ ('chat_sleep','Tại sao nên ngủ sớm?','chat'),
++ ('chat_stress','Tôi cảm thấy công việc khá áp lực.','chat'),
++ ('calendar','Hôm nay tôi có bận không?','PA-01.query'),
++ ('memory','Dạo này tôi thường dậy lúc 7 giờ.','PA-04.propose'),
++ ('task','Phần database tôi làm xong rồi.','PA-10.set_status'),
++ ('move','Buổi học ngày mai cho muộn hơn một tiếng.','PA-01.update'),
++ ('planning','Sắp xếp giúp tôi thời gian học tiếng Anh.','PA-06.create'),
++ ('multi','Cho tôi xem lịch ngày mai và công việc còn dang dở.','multi'),
++ ('context','Buổi đó cho muộn hơn một tiếng.','PA-01.update'),
++]
++INSTRUCTIONS=(
++ 'Bạn là trợ lý AI hội thoại tự nhiên tiếng Việt. Trả lời trực tiếp các câu hỏi tư vấn, giải thích, tâm sự. '
++ 'Công cụ business_request dùng để Server đọc dữ liệu cá nhân hoặc chuẩn bị đề xuất nghiệp vụ khi cần. '
++ 'Không gọi công cụ cho câu hỏi kiến thức hoặc cảm xúc thông thường. '
++ 'Người dùng đã cấp quyền tra cứu dữ liệu của chính họ. Chỉ ghi dữ liệu sau consent và confirmation của workflow. '
++ 'Không bịa lịch, Memory, ID hoặc kết quả thực thi. Chưa có kết quả công cụ thì không tuyên bố đã lưu/sửa/xóa. '
++ 'PA-01=lịch, PA-02=nhắc nhở, PA-04=trí nhớ cá nhân, PA-05=cá nhân hóa, PA-06=kế hoạch, '
++ 'PA-08=tóm tắt lịch, PA-09=ngữ cảnh, PA-10=công việc, PA-11=ưu tiên, PA-12=tiến độ, '
++ 'PA-14=xung đột, PA-15=việc chưa xong, PA-18=báo cáo, PA-22=deadline, PA-23=nhiều nghiệp vụ. '
++ 'action query=đọc, propose=đề xuất ghi thông tin, create=tạo, update=sửa, delete/cancel=hủy, '
++ 'set_status=đánh dấu hoàn thành/mở lại, entities.status=completed/in_progress. '
++ 'entities.target_query trích tên hoặc thuộc tính; content trích giá trị hiện tại hoặc thay đổi. '
++ 'Thời gian chỉ trích raw, Server chuẩn hóa và lookup. Thiếu dữ liệu thì hỏi lại; không tự sinh ID. '
++ 'Thông tin tạm thời hoặc dự định không phải thông tin hiện tại đã thay đổi. '
++ 'Một yêu cầu có nhiều ý định dùng nhiều operation, không thực thi trực tiếp.'
++)
++
++def projected_schema():
++ source=generation_schema(server_operation_ids=True)
++ defs=source['$defs'];op=defs['Operation'];entity=defs['Entities']
++ fields=('title','target_query','content','category','status','start','end','deadline',
++         'reminder_offset_minutes','reminder_action','duration_minutes','goal','reschedule_requested')
++ def inline(value):
++  if isinstance(value,list):return [inline(v) for v in value]
++  if not isinstance(value,dict):return value
++  if '$ref' in value:return inline(defs[value['$ref'].rsplit('/',1)[-1]])
++  return {k:inline(v) for k,v in value.items() if k not in ('default','title') or k=='title' and isinstance(v,dict)}
++ props={k:inline(entity['properties'][k]) for k in fields}
++ for name in ('start','end','deadline'):
++  props[name]={'type':'object','properties':{'raw':{'type':'string'}},'required':['raw']}
++ operation={'type':'object','properties':{'feature':op['properties']['feature'],
++     'action':op['properties']['action'],'entities':{'type':'object','properties':props,'additionalProperties':False}},
++     'required':['feature','action','entities'],'additionalProperties':False}
++ return {'type':'object','properties':{'operations':{'type':'array','items':operation,'minItems':1,'maxItems':4}},
++         'required':['operations'],'additionalProperties':False}
++
++def validation(row):
++ try:
++  message=row['response']['choices'][0]['message']
++  calls=message.get('tool_calls') or []
++  if calls:
++   if len(calls)!=1 or calls[0]['function']['name']!='business_request':raise ValueError('Unexpected function')
++   raw=calls[0]['function']['arguments'];value=json.loads(raw) if isinstance(raw,str) else raw
++  else:
++   content=message.get('content') or ''
++   row['reply']=content
++   if row['method']!='envelope' or not content.lstrip().startswith('{'):
++    row['disposition']='chat';return
++   value=json.loads(content)
++  value.setdefault('scope','pa')
++  analysis=guard(Interpretation.model_validate(interpretation_payload(value,row['input'])),row['input'],
++     datetime.now(ZoneInfo('Asia/Ho_Chi_Minh')),'Asia/Ho_Chi_Minh',row['model'])
++  row['disposition']='tools';row['analysis']=analysis.model_dump(mode='json')
++ except Exception as e:row['validation_error']=type(e).__name__+':'+str(e)[:120]
++
++async def main():
++ load_dotenv('.env.local',override=False)
++ settings=LocalLLMSettings();adapter=LlamaServerAdapter(settings)
++ try:
++  model=await adapter.discover_model();schema=projected_schema()
++  (ROOT/'projected-tool.json').write_text(json.dumps(schema,ensure_ascii=False,indent=2),encoding='utf-8')
++  async with httpx.AsyncClient(trust_env=False,timeout=35) as client:
++   for method in ('native','envelope','chat_baseline'):
++    for case,text,expected in CASES:
++     if method=='chat_baseline' and case not in ('chat_food','chat_learning','chat_sleep','chat_stress','calendar','task'):continue
++     prompt=INSTRUCTIONS if method!='chat_baseline' else foundation_chat_prompt()
++     if method=='envelope':prompt+=(' Khi cần công cụ, chỉ trả Interpretation JSON có scope="pa", '
++       'operations gồm feature, action, entities; không sinh id/intent/source_text. Còn lại trả lời hội thoại bình thường.')
++     messages=[{'role':'system','content':prompt}]
++     if case=='context':messages += [
++       {'role':'user','content':'Ngày mai tôi học lúc nào?'},
++       {'role':'assistant','content':'Backend đã xác minh: buổi học tiếng Anh ngày mai 07:00–08:00; người dùng hiện đang nói về buổi này.'}]
++     messages.append({'role':'user','content':text})
++     payload=dict(model=model,messages=messages,stream=False,max_tokens=192,
++       temperature=settings.chat_temperature,top_p=settings.top_p,top_k=settings.top_k,
++       chat_template_kwargs={'enable_thinking':False})
++     if method=='native':payload.update(tools=[{'type':'function','function':{
++       'name':'business_request','description':'Server tra cứu hoặc chuẩn bị nghiệp vụ có confirmation, không tự ghi.',
++       'parameters':schema}}],tool_choice='auto')
++     start=time.monotonic();row=dict(method=method,case=case,input=text,expected=expected,model=model)
++     try:
++      async with asyncio.timeout(30):
++       response=await client.post(settings.base_url+'/chat/completions',headers=adapter._headers(),json=payload)
++       row.update(http=response.status_code,response=response.json())
++       if response.is_success:validation(row)
++     except Exception as e:row['error']=type(e).__name__
++     row['elapsed_ms']=round((time.monotonic()-start)*1000,1)
++     with (ROOT/'comparison.jsonl').open('a',encoding='utf-8') as f:f.write(json.dumps(row,ensure_ascii=False,default=str)+'\n')
++     print(method,case,row['elapsed_ms'],row.get('disposition') or row.get('error') or row.get('validation_error') or row.get('http'),flush=True)
++ finally:await adapter.aclose()
++
++if __name__=='__main__':asyncio.run(main())
+--- /dev/null
++++ AI_SERVER\.codex\prompt31l9-evidence\native-check.py
+@@ -0,0 +1,42 @@
++import asyncio,json,time
++from pathlib import Path
++from dotenv import load_dotenv
++import httpx
++from app.clients.local.llama import LlamaServerAdapter
++from app.core.runtime_config import LocalLLMSettings
++from app.personal_assistant.tool_registry import get_tool
++
++async def main():
++ load_dotenv('.env.local',override=False)
++ a=LlamaServerAdapter(LocalLLMSettings())
++ try:
++  model=await a.discover_model()
++  spec=get_tool('schedule.query')
++  parameters={'type':'object','properties':{
++       'query':spec.input_model.model_json_schema()['properties']['query']},'required':['query']}
++  tool={'type':'function','function':{'name':'schedule_query','description':spec.purpose+
++       '. Đọc lịch đã lưu của chính người dùng để trả lời họ có bận không. Không ghi dữ liệu.',
++       'parameters':parameters}}
++  messages=[{'role':'system','content':'Bạn là trợ lý hội thoại tiếng Việt có công cụ đọc lịch đã được Server cấp quyền. '
++      'Khi cần lịch cá nhân, hãy gọi công cụ để lấy dữ liệu thực tế; không hỏi xin cấp quyền đọc lần nữa. '
++      'Không biết lịch trước khi có kết quả công cụ. Không tự tạo hoặc sửa lịch.'},
++      {'role':'user','content':'Hôm nay tôi có bận không?'}]
++  async with httpx.AsyncClient(trust_env=False,timeout=35) as c:
++   for label,choice,extra in (('auto','auto',[]),('required','required',[]),
++       ('consented','auto',[{'role':'assistant','content':'Bạn có muốn tôi kiểm tra lịch hôm nay không?'},
++                             {'role':'user','content':'Đồng ý, kiểm tra giúp tôi.'}])):
++    start=time.monotonic();row={'case':label,'choice':choice,'tool':'schedule.query'}
++    payload=dict(model=model,messages=messages+extra,tools=[tool],tool_choice=choice,stream=False,
++      max_tokens=128,temperature=a.settings.chat_temperature,top_p=a.settings.top_p,
++      top_k=a.settings.top_k,chat_template_kwargs={'enable_thinking':False})
++    try:
++     async with asyncio.timeout(30):
++      r=await c.post(a.settings.base_url+'/chat/completions',headers=a._headers(),json=payload)
++      row.update(http=r.status_code,response=r.json())
++    except Exception as e:row['error']=type(e).__name__
++    row['elapsed_ms']=round((time.monotonic()-start)*1000,1)
++    with Path('.codex/prompt31l9-evidence/native-simple.jsonl').open('a',encoding='utf-8') as f:
++     f.write(json.dumps(row,ensure_ascii=False)+'\n')
++    print(json.dumps(row,ensure_ascii=False)[:2400],flush=True)
++ finally:await a.aclose()
++asyncio.run(main())
+--- /dev/null
++++ AI_SERVER\.codex\prompt31l9-evidence\native-followup.py
+@@ -0,0 +1,47 @@
++import ast,asyncio,json,time,importlib.util
++from pathlib import Path
++from dotenv import load_dotenv
++import httpx
++from app.clients.local.llama import LlamaServerAdapter
++from app.core.runtime_config import LocalLLMSettings
++ROOT=Path('.codex/prompt31l9-evidence')
++spec=importlib.util.spec_from_file_location('registry_probe',ROOT/'native-registry.py')
++probe=importlib.util.module_from_spec(spec);spec.loader.exec_module(probe)
++tree=ast.parse((ROOT/'native-registry.py').read_text(encoding='utf-8'))
++prompt=next(ast.literal_eval(n.value) for n in ast.walk(tree) if isinstance(n,ast.Assign)
++            and any(isinstance(t,ast.Name) and t.id=='prompt' for t in n.targets))
++FOLLOWUPS={
++ 'memory':'Đồng ý chuẩn bị đề xuất: thói quen của tôi là dậy lúc 7 giờ.',
++ 'task':'Công việc tên là database. Hãy chuẩn bị đề xuất đánh dấu hoàn thành.',
++ 'multi':'Đồng ý đọc cả lịch ngày mai và công việc còn dang dở.',
++ 'context':'Đồng ý, hãy chuẩn bị đề xuất dời buổi học tiếng Anh ngày mai muộn hơn một tiếng.',
++}
++async def main():
++ load_dotenv('.env.local',override=False);a=LlamaServerAdapter(LocalLLMSettings())
++ rows={r['case']:r for r in [json.loads(l) for l in (ROOT/'native-registry.jsonl').read_text(encoding='utf-8').splitlines()]}
++ try:
++  model=await a.discover_model()
++  async with httpx.AsyncClient(trust_env=False,timeout=35) as c:
++   for case,text in FOLLOWUPS.items():
++    previous=rows[case];messages=[{'role':'system','content':prompt}]
++    if case=='context':messages += [{'role':'user','content':'Ngày mai tôi học lúc nào?'},
++      {'role':'assistant','content':'Backend đã xác minh: buổi học tiếng Anh ngày mai 07:00–08:00; người dùng hiện đang nói về buổi này.'}]
++    messages += [{'role':'user','content':previous['input']},previous['response']['choices'][0]['message'],
++                 {'role':'user','content':text}]
++    payload=dict(model=model,messages=messages,tools=probe.tools(),tool_choice='auto',stream=False,
++      max_tokens=192,temperature=a.settings.chat_temperature,top_p=a.settings.top_p,top_k=a.settings.top_k,
++      chat_template_kwargs={'enable_thinking':False})
++    row=dict(case=case,input=text,previous_input=previous['input']);start=time.monotonic()
++    try:
++     async with asyncio.timeout(30):
++      r=await c.post(a.settings.base_url+'/chat/completions',headers=a._headers(),json=payload)
++      row.update(http=r.status_code,response=r.json())
++      if r.is_success:
++       calls=row['response']['choices'][0]['message'].get('tool_calls',[])
++       row['converted']=[probe.convert(call['function']['name'],json.loads(call['function']['arguments']),text,model) for call in calls]
++    except Exception as e:row['error']=type(e).__name__+':'+str(e)[:160]
++    row['elapsed_ms']=round((time.monotonic()-start)*1000,1)
++    with (ROOT/'native-followup.jsonl').open('a',encoding='utf-8') as f:f.write(json.dumps(row,ensure_ascii=False,default=str)+'\n')
++    print(case,row['elapsed_ms'],row.get('error') or json.dumps(row.get('response',{}).get('choices'),ensure_ascii=False),flush=True)
++ finally:await a.aclose()
++asyncio.run(main())
+--- /dev/null
++++ AI_SERVER\.codex\prompt31l9-evidence\native-multi-read.py
+@@ -0,0 +1,57 @@
++"""Replay actual native read calls through existing PA-23 dispatch, no writes."""
++import asyncio,json,os,time
++from pathlib import Path
++exec(Path('.codex/prompt31l8a-evidence/integration-shared.py').read_text(encoding='utf-8').split('\nasync def main():')[0])
++from app.personal_assistant.schema import Analysis,Interpretation,Operation,Entities,Temporal
++from app.personal_assistant.understanding import guard
++from datetime import datetime
++from zoneinfo import ZoneInfo
++from types import SimpleNamespace
++
++async def main():
++ root=Path('.codex/prompt31l9-evidence')
++ record=next(json.loads(l) for l in (root/'native-followup.jsonl').read_text(encoding='utf-8').splitlines()
++             if json.loads(l)['case']=='multi')
++ calls=record['response']['choices'][0]['message']['tool_calls']
++ assert len(calls)==2
++ text=record['input'];operations=[]
++ for index,call in enumerate(calls,1):
++  args=json.loads(call['function']['arguments']);name=call['function']['name']
++  assert name in ('schedule_query','task_unfinished_query')
++  if name=='schedule_query':
++   assert set(args)=={'query'}
++   operations.append(Operation(id=f'op{index}',intent=text,source_text=text,feature='PA-08',action='query',
++       entities=Entities(start=Temporal(raw='ngày mai'))))
++  else:
++   assert args=={}
++   operations.append(Operation(id=f'op{index}',intent=text,source_text=text,feature='PA-15',action='query'))
++ analysis=guard(Interpretation(scope='pa',operations=operations),text,datetime.now(ZoneInfo('Asia/Ho_Chi_Minh')),
++      'Asia/Ho_Chi_Minh',record['response']['model'])
++ class RecordedAnalysis:
++  calls=0
++  def __init__(self):
++   async def model():return record['response']['model']
++   self.adapter=SimpleNamespace(discover_model=model)
++  async def analyze(self,*args,**kwargs):
++   self.calls+=1;assert self.calls==1
++   return analysis
++  async def structured(self,*args,**kwargs):
++   self.calls+=1;assert self.calls==1
++   return json.dumps({'kind':'query','operations':[{'feature':op.feature,'action':op.action,
++       'entities':op.entities.model_dump(exclude_none=True)} for op in operations]},ensure_ascii=False)
++ analyzer=RecordedAnalysis()
++ async with httpx.AsyncClient(base_url=BASE,trust_env=False,timeout=15) as http:
++  voice=await login(http,'owner','9','4');start=time.monotonic()
++  answer=await handle_local_voice_transcript(voice,text,AudioContext(deadline=time.monotonic()+15),
++       voice.adapter,voice.flow,voice.key.session_id,understanding=analyzer)
++  trace=voice.adapter.http_trace
++  assert analyzer.calls==1
++  assert ('schedule.query',200) in trace and ('task.unfinished_query',200) in trace,trace
++  assert all('query' in name for name,status in trace)
++  result=dict(status='PASS_RECORDED_NATIVE_READ_CALLS_EXISTING_PA23_REAL_BACKEND',
++    input=text,native_tool_names=[call['function']['name'] for call in calls],backend_requests=trace,
++    answer=answer,elapsed_ms=(time.monotonic()-start)*1000,mutations=0,
++    note='Actual captured Gemma calls replayed through current dispatcher; no fresh inference or write')
++  (root/'native-multi-read.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
++  print(json.dumps(result,ensure_ascii=False),flush=True)
++asyncio.run(main())
+--- /dev/null
++++ AI_SERVER\.codex\prompt31l9-evidence\native-read-integration.py
+@@ -0,0 +1,84 @@
++"""Real Gemma tool request -> existing read workflow -> isolated Backend -> streamed answer."""
++import asyncio,json,os,time
++from pathlib import Path
++exec(Path(os.environ['AIVA_31K_DIR']).joinpath('dispatcher.py').read_text(encoding='utf-8-sig').split('async def main():')[0])
++from dotenv import load_dotenv
++from app.clients.local.llama import LlamaServerAdapter
++from app.core.runtime_config import LocalLLMSettings
++from app.personal_assistant.tool_registry import get_tool
++from app.personal_assistant.tool_boundary import TrustedToolContext
++from app.personal_assistant.schema import Operation,Entities,Temporal
++from app.personal_assistant.tool_contracts import QueryArgs
++from app.personal_assistant.understanding import quoted_span
++
++async def main():
++ load_dotenv('.env.local',override=False)
++ a=LlamaServerAdapter(LocalLLMSettings());out=Path('.codex/prompt31l9-evidence')
++ try:
++  model=await a.discover_model();spec=get_tool('schedule.query');text='Hôm nay tôi có bận không?'
++  tool={'type':'function','function':{'name':'schedule_query','description':spec.purpose+
++      '. Đọc lịch đã lưu của chính người dùng. Không ghi dữ liệu.',
++      'parameters':{'type':'object','properties':{'query':spec.input_model.model_json_schema()['properties']['query']},'required':['query']}}}
++  messages=[{'role':'system','content':'Bạn là trợ lý hội thoại tiếng Việt có công cụ đọc lịch do Server cấp. '
++      'Nếu cần lịch của người dùng, gọi công cụ để lấy dữ liệu thực tế, không xin cấp quyền đọc lần nữa. '
++      'Sau kết quả công cụ, trả lời ngắn 1–2 câu dựa đúng dữ liệu. Không tự ghi dữ liệu hoặc báo đã lưu.'},
++      {'role':'user','content':text}]
++  started=time.monotonic()
++  async with httpx.AsyncClient(trust_env=False,timeout=30) as llm, httpx.AsyncClient(base_url=BASE,trust_env=False,timeout=15) as http:
++   model_request=dict(model=model,messages=messages,tools=[tool],tool_choice='auto',stream=False,
++       max_tokens=128,temperature=a.settings.chat_temperature,top_p=a.settings.top_p,top_k=a.settings.top_k,
++       chat_template_kwargs={'enable_thinking':False})
++   response=await llm.post(a.settings.base_url+'/chat/completions',headers=a._headers(),json=model_request)
++   response.raise_for_status();packet=response.json();message=packet['choices'][0]['message']
++   calls=message.get('tool_calls',[]);assert len(calls)==1,calls
++   call=calls[0];assert call['function']['name']=='schedule_query'
++   args=json.loads(call['function']['arguments']);assert set(args)=={'query'}
++   assert len(args['query'])<=16000
++   tool_ms=(time.monotonic()-started)*1000
++   voice=await login(http,'owner','9','4')
++   context=TrustedToolContext(voice.key.user_id,voice.key.session_id,'native-read',
++       device_id=voice.key.device_id,dialogue_ready=True,delegation_token=voice.delegation_token)
++   validated=QueryArgs(query=args['query'],timezone=voice.flow.timezone)
++   # Existing temporal normalization, not a new intent parser or fabricated command.
++   window=voice.flow._pa08_window(voice.flow._fold(validated.query),validated.query,default_today=False)
++   assert window,'missing temporal evidence'
++   source_window=voice.flow._pa08_window(voice.flow._fold(text),text,default_today=False)
++   assert source_window and window[:2]==source_window[:2],'tool dates contradict current utterance'
++   raw=text  # evidence is the original utterance; the existing parser owns date normalization
++   op=Operation(id='op1',intent=text,source_text=text,feature='PA-08',action='query',
++       entities=Entities(start=Temporal(raw=raw)))
++   reply=await voice.flow.scoped_read(op,text,context,voice.adapter,AudioContext(deadline=time.monotonic()+15))
++   assert ('schedule.query',200) in voice.adapter.http_trace,voice.adapter.http_trace
++   assert all('query' in name for name,status in voice.adapter.http_trace)
++   tool_result={'verified_readback':reply,'read_only':True,'timezone':voice.flow.timezone}
++   followup=messages+[message,{'role':'tool','tool_call_id':call['id'],
++       'content':json.dumps(tool_result,ensure_ascii=False)}]
++   payload={**model_request,'messages':followup,'stream':True,'stream_options':{'include_usage':True}}
++   deltas=[];first=None;finish=None;second_calls=[];answer_start=time.monotonic()
++   async with llm.stream('POST',a.settings.base_url+'/chat/completions',headers=a._headers(),json=payload) as stream:
++    stream.raise_for_status()
++    async for line in stream.aiter_lines():
++     if not line.startswith('data:'):continue
++     data=line[5:].strip()
++     if data=='[DONE]':break
++     event=json.loads(data)
++     for choice in event.get('choices',[]):
++      delta=choice.get('delta') or {}
++      if delta.get('content'):
++       if first is None:first=(time.monotonic()-answer_start)*1000
++       deltas.append(delta['content'])
++      if delta.get('tool_calls'):second_calls.extend(delta['tool_calls'])
++      if choice.get('finish_reason'):finish=choice['finish_reason']
++   answer=''.join(deltas)
++   assert answer and not second_calls and finish=='stop',(answer,finish,second_calls)
++   result=dict(status='PASS_ISOLATED_REAL_GEMMA_READ_TOOL_AND_STREAM',input=text,model=model,
++       function=call['function'],tool_ms=tool_ms,backend_requests=voice.adapter.http_trace,
++       tool_result=tool_result,answer=answer,first_answer_token_ms=first,
++       answer_ms=(time.monotonic()-answer_start)*1000,total_ms=(time.monotonic()-started)*1000,
++       finish=finish,content_deltas=len(deltas),mutations=0,
++       note='Direct diagnostic HTTP transport; production provider has not been changed')
++   (out/'native-read-integration.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
++   print(json.dumps(result,ensure_ascii=False),flush=True)
++ finally:await a.aclose()
++
++asyncio.run(main())
+--- /dev/null
++++ AI_SERVER\.codex\prompt31l9-evidence\native-registry.py
+@@ -0,0 +1,118 @@
++"""Registry-backed native tools feasibility. No writes are executed here."""
++import asyncio,json,time
++from pathlib import Path
++import importlib.util
++from dotenv import load_dotenv
++import httpx
++from app.clients.local.llama import LlamaServerAdapter
++from app.core.runtime_config import LocalLLMSettings
++from app.personal_assistant.tool_registry import get_tool
++from app.personal_assistant.schema import (Entities,UpdateSelector,UpdateChanges,Operation,
++    CalendarUpdateProposal,Interpretation,interpretation_payload)
++from app.personal_assistant.understanding import guard
++from datetime import datetime
++from zoneinfo import ZoneInfo
++
++spec=importlib.util.spec_from_file_location('comparison',Path(__file__).with_name('compare.py'))
++comparison=importlib.util.module_from_spec(spec);spec.loader.exec_module(comparison)
++ROOT=Path('.codex/prompt31l9-evidence')
++
++def projection(model,fields):
++ raw=model.model_json_schema();defs=raw.get('$defs',{})
++ def inline(value):
++  if isinstance(value,list):return [inline(v) for v in value]
++  if not isinstance(value,dict):return value
++  if '$ref' in value:return inline(defs[value['$ref'].rsplit('/',1)[-1]])
++  if 'anyOf' in value:
++   options=[v for v in value['anyOf'] if v.get('type')!='null']
++   if len(options)==1:return inline(options[0])
++  return {k:inline(v) for k,v in value.items() if k not in ('default','title')}
++ return {name:inline(raw['properties'][name]) for name in fields}
++
++def tools():
++ entities=projection(Entities,['content','category','target_query','status','goal','duration_minutes','reminder_offset_minutes'])
++ schemas={
++  'schedule.query':({'query':get_tool('schedule.query').input_model.model_json_schema()['properties']['query']},['query']),
++  'memory.create':({k:entities[k] for k in ('content','category')},['content','category']),
++  'task.update':({k:entities[k] for k in ('target_query','status','content')},['target_query','status']),
++  'event.update':({'target_selector':{'type':'object','properties':projection(UpdateSelector,['title','date_text','time_text'])},
++      'changes':{'type':'object','properties':projection(UpdateChanges,['date_text','start_text','end_text','shift_text','title'])}},['target_selector','changes']),
++  'planning.commit':({k:entities[k] for k in ('goal','duration_minutes')},[]),
++  'reminder.update':({k:entities[k] for k in ('target_query','reminder_offset_minutes')},['target_query','reminder_offset_minutes']),
++  'task.unfinished_query':({},[]),
++ }
++ result=[]
++ for tool_id,(properties,required) in schemas.items():
++  t=get_tool(tool_id)
++  if tool_id=='planning.commit':
++   description='Chuẩn bị kế hoạch học tập theo mục tiêu người dùng. Hỏi phần thiếu trước khi lưu.'
++  elif tool_id=='memory.create':
++   description='Chuẩn bị đề xuất ghi nhớ thông tin cá nhân, sở thích, thói quen hiện tại. Chưa ghi; workflow hỏi consent và lookup bản ghi cũ.'
++  elif tool_id=='task.update':description=t.purpose+'. status completed khi người dùng nói đã làm xong; in_progress khi mở lại.'
++  else:description=t.purpose
++  result.append({'type':'function','function':{'name':tool_id.replace('.','_'),
++      'description':description,'parameters':{'type':'object','properties':properties,
++          'required':required,'additionalProperties':False}}})
++ return result
++
++def convert(name,args,text,model):
++ if name=='event_update':
++  proposal=CalendarUpdateProposal(intent='calendar.update',entities={},target_selector=args.get('target_selector',{}),
++      changes=args.get('changes',{}),ambiguities=[],evidence=[])
++  values=[getattr(proposal.target_selector,k) for k in proposal.target_selector.model_fields_set]
++  values += [getattr(proposal.changes,k) for k in proposal.changes.model_fields_set]
++  if any(v and v.casefold() not in text.casefold() for v in values):raise ValueError('ungrounded_update')
++  return {'calendar_update':proposal.model_dump(mode='json')}
++ feature,action,entities={
++  'schedule_query':('PA-01','query',{}),
++  'memory_create':('PA-04','propose',args),
++  'task_update':('PA-10','set_status',args),
++  'planning_commit':('PA-06','create',args),
++  'reminder_update':('PA-02','update',args),
++  'task_unfinished_query':('PA-15','query',{}),
++ }[name]
++ op=Operation(id='op1',intent=text[:300],source_text=text,feature=feature,action=action,entities=entities)
++ if any(v and v.casefold() not in text.casefold() for v in (op.entities.content,op.entities.target_query)):
++  raise ValueError('ungrounded_entities')
++ analysis=guard(Interpretation(scope='pa',operations=[op]),text,datetime.now(ZoneInfo('Asia/Ho_Chi_Minh')),
++       'Asia/Ho_Chi_Minh',model)
++ return {'analysis':analysis.model_dump(mode='json')}
++
++async def main():
++ load_dotenv('.env.local',override=False);a=LlamaServerAdapter(LocalLLMSettings())
++ try:
++  model=await a.discover_model();definitions=tools()
++  (ROOT/'native-registry-tools.json').write_text(json.dumps(definitions,ensure_ascii=False,indent=2),encoding='utf-8')
++  prompt=('Bạn là trợ lý AI hội thoại tiếng Việt. Trả lời tự nhiên cho tư vấn, kiến thức, tâm sự. '
++    'Các công cụ là năng lực thật do Server cấp: gọi khi cần dữ liệu hoặc chuẩn bị đề xuất nghiệp vụ. '
++    'Đã được quyền đọc dữ liệu của chính người dùng, không cần xin phép đọc lần nữa. '
++    'Không biết lịch/công việc trước kết quả công cụ. Mọi ghi dữ liệu phải qua proposal, consent/confirmation của Server. '
++    'Không tuyên bố đã lưu hoặc sửa khi chưa nhận kết quả. Không sinh ID. Trích đúng thông tin người dùng; '
++    'dự định tương lai hoặc thông tin tạm thời không phải thay đổi thói quen hiện tại.')
++  async with httpx.AsyncClient(trust_env=False,timeout=35) as c:
++   for case,text,expected in comparison.CASES:
++    messages=[{'role':'system','content':prompt}]
++    if case=='context':messages += [{'role':'user','content':'Ngày mai tôi học lúc nào?'},
++      {'role':'assistant','content':'Backend đã xác minh: buổi học tiếng Anh ngày mai 07:00–08:00; người dùng hiện đang nói về buổi này.'}]
++    messages.append({'role':'user','content':text})
++    payload=dict(model=model,messages=messages,tools=definitions,tool_choice='auto',stream=False,
++        max_tokens=192,temperature=a.settings.chat_temperature,top_p=a.settings.top_p,
++        top_k=a.settings.top_k,chat_template_kwargs={'enable_thinking':False})
++    row=dict(method='native_registry',case=case,input=text,expected=expected,model=model);start=time.monotonic()
++    try:
++     async with asyncio.timeout(30):
++      r=await c.post(a.settings.base_url+'/chat/completions',headers=a._headers(),json=payload)
++      row.update(http=r.status_code,response=r.json())
++      if r.is_success:
++       message=row['response']['choices'][0]['message'];calls=message.get('tool_calls',[])
++       row['converted']=[]
++       for call in calls:
++        args=json.loads(call['function']['arguments']);row['converted'].append(convert(call['function']['name'],args,text,model))
++       row['disposition']='tools' if calls else 'chat'
++    except Exception as e:row['error']=type(e).__name__+':'+str(e)[:160]
++    row['elapsed_ms']=round((time.monotonic()-start)*1000,1)
++    with (ROOT/'native-registry.jsonl').open('a',encoding='utf-8') as f:f.write(json.dumps(row,ensure_ascii=False,default=str)+'\n')
++    print(case,row['elapsed_ms'],row.get('disposition') or row.get('error') or row.get('http'),flush=True)
++ finally:await a.aclose()
++
++if __name__=='__main__':asyncio.run(main())
+--- /dev/null
++++ AI_SERVER\.codex\prompt31l9-evidence\probe.py
+@@ -0,0 +1,54 @@
++import asyncio, json, time
++from pathlib import Path
++from dotenv import load_dotenv
++import httpx
++from app.clients.local.llama import LlamaServerAdapter
++from app.core.runtime_config import LocalLLMSettings
++from app.personal_assistant.schema import generation_schema
++from app.personal_assistant.prompt import foundation_chat_prompt
++
++ROOT=Path('.codex/prompt31l9-evidence')
++
++async def main():
++ load_dotenv('.env.local',override=False)
++ adapter=LlamaServerAdapter(LocalLLMSettings())
++ try:
++  model=await adapter.discover_model()
++  async with httpx.AsyncClient(trust_env=False,timeout=30) as client:
++   r=await client.get(adapter.settings.base_url.removesuffix('/v1')+'/props',headers=adapter._headers())
++   props=r.json() if r.is_success else {}
++   template=props.get('chat_template','')
++   (ROOT/'chat-template.txt').write_text(template,encoding='utf-8')
++   metadata=dict(model=model,props_http=r.status_code,props_keys=list(props),
++     template_chars=len(template),tool_markers={k:k in template for k in ('tools','tool_calls','function','tool_response')},
++     build_info=props.get('build_info'),
++     generation={k:v for k,v in props.get('default_generation_settings',{}).items()
++                 if k in ('n_ctx','n_predict','temperature','top_p','top_k','seed')})
++   (ROOT/'runtime.json').write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding='utf-8')
++   print(json.dumps(metadata,ensure_ascii=False),flush=True)
++   schema=generation_schema(server_operation_ids=True)
++   tool={'type':'function','function':{'name':'business_request',
++      'description':'Yêu cầu Server tra cứu hoặc chuẩn bị nghiệp vụ cá nhân. Chưa thực thi ghi; cần consent và confirmation.',
++      'parameters':schema}}
++   payload=dict(model=model,messages=[{'role':'system','content':
++      'Bạn là trợ lý hội thoại tiếng Việt. Trả lời tự nhiên các câu hỏi thông thường. '
++      'Dùng business_request khi cần dữ liệu lịch, trí nhớ, công việc, nhắc nhở hoặc kế hoạch của người dùng. '
++      'Không tự bịa dữ liệu cá nhân, ID hay kết quả thực thi. Chưa ghi dữ liệu khi chưa có xác nhận. '
++      'Lịch là PA-01, trí nhớ PA-04, công việc PA-10, nhắc nhở PA-02, kế hoạch PA-06. '
++      'Tra cứu dùng action query; dữ liệu người dùng nói nằm trong entities.'},
++      {'role':'user','content':'Hôm nay tôi có bận không?'}],tools=[tool],tool_choice='auto',
++      stream=False,max_tokens=160,temperature=adapter.settings.chat_temperature,
++      top_p=adapter.settings.top_p,top_k=adapter.settings.top_k,chat_template_kwargs={'enable_thinking':False})
++   start=time.monotonic()
++   try:
++    async with asyncio.timeout(30):
++     response=await client.post(adapter.settings.base_url+'/chat/completions',headers=adapter._headers(),json=payload)
++     value=response.json()
++     row=dict(method='native',input='Hôm nay tôi có bận không?',http=response.status_code,
++       elapsed_ms=(time.monotonic()-start)*1000,response=value)
++   except Exception as e:row=dict(method='native',error=type(e).__name__,elapsed_ms=(time.monotonic()-start)*1000)
++   (ROOT/'native-first.json').write_text(json.dumps(row,ensure_ascii=False,indent=2),encoding='utf-8')
++   print(json.dumps(row,ensure_ascii=False)[:3500],flush=True)
++ finally:await adapter.aclose()
++
++asyncio.run(main())
+--- /dev/null
++++ AI_SERVER\.codex\prompt31l9-evidence\recovery-baseline.py
+@@ -0,0 +1,26 @@
++import asyncio,json,time,runpy,importlib.util
++from pathlib import Path
++spec=importlib.util.spec_from_file_location('comparison',Path(__file__).with_name('compare.py'))
++comparison=importlib.util.module_from_spec(spec);spec.loader.exec_module(comparison)
++ns=runpy.run_path('.codex/prompt31k6-evidence/probe.py',run_name='audit_library')
++async def main():
++ a=ns['Recorded'](ns['LocalLLMSettings']())
++ try:
++  await a.discover_model()
++  for case,text,expected in comparison.CASES:
++   analyzer=ns['AnalysisProbe'](a);ctx=ns['AudioContext'](deadline=time.monotonic()+12)
++   start=time.monotonic();row=dict(method='recovery',case=case,input=text,expected=expected,deadline=12)
++   snapshot=dict(domain='dialogue',state='IDLE',timezone='Asia/Ho_Chi_Minh')
++   if case=='context':snapshot['verified_reference']={'domain':'calendar','title':'học tiếng Anh','day':'ngày mai','start':'07:00','end':'08:00'}
++   try:
++    turn=await ns['DialogueManager'](analyzer,None).resolve_recovery(text,snapshot,
++        ns['ConversationKey']('diagnostic','31l9','device'),ctx)
++    row.update(turn=turn.model_dump(mode='json') if turn else None,
++      analysis=turn.independent_analysis.model_dump(mode='json') if turn and turn.independent_analysis else None)
++   except Exception as e:row['error']=type(e).__name__
++   row.update(elapsed_ms=round((time.monotonic()-start)*1000,1),provider=getattr(a,'meta',{}))
++   with Path('.codex/prompt31l9-evidence/recovery-baseline.jsonl').open('a',encoding='utf-8') as f:
++    f.write(json.dumps(row,ensure_ascii=False,default=str)+'\n')
++   print(case,row['elapsed_ms'],row.get('error') or (row.get('turn') or {}).get('kind'),flush=True)
++ finally:await a.aclose()
++asyncio.run(main())

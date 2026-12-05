@@ -1,0 +1,37 @@
+{
+  "backend_origin": "http://127.0.0.1:43000",
+  "device_authorization": [
+    {
+      "device_uid_ref": "1a9a16834ea34846",
+      "http": 401
+    }
+  ],
+  "isolated_backend": {
+    "http": 200
+  },
+  "production_backend": {
+    "error": "ConnectError"
+  },
+  "production_ai": {
+    "error": "ConnectError"
+  },
+  "production_gateway": {
+    "error": "ConnectError"
+  },
+  "gemma_model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+  "known_fixture_authorization": {
+    "http": 200
+  },
+  "configured_device_count": 1,
+  "isolated_ws": {
+    "error": "InvalidStatus",
+    "http": 403
+  },
+  "test_profile": {
+    "preferredProviderId": null,
+    "preferredLlmModelId": null
+  },
+  "resolve_config": {
+    "http": 401
+  }
+}

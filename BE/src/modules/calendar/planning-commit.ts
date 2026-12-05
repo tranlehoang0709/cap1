@@ -4,6 +4,14 @@ import { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/pro
 import type { CalendarRepository } from './calendar.repository';
 
 type ReadContext = CalendarRepository['listPlanningContext'];
+export type PlanningConflictSnapshot = {
+  fingerprint: string; conflict_version: string; conflicting_sessions: number; total_sessions: number;
+};
+export type PlanningCommitOptions = {
+  preview?: boolean;
+  binding?: {deviceId:string;sessionId:string};
+  authorizeConflict?: (pendingId:string,snapshot:PlanningConflictSnapshot)=>void;
+};
 
 function invalid(): never {
   throw new BadRequestException('Invalid confirmed planning draft');
@@ -84,11 +92,48 @@ async function layout(connection: PoolConnection) {
     eventPlan: has('personal_events', 'plan_id'), eventZone: has('personal_events', 'timezone') };
 }
 
+async function readback(connection:PoolConnection,userId:string,planId:string,proposal:ReturnType<typeof parse>,
+  eventIds:string[],schema:Awaited<ReturnType<typeof layout>>) {
+    const [storedPlans] = await connection.execute<RowDataPacket[]>(
+      'SELECT title,goal,status FROM personal_plans WHERE user_id=? AND id=?', [userId,planId]);
+    const [storedTasks] = await connection.execute<RowDataPacket[]>(
+      `SELECT ${schema.taskNumber} AS step,title,due_at,status,
+         ${schema.taskEvent ? 'event_id' : schema.taskResult ? "JSON_UNQUOTE(JSON_EXTRACT(result,'$.pa06_event_id'))" : 'NULL'} AS linked_event
+       FROM personal_tasks WHERE user_id=? AND plan_id=? ORDER BY ${schema.taskNumber}`, [userId,planId]);
+    const [storedEvents] = await connection.execute<RowDataPacket[]>(
+      `SELECT id,title,start_at,end_at,status FROM personal_events
+       WHERE user_id=? AND id IN (${eventIds.map(()=>'?').join(',')})`, [userId,...eventIds]);
+    const storedPlan = storedPlans[0];
+    if (storedPlan?.title!==proposal.title || storedPlan.goal!==proposal.goal || storedPlan.status!=='active'
+        || storedTasks.length!==proposal.sessions.length || storedEvents.length!==eventIds.length
+        || proposal.sessions.some((slot,index)=>{
+          const task=storedTasks[index];
+          const event=storedEvents.find(row=>String(row.id)===eventIds[index]);
+          return Number(task.step)!==index+1 || task.title!==slot.title || task.status!=='pending'
+            || +new Date(task.due_at)!==+slot.endsAt || String(task.linked_event)!==eventIds[index]
+            || !event || event.title!==slot.title || event.status!=='scheduled'
+            || +new Date(event.start_at)!==+slot.startsAt || +new Date(event.end_at)!==+slot.endsAt;
+        })) {
+      throw new ConflictException('Planning commit readback mismatch');
+    }
+    return proposal.sessions.map((slot,index)=>({
+      id:eventIds[index],title:slot.title,starts_at:slot.startsAt.toISOString(),ends_at:slot.endsAt.toISOString(),
+    }));
+}
+
 export async function commitPlanningDraft(pool: Pool, readContext: ReadContext,
-  userId: string, input: unknown) {
-  const proposal = parse(input);
+  userId: string, input: unknown, options:PlanningCommitOptions={}) {
+  const {conflict_pending_id:pendingId,...body} = object(input, [
+    'confirmed','operation_id','revision','context_version','title','goal','timezone',
+    'period_start','period_end','sessions','conflict_pending_id',
+  ]);
+  if (pendingId!==undefined && (options.preview || typeof pendingId!=='string' ||
+      !/^[a-f0-9-]{36}$/.test(pendingId) || !options.binding || !options.authorizeConflict)) return invalid();
+  const proposal = parse(body);
   const { contextVersion, ...payload } = proposal;
   const fingerprint = createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+  const receiptFingerprint = pendingId===undefined ? fingerprint : createHash('sha256')
+    .update(JSON.stringify([fingerprint,contextVersion,pendingId,options.binding])).digest('hex');
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
@@ -101,9 +146,13 @@ export async function commitPlanningDraft(pool: Pool, readContext: ReadContext,
       [userId, proposal.operationId]);
     if (receipts[0]) {
       const receipt = receipts[0].metadata;
-      if (receipt?.fingerprint !== fingerprint) throw new ConflictException('Planning replay payload differs');
+      if (options.preview || receipt?.fingerprint !== receiptFingerprint)
+        throw new ConflictException('Planning replay payload differs');
+      if (receipt.binding && (receipt.binding.deviceId!==options.binding?.deviceId
+          || receipt.binding.sessionId!==options.binding?.sessionId))
+        throw new ConflictException('Planning replay session changed');
       await connection.commit();
-      return { plan_id: String(receipts[0].entity_id), replay: true };
+      return { plan_id: String(receipts[0].entity_id), replay: true, events:receipt.events ?? [] };
     }
 
     const context = await readContext(userId, proposal.start, proposal.end, connection);
@@ -112,16 +161,33 @@ export async function commitPlanningDraft(pool: Pool, readContext: ReadContext,
     if (context.blockers.length) {
       throw new ConflictException('Calendar coverage is incomplete for this plan');
     }
-    if (proposal.sessions.some(slot => context.occurrences.some(row =>
-      new Date(row.starts_at) < slot.endsAt && new Date(row.ends_at) > slot.startsAt))) {
-      throw new ConflictException('Planning slot overlaps the current calendar');
-    }
+    const overlaps = proposal.sessions.map(slot => context.occurrences
+      .filter(row=>new Date(row.starts_at)<slot.endsAt && new Date(row.ends_at)>slot.startsAt)
+      .map(row=>JSON.stringify([row.key,new Date(row.starts_at).toISOString(),new Date(row.ends_at).toISOString()]))
+      .sort());
+    const conflict:PlanningConflictSnapshot = {
+      fingerprint,
+      conflict_version:createHash('sha256').update(JSON.stringify([contextVersion,overlaps])).digest('hex'),
+      conflicting_sessions:overlaps.filter(rows=>rows.length>0).length,
+      total_sessions:proposal.sessions.length,
+    };
     const goal = proposal.goal.toLocaleLowerCase('vi');
     if (context.plans.some(plan => !['completed', 'cancelled', 'canceled'].includes(plan.status)
         && [plan.goal, plan.title].some(value => typeof value === 'string' && value.trim().toLocaleLowerCase('vi') === goal))) {
       throw new ConflictException('A matching active plan already exists');
     }
 
+    if (options.preview) {
+      await connection.commit();
+      return conflict;
+    }
+    if (conflict.conflicting_sessions) {
+      if (!pendingId || !options.authorizeConflict)
+        throw new ConflictException('Planning slot overlaps the current calendar');
+      options.authorizeConflict(pendingId,conflict);
+    } else if (pendingId) {
+      throw new ConflictException('Planning conflicts changed');
+    }
     const schema = await layout(connection);
     const [plan] = await connection.execute<ResultSetHeader>(schema.current
       ? `INSERT INTO personal_plans (user_id,title,goal,status,start_at,target_end_at,confirmed_at,created_at,updated_at)
@@ -148,17 +214,43 @@ export async function commitPlanningDraft(pool: Pool, readContext: ReadContext,
          VALUES (?, ?, ?, ?, 'pending', 'MEDIUM', 0, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP()${linkColumn ? ',?' : ''})`,
         [userId, planId, index + 1, slot.title, slot.endsAt, ...linkValue]);
     }
+    const verifiedEvents = await readback(connection,userId,planId,proposal,eventIds,schema);
     await connection.execute(
       `INSERT INTO audit_logs (actor_user_id,action,entity_type,entity_id,metadata,occurred_at)
        VALUES (?, 'pa06.plan.commit', 'personal_plan', ?, JSON_OBJECT('operation_id', ?, 'fingerprint', ?,
-         'event_ids', CAST(? AS JSON)), UTC_TIMESTAMP())`,
-      [userId, planId, proposal.operationId, fingerprint, JSON.stringify(eventIds)]);
+         'event_ids', CAST(? AS JSON),'events',CAST(? AS JSON),'binding',CAST(? AS JSON)), UTC_TIMESTAMP())`,
+      [userId, planId, proposal.operationId, receiptFingerprint, JSON.stringify(eventIds),JSON.stringify(verifiedEvents),
+        JSON.stringify(options.binding ?? null)]);
     await connection.commit();
-    return { plan_id: planId, replay: false };
+    return { plan_id: planId, replay: false,events:verifiedEvents };
   } catch (error) {
     await connection.rollback();
     throw error;
   } finally {
     connection.release();
   }
+}
+
+export async function readPlanningReceipt(pool:Pool,userId:string,input:Record<string,unknown>,binding:{deviceId:string;sessionId:string}) {
+  const {conflict_pending_id:pendingId,...body}=input;
+  const proposal=parse(body);
+  const {contextVersion,...payload}=proposal;
+  const fingerprint=createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+  const expected=pendingId===undefined ? fingerprint : createHash('sha256')
+    .update(JSON.stringify([fingerprint,contextVersion,pendingId,binding])).digest('hex');
+  const connection=await pool.getConnection();
+  try {
+    const [rows]=await connection.execute<RowDataPacket[]>(
+      `SELECT entity_id, metadata FROM audit_logs WHERE actor_user_id=? AND action='pa06.plan.commit'
+       AND entity_type='personal_plan' AND JSON_UNQUOTE(JSON_EXTRACT(metadata,'$.operation_id'))=? LIMIT 1`,
+      [userId,proposal.operationId]);
+    const receipt=typeof rows[0]?.metadata==='string' ? JSON.parse(rows[0].metadata) : rows[0]?.metadata;
+    if (!receipt || receipt.fingerprint!==expected || !receipt.binding
+        || receipt.binding.deviceId!==binding.deviceId || receipt.binding.sessionId!==binding.sessionId
+        || !Array.isArray(receipt.event_ids) || receipt.event_ids.length!==proposal.sessions.length)
+      return {status:'UNKNOWN'};
+    const events=await readback(connection,userId,String(rows[0].entity_id),proposal,receipt.event_ids,await layout(connection));
+    return {status:'SUCCESS',execution_id:proposal.operationId,data:{plan_id:String(rows[0].entity_id),replay:true,events}};
+  } catch {return {status:'UNKNOWN'};}
+  finally {connection.release();}
 }

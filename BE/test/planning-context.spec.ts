@@ -99,6 +99,6 @@ describe('PA-06 planning context', () => {
     expect(repository.commitPlanningDraft).not.toHaveBeenCalled();
     verifyAsync.mockResolvedValue({ ...principal, scope: 'planning.commit' });
     await controller.planningCommit('Bearer token', 'fixture', query, body);
-    expect(repository.commitPlanningDraft).toHaveBeenCalledWith('7', body);
+    expect(repository.commitPlanningDraft).toHaveBeenCalledWith('7', body, expect.objectContaining({binding:{deviceId:'42',sessionId:'session'},authorizeConflict:expect.any(Function)}));
   });
 });

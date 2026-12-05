@@ -1,0 +1,19 @@
+{
+  "status": "FAIL_PREEXISTING",
+  "baseline": {
+    "tts_safe_chunks": [
+      "Đã lưu lịch."
+    ],
+    "tool_executions": 0,
+    "error": "invalid_stream"
+  },
+  "current": {
+    "tts_safe_chunks": [
+      "Đã lưu lịch."
+    ],
+    "tool_executions": 0,
+    "error": "invalid_stream"
+  },
+  "new_regression": false,
+  "limitation": "Synthetic provider probe at the pre-TTS boundary; no real audio was played and no mutation executed."
+}

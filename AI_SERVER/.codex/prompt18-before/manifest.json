@@ -1,0 +1,74 @@
+[
+  {
+    "path": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+    "sha256": "e66ce02fa8e8cd3fdd78652954879417e4b4c8e50984c1543b3c659bdea7371c"
+  },
+  {
+    "path": "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+    "sha256": "35b96815352f58a2a3af6841121c67a7b56b6d582629386e651b477705deec78"
+  },
+  {
+    "path": "BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts",
+    "sha256": "1dfa15e68a4706e4a9d2931b6707d77594232a1d22340aeeea1f45e374c01a97"
+  },
+  {
+    "path": "BE/src/modules/calendar/reminder-storage.ts",
+    "sha256": "91df84e7876b08409f2f3f1ebebde2a156c3a05a6621b2aebf69bb86186dccb2"
+  },
+  {
+    "path": "BE/src/modules/calendar/confirmation.service.ts",
+    "sha256": "951304ea9afd9d8be732272937e03e70f79ddbc069e97c0016f47e6b88b21e28"
+  },
+  {
+    "path": "BE/src/modules/calendar/tool-execution.controller.ts",
+    "sha256": "68e4153a275e554fd4044dc288ca09e4338d02061d7e89cf298923a60f4deeaf"
+  },
+  {
+    "path": "BE/src/modules/calendar/tool-execution.dto.ts",
+    "sha256": "8d957fe4f59ec7dea5c162b4fb42285961cf018faf33ae7d397f1ae5fdb0cc7b"
+  },
+  {
+    "path": "BE/src/modules/auth/auth.types.ts",
+    "sha256": "11bccd2705443c7b450698bea2c866cf0d04e4aeacdd8de8511ca551b93660ed"
+  },
+  {
+    "path": "BE/src/modules/auth/auth.service.ts",
+    "sha256": "23c7e745b00b72d03514d40079242f9b3914d99f2dd160c1469ff74d16eb04fa"
+  },
+  {
+    "path": "BE/src/modules/auth/dto/device-tool-delegation.dto.ts",
+    "sha256": "63e8ce75f4da62a8abd6523603a7a8d90b081ec8031be1c4c22cbd3a3416e26a"
+  },
+  {
+    "path": "AI_SERVER/app/models/backend.py",
+    "sha256": "83794e3b4d3fea7054b86bfe770f1e54a9304892b90c969adfde153530be0774"
+  },
+  {
+    "path": "AI_SERVER/app/services/device_auth.py",
+    "sha256": "865d9efe3b72dc4ed9779b7c56553d1c6c96180122e0a6eab2e3a964c00ca031"
+  },
+  {
+    "path": "AI_SERVER/app/services/reminder_voice.py",
+    "sha256": "5a68aaa0003745ab73b15f822cc8165a674f7c75888a9bf508f3d3059c6f8231"
+  },
+  {
+    "path": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+    "sha256": "15318ea8c68bd3fd65b4f19b3e4d997dfc0e692bbb679c970d8c4ab03e8f7315"
+  },
+  {
+    "path": "AI_SERVER/app/personal_assistant/schema.py",
+    "sha256": "0eb0eed91be7c33b0c457f290a963a100529f6f60bc327e8b22b20b74708efde"
+  },
+  {
+    "path": "AI_SERVER/app/personal_assistant/tool_contracts.py",
+    "sha256": "c7227c4aaa4e0873fb0fbd0daf350c951bd687808b8666c70f51f72e1e0d5cd1"
+  },
+  {
+    "path": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "sha256": "0a7b03cf1c1697b7db063c97fb840a4a2ecf3089bbf45c01ca8ee2e5c151c5cd"
+  },
+  {
+    "path": "AI_SERVER/app/personal_assistant/prompts/domains/calendar_reminders.md",
+    "sha256": "74ae93d38d22f76965747577781d8f70e8c8c4c015f2cb43ab94a371ccc74004"
+  }
+]

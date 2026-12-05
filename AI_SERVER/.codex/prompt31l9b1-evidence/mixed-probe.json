@@ -1,0 +1,14 @@
+{
+  "before": {
+    "tts_safe_chunks": [
+      "Đã lưu lịch."
+    ],
+    "tool_executions": 0,
+    "error": "invalid_stream"
+  },
+  "after": {
+    "tts_safe_chunks": [],
+    "tool_executions": 0,
+    "error": "invalid_stream"
+  }
+}

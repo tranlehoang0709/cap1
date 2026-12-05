@@ -1,0 +1,214 @@
+--- a/AI_SERVER/app/personal_assistant/dialogue.py
++++ b/AI_SERVER/app/personal_assistant/dialogue.py
+@@ -14,7 +14,7 @@
+ from app.models.audio import AudioError
+ from app.models.llm import LLMError, LLMErrorCode, LLMRequest, Message
+ from app.personal_assistant.config import UnderstandingSettings
+-from app.personal_assistant.prompt import compact_business_context, domain_guidance
++from app.personal_assistant.prompt import domain_guidance
+ from app.personal_assistant.planning_semantic import PlanningSemantic, _PlanningDetails
+ from app.personal_assistant.schema import (Action, Analysis, Entities, Feature, Interpretation, MemoryUnderstanding, Operation,
+     StrictModel, generation_schema)
+@@ -91,45 +91,6 @@
+                                 if name not in schema['$defs']})
+     schema['properties']['operation_id'] = {'type': 'string', 'pattern': r'^op[1-9][0-9]*$'}
+     return schema
+-
+-
+-RECOVERY_FIELD_GUIDANCE = (
+-    'supplement/correct chỉ có kind và entities; không có feature, action hay source_text. '
+-    'Temporal.raw là đoạn liền mạch nguyên văn, không thêm buổi hoặc đơn vị vào raw. '
+-    'Chỉ trích trường còn thiếu hoặc được sửa; không chép lại giá trị trong snapshot.'
+-)
+-
+-
+-def recovery_output_schema(schema):
+-    """Constrain each disposition to fields accepted by the recovery validator."""
+-    properties = schema['properties']
+-    kinds = properties['kind']['enum']
+-    groups = (
+-        (('query',), ('feature', 'action', 'source_text', 'entities', 'memory', 'memory_matches')),
+-        (('new',), ('feature', 'action', 'source_text', 'entities', 'memory', 'planning')),
+-        (('supplement', 'correct'), ('entities',)),
+-        (('confirm_conflict',), ('conflict_evidence',)),
+-        (tuple(kind for kind in kinds if kind not in {
+-            'query', 'new', 'supplement', 'correct', 'confirm_conflict',
+-        }), ()),
+-    )
+-    branches = []
+-    for group, fields in groups:
+-        allowed = [kind for kind in group if kind in kinds]
+-        if not allowed:
+-            continue
+-        branch = {'kind': {'type': 'string', 'enum': allowed}}
+-        branch.update({field: properties[field] for field in fields if field in properties})
+-        if allowed == ['query']:
+-            branch['action'] = {'const': 'query'}
+-        required = ['kind']
+-        if allowed in (['query'], ['new']):
+-            required.extend(('feature', 'action', 'source_text'))
+-        elif allowed == ['confirm_conflict']:
+-            required.append('conflict_evidence')
+-        branches.append({'type': 'object', 'properties': branch, 'required': required,
+-                         'additionalProperties': False})
+-    return {'anyOf': branches, '$defs': schema['$defs']}
+ 
+ 
+ def explicit_memory_mode(content, *, choice_only=False):
+@@ -207,8 +168,6 @@
+             'Không viết giải thích trong JSON. Không chép dữ liệu cũ hoặc đoán ngày giờ, loại đối tượng, tên hay quyền. '
+             'Chỉ dùng PA-06 khi người dùng yêu cầu lập kế hoạch. Nếu loại đối tượng chưa rõ, chỉ trả kind clarify.'
+         )
+-        prompt += ' ' + RECOVERY_FIELD_GUIDANCE + '\n' + compact_business_context(snapshot=snapshot)
+-        schema = recovery_output_schema(schema)
+         request = LLMRequest(key, uuid4().hex, content, prompt, (Message('user', snapshot_text),),
+             LLMSettings(_env_file=None, model=model,
+                         max_output_tokens=UnderstandingSettings.output_tokens('context_compact'),
+--- a/AI_SERVER/app/personal_assistant/prompt.py
++++ b/AI_SERVER/app/personal_assistant/prompt.py
+@@ -73,12 +73,12 @@
+ 
+ 
+ CATALOG = {
+-    'PA-01': 'Lịch: query/create/update/delete', 'PA-02': 'Nhắc: query/create/update/delete',
++    'PA-01': 'Quản lý lịch trình', 'PA-02': 'Quản lý nhắc nhở',
+     'PA-04': 'Trí nhớ cá nhân, thông tin cá nhân, sở thích, thói quen',
+     'PA-05': 'Cá nhân hóa cách xưng hô, phong cách trả lời và đề xuất; chỉ đọc trí nhớ PA-04 hợp lệ',
+-    'PA-06': 'Kế hoạch: query/create/update/cancel', 'PA-08': 'Đọc lịch theo tên và thời gian',
++    'PA-06': 'Lập kế hoạch học tập hoặc cá nhân', 'PA-08': 'Tóm tắt lịch trình',
+     'PA-09': 'Hiểu ý định hội thoại (năng lực AI, không phải Backend API)',
+-    'PA-10': 'Công việc: query/create/update/cancel/set_status', 'PA-11': 'Xác định mức ưu tiên',
++    'PA-10': 'Quản lý công việc', 'PA-11': 'Xác định mức ưu tiên',
+     'PA-12': 'Theo dõi tiến độ', 'PA-14': 'Phát hiện xung đột lịch',
+     'PA-15': 'Xử lý công việc chưa hoàn thành', 'PA-18': 'Báo cáo ngày, tuần, tháng',
+     'PA-22': 'Theo dõi và cảnh báo thời hạn',
+@@ -101,10 +101,6 @@
+     memory_only = selected == {'PA-04'}
+     result = []
+     for spec in TOOLS.values():
+-        # These aliases still have consumers in tool planning. Voice proposal
+-        # execution uses task.update, so only advertise its current contract.
+-        if spec.tool_id in {'task.cancel', 'task.set_status', 'task.update_priority'}:
+-            continue
+         if calendar_only:
+             if spec.tool_id not in {'event.create', 'event.query', 'event.update',
+                                     'event.delete'}:
+@@ -118,21 +114,6 @@
+                        ('tool_id', 'pa_codes', 'purpose', 'access', 'status',
+                         'confirmation_required')})
+     return result
+-
+-
+-def compact_business_context(features=(), snapshot=None, *, vocabulary=True):
+-    selected = set(features)
+-    if snapshot:
+-        domain = snapshot.get('domain')
+-        selected.update({
+-            'calendar': ('PA-01', 'PA-08'), 'reminder': ('PA-02',),
+-            'task': ('PA-10',), 'planning': ('PA-06',), 'memory': ('PA-04',),
+-        }.get(domain, ()))
+-    if selected:
+-        return domain_guidance(selected, compact=True)
+-    if not vocabulary:
+-        return ''
+-    return 'PA: ' + json.dumps(CATALOG, ensure_ascii=False, separators=(',', ':'))
+ 
+ 
+ def _compact_system_prompt(reference_time, timezone, selected, requested, advisory,
+@@ -172,7 +153,7 @@
+         if capabilities:
+             instructions += ('Công cụ [id, PA, quyền, hỗ trợ, cần xác nhận]: '
+                              + json.dumps(capabilities, ensure_ascii=False, separators=(',', ':')) + '\n')
+-    return (instructions + compact_business_context(requested, vocabulary=False)
++    return (instructions + domain_guidance(requested, compact=True)
+             + '\nreference_time=' + reference_time.isoformat() + '; timezone=' + timezone)
+ 
+ 
+--- a/AI_SERVER/app/personal_assistant/prompts/domains/tasks_plans_progress.md
++++ b/AI_SERVER/app/personal_assistant/prompts/domains/tasks_plans_progress.md
+@@ -11,7 +11,7 @@
+ 
+ ## Runtime PA-10
+ 
+-Phân biệt kế hoạch có mục tiêu và nhiều hoạt động, công việc riêng, và công việc con thuộc một công việc cha. Chỉ nhận diện quan hệ cha–con khi có bằng chứng; dùng mô tả nguyên văn để tra cứu, không bịa ID hoặc trường ngoài schema. Giữ deadline và trạng thái hiện có khi người dùng chỉ sửa thông tin khác. Chỉ đề xuất đổi deadline hoặc trạng thái khi được yêu cầu rõ; không suy ra đã hoàn thành từ việc deadline đã qua. Hoàn thành và mở lại dùng set_status với status=completed hoặc not_started; hủy công việc đã lưu dùng cancel. Các thao tác này cần target_query nguyên văn và xác nhận do workflow quản lý.
++Phân biệt kế hoạch có mục tiêu và nhiều hoạt động, công việc riêng, và công việc con thuộc một công việc cha. Chỉ nhận diện quan hệ cha–con khi có bằng chứng; dùng mô tả nguyên văn để tra cứu, không bịa ID hoặc trường ngoài schema. Giữ deadline và trạng thái hiện có khi người dùng chỉ sửa thông tin khác. Chỉ đề xuất đổi deadline hoặc trạng thái khi được yêu cầu rõ; không suy ra đã hoàn thành từ việc deadline đã qua.
+ 
+ ## Runtime PA-11
+ 
+@@ -33,11 +33,11 @@
+ 
+ ## Compact PA-06
+ 
+-query kế hoạch đã lưu; update/cancel cần target_query, trường đổi hoặc phạm vi hủy một buổi/phần còn lại. CREATE cần mục tiêu và thời hạn. Tách tổng số buổi, số buổi/tuần và thời lượng mỗi buổi; phân biệt giờ rảnh, khung ưu tiên và khung bắt buộc. Dùng sở thích/thói quen liên quan được nêu hoặc đã xác minh; không tự thêm, dời hoặc lưu lịch. Lịch đơn là PA-01; công việc riêng là PA-10.
++Lập bản nháp kế hoạch theo mục tiêu và thời hạn. Tách tổng số buổi, số buổi/tuần và thời lượng mỗi buổi; phân biệt giờ rảnh, khung ưu tiên và khung bắt buộc. Dùng sở thích/thói quen liên quan được nêu hoặc đã xác minh; không tự thêm, dời hoặc lưu lịch. Lịch đơn là PA-01; công việc riêng là PA-10.
+ 
+ ## Compact PA-10
+ 
+-query/create/update/cancel/set_status cho công việc. CREATE cần title, deadline; công việc con cần bằng chứng quan hệ cha–con. UPDATE chỉ điền trường mới; update/cancel/set_status cần target_query nguyên văn. Hoàn thành: set_status và status=completed. Mở lại: set_status và status=not_started. Hủy bản ghi dùng cancel; hủy đề xuất là quyết định hội thoại. Không suy ra hoàn thành từ deadline hoặc tiến độ một phần.
++Phân biệt công việc, công việc con và kế hoạch nhiều hoạt động. Quan hệ cha–con cần bằng chứng; giữ mô tả đối tượng để tra cứu. Chỉ đổi deadline/trạng thái nếu được yêu cầu; qua hạn không đồng nghĩa hoàn thành.
+ 
+ ## Compact PA-11
+ 
+--- a/AI_SERVER/tests/test_business_alignment_31k5.py
++++ b/AI_SERVER/tests/test_business_alignment_31k5.py
+@@ -1,9 +1,10 @@
+ import asyncio
++from types import SimpleNamespace
+ 
+ import pytest
+ 
+-from app.personal_assistant.dialogue import RecoveryTurn, recovery_output_schema, turn_schema
+-from app.personal_assistant.prompt import compact_business_context
++from app.personal_assistant.dialogue import DialogueManager
++from app.services.audio_context import AudioContext
+ from app.personal_assistant.tool_boundary import BackendToolReply
+ from app.services.calendar_voice import CalendarVoiceWorkflow
+ from tests.test_multi_intent_dispatch import Fixture, task
+@@ -28,17 +29,36 @@
+     assert CalendarVoiceWorkflow._calendar_intent(text) == expected
+ 
+ 
+-def test_recovery_patch_contract_and_domain_selection():
+-    schema = recovery_output_schema(turn_schema(compact=True, turn_type=RecoveryTurn))
+-    patch = next(branch for branch in schema['anyOf']
+-                 if 'supplement' in branch['properties']['kind']['enum'])
+-    assert set(patch['properties']) == {'kind', 'entities'}
+-    assert patch['additionalProperties'] is False
+-    query = next(branch for branch in schema['anyOf']
+-                 if branch['properties']['kind']['enum'] == ['query'])
+-    assert set(query['required']) == {'kind', 'feature', 'action', 'source_text'}
+-    task_rules = compact_business_context(snapshot={'domain': 'task'})
+-    assert 'status=not_started' in task_rules and 'PA-04' not in task_rules
++def test_recovery_patch_rejects_independent_operation_fields():
++    async def discover_model():
++        return 'fixture'
++
++    async def run():
++        fixture = Fixture([task(1, 'Report')])
++        snapshot = {'domain': 'calendar', 'operation': 'calendar.create',
++                    'state': 'COLLECTING_INFO', 'missing': ['starts_at']}
++        transcript = '8 giờ sáng'
++        pending = DialogueManager(SimpleNamespace(
++            adapter=SimpleNamespace(discover_model=discover_model)), None)
++
++        async def invalid(*args):
++            return ('{"kind":"supplement","action":"update",'
++                    '"entities":{"start":{"raw":"8 giờ sáng","time":"08:00"}}}')
++
++        async def valid(*args):
++            return ('{"kind":"supplement",'
++                    '"entities":{"start":{"raw":"8 giờ sáng","time":"08:00"}}}')
++
++        pending.understanding.structured = invalid
++        result = await pending.resolve_recovery(transcript, snapshot, fixture.session.key,
++                                                AudioContext(deadline=None))
++        assert result.kind == 'clarify'
++        pending.understanding.structured = valid
++        result = await pending.resolve_recovery(transcript, snapshot, fixture.session.key,
++                                                AudioContext(deadline=None))
++        assert result.kind == 'supplement' and result.entities.start.time == '08:00'
++
++    asyncio.run(run())
+ 
+ 
+ def test_plan_list_and_named_upcoming_queries_bypass_memory():

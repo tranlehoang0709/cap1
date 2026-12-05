@@ -1,0 +1,72 @@
+[
+  {
+    "path": "main/application.cc",
+    "size": 80862,
+    "sha256": "1ba0fa9d85806951333c174faa94a653067f465cba85d18032dbc3ad66a6d159"
+  },
+  {
+    "path": "main/application.h",
+    "size": 8084,
+    "sha256": "09c7cc342de47e093606abddd0e556517900eb628ccd4ebe9dc7165da7c5f5fd"
+  },
+  {
+    "path": "main/protocols/protocol.cc",
+    "size": 5111,
+    "sha256": "c7956b2000f7e498049ec4bc0143751e6546161bcd6a4b48e596e2bff0c613eb"
+  },
+  {
+    "path": "main/protocols/protocol.h",
+    "size": 3733,
+    "sha256": "0cab5428d371b94682e89bd84491253af34410c045d0daf461c862fe13130cae"
+  },
+  {
+    "path": "main/protocols/websocket_protocol.cc",
+    "size": 14764,
+    "sha256": "64566a74a085a6dfc9f62a9b8eccd489d16e68c69da0bf7fda54799b3a743c7d"
+  },
+  {
+    "path": "main/audio/engines/afe_audio_engine.cc",
+    "size": 22404,
+    "sha256": "024651339520315ded68086bfb5a44270c73cc0127636bbf50c5cc877c109e1f"
+  },
+  {
+    "path": "main/audio/audio_service.cc",
+    "size": 35425,
+    "sha256": "0f5f5c3eb052d48c9f4c17bc439460627bbe14117fcd0f391979aba3365efeab"
+  },
+  {
+    "path": "dependencies.lock",
+    "size": 35285,
+    "sha256": "158acaed128dba06d7cb5938d431bc24169e49fdc55cc4d033296e6cf1264cde"
+  },
+  {
+    "path": "build-prompt17e-20261202-120017/sdkconfig",
+    "size": 145961,
+    "sha256": "95f356ecbb7a39b1b970cbbd5f720d346e6dba044c47d97d8612427fecf81ba5"
+  },
+  {
+    "path": "build-prompt17e-20261202-120017/xiaozhi.bin",
+    "size": 2810112,
+    "sha256": "fe73d6421bd59b84c4baa86e26ea71c56da6e515caf832460a1fd23171621612"
+  },
+  {
+    "path": "build-prompt17e-20261202-120017/bootloader/bootloader.bin",
+    "size": 16752,
+    "sha256": "ac577a578bdc9520abdef7b01ae3ee5e5613c31bee84cae9fb6e374c1810e044"
+  },
+  {
+    "path": "build-prompt17e-20261202-120017/partition_table/partition-table.bin",
+    "size": 3072,
+    "sha256": "4811619cacae08ef2e0e71b7220c6033a346ca5da7ca179082408c963ef530b5"
+  },
+  {
+    "path": "build-prompt17e-20261202-120017/flasher_args.json",
+    "size": 1218,
+    "sha256": "c392c12970446292b3b8762455506765c942c9bfecb93a52ed829117a5510ff4"
+  },
+  {
+    "path": "build-prompt17e-20261202-120017/flash_args",
+    "size": 209,
+    "sha256": "069eb9a03d05854308f7a51de04addd8c4709f0471bac3683da4f7abb4c54569"
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "ownerId": "9",
+  "deviceId": "6",
+  "deviceUid": "xiaozhi-isolated-31l9b2a",
+  "providerId": "4",
+  "modelId": "3",
+  "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+  "device_auth_http": 200,
+  "resolve_config_http": 200,
+  "quota_allowed": true,
+  "other_owner_http": 404,
+  "invalid_credential_http": 401,
+  "physical_device_changed": false
+}

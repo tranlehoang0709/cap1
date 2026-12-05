@@ -1,0 +1,631 @@
+[
+  {
+    "path": "AI_SERVER/app/clients/local/llama.py",
+    "kind": "production",
+    "added": 57,
+    "deleted": 6,
+    "functions": [
+      {
+        "name": "stream",
+        "line": 93,
+        "end": 292
+      }
+    ],
+    "hunks": [
+      {
+        "old_start": 14,
+        "old_lines": 1,
+        "new_start": 14,
+        "new_lines": 2
+      },
+      {
+        "old_start": 105,
+        "old_lines": 2,
+        "new_start": 106,
+        "new_lines": 10
+      },
+      {
+        "old_start": 120,
+        "old_lines": 1,
+        "new_start": 129,
+        "new_lines": 5
+      },
+      {
+        "old_start": 140,
+        "old_lines": 0,
+        "new_start": 153,
+        "new_lines": 4
+      },
+      {
+        "old_start": 174,
+        "old_lines": 0,
+        "new_start": 191,
+        "new_lines": 1
+      },
+      {
+        "old_start": 193,
+        "old_lines": 0,
+        "new_start": 211,
+        "new_lines": 20
+      },
+      {
+        "old_start": 203,
+        "old_lines": 2,
+        "new_start": 241,
+        "new_lines": 3
+      },
+      {
+        "old_start": 208,
+        "old_lines": 0,
+        "new_start": 247,
+        "new_lines": 12
+      }
+    ],
+    "sha256": "775cc86ef7195aa03b69782f1d637c52f187ce58d6557498c38ede578667765e"
+  },
+  {
+    "path": "AI_SERVER/app/models/llm.py",
+    "kind": "production",
+    "added": 69,
+    "deleted": 4,
+    "functions": [
+      {
+        "name": "__post_init__",
+        "line": 52,
+        "end": 74
+      },
+      {
+        "name": "__post_init__",
+        "line": 84,
+        "end": 92
+      },
+      {
+        "name": "__post_init__",
+        "line": 107,
+        "end": 126
+      },
+      {
+        "name": "__post_init__",
+        "line": 156,
+        "end": 158
+      },
+      {
+        "name": "__post_init__",
+        "line": 167,
+        "end": 171
+      },
+      {
+        "name": "unique_object",
+        "line": 58,
+        "end": 64
+      },
+      {
+        "name": "invalid_constant",
+        "line": 66,
+        "end": 67
+      }
+    ],
+    "hunks": [
+      {
+        "old_start": 5,
+        "old_lines": 0,
+        "new_start": 5,
+        "new_lines": 1
+      },
+      {
+        "old_start": 46,
+        "old_lines": 0,
+        "new_start": 47,
+        "new_lines": 31
+      },
+      {
+        "old_start": 49,
+        "old_lines": 0,
+        "new_start": 81,
+        "new_lines": 2
+      },
+      {
+        "old_start": 51,
+        "old_lines": 1,
+        "new_start": 85,
+        "new_lines": 7
+      },
+      {
+        "old_start": 63,
+        "old_lines": 0,
+        "new_start": 103,
+        "new_lines": 3
+      },
+      {
+        "old_start": 69,
+        "old_lines": 1,
+        "new_start": 112,
+        "new_lines": 14
+      },
+      {
+        "old_start": 97,
+        "old_lines": 0,
+        "new_start": 153,
+        "new_lines": 9
+      },
+      {
+        "old_start": 103,
+        "old_lines": 2,
+        "new_start": 168,
+        "new_lines": 2
+      }
+    ],
+    "sha256": "2a6df262d94825dbecce62bb314b624e9ddb8253ed37abe4195e214656abbfe7"
+  },
+  {
+    "path": "AI_SERVER/app/personal_assistant/dialogue.py",
+    "kind": "production",
+    "added": 4,
+    "deleted": 1,
+    "functions": [
+      {
+        "name": "resolve",
+        "line": 262,
+        "end": 368
+      }
+    ],
+    "hunks": [
+      {
+        "old_start": 324,
+        "old_lines": 1,
+        "new_start": 324,
+        "new_lines": 4
+      }
+    ],
+    "sha256": "2913975eefd7a6b6f8886bdc2b8a26d7bfc0637247d3a3db28276bbc4afc50e4"
+  },
+  {
+    "path": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "kind": "production",
+    "added": 103,
+    "deleted": 0,
+    "functions": [
+      {
+        "name": "native_tool_definitions",
+        "line": 179,
+        "end": 203
+      },
+      {
+        "name": "native_tool_analysis",
+        "line": 206,
+        "end": 256
+      }
+    ],
+    "hunks": [
+      {
+        "old_start": 154,
+        "old_lines": 0,
+        "new_start": 154,
+        "new_lines": 103
+      }
+    ],
+    "sha256": "bc85029207283b6d30640718c19565f3974011af810092a560e8e67a90ca918a"
+  },
+  {
+    "path": "AI_SERVER/app/services/backend_execution.py",
+    "kind": "production",
+    "added": 38,
+    "deleted": 8,
+    "functions": [
+      {
+        "name": "__init__",
+        "line": 72,
+        "end": 89
+      },
+      {
+        "name": "prepare",
+        "line": 121,
+        "end": 152
+      },
+      {
+        "name": "finish_turn",
+        "line": 173,
+        "end": 186
+      },
+      {
+        "name": "stream",
+        "line": 188,
+        "end": 320
+      }
+    ],
+    "hunks": [
+      {
+        "old_start": 7,
+        "old_lines": 0,
+        "new_start": 7,
+        "new_lines": 1
+      },
+      {
+        "old_start": 12,
+        "old_lines": 1,
+        "new_start": 13,
+        "new_lines": 1
+      },
+      {
+        "old_start": 83,
+        "old_lines": 0,
+        "new_start": 84,
+        "new_lines": 1
+      },
+      {
+        "old_start": 119,
+        "old_lines": 1,
+        "new_start": 121,
+        "new_lines": 1
+      },
+      {
+        "old_start": 127,
+        "old_lines": 2,
+        "new_start": 129,
+        "new_lines": 2
+      },
+      {
+        "old_start": 174,
+        "old_lines": 0,
+        "new_start": 176,
+        "new_lines": 1
+      },
+      {
+        "old_start": 195,
+        "old_lines": 1,
+        "new_start": 198,
+        "new_lines": 14
+      },
+      {
+        "old_start": 198,
+        "old_lines": 1,
+        "new_start": 214,
+        "new_lines": 3
+      },
+      {
+        "old_start": 200,
+        "old_lines": 0,
+        "new_start": 218,
+        "new_lines": 4
+      },
+      {
+        "old_start": 203,
+        "old_lines": 1,
+        "new_start": 225,
+        "new_lines": 1
+      },
+      {
+        "old_start": 214,
+        "old_lines": 0,
+        "new_start": 236,
+        "new_lines": 2
+      },
+      {
+        "old_start": 236,
+        "old_lines": 0,
+        "new_start": 260,
+        "new_lines": 3
+      },
+      {
+        "old_start": 245,
+        "old_lines": 1,
+        "new_start": 272,
+        "new_lines": 1
+      },
+      {
+        "old_start": 288,
+        "old_lines": 0,
+        "new_start": 315,
+        "new_lines": 3
+      }
+    ],
+    "sha256": "fd6d6e78b10a6ac1f5187383e4232f6f69f929a00a780bc9067e4c6c223a0ed5"
+  },
+  {
+    "path": "AI_SERVER/app/services/live_local.py",
+    "kind": "production",
+    "added": 196,
+    "deleted": 100,
+    "functions": [
+      {
+        "name": "local_voice_prompt",
+        "line": 139,
+        "end": 168
+      },
+      {
+        "name": "handle_local_voice_transcript",
+        "line": 171,
+        "end": 1965
+      },
+      {
+        "name": "handle_native_tool_calls",
+        "line": 1968,
+        "end": 1997
+      },
+      {
+        "name": "create_local_robot",
+        "line": 2000,
+        "end": 2153
+      },
+      {
+        "name": "transcript_handler",
+        "line": 2058,
+        "end": 2093
+      },
+      {
+        "name": "native_handler",
+        "line": 2105,
+        "end": 2112
+      }
+    ],
+    "hunks": [
+      {
+        "old_start": 35,
+        "old_lines": 1,
+        "new_start": 35,
+        "new_lines": 1
+      },
+      {
+        "old_start": 139,
+        "old_lines": 1,
+        "new_start": 139,
+        "new_lines": 1
+      },
+      {
+        "old_start": 148,
+        "old_lines": 1,
+        "new_start": 148,
+        "new_lines": 7
+      },
+      {
+        "old_start": 153,
+        "old_lines": 1,
+        "new_start": 159,
+        "new_lines": 1
+      },
+      {
+        "old_start": 168,
+        "old_lines": 1,
+        "new_start": 174,
+        "new_lines": 1
+      },
+      {
+        "old_start": 308,
+        "old_lines": 0,
+        "new_start": 314,
+        "new_lines": 8
+      },
+      {
+        "old_start": 315,
+        "old_lines": 20,
+        "new_start": 329,
+        "new_lines": 35
+      },
+      {
+        "old_start": 336,
+        "old_lines": 15,
+        "new_start": 365,
+        "new_lines": 5
+      },
+      {
+        "old_start": 352,
+        "old_lines": 27,
+        "new_start": 371,
+        "new_lines": 54
+      },
+      {
+        "old_start": 380,
+        "old_lines": 30,
+        "new_start": 426,
+        "new_lines": 0
+      },
+      {
+        "old_start": 889,
+        "old_lines": 0,
+        "new_start": 905,
+        "new_lines": 24
+      },
+      {
+        "old_start": 1928,
+        "old_lines": 1,
+        "new_start": 1968,
+        "new_lines": 33
+      },
+      {
+        "old_start": 1940,
+        "old_lines": 0,
+        "new_start": 2012,
+        "new_lines": 1
+      },
+      {
+        "old_start": 2009,
+        "old_lines": 1,
+        "new_start": 2082,
+        "new_lines": 1
+      },
+      {
+        "old_start": 2021,
+        "old_lines": 0,
+        "new_start": 2094,
+        "new_lines": 20
+      },
+      {
+        "old_start": 2049,
+        "old_lines": 1,
+        "new_start": 2142,
+        "new_lines": 4
+      }
+    ],
+    "sha256": "035debaf46b181af76ad563236d5c5d0aefcb6e2ebed962208547bbb3231dbb9"
+  },
+  {
+    "path": "AI_SERVER/app/services/llm.py",
+    "kind": "production",
+    "added": 84,
+    "deleted": 7,
+    "functions": [
+      {
+        "name": "stream",
+        "line": 26,
+        "end": 26
+      },
+      {
+        "name": "__init__",
+        "line": 35,
+        "end": 44
+      },
+      {
+        "name": "claim",
+        "line": 54,
+        "end": 72
+      },
+      {
+        "name": "stage_tools",
+        "line": 80,
+        "end": 86
+      },
+      {
+        "name": "release",
+        "line": 88,
+        "end": 103
+      },
+      {
+        "name": "stream",
+        "line": 167,
+        "end": 320
+      }
+    ],
+    "hunks": [
+      {
+        "old_start": 8,
+        "old_lines": 0,
+        "new_start": 8,
+        "new_lines": 2
+      },
+      {
+        "old_start": 14,
+        "old_lines": 1,
+        "new_start": 16,
+        "new_lines": 1
+      },
+      {
+        "old_start": 24,
+        "old_lines": 1,
+        "new_start": 26,
+        "new_lines": 1
+      },
+      {
+        "old_start": 42,
+        "old_lines": 0,
+        "new_start": 44,
+        "new_lines": 1
+      },
+      {
+        "old_start": 62,
+        "old_lines": 1,
+        "new_start": 65,
+        "new_lines": 2
+      },
+      {
+        "old_start": 76,
+        "old_lines": 0,
+        "new_start": 80,
+        "new_lines": 8
+      },
+      {
+        "old_start": 83,
+        "old_lines": 0,
+        "new_start": 95,
+        "new_lines": 1
+      },
+      {
+        "old_start": 89,
+        "old_lines": 1,
+        "new_start": 102,
+        "new_lines": 1
+      },
+      {
+        "old_start": 156,
+        "old_lines": 1,
+        "new_start": 169,
+        "new_lines": 2
+      },
+      {
+        "old_start": 176,
+        "old_lines": 0,
+        "new_start": 190,
+        "new_lines": 8
+      },
+      {
+        "old_start": 180,
+        "old_lines": 0,
+        "new_start": 202,
+        "new_lines": 1
+      },
+      {
+        "old_start": 197,
+        "old_lines": 0,
+        "new_start": 220,
+        "new_lines": 53
+      },
+      {
+        "old_start": 210,
+        "old_lines": 1,
+        "new_start": 286,
+        "new_lines": 2
+      },
+      {
+        "old_start": 213,
+        "old_lines": 1,
+        "new_start": 290,
+        "new_lines": 1
+      }
+    ],
+    "sha256": "577c4aea4c9f5c508ef4369418e33ad08d95de299d2bc9bf211519f70688d90a"
+  },
+  {
+    "path": "AI_SERVER/app/services/orchestrator.py",
+    "kind": "production",
+    "added": 7,
+    "deleted": 1,
+    "functions": [
+      {
+        "name": "__init__",
+        "line": 97,
+        "end": 139
+      },
+      {
+        "name": "_run",
+        "line": 330,
+        "end": 647
+      }
+    ],
+    "hunks": [
+      {
+        "old_start": 111,
+        "old_lines": 0,
+        "new_start": 111,
+        "new_lines": 1
+      },
+      {
+        "old_start": 127,
+        "old_lines": 0,
+        "new_start": 128,
+        "new_lines": 2
+      },
+      {
+        "old_start": 534,
+        "old_lines": 1,
+        "new_start": 537,
+        "new_lines": 4
+      }
+    ],
+    "sha256": "dae436ab51c4cb3ac7efa646940484aec5b2c6eebc8cb20ee717b775debad67f"
+  },
+  {
+    "path": "AI_SERVER/tests/test_native_tools_31l9a.py",
+    "kind": "test",
+    "added": 286,
+    "deleted": 0
+  }
+]

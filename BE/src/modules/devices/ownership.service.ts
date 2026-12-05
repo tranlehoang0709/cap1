@@ -192,6 +192,8 @@ export class OwnershipService {
       const binding: MemoryUpdateConfirmationBinding = {
         operation: 'memory.update', ownerId: authorized.ownerUserId, deviceId: authorized.deviceId,
         memoryId: input.memory_id, expectedType: input.expected_memory_type,
+        ...(input.expected_updated_at ? {expectedUpdatedAt: input.expected_updated_at} : {}),
+        ...(input.expires_at ? {expiresAt: input.expires_at} : {}),
         expectedContent: input.expected_content, newContent: input.new_content,
         newType: memoryTypeForUpdate(input.expected_memory_type, input.new_content),
       };
@@ -215,6 +217,8 @@ export class OwnershipService {
       const binding: MemoryUpdateConfirmationBinding = {
         operation: 'memory.delete', ownerId: authorized.ownerUserId, deviceId: authorized.deviceId,
         memoryId: input.memory_id, expectedType: input.expected_memory_type,
+        ...(input.expected_updated_at ? {expectedUpdatedAt: input.expected_updated_at} : {}),
+        ...(input.expires_at ? {expiresAt: input.expires_at} : {}),
         expectedContent: input.expected_content,
       };
       if (await verifier.verifyAndConsume(input.confirmation_proof, binding) !== true) {

@@ -1,0 +1,127 @@
+[
+  {
+    "case": "calendar",
+    "input": "Hôm nay tôi có bận không?",
+    "tool_choice": "auto",
+    "calls": [],
+    "text": "Để kiểm tra lịch trình của bạn hôm nay, tôi cần biết bạn có muốn kiểm tra lịch trình cho ngày cụ thể nào không, hay bạn muốn xem tất cả các sự kiện của ngày hôm nay (Thứ Bảy, ngày 05/12/2026)?",
+    "finish": "completed",
+    "complete": true,
+    "usage": "Usage(input_tokens=1079, output_tokens=60, total_tokens=1139)",
+    "ttft_s": 11.689175600000453,
+    "total_s": 16.552138000000923,
+    "selection_match": false
+  },
+  {
+    "case": "memory",
+    "input": "Bạn nhớ gì về tôi?",
+    "tool_choice": "auto",
+    "calls": [],
+    "text": "Tôi có thể truy vấn trí nhớ của bạn. Bạn muốn tôi tìm kiếm thông tin về chủ đề gì? Ví dụ, bạn có muốn xem thông tin cá nhân, sở thích, địa chỉ, thói quen, hay một điều gì khác không?",
+    "finish": "completed",
+    "complete": true,
+    "usage": "Usage(input_tokens=1076, output_tokens=52, total_tokens=1128)",
+    "ttft_s": 11.372207500000513,
+    "total_s": 15.585036800001035,
+    "selection_match": false
+  },
+  {
+    "case": "create",
+    "input": "Tạo lịch ôn toán ngày 21/12/2026 từ 11:00 đến 12:00.",
+    "tool_choice": "auto",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": {
+          "period_text": "21/12/2026",
+          "query": "ôn toán",
+          "title": "Ôn toán"
+        },
+        "validation": "accepted",
+        "operation": "create"
+      }
+    ],
+    "text": "",
+    "finish": "tool_calls",
+    "complete": true,
+    "usage": "Usage(input_tokens=1193, output_tokens=43, total_tokens=1236)",
+    "ttft_s": 16.286258199999793,
+    "total_s": 16.31211970000004,
+    "selection_match": true
+  },
+  {
+    "case": "recurring",
+    "input": "Tạo lịch tập thể dục hằng ngày từ ngày 21/12/2026 đến ngày 27/12/2026 từ 06:00 đến 07:00.",
+    "tool_choice": "auto",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": {
+          "period_text": "từ 21/12/2026 đến 27/12/2026",
+          "query": "tập thể dục hằng ngày",
+          "title": "Tập thể dục (06:00 - 07:00)"
+        },
+        "validation": "UnderstandingError: ungrounded_time"
+      }
+    ],
+    "text": "",
+    "finish": "tool_calls",
+    "complete": true,
+    "usage": "Usage(input_tokens=1211, output_tokens=78, total_tokens=1289)",
+    "ttft_s": 18.949427800000194,
+    "total_s": 18.958408299999064,
+    "selection_match": true
+  },
+  {
+    "case": "planning",
+    "input": "Tôi có những kế hoạch nào đã lưu?",
+    "tool_choice": "auto",
+    "calls": [],
+    "text": "Bạn muốn tôi truy vấn kế hoạch cho khoảng thời gian nào?",
+    "finish": "completed",
+    "complete": true,
+    "usage": "Usage(input_tokens=1079, output_tokens=14, total_tokens=1093)",
+    "ttft_s": 11.510682800000723,
+    "total_s": 12.570537800000238,
+    "selection_match": false
+  },
+  {
+    "case": "chat",
+    "input": "Tại sao nên ngủ sớm?",
+    "tool_choice": "auto",
+    "calls": [],
+    "text": "Việc ngủ sớm và đảm bảo chất lượng giấc ngủ là rất quan trọng đối với sức khỏe thể chất và tinh thần. Dưới đây là một số lý do chính tại sao bạn nên ưu tiên việc đi ngủ sớm:\n\n**1. Cải thiện Chức năng Nhận thức:**\n*   **Tăng cường sự tập trung và trí nhớ:** Khi ngủ đủ giấc, não bộ có thời gian \"dọn dẹp\" và củng cố các ký ức đã học trong ngày. Thiếu ngủ sẽ làm giảm khả năng tập trung, suy nghĩ chậm và giảm trí nhớ.\n*   **Tăng cường khả năng giải quyết vấn đề:** Giấc ngủ sâu giúp não bộ tái tạo năng lượng, cho phép bạn tiếp cận các vấn đề một cách sáng tạo và hiệu quả hơn vào ngày hôm sau.\n\n**2. Hỗ trợ Sức khỏe Thể chất:**\n*   **Tăng cường hệ miễn dịch:** Giấc ngủ là lúc cơ thể sản xuất các cytokine, những protein giúp chống lại viêm nhiễm và các tác nhân gây bệnh. Ngủ không đủ giấc làm suy yếu khả năng miễn dịch, khiến bạn dễ bị ốm hơn.\n*   **Điều chỉnh hormone:** Giấc ngủ giúp cân bằng các",
+    "finish": "token_limit",
+    "complete": false,
+    "usage": "Usage(input_tokens=1076, output_tokens=256, total_tokens=1332)",
+    "ttft_s": 11.19651259999955,
+    "total_s": 32.51012079999964,
+    "selection_match": true
+  },
+  {
+    "case": "context",
+    "input": "Còn ngày mai thì sao?",
+    "tool_choice": "auto",
+    "calls": [],
+    "text": "Bạn muốn kiểm tra lịch cho ngày mai, tức là ngày 2026-12-06, đúng không?",
+    "finish": "completed",
+    "complete": true,
+    "usage": "Usage(input_tokens=1103, output_tokens=28, total_tokens=1131)",
+    "ttft_s": 11.738457599998583,
+    "total_s": 13.953120599999238,
+    "selection_match": false
+  },
+  {
+    "case": "memory_repeat",
+    "input": "Bạn biết những thông tin cá nhân nào của tôi?",
+    "tool_choice": "auto",
+    "calls": [],
+    "text": "Để tôi kiểm tra xem tôi có thông tin cá nhân nào của bạn được lưu không. Bạn muốn tôi tìm kiếm trong phạm vi nào (ví dụ: thông tin liên hệ, sở thích, v.v.)?",
+    "finish": "completed",
+    "complete": true,
+    "usage": "Usage(input_tokens=1081, output_tokens=45, total_tokens=1126)",
+    "ttft_s": 11.376816300000428,
+    "total_s": 14.969196599999123,
+    "selection_match": false
+  }
+]

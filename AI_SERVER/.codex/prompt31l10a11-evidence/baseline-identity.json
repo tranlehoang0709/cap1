@@ -1,0 +1,8 @@
+{
+  "test": "test_local_voice_prompt_requests_a_concise_plain_text_answer",
+  "function_ast_identical_before_after": true,
+  "expected_old_policy_present_in_before": false,
+  "baseline_failure_proven": true,
+  "source_function": "local_voice_prompt",
+  "prompt_not_changed": true
+}

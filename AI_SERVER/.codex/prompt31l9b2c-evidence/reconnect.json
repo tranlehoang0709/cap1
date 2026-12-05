@@ -1,0 +1,13 @@
+{
+  "disconnect": {
+    "timestamp": "2026-12-04T19:19:50.743673+00:00",
+    "firmware_ms": 82813,
+    "line": "I (82813) WS: Websocket disconnected"
+  },
+  "new_session": {
+    "timestamp": "2026-12-04T19:20:13.012753+00:00",
+    "firmware_ms": 105083,
+    "line": "I (105083) WS: Session ID: 1613d6ab650c4d4a986a8e8765def6fb"
+  },
+  "elapsed_ms": 22270
+}

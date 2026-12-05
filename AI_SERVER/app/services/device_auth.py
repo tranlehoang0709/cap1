@@ -84,11 +84,10 @@ class AuthorizedSession:
     async def calendar_delegation(self, scope, context):
         if not self.valid:
             raise BackendError(BackendCode.BINDING)
-        task_scope = scope in ('task.query', 'task.create', 'task.update', 'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.delivery')
-        options = {'expected_owner': self.key.user_id} if task_scope else {}
+        options = {'expected_owner': self.key.user_id}
         result = await self.client.issue_device_delegation(
             self._proof, self.key.session_id, uuid4().hex, scope, context, **options)
-        if task_scope and (not self.valid or
+        if (not self.valid or
                 (result.scope, result.session_id, result.device_id) !=
                 (scope, self.key.session_id, self.key.device_id)):
             raise BackendError(BackendCode.BINDING)

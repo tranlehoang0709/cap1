@@ -1,0 +1,14 @@
+[
+  {
+    "file": "main/application.cc",
+    "added": 41,
+    "deleted": 17,
+    "non_telemetry_tokens": "identical; added if braces reviewed"
+  },
+  {
+    "file": "main/protocols/protocol.cc",
+    "added": 2,
+    "deleted": 1,
+    "non_telemetry_tokens": "identical; added if braces reviewed"
+  }
+]

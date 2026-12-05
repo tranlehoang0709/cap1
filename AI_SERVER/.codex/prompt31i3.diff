@@ -1,0 +1,165 @@
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -25,7 +25,7 @@
+     SimilarityWeights, normalized_levenshtein_similarity, hybrid_entity_similarity,
+ )
+ from app.personal_assistant.semantic_roles import (
+-    calendar_evidence_projection, calendar_named_title, extract_calendar_roles,
++    calendar_evidence_projection, calendar_named_title, calendar_query_tail, extract_calendar_roles,
+     grounded_calendar_title, normalize_utterance,
+ )
+ from app.personal_assistant.confirmation import (
+@@ -205,6 +205,7 @@
+             return None if question_utterance else 'delete'
+         schedule_noun = bool(re.search(r'\b(lich|lich trinh|su kien)\b', text))
+         query = schedule_noun and any((
++            calendar_query_tail(source),
+             re.search(r'\b(cho (toi|minh) xem|xem|kiem tra|liet ke|tim)\b.{0,50}\b(lich|su kien)\b', text),
+             re.search(r'\b(toi|minh)?\s*co\s+lich\b.{0,50}\b(gi|nao|khong)\b', text),
+             re.search(r'\b(lich|lich trinh|su kien)\b.{0,50}\b(gi|nao|bao gio|luc nao|may gio)\b', text),
+@@ -1468,9 +1469,17 @@
+         title_filter = grounded_calendar_title(representation, original)
+         if any(role.role in ('AMBIGUITY', 'CONTEXT_REFERENCE', 'NEGATION') for role in representation.roles):
+             return 'Bạn muốn xem lịch tên gì?'
+-        return await self._read_schedule(start, end, label, title_filter, context, adapter, request_context)
+-
+-    async def _read_schedule(self, start, end, label, title_filter, context, adapter, request_context):
++        timing = calendar_query_tail(original)
++        attribute = timing.lastgroup if timing else None
++        if timing and title_filter and not query_period:
++            start = self._local_now()
++            end = start + timedelta(days=30)
++            label = 'Trong 30 ng\u00e0y t\u1edbi'
++        return await self._read_schedule(start, end, label, title_filter, context, adapter, request_context,
++                                         attribute=attribute)
++
++    async def _read_schedule(self, start, end, label, title_filter, context, adapter, request_context,
++                             *, attribute=None):
+         try:
+             reply = await self._saved_tool(adapter, 'schedule.query',
+                 SimpleNamespace(from_iso=start.isoformat(), to_iso=end.isoformat()), context, request_context)
+@@ -1479,12 +1488,13 @@
+         items = (reply.data or {}).get('items') if reply.status == 'SUCCESS' else None
+         if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
+             return 'Hiện không thể truy vấn lịch của bạn.'
++        items = [item for item in items if item.get('status') != 'cancelled']
+         if title_filter:
+             items = [item for item in items if self._fold(item.get('title') or '') == self._fold(title_filter)]
+         self.remember_recent_query(context, 'calendar', items, read_tool='schedule.query',
+                                    read_args={'title_filter': title_filter})
+         if not items and title_filter:
+-            return f'Không tìm thấy lịch {title_filter} trong khoảng thời gian bạn hỏi.'
++            return f'Không tìm thấy lịch {title_filter}. Phạm vi đã kiểm tra: {label}.'
+         if not items:
+             return f'{label} bạn chưa có lịch.' if label else 'Bạn chưa có lịch hôm nay.'
+         zone = ZoneInfo(self.timezone)
+@@ -1495,7 +1505,19 @@
+             try:
+                 begins = datetime.fromisoformat(str(item['starts_at']).replace('Z', '+00:00')).astimezone(zone)
+                 ends = datetime.fromisoformat(str(item['ends_at']).replace('Z', '+00:00')).astimezone(zone)
+-                rendered.append(f'{title}, {self._spoken_slot(begins, ends, include_day=begins.date() != start.date() or end.date() > start.date() + timedelta(days=1))}')
++                if attribute in ('start', 'end'):
++                    instant = begins if attribute == 'start' else ends
++                    verb = 'bắt đầu' if attribute == 'start' else 'kết thúc'
++                    value = f'{verb} {self._spoken_day(instant)} lúc {self._spoken_time(instant)}'
++                elif attribute == 'duration' and ends > begins:
++                    minutes, seconds = divmod(int((ends - begins).total_seconds()), 60)
++                    value = (f'{minutes} phút' if minutes else '') + (
++                        f' {seconds} giây' if seconds else '')
++                    value = f'kéo dài {value.strip()}'
++                else:
++                    value = self._spoken_slot(begins, ends, include_day=(
++                        begins.date() != start.date() or end.date() > start.date() + timedelta(days=1)))
++                rendered.append(f'{title}, {value}')
+             except (KeyError, TypeError, ValueError):
+                 rendered.append(title)
+         choices = [f'{i}. {line}' for i, line in enumerate(rendered, 1)]
+--- a/AI_SERVER/app/services/reminder_voice.py
++++ b/AI_SERVER/app/services/reminder_voice.py
+@@ -557,7 +557,7 @@
+     @staticmethod
+     def timing_query_target(text):
+         match = re.fullmatch(
+-            r'(?:lich|su kien) (.+?) (?:duoc )?nhac(?: nho)? (?:vao |luc )?(?:may gio|bao gio|khi nao)', text)
++            r'(?:lich|su kien) (.+?) (?:duoc )?nhac(?: nho)? (?:vao |luc )?(?:may gio|bao gio|khi nao|luc nao)', text)
+         return match[1] if match else None
+ 
+     async def handle(self, transcript, context, adapter, request_context, *, other_pending, resolve=None):
+--- a/AI_SERVER/app/personal_assistant/semantic_roles.py
++++ b/AI_SERVER/app/personal_assistant/semantic_roles.py
+@@ -138,6 +138,21 @@
+     for start, end in spans:
+         chars[start:end] = ' ' * (end - start)
+     return ''.join(chars)
++
++
++_CALENDAR_WHEN = (r'(?:(?:l[u\u00fa]c|v[a\u00e0]o)\s+)?'
++                  r'(?:(?:khi|l[u\u00fa]c|v[a\u00e0]o)\s+n[a\u00e0]o|'
++                  r'(?:m[a\u1ea5]y|bao)\s+gi[o\u1edd])')
++_CALENDAR_QUERY_TAIL = re.compile(
++    rf'(?<!\S)(?:(?P<duration>(?:k[e\u00e9]o\s+d[a\u00e0]i\s+)?bao\s+l[a\u00e2]u|'
++    rf'th[o\u1edd]i\s+l[u\u01b0][o\u1ee3]ng\s+bao\s+nhi[e\u00ea]u)'
++    rf'|(?P<start>b[a\u1eaf]t\s+[d\u0111][a\u1ea7]u)\s+{_CALENDAR_WHEN}'
++    rf'|(?P<end>k[e\u1ebf]t\s+th[u\u00fa]c)\s+{_CALENDAR_WHEN}'
++    rf'|(?P<slot>{_CALENDAR_WHEN}))(?:\s+[a\u1ea1])?\s*[?!.,]*$', re.I)
++
++
++def calendar_query_tail(text):
++    return _CALENDAR_QUERY_TAIL.search(text)
+ 
+ 
+ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
+@@ -235,12 +250,11 @@
+                 if noun:
+                     add('OBJECT_TYPE', noun.span('object'))
+                     add('MODIFIER', (noun.start(), noun.start('object')))
+-            time_question = re.search(
+-                r'\s+(?:(?:l[\u00fau]c|v[\u00e0a]o)\s+)?(?:m[\u1ea5a]y|bao)\s+gi[\u1eddo]\s*[?!.,]*$', projection, re.I)
++            time_question = calendar_query_tail(projection)
+             if time_question:
+                 add('MODIFIER', time_question.span())
+             question = re.search(r'\s+(?:(?:có|co)\s+)?(?:gì(?:\s+không)?|nào(?:\s+không)?|không|gi(?:\s+khong)?|nao(?:\s+khong)?|khong)\s*[?!.,]*$', projection, re.I)
+-            if question:
++            if not time_question and question:
+                 add('MODIFIER', question.span())
+         elif operation == 'update' and not header['action']:
+             add('AMBIGUITY', (0, len(utterance)))
+--- /dev/null
++++ b/AI_SERVER/tests/test_calendar_query_31i3.py
+@@ -0,0 +1,36 @@
++import asyncio
++from app.personal_assistant.tool_boundary import BackendToolReply
++from tests.test_multi_intent_dispatch import Fixture, task
++
++
++def test_natural_calendar_queries_use_verified_rows():
++    async def run():
++        voice = Fixture([task(1, 'Fixture')])
++        calls = []
++        items = [
++            {'id': '21', 'title': 'h\u1ecdc ti\u1ebfng Nh\u1eadt', 'starts_at': '2030-12-04T09:00:00+07:00',
++             'ends_at': '2030-12-04T10:00:00+07:00', 'status': 'scheduled'},
++            {'id': '22', 'title': 'Piano', 'starts_at': '2030-12-04T13:00:00+07:00',
++             'ends_at': '2030-12-04T14:30:00+07:00', 'status': 'scheduled'},
++            {'id': '23', 'title': 'Piano', 'starts_at': '2030-12-04T16:00:00+07:00',
++             'ends_at': '2030-12-04T17:00:00+07:00', 'status': 'cancelled'},
++        ]
++
++        async def read(tool, args, *_, **kwargs):
++            assert tool == 'schedule.query'
++            calls.append((args.from_iso, args.to_iso))
++            return BackendToolReply('SUCCESS', {'items': items})
++
++        voice.adapter.execute = read
++        reply = await voice.say('Ng\u00e0y mai t\u00f4i c\u00f3 l\u1ecbch h\u1ecdc ti\u1ebfng Nh\u1eadt khi n\u00e0o?')
++        assert '9 gi\u1edd' in reply and 'Piano' not in reply, reply
++        reply = await voice.say('L\u1ecbch Piano k\u00e9o d\u00e0i bao l\u00e2u?')
++        assert '90 ph\u00fat' in reply and '60 ph\u00fat' not in reply, reply
++        reply = await voice.say('L\u1ecbch Piano k\u1ebft th\u00fac l\u00fac n\u00e0o?')
++        assert '14 gi\u1edd 30 ph\u00fat' in reply, reply
++        reply = await voice.say('L\u1ecbch Piano b\u1eaft \u0111\u1ea7u khi n\u00e0o?')
++        assert '13 gi\u1edd' in reply and '14 gi\u1edd' not in reply, reply
++        assert calls[0][0].startswith('2030-12-04')
++        assert calls[1][1][:10] > calls[1][0][:10]
++        assert voice.analyzer_calls == 0
++    asyncio.run(run())

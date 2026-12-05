@@ -1,0 +1,32 @@
+[
+  {
+    "file": "main/audio/audio_debugger.h",
+    "added": 7,
+    "deleted": 0
+  },
+  {
+    "file": "main/audio/audio_debugger.cc",
+    "added": 149,
+    "deleted": 0
+  },
+  {
+    "file": "main/audio/codecs/no_audio_codec.cc",
+    "added": 4,
+    "deleted": 0
+  },
+  {
+    "file": "main/audio/audio_service.cc",
+    "added": 3,
+    "deleted": 0
+  },
+  {
+    "file": "main/boards/custom/aiva-iot-s3-st7789/aiva_iot_s3_board.cc",
+    "added": 10,
+    "deleted": 0
+  },
+  {
+    "file": "main/Kconfig.projbuild",
+    "added": 9,
+    "deleted": 0
+  }
+]

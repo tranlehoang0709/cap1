@@ -1,0 +1,60 @@
+{
+  "replay": {
+    "status": "PASS_INTEGRATION",
+    "data": {
+      "id": "86",
+      "replay": true
+    },
+    "receipt": {
+      "status": "SUCCESS",
+      "execution_id": "voice-d60c3f240d6645489aab846c0cc9193c",
+      "data": {
+        "id": "86",
+        "replay": true
+      },
+      "user_id": "9",
+      "device_id": "4",
+      "session_id": "c1a-fe2e7b4644fc4f94ad03f8c3277e94ac",
+      "scope": "event.create"
+    },
+    "unchanged_events_reminders_deliveries": true
+  },
+  "expiry": {
+    "prepared": {
+      "pending_id": "653ef81f-8424-480d-9f3e-e7d2325734fe",
+      "payload_hash": "c2e871cbed6c9e1b9a698af4c4277a5d6eb75ad0f24f44bf9f7bc4551da6decc",
+      "expires_at": "2026-12-04T22:28:46.473Z"
+    },
+    "before_expiry_http": 409,
+    "before_expiry_body": {
+      "statusCode": 409,
+      "code": "CONFLICT",
+      "message": "Calendar confirmation binding mismatch",
+      "path": "/internal/tool-execution/event-confirm?session_id=c1a-fe2e7b4644fc4f94ad03f8c3277e94ac&device_id=4&scope=event.create",
+      "timestamp": "2026-12-04T22:23:46.487Z"
+    },
+    "backend_pid_start": null,
+    "status": "PASS_INTEGRATION",
+    "after_expiry_http": 409,
+    "after_expiry_body": {
+      "statusCode": 409,
+      "code": "CONFLICT",
+      "message": "Calendar confirmation expired or unavailable",
+      "path": "/internal/tool-execution/event-confirm?session_id=c1a-fe2e7b4644fc4f94ad03f8c3277e94ac&device_id=4&scope=event.create",
+      "timestamp": "2026-12-04T22:28:47.484Z"
+    },
+    "unchanged_database": true,
+    "grant_not_expired": true
+  },
+  "grant_revocation": {
+    "http": 403,
+    "body": {
+      "statusCode": 403,
+      "code": "FORBIDDEN",
+      "message": "Calendar writes are disabled",
+      "path": "/internal/tool-execution/event-create?session_id=c1a-fe2e7b4644fc4f94ad03f8c3277e94ac&device_id=4&scope=event.create",
+      "timestamp": "2026-12-04T22:29:44.973Z"
+    },
+    "verified": true
+  }
+}

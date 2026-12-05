@@ -1,0 +1,33 @@
+{
+  "status": "READY_FOR_FUNCTIONAL_CALENDAR_ACCEPTANCE",
+  "session": {
+    "owner": "9",
+    "device": "6",
+    "session": "e949b89e803d40cba1fc31f662a4cf4f",
+    "websocket_session": "e027bd59398846e2a97a798eef41d266",
+    "grants": [
+      {
+        "userId": "9",
+        "deviceId": "6",
+        "sessionId": "e949b89e803d40cba1fc31f662a4cf4f",
+        "expiresAt": "2026-12-05T02:09:47.466914+00:00",
+        "mode": "natural",
+        "maxCreates": 10
+      }
+    ]
+  },
+  "targeted_passed": 21,
+  "safety_xfailed": 3,
+  "no_new_gemma_probes": true,
+  "mutation_performed": false,
+  "experimental_recovery": "disabled by default and disabled in runtime",
+  "docs": "docs/native-tool-calling/verified-baselines.json",
+  "agents_policy_updated": true,
+  "limits": [
+    "No new Xiaozhi CREATE PASS without real mutation/receipt/readback",
+    "Free-form false success still possible outside workflow",
+    "Natural create depends on clear direct intent; no STT substitutions",
+    "Reminder writes disabled",
+    "4/7 conflict runtime evidence reused; targeted conflict refusal passed"
+  ]
+}

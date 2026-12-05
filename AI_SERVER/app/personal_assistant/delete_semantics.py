@@ -25,6 +25,8 @@ class DeleteSemanticRepresentation(StrictModel):
     explicit_name: bool = False
     scope: Literal['single', 'multiple', 'all', 'unspecified'] = 'unspecified'
     scope_evidence: DeleteSpan | None = None
+    occurrence_scope: Literal['single','series'] | None = None
+    occurrence_scope_evidence: DeleteSpan | None = None
     date: DeleteSpan | None = None
     time: DeleteSpan | None = None
     reference: DeleteSpan | None = None
@@ -107,7 +109,7 @@ def build_delete_v2_proposal(representation, utterance, trusted_contexts=(), *, 
         return CalendarDeleteProposal(intent='unknown', target_selector={}, evidence=[fallback],
                                       ambiguities=[{'field': 'intent', 'evidence': fallback}])
 
-    fields = ('action', 'object_type_text', 'target_name', 'scope_evidence', 'date', 'time', 'reference')
+    fields = ('action', 'object_type_text', 'target_name', 'scope_evidence', 'occurrence_scope_evidence','date', 'time', 'reference')
     try:
         grounded = {field: recover_delete_span(span, utterance, trusted_contexts)
                     for field in fields if (span := getattr(representation, field)) is not None}
@@ -143,6 +145,8 @@ def build_delete_v2_proposal(representation, utterance, trusted_contexts=(), *, 
         if value is not None}
     return CalendarDeleteProposal.model_validate(dict(
         intent='calendar.delete', scope=representation.scope, object_type=representation.object_type,
+        occurrence_scope=representation.occurrence_scope,
+        occurrence_scope_evidence=grounded.get('occurrence_scope_evidence'),
         object_type_evidence=kind, explicit_name=bool(name_evidence), explicit_name_evidence=name_evidence,
         action_evidence=grounded['action'],
         reference=grounded.get('reference'), target_selector=selector,

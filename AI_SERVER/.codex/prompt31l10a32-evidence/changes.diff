@@ -1,0 +1,42 @@
+--- before/calendar_voice.py
++++ after/calendar_voice.py
+@@ -3556,7 +3556,12 @@
+             return False
+         payload = self._create_payload(draft)
+         payload['operation'] = 'create'
+-        prepared = await self._prepare_confirmation('create', payload, context, adapter, request_context)
++        try:
++            prepared = await self._prepare_confirmation('create', payload, context, adapter, request_context)
++        except (PermissionError, HTTPError, TimeoutError, BackendError):
++            # No execute request has been sent. A failed prepare grants no
++            # confirmation authority and must not become an executable draft.
++            return False
+         if not prepared or not prepared.get('pending_id'):
+             return False
+         draft['pending_id'] = prepared['pending_id']
+@@ -3731,6 +3736,14 @@
+         if negated_delete and operation == 'delete':
+             operation = None
+         if draft and has_explicit_question_or_conditional_form(transcript):
++            if draft.get('operation') == 'create' and draft.get('state') in {
++                    'COLLECTING_INFO', 'PREPARED', 'WAITING_CONFIRMATION', 'WAITING_CONFLICT_CONFIRMATION'}:
++                details = draft.get('title') or 'chưa có tiêu đề'
++                if draft.get('starts_at') and draft.get('ends_at'):
++                    details += ', ' + self._spoken_slot(datetime.fromisoformat(draft['starts_at']), datetime.fromisoformat(draft['ends_at']))
++                if draft.get('recurrence_rule'):
++                    details += ', lịch lặp đến ngày ' + str(draft.get('repeat_until') or 'chưa xác định')
++                return f'Bản nháp: {details}. Chưa lưu lịch. Bạn có thể sửa, xác nhận hoặc hủy bản nháp.'
+             return 'Yêu cầu lịch vẫn đang chờ. Bạn hãy nói rõ muốn xác nhận hay hủy.'
+         if (draft and confirmation in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL)
+                 and draft.get('state') in {'EXECUTING', 'CONFIRMED', 'RECONCILING'}):
+@@ -4212,6 +4225,10 @@
+         self._drafts[key]['conflict_checked'] = True
+         if not self.schedule_query_only:
+             prepared = await self._prepare_create(parsed, context, adapter, request_context)
++            if not prepared and self._drafts.get(key) is parsed:
++                message = self._fail(parsed, 'Chưa tạo lịch: yêu cầu chưa được cấp quyền hoặc Backend chưa chuẩn bị được xác nhận. Bạn có thể đưa yêu cầu mới.')
++                self._drafts.pop(key, None)
++                return message
+             if self._drafts.get(key) is not parsed:
+                 return 'Lịch nháp đã thay đổi. Bạn hãy nói lại yêu cầu hiện tại.'
+             if not prepared:

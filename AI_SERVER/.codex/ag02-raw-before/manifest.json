@@ -1,0 +1,34 @@
+[
+  {
+    "path": "main/audio/audio_debugger.h",
+    "sha256": "98301aae2a095f40efd9bcac2ddb24db3063e9319d8d61d6efa11900290c03b0"
+  },
+  {
+    "path": "main/audio/audio_debugger.cc",
+    "sha256": "6b420c500ad28bf41d7226b9dae781cb1577231611e40880aa0c7461e578bb85"
+  },
+  {
+    "path": "main/audio/codecs/no_audio_codec.cc",
+    "sha256": "9048891977e7d973c5c47a04410abcdad306a3384604e6cd4681d67ccb26d340"
+  },
+  {
+    "path": "main/audio/audio_service.cc",
+    "sha256": "0f5f5c3eb052d48c9f4c17bc439460627bbe14117fcd0f391979aba3365efeab"
+  },
+  {
+    "path": "main/boards/custom/aiva-iot-s3-st7789/aiva_iot_s3_board.cc",
+    "sha256": "079131834b457a12fa6f2d61e46e5fbb430f577fbabacd7512a9d6fe8858fdc1"
+  },
+  {
+    "path": "main/Kconfig.projbuild",
+    "sha256": "f24a56a3b55efef9dd49eafc16046815f797f8d1b075d80b1f7d27ff98cbd877"
+  },
+  {
+    "path": "main/audio/audio_codec.cc",
+    "sha256": "963993addd13c030e1453cd9d4437c314a9b40a781712ef6eb67b6a7d00b8ae8"
+  },
+  {
+    "path": "main/audio/audio_signal_stats.h",
+    "sha256": "bf3f5d336cef03b86673a2a3f8f79b643d3d1fd06e042a76a8e14c9413c381d4"
+  }
+]

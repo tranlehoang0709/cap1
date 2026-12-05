@@ -1,0 +1,349 @@
+--- before/.codex/prompt31l9b2-evidence/start_isolated.py
++++ after/.codex/prompt31l9b2-evidence/start_isolated.py
+@@ -1,5 +1,6 @@
+ """Process-local smoke wiring only. Does not edit production defaults or endpoints."""
+-import hashlib,json,os,sys
++import hashlib,json,os,sys,time,uuid,shutil,re
++from datetime import datetime,timezone
+ from pathlib import Path
+ ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT))
+ OUT=Path(__file__).parent
+@@ -10,10 +11,49 @@
+  AI_SERVER_BACKEND_DEVICE_TOKEN='c'*43,AI_SERVER_BACKEND_CONFIG_TOKEN='d'*43,
+  AI_SERVER_BACKEND_QUOTA_TOKEN='e'*43,AI_SERVER_BACKEND_TOOL_SERVICE_TOKEN='b'*43,
+  CALENDAR_VOICE_WRITES_ENABLED='false',AI_SERVER_LOG_DIR=str(OUT/'logs'),PA01_TRACE_DEBUG='true',
+- PA01_DIAG_CAPTURE_FILE=str(OUT/'turn.jsonl'),PA01_DIAG_CAPTURE_TURNS='20',
++ PA01_DIAG_CAPTURE_TURNS='20',
+  PA01_DIAG_CAPTURE_DEVICE_REF=hashlib.sha256(os.getenv('SMOKE_TEST_DEVICE_ID','4').encode()).hexdigest()[:16])
+ 
+ import httpx
++
++def configure_capture(root=None):
++    """Arm the existing capture gate with a fresh private file per AI process."""
++    root=Path(root) if root else Path(os.environ['LOCALAPPDATA'])/'AIVA-IoT/native-dev/business-capture'
++    root.mkdir(parents=True,exist_ok=True)
++    # These are only directories created by this diagnostic, never credentials.
++    for old in root.glob('capture-*'):
++        if old.is_dir() and not old.is_symlink() and time.time()-old.stat().st_mtime>86400:
++            shutil.rmtree(old)
++    folder=root/('capture-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+uuid.uuid4().hex[:8])
++    folder.mkdir()
++    target=folder/'turn.jsonl'
++    os.environ['PA01_DIAG_CAPTURE_FILE']=str(target)
++    (OUT/'active-capture.json').write_text(json.dumps({'file':str(target),'created_at':datetime.now(timezone.utc).isoformat(),
++        'capture_seconds':900,'max_turns':20,'retention_seconds':86400,'pid':os.getpid()},indent=2),encoding='utf-8')
++    return folder
++
++def capture_safe(value):
++    """Credential fields/known environment secrets never enter private traces."""
++    if isinstance(value,dict):
++        return {str(k):'[REDACTED]' if re.fullmatch(r'(?i)(?:.*credential.*|authorization|.*secret.*|password|api[_-]?key|access[_-]?token|refresh[_-]?token|delegation[_-]?token)',str(k)) else capture_safe(v)
++                for k,v in value.items()}
++    if isinstance(value,(tuple,list)):return [capture_safe(x) for x in value]
++    if isinstance(value,str):
++        for key,secret in os.environ.items():
++            if re.search(r'(?i)(secret|password|credential|api_key|service_token|chat_token)',key) and len(secret)>=20:
++                value=value.replace(secret,'[REDACTED]')
++        from app.core.logging import redact_sensitive
++        return redact_sensitive(value)
++    return value
++
++def capture(stage,**payload):
++    try:
++        from app.core.logging import pa01_delete_diagnostic
++        pa01_delete_diagnostic(stage,**capture_safe(payload))
++    except Exception:
++        # Instrumentation cannot change a successful workflow into failure.
++        pass
++
+ READ_SCOPES=frozenset({'schedule.query','event.query','event.check_conflict','task.query','reminder.query'})
+ READ_TOOLS=frozenset({'schedule.query','event.query','event.check_conflict','memory.query','task.query',
+  'task.unfinished_query','reminder.query','plan.query','report.generate','report.query','assistant.query','planning.context'})
+@@ -26,8 +66,7 @@
+ async def guarded_send(self,request,*args,**kwargs):
+     url=request.url
+     if url.port==8001 and url.path.endswith('/chat/completions'):
+-        from app.core.logging import pa01_delete_diagnostic
+-        pa01_delete_diagnostic('native.request',body=json.loads(request.content))
++        capture('native.request',body=json.loads(request.content))
+     if url.port==3000:
+         raise PermissionError('Production Backend forbidden in isolated smoke')
+     if url.port==43000 and request.method not in ('GET','HEAD') and url.path not in CONTROL_POSTS:
+@@ -48,18 +87,18 @@
+             session_ref=pa01_diagnostic_session_ref.get();turn_ref=voice_turn_ref.get()
+             response=await original_send(self,request,*args,**kwargs)
+             if session_ref and turn_ref:
+-                record={'stage':'backend.read','session_ref':session_ref,'turn_ref':turn_ref,
++                record={'session_ref':session_ref,'turn_ref':turn_ref,
+                     'method':request.method,'path':url.path,'query':dict(url.params),'http':response.status_code}
+                 # Do not consume an SSE/streaming response owned by the caller.
+                 if not kwargs.get('stream'):
+                     try:record['result']=response.json()
+                     except ValueError:pass
+-                from app.core.logging import pa01_delete_diagnostic
+-                pa01_delete_diagnostic('native.backend_read',**record)
++                capture('native.backend_read',**record)
+             return response
+     return await original_send(self,request,*args,**kwargs)
+ 
+ def create_app():
++    folder=configure_capture()
+     httpx.AsyncClient.send=guarded_send
+     import app.services.live_local as live
+     import app.personal_assistant.tool_registry as registry
+@@ -70,7 +109,17 @@
+         def supports(self,tool):return tool in READ_TOOLS and super().supports(tool)
+         async def execute(self,tool,*args,**kwargs):
+             if tool not in READ_TOOLS:raise PermissionError('Mutation disabled')
+-            return await super().execute(tool,*args,**kwargs)
++            started=time.monotonic()
++            result=await super().execute(tool,*args,**kwargs)
++            arguments=args[0] if args else None
++            capture('native.workflow_backend',tool=tool,arguments=arguments.model_dump(mode='json') if hasattr(arguments,'model_dump') else None,
++                status=result.status,result=result.data,backend_confirmed=result.backend_confirmed,elapsed_ms=(time.monotonic()-started)*1000)
++            return result
++        async def reminder_exchange(self,action,payload,*args,**kwargs):
++            started=time.monotonic()
++            result=await super().reminder_exchange(action,payload,*args,**kwargs)
++            capture('native.reminder_backend',action=action,arguments=payload,result=result,elapsed_ms=(time.monotonic()-started)*1000)
++            return result
+     live.BackendScheduleAdapter=ReadOnlyAdapter
+     registry.native_tool_definitions=lambda allowed,**kw:original_definitions(frozenset(allowed)&READ_TOOLS,proposals=False)
+     original_factory=live.create_local_robot
+@@ -78,19 +127,88 @@
+         kwargs['enable_native_tools']=True
+         result=original_factory(*args,**kwargs)
+         assert all('proposal' not in t['function']['name'] for t in result[0].native_tools)
++        orch=result[0]
++        transcribe=orch._transcribe
++        async def traced_transcribe(turn):
++            final=await transcribe(turn)
++            capture('native.turn',session_ref=orch.pa01_session_ref,turn_ref=orch._ref(),
++                session_id=args[3],dialogue_session_id=args[2].key.session_id,turn_id=turn.turn_id,
++                device_id=args[2].key.device_id,owner_id=args[2].key.user_id,transcript=final.text)
++            return final
++        orch._transcribe=traced_transcribe
+         return result
+     lan.create_local_robot=native_factory
+     from app.main import create_app as existing_factory
+     app=existing_factory()
+     import app.core.logging as diagnostic
+-    diagnostic._PA01_CAPTURE_STAGES |= {'native.request','native.response','native.backend_read'}
++    diagnostic._PA01_CAPTURE_STAGES |= {'native.request','native.response','native.backend_read','native.turn',
++        'native.validation','native.workflow_result','native.workflow_backend','native.reminder_backend',
++        'native.provider_done','native.provider_call','native.provider_error','native.memory_backend'}
++    native_analysis=registry.native_tool_analysis
++    def traced_analysis(call,request,*args,**kwargs):
++        try:
++            result=native_analysis(call,request,*args,**kwargs)
++        except Exception as error:
++            capture('native.validation',tool=call.name,arguments=json.loads(call.arguments),status='rejected',error_type=type(error).__name__)
++            raise
++        capture('native.validation',tool=call.name,arguments=json.loads(call.arguments),status='accepted',analysis=result.model_dump(mode='json'))
++        return result
++    registry.native_tool_analysis=traced_analysis
++    native_handler=live.handle_native_tool_calls
++    async def traced_handler(request,calls,*args,**kwargs):
++        started=time.monotonic();result=await native_handler(request,calls,*args,**kwargs)
++        capture('native.workflow_result',calls=[{'name':c.name,'arguments':json.loads(c.arguments)} for c in calls],
++            results=result,elapsed_ms=(time.monotonic()-started)*1000)
++        return result
++    live.handle_native_tool_calls=traced_handler
++    backend_post=app.state.backend_client._post
++    async def traced_post(path,request,*args,**kwargs):
++        started=time.monotonic();result=await backend_post(path,request,*args,**kwargs)
++        if path in ('/internal/devices/personal-memory','/internal/ai/memories/context'):
++            capture('native.memory_backend',path=path,arguments=request.model_dump(mode='json'),
++                result=result.model_dump(mode='json'),elapsed_ms=(time.monotonic()-started)*1000)
++        return result
++    app.state.backend_client._post=traced_post
+     original_lines=app.state.local_llm._lines
+     async def lines(response,context):
+         async for line in original_lines(response,context):
+             if line.startswith('data:'):
+-                diagnostic.pa01_delete_diagnostic('native.response',packet=line)
++                # Parse JSON before redaction so nested secret keys are removed.
++                raw=line[5:].strip()
++                capture('native.response',packet=json.loads(raw) if raw!='[DONE]' else '[DONE]')
+             yield line
+     app.state.local_llm._lines=lines
++    provider=app.state.local_llm.stream
++    async def traced_provider(request,context,**options):
++        from app.models.llm import ProviderDone,ProviderToolCall
++        started=time.monotonic();text_chars=0
++        stream=provider(request,context,**options)
++        try:
++            async for event in stream:
++                if isinstance(event,ProviderDone):
++                    capture('native.provider_done',complete=event.complete,reason=event.reason,
++                        text_chars=text_chars,elapsed_ms=(time.monotonic()-started)*1000)
++                elif isinstance(event,ProviderToolCall):
++                    capture('native.provider_call',name=event.call.name,arguments=json.loads(event.call.arguments))
++                else:text_chars+=len(getattr(event,'text',''))
++                yield event
++        except Exception as error:
++            capture('native.provider_error',error_type=type(error).__name__,code=str(getattr(error,'code','')),
++                elapsed_ms=(time.monotonic()-started)*1000)
++            raise
++        finally:
++            await stream.aclose()
++    app.state.local_llm.stream=traced_provider
++    # Reuse the existing event loop for expiry, no polling worker. Also purge
++    # expired capture directories on the next startup if the process was off.
++    from contextlib import asynccontextmanager
++    original_lifespan=app.router.lifespan_context
++    @asynccontextmanager
++    async def retain_private_capture(application):
++        import asyncio
++        asyncio.get_running_loop().call_later(86400,lambda:shutil.rmtree(folder,ignore_errors=True))
++        async with original_lifespan(application):yield
++    app.router.lifespan_context=retain_private_capture
+     return app
+ 
+ if __name__=='__main__':
+--- before/scripts/start-native-dev.ps1
++++ after/scripts/start-native-dev.ps1
+@@ -1,4 +1,4 @@
+-param([switch]$LogsOnly,[switch]$ElevateIfNeeded)
++param([switch]$LogsOnly,[switch]$ElevateIfNeeded,[switch]$BusinessTrace)
+ $ErrorActionPreference='Stop'
+ if ($ElevateIfNeeded -and -not $LogsOnly) {
+     $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
+@@ -14,7 +14,14 @@
+ $repoRoot=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+ $serverRoot=Join-Path $repoRoot 'AI_SERVER'
+ $evidence=Join-Path $serverRoot '.codex/prompt31l9b2c-evidence'
+-if ($LogsOnly) { Get-Content (Join-Path $serverRoot '.codex/prompt31l9b2a-evidence/ai.err.log') -Tail 40 -Wait; exit }
++if ($BusinessTrace) {
++    $active=Get-Content (Join-Path $serverRoot '.codex/prompt31l9b2-evidence/active-capture.json') -Raw -Encoding UTF8 | ConvertFrom-Json
++    Write-Output "Business trace: $($active.file)"
++    while (-not (Test-Path -LiteralPath $active.file)) { Start-Sleep -Milliseconds 500 }
++    Get-Content -LiteralPath $active.file -Tail 20 -Wait -Encoding UTF8
++    exit
++}
++if ($LogsOnly) { Get-Content (Join-Path $serverRoot '.codex/prompt31l9b2-evidence/logs/ai_server.log') -Tail 40 -Wait -Encoding UTF8; exit }
+ function Listener([int]$Port) {
+     $line=netstat -ano -p tcp | Select-String "^\s*TCP\s+\S+:$Port\s+\S+\s+LISTENING\s+(\d+)\s*$" | Select-Object -First 1
+     if ($line) { return [int]$line.Matches[0].Groups[1].Value }
+--- before/tests/test_business_trace_31l9b2d.py
++++ after/tests/test_business_trace_31l9b2d.py
+@@ -0,0 +1,119 @@
++import asyncio
++import importlib.util
++import json
++import os
++import time
++from pathlib import Path
++from unittest.mock import patch
++
++import httpx
++import pytest
++
++
++@pytest.fixture
++def wiring(monkeypatch,tmp_path):
++    source=Path(__file__).parents[1]/'.codex/prompt31l9b2-evidence/start_isolated.py'
++    with patch.dict(os.environ,{},clear=False):
++        spec=importlib.util.spec_from_file_location('business_trace_test',source)
++        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
++        monkeypatch.setattr(module,'OUT',tmp_path)
++        yield module
++
++
++def test_new_process_gets_unique_capture_and_keeps_previous_file(wiring,tmp_path):
++    root=tmp_path/'private'
++    first=wiring.configure_capture(root)
++    (first/'turn.jsonl').write_text('previous evidence',encoding='utf-8')
++    second=wiring.configure_capture(root)
++    assert first!=second
++    assert (first/'turn.jsonl').read_text()=='previous evidence'
++    assert not (second/'turn.jsonl').exists()  # Existing gate may create with x.
++    assert Path(os.environ['PA01_DIAG_CAPTURE_FILE'])==second/'turn.jsonl'
++
++
++def test_retention_removes_only_expired_owned_capture_dirs(wiring,tmp_path):
++    root=tmp_path/'private';root.mkdir()
++    old=root/'capture-old';old.mkdir();(old/'turn.jsonl').write_text('private')
++    os.utime(old,(time.time()-90000,time.time()-90000))
++    credentials=root/'credentials.json';credentials.write_text('keep')
++    wiring.configure_capture(root)
++    assert not old.exists() and credentials.read_text()=='keep'
++
++
++def test_capture_redacts_nested_credentials_and_preserves_usage(wiring,monkeypatch):
++    secret='sensitive-test-secret-0123456789'
++    monkeypatch.setenv('LOCAL_LLM_API_KEY',secret)
++    result=wiring.capture_safe({'body':{'credential':secret,'deviceCredential':'hidden','access_token':'hidden',
++        'usage':{'prompt_tokens':123,'completion_tokens':45},'transcript':'Tôi ở Huế.'},'text':'value '+secret})
++    assert secret not in json.dumps(result)
++    assert result['body']['credential']=='[REDACTED]' and result['body']['deviceCredential']=='[REDACTED]'
++    assert result['body']['usage']=={'prompt_tokens':123,'completion_tokens':45}
++    assert result['body']['transcript']=='Tôi ở Huế.'
++
++
++def test_existing_gate_records_original_transcript_only_for_bound_device(wiring,tmp_path,monkeypatch):
++    import app.core.logging as diagnostic
++    import hashlib
++    wiring.configure_capture(tmp_path/'private')
++    monkeypatch.setattr(diagnostic,'_pa01_capture_turns',set())
++    monkeypatch.setattr(diagnostic,'_pa01_capture_deadline',time.monotonic()+900)
++    monkeypatch.setenv('PA01_DIAG_CAPTURE_DEVICE_REF',hashlib.sha256(b'6').hexdigest()[:16])
++    diagnostic.pa01_delete_diagnostic('CP02.stt_final',session_ref='a'*16,turn_ref='b'*16,capture_device_id='7',text='Other owner')
++    target=Path(os.environ['PA01_DIAG_CAPTURE_FILE']);assert not target.exists()
++    diagnostic.pa01_delete_diagnostic('CP02.stt_final',session_ref='a'*16,turn_ref='b'*16,capture_device_id='6',text='Tôi thường dậy lúc 7 giờ.')
++    row=json.loads(target.read_text(encoding='utf-8'))
++    assert row['text']=='Tôi thường dậy lúc 7 giờ.'
++    assert (row['session_ref'],row['turn_ref'])==('a'*16,'b'*16)
++
++
++def test_backend_capture_cannot_raise_duplicate_stage_error(wiring,monkeypatch):
++    import app.core.logging as diagnostic
++    records=[]
++    monkeypatch.setattr(diagnostic,'pa01_delete_diagnostic',lambda stage,**fields:records.append((stage,fields)))
++    async def run():
++        async def send(request):return httpx.Response(200,json={'items':[]})
++        async with httpx.AsyncClient(transport=httpx.MockTransport(send)) as client:
++            s=diagnostic.pa01_diagnostic_session_ref.set('a'*16);t=diagnostic.voice_turn_ref.set('b'*16)
++            try:
++                response=await wiring.guarded_send(client,client.build_request('GET','http://127.0.0.1:43000/internal/tool-execution/reminders'))
++                assert response.status_code==200
++            finally:diagnostic.voice_turn_ref.reset(t);diagnostic.pa01_diagnostic_session_ref.reset(s)
++    asyncio.run(run())
++    assert records[-1][0]=='native.backend_read'
++    assert records[-1][1]['result']=={'items':[]}
++
++
++def test_diagnostic_failure_does_not_escape_into_workflow(wiring,monkeypatch):
++    import app.core.logging as diagnostic
++    def fail(*args,**kwargs):raise OSError('disk full')
++    monkeypatch.setattr(diagnostic,'pa01_delete_diagnostic',fail)
++    wiring.capture('native.validation',status='accepted')
++
++
++def test_provider_instrumentation_preserves_keyword_options_and_closes(wiring,monkeypatch,tmp_path):
++    from app.clients.local.llama import LlamaServerAdapter
++    from app.models.llm import ProviderDone
++    import app.services.live_local as live
++    import app.personal_assistant.tool_registry as registry
++    import app.api.lan_robot as lan
++    import app.core.logging as diagnostic
++    seen=[];closed=[]
++    async def original(self,request,context,*,enable_thinking=False,response_schema=None):
++        seen.append((enable_thinking,response_schema))
++        try:yield ProviderDone(True,'completed')
++        finally:closed.append(True)
++    monkeypatch.setattr(LlamaServerAdapter,'stream',original)
++    monkeypatch.setattr(wiring,'configure_capture',lambda:tmp_path)
++    # Register restoration for process-local wiring changed by create_app.
++    for obj,name in [(httpx.AsyncClient,'send'),(live,'BackendScheduleAdapter'),
++            (registry,'native_tool_definitions'),(registry,'native_tool_analysis'),
++            (live,'handle_native_tool_calls'),(lan,'create_local_robot'),(diagnostic,'_PA01_CAPTURE_STAGES')]:
++        monkeypatch.setattr(obj,name,getattr(obj,name))
++    app=wiring.create_app()
++    async def run():
++        stream=app.state.local_llm.stream(None,None,enable_thinking=False,response_schema={'type':'object'})
++        assert isinstance(await anext(stream),ProviderDone)
++        await stream.aclose()
++        assert closed and seen==[(False,{'type':'object'})]
++        await app.state.local_llm.aclose();await app.state.backend_client.aclose()
++    asyncio.run(run())

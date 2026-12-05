@@ -1,0 +1,90 @@
+{
+  "session": "62fde6851d824812b2c632fc3ba16c6c",
+  "session_ref": "f416c396aaa28ad3",
+  "ai_pid": 20412,
+  "owner": "9",
+  "device": "6",
+  "turns": 10,
+  "time_local": "2026-12-05 10:23:10?10:28:19 +07:00",
+  "single_create": "PASS_DIRECT_RUNTIME event89",
+  "recurring_create": "FAIL_NATIVE_VALIDATION no mutation",
+  "required_create_e2e": "NOT PASSED",
+  "official_required_baseline_promoted": false,
+  "reason": "The only real committed CREATE used Direct Path; required recurring request was rejected before Backend. Do not promote Direct success as required-native success.",
+  "matrix": [
+    {
+      "group": "Clear Calendar CREATE",
+      "status": "PASS",
+      "evidence": "Direct proposal + valid user confirmation + event89 committed receipt/readback; not Required Native E2E"
+    },
+    {
+      "group": "Noisy STT",
+      "status": "FAIL",
+      "evidence": "3 confirmation attempts STT sat nhang/sat nhan, no mutation, clarification safe but user confirmation failed"
+    },
+    {
+      "group": "Recurring CREATE",
+      "status": "FAIL",
+      "evidence": "Required selected event_create_proposal, ungrounded title and reordered period rejected, no series/event"
+    },
+    {
+      "group": "Multi-turn",
+      "status": "PASS",
+      "evidence": "Real pending preserved across failed confirmation STT; later valid confirmation created event89"
+    },
+    {
+      "group": "Missing fields",
+      "status": "PENDING",
+      "evidence": "No runtime case after deployment; prior text testing only"
+    },
+    {
+      "group": "Negation/cancel",
+      "status": "PENDING",
+      "evidence": "No runtime case"
+    },
+    {
+      "group": "General Chat",
+      "status": "PENDING",
+      "evidence": "Only unsupported subscribe transcript; not a genuine General Chat test"
+    },
+    {
+      "group": "Calendar query",
+      "status": "FAIL",
+      "evidence": "2 reads work including event89; one day query wrongly asks title, group not fully passed"
+    },
+    {
+      "group": "Calendar versus Planning",
+      "status": "PENDING",
+      "evidence": "No Planning runtime case"
+    }
+  ],
+  "counts": {
+    "PASS": 2,
+    "FAIL": 3,
+    "PENDING": 4,
+    "total": 9,
+    "success_percent_all": 22.22,
+    "success_percent_completed": 40.0,
+    "coverage_percent": 55.56
+  },
+  "counting_rule": "Nine requested runtime groups, one result per group. Any observed failed requirement prevents group PASS. Proposal alone never passes CREATE. PENDING not tested in this device session. These are not the 100 unit/regression tests.",
+  "extra_case": "unsupported_request selected correctly, no Backend; outside the 9-group denominator",
+  "inference": "2 required decisions (unsupported, recurring); 3 pending semantic fallback requests; Direct CREATE/confirm/query use no native tool call",
+  "receipt": "MySQL personal_events id89 voice_mutation_receipts status committed, correct user/device/session; GET schedule returns same event; no separate execution-receipt HTTP endpoint observed",
+  "quota": "Development policy approved previously removed probe quota; 1 actual CREATE receipt for device6, not 1/10 remaining calculation",
+  "latency": "See turns.json stage metrics. Orchestrator total includes listening and playback. Missing TTFT fields are null, not zero. Required tool calls buffered so runner first-token field not populated; use SSE timestamp observations if available.",
+  "errors": [
+    "STT confirmation mistranscripts, original intended voice content cannot be proven solely from transcript",
+    "Calendar query target/scope failed on one natural phrasing",
+    "Recurring arguments title T?p th? d?c not grounded in tr?p th? d?c; period_text reorders non-contiguous user words; validator safely rejects",
+    "Long response latency, unsupported model inference56.34s and recurring28.98s",
+    "No complete playback ACK captured for full-list and recurring turns; do not mark delivery PASS",
+    "Three safety xfail remain unchanged"
+  ],
+  "changes": "Read-only source/model/prompt/service/database; only acceptance artifacts saved",
+  "source_refs": {
+    "native_grounding": "app/personal_assistant/tool_registry.py native_tool_analysis",
+    "direct_confirmation": "app/services/calendar_voice.py",
+    "dispatcher": "app/services/live_local.py handle_local_voice_transcript/handle_native_tool_calls"
+  }
+}

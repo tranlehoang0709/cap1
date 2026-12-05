@@ -1,0 +1,148 @@
+{
+  "files": [
+    {
+      "path": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+      "added": 44,
+      "removed": 76
+    },
+    {
+      "path": "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+      "added": 79,
+      "removed": 123
+    },
+    {
+      "path": "BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts",
+      "added": 13,
+      "removed": 5
+    },
+    {
+      "path": "BE/src/modules/calendar/reminder-storage.ts",
+      "added": 3,
+      "removed": 2
+    },
+    {
+      "path": "BE/src/modules/calendar/confirmation.service.ts",
+      "added": 10,
+      "removed": 3
+    },
+    {
+      "path": "BE/src/modules/calendar/tool-execution.controller.ts",
+      "added": 49,
+      "removed": 3
+    },
+    {
+      "path": "BE/src/modules/calendar/tool-execution.dto.ts",
+      "added": 15,
+      "removed": 1
+    },
+    {
+      "path": "BE/src/modules/auth/auth.types.ts",
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "path": "BE/src/modules/auth/auth.service.ts",
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "path": "BE/src/modules/auth/dto/device-tool-delegation.dto.ts",
+      "added": 2,
+      "removed": 2
+    },
+    {
+      "path": "AI_SERVER/app/models/backend.py",
+      "added": 2,
+      "removed": 2
+    },
+    {
+      "path": "AI_SERVER/app/services/device_auth.py",
+      "added": 1,
+      "removed": 1
+    },
+    {
+      "path": "AI_SERVER/app/services/reminder_voice.py",
+      "added": 187,
+      "removed": 15
+    },
+    {
+      "path": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+      "added": 21,
+      "removed": 3
+    },
+    {
+      "path": "AI_SERVER/app/personal_assistant/schema.py",
+      "added": 1,
+      "removed": 0
+    },
+    {
+      "path": "AI_SERVER/app/personal_assistant/tool_contracts.py",
+      "added": 6,
+      "removed": 0
+    },
+    {
+      "path": "AI_SERVER/app/personal_assistant/tool_registry.py",
+      "added": 3,
+      "removed": 3
+    },
+    {
+      "path": "AI_SERVER/app/personal_assistant/prompts/domains/calendar_reminders.md",
+      "added": 4,
+      "removed": 3
+    },
+    {
+      "path": "frontend/next-app/src/lib/personal-assistant.ts",
+      "added": 12,
+      "removed": 3
+    },
+    {
+      "path": "frontend/next-app/src/components/user/PersonalAssistantTasks.tsx",
+      "added": 43,
+      "removed": 22
+    },
+    {
+      "path": "BE/test/reminder-recurrence.spec.ts",
+      "added": 10,
+      "removed": 9
+    },
+    {
+      "path": "AI_SERVER/tests/test_pa_understanding.py",
+      "added": 6,
+      "removed": 4
+    },
+    {
+      "path": "BE/test/reminder-mutations.spec.ts",
+      "added": 171,
+      "removed": 0
+    },
+    {
+      "path": "AI_SERVER/tests/test_reminder_mutations.py",
+      "added": 250,
+      "removed": 0
+    },
+    {
+      "path": "frontend/next-app/tests/reminder-mutations.test.ts",
+      "added": 25,
+      "removed": 0
+    },
+    {
+      "path": "BE/src/modules/personal-assistant/personal-assistant.controller.ts",
+      "added": 1,
+      "removed": 1
+    }
+  ],
+  "total_added": 960,
+  "total_removed": 283,
+  "checks": {
+    "backend_tests": 37,
+    "ai_tests": 132,
+    "frontend_tests": 12,
+    "backend_compile": "PASS",
+    "frontend_types": "PASS",
+    "ast": "PASS",
+    "diff_check": "PASS",
+    "live_runtime": "NOT TESTED",
+    "database_mutations": 0,
+    "inference_calls": 0
+  }
+}

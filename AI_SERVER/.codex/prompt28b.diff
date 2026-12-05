@@ -1,0 +1,187 @@
+diff --git a/AI_SERVER/app/services/live_local.py b/AI_SERVER/app/services/live_local.py
+--- a/AI_SERVER/app/services/live_local.py
++++ b/AI_SERVER/app/services/live_local.py
+@@ -333,6 +333,37 @@
+             return 'Bạn muốn thay đổi nhiều thông tin của một mục hay thao tác với các mục riêng? Hãy nói rõ từng mục.'
+         if len(analysis.operations) > 1:
+             operations = analysis.operations
++            if ((operations[0].feature,operations[0].action)==('PA-10','create')
++                    and all(op.depends_on==[operations[0].id] for op in operations[1:])
++                    and all((op.feature,op.action) in {
++                        ('PA-11','update'),('PA-11','propose'),('PA-22','create'),('PA-22','update'),
++                    } for op in operations[1:])):
++                if len({op.feature for op in operations[1:]})!=len(operations)-1:
++                    return 'Bạn hãy chọn một mức ưu tiên và một cấu hình cảnh báo cho công việc.'
++                entities = operations[0].entities.model_copy(deep=True)
++                warning = None
++                for op in operations[1:]:
++                    if op.feature=='PA-11':
++                        if not op.entities.priority:
++                            return 'Bạn muốn đặt mức ưu tiên nào?'
++                        entities.priority = op.entities.priority
++                    else:
++                        warning = {'minutes':op.entities.deadline_warning_minutes,
++                                   'enabled':op.entities.deadline_warning_enabled}
++                        if warning['minutes'] is None and warning['enabled'] is None:
++                            return 'Bạn muốn cảnh báo trước deadline bao lâu hoặc bật hay tắt?'
++                        values = warning['minutes']
++                        if values is not None and (len(set(values))!=len(values)
++                                or any(type(value) is not int or not 1<=value<=525600 for value in values)):
++                            return 'Mốc cảnh báo phải là các số phút dương khác nhau trong giới hạn một năm.'
++                merged = operations[0].model_copy(update={'entities':entities})
++                reply = await calendar_workflow.start_task_creation(
++                    transcript,context,schedule,audio_context,operation=merged)
++                draft = calendar_workflow._task_drafts.get(calendar_workflow._key(context))
++                if draft and warning is not None:
++                    draft['requested_deadline_warning'] = warning
++                    return (reply or 'Bạn hãy bổ sung thông tin công việc.') + ' Sau khi lưu, sẽ chuẩn bị cấu hình cảnh báo đã yêu cầu để bạn xác nhận.'
++                return reply or 'Chưa chuẩn bị được công việc.'
+             if all(op.action == 'query' and not op.depends_on for op in operations):
+                 replies = []
+                 for op in operations:
+diff --git a/AI_SERVER/app/services/calendar_voice.py b/AI_SERVER/app/services/calendar_voice.py
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -2201,8 +2201,8 @@
+             # Names and evidence must belong to the current utterance; parent
+             # identifiers are obtained exclusively through task.query.
+             entities = operation.entities
+-            if entities.priority:
+-                return 'Phiên này chưa hỗ trợ đặt ưu tiên khi tạo công việc bằng giọng nói.'
++            if entities.priority == 'urgent':
++                return 'Backend công việc hiện hỗ trợ ưu tiên thấp, trung bình và cao. Bạn muốn chọn mức nào?'
+             if entities.title and entities.title in original:
+                 title = entities.title
+             if not deadline_text and entities.deadline and entities.deadline.raw in original:
+@@ -2213,7 +2213,8 @@
+                 content = entities.content
+         key = self._key(context)
+         draft = {'created': self._now(), 'title': title, 'deadline': self._task_deadline(deadline_text),
+-                 'parent': parent, 'child': is_child, 'content': content}
++                 'parent': parent, 'child': is_child, 'content': content,
++                 'priority':operation.entities.priority if operation is not None else None}
+         self._task_drafts[key] = draft
+         return await self._prepare_task_draft(draft, context, adapter, request_context)
+ 
+@@ -2241,7 +2242,7 @@
+                 return 'Chưa xác minh được công việc cha. Bạn hãy nói rõ tên công việc cha.'
+             draft['parent_id'], draft['parent'] = rows[0]['id'], rows[0]['title']
+         try:
+-            args = TaskCreateArgs(title=draft['title'], deadline=draft['deadline'],
++            args = TaskCreateArgs(title=draft['title'], deadline=draft['deadline'], priority=draft.get('priority'),
+                                   timezone=self.timezone, parent_task_id=draft.get('parent_id'),
+                                   content=draft['content'])
+             prepared = await adapter.prepare_task_creation(args, context, request_context)
+@@ -2254,6 +2255,8 @@
+             return 'Chưa chuẩn bị được bản nháp công việc. Chưa có công việc nào được ghi.'
+         parent = f", thuộc công việc {draft['parent']}" if draft['child'] else ''
+         details = f", nội dung {args.content}" if args.content else ''
++        if args.priority:
++            details += ', ưu tiên ' + {'low':'thấp','medium':'trung bình','high':'cao','urgent':'khẩn cấp'}[args.priority]
+         return (f'Tạo công việc {args.title}{parent}{details}, hạn {args.deadline.date} lúc {args.deadline.time}. '
+                 'Bạn có đồng ý tạo công việc này không?')
+ 
+@@ -2353,6 +2356,13 @@
+                 return f'Chưa xác minh được kết quả {action} công việc. Tôi sẽ không tự gửi lại yêu cầu.'
+             action = 'cập nhật' if updating else 'tạo'
+             self._task_drafts.pop(key, None)
++            if not updating and not warning and draft.get('requested_deadline_warning') is not None:
++                following = {'created':self._now(),'deadline_warning':draft['requested_deadline_warning'],
++                             'warning_query':False}
++                self._task_drafts[key] = following
++                reply = await self._prepare_deadline_warning(
++                    following,result.data['id'],context,adapter,request_context)
++                return f"Đã tạo công việc {result.data['title']}. {reply}"
+             return 'Đã cập nhật cảnh báo deadline.' if warning else f"Đã {action} công việc {result.data['title']}."
+         if draft.get('args'):
+             return None
+diff --git a/AI_SERVER/app/personal_assistant/backend_schedule.py b/AI_SERVER/app/personal_assistant/backend_schedule.py
+--- a/AI_SERVER/app/personal_assistant/backend_schedule.py
++++ b/AI_SERVER/app/personal_assistant/backend_schedule.py
+@@ -521,10 +521,11 @@
+ 
+     async def prepare_task_creation(self, arguments, context, request_context):
+         args = TaskCreateArgs.model_validate(arguments)
+-        if args.pending_id or args.priority is not None or not args.deadline.time:
++        if args.pending_id or not args.deadline.time:
+             return None
+         return await self._task_write_exchange('create-prepare', {
+             'title': args.title, 'due_at': self._task_due(args).isoformat(),
++            **({'priority':args.priority.upper()} if args.priority else {}),
+             **({'description': args.content} if args.content else {}),
+             **({'parent_task_id': args.parent_task_id} if args.parent_task_id else {}),
+         }, context, request_context)
+@@ -532,7 +533,7 @@
+     async def _create_task(self, arguments, context, operation_id, request_context):
+         try:
+             args = TaskCreateArgs.model_validate(arguments)
+-            if not args.pending_id or args.priority is not None or not args.deadline.time:
++            if not args.pending_id or not args.deadline.time:
+                 return BackendToolReply('VALIDATION_ERROR')
+             row = await self._task_write_exchange('create-confirm', {
+                 'pending_id': args.pending_id,
+@@ -540,6 +541,7 @@
+             if (not row or not re.fullmatch(r'[1-9]\d{0,18}', str(row.get('id', '')))
+                     or row.get('user_id') != context.user_id or row.get('title') != args.title
+                     or not isinstance(row.get('status'), str)
++                    or (args.priority and str(row.get('priority','')).lower()!=args.priority)
+                     or (row.get('parent_task_id') or None) != args.parent_task_id
+                     or datetime.fromisoformat(row['due_at'].replace('Z', '+00:00')) != self._task_due(args)):
+                 return BackendToolReply('UNAVAILABLE')
+diff --git a/BE/src/modules/calendar/tool-execution.dto.ts b/BE/src/modules/calendar/tool-execution.dto.ts
+--- a/BE/src/modules/calendar/tool-execution.dto.ts
++++ b/BE/src/modules/calendar/tool-execution.dto.ts
+@@ -124,6 +124,7 @@
+ }
+ 
+ export class ToolTaskCreateDto {
++  @IsOptional() @IsIn(['LOW','MEDIUM','HIGH']) priority?: 'LOW'|'MEDIUM'|'HIGH';
+   @IsString() @MinLength(1) @MaxLength(500)
+   title!: string;
+   @IsISO8601({ strict: true }) @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+diff --git a/BE/src/modules/calendar/tool-execution.controller.ts b/BE/src/modules/calendar/tool-execution.controller.ts
+--- a/BE/src/modules/calendar/tool-execution.controller.ts
++++ b/BE/src/modules/calendar/tool-execution.controller.ts
+@@ -273,7 +273,7 @@
+     return this.confirmations.prepare({
+       userId: user.id, deviceId: payload.did, sessionId: query.session_id, operation: 'task.create',
+       payload: {title: body.title.trim(), due_at: body.due_at,
+-        description: body.description, parent_task_id: body.parent_task_id},
++        description: body.description, parent_task_id: body.parent_task_id, priority:body.priority},
+     });
+   }
+ 
+diff --git a/AI_SERVER/tests/test_task_priority_create.py b/AI_SERVER/tests/test_task_priority_create.py
+--- a/AI_SERVER/tests/test_task_priority_create.py
++++ b/AI_SERVER/tests/test_task_priority_create.py
+@@ -0,0 +1,30 @@
++import asyncio
++from types import SimpleNamespace
++from app.personal_assistant.backend_schedule import BackendScheduleAdapter
++from app.personal_assistant.tool_contracts import TaskCreateArgs
++from app.services.audio_context import AudioContext
++
++
++def test_priority_is_prepared_once_with_create_and_verified_in_readback():
++    async def run():
++        adapter=BackendScheduleAdapter('http://fixture','fixture')
++        calls=[]
++        row={'id':'21','user_id':'7','title':'Report','status':'pending','priority':'HIGH',
++             'due_at':'2030-12-06T02:00:00+00:00','parent_task_id':None}
++        async def exchange(action,payload,*args,**kwargs):
++            calls.append((action,payload))
++            return {'pending_id':'11111111-1111-4111-8111-111111111111'} if action=='create-prepare' else row
++        adapter._task_write_exchange=exchange
++        args=TaskCreateArgs(title='Report',timezone='Asia/Ho_Chi_Minh',priority='high',
++                           deadline={'raw':'deadline','date':'2030-12-06','time':'09:00'})
++        context=SimpleNamespace(user_id='7',session_id='s',correlation_id='c')
++        prepared=await adapter.prepare_task_creation(args,context,AudioContext(deadline=None))
++        assert calls[0][1]['priority']=='HIGH'
++        args=args.model_copy(update={'pending_id':prepared['pending_id']})
++        result=await adapter._create_task(args,context,'op1',AudioContext(deadline=None))
++        assert result.status=='SUCCESS' and result.backend_confirmed
++        assert [action for action,_ in calls]==['create-prepare','create-confirm']
++        row['priority']='LOW'
++        result=await adapter._create_task(args,context,'op1',AudioContext(deadline=None))
++        assert result.status!='SUCCESS'
++    asyncio.run(run())

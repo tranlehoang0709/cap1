@@ -246,7 +246,7 @@ describe('OwnershipRepository scope, locks and credential predicates',()=>{
     expect(connection.rollback).toHaveBeenCalled();expect(connection.release).toHaveBeenCalledTimes(2);
   });
   it('requires post-commit readback for each exact active, consented owner/type/content',async()=>{
-    execute.mockResolvedValueOnce([[{user_id:'7',memory_type:'preference.item.0123456789abcdef',content:'cà phê',consented_at:new Date()}]]);
+    execute.mockResolvedValueOnce([[{id:'42',updated_at:new Date('2026-12-04T00:00:00Z'),user_id:'7',memory_type:'preference.item.0123456789abcdef',content:'cà phê',consented_at:new Date()}]]);
     await expect(repository.readVoicePersonalMemory('7', [['preference.item.0123456789abcdef','cà phê']]))
       .resolves.toMatchObject({saved:true,items:[{key:'preference.item.0123456789abcdef',value:'cà phê'}]});
     const [sql,values]=execute.mock.calls[0];
