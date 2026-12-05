@@ -4,14 +4,17 @@ import { randomBytes, createHash } from 'node:crypto';
 import { identity, tokenPair, type Identity } from '../contracts';
 import { sameOrigin } from '../origin';
 export class BackendError extends Error {
-    constructor(public status: number, message: string, public code?: string) { super(message); }
+    constructor(public status: number, message: string, public code?: string, public retryAfter?: string) { super(message); }
 }
 type Session = {
     access: string;
     refresh: string;
     expires: number;
     refreshing?: Promise<void>;
+    cachedUser?: Identity;
+    cachedUserAt?: number;
 };
+const AUTH_ME_CACHE_TTL_MS = 15000;
 // Single-process store: opaque cookie only. Use a shared session store before multi-instance deployment.
 const globalStore = globalThis as typeof globalThis & {
     aivaSessions?: Map<string, Session>;
@@ -40,9 +43,14 @@ export async function upstream(path: string, method = 'GET', body?: unknown, acc
         throw new BackendError(502, 'Backend trả phản hồi không hợp lệ.');
     }
     if (!response.ok) {
+        const retryAfter = response.headers.get('retry-after') ?? undefined;
         const d = data && typeof data === 'object' ? data as Record<string, unknown> : {};
-        const message = Array.isArray(d.message) ? d.message.join('; ') : typeof d.message === 'string' ? d.message : typeof d.reason === 'string' ? d.reason : 'Backend từ chối yêu cầu.';
-        throw new BackendError(response.status, message, typeof d.code === 'string' ? d.code : undefined);
+        if (response.status === 429) {
+            const waitHint = retryAfter ? ` Vui lòng thử lại sau ${retryAfter} giây.` : ' Vui lòng chờ vài giây rồi thử lại.';
+            throw new BackendError(429, `Hệ thống đang nhận quá nhiều yêu cầu cùng lúc.${waitHint}`, 'RATE_LIMITED', retryAfter);
+        }
+        const message = Array.isArray(d.message) ? d.message.join('; ') : typeof d.message === 'string' ? d.message : typeof d.reason === 'string' ? d.reason : 'Yêu cầu không thể thực hiện lúc này.';
+        throw new BackendError(response.status, message, typeof d.code === 'string' ? d.code : undefined, retryAfter);
     }
     return data;
 }
@@ -59,25 +67,41 @@ export async function authenticate(): Promise<{
     user: Identity;
 }> {
     const session = await getSession();
+    const now = Date.now();
+    if (session.cachedUser && session.cachedUserAt && now - session.cachedUserAt < AUTH_ME_CACHE_TTL_MS) {
+        return { session, user: session.cachedUser };
+    }
     try {
-        return { session, user: identity.parse(await upstream('/auth/me', 'GET', undefined, session.access)) };
+        const user = identity.parse(await upstream('/auth/me', 'GET', undefined, session.access));
+        session.cachedUser = user;
+        session.cachedUserAt = Date.now();
+        return { session, user };
     }
     catch (e) {
         if (!(e instanceof BackendError) || e.status !== 401)
             throw e;
+        session.cachedUser = undefined;
+        session.cachedUserAt = undefined;
     }
     if (!session.refreshing)
         session.refreshing = (async () => { try {
             const t = tokenPair.parse(await upstream('/auth/refresh', 'POST', { refresh_token: session.refresh }));
             session.access = t.access_token;
             session.refresh = t.refresh_token;
+            session.cachedUser = undefined;
+            session.cachedUserAt = undefined;
         }
         catch (e) {
             session.expires = 0;
+            session.cachedUser = undefined;
+            session.cachedUserAt = undefined;
             throw e;
         } })().finally(() => { session.refreshing = undefined; });
     await session.refreshing;
-    return { session, user: identity.parse(await upstream('/auth/me', 'GET', undefined, session.access)) };
+    const user = identity.parse(await upstream('/auth/me', 'GET', undefined, session.access));
+    session.cachedUser = user;
+    session.cachedUserAt = Date.now();
+    return { session, user };
 }
 export function checkOrigin(req: Request) { if (!sameOrigin(req.url, req.headers.get('host'), req.headers.get('origin'), process.env.AIVA_PUBLIC_ORIGIN))
     throw new BackendError(403, 'Nguồn yêu cầu không hợp lệ.'); }
@@ -88,5 +112,9 @@ export async function readBody(req: Request) { const text = await req.text(); if
 catch {
     throw new BackendError(400, 'JSON không hợp lệ.');
 } }
-export function errorResponse(e: unknown) { if (e instanceof BackendError)
-    return Response.json({ message: e.message, code: e.code }, { status: e.status, headers: { 'Cache-Control': 'no-store' } }); return Response.json({ message: 'Dữ liệu hoặc phản hồi Backend không hợp lệ.' }, { status: 502, headers: { 'Cache-Control': 'no-store' } }); }
+export function errorResponse(e: unknown) { if (e instanceof BackendError) {
+    const headers: Record<string, string> = { 'Cache-Control': 'no-store' };
+    if (e.retryAfter)
+        headers['Retry-After'] = e.retryAfter;
+    return Response.json({ message: e.message, code: e.code, retryAfter: e.retryAfter }, { status: e.status, headers });
+} return Response.json({ message: 'Dữ liệu phản hồi từ máy chủ không hợp lệ.' }, { status: 502, headers: { 'Cache-Control': 'no-store' } }); }

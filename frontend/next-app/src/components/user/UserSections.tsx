@@ -80,7 +80,7 @@ export function Robots({ admin }: { admin: boolean }) {
         description={
           admin
             ? 'Đăng ký thiết bị trước, cấp mã dùng một lần rồi duyệt yêu cầu của người dùng.'
-            : 'Kết nối và vòng đời được lấy trực tiếp từ Backend.'
+            : 'Theo dõi trạng thái kết nối và quản lý các robot thuộc tài khoản của bạn.'
         }
         actions={
           <Button
@@ -124,6 +124,28 @@ export function Robots({ admin }: { admin: boolean }) {
           </Button>
         }
       >
+        {!admin && !state.loading && !state.error && rows(state.data).length === 0 && (
+          <div
+            data-testid="robot-pairing-guide"
+            style={{
+              border: '1px solid var(--border)',
+              background: 'color-mix(in srgb, var(--tint) 45%, transparent)',
+              borderRadius: '12px',
+              padding: '16px 18px',
+              marginBottom: '16px',
+              display: 'grid',
+              gap: '10px',
+            }}
+          >
+            <strong style={{ fontSize: '14px' }}>Hướng dẫn ghép nối robot Xiaozhi (4 bước)</strong>
+            <ol style={{ margin: 0, paddingLeft: '18px', display: 'grid', gap: '6px', fontSize: '13px', lineHeight: 1.6 }}>
+              <li><strong>Kết nối Wi-Fi cho robot:</strong> Bật nguồn robot Xiaozhi, kết nối điện thoại/máy tính vào mạng Wi-Fi phát ra từ robot (SoftAP) để cấu hình Wi-Fi gia đình.</li>
+              <li><strong>Nhận mã ghép nối:</strong> Quản trị viên đăng ký thiết bị và cấp mã ghép nối một lần (32–64 ký tự) cho bạn.</li>
+              <li><strong>Gửi yêu cầu ghép nối:</strong> Nhấn nút <strong>&ldquo;Nhập mã ghép nối&rdquo;</strong> ở góc phải phía trên và dán mã vừa nhận.</li>
+              <li><strong>Chờ phê duyệt:</strong> Quản trị viên xác nhận quyền sở hữu; sau khi được duyệt, robot sẽ xuất hiện trong danh sách bên dưới và sẵn sàng trò chuyện.</li>
+            </ol>
+          </div>
+        )}
         <ResourceState state={state}>
           <DataTable
             data={state.data}
@@ -288,15 +310,43 @@ export function Assistant() {
   try {
     data = object(state.data);
   } catch {}
+  const isNoApprovedDevice =
+    typeof state.error === 'string' && /NO_APPROVED_DEVICE/i.test(state.error);
   return (
     <>
       <Notice success={acts.notice} />
       <div className="dashboard-grid">
         <Panel
           title="Một trợ lý, theo cách của bạn"
-          description="Cá nhân hóa tên, hướng dẫn, ngôn ngữ và giọng nói."
+          description="Cá nhân hóa tên, hướng dẫn, ngôn ngữ và giọng nói cho robot của bạn."
         >
-          <ResourceState state={state}>
+          {isNoApprovedDevice ? (
+            <div
+              data-testid="no-approved-device-guide"
+              style={{
+                border: '1px solid var(--border)',
+                background: 'color-mix(in srgb, var(--tint) 45%, transparent)',
+                borderRadius: '12px',
+                padding: '18px 20px',
+                display: 'grid',
+                gap: '12px',
+              }}
+            >
+              <strong style={{ fontSize: '15px' }}>Bạn chưa có robot nào được phê duyệt</strong>
+              <p className="muted" style={{ margin: 0, lineHeight: 1.65 }}>
+                Cấu hình tên trợ lý, giọng nói và phong cách phản hồi sẽ áp dụng trực tiếp khi tài khoản của bạn đã liên kết và được Quản trị viên phê duyệt ít nhất một robot Xiaozhi.
+              </p>
+              <div className="toolbar" style={{ marginTop: '4px' }}>
+                <Link href="/user/robots" className="btn btn-primary">
+                  Đi tới Robot của tôi <ArrowUpRight size={15} />
+                </Link>
+                <Button variant="outline" onClick={state.reload}>
+                  Kiểm tra lại
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <ResourceState state={state}>
             <dl className="details">
               {(
                 [
@@ -355,7 +405,8 @@ export function Assistant() {
             >
               Chỉnh sửa trợ lý
             </Button>
-          </ResourceState>
+            </ResourceState>
+          )}
         </Panel>
         <Panel title="NOVA · Personal Intelligence">
           <RobotViewer />
@@ -596,8 +647,7 @@ export function Chat() {
       <div className="chat-composer">
         <ResourceState state={ready}>
           <p className="fine">
-            Provider hệ thống đã được cấu hình. Backend tiếp tục kiểm tra quyền, model,
-            quota và khả năng thực thi khi gửi.
+            Trợ lý AI đã sẵn sàng phản hồi theo cấu hình của hệ thống.
           </p>
         </ResourceState>
         <Notice error={error} success={notice} />
@@ -609,7 +659,7 @@ export function Chat() {
         )}
         {conversation && (
           <p className="fine">
-            Backend xác nhận hội thoại #{conversation} ({conversationStatus === 'ended' ? 'Đã đóng — bấm Tiếp tục phiên để gửi thêm tin nhắn' : 'Đang duy trì ngữ cảnh nhiều lượt'}).{' '}
+            Đang ở hội thoại #{conversation} ({conversationStatus === 'ended' ? 'Đã đóng — bấm Tiếp tục phiên để gửi thêm tin nhắn' : 'Đang duy trì ngữ cảnh trò chuyện'}).{' '}
             <Link href="/user/conversations">Xem lịch sử đã lưu</Link>
           </p>
         )}
@@ -657,8 +707,7 @@ export function Chat() {
           </Button>
         </form>
         <p className="fine">
-          Ngữ cảnh hội thoại nhiều lượt được đồng bộ trực tiếp với MySQL theo mã phiên
-          (#conversation_id) của tài khoản hiện tại.
+          Lịch sử trò chuyện được lưu an toàn theo tài khoản của bạn.
         </p>
       </div>
     </Panel>
@@ -881,7 +930,7 @@ export function Privacy() {
       <Notice success={acts.notice} />
       <Panel
         title="Bạn quyết định cách lưu dữ liệu"
-        description="Thiết lập áp dụng theo xử lý của Backend và AI pipeline."
+        description="Kiểm soát việc lưu lịch sử trò chuyện và xóa dữ liệu cá nhân bất cứ lúc nào."
       >
         <ResourceState state={state}>
           <div className="privacy-setting">
@@ -893,7 +942,7 @@ export function Privacy() {
                   ? data.save_history
                     ? 'Đang bật'
                     : 'Đang tắt'
-                  : 'Backend chưa trả thiết lập hợp lệ.'}
+                  : 'Chưa thể tải thiết lập quyền riêng tư.'}
               </p>
             </div>
             <Button
@@ -906,8 +955,8 @@ export function Privacy() {
                   requireConfirm: Boolean(data.save_history),
                   body: { save_history: !data.save_history },
                   description: data.save_history
-                    ? 'Tắt lưu lịch sử cho các lượt tiếp theo theo chính sách Backend. Không xóa lịch sử đã tồn tại.'
-                    : 'Bật lưu lịch sử theo chính sách Backend.',
+                    ? 'Tắt lưu lịch sử cho các cuộc trò chuyện tiếp theo. Các cuộc trò chuyện trước đó sẽ không bị xóa.'
+                    : 'Bật lưu lịch sử cho các cuộc trò chuyện tiếp theo.',
                 })
               }
             >

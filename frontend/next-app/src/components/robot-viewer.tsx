@@ -105,7 +105,7 @@ export function RobotViewer() {
         </div>
       )}
       <p className="fine">
-        Mô hình NOVA minh họa · Trạng thái kết nối thiết bị lấy trực tiếp từ Backend
+        Mô hình NOVA minh họa · Trạng thái thiết bị được cập nhật theo thời gian thực
       </p>
       {show && (
         <Button variant="ghost" onClick={() => setShow(false)}>

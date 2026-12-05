@@ -91,6 +91,41 @@ function toDateTimeLocalValue(iso: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+export function formatReminderMessage(raw: string): string {
+  const cleaned = (raw || '').replace(/\s*\[PA-\d+[^\]]*\]\s*/gi, '').trim();
+  const taskMatch = cleaned.match(/^Task\s+(.+?):\s*(3d|24h|1h|overdue)$/i);
+  if (taskMatch) {
+    const title = taskMatch[1].trim();
+    const bucket = taskMatch[2].toLowerCase();
+    const labelMap: Record<string, string> = {
+      '3d': 'Sắp đến hạn (trong 3 ngày)',
+      '24h': 'Sắp đến hạn (trong 24 giờ)',
+      '1h': 'Sắp đến hạn (trong 1 giờ)',
+      overdue: 'Đã quá hạn',
+    };
+    return `${labelMap[bucket] ?? 'Nhắc hạn công việc'}: ${title}`;
+  }
+  return cleaned || 'Lời nhắc công việc';
+}
+
+export function formatVnDateTime(iso?: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return date(iso);
+  try {
+    return new Intl.DateTimeFormat('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(d);
+  } catch {
+    return date(iso);
+  }
+}
+
 export function PersonalAssistantWorkspace() {
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({
     page: '1',
@@ -137,12 +172,18 @@ export function PersonalAssistantWorkspaceView({
   eventsState,
   onApplyFilters,
   onChangePage,
+  visibleSection = 'all',
+  quickCreateSignal = 0,
+  onMutated,
 }: {
   tasksState: ResourceLike;
   plansState: ResourceLike;
   eventsState?: ResourceLike;
   onApplyFilters?: (filters: TaskFilterState) => void;
   onChangePage?: (page: number) => void;
+  visibleSection?: 'all' | 'tasks' | 'plans';
+  quickCreateSignal?: number;
+  onMutated?: () => void;
 }) {
   const [searchInput, setSearchInput] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -269,7 +310,17 @@ export function PersonalAssistantWorkspaceView({
   function reloadAll() {
     tasksState.reload();
     plansState.reload();
+    onMutated?.();
   }
+
+  const lastQuickCreateRef = useRef(quickCreateSignal);
+  useEffect(() => {
+    if (quickCreateSignal > lastQuickCreateRef.current) {
+      lastQuickCreateRef.current = quickCreateSignal;
+      openCreateDialog();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quickCreateSignal]);
 
   function openCreateDialog(presetParentTaskId = '') {
     setFormMode('create');
@@ -589,6 +640,7 @@ export function PersonalAssistantWorkspaceView({
   return (
     <div className="ud-pa-grid" data-testid="personal-assistant-workspace">
       {/* PA-10 & PA-11: Personal Task Management & Task Priority Management */}
+      <div hidden={visibleSection === 'plans'}>
       <Panel
         className="ud-pa-tasks"
         title="Quản lý công việc cá nhân & Mức độ ưu tiên"
@@ -1037,18 +1089,20 @@ export function PersonalAssistantWorkspaceView({
                 </ul>
               </div>
             )}
-            {detailLoading && <p className="muted">Đang đồng bộ chi tiết từ Backend…</p>}
+            {detailLoading && <p className="muted">Đang tải chi tiết công việc…</p>}
             <Notice error={detailError} />
             <StructuredDataView data={detailData} />
           </div>
         )}
       </Panel>
+      </div>
 
       {/* PA-12: Task Progress Tracking & Multi-Session Plans */}
+      <div hidden={visibleSection === 'tasks'}>
       <Panel
         className="ud-pa-progress"
         title="Theo dõi tiến độ công việc & Kế hoạch nhiều buổi"
-        description="Tổng hợp công việc đã hoàn thành, công việc đang chờ và tiến độ các kế hoạch cá nhân nhiều buổi từ dữ liệu Backend."
+        description="Tổng hợp công việc đã hoàn thành, công việc đang chờ và tiến độ các kế hoạch cá nhân nhiều buổi."
         actions={
           <div className="ud-pa-header-actions">
             <Button
@@ -1237,6 +1291,7 @@ export function PersonalAssistantWorkspaceView({
           )}
         </ResourceState>
       </Panel>
+      </div>
 
       {/* Dialog: Create / Edit Task (PA-10) */}
       <Dialog
@@ -1249,7 +1304,7 @@ export function PersonalAssistantWorkspaceView({
           }
         }}
         title={formMode === 'edit' ? 'Chỉnh sửa công việc cá nhân' : 'Tạo công việc cá nhân mới'}
-        description="Dữ liệu được kiểm tra hợp lệ trước khi gửi tới Backend qua BFF."
+        description="Điền thông tin công việc cá nhân của bạn."
       >
         <form className="form-stack" onSubmit={handleSaveTask}>
           {formMode === 'edit' && editingTask && isTaskCompleted(editingTask.status) && (
@@ -1361,7 +1416,7 @@ export function PersonalAssistantWorkspaceView({
                 name="parent_task_id"
                 type="text"
                 inputMode="numeric"
-                placeholder="Mã công việc cha BIGINT (tùy chọn)…"
+                placeholder="Mã công việc cha (tùy chọn)…"
                 value={parentTaskIdInput}
                 onChange={(e) => setParentTaskIdInput(e.target.value)}
               />
@@ -1387,7 +1442,7 @@ export function PersonalAssistantWorkspaceView({
                 name="event_id"
                 type="text"
                 inputMode="numeric"
-                placeholder="Mã sự kiện BIGINT (tùy chọn)…"
+                placeholder="Mã sự kiện (tùy chọn)…"
                 value={eventIdInput}
                 onChange={(e) => setEventIdInput(e.target.value)}
               />
@@ -1710,8 +1765,28 @@ export function PersonalAssistantWorkspaceView({
   );
 }
 
-export function PersonalAssistantExtensions() {
-  const [activeTab, setActiveTab] = useState<'events' | 'reminders' | 'memories'>('events');
+export function PersonalAssistantExtensions({
+  controlledTab,
+  enabledEvents = true,
+  enabledReminders = true,
+  enabledMemories = true,
+  hideInternalTabs = false,
+  onDueRemindersChange,
+  onDataChanged,
+  refreshSignal = 0,
+}: {
+  controlledTab?: 'events' | 'reminders' | 'memories';
+  enabledEvents?: boolean;
+  enabledReminders?: boolean;
+  enabledMemories?: boolean;
+  hideInternalTabs?: boolean;
+  onDueRemindersChange?: (items: PersonalReminder[]) => void;
+  onDataChanged?: () => void;
+  refreshSignal?: number;
+} = {}) {
+  const [internalTab, setInternalTab] = useState<'events' | 'reminders' | 'memories'>('events');
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = setInternalTab;
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -1739,16 +1814,49 @@ export function PersonalAssistantExtensions() {
     return { from, to };
   })();
 
-  const eventsState = useResource('personalEvents', { page: '1', limit: '100', from: eventsRange.from, to: eventsRange.to });
-  const remindersState = useResource('personalReminders', {
-    page: '1',
-    limit: '50',
-    ...(remFilter === 'overdue' ? { overdue: 'true' } : remFilter !== 'all' ? { status: remFilter } : {}),
-  });
-  const tasksLookupState = useResource('personalTasks', { page: '1', limit: '50' });
+  const eventsState = useResource(
+    'personalEvents',
+    { page: '1', limit: '100', from: eventsRange.from, to: eventsRange.to },
+    {},
+    enabledEvents
+  );
+  const remindersState = useResource(
+    'personalReminders',
+    {
+      page: '1',
+      limit: '50',
+      ...(remFilter === 'overdue' ? { overdue: 'true' } : remFilter !== 'all' ? { status: remFilter } : {}),
+    },
+    {},
+    enabledReminders
+  );
+  const tasksLookupState = useResource(
+    'personalTasks',
+    { page: '1', limit: '50' },
+    {},
+    enabledReminders
+  );
   const [memoryPage, setMemoryPage] = useState(1);
   const [memorySearch, setMemorySearch] = useState('');
-  const memoriesState = useResource('personalMemories', { page: String(memoryPage), limit: '20', search: memorySearch });
+  const memoriesState = useResource(
+    'personalMemories',
+    { page: String(memoryPage), limit: '20', search: memorySearch },
+    {},
+    enabledMemories
+  );
+
+  const lastRefreshRef = useRef(refreshSignal);
+  useEffect(() => {
+    if (refreshSignal > lastRefreshRef.current) {
+      lastRefreshRef.current = refreshSignal;
+      if (enabledEvents) eventsState.reload();
+      if (enabledReminders) {
+        remindersState.reload();
+        tasksLookupState.reload();
+      }
+      if (enabledMemories) memoriesState.reload();
+    }
+  }, [refreshSignal, enabledEvents, enabledReminders, enabledMemories, eventsState, remindersState, tasksLookupState, memoriesState]);
 
   // Event modal (Create / Edit + Recurrence)
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
@@ -2114,10 +2222,37 @@ export function PersonalAssistantExtensions() {
     (row.starts_at === null || Date.parse(row.starts_at) > nowMs)
     && (row.kind !== 'deadline' || !reminders.some(rem => rem.id === row.id
       && rem.deliveries.some(delivery => delivery.acknowledged_at))));
+  const dueReminderItems = reminders.filter(
+    (r) =>
+      (r.channel === 'WEB' || r.channel === 'BOTH') &&
+      (r.status === 'pending' || r.status === 'delivered') &&
+      Boolean(r.remind_at) &&
+      (r.is_overdue || new Date(r.remind_at).getTime() <= nowMs)
+  );
+
+  // Poll reminders & claim web deliveries every 30s (aligned with BE ReminderSchedulerService 30s sweep)
+  // while tab is visible, and refresh immediately when returning to a previously hidden tab.
   const reloadRemindersRef = useRef(remindersState.reload);
   useEffect(() => { reloadRemindersRef.current = remindersState.reload; }, [remindersState.reload]);
 
+  const onDueRemindersChangeRef = useRef(onDueRemindersChange);
   useEffect(() => {
+    onDueRemindersChangeRef.current = onDueRemindersChange;
+  }, [onDueRemindersChange]);
+
+  const onDataChangedRef = useRef(onDataChanged);
+  useEffect(() => {
+    onDataChangedRef.current = onDataChanged;
+  }, [onDataChanged]);
+
+  const dueKey = dueReminderItems.map((r) => `${r.id}:${r.status}`).join(',');
+  useEffect(() => {
+    onDueRemindersChangeRef.current?.(dueReminderItems);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dueKey]);
+
+  useEffect(() => {
+    if (!enabledReminders) return;
     let closed = false;
     let claiming = false;
     async function claim() {
@@ -2139,17 +2274,28 @@ export function PersonalAssistantExtensions() {
     }
     const initial = window.setTimeout(() => void claim(), 1000);
     const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      setNowMs(Date.now());
       reloadRemindersRef.current();
       void claim();
-    }, 20_000);
+    }, 30_000);
     const clock = window.setInterval(() => setNowMs(Date.now()), 1000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        setNowMs(Date.now());
+        reloadRemindersRef.current();
+        void claim();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       closed = true;
       window.clearTimeout(initial);
       window.clearInterval(timer);
       window.clearInterval(clock);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, []);
+  }, [enabledReminders]);
 
   useEffect(() => {
     let painted = 0;
@@ -2177,18 +2323,35 @@ export function PersonalAssistantExtensions() {
     try {
       await api('personalReminderWebAcknowledge', { params: { id: deliveryId } });
       setWebDeliveries(previous => previous.filter(row => row.delivery_id !== deliveryId));
+      reloadRemindersRef.current();
+      onDataChangedRef.current?.();
     } catch (error) {
       setError((error as Error).message);
     }
   }
 
+  const panelTitle = hideInternalTabs
+    ? activeTab === 'events'
+      ? 'Lịch trình cá nhân'
+      : activeTab === 'reminders'
+        ? 'Quản lý nhắc việc'
+        : 'Ghi nhớ cá nhân & Đồng ý lưu trữ'
+    : 'Lịch biểu, Nhắc việc & Ghi nhớ cá nhân';
+  const panelDesc = hideInternalTabs
+    ? activeTab === 'events'
+      ? 'Xem lịch, tạo sự kiện, lịch lặp và kiểm tra xung đột lịch trình.'
+      : activeTab === 'reminders'
+        ? 'Tạo, chỉnh sửa và xác nhận các lời nhắc công việc và lịch trình.'
+        : 'Xem, thêm, chỉnh sửa hoặc xóa những thông tin bạn đồng ý để trợ lý ghi nhớ.'
+    : 'Quản lý lịch cá nhân, lời nhắc và những thông tin bạn đồng ý ghi nhớ.';
 
   return (
     <Panel
       className="ud-pa-extensions"
-      title="Lịch biểu, Nhắc việc & Ghi nhớ cá nhân"
-      description="Quản lý lịch cá nhân, lời nhắc và những thông tin bạn đồng ý ghi nhớ."
+      title={panelTitle}
+      description={panelDesc}
       actions={
+        hideInternalTabs ? undefined : (
         <div className="ud-pa-header-actions">
           <Button
             variant={activeTab === 'events' ? 'default' : 'outline'}
@@ -2215,6 +2378,7 @@ export function PersonalAssistantExtensions() {
             Ghi nhớ ({memories.length})
           </Button>
         </div>
+        )
       }
     >
       <Notice error={error} success={notice} />
@@ -2242,7 +2406,7 @@ export function PersonalAssistantExtensions() {
                 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}
               >
                 <div>
-                  <strong>{rem.message}</strong>{' '}
+                  <strong>{formatReminderMessage(rem.message)}</strong>{' '}
                   {rem.kind !== 'deadline' && rem.starts_at && <span className="muted">(Lịch bắt đầu {date(rem.starts_at)})</span>}
                 </div>
                 <Button
@@ -2448,7 +2612,7 @@ export function PersonalAssistantExtensions() {
                     {reminders.map((rem) => (
                       <tr key={rem.id}>
                         <td>
-                          <strong>{rem.message}</strong>
+                          <strong>{formatReminderMessage(rem.message)}</strong>
                           {(rem.event_title || rem.task_title) && (
                             <div className="muted">
                               {rem.event_title ? `Sự kiện: ${rem.event_title}` : ''}
@@ -2463,7 +2627,7 @@ export function PersonalAssistantExtensions() {
                           )}
                         </td>
                         <td>
-                          {date(rem.remind_at)}
+                          {formatVnDateTime(rem.remind_at)}
                           {rem.is_overdue && (
                             <div className="muted" style={{ color: '#dc2626', fontWeight: 600 }}>
                               Quá hạn
@@ -2852,7 +3016,13 @@ export function PersonalAssistantExtensions() {
   );
 }
 
-export function PersonalAssistantInsights() {
+export function PersonalAssistantInsights({
+  enabled = true,
+  refreshSignal = 0,
+}: {
+  enabled?: boolean;
+  refreshSignal?: number;
+} = {}) {
   const [tab, setTab] = useState<'incomplete' | 'report' | 'deadlines'>('incomplete');
   const [incompletePage, setIncompletePage] = useState(1);
   const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'HIGH' | 'MEDIUM' | 'LOW'>('ALL');
@@ -2868,16 +3038,36 @@ export function PersonalAssistantInsights() {
   const [nextDueInput, setNextDueInput] = useState('');
   const [deadlineBusy, setDeadlineBusy] = useState(false);
 
-  const incompleteState = useResource('personalTasksIncomplete', {
-    page: String(incompletePage),
-    limit: '20',
-  });
-  const reportState = useResource('personalTasksReport', {
-    period: reportPeriod,
-    date: reportDate,
-    timezone: 'Asia/Ho_Chi_Minh',
-  });
-  const deadlinesState = useResource('personalTasksDeadlines');
+  const incompleteState = useResource(
+    'personalTasksIncomplete',
+    {
+      page: String(incompletePage),
+      limit: '20',
+    },
+    {},
+    enabled
+  );
+  const reportState = useResource(
+    'personalTasksReport',
+    {
+      period: reportPeriod,
+      date: reportDate,
+      timezone: 'Asia/Ho_Chi_Minh',
+    },
+    {},
+    enabled
+  );
+  const deadlinesState = useResource('personalTasksDeadlines', {}, {}, enabled);
+
+  const lastRefreshRef = useRef(refreshSignal);
+  useEffect(() => {
+    if (enabled && refreshSignal > lastRefreshRef.current) {
+      lastRefreshRef.current = refreshSignal;
+      incompleteState.reload();
+      reportState.reload();
+      deadlinesState.reload();
+    }
+  }, [enabled, refreshSignal, incompleteState, reportState, deadlinesState]);
 
   const incompleteTasks = (() => {
     if (incompleteState.loading || incompleteState.error || incompleteState.data === undefined) return [];

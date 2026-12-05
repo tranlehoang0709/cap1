@@ -145,7 +145,8 @@ export function toDateInputValue(iso: string): string {
 export function useResource(
   operation: string,
   query: Record<string, string> = {},
-  params: Record<string, unknown> = {}
+  params: Record<string, unknown> = {},
+  enabled = true
 ) {
   const q = JSON.stringify(query),
     p = JSON.stringify(params),
@@ -155,11 +156,14 @@ export function useResource(
     data?: unknown;
     error?: string;
     loading: boolean;
-  }>({ loading: true });
+  }>({ loading: enabled });
   const [version, setVersion] = useState(0);
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     let alive = true;
-    api(operation, { query: JSON.parse(q), params: JSON.parse(p) })
+    api(operation, { query: JSON.parse(q), params: JSON.parse(p), bypassCache: version > 0 })
       .then((data) => {
         if (alive) setState({ requestKey, data, loading: false });
       })
@@ -169,28 +173,53 @@ export function useResource(
     return () => {
       alive = false;
     };
-  }, [operation, q, p, requestKey, version]);
+  }, [operation, q, p, requestKey, version, enabled]);
   const reload = useCallback(() => {
     setState({ requestKey, loading: true });
     setVersion((x) => x + 1);
   }, [requestKey]);
-  const stale = state.requestKey !== requestKey;
+  const stale = enabled && state.requestKey !== requestKey;
   return {
     data: stale ? undefined : state.data,
     error: stale ? undefined : state.error,
-    loading: stale || state.loading,
+    loading: enabled ? stale || state.loading : false,
     reload,
   };
 }
 
+const STATUS_VI_LABELS: Record<string, string> = {
+  pending: 'Đang chờ',
+  in_progress: 'Đang thực hiện',
+  partial: 'Một phần',
+  completed: 'Hoàn thành',
+  cancelled: 'Đã hủy',
+  canceled: 'Đã hủy',
+  scheduled: 'Đã lên lịch',
+  delivered: 'Đã nhắc',
+  acknowledged: 'Đã xác nhận',
+  online: 'Trực tuyến',
+  offline: 'Ngoại tuyến',
+  active: 'Hoạt động',
+  inactive: 'Tạm dừng',
+  approved: 'Đã duyệt',
+  rejected: 'Từ chối',
+  revoked: 'Đã thu hồi',
+  expired: 'Hết hạn',
+  failed: 'Thất bại',
+  healthy: 'Ổn định',
+  unhealthy: 'Gặp sự cố',
+};
+
 export function Status({ children }: { children: unknown }) {
-  const s = display(children);
-  const good = /^(online|active|approved|acknowledged|completed|released|success|healthy|ok|info|true|đang bật|có)$/i.test(s);
-  const bad = /^(offline|failed|rejected|suspended|disabled|revoked|error|critical|expired|unhealthy)$/i.test(s);
+  const raw = display(children);
+  const key = raw.trim().toLowerCase();
+  const label = STATUS_VI_LABELS[key] ?? raw;
+  const good = /^(online|active|approved|acknowledged|completed|released|success|healthy|ok|info|true|đang bật|có|hoàn thành|đã duyệt|trực tuyến|ổn định|hoạt động|đã xác nhận)$/i.test(raw);
+  const bad = /^(offline|failed|rejected|suspended|disabled|revoked|error|critical|expired|unhealthy|cancelled|canceled|từ chối|thất bại|đã hủy|đã thu hồi|hết hạn)$/i.test(raw);
   return (
-    <span className={'status ' + (good ? 'good' : bad ? 'bad' : 'neutral')}>
+    <span className={'status ' + (good ? 'good' : bad ? 'bad' : 'neutral')} style={{ whiteSpace: 'nowrap' }}>
       <i />
-      {s}
+      {label}
     </span>
   );
 }
@@ -360,7 +389,7 @@ export function DataTable({
       <div className="empty-state">
         <Inbox size={28} />
         <h3>Chưa có dữ liệu</h3>
-        <p>Thông tin sẽ xuất hiện khi Backend có bản ghi.</p>
+        <p>Chưa có mục nào để hiển thị.</p>
       </div>
     );
   return (
@@ -397,7 +426,7 @@ export function StructuredDataView({
   data,
   preferredColumns,
   emptyTitle = 'Chưa có dữ liệu',
-  emptyDescription = 'Thông tin sẽ xuất hiện khi Backend trả về bản ghi.',
+  emptyDescription = 'Chưa có mục nào để hiển thị.',
   allowTechnicalJson = false,
 }: {
   data: unknown;
