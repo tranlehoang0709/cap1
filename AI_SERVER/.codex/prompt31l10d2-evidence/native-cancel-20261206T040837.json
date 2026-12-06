@@ -1,0 +1,60 @@
+{
+  "level": "Gemma + Backend/MySQL integration; automated fixture confirmation, NOT Xiaozhi E2E",
+  "cases": [
+    {
+      "case": "cancel",
+      "input": "Hủy phần còn lại của kế hoạch FixturePlanningc485ee, giữ nguyên các buổi đã hoàn thành.",
+      "expected": "plan_delete_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4069, output_tokens=63, total_tokens=4132)",
+      "calls": [
+        {
+          "name": "plan_delete_proposal",
+          "arguments": {
+            "cancel_scope": "remaining",
+            "query": "Hủy phần còn lại của kế hoạch FixturePlanningc485ee, giữ nguyên các buổi đã hoàn thành.",
+            "target_query": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 52780.93
+    }
+  ],
+  "title": "FixturePlanningc485ee",
+  "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "plan_id": "15",
+  "create_evidence": "native-crud.json: actual Gemma CREATE + confirmation + committed receipt/readback",
+  "status": "FAIL",
+  "error": "KeyError: ('9', '6', '3f8ed7cf63b54ec2a726bf1f25488e24')",
+  "http_trace": []
+}

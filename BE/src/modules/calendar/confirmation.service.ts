@@ -101,7 +101,8 @@ export class CalendarConfirmationService {
         ? ['id','user_id','event_id','remind_at','advance_minutes','channel','original_start_at',
            ...(scope==='reminder.create'?[]:['status'])]
         : scope==='deadline.configure' ? ['id','user_id','minutes','enabled','revision']
-        : scope==='plan.update' ? ['id','user_id','title','goal','start_at','target_end_at','status','total_sessions']
+          : scope==='plan.update' ? ['id','user_id','title','description','goal','start_date','end_date',
+              'start_at','target_end_at','status','total_sessions','completed_sessions','progress_percent','sessions']
         : scope === 'task.delete' ? ['id','deleted']
         : ['id','user_id','title','description','due_at','parent_task_id','priority', ...(scope === 'task.update' ? ['status'] : [])];
       if (!current || fields.some(key=>JSON.stringify(current[key])!==JSON.stringify(p.execution!.result[key])))

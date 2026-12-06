@@ -1,0 +1,165 @@
+{
+  "status": "PASS_REQUIRED_NATIVE_E2E_SINGLE_CREATE",
+  "verified_at": "2026-12-05T04:46:21.969Z",
+  "scope": "Calendar single CREATE on authenticated development Xiaozhi. Reusable mechanism, not blanket domain acceptance.",
+  "source_manifest": "../../.codex/prompt31l10a13-evidence/changes.json",
+  "request": {
+    "user_transcript": "Hello, giúp tôi có một buổi đọc sách ngày mai từ 1 giờ tới 2 giờ chiều.",
+    "parameters": {
+      "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      },
+      "temperature": 0.7,
+      "top_p": 0.95,
+      "top_k": 64,
+      "max_tokens": 768,
+      "tool_choice": "required"
+    },
+    "system_prompt_sha256": "33ed362c4867eae66eff6295c84b8dc3acb7def7a7509dc445385107f3f6cc3c",
+    "tools_count": 12,
+    "tool_names": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query",
+      "event_create_proposal",
+      "conversation_reply",
+      "clarification_request",
+      "unsupported_request"
+    ],
+    "schema": {
+      "type": "function",
+      "function": {
+        "name": "event_create_proposal",
+        "description": "Đề nghị tạo lịch cá nhân. Prepare a proposal only. Server asks for consent/confirmation before writing.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "maxLength": 16000,
+              "minLength": 1,
+              "title": "Query",
+              "type": "string"
+            },
+            "title": {
+              "maxLength": 500,
+              "type": "string"
+            },
+            "period_text": {
+              "type": "string",
+              "maxLength": 300,
+              "description": "Exact date/period words from the request; omit if absent."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "raw_call": {
+    "name": "event_create_proposal",
+    "arguments": {
+      "period_text": "ngày mai",
+      "query": "buổi đọc sách",
+      "title": "Buổi đọc sách"
+    }
+  },
+  "validation": "accepted",
+  "user_confirmation": {
+    "transcript": "Hello? Xác nhận.",
+    "time": "2026-12-05T04:45:56.398195+00:00",
+    "pending_revision_session_binding": "Verified by existing Backend confirmation and committed receipt; proof not exported"
+  },
+  "execution": {
+    "event": {
+      "id": 90,
+      "title": "buổi đọc sách",
+      "start_at": "2026-12-06 06:00:00",
+      "end_at": "2026-12-06 07:00:00",
+      "recurrence_rule": null,
+      "voice_mutation_receipts": {
+        "efb3bce57a2b75d602e410c41f811fd4f456750ecc77e9b8854c8d04991015e3": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+          "payload_hash": "2f79cedffb8e4b82d1bad28857d1826c00d22458be75044678fdfb47637bf951"
+        }
+      }
+    },
+    "receipt_key": "efb3bce57a2b75d602e410c41f811fd4f456750ecc77e9b8854c8d04991015e3",
+    "receipt": {
+      "status": "committed",
+      "user_id": "9",
+      "device_id": "6",
+      "operation": "create",
+      "session_id": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "payload_hash": "2f79cedffb8e4b82d1bad28857d1826c00d22458be75044678fdfb47637bf951"
+    },
+    "backend_create": "SUCCESS",
+    "schedule_readback": "SUCCESS",
+    "terminal_response": "Đã lưu lịch."
+  },
+  "canonical_mechanism": [
+    "Provider required + existing Registry catalog with conversation choices",
+    "Runner assembles native fragments; Registry validates and grounds against user evidence",
+    "Semantic Bridge/dispatcher enters existing Calendar workflow; conflict check and Backend pending",
+    "Only real user confirmation executes pending/revision under scoped device/session authorization",
+    "One Backend event.create, receipt and readback, then terminal Server response; no second narration inference"
+  ],
+  "limits": [
+    "Three safety xfails remain outside identified execution path.",
+    "No production write authority or other domain mutation is granted by this baseline.",
+    "Three unclear STT confirmation attempts timed out safely before clear confirmation succeeded.",
+    "Recurring CREATE and multi-turn missing-field device acceptance are recorded separately."
+  ],
+  "finish_reason": "tool_calls",
+  "runtime_metrics": {
+    "latency": {
+      "stt_ms": 682.3411000000306,
+      "llm_first_token_ms": null,
+      "tts_first_audio_ms": 184.92480000008982,
+      "total_ms": 47736.9920000001
+    },
+    "inference": [
+      {
+        "stage": "native.provider_done",
+        "elapsed_ms": 33418.311700000115,
+        "reason": "tool_calls",
+        "complete": true
+      }
+    ],
+    "first_native_delta_ms": 30822.092,
+    "usage": {
+      "completion_tokens": 170,
+      "prompt_tokens": 1717,
+      "total_tokens": 1887,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 1717,
+      "prompt_ms": 18317.305,
+      "prompt_per_token_ms": 10.66820326150262,
+      "prompt_per_second": 93.73649671717537,
+      "predicted_n": 170,
+      "predicted_ms": 15041.037,
+      "predicted_per_token_ms": 89.00021893491125,
+      "predicted_per_second": 11.235927416440768
+    }
+  },
+  "metrics_note": "total_ms includes listening and playback; first_native_delta_ms measures the first nonempty SSE native delta, not unseen internal tokens."
+}

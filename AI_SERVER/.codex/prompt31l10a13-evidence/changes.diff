@@ -1,0 +1,411 @@
+--- before/app/personal_assistant/semantic_roles.py
++++ after/app/personal_assistant/semantic_roles.py
+@@ -8,7 +8,8 @@
+ from app.personal_assistant.schema import StrictModel, CalendarUpdateProposal, CalendarDeleteProposal
+ 
+ 
+-def grounded_native_value(value, source, *, independent=False, approximate_title=False):
++def grounded_native_value(value, source, *, independent=False, approximate_title=False,
++                          candidate=None, annotation_validator=None):
+     """Locate evidence without granting authority to a normalized model value."""
+     from app.personal_assistant.understanding import quoted_span, UnderstandingError
+     from app.personal_assistant.semantic_algorithms import levenshtein_distance
+@@ -29,13 +30,26 @@
+     if approximate_title and len(requested) >= 3:
+         candidates = []
+         for index in range(len(available)-len(requested)+1):
+-            candidate = available[index:index+len(requested)]
+-            edits = [levenshtein_distance(a,b) for a,b in zip(requested,candidate)]
+-            if sum(edits) == 1 and sum(a==b for a,b in zip(requested,candidate)) >= len(requested)-1:
+-                candidates.append(candidate)
++            window = available[index:index+len(requested)]
++            edits = [levenshtein_distance(a,b) for a,b in zip(requested,window)]
++            if sum(edits) == 1 and sum(a==b for a,b in zip(requested,window)) >= len(requested)-1:
++                candidates.append(window)
+         if len(candidates) == 1:
+             # Return the actual words, not a guessed correction or a model title.
+             return quoted_span(' '.join(candidates[0]), source)
++    if candidate and annotation_validator:
++        # Projection is allowed only when a unique quoted base and independently
++        # verified annotation account for the entire generated value.
++        base = grounded_native_value(candidate, source, approximate_title=approximate_title)
++        normalized = unicodedata.normalize('NFC', value).casefold()
++        selector = unicodedata.normalize('NFC', candidate).casefold()
++        if normalized.count(selector) <= 1 and source.casefold().count(base.casefold()) == 1:
++            annotation = normalized.replace(selector, '', 1)
++            if annotation_validator(annotation, source):
++                return base
++            error = UnderstandingError('ungrounded_native_annotation')
++            error.grounded_value = base
++            raise error
+     raise UnderstandingError('ungrounded_native_value')
+ 
+ class SemanticRole(StrictModel):
+--- before/app/personal_assistant/tool_registry.py
++++ after/app/personal_assistant/tool_registry.py
+@@ -259,7 +259,7 @@
+     from datetime import datetime
+     from zoneinfo import ZoneInfo
+     from app.personal_assistant.schema import Entities, Temporal, Operation, Interpretation, MemoryUnderstanding
+-    from app.personal_assistant.understanding import guard, quoted_span
++    from app.personal_assistant.understanding import guard, quoted_span, UnderstandingError
+     from app.personal_assistant.semantic_roles import grounded_native_value
+     definition = next((t for t in native_tool_definitions(allowed_tools, proposals=proposals, controls=controls)
+                        if t['function']['name'] == call.name), None)
+@@ -296,9 +296,18 @@
+             value = values[field]
+             if not isinstance(value, str) or not value:
+                 raise ValueError('Ungrounded field')
+-            quote = (grounded_native_value(value, source, approximate_title=True)
+-                     if controls and field == 'title' and call.name == 'event_create_proposal'
+-                     else quoted_span(value, source))
++            if controls and field == 'title' and call.name == 'event_create_proposal':
++                from app.services.calendar_voice import CalendarVoiceWorkflow
++                try:
++                    quote = grounded_native_value(value, source, approximate_title=True,
++                        candidate=args.get('query') if isinstance(args.get('query'), str) else None,
++                        annotation_validator=CalendarVoiceWorkflow.grounded_clock_annotation)
++                except UnderstandingError as error:
++                    if getattr(error, 'grounded_value', None):
++                        error.grounded_entities = {'title': error.grounded_value}
++                    raise
++            else:
++                quote = quoted_span(value, source)
+             if quote.casefold() != value.casefold() and not (
+                     controls and field == 'title' and call.name == 'event_create_proposal'):
+                 raise ValueError('Non-contiguous native field')
+@@ -307,7 +316,11 @@
+     if period is not None:
+         if not isinstance(period, str) or not period:
+             raise ValueError('Ungrounded temporal evidence')
+-        quote = grounded_native_value(period, source, independent=True) if controls and call.name == 'event_create_proposal' else quoted_span(period, source)
++        try:
++            quote = grounded_native_value(period, source, independent=True) if controls and call.name == 'event_create_proposal' else quoted_span(period, source)
++        except UnderstandingError as error:
++            error.grounded_entities = {k: v for k, v in values.items() if k == 'title'}
++            raise
+         if quote is None:
+             period = None
+         else:
+--- before/app/services/calendar_voice.py
++++ after/app/services/calendar_voice.py
+@@ -2998,6 +2998,30 @@
+             return None
+         return await self._apply_calendar_patch(turn, snapshot, transcript, context, adapter, request_context)
+ 
++    async def recover_unconfirmed_create(self, transcript, context, adapter, request_context, *, grounded_entities=None):
++        """Retain user evidence; only the existing prepare path can make pending."""
++        self.cleanup()
++        key = self._key(context)
++        if (self.schedule_query_only or not context.dialogue_ready or not context.device_id
++                or key in self._drafts or key in self._task_drafts or self.reminders.pending(context)):
++            return None
++        parsed = self._parse(transcript, partial=True)
++        if parsed.get('negated') or (parsed.get('invalid') and not parsed.get('verified_fields')):
++            return None
++        verified = parsed.get('verified_fields', parsed)
++        draft = {field: verified[field] for field in ('title', 'date', 'starts_at', 'ends_at',
++                 'repeat_frequency', 'repeat_until', 'repeat_weekdays') if verified.get(field)}
++        if parsed.get('unresolved_fields'):
++            draft['unresolved_fields'] = parsed['unresolved_fields']
++        title = (grounded_entities or {}).get('title')
++        if isinstance(title, str) and title and title in transcript:
++            draft['title'] = title
++        if not draft:
++            return None
++        draft.update(operation='create', state='COLLECTING_INFO', timezone=self.timezone,
++                     source_text=transcript, created=self._now())
++        return await self._advance_create_draft(draft, key, context, adapter, request_context)
++
+     async def start_recovered_create(self, operation, context, adapter, request_context):
+         request_context.check()
+         self.cleanup()
+@@ -3005,7 +3029,7 @@
+                 or self._key(context) in self._drafts
+                 or operation.feature != 'PA-01' or operation.action != 'create'):
+             return None
+-        draft = {'operation': 'create', 'state': 'COLLECTING_INFO',
++        draft = {'operation': 'create', 'state': 'COLLECTING_INFO', 'source_text': operation.source_text,
+                  'timezone': self.timezone, 'created': self._now()}
+         return await self._apply_calendar_patch(
+             SimpleNamespace(kind='supplement', entities=operation.entities),
+@@ -3029,11 +3053,14 @@
+         changes = {}
+         if initial:
+             parsed = self._parse(transcript, partial=True)
+-            if not parsed.get('invalid') and not parsed.get('negated'):
+-                changes.update({field: parsed[field] for field in (
++            verified = parsed.get('verified_fields', parsed)
++            if (not parsed.get('invalid') or parsed.get('verified_fields')) and not parsed.get('negated'):
++                changes.update({field: verified[field] for field in (
+                                     'date', 'starts_at', 'ends_at', 'repeat_frequency',
+                                     'repeat_until', 'repeat_weekdays')
+-                                if parsed.get(field)})
++                                if verified.get(field)})
++                if parsed.get('unresolved_fields'):
++                    changes['unresolved_fields'] = parsed['unresolved_fields']
+         if entities.title is not None:
+             if not entities.title.strip() or entities.title not in transcript:
+                 return None
+@@ -3283,6 +3310,32 @@
+         r'(sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem)\b)?\b'
+     )
+ 
++    @classmethod
++    def grounded_clock_annotation(cls, annotation, source):
++        """Compare clock components with existing parser; never assign AM/PM."""
++        matches = list(re.finditer(cls._CLOCK, annotation, re.I))
++        if not matches:
++            return False
++        residue = list(annotation)
++        wanted = []
++        for match in matches:
++            if not any(c.isalpha() or c == ':' for c in match.group()):
++                return False
++            hour, minute, part = match.groups()
++            if int(hour) > 23 or int(minute or 0) > 59:
++                return False
++            wanted.append((int(hour), int(minute or 0), cls._fold(part or '')))
++            residue[match.start():match.end()] = ' ' * (match.end()-match.start())
++        if any(not unicodedata.category(c).startswith(('P', 'Z')) for c in residue):
++            return False
++        available = [(int(m[1]), int(m[2] or 0), cls._fold(m[3] or ''))
++                     for m in re.finditer(cls._CLOCK, source, re.I)
++                     if any(c.isalpha() or c == ':' for c in m.group())]
++        # An omitted period remains unresolved. A supplied period must be quoted.
++        return any(all(a[:2] == b[:2] and (not a[2] or a[2] == b[2])
++                       for a, b in zip(wanted, available[i:i+len(wanted)]))
++                   for i in range(len(available)-len(wanted)+1))
++
+     async def _read_after_write(self, adapter, lookup, context, request_context):
+         started = time.monotonic()
+         trace_event('read_after_write', 'START', started_at=started, context=context)
+@@ -3432,6 +3485,14 @@
+         duration = re.search(r'\b(?:trong\s+)?(\d+)\s*(tiếng|tieng|ngày|ngay)\b', text, re.I)
+         if duration and self._fold(duration[2]) == 'ngay':
+             if recurrence.get('repeat_frequency') != 'DAILY' or not has_date or not 1 <= int(duration[1]) <= 366:
++                if not recurrence.get('repeat_frequency') and has_date and 1 <= int(duration[1]) <= 366:
++                    # Reject the recurrence as a whole, retaining independently
++                    # parsed fields from the existing evidence projection/parser.
++                    verified = self._parse(calendar_evidence_projection(text, (duration.span(),)), partial=True)
++                    return parsed({'invalid': True, 'verified_fields': {
++                        field: verified[field] for field in ('date', 'starts_at', 'ends_at')
++                        if verified.get(field) and not verified.get('invalid')},
++                        'unresolved_fields': ('repeat_frequency',)}, 'unclear_recurrence_count')
+                 return parsed({'invalid': True}, 'unclear_recurrence_count')
+             counted_until = (base + timedelta(days=int(duration[1])-1)).date().isoformat()
+             if recurrence.get('repeat_until') and recurrence['repeat_until'] != counted_until:
+@@ -3618,7 +3679,7 @@
+ 
+     @staticmethod
+     def _missing(draft):
+-        required = ['title', 'date', 'starts_at', 'ends_at']
++        required = list(dict.fromkeys(['title', 'date', *draft.get('unresolved_fields', ()), 'starts_at', 'ends_at']))
+         if draft.get('repeat_frequency'):
+             required.append('repeat_until')
+             if draft['repeat_frequency'] == 'WEEKLY':
+@@ -3633,6 +3694,7 @@
+             'ends_at': 'Lịch kết thúc lúc mấy giờ?',
+         }
+         prompts.update(repeat_until='Bạn muốn lặp đến ngày nào?',
++                       repeat_frequency='Bạn muốn lịch lặp theo quy luật nào?',
+                        repeat_weekdays='Bạn muốn lặp vào những thứ nào?')
+         return prompts[self._missing(draft)[0]]
+ 
+@@ -4178,6 +4240,19 @@
+                 update = self._parse(
+                     transcript if title_prefix else answer, partial=True,
+                     operation='followup' if title_prefix or field == 'title' else 'create')
++            if field == 'repeat_frequency' and update.get('repeat_frequency') and draft.get('source_text'):
++                update = self._parse(draft['source_text'] + ' ' + answer, partial=True)
++            if (field in ('starts_at', 'ends_at') and not revision
++                    and not update.get('starts_at') and not update.get('ends_at')
++                    and draft.get('source_text')):
++                # A period-only answer qualifies the original quoted range;
++                # neither assistant history nor model annotations supply clocks.
++                clocks = [m for m in re.finditer(self._CLOCK, draft['source_text'], re.I)
++                          if any(c.isalpha() or c == ':' for c in m.group())]
++                supplement = answer.strip(' ,.!?')
++                if len(clocks) == 2 and re.fullmatch(self._CLOCK, clocks[-1].group() + ' ' + supplement, re.I):
++                    update = self._parse('từ ' + clocks[0].group() + ' đến ' +
++                                         clocks[1].group() + ' ' + supplement, partial=True)
+             if update.get('invalid') or update.get('unclear_time'):
+                 return self._ask_missing(draft)
+             if field == 'title' and len(changes) == 1 and (
+@@ -4186,6 +4261,8 @@
+                 update.pop('ends_at', None)
+                 update.pop('date', None)
+             candidate = dict(draft)
++            if update.get('repeat_frequency'):
++                candidate.pop('unresolved_fields', None)
+             if field == 'repeat_until' and update.get('date') and not update.get('repeat_until'):
+                 update['repeat_until'] = update.pop('date')
+             for name in ('title', 'date', 'starts_at', 'ends_at', 'repeat_frequency', 'repeat_until',
+--- before/app/services/live_local.py
++++ after/app/services/live_local.py
+@@ -2088,6 +2088,7 @@
+         audio_context.check()
+         if not session.valid or session.key != request.key:
+             raise ValueError('Native session changed')
++        analysis = None
+         try:
+             choice = native_conversation_result(call, enabled=controls)
+             if choice is not None:
+@@ -2104,8 +2105,20 @@
+             results.append({'status': 'workflow_proposal' if write else 'workflow_read',
+                             'reply': reply or 'Bạn hãy làm rõ yêu cầu.',
+                             'terminal': write or request.tool_choice == 'required', 'mutated': False})
+-        except (ValueError, UnderstandingError):
+-            results.append({'status': 'validation_error', 'reply': 'Bạn hãy nói rõ đối tượng và thông tin cần xử lý.',
++        except (ValueError, UnderstandingError) as error:
++            recovery = None
++            if (analysis is None and controls and proposals and call.name == 'event_create_proposal'
++                    and 'event.create' in allowed_tools):
++                context = TrustedToolContext(session.key.user_id, session.key.session_id,
++                    voice_session_id, device_id=session.key.device_id, dialogue_ready=True,
++                    delegation_token=getattr(session, 'delegation_token', None),
++                    device_uid=getattr(getattr(session, '_proof', None), 'deviceUid', None),
++                    device_credential=(session._proof.credential.get_secret_value()
++                                       if getattr(session, '_proof', None) is not None else None))
++                recovery = await calendar_workflow.recover_unconfirmed_create(request.transcript, context,
++                    schedule, audio_context,
++                    grounded_entities=getattr(error, 'grounded_entities', None))
++            results.append({'status': 'validation_error', 'reply': recovery or 'Bạn hãy nói rõ đối tượng và thông tin cần xử lý.',
+                             'terminal': True, 'mutated': False})
+         finally:
+             if session.valid and session.key == request.key:
+--- before/tests/test_argument_recovery_31l10a13.py
++++ after/tests/test_argument_recovery_31l10a13.py
+@@ -0,0 +1,132 @@
++import asyncio
++import json
++from datetime import datetime
++from types import SimpleNamespace
++from zoneinfo import ZoneInfo
++
++import pytest
++from app.core.llm_config import LLMSettings
++from app.models.llm import ConversationKey, LLMRequest, NativeToolCall
++from app.personal_assistant.tool_registry import native_tool_analysis, native_tool_definitions
++from app.personal_assistant.understanding import UnderstandingError
++from app.services.audio_context import AudioContext
++from app.services.calendar_voice import CalendarVoiceWorkflow
++from app.services.live_local import handle_native_tool_calls
++
++TEXT = 'Tạo lịch tập thể dục từ 7 giờ đến 8 giờ mỗi ngày kéo dài 7 ngày bắt đầu từ ngày mai'
++
++def request(text=TEXT):
++    return LLMRequest(ConversationKey('9', 'recovery', '6'), 'turn', text, 'System', (), LLMSettings(),
++        tools=tuple(native_tool_definitions({'event.create'}, proposals=True, controls=True)), tool_choice='required')
++
++def call(title='Tập thể dục (7h-8h)', query='tập thể dục'):
++    return NativeToolCall('call', 'event_create_proposal', json.dumps({'title': title, 'query': query}))
++
++@pytest.mark.parametrize('title,query,text,expected', [
++    ('Tập thể dục (7h-8h)', 'tập thể dục', TEXT, 'tập thể dục'),
++    ('Đọc sách (19h-20h)', 'đọc sách', 'Tạo lịch đọc sách ngày mai từ 19 giờ đến 20 giờ', 'đọc sách'),
++    ('7h-8h', 'tập thể dục', TEXT, 'tập thể dục'),
++])
++def test_composite_title_uses_original_temporal_evidence(title, query, text, expected):
++    result = native_tool_analysis(call(title, query), request(text), {'event.create'}, proposals=True, controls=True)
++    assert result.operations[0].entities.title == expected
++    assert result.raw_input == text
++
++@pytest.mark.parametrize('title', ['Tập thể dục (9h-10h)', 'Tập thể dục khám bệnh', 'Tập thể dục (7h-8h tối)'])
++def test_no_unverified_annotation_is_discarded(title):
++    with pytest.raises((UnderstandingError, ValueError)):
++        native_tool_analysis(call(title), request(), {'event.create'}, proposals=True, controls=True)
++
++def test_validation_failure_retains_unconfirmed_user_evidence():
++    async def run():
++        req = request()
++        session = SimpleNamespace(valid=True, key=req.key, delegation_token='fixture')
++        flow = CalendarVoiceWorkflow(clock=lambda: datetime(2026, 12, 5, tzinfo=ZoneInfo('Asia/Ho_Chi_Minh')))
++        class NoBackend:
++            async def execute(self, *args, **kwargs):
++                pytest.fail('Invalid or incomplete arguments must not execute')
++        result = await handle_native_tool_calls(req, (call('Tập thể dục (9h-10h)'),),
++            AudioContext(deadline=None), session=session, schedule=NoBackend(), calendar_workflow=flow,
++            voice_session_id='recovery', allowed_tools={'event.create'}, proposals=True, controls=True)
++        assert result[0]['mutated'] is False
++        draft = next(iter(flow._drafts.values()))
++        assert draft['state'] == 'COLLECTING_INFO'
++        assert draft['title'] == 'tập thể dục'
++        assert draft['date'] == '2026-12-06'
++        assert draft['repeat_frequency'] == 'DAILY'
++        assert draft['repeat_until'] == '2026-12-12'
++        assert not draft.get('pending_id') and not draft.get('proof')
++        assert 'buổi nào' in result[0]['reply']
++    asyncio.run(run())
++
++@pytest.mark.parametrize('followup', ['Từ 7 giờ đến 8 giờ sáng', 'buổi sáng', 'Buổi sáng.'])
++def test_followup_finishes_existing_draft_without_repeating_title_or_date(followup):
++    async def run():
++        from app.personal_assistant.tool_boundary import TrustedToolContext
++        flow = CalendarVoiceWorkflow(clock=lambda: datetime(2026, 12, 5, tzinfo=ZoneInfo('Asia/Ho_Chi_Minh')))
++        ctx = TrustedToolContext('9', 'recovery', 'recovery', device_id='6', delegation_token='fixture', dialogue_ready=True)
++        class Adapter:
++            calls = []
++            async def execute(self, tool, *args, **kwargs):
++                self.calls.append(tool)
++                assert tool == 'event.check_conflict'
++                return SimpleNamespace(status='SUCCESS', data={'has_conflict':False, 'conflict_version':'a'*64})
++            async def prepare_confirmation(self, *args):
++                return {'pending_id': 'new-pending'}
++        adapter = Adapter()
++        await flow.recover_unconfirmed_create(TEXT, ctx, adapter, AudioContext(deadline=None),
++            grounded_entities={'title': 'tập thể dục'})
++        from app.services.live_local import handle_local_voice_transcript
++        session = SimpleNamespace(valid=True, key=request().key, delegation_token='fixture')
++        reply = await handle_local_voice_transcript(session, followup, AudioContext(deadline=None),
++            adapter, flow, 'recovery', native_mode=True)
++        draft = flow._drafts[flow._key(ctx)]
++        assert draft['state'] == 'WAITING_CONFIRMATION'
++        assert draft['title'] == 'tập thể dục'
++        assert draft['starts_at'].startswith('2026-12-06T07:00')
++        assert draft['ends_at'].startswith('2026-12-06T08:00')
++        assert draft['recurrence_rule'] == 'FREQ=DAILY;UNTIL=20261212T165959Z'
++        assert reply and adapter.calls == ['event.check_conflict']
++        await flow.handle('Từ chối', ctx, adapter, AudioContext(deadline=None))
++        assert not flow._drafts
++    asyncio.run(run())
++
++def test_recovery_does_not_replace_pending_or_cross_session():
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    flow = CalendarVoiceWorkflow()
++    ctx = TrustedToolContext('9', 'recovery', 'ws', device_id='6', dialogue_ready=True)
++    other = TrustedToolContext('10', 'other', 'ws', device_id='7', dialogue_ready=True)
++    pending = {'state':'WAITING_CONFIRMATION', 'created':flow._now(), 'pending_id':'keep'}
++    flow._drafts[flow._key(other)] = pending
++    asyncio.run(flow.recover_unconfirmed_create(TEXT, ctx, None, AudioContext(deadline=None),
++        grounded_entities={'title':'tập thể dục'}))
++    first = flow._drafts[flow._key(ctx)]
++    assert asyncio.run(flow.recover_unconfirmed_create(TEXT, ctx, None, AudioContext(deadline=None))) is None
++    assert flow._drafts[flow._key(ctx)] is first
++    assert flow._drafts[flow._key(other)] is pending
++
++@pytest.mark.parametrize('annotation', ['(7h-8h)', '(9h-10h)', '(7h-8h tối)', '(7)', '(8h-7h)'])
++def test_annotation_does_not_supply_period_or_reverse_time(annotation):
++    assert CalendarVoiceWorkflow.grounded_clock_annotation(annotation, TEXT) == (annotation == '(7h-8h)')
++
++def test_unclear_recurrence_preserves_verified_date_and_asks_recurrence():
++    async def run():
++        from app.personal_assistant.tool_boundary import TrustedToolContext
++        flow = CalendarVoiceWorkflow(clock=lambda: datetime(2026,12,5,tzinfo=ZoneInfo('Asia/Ho_Chi_Minh')))
++        ctx = TrustedToolContext('9','partial','ws',device_id='6',dialogue_ready=True)
++        text = 'Tạo lịch đọc sách từ 4h đến 5h trong 7 ngày, bắt đầu từ ngày mai.'
++        parsed = flow._parse(text, partial=True)
++        assert parsed.get('invalid')  # Unresolved frequency is never guessed.
++        reply = await flow.recover_unconfirmed_create(text,ctx,None,AudioContext(deadline=None),
++            grounded_entities={'title':'đọc sách'})
++        draft = flow._drafts[flow._key(ctx)]
++        assert draft['date'] == '2026-12-06'
++        assert not draft.get('repeat_frequency') and not draft.get('pending_id')
++        assert 'lặp' in reply and 'ngày nào' not in reply
++        reply = await flow.handle('Hằng ngày', ctx, None, AudioContext(deadline=None))
++        draft = flow._drafts[flow._key(ctx)]
++        assert draft['date'] == '2026-12-06'
++        assert draft['repeat_frequency'] == 'DAILY'
++        assert draft['repeat_until'] == '2026-12-12'
++        assert 'buổi nào' in reply
++    asyncio.run(run())

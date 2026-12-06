@@ -2,6 +2,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
+  ArrayMaxSize,
+  IsObject,
   IsBoolean,
   IsIn,
   IsInt,
@@ -415,6 +417,12 @@ export class CreatePlanDto {
   sessions?: CreatePlanSessionSeedDto[];
 }
 
+export class AdditionalPlanSessionDto {
+  @IsString() @MinLength(1) @MaxLength(255) title!: string;
+  @IsISO8601() starts_at!: string;
+  @IsISO8601() ends_at!: string;
+}
+
 export class SavedPlanSlotDto {
   @Matches(/^[1-9]\d{0,18}$/)
   task_id!: string;
@@ -427,6 +435,11 @@ export class SavedPlanSlotDto {
 }
 
 export class UpdatePlanDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(365)
+  @ValidateNested({each:true}) @Type(()=>AdditionalPlanSessionDto)
+  additional_sessions?: AdditionalPlanSessionDto[];
+  @IsOptional() @IsArray() @ArrayMaxSize(365) @IsString({each:true})
+  remove_session_ids?: string[];
   @IsOptional() @Matches(/^[a-f0-9]{64}$/) source_version?: string;
   @IsOptional()
   @Matches(/^[a-f0-9]{64}$/)

@@ -184,6 +184,17 @@ def _dates(temporal, reference, *, is_end=False):
         if month[1] != 'này':
             year, number = (year + 1, 1) if number == 12 else (year, number + 1)
         result = date(year, number, monthrange(year, number)[1] if is_end else 1).isoformat()
+    if result is None:
+        # Calendar already supports spoken day/month and reference-year rules.
+        # Only accept a single boundary; never select one date from a range.
+        from app.services.calendar_voice import CalendarVoiceWorkflow
+        calendar = CalendarVoiceWorkflow(clock=lambda: reference, timezone=str(reference.tzinfo))
+        folded = calendar._fold(temporal.raw)
+        spans = list(calendar._SAVED_RANGE.finditer(folded))
+        if len(spans) == 1:
+            start, _, _ = calendar._saved_range(folded)
+            if start is not None:
+                result = start.date().isoformat()
     clock = _clock(raw)
     if temporal.time and (clock is None or clock.strftime('%H:%M') != temporal.time):
         raise UnderstandingError('ungrounded_planning_time')

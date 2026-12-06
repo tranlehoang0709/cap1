@@ -1,0 +1,99 @@
+{
+  "level": "Real Gemma Required selection + validation + Backend read/proposal, NO mutation or device E2E",
+  "cases": [
+    {
+      "case": "query",
+      "input": "Tôi có những kế hoạch nào?",
+      "expected": "planning_query",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=3924, output_tokens=26, total_tokens=3950)",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "attribute": "summary",
+            "query": "những kế hoạch của tôi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Kế hoạch: FixturePlanninga2b252 (active), 0%; Ôn tập tiếng Anh (active), 0%; plan-d171219d (active), 0%; plan-a1ce0d43 (active), 0%; plan-638f8afe (active), 0%; plan-9c63a5aa (active), 0%; plan-adbe0235 (active), 0%; plan-de7a04cd (active), 0%",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 48219.25
+    },
+    {
+      "case": "create",
+      "input": "Lập kế hoạch học đàn 3 buổi, mỗi buổi 30 phút, chỉ buổi chiều, từ ngày 28/12/2026 đến ngày 30/12/2026.",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=3965, output_tokens=106, total_tokens=4071)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 30,
+            "period_text": "từ ngày 28/12/2026 đến ngày 30/12/2026",
+            "planning": {
+              "planning_type": "date_range"
+            },
+            "query": "lập kế hoạch học đàn",
+            "session_count": 3,
+            "sessions_per_week": 1,
+            "start": {
+              "date": "28/12/2026"
+            }
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 55457.76,
+      "validation_error": {
+        "type": "ValidationError",
+        "detail": "2 validation errors for Entities\nstart.raw\n  Field required [type=missing]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nstart.date\n  String should match pattern '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' [type=string_pattern_mismatch]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_pattern_mismatch"
+      }
+    }
+  ],
+  "title": "FixturePlanning7818d6",
+  "session": "acb37a821b62497e97f06bdfbce34755",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "status": "PARTIAL_NATIVE_ARGUMENTS",
+  "http_trace": [
+    [
+      "plan.query",
+      200
+    ]
+  ]
+}

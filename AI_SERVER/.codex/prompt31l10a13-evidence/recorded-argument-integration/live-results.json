@@ -1,0 +1,50 @@
+[
+  {
+    "case": "missing",
+    "input": "Hello Tạo lịch cho tao lịch tập thể dục Từ 7 giờ đến 8 giờ mỗi ngày kéo dài 7 ngày bắt đầu từ ngày mai",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"title\": \"T\\u1eadp th\\u1ec3 d\\u1ee5c (7h-8h)\", \"query\": \"t\\u1eadp th\\u1ec3 d\\u1ee5c\", \"period_text\": \"7 ng\\u00e0y b\\u1eaft \\u0111\\u1ea7u t\\u1eeb ng\\u00e0y mai\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch bắt đầu lúc mấy giờ, buổi nào?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Lịch bắt đầu lúc mấy giờ, buổi nào?",
+    "complete": true,
+    "injected_recorded_call": true,
+    "elapsed_s": 0.019965800000022682,
+    "inferences": 0,
+    "ttft_s": [],
+    "http_trace": [],
+    "drafts": [
+      {
+        "state": "COLLECTING_INFO",
+        "title": "tập thể dục"
+      }
+    ],
+    "followup": {
+      "input": "Buổi sáng.",
+      "reply": "Lịch tập thể dục hằng ngày, ngày mai, từ 7 giờ đến 8 giờ, đến ngày 2026-12-12, 7 buổi. Bạn xác nhận lưu chứ?",
+      "inferences": 0,
+      "elapsed_s": 0.48142989999996644,
+      "drafts": [
+        {
+          "state": "WAITING_CONFIRMATION",
+          "title": "tập thể dục",
+          "starts_at": "2026-12-06T07:00:00+07:00",
+          "ends_at": "2026-12-06T08:00:00+07:00",
+          "recurrence_rule": "FREQ=DAILY;UNTIL=20261212T165959Z",
+          "pending_id": "953690d7-ef39-4bdf-830a-dc1d33c2fe12"
+        }
+      ]
+    },
+    "decline": "Đã dừng yêu cầu đang chờ."
+  }
+]

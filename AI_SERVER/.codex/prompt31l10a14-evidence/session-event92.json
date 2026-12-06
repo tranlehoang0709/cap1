@@ -1,0 +1,19 @@
+{
+  "owner": "9",
+  "device": "6",
+  "session": "d3a232b2744b4fd282d900b19a53b8c3",
+  "websocket_session": "3805fc9f47e04e99bf56e47fb59817aa",
+  "grants": [
+    {
+      "userId": "9",
+      "deviceId": "6",
+      "sessionId": "d3a232b2744b4fd282d900b19a53b8c3",
+      "expiresAt": "2026-12-06T02:10:11.610045+00:00",
+      "mode": "development",
+      "allowReconnect": true,
+      "scopes": [
+        "event.create"
+      ]
+    }
+  ]
+}

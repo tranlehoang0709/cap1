@@ -1,0 +1,109 @@
+[
+  {
+    "case": "update",
+    "transcript": "Sửa lịch FixtureThoai574dc9 ngày 25/12/2026 thành 9 giờ đến 10 giờ sáng",
+    "expected": "event_update_proposal",
+    "fixture_id": "95",
+    "catalog": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query",
+      "event_create_proposal",
+      "event_update_proposal",
+      "event_delete_proposal",
+      "conversation_reply",
+      "clarification_request",
+      "unsupported_request"
+    ],
+    "finish_reason": "tool_calls",
+    "usage": {
+      "input_tokens": 2214,
+      "output_tokens": 71,
+      "total_tokens": 2285
+    },
+    "calls": [
+      {
+        "name": "event_update_proposal",
+        "arguments": {
+          "changes": {
+            "start_text": "9 giờ sáng",
+            "end_text": "10 giờ sáng"
+          },
+          "reference_text": "FixtureThoai574dc9",
+          "target_selector": {
+            "date_text": "25/12/2026"
+          }
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "status": "validation_error",
+        "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "states": [],
+    "selection_pass": true,
+    "proposal_pass": false,
+    "elapsed_ms": 31511.66
+  },
+  {
+    "case": "delete",
+    "transcript": "Xóa lịch FixtureThoai574dc9 ngày 25/12/2026",
+    "expected": "event_delete_proposal",
+    "fixture_id": "95",
+    "catalog": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query",
+      "event_create_proposal",
+      "event_update_proposal",
+      "event_delete_proposal",
+      "conversation_reply",
+      "clarification_request",
+      "unsupported_request"
+    ],
+    "finish_reason": "tool_calls",
+    "usage": {
+      "input_tokens": 2204,
+      "output_tokens": 54,
+      "total_tokens": 2258
+    },
+    "calls": [
+      {
+        "name": "event_delete_proposal",
+        "arguments": {
+          "occurrence_scope": "single",
+          "target_selector": {
+            "date_text": "25/12/2026",
+            "title": "FixtureThoai574dc9"
+          }
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "status": "validation_error",
+        "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "states": [],
+    "selection_pass": true,
+    "proposal_pass": false,
+    "elapsed_ms": 30464.63
+  }
+]

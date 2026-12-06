@@ -1,0 +1,23 @@
+{
+  "command": [
+    "npx.cmd",
+    "jest",
+    "--runInBand",
+    "test/planning-timezone.spec.ts",
+    "test/planning-contract.spec.ts",
+    "test/planning-commit.spec.ts",
+    "test/saved-plan-update.spec.ts",
+    "test/saved-plan-cancellation.spec.ts",
+    "test/deadline-warning.spec.ts",
+    "test/planning-development-authorization.spec.ts",
+    "test/planning-context.spec.ts",
+    "test/shared-semantic-plan-31l8a.spec.ts",
+    "test/pa-tri-logic.spec.ts",
+    "test/planning-receipt.spec.ts",
+    "test/planning-query.spec.ts"
+  ],
+  "return_code": 0,
+  "duration_seconds": 11.472379400001955,
+  "stdout": "",
+  "stderr": "\nTest Suites: 12 passed, 12 total\nTests:       82 passed, 82 total\nSnapshots:   0 total\nTime:        10.178 s, estimated 16 s\nRan all test suites matching test/planning-timezone.spec.ts|test/planning-contract.spec.ts|test/planning-commit.spec.ts|test/saved-plan-update.spec.ts|test/saved-plan-cancellation.spec.ts|test/deadline-warning.spec.ts|test/planning-development-authorization.spec.ts|test/planning-context.spec.ts|test/shared-semantic-plan-31l8a.spec.ts|test/pa-tri-logic.spec.ts|test/planning-receipt.spec.ts|test/planning-query.spec.ts.\n"
+}

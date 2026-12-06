@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from httpx import HTTPError
 from app.personal_assistant.confirmation import (
     ConfirmationKind, classify_confirmation, confirmation_scope, normalize_confirmation, pending_stop_control,
+    native_confirmation_for,
 )
 from app.personal_assistant.semantic_roles import has_explicit_question_or_conditional_form
 import re
@@ -634,7 +635,7 @@ class ReminderVoiceFlow:
         text = normalize_confirmation(transcript)
         draft = self.pending(context)
         if draft and 'series_rows' in draft and not other_pending:
-            decision = classify_confirmation(transcript)
+            decision = native_confirmation_for(request_context,'reminder') or classify_confirmation(transcript)
             if decision in (ConfirmationKind.CONFIRM, ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
                 if draft['state'] == 'RECONCILING':
                     return ('Chưa rõ kết quả nhắc cả chuỗi.')
@@ -642,7 +643,7 @@ class ReminderVoiceFlow:
                     return await self._confirm_series(draft, context, adapter, request_context)
                 return await self._reject(draft, context, adapter, request_context)
         if draft and 'plan_reminder_queue' in draft and not other_pending:
-            decision = classify_confirmation(transcript)
+            decision = native_confirmation_for(request_context,'reminder') or classify_confirmation(transcript)
             if decision in (ConfirmationKind.REJECT,ConfirmationKind.CANCEL) or re.fullmatch(
                     r'(?:huy|dung) (?:toan bo|ca) (?:chuoi|cac yeu cau)',text):
                 self.disconnect(context)
@@ -676,7 +677,7 @@ class ReminderVoiceFlow:
                 r'^(?:hay )?(?:xem|doc|liet ke|kiem tra)\b', text) and not explicit:
             return None
         control = pending_stop_control(transcript)
-        confirm = classify_confirmation(transcript, allow_bare_no=bool(draft and not other_pending))
+        confirm = native_confirmation_for(request_context,'reminder') or classify_confirmation(transcript, allow_bare_no=bool(draft and not other_pending))
         offset = self._offset(text)
         query = re.fullmatch(
             r'(?:hay )?(?:xem|doc|liet ke|kiem tra) (?:cac |danh sach )?nhac nho'

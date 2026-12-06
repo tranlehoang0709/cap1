@@ -49,6 +49,177 @@ class PlanningVoiceFlow:
         self.clock = clock
         self.calendar = calendar
 
+    async def native_operation(self, analysis, context, *, tool_context, adapter):
+        try:
+            return await self._native_operation(analysis,context,tool_context=tool_context,adapter=adapter)
+        except (BackendError,PermissionError,TimeoutError):
+            return 'Chưa xác minh được dữ liệu hoặc quyền Planning. Chưa lưu thay đổi; bản nháp hợp lệ vẫn được giữ.'
+
+    async def _native_operation(self, analysis, context, *, tool_context, adapter):
+        """Registry-validated semantics reuse the one engine and saved-plan workflow."""
+        from dataclasses import replace
+        from app.personal_assistant.planning_semantic import PlanningSemantic,_PlanningDetails,_dates,_clock
+        from app.personal_assistant.schema import Interpretation
+        operation=analysis.operations[0]
+        current=self.engine.current
+        metadata=operation.planning or {}
+        reference=operation.entities.target_query
+        referenced_id=None
+        referenced_result=None
+        if metadata.get('reference_text'):
+            _,item=self.calendar._recent_item(tool_context,self.calendar._command(metadata['reference_text']),'plan')
+            from types import SimpleNamespace
+            referenced_result=await adapter.execute('plan.query',SimpleNamespace(reference=None,include_sessions=operation.action=='query'),tool_context,
+                operation_id='op1',request_context=context)
+            plans=(referenced_result.data or {}).get('plans',[]) if referenced_result.status=='SUCCESS' else []
+            if item is None:
+                # A native selector may quote a concrete name in reference_text.
+                # Resolve only an exact, unique owned name; pronouns still need
+                # the verified conversation snapshot and never select by guess.
+                matches=[p for p in plans if str(p.get('user_id'))==tool_context.user_id
+                    and self.calendar._command(p['title'])==self.calendar._command(metadata['reference_text'])]
+                if len(matches)!=1:return 'Bạn hãy chọn kế hoạch trong danh sách vừa xem hoặc nêu rõ tên kế hoạch.'
+                item=matches[0]
+            matched=next((p for p in plans if str(p.get('id'))==str(item['id'])
+                and str(p.get('user_id'))==tool_context.user_id),None)
+            if not matched:return 'Kế hoạch vừa nhắc chưa được Backend xác minh trong phiên này. Bạn muốn chọn kế hoạch nào?'
+            referenced_id=str(matched['id']);reference=matched['title']
+        if operation.action=='query':
+            from types import SimpleNamespace
+            attr=metadata.get('attribute','summary')
+            window=None
+            if metadata.get('period_text'):
+                raw=metadata['period_text']
+                window=self.calendar._pa08_window(self.calendar._fold(raw),raw,default_today=False)
+                if not window:return 'Bạn muốn xem kế hoạch trong ngày hoặc khoảng thời gian nào?'
+            session_attributes=('sessions','next_session','unfinished','completed')
+            result=referenced_result or await adapter.execute('plan.query',SimpleNamespace(reference=reference,
+                include_sessions=bool(window) or attr in session_attributes),tool_context,
+                operation_id='op1',request_context=context)
+            if result.status!='SUCCESS':return 'Chưa truy xuất được kế hoạch từ Backend.'
+            plans=(result.data or {}).get('plans',[])
+            target=reference
+            if referenced_id:plans=[p for p in plans if str(p.get('id'))==referenced_id]
+            elif target:plans=[p for p in plans if self.calendar._fold(p.get('title',''))==self.calendar._fold(target)]
+            status=metadata.get('status')
+            if status:plans=[p for p in plans if p.get('status')==status]
+            else:plans=[p for p in plans if p.get('status')!='cancelled']
+            if attr=='overdue':plans=[p for p in plans if p.get('end_date') and p['end_date']<self.clock().date().isoformat() and p.get('status')=='active']
+            if window:
+                left,right=window[:2]
+                if attr in ('deadline','overdue'):
+                    plans=[p for p in plans if p.get('end_date') and left.date().isoformat()<=p['end_date']<=(right-timedelta(microseconds=1)).date().isoformat()]
+                else:
+                    def in_window(session):
+                        raw=session.get('starts_at') or session.get('due_at')
+                        if not raw:return False
+                        start=datetime.fromisoformat(raw.replace('Z','+00:00'))
+                        end=datetime.fromisoformat(session['ends_at'].replace('Z','+00:00')) if session.get('ends_at') else start+timedelta(microseconds=1)
+                        return start<right and end>left
+                    plans=[{**p,'sessions':[s for s in p.get('sessions',[]) if in_window(s)]} for p in plans]
+                    if not target:plans=[p for p in plans if p['sessions']]
+                    if attr=='summary':attr='sessions'
+            if not plans:
+                self.calendar.forget_recent_query(tool_context)
+                return 'Không tìm thấy kế hoạch phù hợp trong phạm vi truy vấn.'
+            if (len(plans)>1 or not target) and attr not in (*session_attributes,'deadline') and not (window and attr=='progress'):
+                self.calendar.remember_recent_query(tool_context,'plan',plans)
+                return 'Kế hoạch: '+'; '.join(f"{p['title']} ({p['status']}), {p.get('progress_percent',0)}%" for p in plans[:10])
+            self.calendar.remember_recent_query(tool_context,'plan',plans)
+            if window and attr=='progress':
+                return '; '.join(f"{p['title']}, trong khoảng bạn hỏi: {sum(s.get('status')=='completed' for s in p.get('sessions',[]))}/{len(p.get('sessions',[]))} buổi hoàn thành" for p in plans)
+            if attr in session_attributes:
+                sessions=[{**s,'plan_title':p['title']} for p in plans for s in p.get('sessions',[])]
+                if attr=='completed':sessions=[s for s in sessions if s.get('status')=='completed']
+                elif attr in ('unfinished','next_session'):sessions=[s for s in sessions if s.get('status') not in ('completed','cancelled')]
+                if attr=='next_session':sessions=sorted([s for s in sessions if s.get('starts_at') and datetime.fromisoformat(s['starts_at'].replace('Z','+00:00'))>=self.clock()],key=lambda s:s['starts_at'])[:1]
+                if not sessions:return 'Không có buổi phù hợp với thông tin bạn hỏi.'
+                def spoken(value):
+                    return (datetime.fromisoformat(value.replace('Z','+00:00'))
+                        .astimezone(ZoneInfo(self.calendar.timezone)).strftime('%d/%m/%Y %H:%M')) if value else 'chưa đặt giờ'
+                def timing(session):
+                    if session.get('starts_at'):return f"{spoken(session['starts_at'])} đến {spoken(session.get('ends_at'))}"
+                    return 'hạn '+spoken(session['due_at']) if session.get('due_at') else 'chưa đặt giờ'
+                return '; '.join(f"{s['plan_title']}, buổi {s.get('session_number')}: {s.get('title','')}, {timing(s)}, {s.get('status')}" for s in sessions[:10])
+            if attr=='deadline':return '; '.join(f"Kế hoạch {p['title']}, hạn kết thúc {p.get('end_date') or p.get('target_end_at') or 'chưa đặt'}." for p in plans)
+            plan=plans[0]
+            return f"Kế hoạch {plan['title']}: {plan.get('completed_sessions',0)}/{plan.get('total_sessions',0)} buổi hoàn thành, tiến độ {plan.get('progress_percent',0)}%, hạn {plan.get('end_date') or 'chưa đặt'}."
+        if operation.action=='create':
+            details=_PlanningDetails.model_validate(operation.planning or {'planning_type':'date_range'})
+            incoming,schedule=PlanningSemantic.validate_proposal(
+                Interpretation(scope='pa',operations=[operation.model_copy(deep=True)]),details,
+                operation.source_text,self.clock(),analysis.timezone,analysis.model)
+            if current and self.engine._saved is None and current.dialogue.confirmation!='DECLINED':
+                previous=current.dialogue.analysis.operations[0]
+                values=previous.entities.model_dump(exclude_none=True,exclude_defaults=True)
+                values.update(incoming.operations[0].entities.model_dump(exclude_none=True,exclude_defaults=True))
+                operation=incoming.operations[0].model_copy(update={'entities':Entities.model_validate(values),
+                    'source_text':previous.source_text+'\n'+operation.source_text})
+                incoming=incoming.model_copy(update={'operations':[operation],'raw_input':operation.source_text})
+                patch=details.model_fields_set
+                schedule=replace(current.schedule,**{k:getattr(schedule,k) for k in (
+                    'required_period','wake_time','sleep_time','required_window','forbidden','activities','consider_conflicts')
+                    if {'required_period':'required_period','wake_time':'wake_evidence','sleep_time':'sleep_evidence',
+                        'required_window':'required_window','forbidden':'excluded','activities':'activities',
+                        'consider_conflicts':'conflict_evidence'}[k] in patch})
+            updated=await self.engine.propose(incoming,schedule,request_context=context,
+                expected_revision=current.revision if current else None)
+            return format_draft(updated,max_slots=5)
+        if not self.calendar or not adapter.supports('planning.commit'):
+            return 'Phiên này chưa có quyền thay đổi kế hoạch.'
+        entities=operation.entities
+        if not reference:return 'Bạn muốn thao tác với kế hoạch nào?'
+        if self.calendar.has_task_draft(tool_context):return 'Bạn hãy xử lý đề xuất kế hoạch đang chờ trước.'
+        fields={'reference':reference}
+        if referenced_id:fields['plan_id']=referenced_id
+        metadata=operation.planning or {}
+        if operation.action in ('cancel','delete'):
+            if metadata.get('session_number'):
+                fields.update(cancel_scope='session',session_number=metadata['session_number'])
+            elif metadata.get('scope_text'):
+                if metadata.get('cancel_scope')=='remaining':
+                    fields['cancel_scope']='remaining'
+                else:
+                # Reuse cancellation scope interpretation owned by the existing workflow.
+                    reply=await self.calendar.start_saved_plan_cancellation(operation.source_text,tool_context,adapter,context)
+                    if reply is not None:return reply
+                    return 'Bạn muốn hủy một buổi hay phần còn lại? Các buổi đã hoàn thành được giữ nguyên.'
+            else:
+                return 'Bạn muốn hủy buổi số mấy hay phần còn lại của kế hoạch?'
+        else:
+            if entities.reschedule_requested:
+                return await self.calendar.start_saved_plan_update(operation.source_text,tool_context,adapter,context,
+                    operation=operation,planning_engine=self.engine,
+                    **({'verified_target':{'id':referenced_id,'title':reference}} if referenced_id else {}))
+            fields.update({k:v for k,v in (('title',entities.title),('description',entities.content)) if v is not None})
+            if metadata.get('session_number'):
+                if not entities.start or not entities.end:return 'Bạn hãy nêu ngày và cả giờ bắt đầu, kết thúc của buổi cần dời.'
+                raw=operation.source_text
+                parsed=self.calendar._parse(raw,partial=True,operation='update')
+                if not all(parsed.get(k) for k in ('date','starts_at','ends_at')):
+                    return 'Ngày giờ của buổi cần dời chưa rõ.'
+                fields.update(session_number=metadata['session_number'],starts_at=parsed['starts_at'],ends_at=parsed['ends_at'])
+            else:
+                for name,value in (('start_date',entities.start),('end_date',entities.end or entities.deadline)):
+                    if value:
+                        if value.time or _clock(value.raw):
+                            return 'Thông tin có giờ cụ thể. Bạn muốn dời buổi số mấy, hay xếp lại lịch của kế hoạch? Chưa thay đổi dữ liệu.'
+                        day=_dates(value,self.clock(),is_end=name=='end_date')
+                        if not day.date:return 'Ngày thay đổi chưa rõ. Kế hoạch chưa thay đổi.'
+                        fields[name]=day.date
+            if entities.session_count is not None:
+                snapshot=await adapter.saved_plan_update('prepare',{'reference':reference,'snapshot_only':True},tool_context,context)
+                if not snapshot or not snapshot.get('version'):return 'Chưa xác định duy nhất được kế hoạch cần đổi số buổi.'
+                slots,removed,reason=await self.engine.resize_saved(snapshot,entities.session_count,
+                    reference=self.clock(),zone=_ZONE,request_context=context)
+                if reason:return reason
+                fields.update(total_sessions=entities.session_count,additional_sessions=list(slots),
+                    remove_session_ids=list(removed),source_version=snapshot['version'])
+            if len(fields)==1:return 'Bạn muốn thay đổi tên, deadline hay lịch thực hiện nào?'
+        draft={'created':self.calendar._now(),'saved_plan':fields}
+        self.calendar._task_drafts[self.calendar._key(tool_context)]=draft
+        return await self.calendar._prepare_saved_plan(draft,tool_context,adapter,context,planning_engine=self.engine)
+
     async def read_availability(self, text, context, *, operation=None, schedule=None):
         normalized = normalize_confirmation(text)
         match = _FREE.fullmatch(normalized) or _FREE_QUESTION.fullmatch(normalized)
@@ -134,6 +305,8 @@ class PlanningVoiceFlow:
 
     async def handle(self, text, context, *, other_pending=False, proposal=None, reminder_offset=None,
                      tool_context=None, adapter=None):
+        from app.personal_assistant.confirmation import native_confirmation_for
+        native_decision=native_confirmation_for(context,'planning')
         if proposal is None:
             availability = await self.read_availability(text,context)
             if availability is not None:
@@ -177,12 +350,13 @@ class PlanningVoiceFlow:
                     self.engine.set_reminder_offset(updated.revision, reminder_offset)
                     return format_draft(updated,max_slots=3) + f' Nhắc trước mỗi buổi {reminder_offset} phút, với xác nhận riêng sau khi lưu.'
                 return format_draft(updated,max_slots=3)
-            decision = planning_control(text)
+            decision = native_decision or planning_control(text)
             accepts_conflict = bool(draft.conflict_proposal and planning_conflict_consent(text))
             if decision == ConfirmationKind.CONFIRM and draft.conflict_proposal and not accepts_conflict:
                 return 'Phương án có lịch trùng. Bạn có muốn lưu dù trùng lịch không?'
             if decision == ConfirmationKind.CONFIRM or accepts_conflict:
-                self.engine.confirm(draft.revision, text)
+                if native_decision is None:self.engine.confirm(draft.revision, text)
+                else:self.engine.confirm(draft.revision, text, decision=native_decision)
                 context.business_result = {'reference': ('planning', draft.dialogue.correlation_id,draft.revision),
                                            'status': 'UNKNOWN', 'backend': None}
                 plan_id = await self.engine.save(draft.revision, reference_time=now, request_context=context)
@@ -192,7 +366,7 @@ class PlanningVoiceFlow:
             if decision in {ConfirmationKind.REJECT, ConfirmationKind.CANCEL}:
                 context.business_result = {'reference': ('planning', draft.dialogue.correlation_id,draft.revision),
                                            'status': 'REJECTED', 'backend': None}
-                return format_draft(self.engine.decline(draft.revision, text))
+                return format_draft(self.engine.decline_pending(draft.revision, decision))
             if not _FOLLOWUP.search(normalized):
                 return None
             if draft.dialogue.analysis.model == 'direct':

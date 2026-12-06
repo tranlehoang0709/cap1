@@ -1,0 +1,56 @@
+{
+  "status": "PASS_INTEGRATION; XIAOZHI_E2E_PENDING",
+  "python": {
+    "passed": 190,
+    "safety_xfailed": 3,
+    "legacy_delete_failures": 9,
+    "legacy_failure_reason": "old fixtures pass AudioContext=None; existing live_local line179 unchanged by this task"
+  },
+  "backend": {
+    "passed": 66,
+    "legacy_failed": 1,
+    "legacy_failure_reason": "calendar-voice-write-gate expects403 but invalid CREATE conflict contract rejected400 before write gate",
+    "build": "PASS"
+  },
+  "native_live": {
+    "requests": 7,
+    "final_update": "PASS_NATIVE_BACKEND_INTEGRATION",
+    "final_delete": "PASS_NATIVE_BACKEND_INTEGRATION",
+    "general_chat": "PASS_SMOKE",
+    "update_ms": 33309.21,
+    "delete_ms": 36907.38,
+    "confirmation": "automated only on synthetic fixture95, not physical user E2E"
+  },
+  "database": {
+    "tables": 37,
+    "fixture_ids": [
+      93,
+      94,
+      95
+    ],
+    "protected_ids": [
+      89,
+      90,
+      91,
+      92
+    ],
+    "fixture_results": "93 single update time/date/title then declined delete then confirmed soft delete;94 single occurrence update, series rename keeping overrides, moved occurrence delete, series delete;95 real Gemma native update/delete with committed receipts"
+  },
+  "not_tested": [
+    "physical Xiaozhi UPDATE/DELETE",
+    "full natural multi-turn semantic edit selection",
+    "real fixture reminder synchronization/delivery on these new fixtures",
+    "new duplicate execution after UPDATE/DELETE via live Gemma"
+  ],
+  "limits": [
+    "No production rights",
+    "grant expires 2026-12-06 09:10:11 UTC+7; not extended",
+    "3 global text-only safety xfails remain",
+    "no full regression"
+  ],
+  "technical_debt": [
+    "Legacy fixture failures above",
+    "pending semantic patch beyond existing direct collecting path remains limited",
+    "normalization currently Calendar-specific contract atop shared Registry/Bridge; other domains need separate acceptance"
+  ]
+}

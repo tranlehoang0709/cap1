@@ -28,10 +28,11 @@ def analysis(action='create', content='Tôi thích uống trà', query=None, dep
 
 
 class MemoryAdapter:
-    def __init__(self, *, ack=True, fail_at=None, wrong_owner=False):
+    def __init__(self, *, ack=True, fail_at=None, wrong_owner=False, memory_category='personal_information'):
         self.calls = []
         self.ack = ack
         self.fail_at, self.wrong_owner = fail_at, wrong_owner
+        self.memory_category = memory_category
         self.entered = self.release = None
 
     def supports(self, tool):
@@ -51,7 +52,7 @@ class MemoryAdapter:
             await self.release.wait()
         if tool == 'memory.query':
             data = dict(query_digest=query_digest(args.query), items=[dict(id='m' + str(i), owner_user_id='other' if self.wrong_owner else 'u',
-                category='preference', content='thích cà phê ' + str(i), consent_to_store=True,
+                category=self.memory_category, content='thích cà phê ' + str(i), consent_to_store=True,
                 consent_to_use=True, active=True, sensitivity_reviewed=True, relevance=1.0, revision=1) for i in (1, 2)])
         else:
             data = dict(owner_user_id=context.user_id, memory_id=getattr(args, 'memory_id', 'new-memory'),
@@ -149,6 +150,41 @@ def test_update_verified_before_mode_and_after(monkeypatch, mode):
         assert wf.steps[-1].call.depends_on == [wf.memory_operations[0].lookup_operation_id]
         await service.run(wf.id, ctx())
         assert len(adapter.calls) == 2
+    asyncio.run(run())
+
+
+def test_preference_update_is_blocked_after_exact_record_selection(monkeypatch):
+    async def run():
+        service, adapter = engine(monkeypatch, memory_category='preference')
+        wf = await service.sync_memory(analysis('update', content='thích bơi', query='sở thích cầu lông'), ctx())
+        wf = await service.run(wf.id, ctx())
+        wf = await service.select_memory(wf.id, ctx(), revision=wf.revision,
+            operation_id='op1', record_ids=['m1'], mode='replace')
+
+        assert wf.state == 'BLOCKED'
+        assert wf.code == 'MEMORY_PREFERENCE_UPDATE_UNSUPPORTED'
+        assert 'xóa đúng sở thích đó' in ' '.join(wf.questions).casefold()
+        assert [tool for tool, _, _ in adapter.calls] == ['memory.query']
+
+    asyncio.run(run())
+
+
+def test_delete_selects_only_requested_preference_from_independent_items(monkeypatch):
+    async def run():
+        service, adapter = engine(monkeypatch, memory_category='preference')
+        wf = await service.sync_memory(analysis('delete', content=None, query='sở thích cầu lông'), ctx())
+        wf = await service.run(wf.id, ctx())
+        wf = await service.select_memory(wf.id, ctx(), revision=wf.revision,
+            operation_id='op1', record_ids=['m1'])
+        assert 'thích cà phê 1' in ' '.join(wf.questions)
+        assert 'thích cà phê 2' not in ' '.join(wf.questions)
+
+        wf = await consent(service, wf)
+        wf = await service.run(wf.id, ctx())
+        deletes = [args for tool, args, _ in adapter.calls if tool == 'memory.delete']
+        assert wf.state == 'COMPLETED'
+        assert [args['memory_id'] for args in deletes] == ['m1']
+
     asyncio.run(run())
 
 

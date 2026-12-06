@@ -1,4 +1,5 @@
 import { commitPlanningDraft, readPlanningReceipt } from '../src/modules/calendar/planning-commit';
+import { localDate } from '../src/modules/personal-assistant/recurrence';
 
 describe('PA-06 commit transaction', () => {
   const now = Date.now();
@@ -18,12 +19,15 @@ describe('PA-06 commit transaction', () => {
       if (sql.startsWith('SELECT id FROM users')) return [[{ id: '7' }]];
       if (sql.includes('SELECT entity_id')) return [saved ? [saved] : []];
       if (sql.startsWith('SELECT title,goal,status'))
-        return [[{title:draft.title,goal:draft.goal,status:'active'}]];
+        return [[{title:draft.title,goal:draft.goal,status:'active',
+          start_date:localDate(draft.period_start),
+          end_date:localDate(new Date(draft.period_end).getTime()-1)}]];
       if (sql.includes('AS linked_event'))
         return [[{step:1,title:draft.sessions[0].title,due_at:draft.sessions[0].ends_at,status:'pending',linked_event:'9'}]];
       if (sql.startsWith('SELECT id,title,start_at,end_at,status'))
         return [[{id:'9',title:draft.sessions[0].title,start_at:draft.sessions[0].starts_at,
           end_at:draft.sessions[0].ends_at,status:'scheduled'}]];
+      if(sql.startsWith('SELECT * FROM personal_reminders'))return [[]];
       if (sql.includes('INSERT INTO audit_logs')) {
         staged = { entity_id: args[1], metadata: { fingerprint: args[3],events:JSON.parse(String(args[5])),
           event_ids:JSON.parse(String(args[4])),binding:JSON.parse(String(args[6])) } };
@@ -84,6 +88,26 @@ describe('PA-06 commit transaction', () => {
     expect(fixture.connection.execute.mock.calls.some(([sql]) => sql.startsWith('INSERT'))).toBe(false);
   });
 
+  it('rolls back if plan master dates differ from the confirmed period',async()=>{
+    const f=setup();const original=f.connection.execute.getMockImplementation()!;
+    f.connection.execute.mockImplementation(async(sql,args)=>sql.startsWith('SELECT title,goal,status')
+      ? [[{title:draft.title,goal:draft.goal,status:'active',start_date:'1900-01-01',end_date:'1900-01-01'}]] as any
+      : original(sql,args));
+    await expect(f.commit()).rejects.toThrow('readback mismatch');
+    expect(f.connection.commit).not.toHaveBeenCalled();
+    expect(f.connection.rollback).toHaveBeenCalled();
+  });
+
+  it('preserves literal DATE values when the MySQL driver returns Date objects',async()=>{
+    const f=setup();const original=f.connection.execute.getMockImplementation()!;
+    f.connection.execute.mockImplementation(async(sql,args)=>sql.startsWith('SELECT title,goal,status')
+      ? [[{title:draft.title,goal:draft.goal,status:'active',
+        start_date:new Date(localDate(draft.period_start)+'T00:00:00Z'),
+        end_date:new Date(localDate(+new Date(draft.period_end)-1)+'T00:00:00Z')}]] as any
+      : original(sql,args));
+    await expect(f.commit()).resolves.toMatchObject({plan_id:'9',replay:false});
+  });
+
   it('rolls back on a database error and leaves no replay receipt', async () => {
     const { commit, connection } = setup();
     const original = connection.execute.getMockImplementation()!;
@@ -117,7 +141,7 @@ describe('PA-06 commit transaction', () => {
     expect(connection.commit).not.toHaveBeenCalled();
     expect(connection.execute.mock.calls.some(([sql])=>sql.includes('INSERT INTO audit_logs'))).toBe(false);
   });
-  it.each([0,1,3,4])('conflict snapshot counts each of ten sessions once: %i',async count=>{
+  it.each([0,1,2,3,4])('conflict snapshot counts each of ten sessions once: %i',async count=>{
     const f=setup();
     const sessions=Array.from({length:10},(_,i)=>({title:'Session',starts_at:future(2+i*10),ends_at:future(7+i*10)}));
     f.context.occurrences=sessions.slice(0,count).flatMap((slot,i)=>[

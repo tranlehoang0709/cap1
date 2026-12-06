@@ -1,0 +1,26 @@
+{
+  "status": "PARTIAL",
+  "tests": {
+    "pass": 230,
+    "xfail": 3
+  },
+  "event91": {
+    "status": "PASS_REQUIRED_ORIGIN_E2E",
+    "confirmation": "fast path",
+    "occurrences": 7,
+    "local_time": "06-12/12/2026 16:00-17:00"
+  },
+  "event92": {
+    "status": "EXECUTED_TIME_INTERPRETATION_FAIL",
+    "session": "d3a232b2744b4fd282d900b19a53b8c3",
+    "local_time": "06/12/2026 22:11-23:00",
+    "receipt": "committed",
+    "auto_corrected": false
+  },
+  "semantic_confirmation": "LIVE_SELECTION_AND_INTEGRATION_PASS; DEVICE_POSITIVE_MUTATION_PENDING",
+  "delivery": "SCOPED_AUTHORIZATION_PASS; PROACTIVE_AUDIO_NOT_TESTED",
+  "clock_fix": "TARGETED_PASS; DEVICE_RETEST_PENDING",
+  "capture_limit": "20 turns / 60 minutes; 24-hour retention",
+  "runtime": "Restart attempted; final readiness must be verified, old session file is not a new handshake",
+  "evidence_limit": "capture-event91 pointer refers to later capture; use preserved runtime-event91.err.log and series-readback.json for event91. Do not infer missing verbatim turns."
+}

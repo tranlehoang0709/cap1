@@ -1,0 +1,5 @@
+﻿const fs=require('fs'),mysql=require('../../../BE/node_modules/mysql2/promise');
+(async()=>{const c=await mysql.createConnection({host:'127.0.0.1',port:43316,user:'p31i2',password:'Isolated-31i2-Only!',database:'aiva_iot_test_31i2',dateStrings:true});
+try{const [tables]=await c.query('SELECT COUNT(*) AS count FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type="BASE TABLE"');
+const [events]=await c.query('SELECT id,title,start_at,end_at,recurrence_rule,recurrence_exceptions,status,deleted_at,updated_at,voice_mutation_receipts FROM personal_events WHERE id IN (89,90,91,92,93,94,95) ORDER BY id');
+fs.writeFileSync(__dirname+'/mysql-readback.json',JSON.stringify({time:new Date().toISOString(),tables:tables[0].count,events},null,2));console.log(JSON.stringify({tables:tables[0].count,events:events.map(e=>({id:e.id,title:e.title,status:e.status,deleted_at:e.deleted_at,receipts:Object.values(e.voice_mutation_receipts||{}).map(r=>({operation:r.operation,status:r.status}))}))}));}finally{await c.end()}})();

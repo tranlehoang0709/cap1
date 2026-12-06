@@ -1,0 +1,44 @@
+﻿{
+    "listeners":  [
+                      {
+                          "port":  8001,
+                          "pid":  17840,
+                          "started":  "2026-12-06T05:03:04.4879763Z"
+                      },
+                      {
+                          "port":  43000,
+                          "pid":  10660,
+                          "started":  "2026-12-06T05:08:12.9133749Z"
+                      },
+                      {
+                          "port":  43316,
+                          "pid":  20180,
+                          "started":  "2026-12-06T05:08:10.6452956Z"
+                      },
+                      {
+                          "port":  48002,
+                          "pid":  9284,
+                          "started":  "2026-12-06T05:08:16.0320194Z"
+                      },
+                      {
+                          "port":  48081,
+                          "pid":  14700,
+                          "started":  "2026-12-06T05:08:23.8276766Z"
+                      }
+                  ],
+    "readiness":  [
+                      {
+                          "url":  "http://127.0.0.1:8001/health",
+                          "status":  200
+                      },
+                      {
+                          "url":  "http://127.0.0.1:43000/health",
+                          "status":  200
+                      },
+                      {
+                          "url":  "http://127.0.0.1:48002/ready",
+                          "status":  200
+                      }
+                  ],
+    "note":  "Stopped development services restored using existing launcher and datadir after integration; default expired grant configuration restored. AI is a fresh workspace process; no Xiaozhi E2E or active write permission claimed."
+}

@@ -1,5 +1,5 @@
 import { eventReminderChanges } from '../calendar/reminder-storage';
-import { deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG } from '../calendar/deadline-warning';
+import { deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, syncPlanDeadlineWarnings, warningDisplayMessage, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG, PLAN_DEADLINE } from '../calendar/deadline-warning';
 import { executeCalendarDelete,eventVersionSql } from '../calendar/voice-mutation';
 import { hasEquivalentReminder, insertScheduledReminder, reminderTitle, boundReminderEvent, reminderBindingSql, reminderStartSql, reminderOccurrenceActiveSql } from '../calendar/reminder-storage';
 import { deadlineReceiptTargets, recordReminderReceipt } from '../calendar/reminder-receipt';
@@ -24,6 +24,7 @@ import {
   overlappingOccurrences,
   occurrenceExceptions, originalOccurrence, seriesTimes,
   normalizeTimezone,
+  localDate, localDateStart,
   parseRecurrenceRule,
 } from './recurrence';
 
@@ -188,6 +189,14 @@ function dateOnlyOrNull(value: unknown): string | null {
   if (!value) return null;
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   return String(value).slice(0, 10);
+}
+
+/** Timestamp plans use [start_at,target_end_at); legacy DATE columns are literal. */
+export function planDates(row:Record<string,any>) {
+  return {
+    start_date:row.start_at!=null ? localDate(row.start_at) : dateOnlyOrNull(row.start_date),
+    end_date:row.target_end_at!=null ? localDate(+new Date(row.target_end_at)-1) : dateOnlyOrNull(row.end_date),
+  };
 }
 
 const TASK_SUBTASK_METRICS_SELECT = `
@@ -555,6 +564,8 @@ export class PersonalAssistantRepository {
         const [tasks] = await conn.execute<RowDataPacket[]>(
           `SELECT * FROM personal_tasks WHERE user_id=? FOR UPDATE`, [userId]);
         for(const task of tasks) await syncDeadlineWarnings(conn,userId,task,now);
+        const [plans]=await conn.execute<RowDataPacket[]>('SELECT * FROM personal_plans WHERE user_id=? FOR UPDATE',[userId]);
+        for(const plan of plans)await syncPlanDeadlineWarnings(conn,userId,plan,now);
         const missedPlans = await this.getMissedPlanSessions(userId, now, conn);
         const activeMisses = new Set(missedPlans.map(item => item.first_missed_task_id));
         const [oldAlerts] = await conn.execute<RowDataPacket[]>(
@@ -995,8 +1006,7 @@ export class PersonalAssistantRepository {
       remaining_sessions: remainingSessions,
       cancelled_sessions: cancelledSessions,
       progress_percent: progressPercent,
-      start_date: dateOnlyOrNull(planRow.start_at ?? planRow.start_date),
-      end_date: dateOnlyOrNull(planRow.target_end_at ?? planRow.end_date),
+      ...planDates(planRow),
       created_at: isoOrNull(planRow.created_at) ?? new Date(0).toISOString(),
       updated_at: isoOrNull(planRow.updated_at) ?? new Date(0).toISOString(),
       sessions,
@@ -1077,8 +1087,8 @@ export class PersonalAssistantRepository {
         input.title,
         input.description,
         input.goal,
-        input.start_date,
-        input.end_date,
+        input.start_date ? localDateStart(input.start_date) : null,
+        input.end_date ? localDateStart(input.end_date,undefined,1) : null,
       ]
     );
     return String(res.insertId);
@@ -1123,6 +1133,7 @@ export class PersonalAssistantRepository {
           userId,
         ]
       );
+      await syncPlanDeadlineWarnings(conn,userId,{id:planId,user_id:userId,...fields},new Date());
       return;
     }
     await conn.execute(
@@ -1146,6 +1157,8 @@ export class PersonalAssistantRepository {
         userId,
       ]
     );
+    await syncPlanDeadlineWarnings(conn,userId,{id:planId,user_id:userId,title:fields.title,status:fields.status,
+      start_at:fields.start_date,target_end_at:fields.end_date},new Date());
   }
 
   async resolveSavedPlan(userId:string,reference:string) {
@@ -1154,8 +1167,7 @@ export class PersonalAssistantRepository {
       SELECT *,CAST(id AS CHAR) AS id FROM personal_plans
       WHERE user_id=?${schema.planHasDeletedAt ? ' AND deleted_at IS NULL' : ''}
         AND title=? ORDER BY id LIMIT 11`, [userId,reference]);
-    return rows.map(row=>({id:row.id,title:row.title,
-      start_date:dateOnlyOrNull(row.start_at ?? row.start_date),end_date:dateOnlyOrNull(row.target_end_at ?? row.end_date)}));
+    return rows.map(row=>({id:row.id,title:row.title,...planDates(row)}));
   }
 
   async savedPlanSchedule(conn: PoolConnection, userId: string, planId: string) {
@@ -1193,6 +1205,7 @@ export class PersonalAssistantRepository {
   async markSavedPlanCancelled(conn:PoolConnection,userId:string,planId:string) {
     await conn.execute("UPDATE personal_plans SET status='cancelled',updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=?",
       [planId,userId]);
+    await syncPlanDeadlineWarnings(conn,userId,{id:planId,user_id:userId,status:'cancelled'},new Date());
   }
 
   async planCancellationTasks(conn:PoolConnection,userId:string,planId:string,roots:string[]) {
@@ -1227,6 +1240,7 @@ export class PersonalAssistantRepository {
         `UPDATE personal_plans SET status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?`,
         [targetStatus, planId]
       );
+      await syncPlanDeadlineWarnings(conn,String(planRow.user_id),{...planRow,status:targetStatus},new Date());
     } else {
       await conn.execute(
         `UPDATE personal_plans SET updated_at = UTC_TIMESTAMP() WHERE id = ?`,
@@ -1542,7 +1556,7 @@ export class PersonalAssistantRepository {
         deliveries.map(d => [d.id, d.channel, d.device_id, d.status, d.attempt_count,
           d.delivered_at, d.acknowledged_at]),
       ])).digest('hex'),
-      message: String(row.title),
+      message: warningDisplayMessage(String(row.title)),
       channel: deliveries.some(d => d.channel === 'WEB')
         ? (deliveries.some(d => d.channel === 'VOICE') ? 'BOTH' : 'WEB')
         : 'VOICE',
@@ -1781,7 +1795,7 @@ export class PersonalAssistantRepository {
     return this.withTransaction(async (conn) => {
       const [rows] = await conn.execute<RowDataPacket[]>(`
         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS id,
-               COALESCE(e.title,t.title,r.title) AS message, COALESCE(${reminderStartSql},t.due_at) AS start_at,
+               COALESCE(e.title,t.title,r.title) AS message, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,r.advance_minutes,r.remind_at)) AS start_at,
                r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind,
                e.title,e.start_at AS anchor_start_at,e.end_at,e.timezone,e.recurrence_rule,e.recurrence_exceptions
         FROM reminder_deliveries d
@@ -1807,7 +1821,7 @@ export class PersonalAssistantRepository {
           [row.delivery_id]);
       }
       return rows.map(row => ({ id: row.id, delivery_id: row.delivery_id,
-        message: row.kind==='deadline'?deadlineMessage(String(row.message),row.start_at,row.warning_timezone):String(row.message), kind:row.kind,timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at) }));
+        message: row.kind==='deadline'?deadlineMessage(String(row.message),row.start_at,row.warning_timezone):warningDisplayMessage(String(row.message)), kind:row.kind,timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at) }));
     });
   }
 
@@ -1815,13 +1829,13 @@ export class PersonalAssistantRepository {
     return this.withTransaction(async (conn) => {
       const [rows] = await conn.execute<RowDataPacket[]>(`
         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS reminder_id,
-               COALESCE(e.title,t.title) AS title, COALESCE(${reminderStartSql},t.due_at) AS start_at,
+               COALESCE(e.title,t.title,r.title) AS title, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,r.advance_minutes,r.remind_at)) AS start_at,
                r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind, e.start_at AS anchor_start_at,e.end_at,e.timezone,
                e.recurrence_rule,e.recurrence_exceptions, UTC_TIMESTAMP() AS checked_at
         FROM reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
         LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
         LEFT JOIN personal_tasks t ON t.id=r.task_id AND t.user_id=r.user_id
-        WHERE r.user_id=? AND (d.device_id=? OR (d.device_id IS NULL AND r.task_id IS NOT NULL AND r.title LIKE '[PA-22:%')) AND d.delivery_channel='VOICE' AND d.status=?
+        WHERE r.user_id=? AND (d.device_id=? OR (d.device_id IS NULL AND ((r.task_id IS NOT NULL AND r.title LIKE '[PA-22:%') OR r.title LIKE '${PLAN_DEADLINE}%'))) AND d.delivery_channel='VOICE' AND d.status=?
           AND r.status IN ('scheduled','pending','delivered') AND r.remind_at<=UTC_TIMESTAMP() AND ${deadlineDeliverySql}
           AND (r.event_id IS NOT NULL OR r.title NOT LIKE '[PA-22:%' OR d.acknowledged_at IS NULL)
           AND (r.event_id IS NULL OR (e.status='scheduled' AND e.deleted_at IS NULL
@@ -1834,7 +1848,7 @@ export class PersonalAssistantRepository {
       if (row.recurrence_rule) row.title=boundReminderEvent({...row,start_at:row.anchor_start_at},String(row.reminder_id),String(row.delivery_id)).title;
       if (!attempt) await conn.execute("UPDATE reminder_deliveries SET status='queued', device_id=?,attempt_count=attempt_count+1 WHERE id=? AND status='pending'",
         [deviceId,row.delivery_id]);
-      return { delivery_id: row.delivery_id, reminder_id: row.reminder_id, title: String(row.title),
+      return { delivery_id: row.delivery_id, reminder_id: row.reminder_id, title: warningDisplayMessage(String(row.title)),
         message:row.kind==='deadline'?deadlineMessage(String(row.title),row.start_at,row.warning_timezone):undefined,kind:row.kind,timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at), checked_at: isoOrNull(row.checked_at) };
     });
   }

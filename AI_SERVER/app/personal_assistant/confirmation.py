@@ -32,6 +32,14 @@ class ConfirmationKind(StrEnum):
     OTHER = 'OTHER'
 
 
+def native_confirmation_for(context, domain):
+    """Read a Server-bound native decision; a model label alone is insufficient."""
+    binding=getattr(context,'native_pending_control',None)
+    if binding and binding[0]==domain and binding[2]():
+        return binding[1]
+    return None
+
+
 class SemanticConfirmationResult(StrictModel):
     """Evidence-grounded semantic fallback result; carries no execution authority."""
 

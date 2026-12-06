@@ -1,0 +1,125 @@
+﻿[
+    {
+        "timestamp":  "2026-12-05T04:30:15.055583+00:00",
+        "stage":  "native.turn",
+        "transcript":  "Hello tạo lực tập thể dục tư",
+        "turn_id":  "e3ff0acc04b54b2095d77beb31a88265",
+        "tool":  null,
+        "arguments":  null,
+        "status":  null,
+        "results":  null,
+        "elapsed_ms":  null,
+        "finish_reason":  null
+    },
+    {
+        "timestamp":  "2026-12-05T04:32:04.754854+00:00",
+        "stage":  "native.turn",
+        "transcript":  "Hello, tạo luyện trập thế giục mở sáng từ 4h-5h trong 7 ngày, bắt đầu từ ngày mai.",
+        "turn_id":  "986ca39f935f405c95d5d6846edc1fb7",
+        "tool":  null,
+        "arguments":  null,
+        "status":  null,
+        "results":  null,
+        "elapsed_ms":  null,
+        "finish_reason":  null
+    },
+    {
+        "timestamp":  "2026-12-05T04:32:27.041484+00:00",
+        "stage":  "native.provider_call",
+        "transcript":  null,
+        "turn_id":  null,
+        "tool":  null,
+        "arguments":  {
+                          "period_text":  "7 ngày, bắt đầu từ ngày mai",
+                          "query":  "luyện tập thế giục mở sáng",
+                          "title":  "Luyện tập thế giục mở sáng"
+                      },
+        "status":  null,
+        "results":  null,
+        "elapsed_ms":  null,
+        "finish_reason":  null
+    },
+    {
+        "timestamp":  "2026-12-05T04:32:27.042342+00:00",
+        "stage":  "native.provider_done",
+        "transcript":  null,
+        "turn_id":  null,
+        "tool":  null,
+        "arguments":  null,
+        "status":  null,
+        "results":  null,
+        "elapsed_ms":  22266.256999999998,
+        "finish_reason":  null
+    },
+    {
+        "timestamp":  "2026-12-05T04:32:27.065308+00:00",
+        "stage":  "native.validation",
+        "transcript":  null,
+        "turn_id":  null,
+        "tool":  "event_create_proposal",
+        "arguments":  {
+                          "period_text":  "7 ngày, bắt đầu từ ngày mai",
+                          "query":  "luyện tập thế giục mở sáng",
+                          "title":  "Luyện tập thế giục mở sáng"
+                      },
+        "status":  "accepted",
+        "results":  null,
+        "elapsed_ms":  null,
+        "finish_reason":  null
+    },
+    {
+        "timestamp":  "2026-12-05T04:32:27.074974+00:00",
+        "stage":  "native.workflow_result",
+        "transcript":  null,
+        "turn_id":  null,
+        "tool":  null,
+        "arguments":  null,
+        "status":  null,
+        "results":  [
+                        {
+                            "status":  "workflow_proposal",
+                            "reply":  "Bạn muốn tạo lịch vào ngày nào?",
+                            "terminal":  true,
+                            "mutated":  false
+                        }
+                    ],
+        "elapsed_ms":  21.94630000002462,
+        "finish_reason":  null
+    },
+    {
+        "timestamp":  "2026-12-05T04:32:50.586169+00:00",
+        "stage":  "native.turn",
+        "transcript":  "Hello. Đạo lịch trong 7 ngày. Ngày nào cũng có lịch đó. Bắt đầu từ ngày mai.",
+        "turn_id":  "653632e253354a76875e3e759a0c4d28",
+        "tool":  null,
+        "arguments":  null,
+        "status":  null,
+        "results":  null,
+        "elapsed_ms":  null,
+        "finish_reason":  null
+    },
+    {
+        "timestamp":  "2026-12-05T04:33:17.498754+00:00",
+        "stage":  "native.turn",
+        "transcript":  "Hello! Ngày bắt đầu là ngày mai và ngày kết thúc là trong vòng 7 ngày.",
+        "turn_id":  "b732c1f0a64f482d8a0a95750b45a107",
+        "tool":  null,
+        "arguments":  null,
+        "status":  null,
+        "results":  null,
+        "elapsed_ms":  null,
+        "finish_reason":  null
+    },
+    {
+        "timestamp":  "2026-12-05T04:33:36.316237+00:00",
+        "stage":  "native.turn",
+        "transcript":  "Hello. Bộ xung lịch nháp, bắt đầu vào ngày mai và kéo dài trong 7 ngày.",
+        "turn_id":  "9eb5d54f4da545e69b0bf0bd069b10ce",
+        "tool":  null,
+        "arguments":  null,
+        "status":  null,
+        "results":  null,
+        "elapsed_ms":  null,
+        "finish_reason":  null
+    }
+]

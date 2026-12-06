@@ -1,0 +1,253 @@
+{
+  "time": "2026-12-05T18:31:40.529Z",
+  "tables": 37,
+  "events": [
+    {
+      "id": 89,
+      "title": "học tiếng Anh",
+      "start_at": "2026-12-06 02:00:00",
+      "end_at": "2026-12-06 03:00:00",
+      "recurrence_rule": null,
+      "recurrence_exceptions": null,
+      "status": "scheduled",
+      "deleted_at": null,
+      "updated_at": "2026-12-05 03:24:16",
+      "voice_mutation_receipts": {
+        "9e680dfa7708531ef728568ff1531b1fc85770851d913d0febe0bec47fce13c1": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "62fde6851d824812b2c632fc3ba16c6c",
+          "payload_hash": "c6088d7b685ecfd949372fcee7f11d8b10646d7f474abc5af96cd8de941b88f6"
+        }
+      }
+    },
+    {
+      "id": 90,
+      "title": "buổi đọc sách",
+      "start_at": "2026-12-06 06:00:00",
+      "end_at": "2026-12-06 07:00:00",
+      "recurrence_rule": null,
+      "recurrence_exceptions": null,
+      "status": "scheduled",
+      "deleted_at": null,
+      "updated_at": "2026-12-05 04:45:56",
+      "voice_mutation_receipts": {
+        "efb3bce57a2b75d602e410c41f811fd4f456750ecc77e9b8854c8d04991015e3": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+          "payload_hash": "2f79cedffb8e4b82d1bad28857d1826c00d22458be75044678fdfb47637bf951"
+        }
+      }
+    },
+    {
+      "id": 91,
+      "title": "chạy bộ hàng ngày",
+      "start_at": "2026-12-06 09:00:00",
+      "end_at": "2026-12-06 10:00:00",
+      "recurrence_rule": "FREQ=DAILY;UNTIL=20261212T165959Z",
+      "recurrence_exceptions": null,
+      "status": "scheduled",
+      "deleted_at": null,
+      "updated_at": "2026-12-05 15:29:02",
+      "voice_mutation_receipts": {
+        "758196e0b091a07fa3e04de9887b980b939ee911e6ffdf70d3a987e445258f06": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "cea8b191b4f949c081df8c1a09250b72",
+          "payload_hash": "e74501a469cb679130a7a4b28cd6cdcb0ca59c6e06186b9d7fe19fda42fe5a33"
+        }
+      }
+    },
+    {
+      "id": 92,
+      "title": "tập thể dục",
+      "start_at": "2026-12-06 15:11:00",
+      "end_at": "2026-12-06 16:00:00",
+      "recurrence_rule": null,
+      "recurrence_exceptions": null,
+      "status": "scheduled",
+      "deleted_at": null,
+      "updated_at": "2026-12-05 15:52:32",
+      "voice_mutation_receipts": {
+        "8900896e85c8e5e4e6500fac4467a0dcc3a80adb666398d08384b7fde4cfbb2c": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "d3a232b2744b4fd282d900b19a53b8c3",
+          "payload_hash": "014624b012d019961c5eea91a751e09213782cf6915c3af53f6a45f31b7bb196"
+        }
+      }
+    },
+    {
+      "id": 93,
+      "title": "FixtureMoi2aaaeb",
+      "start_at": "2026-12-20 22:00:00",
+      "end_at": "2026-12-20 23:00:00",
+      "recurrence_rule": null,
+      "recurrence_exceptions": null,
+      "status": "cancelled",
+      "deleted_at": "2026-12-05 16:31:23",
+      "updated_at": "2026-12-05 16:31:23",
+      "voice_mutation_receipts": {
+        "084a43d1c8c8f6c645b2d35067fe1b547962fa56e3092bd9065dbe71ee36093f": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "update",
+          "session_id": "164dd7330af841dcbc1568fd0fbf731e",
+          "payload_hash": "7be1cd89ab455b63044f4e9f2f2311539c0f9713d6c5c2dc70ce01e3fd63ccf0"
+        },
+        "62b21a34071a337d9f765af7b56ae60dfa1aafefdd04542f1fd28f9316f1dd73": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "0e70767a067944a19b5db5de574da3bc",
+          "payload_hash": "2e7ba6173464507b58b8c5f5780048876941d88a2bd952423853f7ab5e658ef5"
+        },
+        "84a739dd51b647ed9815b4f247d48e10b34ee9ab097bc93f144228aa1a3df7a8": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "update",
+          "session_id": "164dd7330af841dcbc1568fd0fbf731e",
+          "payload_hash": "47fa1e9697c731b4cfe74f02a607f524c098e99240f6058f0d16a41485d4ad41"
+        },
+        "ea7a1c5fcec92d573e45584468ee182f7a24915049d6c2546275a8ba10cc2a2f": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "update",
+          "session_id": "0e70767a067944a19b5db5de574da3bc",
+          "payload_hash": "357c32b6266b9b5a99fe6ad263710b2aadb645b44a3f42f3e35e0d39698974d9"
+        },
+        "ea9724dfef0a405612a6200634fde30d5b4e62ac6cc1d4f609c6fc753ee16f19": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "delete",
+          "session_id": "164dd7330af841dcbc1568fd0fbf731e",
+          "payload_hash": "f1a973ed120da2fd2f5c4b492e498349212b3ecbd77ef85f010faccdf438aa75",
+          "queued_deliveries": 0
+        }
+      }
+    },
+    {
+      "id": 94,
+      "title": "FixtureChuoi2aaaebMoi",
+      "start_at": "2026-12-19 20:00:00",
+      "end_at": "2026-12-19 21:00:00",
+      "recurrence_rule": "FREQ=DAILY;UNTIL=20261226T165959Z",
+      "recurrence_exceptions": {
+        "series": {
+          "end_at": "2026-12-19T21:00:00.000Z",
+          "start_at": "2026-12-19T20:00:00.000Z"
+        },
+        "version": 1,
+        "overrides": {
+          "2026-12-21T20:00:00.000Z": {
+            "title": "FixtureChuoi2aaaeb",
+            "end_at": "2026-12-21T23:00:00.000Z",
+            "location": null,
+            "start_at": "2026-12-21T22:00:00.000Z",
+            "cancelled": true,
+            "description": null
+          }
+        }
+      },
+      "status": "cancelled",
+      "deleted_at": "2026-12-05 16:36:06",
+      "updated_at": "2026-12-05 16:36:06",
+      "voice_mutation_receipts": {
+        "029753e822c2ac52e251afc12ca79983918f368f55ba5e7e2a9e3f7ce6027329": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "update",
+          "session_id": "164dd7330af841dcbc1568fd0fbf731e",
+          "payload_hash": "5c65b8166fe9c25a191e9948506be3c0bf4ba2b126bd82d267475d1342fec9e0"
+        },
+        "4d7244899a2ce02c02188cfb4357aa5b851a2e8a3a51c770edfd2451f3254c58": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "delete",
+          "session_id": "3c21e75acdb24a8a8f3c78ec026f41b2",
+          "payload_hash": "f892211ce3989466bf1750b1ad9a3c4e3de28debb08d9b9393da3d93f6b3b953",
+          "queued_deliveries": 0
+        },
+        "b3254a292128adb06f047473394ffc97e5c4e0d47a06cc00d003d6cdc75e46db": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "delete",
+          "session_id": "3c21e75acdb24a8a8f3c78ec026f41b2",
+          "payload_hash": "a51b96c2d3a560573f69c563d870a7e600ca479dfd83a0f8e461aca2e22e489c",
+          "queued_deliveries": 0
+        },
+        "f3548daeb13292c8eed492222d88d6ff34fa11454b60713d21d6fa122875ead1": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "update",
+          "session_id": "164dd7330af841dcbc1568fd0fbf731e",
+          "payload_hash": "b599c3b63f638749d41382686e5e0da97f6eeb0b9cde771f1eabefa08b936c52"
+        },
+        "fdbc148be30390848d322536dfb542d8923a5d24ca5ec3924276b4710f50c175": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "164dd7330af841dcbc1568fd0fbf731e",
+          "payload_hash": "09fc549ce045e1a7d78efa3071610c0ee8a672c8282a7972ff3828a14034210d"
+        }
+      }
+    },
+    {
+      "id": 95,
+      "title": "FixtureThoai574dc9",
+      "start_at": "2026-12-25 02:00:00",
+      "end_at": "2026-12-25 03:00:00",
+      "recurrence_rule": null,
+      "recurrence_exceptions": null,
+      "status": "cancelled",
+      "deleted_at": "2026-12-05 16:44:51",
+      "updated_at": "2026-12-05 16:44:51",
+      "voice_mutation_receipts": {
+        "1a617aa2927e39eddb2b86e3a296c4a1f85365fd8df20c2d4c7b190f078268a2": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "delete",
+          "session_id": "3c21e75acdb24a8a8f3c78ec026f41b2",
+          "payload_hash": "35a2a473d95511ff5e3431388860fe890669403a76276b12492ffb8f96b9a10d",
+          "queued_deliveries": 0
+        },
+        "5f95526ec81d92455e3199f52de7ea1b2bd0f5877a5b142190b4c672126731f1": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "3c21e75acdb24a8a8f3c78ec026f41b2",
+          "payload_hash": "0ec2879e8a24ceabf1ed60455416de3f78335927a170872e2d38327babde7bdd"
+        },
+        "783e370cd33b9b1bef1eb3a7cbbd115c1d4a91736b7fba0bbb36296c6a4f6867": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "update",
+          "session_id": "3c21e75acdb24a8a8f3c78ec026f41b2",
+          "payload_hash": "ad23c771f4e36b5e658e5640659716d1eb993fe8785598ef0820ec1873aefbbe"
+        }
+      }
+    }
+  ]
+}

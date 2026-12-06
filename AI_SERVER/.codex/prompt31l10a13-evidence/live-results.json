@@ -1,0 +1,95 @@
+[
+  {
+    "case": "missing",
+    "input": "Hello Tạo lịch cho tao lịch tập thể dục Từ 7 giờ đến 8 giờ mỗi ngày kéo dài 7 ngày bắt đầu từ ngày mai",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"period_text\":\"bắt đầu từ ngày mai, kéo dài 7 ngày\",\"query\":\"lịch tập thể dục\",\"title\":\"Tập thể dục\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch bắt đầu lúc mấy giờ, buổi nào?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Lịch bắt đầu lúc mấy giờ, buổi nào?",
+    "complete": true,
+    "elapsed_s": 23.037685799999963,
+    "inferences": 1,
+    "ttft_s": [
+      19.180690700000014
+    ],
+    "http_trace": [],
+    "drafts": [
+      {
+        "state": "COLLECTING_INFO",
+        "title": "tập thể dục"
+      }
+    ],
+    "followup": {
+      "input": "Buổi sáng.",
+      "reply": "Lịch tập thể dục hằng ngày, ngày mai, từ 7 giờ đến 8 giờ, đến ngày 2026-12-12, 7 buổi. Bạn xác nhận lưu chứ?",
+      "inferences": 0,
+      "elapsed_s": 0.5318393999998534,
+      "drafts": [
+        {
+          "state": "WAITING_CONFIRMATION",
+          "title": "tập thể dục",
+          "starts_at": "2026-12-06T07:00:00+07:00",
+          "ends_at": "2026-12-06T08:00:00+07:00",
+          "recurrence_rule": "FREQ=DAILY;UNTIL=20261212T165959Z",
+          "pending_id": "705e6fee-1e8f-4c16-8f51-dca95d5f5ff4"
+        }
+      ]
+    },
+    "decline": "Đã dừng yêu cầu đang chờ."
+  },
+  {
+    "case": "single",
+    "input": "Tạo lịch đọc tài liệu ngày 19/12/2026 từ 19 giờ đến 20 giờ",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"period_text\":\"ngày 19/12/2026\",\"query\":\"đọc tài liệu\",\"title\":\"Đọc tài liệu\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch đọc tài liệu, ngày 19 tháng 12, từ 19 giờ đến 20 giờ. Bạn xác nhận lưu chứ?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Lịch đọc tài liệu, ngày 19 tháng 12, từ 19 giờ đến 20 giờ. Bạn xác nhận lưu chứ?",
+    "complete": true,
+    "elapsed_s": 23.315985499999897,
+    "inferences": 1,
+    "ttft_s": [
+      19.536297800000057
+    ],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "state": "WAITING_CONFIRMATION",
+        "starts_at": "2026-12-19T19:00:00+07:00",
+        "ends_at": "2026-12-19T20:00:00+07:00",
+        "title": "đọc tài liệu",
+        "pending_id": "0a163216-7995-42e0-bb91-30f44e25b150"
+      }
+    ]
+  }
+]

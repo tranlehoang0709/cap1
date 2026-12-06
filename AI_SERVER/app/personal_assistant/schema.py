@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, model_serializer
 
 Feature = Literal['PA-01', 'PA-02', 'PA-04', 'PA-05', 'PA-06', 'PA-08', 'PA-09',
                   'PA-10', 'PA-11', 'PA-12', 'PA-14', 'PA-15', 'PA-18', 'PA-22', 'PA-23']
@@ -34,6 +34,10 @@ class UpdateChanges(StrictModel):
     end_text: UpdateQuote | None = None
     shift_text: UpdateQuote | None = None
     duration_text: UpdateQuote | None = None
+
+    @model_serializer(mode='wrap')
+    def sparse_patch(self, handler):
+        return {key:value for key,value in handler(self).items() if key in self.model_fields_set}
 
     @model_validator(mode='after')
     def validate_patch(self):
@@ -174,6 +178,9 @@ class Operation(StrictModel):
     source_text: str = Field(min_length=1, max_length=16000)
     entities: Entities = Field(default_factory=Entities)
     memory: MemoryUnderstanding | None = None
+    calendar_update: CalendarUpdateProposal | None = None
+    calendar_delete: CalendarDeleteProposal | None = None
+    planning: dict | None = None  # Registry-validated native metadata, never execution authority.
     depends_on: list[str] = Field(default_factory=list, max_length=20)
     missing_fields: list[str] = Field(default_factory=list, max_length=30)
     questions: list[str] = Field(default_factory=list, max_length=30)
@@ -251,7 +258,7 @@ def generation_schema(features=None, *, server_operation_ids=False):
         for name in ('id', 'intent', 'source_text'):
             operation['properties'].pop(name)
             operation['required'].remove(name)
-    for name in ('missing_fields', 'questions', 'confirmation_required',
+    for name in ('planning','calendar_update', 'calendar_delete', 'missing_fields', 'questions', 'confirmation_required',
                  'confirmation_prompt', 'constraints'):
         operation['properties'].pop(name)
     memory = schema['$defs']['MemoryUnderstanding']['properties']

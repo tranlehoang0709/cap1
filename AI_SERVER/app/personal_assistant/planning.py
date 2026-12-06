@@ -236,6 +236,39 @@ class PlanningEngine:
         return tuple({'task_id':slot.activity.key, 'starts_at':slot.interval.start.isoformat(),
                       'ends_at':slot.interval.end.isoformat()} for slot in allocation.slots), None
 
+    async def resize_saved(self,snapshot,total,*,reference,zone,request_context):
+        """Propose a count change with the existing allocator; never mutate saved steps."""
+        self._check_session()
+        rows=snapshot['sessions']
+        if type(total) is not int or not 1<=total<=365:
+            return (),(),'Số buổi phải từ 1 đến 365.'
+        delta=total-len(rows)
+        if delta<=0:
+            removable=sorted([r for r in rows if r['status']=='pending' and not r.get('progress_percent')],key=lambda r:r['number'] or 0,reverse=True)
+            if len(removable)<-delta:return (),(),'Không thể bỏ buổi đã hoàn thành hoặc đã có tiến độ. Bạn muốn chọn phạm vi khác?'
+            return (),tuple(r['task_id'] for r in removable[:max(0,-delta)]),None
+        events=[r['event'] for r in rows if r.get('event') and r['event'].get('end_at')]
+        if not events:return (),(),'Chưa có thời lượng và khung giờ đã xác minh để đề xuất buổi bổ sung.'
+        durations={(datetime.fromisoformat(e['end_at'].replace('Z','+00:00'))-datetime.fromisoformat(e['start_at'].replace('Z','+00:00'))).total_seconds()/60 for e in events}
+        if len(durations)!=1:return (),(),'Các buổi có thời lượng khác nhau. Bạn muốn buổi bổ sung dài bao lâu?'
+        duration=int(next(iter(durations)))
+        start=datetime.fromisoformat(snapshot['start'].replace('Z','+00:00')).replace(tzinfo=zone) if 'T' not in snapshot['start'] else datetime.fromisoformat(snapshot['start'].replace('Z','+00:00'))
+        end=datetime.fromisoformat(snapshot['end'].replace('Z','+00:00')).replace(tzinfo=zone) if 'T' not in snapshot['end'] else datetime.fromisoformat(snapshot['end'].replace('Z','+00:00'))
+        if snapshot['inclusive_end']:end+=timedelta(days=1)
+        window=Interval(max(start,reference),end)
+        context=await self.reader.read(self.session,window,request_context)
+        first=datetime.fromisoformat(events[0]['start_at'].replace('Z','+00:00')).astimezone(zone).hour
+        period='MORNING' if first<12 else 'NOON' if first<14 else 'AFTERNOON' if first<18 else 'EVENING'
+        op=Operation(id='op1',intent='plan.update',feature='PA-06',action='create',source_text=snapshot['title'],entities=Entities(
+            title=snapshot['title'],goal=snapshot.get('goal') or snapshot['title'],session_count=delta,duration_minutes=duration,
+            start=Temporal(raw='start',date=window.start.astimezone(zone).date().isoformat()),
+            end=Temporal(raw='end',date=(window.end-timedelta(microseconds=1)).astimezone(zone).date().isoformat())))
+        # Existing plan is deliberately being extended, not detected as a duplicate CREATE.
+        context=replace(context,plans=tuple(p for p in context.plans if str(p.get('id'))!=str(snapshot['id'])))
+        allocation=allocate(op,Schedule('date_range',required_window=window,required_period=period),context,reference=reference,zone=zone)
+        if not allocation.feasible or len(allocation.slots)!=delta:return (),(),'Chưa đủ chỗ cho toàn bộ buổi bổ sung. Bạn muốn gia hạn hay đổi khung giờ?'
+        return tuple({'title':s.activity.title,'starts_at':s.interval.start.isoformat(),'ends_at':s.interval.end.isoformat()} for s in allocation.slots),(),None
+
     async def _propose(self, analysis, schedule, previous, retained, request_context):
         if self._saving or (self._pending_commit is not None and self._saved is None):
             raise ValueError('Resolve the pending planning save before revising')
@@ -260,6 +293,9 @@ class PlanningEngine:
             habit = candidates[0] if len(candidates)==1 else None
         allocation = allocate(operation, schedule, context, reference=analysis.reference_time,
                               zone=zone, habit=habit, retained=retained)
+        if (operation.planning is not None and not schedule.activities
+                and operation.entities.session_count is None and operation.entities.sessions_per_week is None):
+            allocation=replace(allocation,missing=tuple(dict.fromkeys((*allocation.missing,'session_count'))))
         if retained and (allocation.missing or allocation.blockers):
             raise ValueError('Current context cannot verify the retained draft activities')
         self._check_session()
@@ -324,14 +360,14 @@ class PlanningEngine:
         return await self._propose(analysis, replace(schedule, activities=tuple(activities.values())),
                                    previous, retained, request_context)
 
-    def confirm(self, revision: int, text: str):
+    def confirm(self, revision: int, text: str, *, decision=None):
         draft = self._current(revision)
         conflict_consent = bool(draft.conflict_proposal and planning_conflict_consent(text))
         if draft.conflict_proposal and not conflict_consent:
             raise ValueError('Explicit consent to the displayed calendar conflicts is required')
         if draft.dialogue.confirmation == 'CONFIRMED':
             return self._snapshot()
-        decision = planning_control(text)
+        decision = decision or planning_control(text)
         if (draft.dialogue.confirmation == 'DECLINED' or not draft.allocation.feasible
                 or (decision != ConfirmationKind.CONFIRM and not (draft.conflict_proposal and conflict_consent))):
             raise ValueError('A feasible draft and explicit confirmation are required')
@@ -451,6 +487,7 @@ def format_draft(draft: PlanningDraft, *, max_slots=None):
         'wake_time': 'Bạn thường thức dậy lúc mấy giờ?',
         'sleep_time': 'Bạn thường đi ngủ lúc mấy giờ?',
         'constraints': 'Bạn muốn giới hạn những ngày hoặc khung giờ nào?',
+        'session_count': 'Bạn muốn tổng cộng bao nhiêu buổi hoặc bao nhiêu buổi mỗi tuần?',
     }
     if allocation.blockers:
         return 'Chưa đủ dữ liệu lịch hoặc kế hoạch hiện có để kiểm tra trùng giờ.'

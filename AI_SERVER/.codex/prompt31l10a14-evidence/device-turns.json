@@ -1,0 +1,53 @@
+[
+  {
+    "turn_ref": "b1bf927b63e5838f",
+    "tools": [
+      {
+        "tool": "event_create_proposal",
+        "arguments": {
+          "period_text": "ngày mai",
+          "query": "tập thể dục",
+          "title": "Tập thể dục"
+        },
+        "status": "accepted"
+      }
+    ],
+    "time": "2026-12-05T15:51:24.924263+00:00",
+    "transcript": "Hello giúp tôi có lịch tập thể dục vào ngày mai",
+    "turn_id": "782ed722fb014357b657e130e67519f5",
+    "inference_ms": 22899.396499999995,
+    "response": "Lịch bắt đầu lúc mấy giờ, buổi nào?",
+    "response_at": "2026-12-05T15:51:47.926103+00:00",
+    "stt_text_to_pre_tts_ms": 23001.8
+  },
+  {
+    "turn_ref": "8b446c49ec39e8ac",
+    "tools": [],
+    "time": "2026-12-05T15:52:03.371417+00:00",
+    "transcript": "Hello! Lịch bắt đầu từ 10h, 11h tối.",
+    "turn_id": "95c0203d72834c53958c15dc4dee084d",
+    "response": "Lịch kết thúc lúc mấy giờ?",
+    "response_at": "2026-12-05T15:52:03.396078+00:00",
+    "stt_text_to_pre_tts_ms": 24.7
+  },
+  {
+    "turn_ref": "c263ed6ad3f4fc98",
+    "tools": [],
+    "time": "2026-12-05T15:52:17.107839+00:00",
+    "transcript": "Hello! 11h, tối!",
+    "turn_id": "2899cdce8bf844b0b0fb311666f20558",
+    "response": "Lịch tập thể dục, ngày mai, từ 22 giờ 11 phút đến 23 giờ. Bạn xác nhận lưu chứ?",
+    "response_at": "2026-12-05T15:52:17.562026+00:00",
+    "stt_text_to_pre_tts_ms": 454.2
+  },
+  {
+    "turn_ref": "98bc8537f987a40b",
+    "tools": [],
+    "time": "2026-12-05T15:52:31.750156+00:00",
+    "transcript": "Hello. Đồng ý.",
+    "turn_id": "b4305aea08304d459e59e1d9fe951b03",
+    "response": "Đã lưu lịch.",
+    "response_at": "2026-12-05T15:52:32.618543+00:00",
+    "stt_text_to_pre_tts_ms": 868.4
+  }
+]

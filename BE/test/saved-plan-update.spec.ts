@@ -69,6 +69,15 @@ it('rejects foreign plans and refuses replacement of the existing task set',asyn
   expect(repo.updatePlanFields).not.toHaveBeenCalled();
 });
 
+it('previews additional linked sessions without replacing progressed work',async()=>{
+ const {service,repo}=fixture();
+ const preview=await service.updatePlan('1','7',{total_sessions:3,
+  additional_sessions:[{title:'Extra',starts_at:'2099-01-05T10:00:00Z',ends_at:'2099-01-05T11:00:00Z'}]},true);
+ expect(preview).toMatchObject({added_sessions:1,removed_sessions:0,total_sessions:3});
+ expect(repo.updatePlanFields).not.toHaveBeenCalled();
+ await expect(service.updatePlan('1','7',{total_sessions:1,remove_session_ids:['10']},true)).rejects.toThrow();
+});
+
 it('binds intelligent rescheduling to the read snapshot before preparing or applying slots',async()=>{
   const {service,tasks,repo}=fixture();
   const snapshot=await service.reschedulingSnapshot('1','7');
@@ -84,4 +93,49 @@ it('binds intelligent rescheduling to the read snapshot before preparing or appl
   await expect(service.updatePlan('1','7',{...dto,confirmed:true,expected_version:(preview as any).version}))
     .rejects.toThrow('source changed');
   expect(repo.applySavedPlanSlot).not.toHaveBeenCalled();
+});
+
+it('shifts timestamp plans by local days and writes an exclusive local deadline boundary',async()=>{
+  const {service,plan,tasks,events,repo}=fixture();
+  Object.assign(plan,{start_at:new Date('2098-12-31T17:00:00Z'),target_end_at:new Date('2099-01-09T17:00:00Z')});
+  repo.updatePlanFields.mockImplementation(async (_c,_id,_owner,fields)=>{
+    Object.assign(plan,fields,{start_at:fields.start_date,target_end_at:fields.end_date});
+  });
+  const dto={start_date:'2099-01-02',end_date:'2099-01-15'};
+  const preview:any=await service.updatePlan('1','7',dto,true);
+  expect(preview).toMatchObject({start_date:'2099-01-02',end_date:'2099-01-15'});
+  await service.updatePlan('1','7',{...dto,confirmed:true,expected_version:preview.version});
+  expect(events[1].start_at).toBe('2099-01-04T10:00:00.000Z');
+  expect(tasks[1].progress_percent).toBe(40);
+  expect((plan as any).start_at.toISOString()).toBe('2099-01-01T17:00:00.000Z');
+  expect((plan as any).target_end_at.toISOString()).toBe('2099-01-15T17:00:00.000Z');
+});
+
+it('rejects a session just after local deadline midnight even though the UTC day is unchanged',async()=>{
+  const {service}=fixture();
+  await expect(service.updatePlan('1','7',{end_date:'2099-01-05',slots:[{
+    task_id:'11',starts_at:'2099-01-05T16:30:00Z',ends_at:'2099-01-05T17:30:00Z',
+  }]},true)).rejects.toThrow('exceed');
+});
+
+it('refuses SUCCESS if a moved session loses its persisted progress during readback',async()=>{
+  const {service,repo,tasks}=fixture();
+  const dto={start_date:'2099-01-02'};
+  const preview:any=await service.updatePlan('1','7',dto,true);
+  const original=repo.applySavedPlanSlot.getMockImplementation()!;
+  repo.applySavedPlanSlot.mockImplementation(async(...args)=>{
+    await original(...args);tasks[1].progress_percent=0;
+  });
+  await expect(service.updatePlan('1','7',{...dto,confirmed:true,expected_version:preview.version}))
+    .rejects.toThrow('readback');
+});
+
+it('refuses resize SUCCESS when a supposedly removed task/event remains active',async()=>{
+ const {service,repo,tasks}=fixture();
+ tasks[1].status='pending';tasks[1].progress_percent=0;
+ (repo as any).softDeleteTask=jest.fn();
+ repo.buildPlanRecord=async()=>({total_sessions:1}) as any;
+ const dto={total_sessions:1,remove_session_ids:['11']};
+ const preview:any=await service.updatePlan('1','7',dto,true);
+ await expect(service.updatePlan('1','7',{...dto,confirmed:true,expected_version:preview.version})).rejects.toThrow('readback');
 });

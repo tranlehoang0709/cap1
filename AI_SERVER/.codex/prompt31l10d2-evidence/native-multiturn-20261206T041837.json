@@ -1,0 +1,69 @@
+{
+  "level": "Gemma + Backend/MySQL integration; automated fixture confirmation, NOT Xiaozhi E2E",
+  "cases": [
+    {
+      "case": "create_missing",
+      "input": "Tôi muốn lập một kế hoạch mới tên FixturePlanningfee4b5, tổng cộng 3 buổi, mỗi buổi 30 phút, chỉ buổi chiều.",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4077, output_tokens=731, total_tokens=4808)",
+      "calls": [
+        {
+          "name": "clarification_request",
+          "arguments": {
+            "text": "Để lập kế hoạch này, bạn vui lòng cho tôi biết kế hoạch này sẽ bắt đầu vào khi nào và mục tiêu của kế hoạch \"FixturePlanningfee4b5\" là gì được không?"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "clarification_request",
+          "reply": "Để lập kế hoạch này, bạn vui lòng cho tôi biết kế hoạch này sẽ bắt đầu vào khi nào và mục tiêu của kế hoạch \"FixturePlanningfee4b5\" là gì được không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 117752.53
+    }
+  ],
+  "title": "FixturePlanningfee4b5",
+  "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "db_before": {
+    "tables": 37,
+    "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+    "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b"
+  },
+  "raw_inference": [
+    {
+      "request": "wire-0f972751-request.json",
+      "sse": "wire-0f972751-sse.txt",
+      "http_headers_ms": 70.85,
+      "first_generation_delta_ms": 47005.53
+    }
+  ],
+  "status": "FAIL",
+  "error": "AssertionError: {'case': 'create_missing', 'input': 'Tôi muốn lập một kế hoạch mới tên FixturePlanningfee4b5, tổng cộng 3 buổi, mỗi buổi 30 phút, chỉ buổi chiều.', 'expected': 'plan_create_proposal', 'finish_reason': 'tool_calls', 'usage': 'Usage(input_tokens=4077, output_tokens=731, total_tokens=4808)', 'calls': [{'name': 'clarification_request', 'arguments': {'text': 'Để lập kế hoạch này, bạn vui lòng cho tôi biết kế hoạch này sẽ bắt đầu vào khi nào và mục tiêu của kế hoạch \"FixturePlanningfee4b5\" là gì được không?'}}], 'result': [{'status': 'clarification_request', 'reply': 'Để lập kế hoạch này, bạn vui lòng cho tôi biết kế hoạch này sẽ bắt đầu vào khi nào và mục tiêu của kế hoạch \"FixturePlanningfee4b5\" là gì được không?', 'terminal': True, 'mutated': False}], 'elapsed_ms': 117752.53}",
+  "http_trace": []
+}

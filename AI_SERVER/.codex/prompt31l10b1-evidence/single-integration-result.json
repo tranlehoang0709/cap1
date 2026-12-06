@@ -1,0 +1,420 @@
+{
+  "kind": "PASS_INTEGRATION_ONLY; injected native arguments are not Native E2E",
+  "cases": [
+    {
+      "resumed_fixture": "93",
+      "title": "FixtureNhuan2aaaeb"
+    },
+    {
+      "readback_update": {
+        "items": [
+          {
+            "id": "93",
+            "title": "FixtureNhuan2aaaeb",
+            "starts_at": "2026-12-19T22:00:00.000Z",
+            "ends_at": "2026-12-19T23:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "status": "scheduled",
+            "recurrence_rule": null,
+            "recurrence_exceptions": null,
+            "description": null,
+            "location": null,
+            "deleted_at": null,
+            "version": "f85506436c1a14a3bb0456e20cc55faa2ca9f62023c2fc7332f625542502139c"
+          }
+        ],
+        "target": {
+          "id": "93",
+          "title": "FixtureNhuan2aaaeb",
+          "starts_at": "2026-12-19T22:00:00.000Z",
+          "ends_at": "2026-12-19T23:00:00.000Z",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "status": "scheduled",
+          "recurrence_rule": null,
+          "recurrence_exceptions": null,
+          "description": null,
+          "location": null,
+          "deleted_at": null,
+          "version": "f85506436c1a14a3bb0456e20cc55faa2ca9f62023c2fc7332f625542502139c"
+        }
+      }
+    },
+    {
+      "input": "Chuyển lịch FixtureNhuan2aaaeb ngày 20/12/2026 sang ngày 21/12/2026",
+      "tool": "event_update_proposal",
+      "arguments": {
+        "target_selector": {
+          "title": "FixtureNhuan2aaaeb",
+          "date_text": "ngày 20/12/2026"
+        },
+        "changes": {
+          "date_text": "ngày 21/12/2026"
+        }
+      },
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn muốn cập nhật lịch FixtureNhuan2aaaeb, ngày 20 tháng 12, từ 5 giờ đến 6 giờ, thành lịch FixtureNhuan2aaaeb, ngày 21 tháng 12, từ 5 giờ đến 6 giờ, đúng không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "ms": 674.73
+    },
+    {
+      "confirmation": "automated isolated fixture only",
+      "reply": "Đã cập nhật lịch.",
+      "status": "SUCCESS",
+      "backend": {
+        "id": "93",
+        "replay": false
+      }
+    },
+    {
+      "readback_date": {
+        "items": [
+          {
+            "id": "93",
+            "title": "FixtureNhuan2aaaeb",
+            "starts_at": "2026-12-20T22:00:00.000Z",
+            "ends_at": "2026-12-20T23:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "status": "scheduled",
+            "recurrence_rule": null,
+            "recurrence_exceptions": null,
+            "description": null,
+            "location": null,
+            "deleted_at": null,
+            "version": "c6010f95f36fbbcc5204b5fc9baea25787007894742ec000fe2345e02d68ffdf"
+          }
+        ],
+        "target": {
+          "id": "93",
+          "title": "FixtureNhuan2aaaeb",
+          "starts_at": "2026-12-20T22:00:00.000Z",
+          "ends_at": "2026-12-20T23:00:00.000Z",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "status": "scheduled",
+          "recurrence_rule": null,
+          "recurrence_exceptions": null,
+          "description": null,
+          "location": null,
+          "deleted_at": null,
+          "version": "c6010f95f36fbbcc5204b5fc9baea25787007894742ec000fe2345e02d68ffdf"
+        }
+      }
+    },
+    {
+      "input": "Đổi tên lịch FixtureNhuan2aaaeb thành FixtureMoi2aaaeb",
+      "tool": "event_update_proposal",
+      "arguments": {
+        "target_selector": {
+          "title": "FixtureNhuan2aaaeb"
+        },
+        "changes": {
+          "title": "FixtureMoi2aaaeb"
+        }
+      },
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn muốn cập nhật lịch FixtureNhuan2aaaeb, ngày 21 tháng 12, từ 5 giờ đến 6 giờ, thành lịch FixtureMoi2aaaeb, ngày 21 tháng 12, từ 5 giờ đến 6 giờ, đúng không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "ms": 606.75
+    },
+    {
+      "confirmation": "automated isolated fixture only",
+      "reply": "Đã cập nhật lịch.",
+      "status": "SUCCESS",
+      "backend": {
+        "id": "93",
+        "replay": false
+      }
+    },
+    {
+      "input": "Xóa lịch FixtureMoi2aaaeb",
+      "tool": "event_delete_proposal",
+      "arguments": {
+        "target_selector": {
+          "title": "FixtureMoi2aaaeb"
+        }
+      },
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn muốn xóa lịch FixtureMoi2aaaeb, ngày 21 tháng 12, từ 5 giờ đến 6 giờ, đúng không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "ms": 388.41
+    },
+    {
+      "declined_delete": "Đã hủy yêu cầu lịch đang chờ. Lịch đã lưu vẫn giữ nguyên.",
+      "unchanged": true
+    },
+    {
+      "input": "Xóa lịch FixtureMoi2aaaeb",
+      "tool": "event_delete_proposal",
+      "arguments": {
+        "target_selector": {
+          "title": "FixtureMoi2aaaeb"
+        }
+      },
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn muốn xóa lịch FixtureMoi2aaaeb, ngày 21 tháng 12, từ 5 giờ đến 6 giờ, đúng không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "ms": 393.28
+    },
+    {
+      "confirmation": "automated isolated fixture only",
+      "reply": "Đã xóa lịch.",
+      "status": "SUCCESS",
+      "backend": {
+        "id": "93",
+        "replay": false,
+        "queued_deliveries": 0
+      }
+    },
+    {
+      "readback_delete": {
+        "items": [],
+        "target": {
+          "id": "93",
+          "title": "FixtureMoi2aaaeb",
+          "starts_at": "2026-12-20T22:00:00.000Z",
+          "ends_at": "2026-12-20T23:00:00.000Z",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "status": "cancelled",
+          "recurrence_rule": null,
+          "recurrence_exceptions": null,
+          "description": null,
+          "location": null,
+          "deleted_at": "2026-12-05T16:31:23.000Z",
+          "version": "00f4b145cfb8dd3679649fc46501d5b4a5ddd0fdea1a42edce75e1791903bb4c"
+        }
+      }
+    },
+    {
+      "input": "Tạo lịch FixtureChuoi2aaaeb ngày 20/12/2026 từ 03:00 đến 04:00 hằng ngày đến ngày 26/12/2026",
+      "tool": "event_create_proposal",
+      "arguments": {
+        "title": "FixtureChuoi2aaaeb"
+      },
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Lịch FixtureChuoi2aaaeb hằng ngày, ngày 20 tháng 12, từ 3 giờ đến 4 giờ, đến ngày 2026-12-26, 7 buổi. Bạn xác nhận lưu chứ?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "ms": 539.93
+    },
+    {
+      "confirmation": "automated isolated fixture only",
+      "reply": "Đã lưu chuỗi lịch. Bạn có muốn đặt nhắc trước 10 phút cho cả 7 buổi không?",
+      "status": "SUCCESS",
+      "backend": {
+        "id": "94",
+        "replay": false
+      }
+    },
+    {
+      "input": "Sửa một buổi lịch FixtureChuoi2aaaeb ngày 22/12/2026 thành 05:00 đến 06:00",
+      "tool": "event_update_proposal",
+      "arguments": {
+        "target_selector": {
+          "title": "FixtureChuoi2aaaeb",
+          "date_text": "ngày 22/12/2026"
+        },
+        "changes": {
+          "start_text": "05:00",
+          "end_text": "06:00",
+          "scope_text": "một buổi"
+        }
+      },
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn hãy xác nhận hoặc hủy yêu cầu đang chờ trước.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "ms": 6.93
+    },
+    {
+      "confirmation": "automated isolated fixture only",
+      "reply": "Hiện không có lịch nào đang chờ xác nhận.",
+      "status": null,
+      "backend": null
+    }
+  ],
+  "fixture_ids": [
+    "93",
+    "94"
+  ],
+  "initial_lookup": {
+    "status": "SUCCESS",
+    "titles": [
+      "FixtureNhuan2aaaeb",
+      "Luyện phát âm e69656",
+      "Calendar C1A 8703dc6a",
+      "Calendar C1A bcbc9b9b",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 7fa79dca",
+      "Calendar C1A 5a21f1c3",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 5a21f1c3",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 5a21f1c3",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 5a21f1c3",
+      "Calendar C1A aadc9b8b",
+      "Tập đàn 0322b8",
+      "Tập đàn 0322b8",
+      "Calendar C1A 5a21f1c3",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 5a21f1c3",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 5a21f1c3"
+    ]
+  },
+  "status": "FAIL",
+  "error": "AssertionError: Hiện không có lịch nào đang chờ xác nhận.",
+  "http_trace": [
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.check_conflict",
+      201
+    ],
+    [
+      "event-prepare",
+      201
+    ],
+    [
+      "event-confirm",
+      201
+    ],
+    [
+      "event.update",
+      201
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.check_conflict",
+      201
+    ],
+    [
+      "event-prepare",
+      201
+    ],
+    [
+      "event-confirm",
+      201
+    ],
+    [
+      "event.update",
+      201
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event-prepare",
+      201
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event-prepare",
+      201
+    ],
+    [
+      "event-confirm",
+      201
+    ],
+    [
+      "event.delete",
+      201
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.check_conflict",
+      201
+    ],
+    [
+      "event-prepare",
+      201
+    ],
+    [
+      "event-confirm",
+      201
+    ],
+    [
+      "event.create",
+      201
+    ],
+    [
+      "schedule.query",
+      200
+    ]
+  ]
+}

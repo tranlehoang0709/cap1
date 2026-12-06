@@ -1,5 +1,7 @@
 import { deleteCalendarTarget } from '../calendar/voice-mutation';
+import { appendPlanningSessions } from '../calendar/planning-commit';
 import { cancelEventReminders } from '../calendar/reminder-storage';
+import { PLAN_DEADLINE } from '../calendar/deadline-warning';
 import { occurrenceExceptions } from './recurrence';
 import { overlappingOccurrences } from './recurrence';
 import { eventReminderChanges } from '../calendar/reminder-storage';
@@ -18,6 +20,7 @@ import {
 import {
   generateOccurrenceStartMs,
   normalizeTimezone,
+  localDate, localDateStart,
   parseRecurrenceRule,
 } from './recurrence';
 import {
@@ -55,6 +58,7 @@ import {
 } from './dto/personal-assistant.dto';
 import {
   PersonalAssistantRepository,
+  planDates,
   PersonalEventRecord,
   PersonalMemoryRecord,
   PersonalPlanRecord,
@@ -910,7 +914,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         const event=schedule.events.find(row=>String(row.id)===String(eventId));
         const verified=event && event.status==='scheduled' && !event.recurrence_rule && !event.series_id &&
           !event.recurrence_exception && (event.plan_id==null || String(event.plan_id)===planId);
-        return {task_id:String(task.id),title:task.title,status:task.status,number,
+        return {task_id:String(task.id),title:task.title,status:task.status,progress_percent:Number(task.progress_percent??0),number,
           due_at:task.due_at, event:verified ? {id:String(event.id),start_at:event.start_at,end_at:event.end_at,timezone:event.timezone} : null};
       });
       return {id:planId,title:plan.title,description:plan.description,goal:plan.goal,
@@ -980,18 +984,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
           `Invalid plan status; allowed values are ${ALLOWED_PLAN_STATUSES.join(', ')}`
         );
       }
-      const rawStart = current.start_at ?? current.start_date;
-      const rawEnd = current.target_end_at ?? current.end_date;
-      const currentStartStr = rawStart
-        ? rawStart instanceof Date
-          ? rawStart.toISOString().slice(0, 10)
-          : String(rawStart).slice(0, 10)
-        : null;
-      const currentEndStr = rawEnd
-        ? rawEnd instanceof Date
-          ? rawEnd.toISOString().slice(0, 10)
-          : String(rawEnd).slice(0, 10)
-        : null;
+      const {start_date:currentStartStr,end_date:currentEndStr}=planDates(current);
       const nextStartDate =
         dto.start_date !== undefined
           ? parseOptionalDateOnly(dto.start_date, 'start_date')
@@ -1004,16 +997,49 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         throw new BadRequestException('start_date must be less than or equal to end_date');
       }
 
-      if (dto.sessions !== undefined || dto.total_sessions !== undefined)
+      if (dto.sessions !== undefined)
         throw new BadRequestException('Saved plan updates preserve existing steps. Use slots to move existing sessions.');
       const schedule = await this.repo.savedPlanSchedule(conn,userId,id);
       if (dto.source_version && dto.source_version!==this.savedPlanSourceVersion(current,schedule))
         throw new ConflictException('Saved plan source changed');
       const {tasks,events,eventIds} = schedule;
-      const nextTotalSessions = Number(current.total_sessions ?? Math.max(1,tasks.filter(t=>t.step_order ?? t.session_number).length));
-      const day = 86400000;
+      const retainedState=tasks.map(t=>({id:String(t.id),status:t.status,progress:Number(t.progress_percent??0),
+        completedAt:t.completed_at ? +new Date(t.completed_at) : null,
+        eventId:t.event_id??t.result?.pa06_event_id??eventIds[Number(t.step_order??t.session_number)-1]}));
+      const currentTotal=tasks.filter(t=>t.step_order ?? t.session_number).length;
+      const nextTotalSessions = dto.total_sessions ?? Number(current.total_sessions ?? Math.max(1,currentTotal));
+      const additions=(dto.additional_sessions ?? []).map(s=>({title:s.title?.trim(),
+        startsAt:parseOptionalDueAt(s.starts_at)!,endsAt:parseOptionalDueAt(s.ends_at)!}));
+      const removedIds=dto.remove_session_ids ?? [];
+      const removed=tasks.filter(t=>removedIds.includes(String(t.id)));
+      const delta=dto.total_sessions===undefined ? 0 : dto.total_sessions-currentTotal;
+      if (dto.total_sessions!==undefined && (!Number.isInteger(dto.total_sessions) || dto.total_sessions<1 || dto.total_sessions>365))
+        throw new BadRequestException('Invalid target session count');
+      if (additions.length!==Math.max(0,delta) || removedIds.length!==Math.max(0,-delta)
+        || new Set(removedIds).size!==removedIds.length || removed.length!==removedIds.length
+        || removed.some(t=>t.status!=='pending' || Number(t.progress_percent??0)!==0)
+        || ((additions.length||removed.length) && (dto.slots || dto.start_date!==undefined)))
+        throw new ConflictException('Resize must preserve progressed work and use a separate verified proposal');
+      for (const s of additions) {
+        if (!s.title || s.title.length>255 || !s.startsAt || !s.endsAt || +s.startsAt<=Date.now() || +s.startsAt>=+s.endsAt
+          || (nextStartDate && s.startsAt<localDateStart(nextStartDate))
+          || (nextEndDate && s.endsAt>localDateStart(nextEndDate,undefined,1))
+          || additions.some(other=>other!==s && other.startsAt<s.endsAt && other.endsAt>s.startsAt))
+          throw new ConflictException('Invalid additional session schedule');
+      }
+      const removalTargets=removed.map(task=>{
+        const step=Number(task.step_order??task.session_number);
+        const eventId=task.event_id??task.result?.pa06_event_id??eventIds[step-1];
+        const event=events.find(e=>String(e.id)===String(eventId));
+        if (!event || event.status!=='scheduled' || event.recurrence_rule || (event.plan_id!=null&&String(event.plan_id)!==id)
+          || tasks.some(other=>other!==task&&String(other.event_id??other.result?.pa06_event_id??eventIds[Number(other.step_order??other.session_number)-1])===String(event.id)))
+          throw new ConflictException('Removed session linkage is unverified');
+        return {task,event};
+      });
+      const removalPreviews=[];
+      for (const r of removalTargets) removalPreviews.push(await deleteCalendarTarget(conn,userId,r.event));
       const shift = dto.start_date !== undefined && currentStartStr && nextStartDate
-        ? Date.parse(nextStartDate) - Date.parse(currentStartStr) : 0;
+        ? +localDateStart(nextStartDate) - +localDateStart(currentStartStr) : 0;
       if (dto.start_date !== undefined && (!nextStartDate || !currentStartStr))
         throw new ConflictException('Plan start date must exist before shifting the schedule');
       const slots = new Map((dto.slots ?? []).map(slot=>[slot.task_id,slot]));
@@ -1055,8 +1081,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
           if (independentDue && end > due!) throw new ConflictException('Rescheduling exceeds the task deadline');
           const nextDue = independentDue ? due : due
             ? new Date(+due + (priorEnd ? +end - +priorEnd : +start - +prior)) : null;
-          if (nextStartDate && +start<Date.parse(nextStartDate) &&
-              (!current.start_at || +start < +new Date(current.start_at)+shift))
+          if (nextStartDate && start<localDateStart(nextStartDate))
             throw new ConflictException('Moved session would start before the plan');
           if (nextDue && (!Number.isFinite(+nextDue) || +nextDue<=Date.now()))
             throw new ConflictException('Linked task deadline would be invalid or in the past');
@@ -1072,7 +1097,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       const movedById = new Map(moves.map(move=>[String(move.event.id),move]));
       if (nextEndDate && (dto.end_date !== undefined || moves.length || taskMoves.length)) {
         const endLimit = current.target_end_at && dto.end_date === undefined
-          ? +new Date(current.target_end_at) : Date.parse(nextEndDate)+day;
+          ? +new Date(current.target_end_at) : +localDateStart(nextEndDate,undefined,1);
         const beyond = tasks.some(task=>{
           if (['completed','cancelled'].includes(task.status)) return false;
           const due = moves.find(move=>move.task===task)?.due ?? taskMoves.find(move=>move.task===task)?.due
@@ -1091,28 +1116,38 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       const untouched = events.filter(e=>!ids.has(String(e.id)));
       const conflicts = moves.filter(move=>overlappingOccurrences(untouched,move.start,move.end).length ||
         moves.some(other=>other!==move && other.start<move.end && other.end>move.start));
+      const additionConflicts=additions.filter(s=>overlappingOccurrences(events,s.startsAt,s.endsAt).length);
       const reminderVersions = [];
       for (const move of moves) reminderVersions.push(await eventReminderChanges(conn,userId,
         String(move.event.id),move.start,+new Date(move.event.start_at)!==+move.start,true,false,undefined,true));
       const version = createHash('sha256').update(JSON.stringify([current,tasks,events,eventIds,reminderVersions,
         nextTitle,nextDescription,nextGoal,nextStatus,nextStartDate,nextEndDate,
         moves.map(m=>[m.task.id,m.start,m.end,m.due]),taskMoves.map(m=>[m.task.id,m.due])])).digest('hex');
-      const conflictRatio = moves.length ? conflicts.length/moves.length : 0;
-      if (preview) return {id,version,title:nextTitle,description:nextDescription,start_date:nextStartDate,
+      const resizeVersion=createHash('sha256').update(JSON.stringify([version,additions,removedIds,removalPreviews])).digest('hex');
+      const affected=moves.length+additions.length;
+      const conflictRatio = affected ? (conflicts.length+additionConflicts.length)/affected : 0;
+      if (preview) return {id,version:resizeVersion,title:nextTitle,description:nextDescription,start_date:nextStartDate,
         end_date:nextEndDate,moved_sessions:moves.length,moved_tasks:taskMoves.length+moves.length,
-        conflicting_sessions:conflicts.map(m=>String(m.task.id)),conflict_ratio:conflictRatio,
+        added_sessions:additions.length,removed_sessions:removed.length,total_sessions:nextTotalSessions,
+        conflicting_sessions:[...conflicts.map(m=>String(m.task.id)),...additionConflicts.map((_,i)=>'new-'+i)],conflict_ratio:conflictRatio,
         suggest_alternative:conflictRatio>0.30};
-      if (!dto.confirmed || !dto.expected_version || dto.expected_version!==version)
+      if (!dto.confirmed || !dto.expected_version || dto.expected_version!==resizeVersion)
         throw new ConflictException('Confirm the current plan update preview before saving');
-      if (conflicts.length && dto.allow_conflict!==true)
+      if ((conflicts.length||additionConflicts.length) && dto.allow_conflict!==true)
         throw new ConflictException('Confirm the reported conflicts before saving');
       for (const move of moves) await this.repo.applySavedPlanSlot(conn,userId,move.task,move.event,move.start,move.end,move.due);
       for (const move of taskMoves) await this.repo.updateSavedPlanTask(conn,userId,move.task,move.due);
+      const addedEventIds=additions.length ? await appendPlanningSessions(conn,userId,id,additions,normalizeTimezone(),Math.max(0,...tasks.map(t=>Number(t.step_order??t.session_number)||0))) : [];
+      for (const {task,event} of removalTargets) {
+        await deleteCalendarTarget(conn,userId,event,undefined,undefined,true);
+        await conn.execute("UPDATE personal_events SET status='cancelled',updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=?",[event.id,userId]);
+        await this.repo.softDeleteTask(conn,userId,String(task.id));
+      }
 
       const storedStart = current.start_at && nextStartDate
         ? new Date(+new Date(current.start_at)+shift) : nextStartDate;
       const storedEnd = current.target_end_at
-        ? dto.end_date === undefined ? current.target_end_at : nextEndDate ? new Date(Date.parse(nextEndDate)+day-1000) : null
+        ? dto.end_date === undefined ? current.target_end_at : nextEndDate ? localDateStart(nextEndDate,undefined,1) : null
         : nextEndDate;
       await this.repo.updatePlanFields(conn, id, userId, {
         title: nextTitle,
@@ -1127,16 +1162,33 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       const refreshed = await this.repo.findPlanByIdRaw(id, conn);
       if (!refreshed) throw new Error('Updated plan could not be reloaded');
       const verified = await this.repo.savedPlanSchedule(conn,userId,id);
-      const verifiedDay = (value: unknown) => value == null ? null :
-        value instanceof Date ? value.toISOString().slice(0,10) : String(value).slice(0,10);
+      const verifiedDates=planDates(refreshed);
       if (String(refreshed.title)!==nextTitle || (refreshed.description ?? null)!==nextDescription ||
-          verifiedDay(refreshed.start_at ?? refreshed.start_date)!==nextStartDate ||
-          verifiedDay(refreshed.target_end_at ?? refreshed.end_date)!==nextEndDate || moves.some(move=>!verified.events.some(event=>
+          (refreshed.goal??null)!==nextGoal || refreshed.status!==nextStatus ||
+          verifiedDates.start_date!==nextStartDate ||
+          verifiedDates.end_date!==nextEndDate || moves.some(move=>!verified.events.some(event=>
           String(event.id)===String(move.event.id) && +new Date(event.start_at)===+move.start &&
           +new Date(event.end_at)===+move.end)) || [...taskMoves,...moves].some(move=>!verified.tasks.some(task=>
           String(task.id)===String(move.task.id) && (task.due_at ? +new Date(task.due_at) : null)===(move.due ? +move.due : null))))
         throw new ConflictException('Saved plan readback mismatch');
-      return this.repo.buildPlanRecord(refreshed, conn);
+      if (retainedState.filter(t=>!removedIds.includes(t.id)).some(prior=>{
+        const task=verified.tasks.find(t=>String(t.id)===prior.id);
+        return !task || task.status!==prior.status || Number(task.progress_percent??0)!==prior.progress
+          || (task.completed_at ? +new Date(task.completed_at) : null)!==prior.completedAt
+          || String(task.event_id??task.result?.pa06_event_id??verified.eventIds[Number(task.step_order??task.session_number)-1])!==String(prior.eventId);
+      }) || additions.some((slot,index)=>!verified.events.some(event=>String(event.id)===addedEventIds[index]
+          && event.status==='scheduled' && event.title===slot.title && +new Date(event.start_at)===+slot.startsAt
+          && +new Date(event.end_at)===+slot.endsAt) || !verified.tasks.some(task=>
+            String(task.event_id??task.result?.pa06_event_id)===addedEventIds[index] && task.status==='pending'
+            && Number(task.progress_percent??0)===0 && +new Date(task.due_at)===+slot.endsAt)))
+        throw new ConflictException('Saved plan session integrity readback mismatch');
+      if (removalTargets.some(({task,event})=>verified.tasks.some(t=>String(t.id)===String(task.id))
+          || !verified.events.some(e=>String(e.id)===String(event.id)&&e.status==='cancelled')))
+        throw new ConflictException('Removed plan session readback mismatch');
+      const built=await this.repo.buildPlanRecord(refreshed, conn);
+      if (dto.total_sessions!==undefined && built.total_sessions!==dto.total_sessions)
+        throw new ConflictException('Resize readback count mismatch');
+      return built;
     });
   }
 
@@ -1281,6 +1333,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         reminderPreviews.push(await deleteCalendarTarget(conn,userId,event,occurrence?'single':undefined,occurrence));
       for (const task of tasks)
         reminderPreviews.push(await cancelEventReminders(conn,userId,null,undefined,false,String(task.id)));
+      if(scope==='remaining')reminderPreviews.push(await cancelEventReminders(conn,userId,null,undefined,false,undefined,PLAN_DEADLINE+id+':'));
       const reminderIds=[...new Set(reminderPreviews.flatMap(item=>item.reminder_ids))];
       const snapshot=createHash('sha256').update(JSON.stringify([
         this.savedPlanSourceVersion(plan,schedule),scope,sessionNumber,tasks,reminderPreviews,
@@ -1304,7 +1357,10 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         await this.repo.markTaskCancelled(conn,String(task.id),null);
         await cancelEventReminders(conn,userId,null,undefined,true,String(task.id));
       }
-      if (scope==='remaining') await this.repo.markSavedPlanCancelled(conn,userId,id);
+      if (scope==='remaining') {
+        await cancelEventReminders(conn,userId,null,undefined,true,undefined,PLAN_DEADLINE+id+':');
+        await this.repo.markSavedPlanCancelled(conn,userId,id);
+      }
       const verified=await this.repo.savedPlanSchedule(conn,userId,id);
       const verifiedTasks=await this.repo.planCancellationTasks(conn,userId,id,tasks.map(row=>String(row.id)));
       if (tasks.some(task=>!verifiedTasks.some(row=>String(row.id)===String(task.id)&&row.status==='cancelled')) ||

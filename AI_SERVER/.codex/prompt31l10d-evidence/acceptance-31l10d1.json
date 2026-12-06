@@ -1,0 +1,213 @@
+{
+  "milestone": "31L.10D.1",
+  "recorded_at": "2026-12-06T03:25:46.986744+00:00",
+  "business_timezone": "Asia/Ho_Chi_Minh",
+  "status": "PLANNING_CRUD_PASS_INTEGRATION; NATIVE_CREATE_NOT_ACCEPTED; XIAOZHI_E2E_PENDING",
+  "architecture": {
+    "transport": "existing Provider / LLMRunner / Required Tool Calling",
+    "bridge": "existing Registry / Semantic Bridge / grounding / dispatcher",
+    "planning": "existing PlanningEngine / PlanningVoiceFlow / saved-plan workflows",
+    "backend": "existing PersonalAssistantService / transactions / confirmation / receipt / shared reminder storage",
+    "new_engine": false
+  },
+  "date_contract": {
+    "date_only": "Literal calendar date, never UTC date projection.",
+    "datetime": "UTC timestamps; current plan interval is [start_at,target_end_at).",
+    "readback": "start local day; inclusive end day is localDate(target_end_at - 1ms).",
+    "utilities": "Calendar recurrence localDate/localDateStart; no repeated +7-hour offsets."
+  },
+  "tests": {
+    "python": {
+      "passed": 131,
+      "xfail": 3,
+      "failures": 0,
+      "evidence": "../../.codex/prompt31l10d-evidence/python-final-31l10d1.json"
+    },
+    "backend": {
+      "passed": 82,
+      "failures": 0,
+      "suites": 12,
+      "evidence": "../../.codex/prompt31l10d-evidence/backend-final-31l10d1.json"
+    },
+    "backend_build": "npm run build, exit 0; no full regression requested/run"
+  },
+  "fixtures": {
+    "plan10": "Readback only; starts 2026-12-20, ends 2026-12-26.",
+    "plan12": "Full CRUD integration, completed=1, cancelled=4, progress=20%; final cancelled.",
+    "plan13": "Receipt/duplicate/owner-device-session tests. Session retired during cleanup; UNKNOWN was not replayed. Fresh service preview/readback cleanup verified cancelled.",
+    "plan14": "Actual conflict consent + updated resize/removal/deadline cancellation validation. Resumed with fresh proposals after harness required generic consent on an overlapping shift. Final cancelled; completed session preserved."
+  },
+  "injected_calls": "Fixture integration only. Never label these Native selection or device E2E PASS.",
+  "native_smoke": {
+    "requests": 2,
+    "selected_correct_tool": 2,
+    "valid_arguments_and_workflow": 1,
+    "query": {
+      "status": "PASS_GEMMA_RUNTIME_READ",
+      "tool": "planning_query",
+      "latency_ms": 48219.25,
+      "prompt_tokens": 3924,
+      "completion_tokens": 26
+    },
+    "create": {
+      "status": "FAIL_VALIDATION_NO_MUTATION",
+      "tool": "plan_create_proposal",
+      "latency_ms": 55457.76,
+      "prompt_tokens": 3965,
+      "completion_tokens": 106,
+      "error": {
+        "type": "ValidationError",
+        "detail": "2 validation errors for Entities\nstart.raw\n  Field required [type=missing]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nstart.date\n  String should match pattern '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' [type=string_pattern_mismatch]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_pattern_mismatch"
+      }
+    },
+    "scope": "Two bounded observations, not general model accuracy; no new prompt/model experiments.",
+    "ttft": "NOT RECORDED; Provider tool event completion is not first-token latency."
+  },
+  "latency": {
+    "dispatcher_backend_query_or_proposal_ms_min": 208.3,
+    "dispatcher_backend_query_or_proposal_ms_max": 676.1,
+    "confirmation_separate_timing": "Not separately recorded; do not infer from TTS/playback."
+  },
+  "authorization": {
+    "test_owner": "9",
+    "test_device": "6",
+    "scope": "planning.commit",
+    "test_grant_minutes": 30,
+    "current_state": "REVOKED and HTTP 403 verified; original finite config restored. No automatic Calendar/Memory grant extension.",
+    "pending": "Never transfer pending/proof to a new session."
+  },
+  "database": {
+    "port": 43316,
+    "tables": 37,
+    "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+    "schema_unchanged": true,
+    "protected_events_89_92_unchanged": true,
+    "mutations": "Synthetic isolated fixtures only; no production writes or migration."
+  },
+  "runtime": {
+    "ai": {
+      "port": 48002,
+      "pid": 4680,
+      "final_python_delta_loaded": "NOT ASSERTED; not restarted for final edits"
+    },
+    "backend": {
+      "port": 43000,
+      "pid": 20492,
+      "state": "Restored default configuration after finite integration grant"
+    },
+    "gateway": {
+      "port": 48081,
+      "pid": 3208
+    },
+    "mysql": {
+      "port": 43316,
+      "pid": 1800
+    },
+    "gemma": {
+      "port": 8001,
+      "pid": 20672
+    },
+    "endpoint_and_credential": "UNCHANGED"
+  },
+  "remaining": [
+    "Native CREATE arguments still fail in the recorded live case; do not claim natural Planning CREATE acceptance.",
+    "Xiaozhi Planning E2E and proactive WEB/VOICE delivery are pending.",
+    "Three existing text-only safety xfails remain unresolved.",
+    "Only relevant targeted suites ran; historical full-suite baseline counts were not re-audited.",
+    "Detailed official Product Backlog workbook not located; this implementation follows the explicit 31L.10D/D.1 requirements and current contracts."
+  ],
+  "acceptance": [
+    {
+      "id": "D1-01",
+      "feature": "Timezone",
+      "status": "PASS_TEST + PASS_INTEGRATION",
+      "evidence": "Plan 10 now reads 20/12–26/12; no plan/task/event repair writes. DATE literal; timestamps UTC with local inclusive day projection."
+    },
+    {
+      "id": "D1-02",
+      "feature": "CREATE",
+      "status": "PASS_INTEGRATION",
+      "evidence": "Fixtures 12/14: one plan, five linked sessions/events, confirmation, committed receipt and MySQL readback."
+    },
+    {
+      "id": "D1-03",
+      "feature": "SELECT",
+      "status": "PASS_INTEGRATION + PASS_GEMMA_RUNTIME_READ",
+      "evidence": "Seven attributes tested through dispatcher; actual Gemma selected planning_query; follow-up and local-day reads independently verified. Unscheduled task due time is labelled deadline, not event start."
+    },
+    {
+      "id": "D1-04",
+      "feature": "UPDATE",
+      "status": "PASS_INTEGRATION",
+      "evidence": "Rename, deadline-only (unchanged sessions), start-day shift, one-session time change, 5→6→5 sessions, reschedule open sessions."
+    },
+    {
+      "id": "D1-05",
+      "feature": "DELETE",
+      "status": "PASS_INTEGRATION",
+      "evidence": "One-session and remaining-plan cancellation. Completed task/history retained; future linked events/reminders/deliveries cancelled."
+    },
+    {
+      "id": "D1-06",
+      "feature": "Planning Engine",
+      "status": "PASS_TEST + PASS_INTEGRATION",
+      "evidence": "Reuse existing allocator, context reader and conflict workflow; no parallel engine."
+    },
+    {
+      "id": "D1-07",
+      "feature": "Progress",
+      "status": "PASS_TEST + PASS_INTEGRATION",
+      "evidence": "1/5 completed = 20%; duplicate completion unchanged; partial is not complete; moves/cancellation preserve completed history."
+    },
+    {
+      "id": "D1-08",
+      "feature": "Deadline",
+      "status": "PASS_TEST + PASS_INTEGRATION_STORAGE",
+      "evidence": "Shared reminder storage produces 3-day/1-day WEB/VOICE records; deadline change cancels obsolete pending records. Actual proactive delivery NOT TESTED."
+    },
+    {
+      "id": "D1-09",
+      "feature": "Conflict checking",
+      "status": "PASS_TEST + PASS_INTEGRATION",
+      "evidence": "0/20/30/40% snapshots; >30% warning, generic consent denied; explicit overlap acceptance executed in fixture 14."
+    },
+    {
+      "id": "D1-10",
+      "feature": "Data integrity / receipt",
+      "status": "PASS_TEST + PASS_INTEGRATION",
+      "evidence": "Required links/dates/progress/removals checked; stale date/session receipt becomes UNKNOWN; schema and events 89–92 hashes unchanged."
+    },
+    {
+      "id": "D1-11",
+      "feature": "Authorization",
+      "status": "PASS_TEST + PASS_INTEGRATION",
+      "evidence": "Wrong owner/device/session denied; finite test grant revoked; new prepare HTTP 403 after restoration. No production scope opened."
+    },
+    {
+      "id": "D1-12",
+      "feature": "Multi-turn / context",
+      "status": "PASS_TEST + PASS_INTEGRATION_READ_CONTEXT",
+      "evidence": "Sparse native draft patches retain verified fields/activities. Query snapshot survives dispatcher. Ambiguous/missing context asks to select."
+    },
+    {
+      "id": "D1-13",
+      "feature": "Native CREATE",
+      "status": "FAIL_ARGUMENT_VALIDATION_NO_MUTATION",
+      "evidence": "Real tool selected, but raw temporal evidence missing/date malformed; request blocked. This is not a Backend grant failure."
+    },
+    {
+      "id": "D1-14",
+      "feature": "Xiaozhi",
+      "status": "XIAOZHI_E2E_PENDING",
+      "evidence": "No claim of real-device Planning CRUD acceptance in this milestone."
+    },
+    {
+      "id": "D1-15",
+      "feature": "Personalization / missed sessions",
+      "status": "PASS_TEST + READ_INTEGRATION",
+      "evidence": "Existing PlanningContextReader reads consented Memory without writing it; explicit user constraints remain authoritative. Three consecutive misses tested. Memory CRUD device acceptance remains its own dependency."
+    }
+  ],
+  "next_milestone": "31L.10E - Full Task CRUD & Task Progress; no Task implementation silently included here.",
+  "evidence_directory": "AI_SERVER/.codex/prompt31l10d-evidence"
+}

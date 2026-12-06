@@ -55,6 +55,8 @@ def capture(stage,**payload):
         pass
 
 READ_SCOPES=frozenset({'schedule.query','event.query','event.check_conflict','task.query','reminder.query'})
+MEMORY_SCOPES=frozenset({'memory.create','memory.query','memory.update','memory.delete'})
+DEVELOPMENT_SCOPES=frozenset({'event.create','event.update','event.delete','planning.commit'}) | MEMORY_SCOPES
 READ_TOOLS=frozenset({'schedule.query','event.query','event.check_conflict','memory.query','task.query',
  'task.unfinished_query','reminder.query','plan.query','report.generate','report.query','assistant.query','planning.context'})
 CONTROL_POSTS=frozenset({'/internal/devices/authorize','/internal/devices/heartbeat',
@@ -70,7 +72,7 @@ CREATE_TEST = json.loads(Path(_create_config).read_text(encoding='utf-8-sig')) i
 CREATE_SESSIONS = set()
 def create_test_active(owner=None, device=None, session=None):
     if CREATE_TEST and CREATE_TEST.get('mode')=='development' and (
-            CREATE_TEST.get('scopes')!=['event.create'] or CREATE_TEST.get('allowReconnect') is not True
+            not CREATE_TEST.get('scopes') or not set(CREATE_TEST['scopes']) <= DEVELOPMENT_SCOPES or CREATE_TEST.get('allowReconnect') is not True
             or (datetime.fromisoformat(CREATE_TEST['expiresAt'])-datetime.now(timezone.utc)).total_seconds()>86400):
         return False
     return bool(CREATE_TEST and datetime.now(timezone.utc) < datetime.fromisoformat(CREATE_TEST['expiresAt'])
@@ -90,15 +92,38 @@ def scoped_post(request):
     if not create_test_active():return False
     body=json.loads(request.content) if request.content else {}
     path=request.url.path;params=request.url.params
+    if path in ('/internal/devices/personal-memory','/internal/ai/memories/update',
+                '/internal/devices/personal-memory/delete'):
+        scope=({'/internal/devices/personal-memory':'memory.create' if body.get('write') is not None else 'memory.query',
+                '/internal/ai/memories/update':'memory.update',
+                '/internal/devices/personal-memory/delete':'memory.delete'}[path])
+        owner=body.get('expectedOwner')
+        device=body.get('deviceUid')
+        session=next(iter(CREATE_SESSIONS),None) if len(CREATE_SESSIONS)==1 else None
+        return (session is not None and scope in CREATE_TEST.get('scopes',[]) and owner==CREATE_TEST['userId']
+            and isinstance(device,str) and bool(device)
+            and create_test_active(owner,CREATE_TEST['deviceId'],session))
     if path=='/auth/tool-delegations/device':
-        return (body.get('scope')=='event.create' and body.get('expected_owner')==CREATE_TEST['userId']
+        return ((body.get('scope') in CREATE_TEST.get('scopes',['event.create']) or body.get('scope')=='reminder.delivery' and CREATE_TEST.get('reminderDelivery') is True)
+            and body.get('expected_owner')==CREATE_TEST['userId']
             and body.get('session_id') in CREATE_SESSIONS)
     if params.get('session_id') not in CREATE_SESSIONS or params.get('device_id')!=CREATE_TEST['deviceId']:return False
+    if path in ('/internal/tool-execution/reminders/voice-claim','/internal/tool-execution/reminders/voice-ready',
+                '/internal/tool-execution/reminders/voice-complete'):
+        return CREATE_TEST.get('reminderDelivery') is True
     if path=='/internal/tool-execution/event-check-conflict':return True
-    if path=='/internal/tool-execution/execution-receipt':return body.get('scope')=='event.create'
-    if path=='/internal/tool-execution/event-prepare':return body.get('operation')=='create' and approved_payload(body.get('payload',{}))
-    if path=='/internal/tool-execution/event-confirm':return approved_payload(body.get('payload',{}))
-    if path=='/internal/tool-execution/event-create':return approved_payload(body)
+    scopes=CREATE_TEST.get('scopes',['event.create'])
+    if path in ('/internal/tool-execution/planning-commit','/internal/tool-execution/tasks/plan-update-prepare',
+                '/internal/tool-execution/tasks/plan-update-confirm','/internal/tool-execution/tasks/plan-conflict-prepare'):
+        return 'planning.commit' in scopes
+    if path=='/internal/tool-execution/execution-receipt' and body.get('scope')=='plan.update':return 'planning.commit' in scopes
+    if path=='/internal/tool-execution/execution-receipt':return body.get('scope') in scopes
+    if path=='/internal/tool-execution/event-prepare':
+        return 'event.'+str(body.get('operation')) in scopes and (body.get('operation')=='delete' or approved_payload(body.get('payload',{})))
+    if path=='/internal/tool-execution/event-confirm':return params.get('scope') in scopes and (params.get('scope')=='event.delete' or approved_payload(body.get('payload',{})))
+    if path=='/internal/tool-execution/event-create':return 'event.create' in scopes and approved_payload(body)
+    if path=='/internal/tool-execution/event-update':return 'event.update' in scopes and approved_payload(body)
+    if path=='/internal/tool-execution/event-delete':return 'event.delete' in scopes and bool(body.get('event_id'))
     return False
 async def guarded_send(self,request,*args,**kwargs):
     url=request.url
@@ -117,8 +142,9 @@ async def guarded_send(self,request,*args,**kwargs):
         body=json.loads(request.content) if request.content else {}
         if url.path=='/auth/tool-delegations/device' and body.get('scope') not in READ_SCOPES and not scoped:
             raise PermissionError('Write delegation forbidden in read-only smoke')
-        if url.path=='/internal/devices/personal-memory' and body.get('write') is not None:
-            raise PermissionError('Memory mutation forbidden in read-only smoke')
+        if url.path in ('/internal/devices/personal-memory','/internal/ai/memories/update',
+                        '/internal/devices/personal-memory/delete') and not scoped:
+            raise PermissionError('Memory operation outside exact isolated grant, owner, device, or session')
         # Only local diagnostic payloads; never headers, proof or service tokens.
         if url.path.startswith('/internal/tool-execution'):
             from app.core.logging import pa01_diagnostic_session_ref,voice_turn_ref
@@ -144,10 +170,19 @@ def create_app():
     from app.personal_assistant.backend_schedule import BackendScheduleAdapter
     original_definitions=registry.native_tool_definitions
     class ReadOnlyAdapter(BackendScheduleAdapter):
-        def supports(self,tool):return (tool in READ_TOOLS or tool=='event.create' and create_test_active()) and super().supports(tool)
+        def supports(self,tool):
+            if tool=='reminder.delivery':
+                key=getattr(getattr(self.delegation_provider,'__self__',None),'key',None)
+                return bool(key and (CREATE_TEST or {}).get('reminderDelivery') is True
+                    and create_test_active(key.user_id,key.device_id,key.session_id) and super().supports(tool))
+            key=getattr(getattr(self.delegation_provider,'__self__',None),'key',None)
+            scope='planning.commit' if tool in ('plan.create','plan.update','plan.cancel') else tool
+            allowed=bool(key and scope in (CREATE_TEST or {}).get('scopes',['event.create']) and create_test_active(key.user_id,key.device_id,key.session_id))
+            return (tool in READ_TOOLS or allowed) and super().supports(tool)
         async def execute(self,tool,*args,**kwargs):
             if tool not in READ_TOOLS:
-                if tool!='event.create' or not create_test_active(args[1].user_id,args[1].device_id,args[1].session_id) or not approved_payload(args[0]):
+                is_memory=tool in MEMORY_SCOPES
+                if tool not in (CREATE_TEST or {}).get('scopes',['event.create']) or not create_test_active(args[1].user_id,args[1].device_id,args[1].session_id) or (not is_memory and tool not in ('event.delete','planning.commit') and not approved_payload(args[0])):
                     raise PermissionError('Mutation outside scoped CREATE grant')
             started=time.monotonic()
             result=await super().execute(tool,*args,**kwargs)
@@ -156,16 +191,20 @@ def create_app():
                 status=result.status,result=result.data,backend_confirmed=result.backend_confirmed,elapsed_ms=(time.monotonic()-started)*1000)
             return result
         async def reminder_exchange(self,action,payload,*args,**kwargs):
-            if action not in ('query','events'):
+            context=args[0] if args else None
+            delivery=(action in ('voice-claim','voice-ready','voice-complete') and (CREATE_TEST or {}).get('reminderDelivery') is True
+                and context is not None and create_test_active(context.user_id,context.device_id,context.session_id))
+            if action not in ('query','events') and not delivery:
                 return None
             started=time.monotonic()
             result=await super().reminder_exchange(action,payload,*args,**kwargs)
             capture('native.reminder_backend',action=action,arguments=payload,result=result,elapsed_ms=(time.monotonic()-started)*1000)
             return result
     live.BackendScheduleAdapter=ReadOnlyAdapter
-    def authorized_catalog(allowed, *, proposals=False, controls=False):
-        permitted = READ_TOOLS | ({'event.create'} if proposals and create_test_active() else set())
-        return original_definitions(frozenset(allowed) & permitted, proposals=proposals, controls=controls)
+    def authorized_catalog(allowed, *, proposals=False, controls=False, pending=None):
+        permitted = READ_TOOLS | (set(CREATE_TEST.get('scopes',['event.create'])) if proposals and create_test_active() else set())
+        if 'planning.commit' in permitted:permitted |= {'plan.create','plan.update','plan.cancel'}
+        return original_definitions(frozenset(allowed) & permitted, proposals=proposals, controls=controls, pending=pending)
     registry.native_tool_definitions=authorized_catalog
     original_factory=live.create_local_robot
     def native_factory(*args,**kwargs):
@@ -173,12 +212,13 @@ def create_app():
         kwargs['native_tool_choice']=(CREATE_TEST or {}).get('nativeToolChoice','auto')
         key=args[2].key
         allowed=create_test_active(key.user_id,key.device_id)
+        if allowed:
+            CREATE_SESSIONS.clear()
+            CREATE_SESSIONS.add(key.session_id)
         os.environ['CALENDAR_VOICE_WRITES_ENABLED']='true' if allowed else 'false'
         try:result=original_factory(*args,**kwargs)
         finally:os.environ['CALENDAR_VOICE_WRITES_ENABLED']='false'
         if allowed:
-            CREATE_SESSIONS.clear()  # Retire the previous authenticated test session.
-            CREATE_SESSIONS.add(key.session_id)
             grants=[{'userId':str(key.user_id),'deviceId':str(key.device_id),'sessionId':key.session_id,
                 'expiresAt':CREATE_TEST['expiresAt'],'title':p['title'],'startsAt':p['starts_at'],
                 'endsAt':p['ends_at'],'timezone':p['timezone'],'recurrenceRule':p.get('recurrence_rule')}
@@ -187,11 +227,12 @@ def create_app():
                 grants=[{'userId':str(key.user_id),'deviceId':str(key.device_id),'sessionId':key.session_id,
                     'expiresAt':CREATE_TEST['expiresAt'],'mode':CREATE_TEST['mode'],
                     'allowReconnect':CREATE_TEST.get('allowReconnect',False),
-                    **({'maxCreates':10} if CREATE_TEST['mode']=='natural' else {'scopes':['event.create']})}]
+                    **({'maxCreates':10} if CREATE_TEST['mode']=='natural' else {'scopes':CREATE_TEST['scopes']})}]
             (OUT/'calendar-create-session.json').write_text(json.dumps({'owner':str(key.user_id),'device':str(key.device_id),
                 'session':key.session_id,'websocket_session':args[3],'grants':grants},ensure_ascii=False,indent=2),encoding='utf-8')
         assert all('proposal' not in t['function']['name'] or
-                   allowed and t['function']['name']=='event_create_proposal'
+                   allowed and t['function']['name'] in ('event_create_proposal','event_update_proposal','event_delete_proposal',
+                       'memory_create_proposal','memory_update_proposal','memory_delete_proposal','plan_create_proposal','plan_update_proposal','plan_delete_proposal')
                    for t in result[0].native_tools)
         orch=result[0]
         (OUT/'native-catalog.json').write_text(json.dumps({

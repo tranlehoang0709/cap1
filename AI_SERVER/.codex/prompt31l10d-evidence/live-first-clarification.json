@@ -1,0 +1,56 @@
+{
+  "level": "Gemma + Backend/MySQL integration; automated fixture confirmation, NOT Xiaozhi E2E",
+  "cases": [
+    {
+      "case": "create",
+      "input": "Lập kế hoạch FixturePlanning35aae4 5 buổi, mỗi buổi 45 phút, chỉ buổi tối, từ ngày 20/12/2026 đến ngày 26/12/2026",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=3942, output_tokens=722, total_tokens=4664)",
+      "calls": [
+        {
+          "name": "clarification_request",
+          "arguments": {
+            "text": "Để lập kế hoạch chính xác, bạn có thể cho tôi biết \"buổi tối\" mà bạn muốn đặt các buổi tập là trong khung giờ cụ thể nào được không ạ? Ví dụ: từ 7 giờ tối đến 10 giờ tối chẳng hạn."
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "clarification_request",
+          "reply": "Để lập kế hoạch chính xác, bạn có thể cho tôi biết \"buổi tối\" mà bạn muốn đặt các buổi tập là trong khung giờ cụ thể nào được không ạ? Ví dụ: từ 7 giờ tối đến 10 giờ tối chẳng hạn.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 110806.61
+    }
+  ],
+  "title": "FixturePlanning35aae4",
+  "session": "3610071586f04d718c90a9ec7434b897",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "status": "FAIL",
+  "error": "AssertionError: {'case': 'create', 'input': 'Lập kế hoạch FixturePlanning35aae4 5 buổi, mỗi buổi 45 phút, chỉ buổi tối, từ ngày 20/12/2026 đến ngày 26/12/2026', 'expected': 'plan_create_proposal', 'finish_reason': 'tool_calls', 'usage': 'Usage(input_tokens=3942, output_tokens=722, total_tokens=4664)', 'calls': [{'name': 'clarification_request', 'arguments': {'text': 'Để lập kế hoạch chính xác, bạn có thể cho tôi biết \"buổi tối\" mà bạn muốn đặt các buổi tập là trong khung giờ cụ thể nào được không ạ? Ví dụ: từ 7 giờ tối đến 10 giờ tối chẳng hạn.'}}], 'result': [{'status': 'clarification_request', 'reply': 'Để lập kế hoạch chính xác, bạn có thể cho tôi biết \"buổi tối\" mà bạn muốn đặt các buổi tập là trong khung giờ cụ thể nào được không ạ? Ví dụ: từ 7 giờ tối đến 10 giờ tối chẳng hạn.', 'terminal': True, 'mutated': False}], 'elapsed_ms': 110806.61}",
+  "http_trace": []
+}

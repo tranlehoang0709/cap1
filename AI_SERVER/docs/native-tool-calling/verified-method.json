@@ -99,5 +99,12 @@
     "safety": "3 free-text xfails unchanged; conversation_reply remains generated content, not proof of mutation",
     "tests": "../../.codex/prompt31l10a11-evidence/final-tests.log",
     "live_results": "../../.codex/prompt31l10a11-evidence/live-results-v2.json"
+  },
+  "runtime_required_baseline": {
+    "artifact": "required-runtime-baseline.json",
+    "status": "PASS_REQUIRED_NATIVE_E2E_SINGLE_CREATE",
+    "event_id": 90,
+    "same_shared_provider_registry_bridge_workflow": true,
+    "blanket_business_acceptance": false
   }
 }

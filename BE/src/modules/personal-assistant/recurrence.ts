@@ -310,6 +310,20 @@ function localPartsToUtcMs(parts: LocalDateParts, timeZone: string): number {
   return guess;
 }
 
+/** Calendar-local date projection; never use a UTC string slice for a local day. */
+export function localDate(value: Date | string | number, timezone=normalizeTimezone()): string {
+  const parts=getLocalParts(+new Date(value),timezone);
+  return `${parts.year}-${String(parts.month).padStart(2,'0')}-${String(parts.day).padStart(2,'0')}`;
+}
+
+/** Date-only input remains a wall-calendar date. Offset is in local calendar days. */
+export function localDateStart(day:string,timezone=normalizeTimezone(),offsetDays=0): Date {
+  const [year,month,date]=day.split('-').map(Number);
+  const shifted=new Date(Date.UTC(year,month-1,date+offsetDays));
+  return new Date(localPartsToUtcMs({year:shifted.getUTCFullYear(),month:shifted.getUTCMonth()+1,
+    day:shifted.getUTCDate(),hour:0,minute:0,second:0},timezone));
+}
+
 function weekdayIndexMondayStart(year: number, month: number, day: number): number {
   const jsDay = new Date(Date.UTC(year, month - 1, day)).getUTCDay(); // 0=Sun..6=Sat
   return (jsDay + 6) % 7; // 0=MO..6=SU

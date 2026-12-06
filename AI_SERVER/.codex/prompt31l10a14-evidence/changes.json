@@ -1,0 +1,148 @@
+[
+  {
+    "file": "app/personal_assistant/tool_registry.py",
+    "added": 76,
+    "deleted": 1,
+    "hunks": [
+      "@@ -200,7 +200,15 @@",
+      "@@ -250,7 +258,74 @@"
+    ]
+  },
+  {
+    "file": "app/personal_assistant/confirmation.py",
+    "added": 8,
+    "deleted": 0,
+    "hunks": [
+      "@@ -30,6 +30,14 @@"
+    ]
+  },
+  {
+    "file": "app/services/live_local.py",
+    "added": 117,
+    "deleted": 6,
+    "hunks": [
+      "@@ -171,13 +171,15 @@",
+      "@@ -297,7 +299,12 @@",
+      "@@ -804,12 +811,19 @@",
+      "@@ -1162,6 +1176,77 @@",
+      "@@ -1222,7 +1307,7 @@",
+      "@@ -1692,7 +1777,9 @@",
+      "@@ -2083,13 +2170,30 @@",
+      "@@ -2107,6 +2211,9 @@",
+      "@@ -2209,12 +2316,16 @@"
+    ]
+  },
+  {
+    "file": "app/services/calendar_voice.py",
+    "added": 9,
+    "deleted": 3,
+    "hunks": [
+      "@@ -2577,7 +2577,8 @@",
+      "@@ -2630,7 +2631,8 @@",
+      "@@ -3011,6 +3013,10 @@",
+      "@@ -3305,7 +3311,7 @@"
+    ]
+  },
+  {
+    "file": "app/services/planning_voice.py",
+    "added": 6,
+    "deleted": 3,
+    "hunks": [
+      "@@ -134,6 +134,8 @@",
+      "@@ -177,12 +179,13 @@",
+      "@@ -192,7 +195,7 @@"
+    ]
+  },
+  {
+    "file": "app/services/reminder_voice.py",
+    "added": 4,
+    "deleted": 3,
+    "hunks": [
+      "@@ -11,6 +11,7 @@",
+      "@@ -634,7 +635,7 @@",
+      "@@ -642,7 +643,7 @@",
+      "@@ -676,7 +677,7 @@"
+    ]
+  },
+  {
+    "file": "app/personal_assistant/planning.py",
+    "added": 2,
+    "deleted": 2,
+    "hunks": [
+      "@@ -324,14 +324,14 @@"
+    ]
+  },
+  {
+    "file": "app/personal_assistant/semantic_roles.py",
+    "added": 3,
+    "deleted": 1,
+    "hunks": [
+      "@@ -84,7 +84,7 @@",
+      "@@ -108,6 +108,8 @@"
+    ]
+  },
+  {
+    "file": "app/models/llm.py",
+    "added": 4,
+    "deleted": 0,
+    "hunks": [
+      "@@ -106,6 +106,8 @@",
+      "@@ -116,6 +118,8 @@"
+    ]
+  },
+  {
+    "file": "app/services/llm.py",
+    "added": 3,
+    "deleted": 2,
+    "hunks": [
+      "@@ -168,7 +168,7 @@",
+      "@@ -192,7 +192,8 @@"
+    ]
+  },
+  {
+    "file": "app/clients/local/llama.py",
+    "added": 2,
+    "deleted": 0,
+    "hunks": [
+      "@@ -112,6 +112,8 @@"
+    ]
+  },
+  {
+    "file": "app/services/orchestrator.py",
+    "added": 5,
+    "deleted": 0,
+    "hunks": [
+      "@@ -538,6 +538,11 @@"
+    ]
+  },
+  {
+    "file": ".codex/prompt31l9b2-evidence/start_isolated.py",
+    "added": 17,
+    "deleted": 5,
+    "hunks": [
+      "@@ -91,9 +91,13 @@",
+      "@@ -144,7 +148,12 @@",
+      "@@ -156,16 +165,19 @@"
+    ]
+  },
+  {
+    "file": "config/native-development.json",
+    "added": 3,
+    "deleted": 2,
+    "hunks": [
+      "@@ -7,5 +7,6 @@"
+    ]
+  },
+  {
+    "file": "tests/test_native_pending_31l10a14.py",
+    "added": 181,
+    "deleted": 0,
+    "new_test": true
+  },
+  {
+    "file": "tests/test_delivery_scope_31l10a14.py",
+    "added": 47,
+    "deleted": 0,
+    "new_test": true
+  }
+]

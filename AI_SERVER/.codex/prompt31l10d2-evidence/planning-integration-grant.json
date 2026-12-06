@@ -1,0 +1,10 @@
+{
+  "userId": "9",
+  "deviceId": "6",
+  "mode": "development",
+  "scopes": [
+    "planning.commit"
+  ],
+  "allowReconnect": true,
+  "expiresAt": "2026-12-06T04:37:18.613506Z"
+}

@@ -1,4 +1,5 @@
 import { recordReminderReceipt } from '../src/modules/calendar/reminder-receipt';
+import * as deadline from '../src/modules/calendar/deadline-warning';
 import { ConflictException } from '@nestjs/common';
 import { CalendarConfirmationService } from '../src/modules/calendar/confirmation.service';
 import { PersonalAssistantRepository } from '../src/modules/personal-assistant/personal-assistant.repository';
@@ -17,7 +18,9 @@ function fixture() {
       if(sql.startsWith('SELECT t.id, t.plan_id')||sql.startsWith('SELECT r.id, r.task_id'))return [[]];
       if(sql.startsWith('SELECT id FROM users')) return [[{id:p[0]}]];
       if(sql.startsWith('SELECT * FROM personal_tasks')) return [[task]];
+      if(sql.startsWith('SELECT * FROM personal_plans')) return [[]];
       if(sql.startsWith('SELECT * FROM personal_reminders')) {
+        if(sql.includes('task_id IS NULL'))return [reminders.filter(r=>r.user_id===p[0]&&r.task_id===null&&r.title.startsWith(p[1].slice(0,-1)))];
         const rows=reminders.filter(r=>r.user_id===p[0]&&r.task_id===p[1]);
         return [p[2]===DEADLINE_CONFIG+'%'?rows.filter(r=>r.title.startsWith(DEADLINE_CONFIG)):
           rows.filter(r=>r.title.startsWith('[PA-22:')&&!r.title.startsWith(DEADLINE_CONFIG))];
@@ -53,6 +56,26 @@ function fixture() {
   return {task,reminders,deliveries,conn,pool};
 }
 const settings={enabled:true,minutes:[4320,1440],revision:0,timezone:'Asia/Ho_Chi_Minh'};
+
+it('schedules plan deadline warnings through shared storage, invalidates old deadlines and cancels on plan cancellation',async()=>{
+  expect(typeof (deadline as any).syncPlanDeadlineWarnings).toBe('function');
+  const f=fixture(),plan:any={id:'4',user_id:'7',title:'Course',status:'active',target_end_at:due};
+  const sync=(deadline as any).syncPlanDeadlineWarnings;
+  await sync(f.conn,'7',plan,now);await sync(f.conn,'7',plan,now);
+  expect(f.reminders).toHaveLength(2);expect(f.deliveries).toHaveLength(4);
+  expect(f.reminders.map(r=>r.remind_at.toISOString())).toEqual(['2030-12-03T02:00:00.000Z','2030-12-05T02:00:00.000Z']);
+  await sync(f.conn,'7',plan,new Date('2030-12-03T02:00:01Z'));
+  expect(f.reminders.every(r=>r.status==='scheduled')).toBe(true);
+  f.deliveries[0].status='delivered';f.deliveries[0].attempt_count=1;
+  plan.target_end_at=new Date(+due+86400000);
+  await sync(f.conn,'7',plan,now);
+  expect(f.reminders).toHaveLength(4);
+  expect(f.deliveries[0].status).toBe('delivered');
+  expect(f.deliveries.slice(1,4).every(d=>d.status==='cancelled')).toBe(true);
+  plan.status='cancelled';await sync(f.conn,'7',plan,now);
+  expect(f.deliveries.slice(4).every(d=>d.status==='cancelled')).toBe(true);
+  await expect(sync(f.conn,'other',plan,now)).rejects.toThrow();
+});
 beforeEach(()=>{jest.useFakeTimers();jest.setSystemTime(now);});
 afterEach(()=>jest.useRealTimers());
 it('schedules both exact future offsets, not retrospective near/overdue alerts',()=>{

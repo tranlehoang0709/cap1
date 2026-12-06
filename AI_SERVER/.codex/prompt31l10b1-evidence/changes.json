@@ -1,0 +1,190 @@
+[
+  {
+    "file": "app/personal_assistant/tool_registry.py",
+    "added": 119,
+    "deleted": 2,
+    "hunks": [
+      "@@ -234,6 +234,9 @@",
+      "@@ -242,10 +245,32 @@",
+      "@@ -344,7 +369,8 @@",
+      "@@ -353,6 +379,78 @@",
+      "@@ -403,6 +501,10 @@",
+      "@@ -426,8 +528,23 @@"
+    ],
+    "sha256": "1cdeacbd783da9562c8c626b48cf28a76d6a3862447a72f744fa9fa2ed06bc31",
+    "functions": [
+      {
+        "name": "native_tool_definitions",
+        "line": 211
+      },
+      {
+        "name": "native_tool_analysis",
+        "line": 356
+      }
+    ]
+  },
+  {
+    "file": "app/personal_assistant/schema.py",
+    "added": 8,
+    "deleted": 2,
+    "hunks": [
+      "@@ -3,7 +3,7 @@",
+      "@@ -34,6 +34,10 @@",
+      "@@ -174,6 +178,8 @@",
+      "@@ -251,7 +257,7 @@"
+    ],
+    "sha256": "b0b3acd6c3701915ee534473f2e171ca81bec1434e800b5ba1477d8df4fa1cfb",
+    "functions": [
+      {
+        "name": "sparse_patch",
+        "line": 39
+      }
+    ]
+  },
+  {
+    "file": "app/services/calendar_voice.py",
+    "added": 40,
+    "deleted": 4,
+    "hunks": [
+      "@@ -373,7 +373,7 @@",
+      "@@ -538,6 +538,26 @@",
+      "@@ -738,7 +758,9 @@",
+      "@@ -917,10 +939,20 @@",
+      "@@ -1023,6 +1055,8 @@",
+      "@@ -1244,6 +1278,8 @@"
+    ],
+    "sha256": "1eb7e0edcad6a77444590a3ad856c93ff94ef9e9ab86335ba3ceabe15af8571e",
+    "functions": [
+      {
+        "name": "_saved_clock",
+        "line": 372
+      },
+      {
+        "name": "start_recovered_saved",
+        "line": 528
+      },
+      {
+        "name": "_resolve_saved_candidates",
+        "line": 735
+      },
+      {
+        "name": "_verified_update_patch",
+        "line": 923
+      }
+    ]
+  },
+  {
+    "file": ".codex/prompt31l9b2-evidence/start_isolated.py",
+    "added": 20,
+    "deleted": 13,
+    "hunks": [
+      "@@ -70,7 +70,7 @@",
+      "@@ -91,7 +91,7 @@",
+      "@@ -99,10 +99,14 @@",
+      "@@ -153,10 +157,12 @@",
+      "@@ -176,7 +182,7 @@",
+      "@@ -185,12 +191,13 @@",
+      "@@ -199,11 +206,11 @@"
+    ],
+    "sha256": "537bc215a093ad6934191aaf9c4f4d6220bce069992aec9f5aa56bdf6297c0ed",
+    "functions": [
+      {
+        "name": "create_test_active",
+        "line": 71
+      },
+      {
+        "name": "scoped_post",
+        "line": 89
+      },
+      {
+        "name": "authorized_catalog",
+        "line": 184
+      },
+      {
+        "name": "supports",
+        "line": 155
+      },
+      {
+        "name": "execute",
+        "line": 163
+      }
+    ]
+  },
+  {
+    "file": "config/native-development.json",
+    "added": 3,
+    "deleted": 1,
+    "hunks": [
+      "@@ -3,7 +3,9 @@"
+    ],
+    "sha256": "6600de0db73b9f7ec4df32d6467f26b7fb14ef502e84b88dd8284cce3c9954af"
+  },
+  {
+    "file": "../BE/src/modules/devices/devices.service.ts",
+    "added": 3,
+    "deleted": 1,
+    "hunks": [
+      "@@ -13,7 +13,9 @@"
+    ],
+    "sha256": "6eca1e33bb9342f149e92104355ce514a2c14b9933829fcb256915e50416c27c"
+  },
+  {
+    "file": "../BE/src/modules/auth/auth.service.ts",
+    "added": 2,
+    "deleted": 1,
+    "hunks": [
+      "@@ -408,8 +408,9 @@"
+    ],
+    "sha256": "3c24e0b576b1f6ee2b329e2189ece1e0b6c77b223b8b9f3a737a810c8f7dda81"
+  },
+  {
+    "file": "../BE/src/modules/calendar/tool-execution.controller.ts",
+    "added": 10,
+    "deleted": 6,
+    "hunks": [
+      "@@ -773,7 +773,7 @@",
+      "@@ -787,7 +787,7 @@",
+      "@@ -807,7 +807,7 @@",
+      "@@ -821,7 +821,7 @@",
+      "@@ -833,11 +833,15 @@"
+    ],
+    "sha256": "35112ec1e72129b9d3208e063669d7e582f056a8aa3754951743980e6d520fbe"
+  },
+  {
+    "file": "app/services/live_local.py",
+    "added": 3,
+    "deleted": 1,
+    "hunks": [
+      "@@ -1181,7 +1181,9 @@"
+    ],
+    "sha256": "b8c2d6ef78b6364738d933ef9ce75b36916c4d1e1612e5aae6d775396d81144a",
+    "functions": [
+      {
+        "name": "handle_local_voice_transcript",
+        "line": 171
+      }
+    ]
+  },
+  {
+    "file": "../BE/test/reconnect-authorization.spec.ts",
+    "added": 1,
+    "deleted": 1,
+    "hunks": [
+      "@@ -61,7 +61,7 @@"
+    ],
+    "sha256": "23b69e48ea268b78d5f8de0048c403f2cee76c8facc239b7b0dcad7e25a7f325"
+  },
+  {
+    "file": "tests/test_native_calendar_mutations_31l10b1.py",
+    "added": 123,
+    "deleted": 0,
+    "kind": "new test",
+    "functions": []
+  },
+  {
+    "file": "../BE/test/calendar-mutation-exposure.spec.ts",
+    "added": 40,
+    "deleted": 0,
+    "kind": "new test"
+  }
+]

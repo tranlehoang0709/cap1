@@ -1,0 +1,9 @@
+{
+  "test": "test_memory_update_tool_explains_preference_is_delete_and_add_only",
+  "baseline_snapshot": "E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.codex\\prompt31l10d1-before\\7-tool_registry.py",
+  "before_description": "Đề nghị cập nhật trí nhớ đã được đồng ý lưu. Prepare a proposal only. Server asks for consent/confirmation before writing.",
+  "current_description": "Đề nghị cập nhật trí nhớ đã được đồng ý lưu. Update only personal information, addressing, or habits. Preferences do not support UPDATE; delete the exact preference and create a separate new one.. Prepare a proposal only. Server asks for consent/confirmation before writing.",
+  "unchanged": false,
+  "before_passes_new_test": false,
+  "classification": "UNRELATED_BASELINE_FAILURE_REPRODUCED_WITH_PRE_CHANGE_REGISTRY"
+}

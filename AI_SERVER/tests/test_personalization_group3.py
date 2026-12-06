@@ -53,6 +53,14 @@ def test_no_backend_read_permission_means_reader_not_called():
     asyncio.run(run())
 
 
+def test_personalization_never_uses_deleted_preference():
+    deleted = record(id='deleted-preference', content='DELETED_PREFERENCE_MARKER', active=False)
+    result, model = asyncio.run(reply(reader=Reader([deleted])))
+    assert result.metadata['used_memory_ids'] == []
+    assert 'DELETED_PREFERENCE_MARKER' not in result.text
+    assert all('DELETED_PREFERENCE_MARKER' not in request.transcript for request, _ in model.requests)
+
+
 def test_expired_and_uncertain_memory_asks_without_reintroducing_value():
     async def run():
         for row in (record(content='EXPIRED_SECRET_MARKER', expires_at='2020-01-01T00:00:00+00:00'),

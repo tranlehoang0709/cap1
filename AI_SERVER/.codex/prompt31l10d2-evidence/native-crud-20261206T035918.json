@@ -1,0 +1,81 @@
+{
+  "level": "Gemma + Backend/MySQL integration; automated fixture confirmation, NOT Xiaozhi E2E",
+  "cases": [
+    {
+      "case": "create",
+      "input": "Lập kế hoạch FixturePlanning07fba8 5 buổi, mỗi buổi 45 phút, chỉ buổi tối, từ ngày 10/01/2027 đến ngày 16/01/2027",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4097, output_tokens=116, total_tokens=4213)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 45,
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "EVENING",
+              "required_period_evidence": "chỉ buổi tối"
+            },
+            "query": "Lập kế hoạch FixturePlanning07fba8",
+            "session_count": 5,
+            "start": "10/01/2027",
+            "target_query": "FixturePlanning07fba8",
+            "title": "FixturePlanning07fba8"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Kế hoạch kết thúc ngày nào?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [
+          "end_date"
+        ],
+        "blockers": [],
+        "slots": 0,
+        "feasible": false
+      },
+      "elapsed_ms": 57857.3
+    }
+  ],
+  "title": "FixturePlanning07fba8",
+  "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "draft": {
+    "revision": 1,
+    "missing": [
+      "end_date"
+    ],
+    "slots": []
+  },
+  "status": "FAIL",
+  "error": "AssertionError: ",
+  "http_trace": []
+}

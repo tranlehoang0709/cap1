@@ -278,3 +278,187 @@
 {"timestamp":"2026-12-05T04:04:44.941062+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"cdc34fe2f3142fd1"}
 {"timestamp":"2026-12-05T04:05:32.811835+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"cdc34fe2f3142fd1"}
 {"timestamp":"2026-12-05T04:07:09.131622+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"cdc34fe2f3142fd1"}
+{"timestamp":"2026-12-05T04:22:15.164158+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T04:22:15.174425+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T04:22:23.385320+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T04:24:22.548516+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"d9c0b768e0093460"}
+{"timestamp":"2026-12-05T04:25:52.601557+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"d9c0b768e0093460"}
+{"timestamp":"2026-12-05T04:26:16.044783+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"d9c0b768e0093460"}
+{"timestamp":"2026-12-05T04:26:31.834825+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"d9c0b768e0093460"}
+{"timestamp":"2026-12-05T04:28:46.212928+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T04:28:46.237302+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=17820 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T04:28:50.389899+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T04:28:50.521686+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T04:28:54.003762+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T04:29:20.036000+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"14b0de988ab4e979"}
+{"timestamp":"2026-12-05T04:29:29.740392+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"14b0de988ab4e979"}
+{"timestamp":"2026-12-05T04:29:55.089530+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T04:29:55.102801+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T04:29:58.582234+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T04:30:14.121261+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"e92fd83d8968677f"}
+{"timestamp":"2026-12-05T04:31:42.562939+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"e92fd83d8968677f"}
+{"timestamp":"2026-12-05T04:32:04.349967+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"e92fd83d8968677f"}
+{"timestamp":"2026-12-05T04:32:50.066037+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"e92fd83d8968677f"}
+{"timestamp":"2026-12-05T04:33:17.518636+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"e92fd83d8968677f"}
+{"timestamp":"2026-12-05T04:33:39.858442+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"e92fd83d8968677f"}
+{"timestamp":"2026-12-05T04:38:01.177643+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T04:38:01.209032+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T04:38:08.353062+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T04:41:25.945490+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T04:41:25.956600+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T04:41:29.430993+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T04:44:27.194317+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:45:09.395255+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:45:24.703784+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:45:40.119624+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:45:55.917531+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:46:09.978634+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:46:58.216129+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:47:43.050702+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:47:57.947004+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:48:15.690688+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:48:28.268579+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:48:43.731156+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:48:58.915860+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"04e5bb7f31cdd8b3"}
+{"timestamp":"2026-12-05T04:49:17.291896+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T04:49:17.299855+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T04:49:20.876098+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T04:49:32.628324+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"7642f2de26fe320b"}
+{"timestamp":"2026-12-05T04:50:15.184239+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"7642f2de26fe320b"}
+{"timestamp":"2026-12-05T04:51:00.733887+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"7642f2de26fe320b"}
+{"timestamp":"2026-12-05T04:51:45.842296+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"7642f2de26fe320b"}
+{"timestamp":"2026-12-05T04:52:33.645910+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"7642f2de26fe320b"}
+{"timestamp":"2026-12-05T04:52:50.745054+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"7642f2de26fe320b"}
+{"timestamp":"2026-12-05T04:53:10.313823+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"7642f2de26fe320b"}
+{"timestamp":"2026-12-05T04:53:29.346334+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T04:53:29.354467+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T04:53:33.028748+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T04:53:59.723445+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"ce556e32f1715eeb"}
+{"timestamp":"2026-12-05T04:56:40.801721+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T04:56:40.827963+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=22664 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T04:57:20.321813+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T04:57:20.388209+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T04:57:25.134640+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T05:06:44.258761+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T05:06:44.281606+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=3168 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T05:07:45.770896+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T05:07:45.845879+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T05:07:49.562127+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T05:41:51.012679+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T05:41:51.042217+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T05:41:54.593959+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T15:03:35.382988+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T15:03:35.409256+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=24948 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T15:06:33.543835+00:00","level":"WARNING","event":"gateway.request.denied","message":"Gateway request denied","stage":"http","error_code":"NOT_ALLOWED"}
+{"timestamp":"2026-12-05T15:06:46.527291+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T15:06:46.620953+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T15:06:50.218814+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T15:10:38.458726+00:00","level":"WARNING","event":"gateway.request.denied","message":"Gateway request denied","stage":"http","error_code":"NOT_ALLOWED"}
+{"timestamp":"2026-12-05T15:23:14.269127+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T15:23:14.298138+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T15:23:21.428663+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T15:27:34.088294+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"bbce6bfefea18379"}
+{"timestamp":"2026-12-05T15:28:19.937323+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"bbce6bfefea18379"}
+{"timestamp":"2026-12-05T15:29:19.888243+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"bbce6bfefea18379"}
+{"timestamp":"2026-12-05T15:30:05.168807+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"bbce6bfefea18379"}
+{"timestamp":"2026-12-05T15:34:13.423854+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"bbce6bfefea18379"}
+{"timestamp":"2026-12-05T15:34:59.167587+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"bbce6bfefea18379"}
+{"timestamp":"2026-12-05T15:35:46.781638+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"bbce6bfefea18379"}
+{"timestamp":"2026-12-05T15:36:37.932348+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"bbce6bfefea18379"}
+{"timestamp":"2026-12-05T15:43:53.478029+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T15:43:53.501730+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=20508 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T15:43:59.052979+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T15:43:59.120152+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T15:44:02.507220+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T15:45:15.903036+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T15:45:15.912670+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T15:45:23.057661+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T15:46:41.134996+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"5917688098c7db93"}
+{"timestamp":"2026-12-05T15:49:10.553719+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T15:49:10.577619+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=19868 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T15:49:18.586575+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T15:49:18.654176+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T15:49:22.486316+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T15:51:02.829067+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T15:51:02.853472+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=21368 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T15:51:06.413517+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T15:51:06.493763+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T15:51:09.972041+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T15:51:23.883367+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"1546738c62a66cde"}
+{"timestamp":"2026-12-05T15:52:02.891892+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"1546738c62a66cde"}
+{"timestamp":"2026-12-05T15:52:16.672950+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"1546738c62a66cde"}
+{"timestamp":"2026-12-05T16:00:06.853744+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T16:00:06.878385+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=17324 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T16:04:13.039260+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T16:04:13.043495+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T16:04:13.063759+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=3416 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T16:04:13.067320+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=2376 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T16:04:13.085513+00:00","level":"INFO","event":"app.shutdown","message":"AI Server shutdown"}
+{"timestamp":"2026-12-05T16:04:35.854601+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T16:04:35.929462+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T16:04:39.953964+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T16:05:18.675233+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"b59962196b928f24"}
+{"timestamp":"2026-12-05T16:05:55.469728+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T16:05:55.478919+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","stage":"ota","http_status":200}
+{"timestamp":"2026-12-05T16:05:59.164942+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T16:06:26.338389+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"cec1f22b4e382b2d"}
+{"timestamp":"2026-12-05T16:07:40.158434+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"cec1f22b4e382b2d"}
+{"timestamp":"2026-12-05T16:08:24.561908+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"cec1f22b4e382b2d"}
+{"timestamp":"2026-12-05T16:11:01.431079+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"cec1f22b4e382b2d"}
+{"timestamp":"2026-12-05T16:12:09.978146+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"cec1f22b4e382b2d"}
+{"timestamp":"2026-12-05T16:17:16.838575+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T16:17:16.866614+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=10848 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T16:17:37.673250+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T16:17:37.748271+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T16:17:41.436800+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T16:23:53.923171+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T16:23:53.969896+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T16:24:00.067098+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T16:30:54.614681+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T16:30:54.633193+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T16:31:01.778310+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T16:34:11.971955+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T16:34:12.000086+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=4764 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T16:34:16.524287+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T16:34:16.621466+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T16:34:23.236696+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T16:37:44.898971+00:00","level":"WARNING","event":"gateway.request.denied","message":"Gateway request denied","error_code":"NOT_ALLOWED","stage":"http"}
+{"timestamp":"2026-12-05T18:31:11.102731+00:00","level":"WARNING","event":"gateway.request.denied","message":"Gateway request denied","error_code":"NOT_ALLOWED","stage":"http"}
+{"timestamp":"2026-12-05T18:31:59.609970+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T18:31:59.651413+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T18:32:06.755622+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T18:33:28.829870+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T18:33:28.839337+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T18:33:36.005160+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T18:44:36.225328+00:00","level":"WARNING","event":"gateway.request.denied","message":"Gateway request denied","error_code":"NOT_ALLOWED","stage":"http"}
+{"timestamp":"2026-12-05T18:56:40.560745+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T18:56:40.592136+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T18:56:47.729390+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T19:54:42.155131+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T19:54:42.165260+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T19:54:45.742160+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T20:00:05.273765+00:00","level":"WARNING","event":"gateway.request.denied","message":"Gateway request denied","error_code":"NOT_ALLOWED","stage":"http"}
+{"timestamp":"2026-12-05T20:00:22.611924+00:00","level":"WARNING","event":"gateway.request.denied","message":"Gateway request denied","error_code":"NOT_ALLOWED","stage":"http"}
+{"timestamp":"2026-12-05T20:33:15.313116+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T20:33:15.348544+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T20:33:22.478801+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T20:39:26.287338+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T20:39:26.296074+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T20:39:29.658752+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T20:44:27.140347+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T20:44:27.177237+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T20:44:34.310594+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T21:00:36.587689+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-05T21:00:36.615033+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=3208 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-05T21:00:43.701320+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T21:00:43.765233+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T21:00:50.833411+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-05T21:12:25.658139+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-05T21:12:25.709154+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-05T21:12:32.826419+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-06T05:08:25.290903+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-06T05:08:25.317652+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=14700 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-06T07:13:28.019676+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-06T07:13:28.062129+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-06T07:13:31.659991+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+{"timestamp":"2026-12-06T07:13:56.675586+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"b3d2ec6ad3be3463"}

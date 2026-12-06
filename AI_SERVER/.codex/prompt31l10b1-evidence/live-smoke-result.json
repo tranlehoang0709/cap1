@@ -1,0 +1,173 @@
+[
+  {
+    "case": "update",
+    "transcript": "Sửa lịch FixtureThoai574dc9 ngày 25/12/2026 thành 9 giờ đến 10 giờ sáng",
+    "expected": "event_update_proposal",
+    "fixture_id": "95",
+    "catalog": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query",
+      "event_create_proposal",
+      "event_update_proposal",
+      "event_delete_proposal",
+      "conversation_reply",
+      "clarification_request",
+      "unsupported_request"
+    ],
+    "finish_reason": "tool_calls",
+    "usage": {
+      "input_tokens": 2214,
+      "output_tokens": 63,
+      "total_tokens": 2277
+    },
+    "calls": [
+      {
+        "name": "event_update_proposal",
+        "arguments": {
+          "changes": {
+            "start_text": "9 giờ đến 10 giờ sáng"
+          },
+          "target_selector": {
+            "date_text": "25/12/2026",
+            "title": "FixtureThoai574dc9"
+          }
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Bạn muốn cập nhật lịch FixtureThoai574dc9, ngày 25 tháng 12, từ 1 giờ đến 2 giờ, thành lịch FixtureThoai574dc9, ngày 25 tháng 12, từ 9 giờ đến 10 giờ, đúng không?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "states": [
+      "WAITING_CONFIRMATION"
+    ],
+    "selection_pass": true,
+    "proposal_pass": true,
+    "fixture_confirmation_reply": "Đã cập nhật lịch.",
+    "execution_status": "SUCCESS",
+    "execution_result": {
+      "id": "95",
+      "replay": false
+    },
+    "readback": {
+      "items": [
+        {
+          "id": "95",
+          "title": "FixtureThoai574dc9",
+          "starts_at": "2026-12-25T02:00:00.000Z",
+          "ends_at": "2026-12-25T03:00:00.000Z",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "status": "scheduled",
+          "recurrence_rule": null,
+          "recurrence_exceptions": null,
+          "description": null,
+          "location": null,
+          "deleted_at": null,
+          "version": "87874d1198e32d102436686c7d2631a02fcbb4684478115d0ecb165109340a69"
+        }
+      ],
+      "target": {
+        "id": "95",
+        "title": "FixtureThoai574dc9",
+        "starts_at": "2026-12-25T02:00:00.000Z",
+        "ends_at": "2026-12-25T03:00:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "status": "scheduled",
+        "recurrence_rule": null,
+        "recurrence_exceptions": null,
+        "description": null,
+        "location": null,
+        "deleted_at": null,
+        "version": "87874d1198e32d102436686c7d2631a02fcbb4684478115d0ecb165109340a69"
+      }
+    },
+    "elapsed_ms": 33309.21
+  },
+  {
+    "case": "delete",
+    "transcript": "Xóa lịch FixtureThoai574dc9 ngày 25/12/2026",
+    "expected": "event_delete_proposal",
+    "fixture_id": "95",
+    "catalog": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query",
+      "event_create_proposal",
+      "event_update_proposal",
+      "event_delete_proposal",
+      "conversation_reply",
+      "clarification_request",
+      "unsupported_request"
+    ],
+    "finish_reason": "tool_calls",
+    "usage": {
+      "input_tokens": 2204,
+      "output_tokens": 46,
+      "total_tokens": 2250
+    },
+    "calls": [
+      {
+        "name": "event_delete_proposal",
+        "arguments": {
+          "target_selector": {
+            "date_text": "25/12/2026",
+            "title": "FixtureThoai574dc9"
+          }
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Bạn muốn xóa lịch FixtureThoai574dc9, ngày 25 tháng 12, từ 9 giờ đến 10 giờ, đúng không?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "states": [
+      "WAITING_CONFIRMATION"
+    ],
+    "selection_pass": true,
+    "proposal_pass": true,
+    "fixture_confirmation_reply": "Đã xóa lịch.",
+    "execution_status": "SUCCESS",
+    "execution_result": {
+      "id": "95",
+      "replay": false,
+      "queued_deliveries": 0
+    },
+    "readback": {
+      "items": [],
+      "target": {
+        "id": "95",
+        "title": "FixtureThoai574dc9",
+        "starts_at": "2026-12-25T02:00:00.000Z",
+        "ends_at": "2026-12-25T03:00:00.000Z",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "status": "cancelled",
+        "recurrence_rule": null,
+        "recurrence_exceptions": null,
+        "description": null,
+        "location": null,
+        "deleted_at": "2026-12-05T16:44:51.000Z",
+        "version": "d9b72b14872f8f5d318e4c70700a39ee43283a4b9316343991e40ebbd8d932c1"
+      }
+    },
+    "elapsed_ms": 36907.38
+  }
+]

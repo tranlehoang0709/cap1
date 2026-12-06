@@ -1,0 +1,151 @@
+[
+  {
+    "file": "app/personal_assistant/semantic_roles.py",
+    "kind": "production",
+    "added": 19,
+    "deleted": 5,
+    "sha256": "f2d3ec70f5076cfcc494e45b4a74cf9db196dbbf876b4d0856752d1edbe36d10",
+    "functions": [
+      {
+        "function": "grounded_native_value",
+        "line": 11
+      }
+    ]
+  },
+  {
+    "file": "app/personal_assistant/tool_registry.py",
+    "kind": "production",
+    "added": 18,
+    "deleted": 5,
+    "sha256": "1fc78950b6c3a6c2398f94fa53327a1d34eb311680c49322e221513a5f4b540f",
+    "functions": [
+      {
+        "function": "native_tool_analysis",
+        "line": 256
+      }
+    ]
+  },
+  {
+    "file": "app/services/calendar_voice.py",
+    "kind": "production",
+    "added": 82,
+    "deleted": 5,
+    "sha256": "32a76b4b4f6581c7784d2e907b4eb4791bf17dffd561aaea3e933e6dd68ad85d",
+    "functions": [
+      {
+        "function": "recover_unconfirmed_create",
+        "line": 3001
+      },
+      {
+        "function": "start_recovered_create",
+        "line": 3025
+      },
+      {
+        "function": "_apply_calendar_patch",
+        "line": 3039
+      },
+      {
+        "function": "grounded_clock_annotation",
+        "line": 3314
+      },
+      {
+        "function": "_parse",
+        "line": 3407
+      },
+      {
+        "function": "_missing",
+        "line": 3681
+      },
+      {
+        "function": "_ask_missing",
+        "line": 3689
+      },
+      {
+        "function": "_handle",
+        "line": 3752
+      }
+    ]
+  },
+  {
+    "file": "app/services/live_local.py",
+    "kind": "production",
+    "added": 15,
+    "deleted": 2,
+    "sha256": "d46df90aa30939d85c8ad25599cacbbc6a10fe18fe36e8600b0441cbfb19dbf0",
+    "functions": [
+      {
+        "function": "handle_native_tool_calls",
+        "line": 2080
+      }
+    ]
+  },
+  {
+    "file": "tests/test_argument_recovery_31l10a13.py",
+    "kind": "test",
+    "added": 132,
+    "deleted": 0,
+    "sha256": "b6379771d7e3b74cc7f6d7cd83829d3bc76d3fd08758797d1195f685b2a6b47f",
+    "functions": [
+      {
+        "function": "request",
+        "line": 18
+      },
+      {
+        "function": "call",
+        "line": 22
+      },
+      {
+        "function": "test_composite_title_uses_original_temporal_evidence",
+        "line": 30
+      },
+      {
+        "function": "test_no_unverified_annotation_is_discarded",
+        "line": 36
+      },
+      {
+        "function": "test_validation_failure_retains_unconfirmed_user_evidence",
+        "line": 40
+      },
+      {
+        "function": "test_followup_finishes_existing_draft_without_repeating_title_or_date",
+        "line": 63
+      },
+      {
+        "function": "test_recovery_does_not_replace_pending_or_cross_session",
+        "line": 94
+      },
+      {
+        "function": "test_annotation_does_not_supply_period_or_reverse_time",
+        "line": 109
+      },
+      {
+        "function": "test_unclear_recurrence_preserves_verified_date_and_asks_recurrence",
+        "line": 112
+      },
+      {
+        "function": "run",
+        "line": 41
+      },
+      {
+        "function": "run",
+        "line": 64
+      },
+      {
+        "function": "run",
+        "line": 113
+      },
+      {
+        "function": "execute",
+        "line": 46
+      },
+      {
+        "function": "execute",
+        "line": 70
+      },
+      {
+        "function": "prepare_confirmation",
+        "line": 74
+      }
+    ]
+  }
+]

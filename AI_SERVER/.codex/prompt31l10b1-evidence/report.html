@@ -1,0 +1,56 @@
+<html><meta charset="utf-8"><title>31L.10B.1</title><style>body{font:16px sans-serif;margin:30px}pre{white-space:pre-wrap}td,th{padding:8px;border:1px solid #aaa}table{border-collapse:collapse}</style><h1>31L.10B.1 ? Calendar UPDATE/DELETE</h1><pre>{
+  &quot;status&quot;: &quot;PASS_INTEGRATION; XIAOZHI_E2E_PENDING&quot;,
+  &quot;python&quot;: {
+    &quot;passed&quot;: 190,
+    &quot;safety_xfailed&quot;: 3,
+    &quot;legacy_delete_failures&quot;: 9,
+    &quot;legacy_failure_reason&quot;: &quot;old fixtures pass AudioContext=None; existing live_local line179 unchanged by this task&quot;
+  },
+  &quot;backend&quot;: {
+    &quot;passed&quot;: 66,
+    &quot;legacy_failed&quot;: 1,
+    &quot;legacy_failure_reason&quot;: &quot;calendar-voice-write-gate expects403 but invalid CREATE conflict contract rejected400 before write gate&quot;,
+    &quot;build&quot;: &quot;PASS&quot;
+  },
+  &quot;native_live&quot;: {
+    &quot;requests&quot;: 7,
+    &quot;final_update&quot;: &quot;PASS_NATIVE_BACKEND_INTEGRATION&quot;,
+    &quot;final_delete&quot;: &quot;PASS_NATIVE_BACKEND_INTEGRATION&quot;,
+    &quot;general_chat&quot;: &quot;PASS_SMOKE&quot;,
+    &quot;update_ms&quot;: 33309.21,
+    &quot;delete_ms&quot;: 36907.38,
+    &quot;confirmation&quot;: &quot;automated only on synthetic fixture95, not physical user E2E&quot;
+  },
+  &quot;database&quot;: {
+    &quot;tables&quot;: 37,
+    &quot;fixture_ids&quot;: [
+      93,
+      94,
+      95
+    ],
+    &quot;protected_ids&quot;: [
+      89,
+      90,
+      91,
+      92
+    ],
+    &quot;fixture_results&quot;: &quot;93 single update time/date/title then declined delete then confirmed soft delete;94 single occurrence update, series rename keeping overrides, moved occurrence delete, series delete;95 real Gemma native update/delete with committed receipts&quot;
+  },
+  &quot;not_tested&quot;: [
+    &quot;physical Xiaozhi UPDATE/DELETE&quot;,
+    &quot;full natural multi-turn semantic edit selection&quot;,
+    &quot;real fixture reminder synchronization/delivery on these new fixtures&quot;,
+    &quot;new duplicate execution after UPDATE/DELETE via live Gemma&quot;
+  ],
+  &quot;limits&quot;: [
+    &quot;No production rights&quot;,
+    &quot;grant expires 2026-12-06 09:10:11 UTC+7; not extended&quot;,
+    &quot;3 global text-only safety xfails remain&quot;,
+    &quot;no full regression&quot;
+  ],
+  &quot;technical_debt&quot;: [
+    &quot;Legacy fixture failures above&quot;,
+    &quot;pending semantic patch beyond existing direct collecting path remains limited&quot;,
+    &quot;normalization currently Calendar-specific contract atop shared Registry/Bridge; other domains need separate acceptance&quot;
+  ]
+}</pre><h2>Source diff</h2><table><tr><th>File</th><th>Added</th><th>Deleted</th></tr><tr><td>app/personal_assistant/tool_registry.py</td><td>119</td><td>2</td></tr><tr><td>app/personal_assistant/schema.py</td><td>8</td><td>2</td></tr><tr><td>app/services/calendar_voice.py</td><td>40</td><td>4</td></tr><tr><td>.codex/prompt31l9b2-evidence/start_isolated.py</td><td>20</td><td>13</td></tr><tr><td>config/native-development.json</td><td>3</td><td>1</td></tr><tr><td>../BE/src/modules/devices/devices.service.ts</td><td>3</td><td>1</td></tr><tr><td>../BE/src/modules/auth/auth.service.ts</td><td>2</td><td>1</td></tr><tr><td>../BE/src/modules/calendar/tool-execution.controller.ts</td><td>10</td><td>6</td></tr><tr><td>app/services/live_local.py</td><td>3</td><td>1</td></tr><tr><td>../BE/test/reconnect-authorization.spec.ts</td><td>1</td><td>1</td></tr><tr><td>tests/test_native_calendar_mutations_31l10b1.py</td><td>123</td><td>0</td></tr><tr><td>../BE/test/calendar-mutation-exposure.spec.ts</td><td>40</td><td>0</td></tr></table><p>Evidence: live-smoke-result.json, integration-result.json, single-integration-result.json, recurring-update-result.json, mysql-readback.json, changes.diff. No forced named tool; required selects among all authorized tools including conversation choices.</p></html>

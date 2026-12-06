@@ -1,0 +1,24 @@
+{
+  "command": [
+    "E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe",
+    "-X",
+    "utf8",
+    "-m",
+    "pytest",
+    "tests/test_planning_engine.py",
+    "tests/test_native_planning_31l10d.py",
+    "tests/test_saved_plan_update.py",
+    "tests/test_native_pending_31l10a14.py",
+    "tests/test_native_calendar_mutations_31l10b1.py",
+    "tests/test_native_memory_crud_31l10c.py",
+    "tests/test_native_stream_safety_31l9b1.py",
+    ".codex/prompt31l9c0-evidence/test_execution_safety.py",
+    "-q",
+    "-p",
+    "no:cacheprovider"
+  ],
+  "exit_code": 0,
+  "duration_seconds": 3.614762500001234,
+  "stdout": "........................................................................ [ 53%]\n.......................................................xx....x           [100%]\n131 passed, 3 xfailed in 2.51s\n",
+  "stderr": ""
+}

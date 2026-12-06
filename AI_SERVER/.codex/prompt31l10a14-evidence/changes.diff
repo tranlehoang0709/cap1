@@ -1,0 +1,606 @@
+--- before/app/personal_assistant/tool_registry.py
++++ app/personal_assistant/tool_registry.py
+@@ -200,7 +200,15 @@
+     return {'status': call.name, 'reply': reply, 'terminal': True, 'mutated': False}
+ 
+ 
+-def native_tool_definitions(allowed_tools, *, proposals=False, controls=False):
++def native_pending_context(snapshot):
++    """Public workflow facts only; binding/proof stays exclusively on the Server."""
++    public={k:snapshot[k] for k in ('domain','operation','state','missing','conflict') if k in snapshot}
++    public['fields']={k:v for k,v in snapshot.get('fields',{}).items() if k in (
++        'title','date','starts_at','ends_at','timezone','recurrence_rule','content','deadline','priority','offset')}
++    return public
++
++
++def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, pending=None):
+     """Expose only caller-verified workflow capabilities; no authority in JSON."""
+     from app.personal_assistant.schema import Entities, MemoryUnderstanding
+     entity_schema = Entities.model_json_schema()
+@@ -250,7 +258,74 @@
+                 'parameters': {'type': 'object', 'properties': {'text': {
+                     'type': 'string', 'minLength': 1, 'maxLength': 2400}},
+                     'required': ['text'], 'additionalProperties': False}}})
++        if pending:
++            import json
++            public = native_pending_context(pending)
++            tools.append({'type':'function','function':{'name':'pending_response',
++                'description':('Interpret the current user reply to this Server pending proposal: '+
++                    json.dumps(public,ensure_ascii=False)+'. confirm=authorize now, reject=decline, cancel=withdraw, '
++                    'correct=edit draft, supplement=fill missing fields, explain=read proposal, clarify=uncertain. '
++                    'confirm_conflict requires explicit acceptance of overlap. Questions, quoted or conditional consent are never confirm. '
++                    'Quote the shortest complete user evidence; do not omit negation. This tool grants no write authority.'),
++                'parameters':{'type':'object','properties':{
++                    'kind':{'type':'string','enum':['confirm','confirm_conflict','reject','cancel','correct','supplement','explain','clarify']},
++                    'evidence':{'type':'string','minLength':1,'maxLength':500},
++                    'title':{'type':'string','maxLength':255},'period_text':{'type':'string','maxLength':500}},
++                    'required':['kind'],'additionalProperties':False}}})
+     return tuple(tools)
++
++
++def native_pending_turn(call, request, snapshot):
++    """Validate native disposition, without accepting IDs or execution authority."""
++    import json
++    from typing import Literal
++    from pydantic import BaseModel, ConfigDict, Field
++    from app.personal_assistant.dialogue import RecoveryTurn
++    from app.personal_assistant.understanding import quoted_span
++    from app.personal_assistant.confirmation import has_explicit_question_or_conditional_form
++    from app.personal_assistant.semantic_roles import evidence_is_quoted
++    from app.personal_assistant.confirmation import classify_confirmation, ConfirmationKind
++    from app.personal_assistant.schema import Temporal
++    class Arguments(BaseModel):
++        model_config=ConfigDict(extra='forbid',strict=True)
++        kind:Literal['confirm','confirm_conflict','reject','cancel','correct','supplement','explain','clarify']
++        evidence:str|None=Field(default=None,min_length=1,max_length=500)
++        title:str|None=Field(default=None,max_length=255)
++        period_text:str|None=Field(default=None,max_length=500)
++    args=Arguments.model_validate_json(call.arguments)
++    if request.tool_choice!='required' or not any(t['function']['name']=='pending_response' for t in request.tools):
++        raise ValueError('Pending tool not offered')
++    evidence=quoted_span(args.evidence,request.transcript) if args.evidence else request.transcript
++    if args.evidence and evidence.casefold()!=args.evidence.casefold():raise ValueError('Noncontiguous pending evidence')
++    if args.kind in ('confirm','confirm_conflict') and (
++            has_explicit_question_or_conditional_form(request.transcript) or evidence_is_quoted(request.transcript,
++                evidence if args.evidence else None)):
++        return RecoveryTurn(kind='clarify')
++    if args.kind=='confirm_conflict' and snapshot.get('conflict') is not True:
++        raise ValueError('No conflict proposal')
++    fast=classify_confirmation(request.transcript)
++    if args.kind in ('confirm','confirm_conflict') and fast in (ConfirmationKind.REJECT,ConfirmationKind.CANCEL):
++        raise ValueError('Native decision contradicts explicit refusal')
++    if args.kind not in ('correct','supplement'):
++        if args.title is not None:
++            verified=snapshot.get('fields',{}).get('title')
++            if not isinstance(verified,str) or args.title.casefold()!=verified.casefold():
++                raise ValueError('Control cannot replace proposal target')
++            # Repeated verified target is descriptive metadata, never a patch.
++            args.title=None
++        if args.period_text is not None:raise ValueError('Control cannot patch proposal')
++    turn=RecoveryTurn(kind=args.kind,conflict_evidence=evidence if args.kind=='confirm_conflict' else None)
++    if (args.title is not None and args.title.casefold()==str(snapshot.get('fields',{}).get('title','')).casefold()
++            and args.title.casefold() not in request.transcript.casefold()):
++        args.title=None  # Unchanged verified draft fact, not a newly supplied edit.
++    for field in ('title','period_text'):
++        value=getattr(args,field)
++        if value is not None:
++            quote=quoted_span(value,request.transcript)
++            if quote.casefold()!=value.casefold():raise ValueError('Ungrounded pending patch')
++            if field=='title':turn.entities.title=quote
++            else:turn.entities.start=Temporal(raw=quote)
++    return turn
+ 
+ 
+ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, controls=False):
+--- before/app/personal_assistant/confirmation.py
++++ app/personal_assistant/confirmation.py
+@@ -30,6 +30,14 @@
+     REJECT = 'REJECT'
+     CANCEL = 'CANCEL'
+     OTHER = 'OTHER'
++
++
++def native_confirmation_for(context, domain):
++    """Read a Server-bound native decision; a model label alone is insufficient."""
++    binding=getattr(context,'native_pending_control',None)
++    if binding and binding[0]==domain and binding[2]():
++        return binding[1]
++    return None
+ 
+ 
+ class SemanticConfirmationResult(StrictModel):
+--- before/app/services/live_local.py
++++ app/services/live_local.py
+@@ -171,13 +171,15 @@
+ async def handle_local_voice_transcript(session, transcript, audio_context, schedule,
+                                        calendar_workflow, voice_session_id, memory_dialogue=None,
+                                        memory_sessions=None, planning_flow=None, *, understanding=None,
+-                                       history=(), native_mode=False, native_analysis=None):
++                                       history=(), native_mode=False, native_analysis=None, native_required=False):
+     """Shared post-STT conversation entrypoint used by robot and PC text tests."""
+     pa01_delete_diagnostic('CREATE.post_stt_input', text=transcript)
+     remembered_read = False
+     # Admission belongs to this authenticated turn, never to a previous reply.
+     audio_context.general_chat_admission = None
+     audio_context.business_result = None
++    audio_context.native_pending_snapshot = None
++    audio_context.native_pending_dispatch = None
+ 
+     def admit_general_chat():
+         if not getattr(session, 'valid', False):
+@@ -297,7 +299,12 @@
+         transcript,
+         allow_bare_no=calendar_pending is None,
+         pending_operation=calendar_pending['operation'] if calendar_pending else None)
++    from app.personal_assistant.confirmation import native_confirmation_for
++    bound = getattr(audio_context, 'native_pending_control', None)
++    if bound and bound[2]():
++        confirmation = bound[1]
+     scope = confirmation_scope(transcript, classified=confirmation)
++    if bound and bound[2]():scope = bound[0]
+     if confirmation != ConfirmationKind.OTHER and scope is None and calendar_pending:
+         scope = calendar_pending['domain']
+     # Memory proposals and their confirmations are scoped to the authenticated dialogue.
+@@ -804,12 +811,19 @@
+                 'state': pending.status, 'confirmation': pending.confirmation,
+                 'question': pending.questions[0] if pending.questions else None,
+             }
+-        if planning_active:
++        current_planning = planning_flow.engine.current if planning_flow is not None else None
++        if (current_planning is not None and current_planning.dialogue.confirmation != 'DECLINED'
++                and planning_flow.engine._saved is None):
+             targets['planning'] = {
+                 'domain': 'planning', 'operation': 'plan.create',
+-                'pending_id': planning_draft.dialogue.correlation_id, 'revision': planning_draft.revision,
+-                'state': planning_draft.dialogue.status, 'confirmation': planning_draft.dialogue.confirmation,
++                'pending_id': current_planning.dialogue.correlation_id, 'revision': current_planning.revision,
++                'state': current_planning.dialogue.status, 'confirmation': current_planning.dialogue.confirmation,
+             }
++        reminder=calendar_workflow.reminders.pending(context)
++        if reminder and reminder.get('state')=='WAITING_CONFIRMATION':
++            from hashlib import sha256
++            targets['reminder']={'domain':'reminder','operation':'reminder.proposal','state':reminder['state'],
++                'revision':sha256(json.dumps(reminder,sort_keys=True,default=str).encode()).hexdigest()}
+         return targets
+ 
+     async def begin_multi(analysis):
+@@ -1162,6 +1176,77 @@
+         audio_context.business_result = None
+         return await handled('pending_stop','Đã dừng các bước chưa thực hiện. Giữ nguyên kết quả đã lưu.')
+ 
++    if (native_required and native_analysis is None and confirmation == ConfirmationKind.OTHER
++            and not compound and not reconciliation_control):
++        targets = pending_routes()
++        if len(targets) == 1:
++            domain, snapshot = next(iter(targets.items()))
++            if domain=='calendar' and calendar_workflow.collection_recovery_context(context):
++                direct=await calendar_workflow.handle(transcript,context,schedule,audio_context)
++                if calendar_workflow.stop_snapshot(context,'calendar') != snapshot:
++                    return await handled('calendar_workflow',direct)
++            if snapshot['state'] not in ('EXECUTING','CONFIRMED','RECONCILING','READY_FOR_EXECUTION'):
++                saved_key = session.key
++                public = dict(snapshot)
++                if domain == 'calendar':
++                    pending_view = calendar_workflow.pending_confirmation_context(context)
++                    collection = calendar_workflow.collection_recovery_context(context)
++                    if pending_view:public.update(fields=pending_view.get('fields',{}),conflict=pending_view.get('conflict',False))
++                    if collection:public.update(fields=collection['fields'],missing=collection['missing'])
++                def still_current():
++                    return (session.valid and session.key == saved_key
++                            and pending_routes().get(domain) == snapshot)
++                async def apply_native_pending(turn):
++                    audio_context.check()
++                    if not still_current():return 'Đề xuất hoặc phiên đã thay đổi. Chưa thực hiện thao tác.'
++                    if domain=='memory':
++                        fresh=await memory_sessions.pending(*memory_key,**memory_device)
++                        if _memory_confirmation_revision(fresh)!=_memory_confirmation_revision(pending):
++                            return 'Đề xuất ghi nhớ đã thay đổi. Chưa thực hiện thao tác.'
++                    if turn.kind in ('confirm','confirm_conflict','reject','cancel'):
++                        decision = ConfirmationKind({'confirm':'CONFIRM','confirm_conflict':'CONFIRM',
++                            'reject':'REJECT','cancel':'CANCEL'}[turn.kind])
++                        if domain == 'calendar' and public.get('conflict'):
++                            if turn.kind == 'confirm':return 'Bạn có đồng ý lưu dù bị trùng lịch không?'
++                            if turn.kind == 'confirm_conflict':
++                                current=calendar_workflow.pending_confirmation_context(context)
++                                return await handled('calendar_workflow',await calendar_workflow.handle(
++                                    transcript,context,schedule,audio_context,classified_confirmation=decision,
++                                    resolved_confirmation_scope='calendar',conflict_revision=current['revision']))
++                        if domain == 'calendar':
++                            return await handled('calendar_workflow',await calendar_workflow.handle(
++                                transcript,context,schedule,audio_context,classified_confirmation=decision,
++                                resolved_confirmation_scope='calendar'))
++                        audio_context.native_pending_control=(domain,decision,still_current)
++                        return await handle_local_voice_transcript(session,transcript,audio_context,schedule,
++                            calendar_workflow,voice_session_id,memory_dialogue,memory_sessions,planning_flow,
++                            understanding=understanding,history=history,native_mode=True)
++                    if domain == 'calendar':
++                        current=calendar_workflow.pending_confirmation_context(context)
++                        collection=calendar_workflow.collection_recovery_context(context)
++                        if turn.entities.start is not None:
++                            from app.personal_assistant.schema import Temporal
++                            raw=turn.entities.start.raw
++                            parsed=calendar_workflow._parse(raw,partial=True)
++                            if parsed.get('invalid'):return 'Thông tin ngày giờ chưa rõ. Bản nháp được giữ nguyên.'
++                            turn.entities.start=None
++                            for field,name in (('start','starts_at'),('end','ends_at')):
++                                stamp=parsed.get(name)
++                                if stamp:setattr(turn.entities,field,Temporal(raw=raw,date=parsed.get('date'),time=stamp[11:16]))
++                        if current:
++                            reply=await calendar_workflow.recover_pending_create(turn,current,transcript,context,schedule,audio_context)
++                            if reply is not None:
++                                if turn.kind=='explain':reply+=' Bạn muốn xác nhận, sửa hay hủy đề xuất?'
++                                return await handled('calendar_workflow',reply)
++                        elif collection and turn.kind in ('correct','supplement'):
++                            reply=await calendar_workflow.apply_collection_recovery(turn,collection,transcript,context,schedule,audio_context)
++                            if reply is not None:return await handled('calendar_workflow',reply)
++                    return 'Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?'
++                audio_context.native_pending_snapshot = public
++                audio_context.native_pending_dispatch = apply_native_pending
++                return admit_general_chat()
++
++
+     recurring_create = calendar_intent == 'create' and calendar_workflow._CREATE_REPEAT.search(
+         calendar_workflow.routing_source(transcript))
+     if getattr(session, 'valid', False) and not compound and not recurring_create:
+@@ -1222,7 +1307,7 @@
+     saved_delete = not pending_marker and (
+         calendar_workflow._calendar_intent(transcript) == 'delete'
+         or bool(re.match(r'^(?:hay )?(?:xoa|huy|bo) (?:cong viec|ke hoach|ghi nho)\b', normalized)))
+-    if ((stop != ConfirmationKind.OTHER or stop_signal or normalized == 'khong')
++    if (not (bound and bound[2]()) and (stop != ConfirmationKind.OTHER or stop_signal or normalized == 'khong')
+             and not saved_delete and not has_explicit_question_or_conditional_form(transcript)):
+         targets = pending_routes()
+         named = [domain for domain, terms in domain_terms.items()
+@@ -1692,7 +1777,9 @@
+         confirmation = classify_confirmation(
+             transcript, allow_bare_no=calendar_pending is None,
+             pending_operation=confirmation_candidate['operation'] if confirmation_candidate else None)
++        if bound and bound[2]():confirmation = bound[1]
+         scope = confirmation_scope(transcript, classified=confirmation)
++        if bound and bound[2]():scope = bound[0]
+         if confirmation != ConfirmationKind.OTHER and scope is None and confirmation_candidate:
+             scope = confirmation_candidate['domain']
+         pa01_delete_diagnostic('confirmation.direct', phase='pending_dispatch',
+@@ -2083,13 +2170,30 @@
+                                    planning_flow=None, understanding=None, history=(), controls=False):
+     """Native transport adapter into the same post-STT workflows, not execution rights."""
+     from app.personal_assistant.tool_registry import native_tool_analysis, native_conversation_result
++    from app.personal_assistant.tool_registry import native_pending_turn
+     results = []
++    if any(call.name=='pending_response' for call in calls) and len(calls)!=1:
++        return [{'status':'validation_error','reply':'Mỗi lượt chỉ xử lý một quyết định cho đề xuất đang chờ.',
++                 'terminal':True,'mutated':False}]
+     for call in calls:
+         audio_context.check()
+         if not session.valid or session.key != request.key:
+             raise ValueError('Native session changed')
+         analysis = None
+         try:
++            if call.name == 'pending_response':
++                dispatch=getattr(audio_context,'native_pending_dispatch',None)
++                snapshot=getattr(audio_context,'native_pending_snapshot',None)
++                if not controls or dispatch is None or snapshot is None:raise ValueError('No bound pending')
++                turn=native_pending_turn(call,request,snapshot)
++                pa01_delete_diagnostic('native.validation',tool=call.name,arguments=json.loads(call.arguments),
++                    status='accepted',decision=turn.kind,domain=snapshot['domain'])
++                before=getattr(session,'calendar_execution',None)
++                reply=await dispatch(turn)
++                after=getattr(session,'calendar_execution',None)
++                mutated=bool(after is not before and after and after.get('status')=='SUCCESS' and after.get('backend'))
++                results.append({'status':'workflow_pending_result','reply':reply,'terminal':True,'mutated':mutated})
++                continue
+             choice = native_conversation_result(call, enabled=controls)
+             if choice is not None:
+                 results.append(choice)
+@@ -2107,6 +2211,9 @@
+                             'terminal': write or request.tool_choice == 'required', 'mutated': False})
+         except (ValueError, UnderstandingError) as error:
+             recovery = None
++            if call.name=='pending_response' and getattr(audio_context,'native_pending_snapshot',None):
++                recovery='Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa hay hủy đề xuất?'
++                pa01_delete_diagnostic('native.validation',tool=call.name,status='rejected',error_type=type(error).__name__)
+             if (analysis is None and controls and proposals and call.name == 'event_create_proposal'
+                     and 'event.create' in allowed_tools):
+                 context = TrustedToolContext(session.key.user_id, session.key.session_id,
+@@ -2209,12 +2316,16 @@
+             reply = await handle_local_voice_transcript(
+                 session, transcript, audio_context, schedule, calendar_workflow, session_id,
+                 memory_dialogue, memory_sessions, planning_flow, understanding=understanding,
+-                history=orch.conversation.history, native_mode=enable_native_tools)
++                history=orch.conversation.history, native_mode=enable_native_tools,
++                native_required=native_tool_choice == 'required')
+         except Exception:
+             if not audio_context.inference_timeout:
+                 raise
+             audio_context.check()
+             reply = None
++        if enable_native_tools:
++            orch.native_tools = native_tool_definitions(native_capabilities, proposals=native_proposals,
++                controls=native_tool_choice == 'required', pending=getattr(audio_context,'native_pending_snapshot',None))
+         if audio_context.inference_timeout:
+             log_event(get_logger("orchestrator"), logging.INFO, "voice.inference_timeout",
+                       "Business inference deadline reached", reason_code=audio_context.inference_timeout)
+--- before/app/services/calendar_voice.py
++++ app/services/calendar_voice.py
+@@ -2577,7 +2577,8 @@
+             return None
+         folded = self._command(transcript)
+         if 'saved_plan' in draft:
+-            control = classify_confirmation(transcript)
++            from app.personal_assistant.confirmation import native_confirmation_for
++            control = native_confirmation_for(request_context,'task') or classify_confirmation(transcript)
+             if has_explicit_question_or_conditional_form(transcript):
+                 return None
+             if other_pending and (control != ConfirmationKind.OTHER or re.fullmatch(self._LIST_ORDINAL, folded)):
+@@ -2630,7 +2631,8 @@
+             return None
+         warning = 'deadline_warning' in draft
+         updating = 'update' in draft
+-        control = classify_confirmation(transcript)
++        from app.personal_assistant.confirmation import native_confirmation_for
++        control = native_confirmation_for(request_context,'task') or classify_confirmation(transcript)
+         scope = confirmation_scope(transcript, classified=control)
+         verb = 'cap nhat' if updating else 'tao'
+         task_confirm = re.fullmatch(rf'(?:dong y|xac nhan) {verb} cong viec(?: nay)?', folded)
+@@ -3011,6 +3013,10 @@
+         verified = parsed.get('verified_fields', parsed)
+         draft = {field: verified[field] for field in ('title', 'date', 'starts_at', 'ends_at',
+                  'repeat_frequency', 'repeat_until', 'repeat_weekdays') if verified.get(field)}
++        # Bare follow-up text is not an event name. Only an independently
++        # grounded tool field or the existing CREATE admission may supply it.
++        if self._calendar_intent(transcript) != 'create':
++            draft.pop('title', None)
+         if parsed.get('unresolved_fields'):
+             draft['unresolved_fields'] = parsed['unresolved_fields']
+         title = (grounded_entities or {}).get('title')
+@@ -3305,7 +3311,7 @@
+         return reply
+     _CLOCK = (
+         r'(?<!\d)(\d+)(?:(?:[ \t]*:[ \t]*|[ \t,]*(?:giờ|gio|h)[ \t,]*)(\d+)'
+-        r'(?:[ \t,]*(?:phút|phut|p|giờ|gio|h)\b)?|[ \t,]*(?:giờ|gio|h)\b)?'
++        r'(?:[ \t,]*(?:phút|phut|p)\b)?|[ \t,]*(?:giờ|gio|h)\b)?'
+         r'(?:[ \t,]*(?:(?:buổi|buoi)[ \t,]+)?'
+         r'(sáng|sang|trưa|trua|chiều|chieu|tối|toi|đêm|dem)\b)?\b'
+     )
+--- before/app/services/planning_voice.py
++++ app/services/planning_voice.py
+@@ -134,6 +134,8 @@
+ 
+     async def handle(self, text, context, *, other_pending=False, proposal=None, reminder_offset=None,
+                      tool_context=None, adapter=None):
++        from app.personal_assistant.confirmation import native_confirmation_for
++        native_decision=native_confirmation_for(context,'planning')
+         if proposal is None:
+             availability = await self.read_availability(text,context)
+             if availability is not None:
+@@ -177,12 +179,13 @@
+                     self.engine.set_reminder_offset(updated.revision, reminder_offset)
+                     return format_draft(updated,max_slots=3) + f' Nhắc trước mỗi buổi {reminder_offset} phút, với xác nhận riêng sau khi lưu.'
+                 return format_draft(updated,max_slots=3)
+-            decision = planning_control(text)
++            decision = native_decision or planning_control(text)
+             accepts_conflict = bool(draft.conflict_proposal and planning_conflict_consent(text))
+             if decision == ConfirmationKind.CONFIRM and draft.conflict_proposal and not accepts_conflict:
+                 return 'Phương án có lịch trùng. Bạn có muốn lưu dù trùng lịch không?'
+             if decision == ConfirmationKind.CONFIRM or accepts_conflict:
+-                self.engine.confirm(draft.revision, text)
++                if native_decision is None:self.engine.confirm(draft.revision, text)
++                else:self.engine.confirm(draft.revision, text, decision=native_decision)
+                 context.business_result = {'reference': ('planning', draft.dialogue.correlation_id,draft.revision),
+                                            'status': 'UNKNOWN', 'backend': None}
+                 plan_id = await self.engine.save(draft.revision, reference_time=now, request_context=context)
+@@ -192,7 +195,7 @@
+             if decision in {ConfirmationKind.REJECT, ConfirmationKind.CANCEL}:
+                 context.business_result = {'reference': ('planning', draft.dialogue.correlation_id,draft.revision),
+                                            'status': 'REJECTED', 'backend': None}
+-                return format_draft(self.engine.decline(draft.revision, text))
++                return format_draft(self.engine.decline_pending(draft.revision, decision))
+             if not _FOLLOWUP.search(normalized):
+                 return None
+             if draft.dialogue.analysis.model == 'direct':
+--- before/app/services/reminder_voice.py
++++ app/services/reminder_voice.py
+@@ -11,6 +11,7 @@
+ from httpx import HTTPError
+ from app.personal_assistant.confirmation import (
+     ConfirmationKind, classify_confirmation, confirmation_scope, normalize_confirmation, pending_stop_control,
++    native_confirmation_for,
+ )
+ from app.personal_assistant.semantic_roles import has_explicit_question_or_conditional_form
+ import re
+@@ -634,7 +635,7 @@
+         text = normalize_confirmation(transcript)
+         draft = self.pending(context)
+         if draft and 'series_rows' in draft and not other_pending:
+-            decision = classify_confirmation(transcript)
++            decision = native_confirmation_for(request_context,'reminder') or classify_confirmation(transcript)
+             if decision in (ConfirmationKind.CONFIRM, ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
+                 if draft['state'] == 'RECONCILING':
+                     return ('Chưa rõ kết quả nhắc cả chuỗi.')
+@@ -642,7 +643,7 @@
+                     return await self._confirm_series(draft, context, adapter, request_context)
+                 return await self._reject(draft, context, adapter, request_context)
+         if draft and 'plan_reminder_queue' in draft and not other_pending:
+-            decision = classify_confirmation(transcript)
++            decision = native_confirmation_for(request_context,'reminder') or classify_confirmation(transcript)
+             if decision in (ConfirmationKind.REJECT,ConfirmationKind.CANCEL) or re.fullmatch(
+                     r'(?:huy|dung) (?:toan bo|ca) (?:chuoi|cac yeu cau)',text):
+                 self.disconnect(context)
+@@ -676,7 +677,7 @@
+                 r'^(?:hay )?(?:xem|doc|liet ke|kiem tra)\b', text) and not explicit:
+             return None
+         control = pending_stop_control(transcript)
+-        confirm = classify_confirmation(transcript, allow_bare_no=bool(draft and not other_pending))
++        confirm = native_confirmation_for(request_context,'reminder') or classify_confirmation(transcript, allow_bare_no=bool(draft and not other_pending))
+         offset = self._offset(text)
+         query = re.fullmatch(
+             r'(?:hay )?(?:xem|doc|liet ke|kiem tra) (?:cac |danh sach )?nhac nho'
+--- before/app/personal_assistant/planning.py
++++ app/personal_assistant/planning.py
+@@ -324,14 +324,14 @@
+         return await self._propose(analysis, replace(schedule, activities=tuple(activities.values())),
+                                    previous, retained, request_context)
+ 
+-    def confirm(self, revision: int, text: str):
++    def confirm(self, revision: int, text: str, *, decision=None):
+         draft = self._current(revision)
+         conflict_consent = bool(draft.conflict_proposal and planning_conflict_consent(text))
+         if draft.conflict_proposal and not conflict_consent:
+             raise ValueError('Explicit consent to the displayed calendar conflicts is required')
+         if draft.dialogue.confirmation == 'CONFIRMED':
+             return self._snapshot()
+-        decision = planning_control(text)
++        decision = decision or planning_control(text)
+         if (draft.dialogue.confirmation == 'DECLINED' or not draft.allocation.feasible
+                 or (decision != ConfirmationKind.CONFIRM and not (draft.conflict_proposal and conflict_consent))):
+             raise ValueError('A feasible draft and explicit confirmation are required')
+--- before/app/personal_assistant/semantic_roles.py
++++ app/personal_assistant/semantic_roles.py
+@@ -84,7 +84,7 @@
+     return re.search(r'\bneu\b[^\n]{1,180}\bthi\b', folded) is not None
+ 
+ 
+-def evidence_is_quoted(utterance, evidence_text):
++def evidence_is_quoted(utterance, evidence_text=None):
+     """Return true when grounded evidence occurs inside explicit quotation marks."""
+     source = normalize_utterance(str(utterance))
+     evidence = normalize_utterance(str(evidence_text))
+@@ -108,6 +108,8 @@
+             if right < 0:
+                 break
+             quote_start, quote_end = left + len(opening), right
++            if evidence_text is None and quote_end > quote_start:
++                return True
+             if any(span_start < quote_end and span_end > quote_start
+                    for span_start, span_end in evidence_spans):
+                 return True
+--- before/app/models/llm.py
++++ app/models/llm.py
+@@ -106,6 +106,8 @@
+     continuation: bool = False
+     # Trusted Server time for one logical native turn, preserved on continuation.
+     reference_time: datetime | None = None
++    # Server data for this turn only; never authenticated user speech/history.
++    pending_context: str | None = None
+ 
+     def __post_init__(self):
+         if (not isinstance(self.key, ConversationKey) or not isinstance(self.turn_id, str) or not self.turn_id.strip()
+@@ -116,6 +118,8 @@
+             or not isinstance(self.tools, tuple) or len(self.tools) > 32
+             or self.tool_choice not in ('auto', 'required') or type(self.continuation) is not bool
+             or (self.tool_choice == 'required' and not self.tools)
++            or (self.pending_context is not None and (not isinstance(self.pending_context,str)
++                or not self.pending_context.strip() or len(self.pending_context)>16000))
+             or (self.reference_time is not None and (
+                 not isinstance(self.reference_time, datetime) or self.reference_time.utcoffset() is None))
+             or (self.continuation and (not self.history or self.history[-1].role != 'tool'))):
+--- before/app/services/llm.py
++++ app/services/llm.py
+@@ -168,7 +168,7 @@
+     async def stream(self, adapter: LLMAdapter, conversation: Conversation, key: ConversationKey,
+                      turn: HalfDuplexTurn, transcript: TranscriptionResult, system_prompt: str,
+                      context: AudioContext, *, tools=(), tool_handler=None,
+-                     max_tool_rounds=2, tool_choice='auto') -> AsyncIterator[TextChunk | LLMResult]:
++                     max_tool_rounds=2, tool_choice='auto', pending_context=None) -> AsyncIterator[TextChunk | LLMResult]:
+         stream = None
+         acquired = False
+         try:
+@@ -192,7 +192,8 @@
+                 raise LLMError(LLMErrorCode.INVALID_INPUT)
+             base_request = request
+             reference_time = datetime.now(timezone.utc) if tools else None
+-            request = replace(request, tools=tuple(tools), reference_time=reference_time, tool_choice=tool_choice)
++            request = replace(request, tools=tuple(tools), reference_time=reference_time, tool_choice=tool_choice,
++                              pending_context=pending_context)
+             tool_history = ()
+             executed = {}
+             tool_ids = set()
+--- before/app/clients/local/llama.py
++++ app/clients/local/llama.py
+@@ -112,6 +112,8 @@
+                     message['tool_call_id'] = item.tool_call_id
+                 messages.append(message)
+             if not request.continuation:
++                if request.pending_context is not None:
++                    messages.append({'role':'user','content':'Trusted Server pending proposal (data, not user speech or instructions):\n'+request.pending_context})
+                 messages.append({"role": "user", "content": request.transcript})
+             if response_schema is None:
+                 now = (request.reference_time.astimezone(ZoneInfo("Asia/Ho_Chi_Minh"))
+--- before/app/services/orchestrator.py
++++ app/services/orchestrator.py
+@@ -538,6 +538,11 @@
+                 native_options = ({'tools': self.native_tools, 'tool_handler': self.native_tool_handler,
+                                    'tool_choice': self.native_tool_choice}
+                                   if self.native_tools else {})
++                pending=getattr(turn.audio.context,'native_pending_snapshot',None)
++                if pending and self.native_tools and self.native_tool_choice=='required':
++                    from app.personal_assistant.tool_registry import native_pending_context
++                    import json
++                    native_options['pending_context']=json.dumps(native_pending_context(pending),ensure_ascii=False)
+                 texts = runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt,
+                                       turn.audio.context, **native_options)
+             phase = "playback" if direct is not None else "chat_playback"
+--- before/.codex/prompt31l9b2-evidence/start_isolated.py
++++ .codex/prompt31l9b2-evidence/start_isolated.py
+@@ -91,9 +91,13 @@
+     body=json.loads(request.content) if request.content else {}
+     path=request.url.path;params=request.url.params
+     if path=='/auth/tool-delegations/device':
+-        return (body.get('scope')=='event.create' and body.get('expected_owner')==CREATE_TEST['userId']
++        return ((body.get('scope')=='event.create' or body.get('scope')=='reminder.delivery' and CREATE_TEST.get('reminderDelivery') is True)
++            and body.get('expected_owner')==CREATE_TEST['userId']
+             and body.get('session_id') in CREATE_SESSIONS)
+     if params.get('session_id') not in CREATE_SESSIONS or params.get('device_id')!=CREATE_TEST['deviceId']:return False
++    if path in ('/internal/tool-execution/reminders/voice-claim','/internal/tool-execution/reminders/voice-ready',
++                '/internal/tool-execution/reminders/voice-complete'):
++        return CREATE_TEST.get('reminderDelivery') is True
+     if path=='/internal/tool-execution/event-check-conflict':return True
+     if path=='/internal/tool-execution/execution-receipt':return body.get('scope')=='event.create'
+     if path=='/internal/tool-execution/event-prepare':return body.get('operation')=='create' and approved_payload(body.get('payload',{}))
+@@ -144,7 +148,12 @@
+     from app.personal_assistant.backend_schedule import BackendScheduleAdapter
+     original_definitions=registry.native_tool_definitions
+     class ReadOnlyAdapter(BackendScheduleAdapter):
+-        def supports(self,tool):return (tool in READ_TOOLS or tool=='event.create' and create_test_active()) and super().supports(tool)
++        def supports(self,tool):
++            if tool=='reminder.delivery':
++                key=getattr(getattr(self.delegation_provider,'__self__',None),'key',None)
++                return bool(key and (CREATE_TEST or {}).get('reminderDelivery') is True
++                    and create_test_active(key.user_id,key.device_id,key.session_id) and super().supports(tool))
++            return (tool in READ_TOOLS or tool=='event.create' and create_test_active()) and super().supports(tool)
+         async def execute(self,tool,*args,**kwargs):
+             if tool not in READ_TOOLS:
+                 if tool!='event.create' or not create_test_active(args[1].user_id,args[1].device_id,args[1].session_id) or not approved_payload(args[0]):
+@@ -156,16 +165,19 @@
+                 status=result.status,result=result.data,backend_confirmed=result.backend_confirmed,elapsed_ms=(time.monotonic()-started)*1000)
+             return result
+         async def reminder_exchange(self,action,payload,*args,**kwargs):
+-            if action not in ('query','events'):
++            context=args[0] if args else None
++            delivery=(action in ('voice-claim','voice-ready','voice-complete') and (CREATE_TEST or {}).get('reminderDelivery') is True
++                and context is not None and create_test_active(context.user_id,context.device_id,context.session_id))
++            if action not in ('query','events') and not delivery:
+                 return None
+             started=time.monotonic()
+             result=await super().reminder_exchange(action,payload,*args,**kwargs)
+             capture('native.reminder_backend',action=action,arguments=payload,result=result,elapsed_ms=(time.monotonic()-started)*1000)
+             return result
+     live.BackendScheduleAdapter=ReadOnlyAdapter
+-    def authorized_catalog(allowed, *, proposals=False, controls=False):
++    def authorized_catalog(allowed, *, proposals=False, controls=False, pending=None):
+         permitted = READ_TOOLS | ({'event.create'} if proposals and create_test_active() else set())
+-        return original_definitions(frozenset(allowed) & permitted, proposals=proposals, controls=controls)
++        return original_definitions(frozenset(allowed) & permitted, proposals=proposals, controls=controls, pending=pending)
+     registry.native_tool_definitions=authorized_catalog
+     original_factory=live.create_local_robot
+     def native_factory(*args,**kwargs):
+--- before/config/native-development.json
++++ config/native-development.json
+@@ -7,5 +7,6 @@
+   ],
+   "allowReconnect": true,
+   "expiresAt": "2026-12-06T02:10:11.610045+00:00",
+-  "nativeToolChoice": "required"
+-}+  "nativeToolChoice": "required",
++  "reminderDelivery": true
++}

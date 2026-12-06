@@ -3,9 +3,17 @@
   "deviceId": "6",
   "mode": "development",
   "scopes": [
-    "event.create"
+    "event.create",
+    "event.update",
+    "event.delete",
+    "memory.create",
+    "memory.query",
+    "memory.update",
+    "memory.delete",
+    "planning.commit"
   ],
   "allowReconnect": true,
-  "expiresAt": "2026-12-06T02:10:11.610045+00:00",
-  "nativeToolChoice": "required"
+  "expiresAt": "2026-12-05T22:44:55.975Z",
+  "nativeToolChoice": "required",
+  "reminderDelivery": true
 }

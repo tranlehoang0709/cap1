@@ -1,7 +1,7 @@
 {
   "owner": "9",
   "device": "6",
-  "session": "6684515a04b043a88d99745e0c28c98a",
+  "session": "b4d8b66a32664cf3a2c83aa82afaed0e",
   "tools": [
     {
       "type": "function",
@@ -232,7 +232,7 @@
       "type": "function",
       "function": {
         "name": "planning_query",
-        "description": "Truy vấn kế hoạch cá nhân/học tập",
+        "description": "Truy vấn kế hoạch cá nhân/học tập. Read saved plans, their verified sessions, progress and deadline. Use attribute for the requested information. No mutation.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -250,6 +250,32 @@
               "type": "string",
               "maxLength": 300,
               "description": "Exact date/period words from the request; omit if absent."
+            },
+            "attribute": {
+              "type": "string",
+              "enum": [
+                "summary",
+                "sessions",
+                "next_session",
+                "unfinished",
+                "completed",
+                "progress",
+                "deadline",
+                "overdue"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "completed",
+                "cancelled"
+              ]
+            },
+            "reference_text": {
+              "type": "string",
+              "maxLength": 255,
+              "description": "Quote a reference to a plan verified in the previous read; omit target_query when using this. Server re-reads the bound owner and identity. Omit if uncertain."
             }
           },
           "required": [],
@@ -269,35 +295,6 @@
               "maxLength": 16000,
               "minLength": 1,
               "title": "Query",
-              "type": "string"
-            },
-            "period_text": {
-              "type": "string",
-              "maxLength": 300,
-              "description": "Exact date/period words from the request; omit if absent."
-            }
-          },
-          "required": [],
-          "additionalProperties": false
-        }
-      }
-    },
-    {
-      "type": "function",
-      "function": {
-        "name": "event_create_proposal",
-        "description": "Đề nghị tạo lịch cá nhân. Prepare a proposal only. Server asks for consent/confirmation before writing.",
-        "parameters": {
-          "type": "object",
-          "properties": {
-            "query": {
-              "maxLength": 16000,
-              "minLength": 1,
-              "title": "Query",
-              "type": "string"
-            },
-            "title": {
-              "maxLength": 500,
               "type": "string"
             },
             "period_text": {
@@ -336,7 +333,7 @@
       "type": "function",
       "function": {
         "name": "clarification_request",
-        "description": "Ask a focused clarification when the domain or requested action is genuinely unclear. For a known Calendar CREATE with missing details use event_create_proposal so its workflow collects them.",
+        "description": "Ask a focused clarification when the domain or requested action is genuinely unclear. For a known business action use its proposal tool even with incomplete fields so the Server workflow retains the draft and collects missing details. This includes Calendar and multi-session Planning. No Backend authority.",
         "parameters": {
           "type": "object",
           "properties": {

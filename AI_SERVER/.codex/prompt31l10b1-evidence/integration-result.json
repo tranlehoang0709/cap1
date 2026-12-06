@@ -1,0 +1,270 @@
+{
+  "kind": "PASS_INTEGRATION_ONLY; injected native arguments are not Native E2E",
+  "cases": [
+    {
+      "resumed_fixture": "93",
+      "title": "FixtureNhuan2aaaeb"
+    },
+    {
+      "input": "Xóa một buổi lịch FixtureChuoi2aaaebMoi ngày 22/12/2026",
+      "tool": "event_delete_proposal",
+      "arguments": {
+        "target_selector": {
+          "title": "FixtureChuoi2aaaebMoi",
+          "date_text": "ngày 22/12/2026"
+        },
+        "occurrence_scope": "single",
+        "scope_text": "một buổi"
+      },
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn muốn xóa lịch FixtureChuoi2aaaeb, ngày 22 tháng 12, từ 5 giờ đến 6 giờ, chỉ xóa buổi này, giữ nguyên các buổi khác, đúng không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "ms": 413.94
+    },
+    {
+      "confirmation": "automated isolated fixture only",
+      "reply": "Đã xóa buổi đã chọn, giữ nguyên các buổi khác.",
+      "status": "SUCCESS",
+      "backend": {
+        "id": "94",
+        "replay": false,
+        "queued_deliveries": 0
+      }
+    },
+    {
+      "readback_occurrence_delete": {
+        "items": [
+          {
+            "id": "94",
+            "title": "FixtureChuoi2aaaebMoi",
+            "starts_at": "2026-12-19T20:00:00.000Z",
+            "ends_at": "2026-12-19T21:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "status": "scheduled",
+            "recurrence_rule": "FREQ=DAILY;UNTIL=20261226T165959Z",
+            "recurrence_exceptions": {
+              "series": {
+                "end_at": "2026-12-19T21:00:00.000Z",
+                "start_at": "2026-12-19T20:00:00.000Z"
+              },
+              "version": 1,
+              "overrides": {
+                "2026-12-21T20:00:00.000Z": {
+                  "title": "FixtureChuoi2aaaeb",
+                  "end_at": "2026-12-21T23:00:00.000Z",
+                  "location": null,
+                  "start_at": "2026-12-21T22:00:00.000Z",
+                  "cancelled": true,
+                  "description": null
+                }
+              }
+            },
+            "description": null,
+            "location": null,
+            "deleted_at": null,
+            "version": "aa52cc67e4707f2b36dbd7beb87ebb98ee7c7a27a930163d2673b682fb259bc7"
+          }
+        ],
+        "target": {
+          "id": "94",
+          "title": "FixtureChuoi2aaaebMoi",
+          "starts_at": "2026-12-19T20:00:00.000Z",
+          "ends_at": "2026-12-19T21:00:00.000Z",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "status": "scheduled",
+          "recurrence_rule": "FREQ=DAILY;UNTIL=20261226T165959Z",
+          "recurrence_exceptions": {
+            "series": {
+              "end_at": "2026-12-19T21:00:00.000Z",
+              "start_at": "2026-12-19T20:00:00.000Z"
+            },
+            "version": 1,
+            "overrides": {
+              "2026-12-21T20:00:00.000Z": {
+                "title": "FixtureChuoi2aaaeb",
+                "end_at": "2026-12-21T23:00:00.000Z",
+                "location": null,
+                "start_at": "2026-12-21T22:00:00.000Z",
+                "cancelled": true,
+                "description": null
+              }
+            }
+          },
+          "description": null,
+          "location": null,
+          "deleted_at": null,
+          "version": "aa52cc67e4707f2b36dbd7beb87ebb98ee7c7a27a930163d2673b682fb259bc7"
+        }
+      }
+    },
+    {
+      "input": "Xóa toàn bộ chuỗi lịch FixtureChuoi2aaaebMoi",
+      "tool": "event_delete_proposal",
+      "arguments": {
+        "target_selector": {
+          "title": "FixtureChuoi2aaaebMoi"
+        },
+        "occurrence_scope": "series",
+        "scope_text": "toàn bộ chuỗi"
+      },
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn muốn xóa lịch FixtureChuoi2aaaebMoi, ngày 20 tháng 12, từ 3 giờ đến 4 giờ, xóa toàn bộ chuỗi gồm cả các buổi đã chỉnh riêng, đúng không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "ms": 417.94
+    },
+    {
+      "confirmation": "automated isolated fixture only",
+      "reply": "Đã xóa toàn bộ chuỗi.",
+      "status": "SUCCESS",
+      "backend": {
+        "id": "94",
+        "replay": false,
+        "queued_deliveries": 0
+      }
+    },
+    {
+      "readback_series_delete": {
+        "items": [],
+        "target": {
+          "id": "94",
+          "title": "FixtureChuoi2aaaebMoi",
+          "starts_at": "2026-12-19T20:00:00.000Z",
+          "ends_at": "2026-12-19T21:00:00.000Z",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "status": "cancelled",
+          "recurrence_rule": "FREQ=DAILY;UNTIL=20261226T165959Z",
+          "recurrence_exceptions": {
+            "series": {
+              "end_at": "2026-12-19T21:00:00.000Z",
+              "start_at": "2026-12-19T20:00:00.000Z"
+            },
+            "version": 1,
+            "overrides": {
+              "2026-12-21T20:00:00.000Z": {
+                "title": "FixtureChuoi2aaaeb",
+                "end_at": "2026-12-21T23:00:00.000Z",
+                "location": null,
+                "start_at": "2026-12-21T22:00:00.000Z",
+                "cancelled": true,
+                "description": null
+              }
+            }
+          },
+          "description": null,
+          "location": null,
+          "deleted_at": "2026-12-05T16:36:06.000Z",
+          "version": "5b15f56be6e4ff826eb3c16be59cb344fe52569af1be11b5e45aa0a6770f9457"
+        }
+      }
+    }
+  ],
+  "fixture_ids": [
+    "93",
+    "94"
+  ],
+  "initial_lookup": {
+    "status": "SUCCESS",
+    "titles": [
+      "FixtureChuoi2aaaebMoi",
+      "Luyện phát âm e69656",
+      "FixtureChuoi2aaaebMoi",
+      "Calendar C1A 8703dc6a",
+      "Calendar C1A bcbc9b9b",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 7fa79dca",
+      "Calendar C1A 5a21f1c3",
+      "FixtureChuoi2aaaeb",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 5a21f1c3",
+      "FixtureChuoi2aaaebMoi",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 5a21f1c3",
+      "FixtureChuoi2aaaebMoi",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 5a21f1c3",
+      "FixtureChuoi2aaaebMoi",
+      "Calendar C1A aadc9b8b",
+      "Tập đàn 0322b8",
+      "Tập đàn 0322b8",
+      "Calendar C1A 5a21f1c3",
+      "FixtureChuoi2aaaebMoi",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 5a21f1c3",
+      "Calendar C1A aadc9b8b",
+      "Calendar C1A 5a21f1c3"
+    ]
+  },
+  "status": "PASS_INTEGRATION",
+  "http_trace": [
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event-prepare",
+      201
+    ],
+    [
+      "event-confirm",
+      201
+    ],
+    [
+      "event.delete",
+      201
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event-prepare",
+      201
+    ],
+    [
+      "event-confirm",
+      201
+    ],
+    [
+      "event.delete",
+      201
+    ],
+    [
+      "event.query",
+      200
+    ],
+    [
+      "event.query",
+      200
+    ]
+  ]
+}

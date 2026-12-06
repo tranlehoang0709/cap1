@@ -1,8 +1,8 @@
 {
-  "file": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\native-dev\\business-capture\\capture-20261205T040238Z-1abb8860\\turn.jsonl",
-  "created_at": "2026-12-05T04:02:38.605681+00:00",
+  "file": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\native-dev\\business-capture\\capture-20261206T050816Z-170d893c\\turn.jsonl",
+  "created_at": "2026-12-06T05:08:16.470802+00:00",
   "capture_seconds": 3600,
   "max_turns": 20,
   "retention_seconds": 86400,
-  "pid": 15456
+  "pid": 9284
 }

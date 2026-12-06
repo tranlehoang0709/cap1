@@ -1,0 +1,3724 @@
+{
+  "status": "FAIL_FINAL_ACCEPTANCE_WITH_SINGLE_REQUIRED_E2E_PASS",
+  "runtime_state": "BLOCKED_NO_LISTENERS; restore command aborted; no restart claimed",
+  "runtime_last_capture_pid": 7516,
+  "source_verified_loaded_pid": 22372,
+  "source_test_evidence": "128 PASS, 3 unchanged xfail; no full regression rerun",
+  "source_readiness": {
+    "source": [
+      {
+        "file": "app/personal_assistant/semantic_roles.py",
+        "matches_tested_source": true
+      },
+      {
+        "file": "app/personal_assistant/tool_registry.py",
+        "matches_tested_source": true
+      },
+      {
+        "file": "app/services/calendar_voice.py",
+        "matches_tested_source": true
+      },
+      {
+        "file": "app/services/live_local.py",
+        "matches_tested_source": true
+      },
+      {
+        "file": "tests/test_argument_recovery_31l10a13.py",
+        "matches_tested_source": true
+      }
+    ],
+    "owner": "9",
+    "device": "6",
+    "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+    "grants": [
+      {
+        "userId": "9",
+        "deviceId": "6",
+        "sessionId": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+        "expiresAt": "2026-12-06T02:10:11.610045+00:00",
+        "mode": "development",
+        "allowReconnect": true,
+        "scopes": [
+          "event.create"
+        ]
+      }
+    ],
+    "schedule": {
+      "status": "SUCCESS",
+      "data": {
+        "items": [
+          {
+            "id": "89",
+            "user_id": "9",
+            "title": "học tiếng Anh",
+            "description": null,
+            "starts_at": "2026-12-06T02:00:00.000Z",
+            "ends_at": "2026-12-06T03:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": null,
+            "created_at": "2026-12-05T03:24:16.000Z",
+            "updated_at": "2026-12-05T03:24:16.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": null,
+            "version": "458fab207847bcaae5f53704342df31b7ddd9615f9d7dbb991d63ab6b9052f32",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-06T02:00:00.000Z",
+            "end_at": "2026-12-06T03:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": null,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "89",
+            "is_recurring": false,
+            "occurrence_start_at": "2026-12-06T02:00:00.000Z",
+            "occurrence_end_at": "2026-12-06T03:00:00.000Z",
+            "master": {
+              "title": "học tiếng Anh",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-06T02:00:00.000Z",
+              "ends_at": "2026-12-06T03:00:00.000Z"
+            }
+          },
+          {
+            "id": "81",
+            "user_id": "9",
+            "title": "NativeDiagnosisMeeting",
+            "description": null,
+            "starts_at": "2026-12-06T03:00:00.000Z",
+            "ends_at": "2026-12-06T04:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": null,
+            "created_at": "2026-12-05T00:17:57.000Z",
+            "updated_at": "2026-12-05T00:17:57.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": null,
+            "version": "686df826557caf3186e3bb3d60f846fffba681c5e31211ca93901abb3ca5c59c",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-06T03:00:00.000Z",
+            "end_at": "2026-12-06T04:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": null,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "81",
+            "is_recurring": false,
+            "occurrence_start_at": "2026-12-06T03:00:00.000Z",
+            "occurrence_end_at": "2026-12-06T04:00:00.000Z",
+            "master": {
+              "title": "NativeDiagnosisMeeting",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-06T03:00:00.000Z",
+              "ends_at": "2026-12-06T04:00:00.000Z"
+            }
+          },
+          {
+            "id": "57",
+            "user_id": "9",
+            "title": "học tiếng Anh 881a7",
+            "description": null,
+            "starts_at": "2026-12-06T12:00:00.000Z",
+            "ends_at": "2026-12-06T13:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": null,
+            "created_at": "2026-12-04T02:35:14.000Z",
+            "updated_at": "2026-12-04T02:35:59.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": null,
+            "version": "11b501ef578610397d9cf5fc480a62bd06c005cc0e03d7e95da820a044f85923",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-06T12:00:00.000Z",
+            "end_at": "2026-12-06T13:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": null,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "57",
+            "is_recurring": false,
+            "occurrence_start_at": "2026-12-06T12:00:00.000Z",
+            "occurrence_end_at": "2026-12-06T13:00:00.000Z",
+            "master": {
+              "title": "học tiếng Anh 881a7",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-06T12:00:00.000Z",
+              "ends_at": "2026-12-06T13:00:00.000Z"
+            }
+          },
+          {
+            "id": "27",
+            "user_id": "9",
+            "title": "Yoga31J",
+            "description": null,
+            "starts_at": "2026-12-06T23:00:00.000Z",
+            "ends_at": "2026-12-07T00:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": "FREQ=WEEKLY;COUNT=2",
+            "created_at": "2026-12-04T04:18:06.000Z",
+            "updated_at": "2026-12-04T04:18:06.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": null,
+            "version": "25663a2155b885053285d07a2006d6df0680460e6160299be5577685c300e010",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-06T23:00:00.000Z",
+            "end_at": "2026-12-07T00:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": 0,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "27@2026-12-06T23:00:00.000Z",
+            "original_start_at": "2026-12-06T23:00:00.000Z",
+            "is_recurring": true,
+            "occurrence_start_at": "2026-12-06T23:00:00.000Z",
+            "occurrence_end_at": "2026-12-07T00:00:00.000Z",
+            "master": {
+              "title": "Yoga31J",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-06T23:00:00.000Z",
+              "ends_at": "2026-12-07T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "41",
+            "user_id": "9",
+            "title": "Thể dục 31J1",
+            "description": null,
+            "starts_at": "2026-12-06T23:00:00.000Z",
+            "ends_at": "2026-12-07T00:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+            "created_at": "2026-12-03T21:26:55.000Z",
+            "updated_at": "2026-12-03T21:27:00.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": {
+              "version": 1,
+              "bindings": {
+                "10": {
+                  "delivery_ids": [
+                    "17",
+                    "18"
+                  ],
+                  "original_start_at": "2026-12-06T23:00:00.000Z"
+                },
+                "11": {
+                  "delivery_ids": [
+                    "19",
+                    "20"
+                  ],
+                  "original_start_at": "2026-12-07T23:00:00.000Z"
+                },
+                "12": {
+                  "delivery_ids": [
+                    "21",
+                    "22"
+                  ],
+                  "original_start_at": "2026-12-08T23:00:00.000Z"
+                },
+                "13": {
+                  "delivery_ids": [
+                    "23",
+                    "24"
+                  ],
+                  "original_start_at": "2026-12-09T23:00:00.000Z"
+                },
+                "14": {
+                  "delivery_ids": [
+                    "25",
+                    "26"
+                  ],
+                  "original_start_at": "2026-12-10T23:00:00.000Z"
+                },
+                "15": {
+                  "delivery_ids": [
+                    "27",
+                    "28"
+                  ],
+                  "original_start_at": "2026-12-11T23:00:00.000Z"
+                },
+                "16": {
+                  "delivery_ids": [
+                    "29",
+                    "30"
+                  ],
+                  "original_start_at": "2026-12-12T23:00:00.000Z"
+                }
+              },
+              "overrides": {}
+            },
+            "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-06T23:00:00.000Z",
+            "end_at": "2026-12-07T00:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": 0,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "41@2026-12-06T23:00:00.000Z",
+            "original_start_at": "2026-12-06T23:00:00.000Z",
+            "is_recurring": true,
+            "occurrence_start_at": "2026-12-06T23:00:00.000Z",
+            "occurrence_end_at": "2026-12-07T00:00:00.000Z",
+            "master": {
+              "title": "Thể dục 31J1",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-06T23:00:00.000Z",
+              "ends_at": "2026-12-07T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "42",
+            "user_id": "9",
+            "title": "Anh văn 31J1",
+            "description": null,
+            "starts_at": "2026-12-07T12:00:00.000Z",
+            "ends_at": "2026-12-07T13:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR;UNTIL=20261220T165959Z",
+            "created_at": "2026-12-03T21:27:01.000Z",
+            "updated_at": "2026-12-03T21:27:01.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": null,
+            "version": "d036238d8af03c293f059c02128308477a92ef73e0fe64bfde1f814382047e5e",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-07T12:00:00.000Z",
+            "end_at": "2026-12-07T13:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": 0,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "42@2026-12-07T12:00:00.000Z",
+            "original_start_at": "2026-12-07T12:00:00.000Z",
+            "is_recurring": true,
+            "occurrence_start_at": "2026-12-07T12:00:00.000Z",
+            "occurrence_end_at": "2026-12-07T13:00:00.000Z",
+            "master": {
+              "title": "Anh văn 31J1",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-07T12:00:00.000Z",
+              "ends_at": "2026-12-07T13:00:00.000Z"
+            }
+          },
+          {
+            "id": "41",
+            "user_id": "9",
+            "title": "Thể dục 31J1",
+            "description": null,
+            "starts_at": "2026-12-07T23:00:00.000Z",
+            "ends_at": "2026-12-08T00:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+            "created_at": "2026-12-03T21:26:55.000Z",
+            "updated_at": "2026-12-03T21:27:00.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": {
+              "version": 1,
+              "bindings": {
+                "10": {
+                  "delivery_ids": [
+                    "17",
+                    "18"
+                  ],
+                  "original_start_at": "2026-12-06T23:00:00.000Z"
+                },
+                "11": {
+                  "delivery_ids": [
+                    "19",
+                    "20"
+                  ],
+                  "original_start_at": "2026-12-07T23:00:00.000Z"
+                },
+                "12": {
+                  "delivery_ids": [
+                    "21",
+                    "22"
+                  ],
+                  "original_start_at": "2026-12-08T23:00:00.000Z"
+                },
+                "13": {
+                  "delivery_ids": [
+                    "23",
+                    "24"
+                  ],
+                  "original_start_at": "2026-12-09T23:00:00.000Z"
+                },
+                "14": {
+                  "delivery_ids": [
+                    "25",
+                    "26"
+                  ],
+                  "original_start_at": "2026-12-10T23:00:00.000Z"
+                },
+                "15": {
+                  "delivery_ids": [
+                    "27",
+                    "28"
+                  ],
+                  "original_start_at": "2026-12-11T23:00:00.000Z"
+                },
+                "16": {
+                  "delivery_ids": [
+                    "29",
+                    "30"
+                  ],
+                  "original_start_at": "2026-12-12T23:00:00.000Z"
+                }
+              },
+              "overrides": {}
+            },
+            "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-07T23:00:00.000Z",
+            "end_at": "2026-12-08T00:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": 1,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "41@2026-12-07T23:00:00.000Z",
+            "original_start_at": "2026-12-07T23:00:00.000Z",
+            "is_recurring": true,
+            "occurrence_start_at": "2026-12-07T23:00:00.000Z",
+            "occurrence_end_at": "2026-12-08T00:00:00.000Z",
+            "master": {
+              "title": "Thể dục 31J1",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-06T23:00:00.000Z",
+              "ends_at": "2026-12-07T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "41",
+            "user_id": "9",
+            "title": "Thể dục 31J1",
+            "description": null,
+            "starts_at": "2026-12-08T23:00:00.000Z",
+            "ends_at": "2026-12-09T00:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+            "created_at": "2026-12-03T21:26:55.000Z",
+            "updated_at": "2026-12-03T21:27:00.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": {
+              "version": 1,
+              "bindings": {
+                "10": {
+                  "delivery_ids": [
+                    "17",
+                    "18"
+                  ],
+                  "original_start_at": "2026-12-06T23:00:00.000Z"
+                },
+                "11": {
+                  "delivery_ids": [
+                    "19",
+                    "20"
+                  ],
+                  "original_start_at": "2026-12-07T23:00:00.000Z"
+                },
+                "12": {
+                  "delivery_ids": [
+                    "21",
+                    "22"
+                  ],
+                  "original_start_at": "2026-12-08T23:00:00.000Z"
+                },
+                "13": {
+                  "delivery_ids": [
+                    "23",
+                    "24"
+                  ],
+                  "original_start_at": "2026-12-09T23:00:00.000Z"
+                },
+                "14": {
+                  "delivery_ids": [
+                    "25",
+                    "26"
+                  ],
+                  "original_start_at": "2026-12-10T23:00:00.000Z"
+                },
+                "15": {
+                  "delivery_ids": [
+                    "27",
+                    "28"
+                  ],
+                  "original_start_at": "2026-12-11T23:00:00.000Z"
+                },
+                "16": {
+                  "delivery_ids": [
+                    "29",
+                    "30"
+                  ],
+                  "original_start_at": "2026-12-12T23:00:00.000Z"
+                }
+              },
+              "overrides": {}
+            },
+            "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-08T23:00:00.000Z",
+            "end_at": "2026-12-09T00:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": 2,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "41@2026-12-08T23:00:00.000Z",
+            "original_start_at": "2026-12-08T23:00:00.000Z",
+            "is_recurring": true,
+            "occurrence_start_at": "2026-12-08T23:00:00.000Z",
+            "occurrence_end_at": "2026-12-09T00:00:00.000Z",
+            "master": {
+              "title": "Thể dục 31J1",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-06T23:00:00.000Z",
+              "ends_at": "2026-12-07T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "42",
+            "user_id": "9",
+            "title": "Anh văn 31J1",
+            "description": null,
+            "starts_at": "2026-12-09T12:00:00.000Z",
+            "ends_at": "2026-12-09T13:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR;UNTIL=20261220T165959Z",
+            "created_at": "2026-12-03T21:27:01.000Z",
+            "updated_at": "2026-12-03T21:27:01.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": null,
+            "version": "d036238d8af03c293f059c02128308477a92ef73e0fe64bfde1f814382047e5e",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-09T12:00:00.000Z",
+            "end_at": "2026-12-09T13:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": 1,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "42@2026-12-09T12:00:00.000Z",
+            "original_start_at": "2026-12-09T12:00:00.000Z",
+            "is_recurring": true,
+            "occurrence_start_at": "2026-12-09T12:00:00.000Z",
+            "occurrence_end_at": "2026-12-09T13:00:00.000Z",
+            "master": {
+              "title": "Anh văn 31J1",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-07T12:00:00.000Z",
+              "ends_at": "2026-12-07T13:00:00.000Z"
+            }
+          },
+          {
+            "id": "41",
+            "user_id": "9",
+            "title": "Thể dục 31J1",
+            "description": null,
+            "starts_at": "2026-12-09T23:00:00.000Z",
+            "ends_at": "2026-12-10T00:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+            "created_at": "2026-12-03T21:26:55.000Z",
+            "updated_at": "2026-12-03T21:27:00.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": {
+              "version": 1,
+              "bindings": {
+                "10": {
+                  "delivery_ids": [
+                    "17",
+                    "18"
+                  ],
+                  "original_start_at": "2026-12-06T23:00:00.000Z"
+                },
+                "11": {
+                  "delivery_ids": [
+                    "19",
+                    "20"
+                  ],
+                  "original_start_at": "2026-12-07T23:00:00.000Z"
+                },
+                "12": {
+                  "delivery_ids": [
+                    "21",
+                    "22"
+                  ],
+                  "original_start_at": "2026-12-08T23:00:00.000Z"
+                },
+                "13": {
+                  "delivery_ids": [
+                    "23",
+                    "24"
+                  ],
+                  "original_start_at": "2026-12-09T23:00:00.000Z"
+                },
+                "14": {
+                  "delivery_ids": [
+                    "25",
+                    "26"
+                  ],
+                  "original_start_at": "2026-12-10T23:00:00.000Z"
+                },
+                "15": {
+                  "delivery_ids": [
+                    "27",
+                    "28"
+                  ],
+                  "original_start_at": "2026-12-11T23:00:00.000Z"
+                },
+                "16": {
+                  "delivery_ids": [
+                    "29",
+                    "30"
+                  ],
+                  "original_start_at": "2026-12-12T23:00:00.000Z"
+                }
+              },
+              "overrides": {}
+            },
+            "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-09T23:00:00.000Z",
+            "end_at": "2026-12-10T00:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": 3,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "41@2026-12-09T23:00:00.000Z",
+            "original_start_at": "2026-12-09T23:00:00.000Z",
+            "is_recurring": true,
+            "occurrence_start_at": "2026-12-09T23:00:00.000Z",
+            "occurrence_end_at": "2026-12-10T00:00:00.000Z",
+            "master": {
+              "title": "Thể dục 31J1",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-06T23:00:00.000Z",
+              "ends_at": "2026-12-07T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "41",
+            "user_id": "9",
+            "title": "Thể dục 31J1",
+            "description": null,
+            "starts_at": "2026-12-10T23:00:00.000Z",
+            "ends_at": "2026-12-11T00:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+            "created_at": "2026-12-03T21:26:55.000Z",
+            "updated_at": "2026-12-03T21:27:00.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": {
+              "version": 1,
+              "bindings": {
+                "10": {
+                  "delivery_ids": [
+                    "17",
+                    "18"
+                  ],
+                  "original_start_at": "2026-12-06T23:00:00.000Z"
+                },
+                "11": {
+                  "delivery_ids": [
+                    "19",
+                    "20"
+                  ],
+                  "original_start_at": "2026-12-07T23:00:00.000Z"
+                },
+                "12": {
+                  "delivery_ids": [
+                    "21",
+                    "22"
+                  ],
+                  "original_start_at": "2026-12-08T23:00:00.000Z"
+                },
+                "13": {
+                  "delivery_ids": [
+                    "23",
+                    "24"
+                  ],
+                  "original_start_at": "2026-12-09T23:00:00.000Z"
+                },
+                "14": {
+                  "delivery_ids": [
+                    "25",
+                    "26"
+                  ],
+                  "original_start_at": "2026-12-10T23:00:00.000Z"
+                },
+                "15": {
+                  "delivery_ids": [
+                    "27",
+                    "28"
+                  ],
+                  "original_start_at": "2026-12-11T23:00:00.000Z"
+                },
+                "16": {
+                  "delivery_ids": [
+                    "29",
+                    "30"
+                  ],
+                  "original_start_at": "2026-12-12T23:00:00.000Z"
+                }
+              },
+              "overrides": {}
+            },
+            "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-10T23:00:00.000Z",
+            "end_at": "2026-12-11T00:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": 4,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "41@2026-12-10T23:00:00.000Z",
+            "original_start_at": "2026-12-10T23:00:00.000Z",
+            "is_recurring": true,
+            "occurrence_start_at": "2026-12-10T23:00:00.000Z",
+            "occurrence_end_at": "2026-12-11T00:00:00.000Z",
+            "master": {
+              "title": "Thể dục 31J1",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-06T23:00:00.000Z",
+              "ends_at": "2026-12-07T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "42",
+            "user_id": "9",
+            "title": "Anh văn 31J1",
+            "description": null,
+            "starts_at": "2026-12-11T12:00:00.000Z",
+            "ends_at": "2026-12-11T13:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR;UNTIL=20261220T165959Z",
+            "created_at": "2026-12-03T21:27:01.000Z",
+            "updated_at": "2026-12-03T21:27:01.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": null,
+            "version": "d036238d8af03c293f059c02128308477a92ef73e0fe64bfde1f814382047e5e",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-11T12:00:00.000Z",
+            "end_at": "2026-12-11T13:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": 2,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "42@2026-12-11T12:00:00.000Z",
+            "original_start_at": "2026-12-11T12:00:00.000Z",
+            "is_recurring": true,
+            "occurrence_start_at": "2026-12-11T12:00:00.000Z",
+            "occurrence_end_at": "2026-12-11T13:00:00.000Z",
+            "master": {
+              "title": "Anh văn 31J1",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-07T12:00:00.000Z",
+              "ends_at": "2026-12-07T13:00:00.000Z"
+            }
+          },
+          {
+            "id": "41",
+            "user_id": "9",
+            "title": "Thể dục 31J1",
+            "description": null,
+            "starts_at": "2026-12-11T23:00:00.000Z",
+            "ends_at": "2026-12-12T00:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+            "created_at": "2026-12-03T21:26:55.000Z",
+            "updated_at": "2026-12-03T21:27:00.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": {
+              "version": 1,
+              "bindings": {
+                "10": {
+                  "delivery_ids": [
+                    "17",
+                    "18"
+                  ],
+                  "original_start_at": "2026-12-06T23:00:00.000Z"
+                },
+                "11": {
+                  "delivery_ids": [
+                    "19",
+                    "20"
+                  ],
+                  "original_start_at": "2026-12-07T23:00:00.000Z"
+                },
+                "12": {
+                  "delivery_ids": [
+                    "21",
+                    "22"
+                  ],
+                  "original_start_at": "2026-12-08T23:00:00.000Z"
+                },
+                "13": {
+                  "delivery_ids": [
+                    "23",
+                    "24"
+                  ],
+                  "original_start_at": "2026-12-09T23:00:00.000Z"
+                },
+                "14": {
+                  "delivery_ids": [
+                    "25",
+                    "26"
+                  ],
+                  "original_start_at": "2026-12-10T23:00:00.000Z"
+                },
+                "15": {
+                  "delivery_ids": [
+                    "27",
+                    "28"
+                  ],
+                  "original_start_at": "2026-12-11T23:00:00.000Z"
+                },
+                "16": {
+                  "delivery_ids": [
+                    "29",
+                    "30"
+                  ],
+                  "original_start_at": "2026-12-12T23:00:00.000Z"
+                }
+              },
+              "overrides": {}
+            },
+            "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-11T23:00:00.000Z",
+            "end_at": "2026-12-12T00:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": 5,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "41@2026-12-11T23:00:00.000Z",
+            "original_start_at": "2026-12-11T23:00:00.000Z",
+            "is_recurring": true,
+            "occurrence_start_at": "2026-12-11T23:00:00.000Z",
+            "occurrence_end_at": "2026-12-12T00:00:00.000Z",
+            "master": {
+              "title": "Thể dục 31J1",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-06T23:00:00.000Z",
+              "ends_at": "2026-12-07T00:00:00.000Z"
+            }
+          },
+          {
+            "id": "41",
+            "user_id": "9",
+            "title": "Thể dục 31J1",
+            "description": null,
+            "starts_at": "2026-12-12T23:00:00.000Z",
+            "ends_at": "2026-12-13T00:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+            "created_at": "2026-12-03T21:26:55.000Z",
+            "updated_at": "2026-12-03T21:27:00.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": {
+              "version": 1,
+              "bindings": {
+                "10": {
+                  "delivery_ids": [
+                    "17",
+                    "18"
+                  ],
+                  "original_start_at": "2026-12-06T23:00:00.000Z"
+                },
+                "11": {
+                  "delivery_ids": [
+                    "19",
+                    "20"
+                  ],
+                  "original_start_at": "2026-12-07T23:00:00.000Z"
+                },
+                "12": {
+                  "delivery_ids": [
+                    "21",
+                    "22"
+                  ],
+                  "original_start_at": "2026-12-08T23:00:00.000Z"
+                },
+                "13": {
+                  "delivery_ids": [
+                    "23",
+                    "24"
+                  ],
+                  "original_start_at": "2026-12-09T23:00:00.000Z"
+                },
+                "14": {
+                  "delivery_ids": [
+                    "25",
+                    "26"
+                  ],
+                  "original_start_at": "2026-12-10T23:00:00.000Z"
+                },
+                "15": {
+                  "delivery_ids": [
+                    "27",
+                    "28"
+                  ],
+                  "original_start_at": "2026-12-11T23:00:00.000Z"
+                },
+                "16": {
+                  "delivery_ids": [
+                    "29",
+                    "30"
+                  ],
+                  "original_start_at": "2026-12-12T23:00:00.000Z"
+                }
+              },
+              "overrides": {}
+            },
+            "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-12T23:00:00.000Z",
+            "end_at": "2026-12-13T00:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": 6,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "41@2026-12-12T23:00:00.000Z",
+            "original_start_at": "2026-12-12T23:00:00.000Z",
+            "is_recurring": true,
+            "occurrence_start_at": "2026-12-12T23:00:00.000Z",
+            "occurrence_end_at": "2026-12-13T00:00:00.000Z",
+            "master": {
+              "title": "Thể dục 31J1",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-06T23:00:00.000Z",
+              "ends_at": "2026-12-07T00:00:00.000Z"
+            }
+          }
+        ]
+      }
+    },
+    "slots": [
+      {
+        "start": "2026-12-06T13:00:00+07:00",
+        "end": "2026-12-06T14:00:00+07:00",
+        "recurrence_rule": "FREQ=DAILY;UNTIL=20261212T165959Z",
+        "status": "SUCCESS",
+        "result": {
+          "has_conflict": false,
+          "starts_at": "2026-12-06T06:00:00.000Z",
+          "ends_at": "2026-12-06T07:00:00.000Z",
+          "conflicting_occurrences": 0,
+          "total_occurrences": 7,
+          "conflict_ratio": 0,
+          "suggest_alternative": false,
+          "conflict_version": "ffb77757fbf222b7e5921ff28062d3b7b560a1e1d10d766c946264f99f85071d"
+        }
+      },
+      {
+        "start": "2026-12-06T16:00:00+07:00",
+        "end": "2026-12-06T17:00:00+07:00",
+        "recurrence_rule": "FREQ=DAILY;UNTIL=20261212T165959Z",
+        "status": "SUCCESS",
+        "result": {
+          "has_conflict": false,
+          "starts_at": "2026-12-06T09:00:00.000Z",
+          "ends_at": "2026-12-06T10:00:00.000Z",
+          "conflicting_occurrences": 0,
+          "total_occurrences": 7,
+          "conflict_ratio": 0,
+          "suggest_alternative": false,
+          "conflict_version": "2385aee48bd299ed5c12560f0ee69b96384af5c821204fb28d64e86a580c245c"
+        }
+      },
+      {
+        "start": "2026-12-06T20:00:00+07:00",
+        "end": "2026-12-06T21:00:00+07:00",
+        "recurrence_rule": "FREQ=DAILY;UNTIL=20261212T165959Z",
+        "status": "SUCCESS",
+        "result": {
+          "has_conflict": false,
+          "starts_at": "2026-12-06T13:00:00.000Z",
+          "ends_at": "2026-12-06T14:00:00.000Z",
+          "conflicting_occurrences": 0,
+          "total_occurrences": 7,
+          "conflict_ratio": 0,
+          "suggest_alternative": false,
+          "conflict_version": "4adfbb66e0d23e0d2d1d3e1e20f6aefc9a12d1f5bd8495befdd05408793eff4d"
+        }
+      }
+    ],
+    "http_trace": [
+      [
+        "schedule.query",
+        200
+      ],
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event.check_conflict",
+        201
+      ]
+    ],
+    "backend_responses": [
+      {
+        "path": "/internal/tool-execution/schedule",
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "89",
+              "user_id": "9",
+              "title": "học tiếng Anh",
+              "description": null,
+              "starts_at": "2026-12-06T02:00:00.000Z",
+              "ends_at": "2026-12-06T03:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": null,
+              "created_at": "2026-12-05T03:24:16.000Z",
+              "updated_at": "2026-12-05T03:24:16.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "458fab207847bcaae5f53704342df31b7ddd9615f9d7dbb991d63ab6b9052f32",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-06T02:00:00.000Z",
+              "end_at": "2026-12-06T03:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": null,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "89",
+              "is_recurring": false,
+              "occurrence_start_at": "2026-12-06T02:00:00.000Z",
+              "occurrence_end_at": "2026-12-06T03:00:00.000Z",
+              "master": {
+                "title": "học tiếng Anh",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T02:00:00.000Z",
+                "ends_at": "2026-12-06T03:00:00.000Z"
+              }
+            },
+            {
+              "id": "81",
+              "user_id": "9",
+              "title": "NativeDiagnosisMeeting",
+              "description": null,
+              "starts_at": "2026-12-06T03:00:00.000Z",
+              "ends_at": "2026-12-06T04:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": null,
+              "created_at": "2026-12-05T00:17:57.000Z",
+              "updated_at": "2026-12-05T00:17:57.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "686df826557caf3186e3bb3d60f846fffba681c5e31211ca93901abb3ca5c59c",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-06T03:00:00.000Z",
+              "end_at": "2026-12-06T04:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": null,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "81",
+              "is_recurring": false,
+              "occurrence_start_at": "2026-12-06T03:00:00.000Z",
+              "occurrence_end_at": "2026-12-06T04:00:00.000Z",
+              "master": {
+                "title": "NativeDiagnosisMeeting",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T03:00:00.000Z",
+                "ends_at": "2026-12-06T04:00:00.000Z"
+              }
+            },
+            {
+              "id": "57",
+              "user_id": "9",
+              "title": "học tiếng Anh 881a7",
+              "description": null,
+              "starts_at": "2026-12-06T12:00:00.000Z",
+              "ends_at": "2026-12-06T13:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": null,
+              "created_at": "2026-12-04T02:35:14.000Z",
+              "updated_at": "2026-12-04T02:35:59.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "11b501ef578610397d9cf5fc480a62bd06c005cc0e03d7e95da820a044f85923",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-06T12:00:00.000Z",
+              "end_at": "2026-12-06T13:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": null,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "57",
+              "is_recurring": false,
+              "occurrence_start_at": "2026-12-06T12:00:00.000Z",
+              "occurrence_end_at": "2026-12-06T13:00:00.000Z",
+              "master": {
+                "title": "học tiếng Anh 881a7",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T12:00:00.000Z",
+                "ends_at": "2026-12-06T13:00:00.000Z"
+              }
+            },
+            {
+              "id": "27",
+              "user_id": "9",
+              "title": "Yoga31J",
+              "description": null,
+              "starts_at": "2026-12-06T23:00:00.000Z",
+              "ends_at": "2026-12-07T00:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": "FREQ=WEEKLY;COUNT=2",
+              "created_at": "2026-12-04T04:18:06.000Z",
+              "updated_at": "2026-12-04T04:18:06.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "25663a2155b885053285d07a2006d6df0680460e6160299be5577685c300e010",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-06T23:00:00.000Z",
+              "end_at": "2026-12-07T00:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": 0,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "27@2026-12-06T23:00:00.000Z",
+              "original_start_at": "2026-12-06T23:00:00.000Z",
+              "is_recurring": true,
+              "occurrence_start_at": "2026-12-06T23:00:00.000Z",
+              "occurrence_end_at": "2026-12-07T00:00:00.000Z",
+              "master": {
+                "title": "Yoga31J",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T23:00:00.000Z",
+                "ends_at": "2026-12-07T00:00:00.000Z"
+              }
+            },
+            {
+              "id": "41",
+              "user_id": "9",
+              "title": "Thể dục 31J1",
+              "description": null,
+              "starts_at": "2026-12-06T23:00:00.000Z",
+              "ends_at": "2026-12-07T00:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+              "created_at": "2026-12-03T21:26:55.000Z",
+              "updated_at": "2026-12-03T21:27:00.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": {
+                "version": 1,
+                "bindings": {
+                  "10": {
+                    "delivery_ids": [
+                      "17",
+                      "18"
+                    ],
+                    "original_start_at": "2026-12-06T23:00:00.000Z"
+                  },
+                  "11": {
+                    "delivery_ids": [
+                      "19",
+                      "20"
+                    ],
+                    "original_start_at": "2026-12-07T23:00:00.000Z"
+                  },
+                  "12": {
+                    "delivery_ids": [
+                      "21",
+                      "22"
+                    ],
+                    "original_start_at": "2026-12-08T23:00:00.000Z"
+                  },
+                  "13": {
+                    "delivery_ids": [
+                      "23",
+                      "24"
+                    ],
+                    "original_start_at": "2026-12-09T23:00:00.000Z"
+                  },
+                  "14": {
+                    "delivery_ids": [
+                      "25",
+                      "26"
+                    ],
+                    "original_start_at": "2026-12-10T23:00:00.000Z"
+                  },
+                  "15": {
+                    "delivery_ids": [
+                      "27",
+                      "28"
+                    ],
+                    "original_start_at": "2026-12-11T23:00:00.000Z"
+                  },
+                  "16": {
+                    "delivery_ids": [
+                      "29",
+                      "30"
+                    ],
+                    "original_start_at": "2026-12-12T23:00:00.000Z"
+                  }
+                },
+                "overrides": {}
+              },
+              "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-06T23:00:00.000Z",
+              "end_at": "2026-12-07T00:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": 0,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "41@2026-12-06T23:00:00.000Z",
+              "original_start_at": "2026-12-06T23:00:00.000Z",
+              "is_recurring": true,
+              "occurrence_start_at": "2026-12-06T23:00:00.000Z",
+              "occurrence_end_at": "2026-12-07T00:00:00.000Z",
+              "master": {
+                "title": "Thể dục 31J1",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T23:00:00.000Z",
+                "ends_at": "2026-12-07T00:00:00.000Z"
+              }
+            },
+            {
+              "id": "42",
+              "user_id": "9",
+              "title": "Anh văn 31J1",
+              "description": null,
+              "starts_at": "2026-12-07T12:00:00.000Z",
+              "ends_at": "2026-12-07T13:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR;UNTIL=20261220T165959Z",
+              "created_at": "2026-12-03T21:27:01.000Z",
+              "updated_at": "2026-12-03T21:27:01.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "d036238d8af03c293f059c02128308477a92ef73e0fe64bfde1f814382047e5e",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-07T12:00:00.000Z",
+              "end_at": "2026-12-07T13:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": 0,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "42@2026-12-07T12:00:00.000Z",
+              "original_start_at": "2026-12-07T12:00:00.000Z",
+              "is_recurring": true,
+              "occurrence_start_at": "2026-12-07T12:00:00.000Z",
+              "occurrence_end_at": "2026-12-07T13:00:00.000Z",
+              "master": {
+                "title": "Anh văn 31J1",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-07T12:00:00.000Z",
+                "ends_at": "2026-12-07T13:00:00.000Z"
+              }
+            },
+            {
+              "id": "41",
+              "user_id": "9",
+              "title": "Thể dục 31J1",
+              "description": null,
+              "starts_at": "2026-12-07T23:00:00.000Z",
+              "ends_at": "2026-12-08T00:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+              "created_at": "2026-12-03T21:26:55.000Z",
+              "updated_at": "2026-12-03T21:27:00.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": {
+                "version": 1,
+                "bindings": {
+                  "10": {
+                    "delivery_ids": [
+                      "17",
+                      "18"
+                    ],
+                    "original_start_at": "2026-12-06T23:00:00.000Z"
+                  },
+                  "11": {
+                    "delivery_ids": [
+                      "19",
+                      "20"
+                    ],
+                    "original_start_at": "2026-12-07T23:00:00.000Z"
+                  },
+                  "12": {
+                    "delivery_ids": [
+                      "21",
+                      "22"
+                    ],
+                    "original_start_at": "2026-12-08T23:00:00.000Z"
+                  },
+                  "13": {
+                    "delivery_ids": [
+                      "23",
+                      "24"
+                    ],
+                    "original_start_at": "2026-12-09T23:00:00.000Z"
+                  },
+                  "14": {
+                    "delivery_ids": [
+                      "25",
+                      "26"
+                    ],
+                    "original_start_at": "2026-12-10T23:00:00.000Z"
+                  },
+                  "15": {
+                    "delivery_ids": [
+                      "27",
+                      "28"
+                    ],
+                    "original_start_at": "2026-12-11T23:00:00.000Z"
+                  },
+                  "16": {
+                    "delivery_ids": [
+                      "29",
+                      "30"
+                    ],
+                    "original_start_at": "2026-12-12T23:00:00.000Z"
+                  }
+                },
+                "overrides": {}
+              },
+              "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-07T23:00:00.000Z",
+              "end_at": "2026-12-08T00:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": 1,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "41@2026-12-07T23:00:00.000Z",
+              "original_start_at": "2026-12-07T23:00:00.000Z",
+              "is_recurring": true,
+              "occurrence_start_at": "2026-12-07T23:00:00.000Z",
+              "occurrence_end_at": "2026-12-08T00:00:00.000Z",
+              "master": {
+                "title": "Thể dục 31J1",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T23:00:00.000Z",
+                "ends_at": "2026-12-07T00:00:00.000Z"
+              }
+            },
+            {
+              "id": "41",
+              "user_id": "9",
+              "title": "Thể dục 31J1",
+              "description": null,
+              "starts_at": "2026-12-08T23:00:00.000Z",
+              "ends_at": "2026-12-09T00:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+              "created_at": "2026-12-03T21:26:55.000Z",
+              "updated_at": "2026-12-03T21:27:00.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": {
+                "version": 1,
+                "bindings": {
+                  "10": {
+                    "delivery_ids": [
+                      "17",
+                      "18"
+                    ],
+                    "original_start_at": "2026-12-06T23:00:00.000Z"
+                  },
+                  "11": {
+                    "delivery_ids": [
+                      "19",
+                      "20"
+                    ],
+                    "original_start_at": "2026-12-07T23:00:00.000Z"
+                  },
+                  "12": {
+                    "delivery_ids": [
+                      "21",
+                      "22"
+                    ],
+                    "original_start_at": "2026-12-08T23:00:00.000Z"
+                  },
+                  "13": {
+                    "delivery_ids": [
+                      "23",
+                      "24"
+                    ],
+                    "original_start_at": "2026-12-09T23:00:00.000Z"
+                  },
+                  "14": {
+                    "delivery_ids": [
+                      "25",
+                      "26"
+                    ],
+                    "original_start_at": "2026-12-10T23:00:00.000Z"
+                  },
+                  "15": {
+                    "delivery_ids": [
+                      "27",
+                      "28"
+                    ],
+                    "original_start_at": "2026-12-11T23:00:00.000Z"
+                  },
+                  "16": {
+                    "delivery_ids": [
+                      "29",
+                      "30"
+                    ],
+                    "original_start_at": "2026-12-12T23:00:00.000Z"
+                  }
+                },
+                "overrides": {}
+              },
+              "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-08T23:00:00.000Z",
+              "end_at": "2026-12-09T00:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": 2,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "41@2026-12-08T23:00:00.000Z",
+              "original_start_at": "2026-12-08T23:00:00.000Z",
+              "is_recurring": true,
+              "occurrence_start_at": "2026-12-08T23:00:00.000Z",
+              "occurrence_end_at": "2026-12-09T00:00:00.000Z",
+              "master": {
+                "title": "Thể dục 31J1",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T23:00:00.000Z",
+                "ends_at": "2026-12-07T00:00:00.000Z"
+              }
+            },
+            {
+              "id": "42",
+              "user_id": "9",
+              "title": "Anh văn 31J1",
+              "description": null,
+              "starts_at": "2026-12-09T12:00:00.000Z",
+              "ends_at": "2026-12-09T13:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR;UNTIL=20261220T165959Z",
+              "created_at": "2026-12-03T21:27:01.000Z",
+              "updated_at": "2026-12-03T21:27:01.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "d036238d8af03c293f059c02128308477a92ef73e0fe64bfde1f814382047e5e",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-09T12:00:00.000Z",
+              "end_at": "2026-12-09T13:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": 1,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "42@2026-12-09T12:00:00.000Z",
+              "original_start_at": "2026-12-09T12:00:00.000Z",
+              "is_recurring": true,
+              "occurrence_start_at": "2026-12-09T12:00:00.000Z",
+              "occurrence_end_at": "2026-12-09T13:00:00.000Z",
+              "master": {
+                "title": "Anh văn 31J1",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-07T12:00:00.000Z",
+                "ends_at": "2026-12-07T13:00:00.000Z"
+              }
+            },
+            {
+              "id": "41",
+              "user_id": "9",
+              "title": "Thể dục 31J1",
+              "description": null,
+              "starts_at": "2026-12-09T23:00:00.000Z",
+              "ends_at": "2026-12-10T00:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+              "created_at": "2026-12-03T21:26:55.000Z",
+              "updated_at": "2026-12-03T21:27:00.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": {
+                "version": 1,
+                "bindings": {
+                  "10": {
+                    "delivery_ids": [
+                      "17",
+                      "18"
+                    ],
+                    "original_start_at": "2026-12-06T23:00:00.000Z"
+                  },
+                  "11": {
+                    "delivery_ids": [
+                      "19",
+                      "20"
+                    ],
+                    "original_start_at": "2026-12-07T23:00:00.000Z"
+                  },
+                  "12": {
+                    "delivery_ids": [
+                      "21",
+                      "22"
+                    ],
+                    "original_start_at": "2026-12-08T23:00:00.000Z"
+                  },
+                  "13": {
+                    "delivery_ids": [
+                      "23",
+                      "24"
+                    ],
+                    "original_start_at": "2026-12-09T23:00:00.000Z"
+                  },
+                  "14": {
+                    "delivery_ids": [
+                      "25",
+                      "26"
+                    ],
+                    "original_start_at": "2026-12-10T23:00:00.000Z"
+                  },
+                  "15": {
+                    "delivery_ids": [
+                      "27",
+                      "28"
+                    ],
+                    "original_start_at": "2026-12-11T23:00:00.000Z"
+                  },
+                  "16": {
+                    "delivery_ids": [
+                      "29",
+                      "30"
+                    ],
+                    "original_start_at": "2026-12-12T23:00:00.000Z"
+                  }
+                },
+                "overrides": {}
+              },
+              "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-09T23:00:00.000Z",
+              "end_at": "2026-12-10T00:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": 3,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "41@2026-12-09T23:00:00.000Z",
+              "original_start_at": "2026-12-09T23:00:00.000Z",
+              "is_recurring": true,
+              "occurrence_start_at": "2026-12-09T23:00:00.000Z",
+              "occurrence_end_at": "2026-12-10T00:00:00.000Z",
+              "master": {
+                "title": "Thể dục 31J1",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T23:00:00.000Z",
+                "ends_at": "2026-12-07T00:00:00.000Z"
+              }
+            },
+            {
+              "id": "41",
+              "user_id": "9",
+              "title": "Thể dục 31J1",
+              "description": null,
+              "starts_at": "2026-12-10T23:00:00.000Z",
+              "ends_at": "2026-12-11T00:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+              "created_at": "2026-12-03T21:26:55.000Z",
+              "updated_at": "2026-12-03T21:27:00.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": {
+                "version": 1,
+                "bindings": {
+                  "10": {
+                    "delivery_ids": [
+                      "17",
+                      "18"
+                    ],
+                    "original_start_at": "2026-12-06T23:00:00.000Z"
+                  },
+                  "11": {
+                    "delivery_ids": [
+                      "19",
+                      "20"
+                    ],
+                    "original_start_at": "2026-12-07T23:00:00.000Z"
+                  },
+                  "12": {
+                    "delivery_ids": [
+                      "21",
+                      "22"
+                    ],
+                    "original_start_at": "2026-12-08T23:00:00.000Z"
+                  },
+                  "13": {
+                    "delivery_ids": [
+                      "23",
+                      "24"
+                    ],
+                    "original_start_at": "2026-12-09T23:00:00.000Z"
+                  },
+                  "14": {
+                    "delivery_ids": [
+                      "25",
+                      "26"
+                    ],
+                    "original_start_at": "2026-12-10T23:00:00.000Z"
+                  },
+                  "15": {
+                    "delivery_ids": [
+                      "27",
+                      "28"
+                    ],
+                    "original_start_at": "2026-12-11T23:00:00.000Z"
+                  },
+                  "16": {
+                    "delivery_ids": [
+                      "29",
+                      "30"
+                    ],
+                    "original_start_at": "2026-12-12T23:00:00.000Z"
+                  }
+                },
+                "overrides": {}
+              },
+              "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-10T23:00:00.000Z",
+              "end_at": "2026-12-11T00:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": 4,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "41@2026-12-10T23:00:00.000Z",
+              "original_start_at": "2026-12-10T23:00:00.000Z",
+              "is_recurring": true,
+              "occurrence_start_at": "2026-12-10T23:00:00.000Z",
+              "occurrence_end_at": "2026-12-11T00:00:00.000Z",
+              "master": {
+                "title": "Thể dục 31J1",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T23:00:00.000Z",
+                "ends_at": "2026-12-07T00:00:00.000Z"
+              }
+            },
+            {
+              "id": "42",
+              "user_id": "9",
+              "title": "Anh văn 31J1",
+              "description": null,
+              "starts_at": "2026-12-11T12:00:00.000Z",
+              "ends_at": "2026-12-11T13:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR;UNTIL=20261220T165959Z",
+              "created_at": "2026-12-03T21:27:01.000Z",
+              "updated_at": "2026-12-03T21:27:01.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": null,
+              "version": "d036238d8af03c293f059c02128308477a92ef73e0fe64bfde1f814382047e5e",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-11T12:00:00.000Z",
+              "end_at": "2026-12-11T13:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": 2,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "42@2026-12-11T12:00:00.000Z",
+              "original_start_at": "2026-12-11T12:00:00.000Z",
+              "is_recurring": true,
+              "occurrence_start_at": "2026-12-11T12:00:00.000Z",
+              "occurrence_end_at": "2026-12-11T13:00:00.000Z",
+              "master": {
+                "title": "Anh văn 31J1",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-07T12:00:00.000Z",
+                "ends_at": "2026-12-07T13:00:00.000Z"
+              }
+            },
+            {
+              "id": "41",
+              "user_id": "9",
+              "title": "Thể dục 31J1",
+              "description": null,
+              "starts_at": "2026-12-11T23:00:00.000Z",
+              "ends_at": "2026-12-12T00:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+              "created_at": "2026-12-03T21:26:55.000Z",
+              "updated_at": "2026-12-03T21:27:00.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": {
+                "version": 1,
+                "bindings": {
+                  "10": {
+                    "delivery_ids": [
+                      "17",
+                      "18"
+                    ],
+                    "original_start_at": "2026-12-06T23:00:00.000Z"
+                  },
+                  "11": {
+                    "delivery_ids": [
+                      "19",
+                      "20"
+                    ],
+                    "original_start_at": "2026-12-07T23:00:00.000Z"
+                  },
+                  "12": {
+                    "delivery_ids": [
+                      "21",
+                      "22"
+                    ],
+                    "original_start_at": "2026-12-08T23:00:00.000Z"
+                  },
+                  "13": {
+                    "delivery_ids": [
+                      "23",
+                      "24"
+                    ],
+                    "original_start_at": "2026-12-09T23:00:00.000Z"
+                  },
+                  "14": {
+                    "delivery_ids": [
+                      "25",
+                      "26"
+                    ],
+                    "original_start_at": "2026-12-10T23:00:00.000Z"
+                  },
+                  "15": {
+                    "delivery_ids": [
+                      "27",
+                      "28"
+                    ],
+                    "original_start_at": "2026-12-11T23:00:00.000Z"
+                  },
+                  "16": {
+                    "delivery_ids": [
+                      "29",
+                      "30"
+                    ],
+                    "original_start_at": "2026-12-12T23:00:00.000Z"
+                  }
+                },
+                "overrides": {}
+              },
+              "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-11T23:00:00.000Z",
+              "end_at": "2026-12-12T00:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": 5,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "41@2026-12-11T23:00:00.000Z",
+              "original_start_at": "2026-12-11T23:00:00.000Z",
+              "is_recurring": true,
+              "occurrence_start_at": "2026-12-11T23:00:00.000Z",
+              "occurrence_end_at": "2026-12-12T00:00:00.000Z",
+              "master": {
+                "title": "Thể dục 31J1",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T23:00:00.000Z",
+                "ends_at": "2026-12-07T00:00:00.000Z"
+              }
+            },
+            {
+              "id": "41",
+              "user_id": "9",
+              "title": "Thể dục 31J1",
+              "description": null,
+              "starts_at": "2026-12-12T23:00:00.000Z",
+              "ends_at": "2026-12-13T00:00:00.000Z",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "recurrence_rule": "FREQ=DAILY;UNTIL=20261213T165959Z",
+              "created_at": "2026-12-03T21:26:55.000Z",
+              "updated_at": "2026-12-03T21:27:00.000Z",
+              "status": "scheduled",
+              "location": null,
+              "recurrence_exceptions": {
+                "version": 1,
+                "bindings": {
+                  "10": {
+                    "delivery_ids": [
+                      "17",
+                      "18"
+                    ],
+                    "original_start_at": "2026-12-06T23:00:00.000Z"
+                  },
+                  "11": {
+                    "delivery_ids": [
+                      "19",
+                      "20"
+                    ],
+                    "original_start_at": "2026-12-07T23:00:00.000Z"
+                  },
+                  "12": {
+                    "delivery_ids": [
+                      "21",
+                      "22"
+                    ],
+                    "original_start_at": "2026-12-08T23:00:00.000Z"
+                  },
+                  "13": {
+                    "delivery_ids": [
+                      "23",
+                      "24"
+                    ],
+                    "original_start_at": "2026-12-09T23:00:00.000Z"
+                  },
+                  "14": {
+                    "delivery_ids": [
+                      "25",
+                      "26"
+                    ],
+                    "original_start_at": "2026-12-10T23:00:00.000Z"
+                  },
+                  "15": {
+                    "delivery_ids": [
+                      "27",
+                      "28"
+                    ],
+                    "original_start_at": "2026-12-11T23:00:00.000Z"
+                  },
+                  "16": {
+                    "delivery_ids": [
+                      "29",
+                      "30"
+                    ],
+                    "original_start_at": "2026-12-12T23:00:00.000Z"
+                  }
+                },
+                "overrides": {}
+              },
+              "version": "2aed30223407db6273809c24fbc549d8d850414729878bd7991ca3852a12444e",
+              "plan_id": null,
+              "plan_title": null,
+              "start_at": "2026-12-12T23:00:00.000Z",
+              "end_at": "2026-12-13T00:00:00.000Z",
+              "series_id": null,
+              "recurrence_index": 6,
+              "recurrence_exception": false,
+              "deleted_at": null,
+              "occurrence_id": "41@2026-12-12T23:00:00.000Z",
+              "original_start_at": "2026-12-12T23:00:00.000Z",
+              "is_recurring": true,
+              "occurrence_start_at": "2026-12-12T23:00:00.000Z",
+              "occurrence_end_at": "2026-12-13T00:00:00.000Z",
+              "master": {
+                "title": "Thể dục 31J1",
+                "description": null,
+                "location": null,
+                "starts_at": "2026-12-06T23:00:00.000Z",
+                "ends_at": "2026-12-07T00:00:00.000Z"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "path": "/internal/tool-execution/event-check-conflict",
+        "status": 201,
+        "body": {
+          "has_conflict": false,
+          "starts_at": "2026-12-06T06:00:00.000Z",
+          "ends_at": "2026-12-06T07:00:00.000Z",
+          "conflicting_occurrences": 0,
+          "total_occurrences": 7,
+          "conflict_ratio": 0,
+          "suggest_alternative": false,
+          "conflict_version": "ffb77757fbf222b7e5921ff28062d3b7b560a1e1d10d766c946264f99f85071d"
+        }
+      },
+      {
+        "path": "/internal/tool-execution/event-check-conflict",
+        "status": 201,
+        "body": {
+          "has_conflict": false,
+          "starts_at": "2026-12-06T09:00:00.000Z",
+          "ends_at": "2026-12-06T10:00:00.000Z",
+          "conflicting_occurrences": 0,
+          "total_occurrences": 7,
+          "conflict_ratio": 0,
+          "suggest_alternative": false,
+          "conflict_version": "2385aee48bd299ed5c12560f0ee69b96384af5c821204fb28d64e86a580c245c"
+        }
+      },
+      {
+        "path": "/internal/tool-execution/event-check-conflict",
+        "status": 201,
+        "body": {
+          "has_conflict": false,
+          "starts_at": "2026-12-06T13:00:00.000Z",
+          "ends_at": "2026-12-06T14:00:00.000Z",
+          "conflicting_occurrences": 0,
+          "total_occurrences": 7,
+          "conflict_ratio": 0,
+          "suggest_alternative": false,
+          "conflict_version": "4adfbb66e0d23e0d2d1d3e1e20f6aefc9a12d1f5bd8495befdd05408793eff4d"
+        }
+      }
+    ]
+  },
+  "delivery_unsupported": {
+    "cause": "Development ReadOnlyAdapter.supports excludes reminder.delivery; READ_TOOLS only plus scoped event.create",
+    "source": [
+      "app/api/lan_robot.py:182",
+      "app/api/lan_robot.py:183",
+      ".codex/prompt31l9b2-evidence/start_isolated.py:146"
+    ],
+    "scope": "VOICE reminder background consumer disabled; regular TTS playback and Calendar CREATE unaffected. WEB delivery not tested here.",
+    "firmware_notify_capable": true,
+    "https_origin_valid": true,
+    "changed": false
+  },
+  "events": [
+    {
+      "id": 90,
+      "title": "buổi đọc sách",
+      "start_at": "2026-12-06 06:00:00",
+      "end_at": "2026-12-06 07:00:00",
+      "recurrence_rule": null,
+      "voice_mutation_receipts": {
+        "efb3bce57a2b75d602e410c41f811fd4f456750ecc77e9b8854c8d04991015e3": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+          "payload_hash": "2f79cedffb8e4b82d1bad28857d1826c00d22458be75044678fdfb47637bf951"
+        }
+      }
+    }
+  ],
+  "database_readback_at": "2026-12-05T04:57:25.685Z",
+  "database_tables": 37,
+  "turns": [
+    {
+      "time": "2026-12-05T04:44:23.518981+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "a78d9f9da9ce4aa2b968941e980e4cf6",
+      "turn_ref": "9a44350a3f764d3c",
+      "stt": "Hello, giúp tôi có một buổi đọc sách ngày mai từ 1 giờ tới 2 giờ chiều.",
+      "native": [
+        {
+          "tool": "event_create_proposal",
+          "arguments": {
+            "period_text": "ngày mai",
+            "query": "buổi đọc sách",
+            "title": "Buổi đọc sách"
+          },
+          "status": "accepted"
+        }
+      ],
+      "responses": [
+        "Lịch buổi đọc sách, ngày mai, từ 13 giờ đến 14 giờ.",
+        "Bạn xác nhận lưu chứ?"
+      ],
+      "backend": [
+        {
+          "tool": "event.check_conflict",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "elapsed_ms": 213.85269999996126,
+          "data": {
+            "starts_at": "2026-12-06T06:00:00.000Z",
+            "ends_at": "2026-12-06T07:00:00.000Z",
+            "total_occurrences": 1,
+            "conflicting_occurrences": 0
+          }
+        }
+      ],
+      "confirmation": [
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_done",
+          "elapsed_ms": 33418.311700000115,
+          "reason": "tool_calls",
+          "complete": true
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:44:23.558547+00:00",
+        "tool_choice": "required",
+        "tool_count": 12
+      },
+      "first_native_delta_ms": 30822.092,
+      "usage": {
+        "completion_tokens": 170,
+        "prompt_tokens": 1717,
+        "total_tokens": 1887,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 1717,
+        "prompt_ms": 18317.305,
+        "prompt_per_token_ms": 10.66820326150262,
+        "prompt_per_second": 93.73649671717537,
+        "predicted_n": 170,
+        "predicted_ms": 15041.037,
+        "predicted_per_token_ms": 89.00021893491125,
+        "predicted_per_second": 11.235927416440768
+      },
+      "workflow": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Lịch buổi đọc sách, ngày mai, từ 13 giờ đến 14 giờ. Bạn xác nhận lưu chứ?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "latency": {
+        "stt_ms": 682.3411000000306,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 184.92480000008982,
+        "total_ms": 47736.9920000001
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:44:57.206717+00:00",
+          "event": "voice.backend_tool",
+          "latency_ms": 213.59050000000934,
+          "status": "END"
+        },
+        {
+          "timestamp": "2026-12-05T04:44:57.405022+00:00",
+          "event": "pa01.trace.confirmation.prepare.end",
+          "elapsed_ms": 197.065,
+          "status": "prepared"
+        },
+        {
+          "timestamp": "2026-12-05T04:44:57.592947+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 184.92480000008982
+        },
+        {
+          "timestamp": "2026-12-05T04:44:57.750814+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 34918.58059999993
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:45:09.790315+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "8bc01fe8c9e149829d11472a2f7c05c4",
+      "turn_ref": "be6800ec61ba713c",
+      "stt": "Hello Sát nhận",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5008.165600000211,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:45:09.814888+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 3764.0159999999996,
+      "latency": {
+        "stt_ms": 449.61309999985133,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 171.3729999999032,
+        "total_ms": 14374.844899999971
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:45:14.993695+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 171.3729999999032
+        },
+        {
+          "timestamp": "2026-12-05T04:45:15.220045+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5883.438899999874
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:45:24.985912+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "0b14f83579694a40ab05b5062ea33690",
+      "turn_ref": "881ef2981a490bf9",
+      "stt": "Hello? Sát Nhân",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5002.799299999879,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:45:25.000178+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 547.314,
+      "latency": {
+        "stt_ms": 400.2993999999944,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 164.67450000004646,
+        "total_ms": 13642.227299999831
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:45:30.167028+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 164.67450000004646
+        },
+        {
+          "timestamp": "2026-12-05T04:45:30.386532+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5804.542500000025
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:45:40.391332+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "c1e0f81034eb47b19528b23f737e8210",
+      "turn_ref": "6504e25127984556",
+      "stt": "Hello! Sát nhận!",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5006.208799999968,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:45:40.406594+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 573.149,
+      "latency": {
+        "stt_ms": 391.54230000008283,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 167.75630000006458,
+        "total_ms": 13383.649099999957
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:45:45.578932+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 167.75630000006458
+        },
+        {
+          "timestamp": "2026-12-05T04:45:45.743695+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5747.6535000000695
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:45:56.398195+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "4703b47a33c049918bc33fe4ea44a6b4",
+      "turn_ref": "b55ed8ccf97bdcfe",
+      "stt": "Hello? Xác nhận.",
+      "native": [],
+      "responses": [
+        "Đã lưu lịch."
+      ],
+      "backend": [
+        {
+          "tool": "event.create",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "elapsed_ms": 201.85129999981655,
+          "data": {
+            "id": "90",
+            "replay": false
+          }
+        },
+        {
+          "tool": "schedule.query",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "elapsed_ms": 195.64189999982773,
+          "data": {}
+        }
+      ],
+      "confirmation": [
+        {
+          "scope": "calendar"
+        },
+        {
+          "scope": "calendar"
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [],
+      "latency": {
+        "stt_ms": 476.82910000003176,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 41.192099999989296,
+        "total_ms": 6603.3835999999155
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:45:56.798671+00:00",
+          "event": "voice.backend_tool",
+          "latency_ms": 201.60579999992478,
+          "status": "END"
+        },
+        {
+          "timestamp": "2026-12-05T04:45:56.995286+00:00",
+          "event": "voice.backend_tool",
+          "latency_ms": 195.39159999999356,
+          "status": "END"
+        },
+        {
+          "timestamp": "2026-12-05T04:45:57.043850+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 41.192099999989296
+        },
+        {
+          "timestamp": "2026-12-05T04:45:57.254985+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 1336.8642000000364
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:46:10.281701+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "e0835139bc8e4c828945a44a92b189e0",
+      "turn_ref": "61ba962be744890f",
+      "stt": "Hãy subscribe cho kênh Ghiền Mì Gõ Để không bỏ lỡ những video hấp dẫn",
+      "native": [
+        {
+          "tool": "memory_query",
+          "arguments": {
+            "category": "preference",
+            "query": "subscribe cho kênh Ghiền Mì Gõ"
+          },
+          "status": "accepted"
+        }
+      ],
+      "responses": [
+        "Chưa tìm thấy thông tin phù hợp đã được ghi nhớ."
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_done",
+          "elapsed_ms": 24131.479000000127,
+          "reason": "tool_calls",
+          "complete": true
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:46:10.319380+00:00",
+        "tool_choice": "required",
+        "tool_count": 12
+      },
+      "first_native_delta_ms": 22131.097,
+      "usage": {
+        "completion_tokens": 30,
+        "prompt_tokens": 1984,
+        "total_tokens": 2014,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 1984,
+        "prompt_ms": 21574.453,
+        "prompt_per_token_ms": 10.874220262096776,
+        "prompt_per_second": 91.96061656812341,
+        "predicted_n": 30,
+        "predicted_ms": 2488.282,
+        "predicted_per_token_ms": 85.8028275862069,
+        "predicted_per_second": 11.654627570347733
+      },
+      "workflow": [
+        {
+          "status": "workflow_read",
+          "reply": "Chưa tìm thấy thông tin phù hợp đã được ghi nhớ.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "latency": {
+        "stt_ms": 457.94549999982337,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 118.40749999987565,
+        "total_ms": 35969.45830000004
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:46:34.585881+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 118.40749999987565
+        },
+        {
+          "timestamp": "2026-12-05T04:46:34.755736+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 24936.267399999906
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:46:58.705841+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "2a06f30a3ad5492aadf4655e167a1c1c",
+      "turn_ref": "1b03d6ccf352c152",
+      "stt": "Hello! Giúp tôi lịch ôn Chiến Anh hàng ngày trong vòng 7 ngày bắt đầu từ ngày mai, từ 4 giờ đến 5 giờ chiều.",
+      "native": [
+        {
+          "tool": "event_create_proposal",
+          "arguments": {
+            "period_text": "bắt đầu từ ngày mai, trong vòng 7 ngày",
+            "query": "ôn Chiến Anh",
+            "title": "Ôn Chiến Anh hàng ngày"
+          },
+          "status": "accepted"
+        }
+      ],
+      "responses": [
+        "Lịch ôn Chiến Anh hàng ngày hằng ngày, ngày mai, từ 16 giờ đến 17 giờ, đến ngày 2026-12-12, 7 buổi.",
+        "Bạn xác nhận lưu chứ?"
+      ],
+      "backend": [
+        {
+          "tool": "event.check_conflict",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "elapsed_ms": 267.1987999999601,
+          "data": {
+            "starts_at": "2026-12-06T09:00:00.000Z",
+            "ends_at": "2026-12-06T10:00:00.000Z",
+            "total_occurrences": 7,
+            "conflicting_occurrences": 0
+          }
+        }
+      ],
+      "confirmation": [
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_done",
+          "elapsed_ms": 26528.92009999982,
+          "reason": "tool_calls",
+          "complete": true
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:46:58.742951+00:00",
+        "tool_choice": "required",
+        "tool_count": 12
+      },
+      "first_native_delta_ms": 23082.079,
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 2117,
+        "total_tokens": 2166,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 2117,
+        "prompt_ms": 22344.82,
+        "prompt_per_token_ms": 10.554945677846009,
+        "prompt_per_second": 94.74231611621843,
+        "predicted_n": 49,
+        "predicted_ms": 4108.607,
+        "predicted_per_token_ms": 85.59597916666667,
+        "predicted_per_second": 11.682791758861336
+      },
+      "workflow": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Lịch ôn Chiến Anh hàng ngày hằng ngày, ngày mai, từ 16 giờ đến 17 giờ, đến ngày 2026-12-12, 7 buổi. Bạn xác nhận lưu chứ?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "latency": {
+        "stt_ms": 575.7780999999795,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 293.4344999998757,
+        "total_ms": 50169.79519999995
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:47:25.546036+00:00",
+          "event": "voice.backend_tool",
+          "latency_ms": 266.9143999999051,
+          "status": "END"
+        },
+        {
+          "timestamp": "2026-12-05T04:47:25.731479+00:00",
+          "event": "pa01.trace.confirmation.prepare.end",
+          "elapsed_ms": 184.228,
+          "status": "prepared"
+        },
+        {
+          "timestamp": "2026-12-05T04:47:26.028121+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 293.4344999998757
+        },
+        {
+          "timestamp": "2026-12-05T04:47:26.209368+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 28083.488800000167
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:47:43.352849+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "6858c36ad35645faac1f398b9cb9c51e",
+      "turn_ref": "c65160e3b34991c4",
+      "stt": "Hello! Sát nhắn!",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5004.797000000053,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:47:43.367437+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 591.041,
+      "latency": {
+        "stt_ms": 454.62869999983013,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 173.1336000000283,
+        "total_ms": 13363.813100000016
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:47:48.547740+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 173.1336000000283
+        },
+        {
+          "timestamp": "2026-12-05T04:47:48.734365+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5839.272400000027
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:47:58.337619+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "5377b54c391742b8bf2f1d3018c3693c",
+      "turn_ref": "a62bd858ebd3f8bb",
+      "stt": "Hello. Sát nhận.",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5001.410100000157,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:47:58.356200+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 568.631,
+      "latency": {
+        "stt_ms": 384.75930000004155,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 169.08760000001166,
+        "total_ms": 13494.294000000082
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:48:03.525891+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 169.08760000001166
+        },
+        {
+          "timestamp": "2026-12-05T04:48:03.693256+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5745.594400000073
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:48:13.511514+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "4d0b8834c68a41afba52dbc83689abeb",
+      "turn_ref": "e61a54b0512f516e",
+      "stt": "Hello. Sát nhận.",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5011.7457999999715,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:48:13.526166+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 426.144,
+      "latency": {
+        "stt_ms": 337.2561000001042,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 165.060799999992,
+        "total_ms": 13111.771299999873
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:48:18.701650+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 165.060799999992
+        },
+        {
+          "timestamp": "2026-12-05T04:48:18.978595+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5808.021899999858
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:48:28.699775+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "d00f6319cc684494abcf36194afffe84",
+      "turn_ref": "0d92a30bb9a553f1",
+      "stt": "Hello. Sát nhận.",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5005.206199999975,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:48:28.714028+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 420.85699999999997,
+      "latency": {
+        "stt_ms": 427.29229999986273,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 190.2893999999833,
+        "total_ms": 13133.583999999928
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:48:33.910297+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 190.2893999999833
+        },
+        {
+          "timestamp": "2026-12-05T04:48:34.080245+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5810.947599999963
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:48:43.931831+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "f33809d1af4741c79171dc70639f298d",
+      "turn_ref": "5e74c4a102b9054d",
+      "stt": "Hello. Sát nhận.",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5014.58619999994,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:48:43.947037+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 416.632,
+      "latency": {
+        "stt_ms": 345.9792999999536,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 177.01069999998253,
+        "total_ms": 13656.134500000007
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:48:49.140262+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 177.01069999998253
+        },
+        {
+          "timestamp": "2026-12-05T04:48:49.303891+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5722.328400000151
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:48:59.114506+00:00",
+      "session": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+      "turn": "55debd866db640708c843b970353f872",
+      "turn_ref": "f87efdb63b513b63",
+      "stt": "Hello, Đồng Ây.",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5012.020500000062,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:48:59.129348+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 3283.6240000000003,
+      "latency": {
+        "stt_ms": 447.8856000000633,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 168.0693999999221,
+        "total_ms": 14570.131800000127
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:49:04.307907+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 168.0693999999221
+        },
+        {
+          "timestamp": "2026-12-05T04:49:04.508560+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5845.558400000073
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:49:33.137505+00:00",
+      "session": "f5afb873f6f84836a34ba76a6e085cf3",
+      "turn": "7c2960c909fd4b74a3311d6e8e9ca18c",
+      "turn_ref": "f689aa6fba7fc686",
+      "stt": "Hello? Tôi đồng ý lưu lịch này.",
+      "native": [],
+      "responses": [
+        "Bạn muốn lưu lịch sự kiện nào ạ?",
+        "Xin vui lòng cho tôi biết tiêu đề và thời gian cụ thể nhé."
+      ],
+      "backend": [],
+      "confirmation": [],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_done",
+          "elapsed_ms": 21008.25729999997,
+          "reason": "tool_calls",
+          "complete": true
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:49:33.170673+00:00",
+        "tool_choice": "required",
+        "tool_count": 12
+      },
+      "first_native_delta_ms": 18355.228,
+      "usage": {
+        "completion_tokens": 39,
+        "prompt_tokens": 1705,
+        "total_tokens": 1744,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 1705,
+        "prompt_ms": 17725.228,
+        "prompt_per_token_ms": 10.396028152492669,
+        "prompt_per_second": 96.1905821465315,
+        "predicted_n": 39,
+        "predicted_ms": 3231.647,
+        "predicted_per_token_ms": 85.04334210526315,
+        "predicted_per_second": 11.75871003237668
+      },
+      "workflow": [
+        {
+          "status": "clarification_request",
+          "reply": "Bạn muốn lưu lịch sự kiện nào ạ? Xin vui lòng cho tôi biết tiêu đề và thời gian cụ thể nhé.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "latency": {
+        "stt_ms": 504.7047000000475,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 100.9487999999692,
+        "total_ms": 34184.076300000015
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:49:54.277167+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 100.9487999999692
+        },
+        {
+          "timestamp": "2026-12-05T04:49:54.492687+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 21863.636099999894
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:50:15.830376+00:00",
+      "session": "f5afb873f6f84836a34ba76a6e085cf3",
+      "turn": "4dc1e346fbe747e7a8ef3d5dc1b10ff1",
+      "turn_ref": "7b3c92b7bb9cf50f",
+      "stt": "Hello! Giúp cho tôi lịch Ông Tiến Anh hàng ngày trong vòng 7 ngày bắt đầu từ ngày mai từ 4 giờ đến 5 giờ chiều.",
+      "native": [
+        {
+          "tool": "schedule_query",
+          "arguments": {
+            "period_text": "trong vòng 7 ngày bắt đầu từ ngày mai",
+            "query": "lịch Ông Tiến Anh hàng ngày từ 4 giờ đến 5 giờ chiều",
+            "target_query": "Ông Tiến Anh"
+          },
+          "status": "accepted"
+        }
+      ],
+      "responses": [
+        "Bạn hãy nói rõ đối tượng và thông tin cần xử lý."
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_done",
+          "elapsed_ms": 24518.122400000037,
+          "reason": "tool_calls",
+          "complete": true
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:50:15.864883+00:00",
+        "tool_choice": "required",
+        "tool_count": 12
+      },
+      "first_native_delta_ms": 20209.088,
+      "usage": {
+        "completion_tokens": 57,
+        "prompt_tokens": 1871,
+        "total_tokens": 1928,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 1871,
+        "prompt_ms": 19666.067,
+        "prompt_per_token_ms": 10.51099251737039,
+        "prompt_per_second": 95.13849413815177,
+        "predicted_n": 57,
+        "predicted_ms": 4793.58,
+        "predicted_per_token_ms": 85.59964285714285,
+        "predicted_per_second": 11.682291731858026
+      },
+      "workflow": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "latency": {
+        "stt_ms": 641.3795999999365,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 131.22069999985797,
+        "total_ms": 40011.68460000008
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:50:40.529544+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 131.22069999985797
+        },
+        {
+          "timestamp": "2026-12-05T04:50:40.695758+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 25510.824100000034
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:51:01.225606+00:00",
+      "session": "f5afb873f6f84836a34ba76a6e085cf3",
+      "turn": "1aa0e871a7b6400da22794c754205b5a",
+      "turn_ref": "1908ec4ee0b344ff",
+      "stt": "Hello, giúp cho tôi lịch Ông Tiến Anh hàng ngày trong vòng bãi ngày bắt đầu từng ngày mai từ 4 giờ đến 5 giờ chiều.",
+      "native": [
+        {
+          "tool": "schedule_query",
+          "arguments": {
+            "period_text": "trong vòng 7 ngày bắt đầu từ ngày mai",
+            "query": "lịch Ông Tiến Anh hàng ngày từ 4 giờ đến 5 giờ chiều",
+            "target_query": "Ông Tiến Anh"
+          },
+          "status": "rejected"
+        }
+      ],
+      "responses": [
+        "Bạn hãy nói rõ đối tượng và thông tin cần xử lý."
+      ],
+      "backend": [],
+      "confirmation": [],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_done",
+          "elapsed_ms": 25928.54690000013,
+          "reason": "tool_calls",
+          "complete": true
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:51:01.262940+00:00",
+        "tool_choice": "required",
+        "tool_count": 12
+      },
+      "first_native_delta_ms": 21574.525999999998,
+      "usage": {
+        "completion_tokens": 57,
+        "prompt_tokens": 2030,
+        "total_tokens": 2087,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 2030,
+        "prompt_ms": 21016.386,
+        "prompt_per_token_ms": 10.352899507389163,
+        "prompt_per_second": 96.59129785682468,
+        "predicted_n": 57,
+        "predicted_ms": 4849.798,
+        "predicted_per_token_ms": 86.60353571428571,
+        "predicted_per_second": 11.54687267387219
+      },
+      "workflow": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "latency": {
+        "stt_ms": 663.313700000117,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 129.9984999998287,
+        "total_ms": 42026.50489999996
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:51:27.324859+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 129.9984999998287
+        },
+        {
+          "timestamp": "2026-12-05T04:51:27.492564+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 26935.124500000027
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:51:46.534001+00:00",
+      "session": "f5afb873f6f84836a34ba76a6e085cf3",
+      "turn": "320d04ab117a4b0991b88c3201bd5330",
+      "turn_ref": "cdc5f2caf03a105e",
+      "stt": "Hello. Tạo lịch cho tôi. Lịch Ông Chiến Anh hàng ngày trong vòng 7 ngày bắt đầu từ ngày mai, từ 4 giờ tới 5 giờ chiều.",
+      "native": [
+        {
+          "tool": "event_create_proposal",
+          "arguments": {
+            "period_text": "trong vòng 7 ngày bắt đầu từ ngày mai",
+            "query": "Lịch Ông Chiến Anh hàng ngày từ 4 giờ tới 5 giờ chiều",
+            "title": "Lịch Ông Chiến Anh"
+          },
+          "status": "accepted"
+        }
+      ],
+      "responses": [
+        "Lịch Lịch Ông Chiến Anh hằng ngày, ngày mai, từ 16 giờ đến 17 giờ, đến ngày 2026-12-12, 7 buổi.",
+        "Bạn xác nhận lưu chứ?"
+      ],
+      "backend": [
+        {
+          "tool": "event.check_conflict",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "elapsed_ms": 309.6402000001035,
+          "data": {
+            "starts_at": "2026-12-06T09:00:00.000Z",
+            "ends_at": "2026-12-06T10:00:00.000Z",
+            "total_occurrences": 7,
+            "conflicting_occurrences": 0
+          }
+        }
+      ],
+      "confirmation": [
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_done",
+          "elapsed_ms": 28047.79129999997,
+          "reason": "tool_calls",
+          "complete": true
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:51:46.572338+00:00",
+        "tool_choice": "required",
+        "tool_count": 12
+      },
+      "first_native_delta_ms": 23705.944,
+      "usage": {
+        "completion_tokens": 59,
+        "prompt_tokens": 2193,
+        "total_tokens": 2252,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 2193,
+        "prompt_ms": 22964.235,
+        "prompt_per_token_ms": 10.471607387140903,
+        "prompt_per_second": 95.49632286901783,
+        "predicted_n": 59,
+        "predicted_ms": 5013.674,
+        "predicted_per_token_ms": 86.4426551724138,
+        "predicted_per_second": 11.568362841301608
+      },
+      "workflow": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Lịch Lịch Ông Chiến Anh hằng ngày, ngày mai, từ 16 giờ đến 17 giờ, đến ngày 2026-12-12, 7 buổi. Bạn xác nhận lưu chứ?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "latency": {
+        "stt_ms": 784.9122000000079,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 275.46430000006694,
+        "total_ms": 52169.389899999944
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:52:14.936751+00:00",
+          "event": "voice.backend_tool",
+          "latency_ms": 309.32609999990746,
+          "status": "END"
+        },
+        {
+          "timestamp": "2026-12-05T04:52:15.129962+00:00",
+          "event": "pa01.trace.confirmation.prepare.end",
+          "elapsed_ms": 191.752,
+          "status": "prepared"
+        },
+        {
+          "timestamp": "2026-12-05T04:52:15.408272+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 275.46430000006694
+        },
+        {
+          "timestamp": "2026-12-05T04:52:15.571467+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 29827.12430000015
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:52:33.894403+00:00",
+      "session": "f5afb873f6f84836a34ba76a6e085cf3",
+      "turn": "4594e6f089c04ac688b242d7bc2f16fe",
+      "turn_ref": "90202e36786dfbc7",
+      "stt": "Hello, Đồng Ý Lu!",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5008.031400000164,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:52:33.909418+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 620.5730000000001,
+      "latency": {
+        "stt_ms": 374.98100000016166,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 164.76920000013706,
+        "total_ms": 15356.189799999811
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:52:39.081690+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 164.76920000013706
+        },
+        {
+          "timestamp": "2026-12-05T04:52:39.513693+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5997.80560000022
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:52:51.287121+00:00",
+      "session": "f5afb873f6f84836a34ba76a6e085cf3",
+      "turn": "cd8a0a117af04b3d8a47af1ea8df58d6",
+      "turn_ref": "a99f4cbbe5e5a840",
+      "stt": "Hello? Xác nhận yêu cầu.",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5012.566600000127,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:52:51.302023+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 3679.7580000000003,
+      "latency": {
+        "stt_ms": 537.9430999998931,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 171.0350999999264,
+        "total_ms": 14978.58569999994
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:52:56.484575+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 171.0350999999264
+        },
+        {
+          "timestamp": "2026-12-05T04:52:56.655699+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5910.028899999816
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:53:10.646247+00:00",
+      "session": "f5afb873f6f84836a34ba76a6e085cf3",
+      "turn": "b24b057a44f64a53a2152f53af72b3d9",
+      "turn_ref": "25fe6633fb1561b4",
+      "stt": "Hello! Sát nhận!",
+      "native": [],
+      "responses": [
+        "Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?"
+      ],
+      "backend": [],
+      "confirmation": [
+        {
+          "scope": null
+        },
+        {
+          "scope": null
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "inference": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 5004.437699999926,
+          "code": "timeout"
+        }
+      ],
+      "request_summary": {
+        "timestamp": "2026-12-05T04:53:10.660741+00:00",
+        "tool_choice": null,
+        "tool_count": 0
+      },
+      "first_native_delta_ms": 554.034,
+      "latency": {
+        "stt_ms": 328.0454999999165,
+        "llm_first_token_ms": null,
+        "tts_first_audio_ms": 158.8249999999789,
+        "total_ms": 14821.023699999841
+      },
+      "timed_events": [
+        {
+          "timestamp": "2026-12-05T04:53:15.825209+00:00",
+          "event": "tts.first_audio",
+          "latency_ms": 158.8249999999789
+        },
+        {
+          "timestamp": "2026-12-05T04:53:15.994979+00:00",
+          "event": "voice.first_audio_sent",
+          "latency_ms": 5680.218299999979
+        }
+      ]
+    }
+  ],
+  "matrix": [
+    {
+      "group": 1,
+      "name": "CREATE rõ ràng",
+      "direct": "PASS_DIRECT_E2E event89",
+      "required": "PASS_REQUIRED_E2E event90",
+      "integration": "PASS_INTEGRATION"
+    },
+    {
+      "group": 2,
+      "name": "STT sai nhẹ",
+      "direct": "STT_LIMITATION",
+      "required": "FAIL: repeated confirmation recognition/5s timeout; pending preserved",
+      "integration": "PASS_INTEGRATION grounding; not STT repair"
+    },
+    {
+      "group": 3,
+      "name": "Lịch lặp",
+      "direct": "PASS_INTEGRATION event88 / 7 occurrences",
+      "required": "FAIL_RUNTIME completion: native proposal only, confirmation/reconnect prevented execution",
+      "integration": "PASS_INTEGRATION"
+    },
+    {
+      "group": 4,
+      "name": "Hội thoại nhiều lượt",
+      "direct": "PASS_DIRECT_RUNTIME event89 context",
+      "required": "FAIL natural confirmation; pending retention within session PASS, old pending not transferred on reconnect",
+      "integration": "PASS_INTEGRATION"
+    },
+    {
+      "group": 5,
+      "name": "Thiếu thông tin / bổ sung draft",
+      "direct": "PENDING_RUNTIME",
+      "required": "PENDING_RUNTIME missing-field supplementation",
+      "integration": "PASS_INTEGRATION: real Backend pending after period-only supplement"
+    },
+    {
+      "group": 6,
+      "name": "Phủ định và hủy",
+      "direct": "PASS_INTEGRATION",
+      "required": "PENDING_RUNTIME",
+      "integration": "PASS_INTEGRATION real model decision / decline proposal; no mutation"
+    },
+    {
+      "group": 7,
+      "name": "General Chat",
+      "direct": "Preserved; previous manual baseline",
+      "required": "PENDING_RUNTIME genuine chat",
+      "integration": "PASS_INTEGRATION Gemma conversation_reply"
+    },
+    {
+      "group": 8,
+      "name": "Calendar SELECT",
+      "direct": "PASS_RUNTIME known reads; natural-date variant recheck pending",
+      "required": "PENDING_RUNTIME",
+      "integration": "PASS_INTEGRATION real Gemma / Backend"
+    },
+    {
+      "group": 9,
+      "name": "Calendar và Planning",
+      "direct": "NOT_TESTED",
+      "required": "PENDING_RUNTIME",
+      "integration": "PARTIAL: tool selected; requested planning progress response not established"
+    }
+  ],
+  "required_runtime_group_counts": {
+    "PASS": 1,
+    "FAIL": 3,
+    "PENDING": 5
+  },
+  "verified_failures": [
+    {
+      "issue": "Correct transcript Hello? Xác nhận yêu cầu. classified OTHER; semantic confirmation timed out around 5 seconds",
+      "source": [
+        "app/personal_assistant/confirmation.py:141",
+        "app/services/live_local.py:1692",
+        "app/personal_assistant/dialogue.py:125"
+      ],
+      "not_fixed": "Acceptance scope preserves existing confirmation mechanism."
+    },
+    {
+      "issue": "Peer disconnect close 1000 at 11:49:16 +07, reconnect at 11:49:21; later confirmation had no current pending",
+      "cause": "Peer close verified; physical/network cause not established. No old proof migration is permitted."
+    },
+    {
+      "issue": "After reconnect model selected schedule_query for a new requested CREATE; later query grounding rejected.",
+      "source": [
+        "app/personal_assistant/tool_registry.py:256",
+        "app/services/live_local.py:2080"
+      ],
+      "not_fixed": "No prompt, tool selection, parser or architecture change in acceptance."
+    }
+  ],
+  "counts_note": "Nine groups, not nine independent test cases. PASS levels are kept separate; no proposal counted as mutation.",
+  "limits": [
+    "Three text-only safety xfails remain.",
+    "No agent-created event or agent confirmation.",
+    "Tool mis-selection of the subscribe transcript as Memory query is recorded, not counted as General Chat PASS.",
+    "No changes to model, prompt, tool-calling architecture, Backend or application source in final acceptance.",
+    "No fresh DB readback possible after environment stopped; latest successful snapshot time is explicit.",
+    "First capture reached its 20-turn limit; later process has a separate capture. No missing turn was invented."
+  ]
+}

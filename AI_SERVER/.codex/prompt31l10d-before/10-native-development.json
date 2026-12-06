@@ -1,0 +1,18 @@
+﻿{
+    "userId":  "9",
+    "deviceId":  "6",
+    "mode":  "development",
+    "scopes":  [
+                   "event.create",
+                   "event.update",
+                   "event.delete",
+                   "memory.create",
+                   "memory.query",
+                   "memory.update",
+                   "memory.delete"
+               ],
+    "allowReconnect":  true,
+    "expiresAt":  "2026-12-05T22:44:55.975Z",
+    "nativeToolChoice":  "required",
+    "reminderDelivery":  true
+}

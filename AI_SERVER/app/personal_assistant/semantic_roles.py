@@ -8,7 +8,8 @@ from app.core.logging import trace_event
 from app.personal_assistant.schema import StrictModel, CalendarUpdateProposal, CalendarDeleteProposal
 
 
-def grounded_native_value(value, source, *, independent=False, approximate_title=False):
+def grounded_native_value(value, source, *, independent=False, approximate_title=False,
+                          candidate=None, annotation_validator=None):
     """Locate evidence without granting authority to a normalized model value."""
     from app.personal_assistant.understanding import quoted_span, UnderstandingError
     from app.personal_assistant.semantic_algorithms import levenshtein_distance
@@ -29,13 +30,26 @@ def grounded_native_value(value, source, *, independent=False, approximate_title
     if approximate_title and len(requested) >= 3:
         candidates = []
         for index in range(len(available)-len(requested)+1):
-            candidate = available[index:index+len(requested)]
-            edits = [levenshtein_distance(a,b) for a,b in zip(requested,candidate)]
-            if sum(edits) == 1 and sum(a==b for a,b in zip(requested,candidate)) >= len(requested)-1:
-                candidates.append(candidate)
+            window = available[index:index+len(requested)]
+            edits = [levenshtein_distance(a,b) for a,b in zip(requested,window)]
+            if sum(edits) == 1 and sum(a==b for a,b in zip(requested,window)) >= len(requested)-1:
+                candidates.append(window)
         if len(candidates) == 1:
             # Return the actual words, not a guessed correction or a model title.
             return quoted_span(' '.join(candidates[0]), source)
+    if candidate and annotation_validator:
+        # Projection is allowed only when a unique quoted base and independently
+        # verified annotation account for the entire generated value.
+        base = grounded_native_value(candidate, source, approximate_title=approximate_title)
+        normalized = unicodedata.normalize('NFC', value).casefold()
+        selector = unicodedata.normalize('NFC', candidate).casefold()
+        if normalized.count(selector) <= 1 and source.casefold().count(base.casefold()) == 1:
+            annotation = normalized.replace(selector, '', 1)
+            if annotation_validator(annotation, source):
+                return base
+            error = UnderstandingError('ungrounded_native_annotation')
+            error.grounded_value = base
+            raise error
     raise UnderstandingError('ungrounded_native_value')
 
 class SemanticRole(StrictModel):
@@ -70,7 +84,7 @@ def has_explicit_question_or_conditional_form(utterance):
     return re.search(r'\bneu\b[^\n]{1,180}\bthi\b', folded) is not None
 
 
-def evidence_is_quoted(utterance, evidence_text):
+def evidence_is_quoted(utterance, evidence_text=None):
     """Return true when grounded evidence occurs inside explicit quotation marks."""
     source = normalize_utterance(str(utterance))
     evidence = normalize_utterance(str(evidence_text))
@@ -94,6 +108,8 @@ def evidence_is_quoted(utterance, evidence_text):
             if right < 0:
                 break
             quote_start, quote_end = left + len(opening), right
+            if evidence_text is None and quote_end > quote_start:
+                return True
             if any(span_start < quote_end and span_end > quote_start
                    for span_start, span_end in evidence_spans):
                 return True

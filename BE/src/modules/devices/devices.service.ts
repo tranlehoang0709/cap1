@@ -6,6 +6,12 @@ import { PairingService } from '../pairing/pairing.service';
 import { DevicePrincipal, DeviceRecord, PairingRequestRecord } from './devices.types';
 import { ConfigService } from '@nestjs/config';
 
+const ISOLATED_DEVELOPMENT_SCOPES = new Set([
+  'event.create', 'event.update', 'event.delete',
+  'memory.create', 'memory.query', 'memory.update', 'memory.delete',
+  'planning.commit',
+]);
+
 export function isolatedDeviceGrant(config: ConfigService, userId: string, deviceId: string) {
   if (process.env.NODE_ENV !== 'test' || config.get('database.host') !== '127.0.0.1'
     || config.get('database.port') !== 43316 || config.get('database.name') !== 'aiva_iot_test_31i2') return;
@@ -13,7 +19,9 @@ export function isolatedDeviceGrant(config: ConfigService, userId: string, devic
   try { grants = JSON.parse(config.get<string>('toolExecution.isolatedCalendarCreateGrants') || '[]'); }
   catch { return; }
   return Array.isArray(grants) ? grants.find(g => (g?.mode === 'natural' && g.maxCreates === 10
-      || g?.mode === 'development' && Array.isArray(g.scopes) && g.scopes.length === 1 && g.scopes[0] === 'event.create'
+      || g?.mode === 'development' && Array.isArray(g.scopes) && g.scopes.length > 0
+        && new Set(g.scopes).size === g.scopes.length
+        && g.scopes.every((scope: string) => ISOLATED_DEVELOPMENT_SCOPES.has(scope))
         && g.allowReconnect === true)
     && g.userId === userId && g.deviceId === deviceId && !!deviceId
     && Number.isFinite(Date.parse(g.expiresAt)) && Date.now() < Date.parse(g.expiresAt)

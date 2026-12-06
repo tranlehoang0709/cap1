@@ -3,6 +3,7 @@ import time
 
 from app.clients.backend import BackendCode, BackendError
 from app.models import backend as dto
+from app.models.llm import ConversationKey
 from app.services.audio_context import AudioContext
 from app.services.voice_memory import VoiceMemoryContext, asks_for_personal_memory, extract_consented_facts, handle_voice_memory
 
@@ -18,6 +19,18 @@ def test_extracts_only_explicitly_consented_name_and_residence():
     assert extract_consented_facts("Tên tôi là Minh và tôi sống ở Đà Nẵng.") == ()
     assert asks_for_personal_memory("Tôi tên là gì?")
     assert asks_for_personal_memory("Tôi sống ở đâu?")
+
+
+def test_consented_preferences_have_independent_deduplicated_keys():
+    tea = extract_consented_facts('Hãy nhớ tôi thích trà xanh.')
+    books = extract_consented_facts('Hãy nhớ tôi thích đọc sách.')
+    repeated_tea = extract_consented_facts('Hãy nhớ tôi thích trà xanh.')
+
+    assert len(tea) == len(books) == len(repeated_tea) == 1
+    assert tea[0].value == 'trà xanh'
+    assert books[0].value == 'đọc sách'
+    assert tea[0].key != books[0].key
+    assert repeated_tea[0].key == tea[0].key
 
 
 class MemoryBackend:
@@ -77,13 +90,17 @@ def test_live_voice_requires_consent_and_an_acknowledged_backend_write():
     class Session:
         values = {}
         fail = False
+        valid = True
+        key = ConversationKey('7', '42', 'device-6')
 
         async def personal_memory(self, _context, *, write):
             if self.fail:
                 raise BackendError(BackendCode.NETWORK)
             self.values.update(write or {})
             return dto.DevicePersonalMemoryResult(saved=bool(write), name=self.values.get('name'),
-                                                  residence=self.values.get('residence'))
+                residence=self.values.get('residence'), items=[{'key': item_key if '.' in item_key else f'profile.{item_key}', 'value': value,
+                    'category': 'personal_information', 'updatedAt': '2026-12-06T00:00:00Z'}
+                    for item_key, value in self.values.items()])
 
     async def scenario():
         session = Session()

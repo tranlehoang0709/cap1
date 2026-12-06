@@ -43,7 +43,8 @@ def test_saved_plan_change_requires_selection_and_confirmation():
         reply = await workflow.continue_task_creation('Đồng ý',context,adapter,request,other_pending=True)
         assert 'yêu cầu đang chờ khác' in reply
         assert len(calls)==2
-        assert await workflow.continue_task_creation('Đồng ý',context,adapter,request,other_pending=False)=='Đã cập nhật kế hoạch.'
+        assert 'trùng' in await workflow.continue_task_creation('Đồng ý',context,adapter,request,other_pending=False)
+        assert await workflow.continue_task_creation('Đồng ý lưu dù trùng lịch',context,adapter,request,other_pending=False)=='Đã cập nhật kế hoạch.'
         assert calls[-1] == ('confirm', {'pending_id':'server-proof','allow_conflict':True})
         assert await workflow.continue_task_creation('Đồng ý',context,adapter,request,other_pending=False) is None
 

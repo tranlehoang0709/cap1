@@ -288,7 +288,7 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
     period, missing = planning_period(operation, schedule, reference, zone)
     wake = schedule.wake_time if schedule.wake_time is not None else context.wake_time
     sleep = schedule.sleep_time if schedule.sleep_time is not None else context.sleep_time
-    calendar_only = availability or (operation.action == 'create' and bool(schedule.required_period))
+    calendar_only = availability or (operation.action in ('create','update') and bool(schedule.required_period))
     # A calendar query has no lifestyle prerequisite. Explicit windows also
     # take precedence over saved daily availability for a new proposal.
     if calendar_only:

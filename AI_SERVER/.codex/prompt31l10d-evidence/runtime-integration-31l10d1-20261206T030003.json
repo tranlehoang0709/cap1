@@ -1,0 +1,2564 @@
+{
+  "level": "PASS_INTEGRATION only: injected contracts + real dispatcher/Backend/MySQL; synthetic confirmations",
+  "cases": [
+    {
+      "case": "create",
+      "input": "Lập kế hoạch tên FixturePlanning07b2f9, mục tiêu học FixturePlanning07b2f9, tổng cộng 5 buổi, mỗi buổi 45 phút, chỉ buổi tối, từ ngày 30/12/2026 đến ngày 05/01/2027",
+      "expected": "plan_create_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "title": "FixturePlanning07b2f9",
+            "goal": "học FixturePlanning07b2f9",
+            "session_count": 5,
+            "duration_minutes": 45,
+            "start": {
+              "raw": "ngày 30/12/2026"
+            },
+            "end": {
+              "raw": "ngày 05/01/2027"
+            },
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "EVENING",
+              "required_period_evidence": "chỉ buổi tối"
+            }
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "học FixturePlanning07b2f9 · Bản dự thảo 1 · 5/5 buổi\n30/12 18:00–18:45 · học FixturePlanning07b2f9 (45 phút)\n31/12 18:00–18:45 · học FixturePlanning07b2f9 (45 phút)\n01/01 18:00–18:45 · học FixturePlanning07b2f9 (45 phút)\n04/01 18:00–18:45 · học FixturePlanning07b2f9 (45 phút)\n05/01 18:00–18:45 · học FixturePlanning07b2f9 (45 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 267.33
+    },
+    {
+      "case": "create_execution",
+      "reply": "Đã lưu kế hoạch. Mã kế hoạch là 12.",
+      "business": {
+        "reference": [
+          "planning",
+          "acbd83216a9a48be8a4276d1425bcd4e",
+          1
+        ],
+        "status": "SUCCESS",
+        "backend": {
+          "plan_id": "12",
+          "events": [
+            {
+              "id": "107",
+              "title": "học FixturePlanning07b2f9",
+              "starts_at": "2026-12-30T11:00:00.000Z",
+              "ends_at": "2026-12-30T11:45:00.000Z"
+            },
+            {
+              "id": "108",
+              "title": "học FixturePlanning07b2f9",
+              "starts_at": "2026-12-31T11:00:00.000Z",
+              "ends_at": "2026-12-31T11:45:00.000Z"
+            },
+            {
+              "id": "109",
+              "title": "học FixturePlanning07b2f9",
+              "starts_at": "2027-01-01T11:00:00.000Z",
+              "ends_at": "2027-01-01T11:45:00.000Z"
+            },
+            {
+              "id": "110",
+              "title": "học FixturePlanning07b2f9",
+              "starts_at": "2027-01-04T11:00:00.000Z",
+              "ends_at": "2027-01-04T11:45:00.000Z"
+            },
+            {
+              "id": "111",
+              "title": "học FixturePlanning07b2f9",
+              "starts_at": "2027-01-05T11:00:00.000Z",
+              "ends_at": "2027-01-05T11:45:00.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "query_summary",
+      "input": "Xem kế hoạch FixturePlanning07b2f9",
+      "expected": "planning_query",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9",
+            "attribute": "summary"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Kế hoạch FixturePlanning07b2f9: 1/5 buổi hoàn thành, tiến độ 20%, hạn 2027-01-05.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 228.53
+    },
+    {
+      "case": "query_sessions",
+      "input": "Xem kế hoạch FixturePlanning07b2f9",
+      "expected": "planning_query",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9",
+            "attribute": "sessions"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Buổi 1: học FixturePlanning07b2f9, 30/12/2026 18:00 đến 30/12/2026 18:45, completed; Buổi 2: học FixturePlanning07b2f9, 31/12/2026 18:00 đến 31/12/2026 18:45, pending; Buổi 3: học FixturePlanning07b2f9, 01/01/2027 18:00 đến 01/01/2027 18:45, pending; Buổi 4: học FixturePlanning07b2f9, 04/01/2027 18:00 đến 04/01/2027 18:45, pending; Buổi 5: học FixturePlanning07b2f9, 05/01/2027 18:00 đến 05/01/2027 18:45, pending",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 218.38
+    },
+    {
+      "case": "query_progress",
+      "input": "Xem kế hoạch FixturePlanning07b2f9",
+      "expected": "planning_query",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9",
+            "attribute": "progress"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Kế hoạch FixturePlanning07b2f9: 1/5 buổi hoàn thành, tiến độ 20%, hạn 2027-01-05.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 220.97
+    },
+    {
+      "case": "query_deadline",
+      "input": "Xem kế hoạch FixturePlanning07b2f9",
+      "expected": "planning_query",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9",
+            "attribute": "deadline"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Kế hoạch FixturePlanning07b2f9, hạn kết thúc 2027-01-05.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 247.22
+    },
+    {
+      "case": "query_next_session",
+      "input": "Xem kế hoạch FixturePlanning07b2f9",
+      "expected": "planning_query",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9",
+            "attribute": "next_session"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Buổi 2: học FixturePlanning07b2f9, 31/12/2026 18:00 đến 31/12/2026 18:45, pending",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 261.3
+    },
+    {
+      "case": "query_unfinished",
+      "input": "Xem kế hoạch FixturePlanning07b2f9",
+      "expected": "planning_query",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9",
+            "attribute": "unfinished"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Buổi 2: học FixturePlanning07b2f9, 31/12/2026 18:00 đến 31/12/2026 18:45, pending; Buổi 3: học FixturePlanning07b2f9, 01/01/2027 18:00 đến 01/01/2027 18:45, pending; Buổi 4: học FixturePlanning07b2f9, 04/01/2027 18:00 đến 04/01/2027 18:45, pending; Buổi 5: học FixturePlanning07b2f9, 05/01/2027 18:00 đến 05/01/2027 18:45, pending",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 236.18
+    },
+    {
+      "case": "query_completed",
+      "input": "Xem kế hoạch FixturePlanning07b2f9",
+      "expected": "planning_query",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9",
+            "attribute": "completed"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Buổi 1: học FixturePlanning07b2f9, 30/12/2026 18:00 đến 30/12/2026 18:45, completed",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 217.53
+    },
+    {
+      "case": "decline",
+      "input": "Đổi tên kế hoạch FixturePlanning07b2f9 thành FixtureDeclined",
+      "expected": "plan_update_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9",
+            "title": "FixtureDeclined"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanning07b2f9: tên thành FixtureDeclined. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 248.97
+    },
+    {
+      "case": "declined",
+      "reply": "Đã hủy đề xuất sửa kế hoạch.",
+      "business": null
+    },
+    {
+      "case": "deadline",
+      "input": "Đổi ngày kết thúc kế hoạch FixturePlanning07b2f9 sang ngày 09/01/2027",
+      "expected": "plan_update_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9",
+            "end": {
+              "raw": "ngày 09/01/2027"
+            }
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanning07b2f9: ngày kết thúc thành 2027-01-09. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 210.59
+    },
+    {
+      "case": "deadline_execution",
+      "reply": "Đã cập nhật kế hoạch.",
+      "business": {
+        "reference": {
+          "created": 453.6193,
+          "saved_plan": {
+            "reference": "FixturePlanning07b2f9",
+            "end_date": "2027-01-09"
+          },
+          "pending_id": "962e68ed-913b-4c43-a27e-6843cb5b1c93",
+          "preview": {
+            "id": "12",
+            "version": "098688ddbe3d754b0b940ac9886bb819d35c3d32146d10c6c6b8b8454f7f3f9b",
+            "title": "FixturePlanning07b2f9",
+            "description": null,
+            "start_date": "2026-12-30",
+            "end_date": "2027-01-09",
+            "moved_sessions": 0,
+            "moved_tasks": 0,
+            "added_sessions": 0,
+            "removed_sessions": 0,
+            "total_sessions": 5,
+            "conflicting_sessions": [],
+            "conflict_ratio": 0,
+            "suggest_alternative": false
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "12",
+          "user_id": "9",
+          "title": "FixturePlanning07b2f9",
+          "description": null,
+          "goal": "học FixturePlanning07b2f9",
+          "status": "active",
+          "total_sessions": 5,
+          "completed_sessions": 1,
+          "remaining_sessions": 4,
+          "cancelled_sessions": 0,
+          "progress_percent": 20,
+          "start_date": "2026-12-30",
+          "end_date": "2027-01-09",
+          "created_at": "2026-12-05T21:02:10.000Z",
+          "updated_at": "2026-12-05T21:02:15.000Z",
+          "sessions": [
+            {
+              "id": "70",
+              "task_id": "70",
+              "session_number": 1,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "completed",
+              "priority": "MEDIUM",
+              "progress_percent": 100,
+              "completed_at": "2026-12-05T21:02:12.000Z",
+              "updated_at": "2026-12-05T21:02:12.000Z"
+            },
+            {
+              "id": "71",
+              "task_id": "71",
+              "session_number": 2,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:10.000Z"
+            },
+            {
+              "id": "72",
+              "task_id": "72",
+              "session_number": 3,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:10.000Z"
+            },
+            {
+              "id": "73",
+              "task_id": "73",
+              "session_number": 4,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:10.000Z"
+            },
+            {
+              "id": "74",
+              "task_id": "74",
+              "session_number": 5,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:10.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "start",
+      "input": "Đổi ngày bắt đầu kế hoạch FixturePlanning07b2f9 sang ngày 31/12/2026",
+      "expected": "plan_update_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9",
+            "start": {
+              "raw": "ngày 31/12/2026"
+            }
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanning07b2f9: ngày bắt đầu thành 2026-12-31. Ảnh hưởng 4 buổi và 4 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 280.87
+    },
+    {
+      "case": "start_execution",
+      "reply": "Đã cập nhật kế hoạch.",
+      "business": {
+        "reference": {
+          "created": 454.4450178,
+          "saved_plan": {
+            "reference": "FixturePlanning07b2f9",
+            "start_date": "2026-12-31"
+          },
+          "pending_id": "2f45bc2a-d24f-45db-811c-71e331179829",
+          "preview": {
+            "id": "12",
+            "version": "b5c1737770620e0872ebd42c4dbf6daa700f3f8e0f3a8645153ea7cc9fbd2f2c",
+            "title": "FixturePlanning07b2f9",
+            "description": null,
+            "start_date": "2026-12-31",
+            "end_date": "2027-01-09",
+            "moved_sessions": 4,
+            "moved_tasks": 4,
+            "added_sessions": 0,
+            "removed_sessions": 0,
+            "total_sessions": 5,
+            "conflicting_sessions": [],
+            "conflict_ratio": 0,
+            "suggest_alternative": false
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "12",
+          "user_id": "9",
+          "title": "FixturePlanning07b2f9",
+          "description": null,
+          "goal": "học FixturePlanning07b2f9",
+          "status": "active",
+          "total_sessions": 5,
+          "completed_sessions": 1,
+          "remaining_sessions": 4,
+          "cancelled_sessions": 0,
+          "progress_percent": 20,
+          "start_date": "2026-12-31",
+          "end_date": "2027-01-09",
+          "created_at": "2026-12-05T21:02:10.000Z",
+          "updated_at": "2026-12-05T21:02:16.000Z",
+          "sessions": [
+            {
+              "id": "70",
+              "task_id": "70",
+              "session_number": 1,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "completed",
+              "priority": "MEDIUM",
+              "progress_percent": 100,
+              "completed_at": "2026-12-05T21:02:12.000Z",
+              "updated_at": "2026-12-05T21:02:12.000Z"
+            },
+            {
+              "id": "71",
+              "task_id": "71",
+              "session_number": 2,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "72",
+              "task_id": "72",
+              "session_number": 3,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "73",
+              "task_id": "73",
+              "session_number": 4,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "74",
+              "task_id": "74",
+              "session_number": 5,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "rename",
+      "input": "Đổi tên kế hoạch FixturePlanning07b2f9 thành FixturePlanning07b2f9Renamed",
+      "expected": "plan_update_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9",
+            "title": "FixturePlanning07b2f9Renamed"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanning07b2f9: tên thành FixturePlanning07b2f9Renamed. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 208.3
+    },
+    {
+      "case": "rename_execution",
+      "reply": "Đã cập nhật kế hoạch.",
+      "business": {
+        "reference": {
+          "created": 455.2055957,
+          "saved_plan": {
+            "reference": "FixturePlanning07b2f9",
+            "title": "FixturePlanning07b2f9Renamed"
+          },
+          "pending_id": "78611cc2-c337-4b3e-a8dd-e693bff27a4d",
+          "preview": {
+            "id": "12",
+            "version": "7eefac9ed40e1783ba5677cba6b3a52a2f8c7867b7d49f64051e40ffec3198cc",
+            "title": "FixturePlanning07b2f9Renamed",
+            "description": null,
+            "start_date": "2026-12-31",
+            "end_date": "2027-01-09",
+            "moved_sessions": 0,
+            "moved_tasks": 0,
+            "added_sessions": 0,
+            "removed_sessions": 0,
+            "total_sessions": 5,
+            "conflicting_sessions": [],
+            "conflict_ratio": 0,
+            "suggest_alternative": false
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "12",
+          "user_id": "9",
+          "title": "FixturePlanning07b2f9Renamed",
+          "description": null,
+          "goal": "học FixturePlanning07b2f9",
+          "status": "active",
+          "total_sessions": 5,
+          "completed_sessions": 1,
+          "remaining_sessions": 4,
+          "cancelled_sessions": 0,
+          "progress_percent": 20,
+          "start_date": "2026-12-31",
+          "end_date": "2027-01-09",
+          "created_at": "2026-12-05T21:02:10.000Z",
+          "updated_at": "2026-12-05T21:02:16.000Z",
+          "sessions": [
+            {
+              "id": "70",
+              "task_id": "70",
+              "session_number": 1,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "completed",
+              "priority": "MEDIUM",
+              "progress_percent": 100,
+              "completed_at": "2026-12-05T21:02:12.000Z",
+              "updated_at": "2026-12-05T21:02:12.000Z"
+            },
+            {
+              "id": "71",
+              "task_id": "71",
+              "session_number": 2,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "72",
+              "task_id": "72",
+              "session_number": 3,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "73",
+              "task_id": "73",
+              "session_number": 4,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "74",
+              "task_id": "74",
+              "session_number": 5,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "single_session",
+      "input": "Đổi buổi thứ 3 của kế hoạch FixturePlanning07b2f9Renamed vào ngày 03/01/2027 từ 19:00 đến 19:45",
+      "expected": "plan_update_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9Renamed",
+            "session_number": 3,
+            "session_evidence": "buổi thứ 3",
+            "start": {
+              "raw": "ngày 03/01/2027"
+            },
+            "end": {
+              "raw": "19:45"
+            }
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanning07b2f9Renamed: buổi 3 ngày 03/01/2027, từ 19:00 đến 19:45. Ảnh hưởng 1 buổi và 1 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 232.7
+    },
+    {
+      "case": "single_session_execution",
+      "reply": "Đã cập nhật kế hoạch.",
+      "business": {
+        "reference": {
+          "created": 456.0313448,
+          "saved_plan": {
+            "reference": "FixturePlanning07b2f9Renamed",
+            "session_number": 3,
+            "starts_at": "2027-01-03T19:00:00+07:00",
+            "ends_at": "2027-01-03T19:45:00+07:00"
+          },
+          "pending_id": "0c7c92da-86a4-48ad-b842-10188a5d5533",
+          "preview": {
+            "id": "12",
+            "version": "130ddf4ddb145d22e85bdd0a34b560336bc80158c0b8b9d3fed1898961968b74",
+            "title": "FixturePlanning07b2f9Renamed",
+            "description": null,
+            "start_date": "2026-12-31",
+            "end_date": "2027-01-09",
+            "moved_sessions": 1,
+            "moved_tasks": 1,
+            "added_sessions": 0,
+            "removed_sessions": 0,
+            "total_sessions": 5,
+            "conflicting_sessions": [],
+            "conflict_ratio": 0,
+            "suggest_alternative": false
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "12",
+          "user_id": "9",
+          "title": "FixturePlanning07b2f9Renamed",
+          "description": null,
+          "goal": "học FixturePlanning07b2f9",
+          "status": "active",
+          "total_sessions": 5,
+          "completed_sessions": 1,
+          "remaining_sessions": 4,
+          "cancelled_sessions": 0,
+          "progress_percent": 20,
+          "start_date": "2026-12-31",
+          "end_date": "2027-01-09",
+          "created_at": "2026-12-05T21:02:10.000Z",
+          "updated_at": "2026-12-05T21:02:17.000Z",
+          "sessions": [
+            {
+              "id": "70",
+              "task_id": "70",
+              "session_number": 1,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "completed",
+              "priority": "MEDIUM",
+              "progress_percent": 100,
+              "completed_at": "2026-12-05T21:02:12.000Z",
+              "updated_at": "2026-12-05T21:02:12.000Z"
+            },
+            {
+              "id": "71",
+              "task_id": "71",
+              "session_number": 2,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "72",
+              "task_id": "72",
+              "session_number": 3,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:17.000Z"
+            },
+            {
+              "id": "73",
+              "task_id": "73",
+              "session_number": 4,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "74",
+              "task_id": "74",
+              "session_number": 5,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "resize_6",
+      "input": "Đổi kế hoạch FixturePlanning07b2f9Renamed thành 6 buổi",
+      "expected": "plan_update_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9Renamed",
+            "session_count": 6
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanning07b2f9Renamed:  tổng số buổi thành 6; thêm 1, bỏ 0 buổi chưa có tiến độ. Giữ nguyên các buổi đã làm. Buổi bổ sung: 2026-12-31T11:00:00+00:00 đến 2026-12-31T11:45:00+00:00. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 627.75
+    },
+    {
+      "case": "resize_execution_6",
+      "reply": "Đã cập nhật kế hoạch.",
+      "business": {
+        "reference": {
+          "created": 457.0704049,
+          "saved_plan": {
+            "reference": "FixturePlanning07b2f9Renamed",
+            "total_sessions": 6,
+            "additional_sessions": [
+              {
+                "title": "học FixturePlanning07b2f9",
+                "starts_at": "2026-12-31T11:00:00+00:00",
+                "ends_at": "2026-12-31T11:45:00+00:00"
+              }
+            ],
+            "remove_session_ids": [],
+            "source_version": "a6c3038a002dc3ecf6e70a3f971a48964f2d50d6076ba672c00a34323e9f632f"
+          },
+          "pending_id": "d25eb331-2569-4408-8112-06230275de24",
+          "preview": {
+            "id": "12",
+            "version": "fc34d4474d057a8a7cb908c8c6891af4ef84918b8490acecb5d6dd3d7d18a37b",
+            "title": "FixturePlanning07b2f9Renamed",
+            "description": null,
+            "start_date": "2026-12-31",
+            "end_date": "2027-01-09",
+            "moved_sessions": 0,
+            "moved_tasks": 0,
+            "added_sessions": 1,
+            "removed_sessions": 0,
+            "total_sessions": 6,
+            "conflicting_sessions": [],
+            "conflict_ratio": 0,
+            "suggest_alternative": false
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "12",
+          "user_id": "9",
+          "title": "FixturePlanning07b2f9Renamed",
+          "description": null,
+          "goal": "học FixturePlanning07b2f9",
+          "status": "active",
+          "total_sessions": 6,
+          "completed_sessions": 1,
+          "remaining_sessions": 5,
+          "cancelled_sessions": 0,
+          "progress_percent": 17,
+          "start_date": "2026-12-31",
+          "end_date": "2027-01-09",
+          "created_at": "2026-12-05T21:02:10.000Z",
+          "updated_at": "2026-12-05T21:02:18.000Z",
+          "sessions": [
+            {
+              "id": "70",
+              "task_id": "70",
+              "session_number": 1,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "completed",
+              "priority": "MEDIUM",
+              "progress_percent": 100,
+              "completed_at": "2026-12-05T21:02:12.000Z",
+              "updated_at": "2026-12-05T21:02:12.000Z"
+            },
+            {
+              "id": "71",
+              "task_id": "71",
+              "session_number": 2,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "72",
+              "task_id": "72",
+              "session_number": 3,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:17.000Z"
+            },
+            {
+              "id": "73",
+              "task_id": "73",
+              "session_number": 4,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "74",
+              "task_id": "74",
+              "session_number": 5,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "75",
+              "task_id": "75",
+              "session_number": 6,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:18.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "resize_5",
+      "input": "Đổi kế hoạch FixturePlanning07b2f9Renamed thành 5 buổi",
+      "expected": "plan_update_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9Renamed",
+            "session_count": 5
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanning07b2f9Renamed:  tổng số buổi thành 5; thêm 0, bỏ 1 buổi chưa có tiến độ. Giữ nguyên các buổi đã làm.. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 400.36
+    },
+    {
+      "case": "resize_execution_5",
+      "reply": "Đã cập nhật kế hoạch.",
+      "business": {
+        "reference": {
+          "created": 457.897094,
+          "saved_plan": {
+            "reference": "FixturePlanning07b2f9Renamed",
+            "total_sessions": 5,
+            "additional_sessions": [],
+            "remove_session_ids": [
+              "75"
+            ],
+            "source_version": "b349b2cec966f812662520b7044ce6ac58ce9ea8b3f93a219f4773a0b9e55c10"
+          },
+          "pending_id": "2383baa1-7f93-4660-ac9c-28755ab03351",
+          "preview": {
+            "id": "12",
+            "version": "04fd7c2ec8551a91d37deac8c69e2ae92b0f359992195954d143ee3378130df7",
+            "title": "FixturePlanning07b2f9Renamed",
+            "description": null,
+            "start_date": "2026-12-31",
+            "end_date": "2027-01-09",
+            "moved_sessions": 0,
+            "moved_tasks": 0,
+            "added_sessions": 0,
+            "removed_sessions": 1,
+            "total_sessions": 5,
+            "conflicting_sessions": [],
+            "conflict_ratio": 0,
+            "suggest_alternative": false
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "12",
+          "user_id": "9",
+          "title": "FixturePlanning07b2f9Renamed",
+          "description": null,
+          "goal": "học FixturePlanning07b2f9",
+          "status": "active",
+          "total_sessions": 5,
+          "completed_sessions": 1,
+          "remaining_sessions": 4,
+          "cancelled_sessions": 0,
+          "progress_percent": 20,
+          "start_date": "2026-12-31",
+          "end_date": "2027-01-09",
+          "created_at": "2026-12-05T21:02:10.000Z",
+          "updated_at": "2026-12-05T21:02:19.000Z",
+          "sessions": [
+            {
+              "id": "70",
+              "task_id": "70",
+              "session_number": 1,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "completed",
+              "priority": "MEDIUM",
+              "progress_percent": 100,
+              "completed_at": "2026-12-05T21:02:12.000Z",
+              "updated_at": "2026-12-05T21:02:12.000Z"
+            },
+            {
+              "id": "71",
+              "task_id": "71",
+              "session_number": 2,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "72",
+              "task_id": "72",
+              "session_number": 3,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:17.000Z"
+            },
+            {
+              "id": "73",
+              "task_id": "73",
+              "session_number": 4,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            },
+            {
+              "id": "74",
+              "task_id": "74",
+              "session_number": 5,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:16.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "reschedule",
+      "input": "Sắp xếp lại kế hoạch FixturePlanning07b2f9Renamed vào buổi tối",
+      "expected": "plan_update_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9Renamed",
+            "reschedule_requested": true,
+            "preferred_period": "EVENING"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanning07b2f9Renamed: xếp lại 4 buổi từ 31/12/2026 đến 06/01/2027. Ảnh hưởng 4 buổi và 4 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 676.1
+    },
+    {
+      "case": "reschedule_execution",
+      "reply": "Đã cập nhật kế hoạch.",
+      "business": {
+        "reference": {
+          "created": 458.5066349,
+          "saved_plan": {
+            "reference": "FixturePlanning07b2f9Renamed"
+          },
+          "reschedule": {
+            "required_period": "EVENING"
+          },
+          "planned_slots": [
+            {
+              "task_id": "71",
+              "starts_at": "2026-12-31T11:00:00+00:00",
+              "ends_at": "2026-12-31T11:45:00+00:00"
+            },
+            {
+              "task_id": "72",
+              "starts_at": "2027-01-04T11:00:00+00:00",
+              "ends_at": "2027-01-04T11:45:00+00:00"
+            },
+            {
+              "task_id": "73",
+              "starts_at": "2027-01-05T11:00:00+00:00",
+              "ends_at": "2027-01-05T11:45:00+00:00"
+            },
+            {
+              "task_id": "74",
+              "starts_at": "2027-01-06T11:00:00+00:00",
+              "ends_at": "2027-01-06T11:45:00+00:00"
+            }
+          ],
+          "pending_id": "f49d7a89-4391-4efb-b299-9b9ebed29aea",
+          "preview": {
+            "id": "12",
+            "version": "7b14ddd52fa941f6741304fffbf342fd87d21e35cdd55b3bb3b6d88650ee6e7c",
+            "title": "FixturePlanning07b2f9Renamed",
+            "description": null,
+            "start_date": "2026-12-31",
+            "end_date": "2027-01-09",
+            "moved_sessions": 4,
+            "moved_tasks": 4,
+            "added_sessions": 0,
+            "removed_sessions": 0,
+            "total_sessions": 5,
+            "conflicting_sessions": [],
+            "conflict_ratio": 0,
+            "suggest_alternative": false
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "12",
+          "user_id": "9",
+          "title": "FixturePlanning07b2f9Renamed",
+          "description": null,
+          "goal": "học FixturePlanning07b2f9",
+          "status": "active",
+          "total_sessions": 5,
+          "completed_sessions": 1,
+          "remaining_sessions": 4,
+          "cancelled_sessions": 0,
+          "progress_percent": 20,
+          "start_date": "2026-12-31",
+          "end_date": "2027-01-09",
+          "created_at": "2026-12-05T21:02:10.000Z",
+          "updated_at": "2026-12-05T21:02:20.000Z",
+          "sessions": [
+            {
+              "id": "70",
+              "task_id": "70",
+              "session_number": 1,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "completed",
+              "priority": "MEDIUM",
+              "progress_percent": 100,
+              "completed_at": "2026-12-05T21:02:12.000Z",
+              "updated_at": "2026-12-05T21:02:12.000Z"
+            },
+            {
+              "id": "71",
+              "task_id": "71",
+              "session_number": 2,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:20.000Z"
+            },
+            {
+              "id": "72",
+              "task_id": "72",
+              "session_number": 3,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:20.000Z"
+            },
+            {
+              "id": "73",
+              "task_id": "73",
+              "session_number": 4,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:20.000Z"
+            },
+            {
+              "id": "74",
+              "task_id": "74",
+              "session_number": 5,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:20.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "cancel_one",
+      "input": "Hủy buổi thứ 2 của kế hoạch FixturePlanning07b2f9Renamed",
+      "expected": "plan_delete_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_delete_proposal",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9Renamed",
+            "session_number": 2,
+            "session_evidence": "buổi thứ 2"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Hủy buổi 2 của kế hoạch FixturePlanning07b2f9Renamed? Giữ 1 buổi đã xong. Hủy 1 buổi, 1 việc, 1 lịch và 4 nhắc nhở liên quan.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 216.53
+    },
+    {
+      "case": "cancel_one_execution",
+      "reply": "Đã hủy phạm vi đã xác nhận.",
+      "business": {
+        "reference": {
+          "created": 459.4893277,
+          "saved_plan": {
+            "reference": "FixturePlanning07b2f9Renamed",
+            "cancel_scope": "session",
+            "session_number": 2
+          },
+          "pending_id": "33afd200-274f-490a-8bec-4986654d31d2",
+          "preview": {
+            "id": "12",
+            "title": "FixturePlanning07b2f9Renamed",
+            "scope": "session",
+            "status": "active",
+            "version": "4307229df565adf987c85e8a1dd5c005a5f97f6d2849c7bd2c0d1e067131e8eb",
+            "completed_sessions": 1,
+            "cancelling_sessions": 1,
+            "tasks": 1,
+            "events": 1,
+            "reminders": 4,
+            "queued_deliveries": 0
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "12",
+          "user_id": "9",
+          "title": "FixturePlanning07b2f9Renamed",
+          "description": null,
+          "goal": "học FixturePlanning07b2f9",
+          "status": "active",
+          "total_sessions": 5,
+          "completed_sessions": 1,
+          "remaining_sessions": 3,
+          "cancelled_sessions": 1,
+          "progress_percent": 20,
+          "start_date": "2026-12-31",
+          "end_date": "2027-01-09",
+          "created_at": "2026-12-05T21:02:10.000Z",
+          "updated_at": "2026-12-05T21:02:20.000Z",
+          "sessions": [
+            {
+              "id": "70",
+              "task_id": "70",
+              "session_number": 1,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "completed",
+              "priority": "MEDIUM",
+              "progress_percent": 100,
+              "completed_at": "2026-12-05T21:02:12.000Z",
+              "updated_at": "2026-12-05T21:02:12.000Z"
+            },
+            {
+              "id": "71",
+              "task_id": "71",
+              "session_number": 2,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "cancelled",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:21.000Z"
+            },
+            {
+              "id": "72",
+              "task_id": "72",
+              "session_number": 3,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:20.000Z"
+            },
+            {
+              "id": "73",
+              "task_id": "73",
+              "session_number": 4,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:20.000Z"
+            },
+            {
+              "id": "74",
+              "task_id": "74",
+              "session_number": 5,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:20.000Z"
+            }
+          ],
+          "queued_deliveries": 0
+        }
+      }
+    },
+    {
+      "case": "cancel_remaining",
+      "input": "Hủy phần còn lại của kế hoạch FixturePlanning07b2f9Renamed",
+      "expected": "plan_delete_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_delete_proposal",
+          "arguments": {
+            "target_query": "FixturePlanning07b2f9Renamed",
+            "cancel_scope": "remaining",
+            "scope_text": "phần còn lại"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Hủy phần còn lại của kế hoạch FixturePlanning07b2f9Renamed? Giữ 1 buổi đã xong. Hủy 3 buổi, 3 việc, 3 lịch và 10 nhắc nhở liên quan.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 214.86
+    },
+    {
+      "case": "cancel_execution",
+      "reply": "Đã hủy phạm vi đã xác nhận.",
+      "business": {
+        "reference": {
+          "created": 460.1049543,
+          "saved_plan": {
+            "reference": "FixturePlanning07b2f9Renamed",
+            "cancel_scope": "remaining"
+          },
+          "pending_id": "1ce993fa-8b9a-4075-8b34-fa1c78066b51",
+          "preview": {
+            "id": "12",
+            "title": "FixturePlanning07b2f9Renamed",
+            "scope": "remaining",
+            "status": "active",
+            "version": "3ffc0c11199e17f80240c076d4513651464c91f100f11955bed2eecb323ec979",
+            "completed_sessions": 1,
+            "cancelling_sessions": 3,
+            "tasks": 3,
+            "events": 3,
+            "reminders": 10,
+            "queued_deliveries": 0
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "12",
+          "user_id": "9",
+          "title": "FixturePlanning07b2f9Renamed",
+          "description": null,
+          "goal": "học FixturePlanning07b2f9",
+          "status": "cancelled",
+          "total_sessions": 5,
+          "completed_sessions": 1,
+          "remaining_sessions": 0,
+          "cancelled_sessions": 4,
+          "progress_percent": 20,
+          "start_date": "2026-12-31",
+          "end_date": "2027-01-09",
+          "created_at": "2026-12-05T21:02:10.000Z",
+          "updated_at": "2026-12-05T21:02:21.000Z",
+          "sessions": [
+            {
+              "id": "70",
+              "task_id": "70",
+              "session_number": 1,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "completed",
+              "priority": "MEDIUM",
+              "progress_percent": 100,
+              "completed_at": "2026-12-05T21:02:12.000Z",
+              "updated_at": "2026-12-05T21:02:12.000Z"
+            },
+            {
+              "id": "71",
+              "task_id": "71",
+              "session_number": 2,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "cancelled",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:21.000Z"
+            },
+            {
+              "id": "72",
+              "task_id": "72",
+              "session_number": 3,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "cancelled",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:21.000Z"
+            },
+            {
+              "id": "73",
+              "task_id": "73",
+              "session_number": 4,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "cancelled",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:21.000Z"
+            },
+            {
+              "id": "74",
+              "task_id": "74",
+              "session_number": 5,
+              "title": "học FixturePlanning07b2f9",
+              "description": null,
+              "status": "cancelled",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-05T21:02:21.000Z"
+            }
+          ],
+          "queued_deliveries": 0
+        }
+      }
+    }
+  ],
+  "title": "FixturePlanning07b2f9",
+  "session": "acb37a821b62497e97f06bdfbce34755",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "db_before": {
+    "tables": 37,
+    "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+    "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b"
+  },
+  "fixture_plan_id": "12",
+  "create_readback": {
+    "id": "12",
+    "user_id": "9",
+    "title": "FixturePlanning07b2f9",
+    "description": null,
+    "goal": "học FixturePlanning07b2f9",
+    "status": "active",
+    "total_sessions": 5,
+    "completed_sessions": 0,
+    "remaining_sessions": 5,
+    "cancelled_sessions": 0,
+    "progress_percent": 0,
+    "start_date": "2026-12-30",
+    "end_date": "2027-01-05",
+    "created_at": "2026-12-05T21:02:10.000Z",
+    "updated_at": "2026-12-05T21:02:10.000Z",
+    "sessions": [
+      {
+        "id": "70",
+        "task_id": "70",
+        "session_number": 1,
+        "title": "học FixturePlanning07b2f9",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T21:02:10.000Z",
+        "due_at": "2026-12-30T11:45:00.000Z",
+        "event_id": "107",
+        "starts_at": "2026-12-30T11:00:00.000Z",
+        "ends_at": "2026-12-30T11:45:00.000Z"
+      },
+      {
+        "id": "71",
+        "task_id": "71",
+        "session_number": 2,
+        "title": "học FixturePlanning07b2f9",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T21:02:10.000Z",
+        "due_at": "2026-12-31T11:45:00.000Z",
+        "event_id": "108",
+        "starts_at": "2026-12-31T11:00:00.000Z",
+        "ends_at": "2026-12-31T11:45:00.000Z"
+      },
+      {
+        "id": "72",
+        "task_id": "72",
+        "session_number": 3,
+        "title": "học FixturePlanning07b2f9",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T21:02:10.000Z",
+        "due_at": "2027-01-01T11:45:00.000Z",
+        "event_id": "109",
+        "starts_at": "2027-01-01T11:00:00.000Z",
+        "ends_at": "2027-01-01T11:45:00.000Z"
+      },
+      {
+        "id": "73",
+        "task_id": "73",
+        "session_number": 4,
+        "title": "học FixturePlanning07b2f9",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T21:02:10.000Z",
+        "due_at": "2027-01-04T11:45:00.000Z",
+        "event_id": "110",
+        "starts_at": "2027-01-04T11:00:00.000Z",
+        "ends_at": "2027-01-04T11:45:00.000Z"
+      },
+      {
+        "id": "74",
+        "task_id": "74",
+        "session_number": 5,
+        "title": "học FixturePlanning07b2f9",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T21:02:10.000Z",
+        "due_at": "2027-01-05T11:45:00.000Z",
+        "event_id": "111",
+        "starts_at": "2027-01-05T11:00:00.000Z",
+        "ends_at": "2027-01-05T11:45:00.000Z"
+      }
+    ]
+  },
+  "progress_integration": {
+    "tables": 37,
+    "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+    "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b",
+    "progress": {
+      "completed": 1,
+      "total": 5,
+      "percent": 20,
+      "replay": true
+    },
+    "plan": {
+      "id": "12",
+      "user_id": "9",
+      "title": "FixturePlanning07b2f9",
+      "description": null,
+      "goal": "học FixturePlanning07b2f9",
+      "status": "active",
+      "total_sessions": 5,
+      "completed_sessions": 1,
+      "remaining_sessions": 4,
+      "cancelled_sessions": 0,
+      "progress_percent": 20,
+      "start_date": "2026-12-30",
+      "end_date": "2027-01-05",
+      "created_at": "2026-12-05T21:02:10.000Z",
+      "updated_at": "2026-12-05T21:02:12.000Z",
+      "sessions": [
+        {
+          "id": "70",
+          "task_id": "70",
+          "session_number": 1,
+          "title": "học FixturePlanning07b2f9",
+          "description": null,
+          "status": "completed",
+          "priority": "MEDIUM",
+          "progress_percent": 100,
+          "completed_at": "2026-12-05T21:02:12.000Z",
+          "updated_at": "2026-12-05T21:02:12.000Z"
+        },
+        {
+          "id": "71",
+          "task_id": "71",
+          "session_number": 2,
+          "title": "học FixturePlanning07b2f9",
+          "description": null,
+          "status": "pending",
+          "priority": "MEDIUM",
+          "progress_percent": 0,
+          "completed_at": null,
+          "updated_at": "2026-12-05T21:02:10.000Z"
+        },
+        {
+          "id": "72",
+          "task_id": "72",
+          "session_number": 3,
+          "title": "học FixturePlanning07b2f9",
+          "description": null,
+          "status": "pending",
+          "priority": "MEDIUM",
+          "progress_percent": 0,
+          "completed_at": null,
+          "updated_at": "2026-12-05T21:02:10.000Z"
+        },
+        {
+          "id": "73",
+          "task_id": "73",
+          "session_number": 4,
+          "title": "học FixturePlanning07b2f9",
+          "description": null,
+          "status": "pending",
+          "priority": "MEDIUM",
+          "progress_percent": 0,
+          "completed_at": null,
+          "updated_at": "2026-12-05T21:02:10.000Z"
+        },
+        {
+          "id": "74",
+          "task_id": "74",
+          "session_number": 5,
+          "title": "học FixturePlanning07b2f9",
+          "description": null,
+          "status": "pending",
+          "priority": "MEDIUM",
+          "progress_percent": 0,
+          "completed_at": null,
+          "updated_at": "2026-12-05T21:02:10.000Z"
+        }
+      ]
+    },
+    "tasks": [
+      {
+        "id": "70",
+        "user_id": "9",
+        "plan_id": "12",
+        "step_order": 1,
+        "status": "completed",
+        "progress_percent": 100,
+        "due_at": "2026-12-30T11:45:00.000Z",
+        "completed_at": "2026-12-05T21:02:12.000Z",
+        "deleted_at": null,
+        "result": {
+          "pa06_event_id": "107"
+        }
+      },
+      {
+        "id": "71",
+        "user_id": "9",
+        "plan_id": "12",
+        "step_order": 2,
+        "status": "pending",
+        "progress_percent": 0,
+        "due_at": "2026-12-31T11:45:00.000Z",
+        "completed_at": null,
+        "deleted_at": null,
+        "result": {
+          "pa06_event_id": "108"
+        }
+      },
+      {
+        "id": "72",
+        "user_id": "9",
+        "plan_id": "12",
+        "step_order": 3,
+        "status": "pending",
+        "progress_percent": 0,
+        "due_at": "2027-01-01T11:45:00.000Z",
+        "completed_at": null,
+        "deleted_at": null,
+        "result": {
+          "pa06_event_id": "109"
+        }
+      },
+      {
+        "id": "73",
+        "user_id": "9",
+        "plan_id": "12",
+        "step_order": 4,
+        "status": "pending",
+        "progress_percent": 0,
+        "due_at": "2027-01-04T11:45:00.000Z",
+        "completed_at": null,
+        "deleted_at": null,
+        "result": {
+          "pa06_event_id": "110"
+        }
+      },
+      {
+        "id": "74",
+        "user_id": "9",
+        "plan_id": "12",
+        "step_order": 5,
+        "status": "pending",
+        "progress_percent": 0,
+        "due_at": "2027-01-05T11:45:00.000Z",
+        "completed_at": null,
+        "deleted_at": null,
+        "result": {
+          "pa06_event_id": "111"
+        }
+      }
+    ],
+    "events": [
+      {
+        "id": "107",
+        "user_id": "9",
+        "title": "học FixturePlanning07b2f9",
+        "start_at": "2026-12-30T11:00:00.000Z",
+        "end_at": "2026-12-30T11:45:00.000Z",
+        "status": "scheduled",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      {
+        "id": "108",
+        "user_id": "9",
+        "title": "học FixturePlanning07b2f9",
+        "start_at": "2026-12-31T11:00:00.000Z",
+        "end_at": "2026-12-31T11:45:00.000Z",
+        "status": "scheduled",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      {
+        "id": "109",
+        "user_id": "9",
+        "title": "học FixturePlanning07b2f9",
+        "start_at": "2027-01-01T11:00:00.000Z",
+        "end_at": "2027-01-01T11:45:00.000Z",
+        "status": "scheduled",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      {
+        "id": "110",
+        "user_id": "9",
+        "title": "học FixturePlanning07b2f9",
+        "start_at": "2027-01-04T11:00:00.000Z",
+        "end_at": "2027-01-04T11:45:00.000Z",
+        "status": "scheduled",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      {
+        "id": "111",
+        "user_id": "9",
+        "title": "học FixturePlanning07b2f9",
+        "start_at": "2027-01-05T11:00:00.000Z",
+        "end_at": "2027-01-05T11:45:00.000Z",
+        "status": "scheduled",
+        "timezone": "Asia/Ho_Chi_Minh"
+      }
+    ],
+    "reminders": [
+      {
+        "id": "138",
+        "user_id": "9",
+        "task_id": null,
+        "title": "[PA-06:deadline:12:4320:2027-01-05T17:00:00.000Z] Kế hoạch FixturePlanning07b2f9, hạn 05/01/2027, còn 3 ngày.",
+        "remind_at": "2027-01-02T17:00:00.000Z",
+        "advance_minutes": 4320,
+        "status": "scheduled"
+      },
+      {
+        "id": "139",
+        "user_id": "9",
+        "task_id": null,
+        "title": "[PA-06:deadline:12:1440:2027-01-05T17:00:00.000Z] Kế hoạch FixturePlanning07b2f9, hạn 05/01/2027, còn 1 ngày.",
+        "remind_at": "2027-01-04T17:00:00.000Z",
+        "advance_minutes": 1440,
+        "status": "scheduled"
+      }
+    ],
+    "deliveries": [
+      {
+        "reminder_id": "138",
+        "delivery_channel": "WEB",
+        "status": "pending",
+        "attempt_count": 0
+      },
+      {
+        "reminder_id": "138",
+        "delivery_channel": "VOICE",
+        "status": "pending",
+        "attempt_count": 0
+      },
+      {
+        "reminder_id": "139",
+        "delivery_channel": "WEB",
+        "status": "pending",
+        "attempt_count": 0
+      },
+      {
+        "reminder_id": "139",
+        "delivery_channel": "VOICE",
+        "status": "pending",
+        "attempt_count": 0
+      }
+    ]
+  },
+  "db_after": {
+    "tables": 37,
+    "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+    "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b",
+    "plan": {
+      "id": "12",
+      "user_id": "9",
+      "title": "FixturePlanning07b2f9Renamed",
+      "description": null,
+      "goal": "học FixturePlanning07b2f9",
+      "status": "cancelled",
+      "total_sessions": 5,
+      "completed_sessions": 1,
+      "remaining_sessions": 0,
+      "cancelled_sessions": 4,
+      "progress_percent": 20,
+      "start_date": "2026-12-31",
+      "end_date": "2027-01-09",
+      "created_at": "2026-12-05T21:02:10.000Z",
+      "updated_at": "2026-12-05T21:02:21.000Z",
+      "sessions": [
+        {
+          "id": "70",
+          "task_id": "70",
+          "session_number": 1,
+          "title": "học FixturePlanning07b2f9",
+          "description": null,
+          "status": "completed",
+          "priority": "MEDIUM",
+          "progress_percent": 100,
+          "completed_at": "2026-12-05T21:02:12.000Z",
+          "updated_at": "2026-12-05T21:02:12.000Z"
+        },
+        {
+          "id": "71",
+          "task_id": "71",
+          "session_number": 2,
+          "title": "học FixturePlanning07b2f9",
+          "description": null,
+          "status": "cancelled",
+          "priority": "MEDIUM",
+          "progress_percent": 0,
+          "completed_at": null,
+          "updated_at": "2026-12-05T21:02:21.000Z"
+        },
+        {
+          "id": "72",
+          "task_id": "72",
+          "session_number": 3,
+          "title": "học FixturePlanning07b2f9",
+          "description": null,
+          "status": "cancelled",
+          "priority": "MEDIUM",
+          "progress_percent": 0,
+          "completed_at": null,
+          "updated_at": "2026-12-05T21:02:21.000Z"
+        },
+        {
+          "id": "73",
+          "task_id": "73",
+          "session_number": 4,
+          "title": "học FixturePlanning07b2f9",
+          "description": null,
+          "status": "cancelled",
+          "priority": "MEDIUM",
+          "progress_percent": 0,
+          "completed_at": null,
+          "updated_at": "2026-12-05T21:02:21.000Z"
+        },
+        {
+          "id": "74",
+          "task_id": "74",
+          "session_number": 5,
+          "title": "học FixturePlanning07b2f9",
+          "description": null,
+          "status": "cancelled",
+          "priority": "MEDIUM",
+          "progress_percent": 0,
+          "completed_at": null,
+          "updated_at": "2026-12-05T21:02:21.000Z"
+        }
+      ]
+    },
+    "tasks": [
+      {
+        "id": "70",
+        "user_id": "9",
+        "plan_id": "12",
+        "step_order": 1,
+        "status": "completed",
+        "progress_percent": 100,
+        "due_at": "2026-12-30T11:45:00.000Z",
+        "completed_at": "2026-12-05T21:02:12.000Z",
+        "deleted_at": null,
+        "result": {
+          "pa06_event_id": "107"
+        }
+      },
+      {
+        "id": "71",
+        "user_id": "9",
+        "plan_id": "12",
+        "step_order": 2,
+        "status": "cancelled",
+        "progress_percent": 0,
+        "due_at": "2026-12-31T11:45:00.000Z",
+        "completed_at": null,
+        "deleted_at": null,
+        "result": {
+          "pa06_event_id": "108"
+        }
+      },
+      {
+        "id": "72",
+        "user_id": "9",
+        "plan_id": "12",
+        "step_order": 3,
+        "status": "cancelled",
+        "progress_percent": 0,
+        "due_at": "2027-01-04T11:45:00.000Z",
+        "completed_at": null,
+        "deleted_at": null,
+        "result": {
+          "pa06_event_id": "109"
+        }
+      },
+      {
+        "id": "73",
+        "user_id": "9",
+        "plan_id": "12",
+        "step_order": 4,
+        "status": "cancelled",
+        "progress_percent": 0,
+        "due_at": "2027-01-05T11:45:00.000Z",
+        "completed_at": null,
+        "deleted_at": null,
+        "result": {
+          "pa06_event_id": "110"
+        }
+      },
+      {
+        "id": "74",
+        "user_id": "9",
+        "plan_id": "12",
+        "step_order": 5,
+        "status": "cancelled",
+        "progress_percent": 0,
+        "due_at": "2027-01-06T11:45:00.000Z",
+        "completed_at": null,
+        "deleted_at": null,
+        "result": {
+          "pa06_event_id": "111"
+        }
+      },
+      {
+        "id": "75",
+        "user_id": "9",
+        "plan_id": "12",
+        "step_order": 6,
+        "status": "pending",
+        "progress_percent": 0,
+        "due_at": "2026-12-31T11:45:00.000Z",
+        "completed_at": null,
+        "deleted_at": "2026-12-05T21:02:19.000Z",
+        "result": {
+          "pa06_event_id": "112"
+        }
+      }
+    ],
+    "events": [
+      {
+        "id": "107",
+        "user_id": "9",
+        "title": "học FixturePlanning07b2f9",
+        "start_at": "2026-12-30T11:00:00.000Z",
+        "end_at": "2026-12-30T11:45:00.000Z",
+        "status": "scheduled",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      {
+        "id": "108",
+        "user_id": "9",
+        "title": "học FixturePlanning07b2f9",
+        "start_at": "2026-12-31T11:00:00.000Z",
+        "end_at": "2026-12-31T11:45:00.000Z",
+        "status": "cancelled",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      {
+        "id": "109",
+        "user_id": "9",
+        "title": "học FixturePlanning07b2f9",
+        "start_at": "2027-01-04T11:00:00.000Z",
+        "end_at": "2027-01-04T11:45:00.000Z",
+        "status": "cancelled",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      {
+        "id": "110",
+        "user_id": "9",
+        "title": "học FixturePlanning07b2f9",
+        "start_at": "2027-01-05T11:00:00.000Z",
+        "end_at": "2027-01-05T11:45:00.000Z",
+        "status": "cancelled",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      {
+        "id": "111",
+        "user_id": "9",
+        "title": "học FixturePlanning07b2f9",
+        "start_at": "2027-01-06T11:00:00.000Z",
+        "end_at": "2027-01-06T11:45:00.000Z",
+        "status": "cancelled",
+        "timezone": "Asia/Ho_Chi_Minh"
+      },
+      {
+        "id": "112",
+        "user_id": "9",
+        "title": "học FixturePlanning07b2f9",
+        "start_at": "2026-12-31T11:00:00.000Z",
+        "end_at": "2026-12-31T11:45:00.000Z",
+        "status": "cancelled",
+        "timezone": "Asia/Ho_Chi_Minh"
+      }
+    ],
+    "reminders": [
+      {
+        "id": "138",
+        "user_id": "9",
+        "task_id": null,
+        "title": "[PA-06:deadline:12:4320:2027-01-05T17:00:00.000Z] Kế hoạch FixturePlanning07b2f9, hạn 05/01/2027, còn 3 ngày.",
+        "remind_at": "2027-01-02T17:00:00.000Z",
+        "advance_minutes": 4320,
+        "status": "cancelled"
+      },
+      {
+        "id": "139",
+        "user_id": "9",
+        "task_id": null,
+        "title": "[PA-06:deadline:12:1440:2027-01-05T17:00:00.000Z] Kế hoạch FixturePlanning07b2f9, hạn 05/01/2027, còn 1 ngày.",
+        "remind_at": "2027-01-04T17:00:00.000Z",
+        "advance_minutes": 1440,
+        "status": "cancelled"
+      },
+      {
+        "id": "140",
+        "user_id": "9",
+        "task_id": null,
+        "title": "[PA-06:deadline:12:4320:2027-01-09T17:00:00.000Z] Kế hoạch FixturePlanning07b2f9, hạn 09/01/2027, còn 3 ngày.",
+        "remind_at": "2027-01-06T17:00:00.000Z",
+        "advance_minutes": 4320,
+        "status": "cancelled"
+      },
+      {
+        "id": "141",
+        "user_id": "9",
+        "task_id": null,
+        "title": "[PA-06:deadline:12:1440:2027-01-09T17:00:00.000Z] Kế hoạch FixturePlanning07b2f9, hạn 09/01/2027, còn 1 ngày.",
+        "remind_at": "2027-01-08T17:00:00.000Z",
+        "advance_minutes": 1440,
+        "status": "cancelled"
+      }
+    ],
+    "deliveries": [
+      {
+        "reminder_id": "138",
+        "delivery_channel": "WEB",
+        "status": "cancelled",
+        "attempt_count": 0
+      },
+      {
+        "reminder_id": "138",
+        "delivery_channel": "VOICE",
+        "status": "cancelled",
+        "attempt_count": 0
+      },
+      {
+        "reminder_id": "139",
+        "delivery_channel": "WEB",
+        "status": "cancelled",
+        "attempt_count": 0
+      },
+      {
+        "reminder_id": "139",
+        "delivery_channel": "VOICE",
+        "status": "cancelled",
+        "attempt_count": 0
+      },
+      {
+        "reminder_id": "140",
+        "delivery_channel": "WEB",
+        "status": "cancelled",
+        "attempt_count": 0
+      },
+      {
+        "reminder_id": "140",
+        "delivery_channel": "VOICE",
+        "status": "cancelled",
+        "attempt_count": 0
+      },
+      {
+        "reminder_id": "141",
+        "delivery_channel": "WEB",
+        "status": "cancelled",
+        "attempt_count": 0
+      },
+      {
+        "reminder_id": "141",
+        "delivery_channel": "VOICE",
+        "status": "cancelled",
+        "attempt_count": 0
+      }
+    ]
+  },
+  "cancel_readback": {
+    "id": "12",
+    "user_id": "9",
+    "title": "FixturePlanning07b2f9Renamed",
+    "description": null,
+    "goal": "học FixturePlanning07b2f9",
+    "status": "cancelled",
+    "total_sessions": 5,
+    "completed_sessions": 1,
+    "remaining_sessions": 0,
+    "cancelled_sessions": 4,
+    "progress_percent": 20,
+    "start_date": "2026-12-31",
+    "end_date": "2027-01-09",
+    "created_at": "2026-12-05T21:02:10.000Z",
+    "updated_at": "2026-12-05T21:02:21.000Z",
+    "sessions": [
+      {
+        "id": "70",
+        "task_id": "70",
+        "session_number": 1,
+        "title": "học FixturePlanning07b2f9",
+        "description": null,
+        "status": "completed",
+        "priority": "MEDIUM",
+        "progress_percent": 100,
+        "completed_at": "2026-12-05T21:02:12.000Z",
+        "updated_at": "2026-12-05T21:02:12.000Z",
+        "due_at": "2026-12-30T11:45:00.000Z",
+        "event_id": "107",
+        "starts_at": "2026-12-30T11:00:00.000Z",
+        "ends_at": "2026-12-30T11:45:00.000Z"
+      },
+      {
+        "id": "71",
+        "task_id": "71",
+        "session_number": 2,
+        "title": "học FixturePlanning07b2f9",
+        "description": null,
+        "status": "cancelled",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T21:02:21.000Z",
+        "due_at": "2026-12-31T11:45:00.000Z"
+      },
+      {
+        "id": "72",
+        "task_id": "72",
+        "session_number": 3,
+        "title": "học FixturePlanning07b2f9",
+        "description": null,
+        "status": "cancelled",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T21:02:21.000Z",
+        "due_at": "2027-01-04T11:45:00.000Z"
+      },
+      {
+        "id": "73",
+        "task_id": "73",
+        "session_number": 4,
+        "title": "học FixturePlanning07b2f9",
+        "description": null,
+        "status": "cancelled",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T21:02:21.000Z",
+        "due_at": "2027-01-05T11:45:00.000Z"
+      },
+      {
+        "id": "74",
+        "task_id": "74",
+        "session_number": 5,
+        "title": "học FixturePlanning07b2f9",
+        "description": null,
+        "status": "cancelled",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T21:02:21.000Z",
+        "due_at": "2027-01-06T11:45:00.000Z"
+      }
+    ]
+  },
+  "status": "PASS_INTEGRATION",
+  "http_trace": [
+    [
+      "planning.context",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "planning.context",
+      200
+    ],
+    [
+      "planning.commit",
+      201
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "planning.context",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "planning.context",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ]
+  ]
+}

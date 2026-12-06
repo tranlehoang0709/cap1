@@ -27,7 +27,7 @@ class MemoryOperation(StrictModel):
     query: str | None = None
     mode: Literal['replace', 'append'] | None = None
     stage: Literal['PROPOSED', 'PROHIBITED', 'CLARIFICATION', 'LOOKUP', 'SELECT_SCOPE',
-                   'SELECT_MODE', 'READBACK', 'CONFIRMED', 'ACKNOWLEDGED'] = 'PROPOSED'
+                   'SELECT_MODE', 'READBACK', 'CONFIRMED', 'ACKNOWLEDGED', 'UNSUPPORTED'] = 'PROPOSED'
     candidates: list[MemoryRecord] = Field(default_factory=list, repr=False)
     selected_ids: list[str] = Field(default_factory=list)
     lookup_operation_id: str | None = None
@@ -149,6 +149,12 @@ class MemoryWorkflowMixin:
         if failed:
             wf.state, wf.code = 'BLOCKED', failed.result.code
             return
+        if any(op.stage == 'UNSUPPORTED' for op in wf.memory_operations):
+            wf.state, wf.code = 'BLOCKED', 'MEMORY_PREFERENCE_UPDATE_UNSUPPORTED'
+            wf.questions = [
+                'Sở thích không thể cập nhật. Nếu không còn thích mục này, hãy xóa đúng sở thích đó; sở thích khác vẫn được giữ. Bạn có thể thêm sở thích mới riêng.'
+            ]
+            return
         prohibited = any(o.stage == 'PROHIBITED' for o in wf.memory_operations)
         tools = {'memory.create' if o.action == 'propose' else 'memory.' + o.action for o in wf.memory_operations}
         if any(o.action in ('update', 'delete') for o in wf.memory_operations):
@@ -215,10 +221,15 @@ class MemoryWorkflowMixin:
                 raise ValueError('Select only verified memory records')
             if op.action == 'update' and len(record_ids) != 1:
                 raise ValueError('Update one exact memory record')
-            if mode not in (None, 'append', 'replace'):
-                raise ValueError('Unknown memory update mode')
-            op.selected_ids, op.mode = list(record_ids), mode
-            op.readback_revision = None
+            selected = [record for record in op.candidates if record.id in record_ids]
+            if op.action == 'update' and any(record.category == 'preference' for record in selected):
+                op.stage = 'UNSUPPORTED'
+                op.selected_ids, op.mode = [], None
+            else:
+                if mode not in (None, 'append', 'replace'):
+                    raise ValueError('Unknown memory update mode')
+                op.selected_ids, op.mode = list(record_ids), mode
+                op.readback_revision = None
             wf.revision += 1
             self._memory_refresh(wf)
         return await self.store.get(workflow_id, context)

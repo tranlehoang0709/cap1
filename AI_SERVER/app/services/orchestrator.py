@@ -538,6 +538,11 @@ class AIOrchestrator:
                 native_options = ({'tools': self.native_tools, 'tool_handler': self.native_tool_handler,
                                    'tool_choice': self.native_tool_choice}
                                   if self.native_tools else {})
+                pending=getattr(turn.audio.context,'native_pending_snapshot',None)
+                if pending and self.native_tools and self.native_tool_choice=='required':
+                    from app.personal_assistant.tool_registry import native_pending_context
+                    import json
+                    native_options['pending_context']=json.dumps(native_pending_context(pending),ensure_ascii=False)
                 texts = runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt,
                                       turn.audio.context, **native_options)
             phase = "playback" if direct is not None else "chat_playback"

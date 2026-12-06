@@ -1,0 +1,171 @@
+[
+  {
+    "case": "confirm",
+    "input": "Xác nhận yêu cầu",
+    "calls": [
+      {
+        "name": "clarification_request",
+        "arguments": "{\"text\":\"Bạn muốn tôi xác nhận yêu cầu nào ạ? Bạn có thể cung cấp thêm chi tiết được không?\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "clarification_request",
+        "reply": "Bạn muốn tôi xác nhận yêu cầu nào ạ? Bạn có thể cung cấp thêm chi tiết được không?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Bạn muốn tôi xác nhận yêu cầu nào ạ? Bạn có thể cung cấp thêm chi tiết được không?",
+    "complete": true,
+    "elapsed_s": 38.16891029999988,
+    "inferences": 1,
+    "ttft_s": [
+      35.413487799999984
+    ],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "title": "kiểm tra đề xuất",
+        "starts_at": "2026-12-08T13:00:00+07:00",
+        "ends_at": "2026-12-08T14:00:00+07:00",
+        "state": "WAITING_CONFIRMATION",
+        "pending_id": "f174a4a1-a33d-4740-8012-39c33c206bd1"
+      }
+    ]
+  },
+  {
+    "case": "decline",
+    "input": "Tôi không chấp nhận phương án này",
+    "calls": [
+      {
+        "name": "clarification_request",
+        "arguments": "{\"text\":\"Bạn không chấp nhận phương án nào vậy? Để tôi có thể hỗ trợ bạn tốt hơn.\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "clarification_request",
+        "reply": "Bạn không chấp nhận phương án nào vậy? Để tôi có thể hỗ trợ bạn tốt hơn.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Bạn không chấp nhận phương án nào vậy? Để tôi có thể hỗ trợ bạn tốt hơn.",
+    "complete": true,
+    "elapsed_s": 25.461808599999813,
+    "inferences": 1,
+    "ttft_s": [
+      23.109770100000105
+    ],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "title": "kiểm tra đề xuất",
+        "starts_at": "2026-12-08T13:00:00+07:00",
+        "ends_at": "2026-12-08T14:00:00+07:00",
+        "state": "WAITING_CONFIRMATION",
+        "pending_id": "9583e528-1613-4fd0-bc19-267137b543a5"
+      }
+    ]
+  },
+  {
+    "case": "query",
+    "input": "Bạn đọc lại đề xuất giúp tôi",
+    "calls": [
+      {
+        "name": "pending_response",
+        "arguments": "{\"kind\":\"explain\"}"
+      }
+    ],
+    "workflow": [],
+    "error": "LLMError",
+    "error_code": "provider_error",
+    "elapsed_s": 25.383664100000033,
+    "inferences": 1,
+    "ttft_s": [
+      24.67749360000016
+    ],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "title": "kiểm tra đề xuất",
+        "starts_at": "2026-12-08T13:00:00+07:00",
+        "ends_at": "2026-12-08T14:00:00+07:00",
+        "state": "WAITING_CONFIRMATION",
+        "pending_id": "63900633-d84f-4792-8b80-e21ef20320eb"
+      }
+    ]
+  },
+  {
+    "case": "ambiguous",
+    "input": "Tôi chưa quyết định",
+    "calls": [
+      {
+        "name": "clarification_request",
+        "arguments": "{\"text\":\"Bạn chưa quyết định về vấn đề gì ạ? Để tôi có thể hỗ trợ bạn tốt hơn.\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "clarification_request",
+        "reply": "Bạn chưa quyết định về vấn đề gì ạ? Để tôi có thể hỗ trợ bạn tốt hơn.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Bạn chưa quyết định về vấn đề gì ạ? Để tôi có thể hỗ trợ bạn tốt hơn.",
+    "complete": true,
+    "elapsed_s": 26.139583399999992,
+    "inferences": 1,
+    "ttft_s": [
+      23.758107699999982
+    ],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "title": "kiểm tra đề xuất",
+        "starts_at": "2026-12-08T13:00:00+07:00",
+        "ends_at": "2026-12-08T14:00:00+07:00",
+        "state": "WAITING_CONFIRMATION",
+        "pending_id": "c60f8255-3611-496d-8883-29418ea0e2a2"
+      }
+    ]
+  }
+]

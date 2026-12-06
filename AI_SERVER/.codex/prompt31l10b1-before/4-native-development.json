@@ -1,0 +1,12 @@
+{
+  "userId": "9",
+  "deviceId": "6",
+  "mode": "development",
+  "scopes": [
+    "event.create"
+  ],
+  "allowReconnect": true,
+  "expiresAt": "2026-12-06T02:10:11.610045+00:00",
+  "nativeToolChoice": "required",
+  "reminderDelivery": true
+}

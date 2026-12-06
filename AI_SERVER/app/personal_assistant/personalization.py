@@ -361,6 +361,7 @@ use chỉ khi đủ rõ, nhất quán và có thể dùng cho yêu cầu hiện 
                 (analysis and analysis.operations and all(o.feature == 'PA-04' for o in analysis.operations)
                  and any(o.action in ('update', 'delete') for o in analysis.operations))):
             from app.personal_assistant.dialogue import DialogueManager
+            from app.personal_assistant.confirmation import ConfirmationKind, classify_confirmation
             understanding = IntentUnderstanding(self.adapter)
 
             class CurrentUnderstanding:
@@ -370,9 +371,35 @@ use chỉ khi đủ rõ, nhất quán và có thể dùng cho yêu cầu hiện 
                     return analysis if analysis is not None else await understanding.analyze(*args, **kwargs)
 
             manager = DialogueManager(CurrentUnderstanding(), self.workflows)
+            classified_confirmation = None
+            semantic_confirmation = None
+            resolved_confirmation_scope = None
+            if active_pending:
+                classified_confirmation = classify_confirmation(content)
+                if classified_confirmation != ConfirmationKind.OTHER:
+                    # A Local Chat pending record is already owner/session scoped
+                    # to this Memory workflow, so its concise control is bound
+                    # to that pending operation rather than Calendar.
+                    resolved_confirmation_scope = 'memory'
+                else:
+                    pending_operations = [op for op in pending.analysis.operations
+                        if op.feature == 'PA-04' and op.action in ('update', 'delete')]
+                    pending_operation = ('memory.' + pending_operations[0].action
+                        if len(pending_operations) == 1 else 'memory.workflow')
+                    try:
+                        semantic_confirmation = await understanding.analyze_confirmation(
+                            content, key=key, pending_domain='memory',
+                            pending_operation=pending_operation, context=request_context)
+                    except Exception:
+                        # Failed interpretation carries no consent. DialogueManager
+                        # may still ask for clarification, but cannot execute a write.
+                        semantic_confirmation = None
             dialogue = await manager.turn(content, key=key,
                 timezone=pending.analysis.timezone if pending else analysis.timezone,
-                context=request_context, pending=pending, history=history)
+                context=request_context, pending=pending, history=history,
+                classified_confirmation=classified_confirmation,
+                semantic_confirmation=semantic_confirmation,
+                resolved_confirmation_scope=resolved_confirmation_scope)
             analysis = dialogue.analysis
         selection = await self.engine.prepare(content, context, analysis, request_context)
         action, handoff = memory_handoff(analysis)

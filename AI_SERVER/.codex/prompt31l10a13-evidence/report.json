@@ -1,0 +1,779 @@
+{
+  "status": "READY_FOR_DEVICE_TEST; Required Native CREATE E2E NOT PASSED",
+  "tests": {
+    "passed": 128,
+    "xfail": 3,
+    "failed": 0,
+    "scope": "targeted; not full regression"
+  },
+  "live": [
+    {
+      "case": "missing",
+      "input": "Hello Tạo lịch cho tao lịch tập thể dục Từ 7 giờ đến 8 giờ mỗi ngày kéo dài 7 ngày bắt đầu từ ngày mai",
+      "calls": [
+        {
+          "name": "event_create_proposal",
+          "arguments": "{\"period_text\":\"bắt đầu từ ngày mai, kéo dài 7 ngày\",\"query\":\"lịch tập thể dục\",\"title\":\"Tập thể dục\"}"
+        }
+      ],
+      "workflow": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Lịch bắt đầu lúc mấy giờ, buổi nào?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "reply": "Lịch bắt đầu lúc mấy giờ, buổi nào?",
+      "complete": true,
+      "elapsed_s": 23.037685799999963,
+      "inferences": 1,
+      "ttft_s": [
+        19.180690700000014
+      ],
+      "http_trace": [],
+      "drafts": [
+        {
+          "state": "COLLECTING_INFO",
+          "title": "tập thể dục"
+        }
+      ],
+      "followup": {
+        "input": "Buổi sáng.",
+        "reply": "Lịch tập thể dục hằng ngày, ngày mai, từ 7 giờ đến 8 giờ, đến ngày 2026-12-12, 7 buổi. Bạn xác nhận lưu chứ?",
+        "inferences": 0,
+        "elapsed_s": 0.5318393999998534,
+        "drafts": [
+          {
+            "state": "WAITING_CONFIRMATION",
+            "title": "tập thể dục",
+            "starts_at": "2026-12-06T07:00:00+07:00",
+            "ends_at": "2026-12-06T08:00:00+07:00",
+            "recurrence_rule": "FREQ=DAILY;UNTIL=20261212T165959Z",
+            "pending_id": "705e6fee-1e8f-4c16-8f51-dca95d5f5ff4"
+          }
+        ]
+      },
+      "decline": "Đã dừng yêu cầu đang chờ."
+    },
+    {
+      "case": "single",
+      "input": "Tạo lịch đọc tài liệu ngày 19/12/2026 từ 19 giờ đến 20 giờ",
+      "calls": [
+        {
+          "name": "event_create_proposal",
+          "arguments": "{\"period_text\":\"ngày 19/12/2026\",\"query\":\"đọc tài liệu\",\"title\":\"Đọc tài liệu\"}"
+        }
+      ],
+      "workflow": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Lịch đọc tài liệu, ngày 19 tháng 12, từ 19 giờ đến 20 giờ. Bạn xác nhận lưu chứ?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "reply": "Lịch đọc tài liệu, ngày 19 tháng 12, từ 19 giờ đến 20 giờ. Bạn xác nhận lưu chứ?",
+      "complete": true,
+      "elapsed_s": 23.315985499999897,
+      "inferences": 1,
+      "ttft_s": [
+        19.536297800000057
+      ],
+      "http_trace": [
+        [
+          "event.check_conflict",
+          201
+        ],
+        [
+          "event-prepare",
+          201
+        ]
+      ],
+      "drafts": [
+        {
+          "state": "WAITING_CONFIRMATION",
+          "starts_at": "2026-12-19T19:00:00+07:00",
+          "ends_at": "2026-12-19T20:00:00+07:00",
+          "title": "đọc tài liệu",
+          "pending_id": "0a163216-7995-42e0-bb91-30f44e25b150"
+        }
+      ]
+    }
+  ],
+  "mysql": {
+    "time": "2026-12-05T04:38:34.596Z",
+    "session": "a27f4234cbfd45569e61f4b58d7538ae",
+    "owner": "9",
+    "device": "6",
+    "tableCount": 37,
+    "deviceEvents": [
+      {
+        "id": 89,
+        "title": "học tiếng Anh",
+        "start_at": "2026-12-06 02:00:00",
+        "end_at": "2026-12-06 03:00:00",
+        "recurrence_rule": null,
+        "voice_mutation_receipts": {
+          "9e680dfa7708531ef728568ff1531b1fc85770851d913d0febe0bec47fce13c1": {
+            "status": "committed",
+            "user_id": "9",
+            "device_id": "6",
+            "operation": "create",
+            "session_id": "62fde6851d824812b2c632fc3ba16c6c",
+            "payload_hash": "c6088d7b685ecfd949372fcee7f11d8b10646d7f474abc5af96cd8de941b88f6"
+          }
+        }
+      }
+    ]
+  },
+  "changes": [
+    {
+      "file": "app/personal_assistant/semantic_roles.py",
+      "kind": "production",
+      "added": 19,
+      "deleted": 5,
+      "sha256": "f2d3ec70f5076cfcc494e45b4a74cf9db196dbbf876b4d0856752d1edbe36d10",
+      "functions": [
+        {
+          "function": "grounded_native_value",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "file": "app/personal_assistant/tool_registry.py",
+      "kind": "production",
+      "added": 18,
+      "deleted": 5,
+      "sha256": "1fc78950b6c3a6c2398f94fa53327a1d34eb311680c49322e221513a5f4b540f",
+      "functions": [
+        {
+          "function": "native_tool_analysis",
+          "line": 256
+        }
+      ]
+    },
+    {
+      "file": "app/services/calendar_voice.py",
+      "kind": "production",
+      "added": 82,
+      "deleted": 5,
+      "sha256": "32a76b4b4f6581c7784d2e907b4eb4791bf17dffd561aaea3e933e6dd68ad85d",
+      "functions": [
+        {
+          "function": "recover_unconfirmed_create",
+          "line": 3001
+        },
+        {
+          "function": "start_recovered_create",
+          "line": 3025
+        },
+        {
+          "function": "_apply_calendar_patch",
+          "line": 3039
+        },
+        {
+          "function": "grounded_clock_annotation",
+          "line": 3314
+        },
+        {
+          "function": "_parse",
+          "line": 3407
+        },
+        {
+          "function": "_missing",
+          "line": 3681
+        },
+        {
+          "function": "_ask_missing",
+          "line": 3689
+        },
+        {
+          "function": "_handle",
+          "line": 3752
+        }
+      ]
+    },
+    {
+      "file": "app/services/live_local.py",
+      "kind": "production",
+      "added": 15,
+      "deleted": 2,
+      "sha256": "d46df90aa30939d85c8ad25599cacbbc6a10fe18fe36e8600b0441cbfb19dbf0",
+      "functions": [
+        {
+          "function": "handle_native_tool_calls",
+          "line": 2080
+        }
+      ]
+    },
+    {
+      "file": "tests/test_argument_recovery_31l10a13.py",
+      "kind": "test",
+      "added": 132,
+      "deleted": 0,
+      "sha256": "b6379771d7e3b74cc7f6d7cd83829d3bc76d3fd08758797d1195f685b2a6b47f",
+      "functions": [
+        {
+          "function": "request",
+          "line": 18
+        },
+        {
+          "function": "call",
+          "line": 22
+        },
+        {
+          "function": "test_composite_title_uses_original_temporal_evidence",
+          "line": 30
+        },
+        {
+          "function": "test_no_unverified_annotation_is_discarded",
+          "line": 36
+        },
+        {
+          "function": "test_validation_failure_retains_unconfirmed_user_evidence",
+          "line": 40
+        },
+        {
+          "function": "test_followup_finishes_existing_draft_without_repeating_title_or_date",
+          "line": 63
+        },
+        {
+          "function": "test_recovery_does_not_replace_pending_or_cross_session",
+          "line": 94
+        },
+        {
+          "function": "test_annotation_does_not_supply_period_or_reverse_time",
+          "line": 109
+        },
+        {
+          "function": "test_unclear_recurrence_preserves_verified_date_and_asks_recurrence",
+          "line": 112
+        },
+        {
+          "function": "run",
+          "line": 41
+        },
+        {
+          "function": "run",
+          "line": 64
+        },
+        {
+          "function": "run",
+          "line": 113
+        },
+        {
+          "function": "execute",
+          "line": 46
+        },
+        {
+          "function": "execute",
+          "line": 70
+        },
+        {
+          "function": "prepare_confirmation",
+          "line": 74
+        }
+      ]
+    }
+  ],
+  "runtime": {
+    "capture": {
+      "file": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\native-dev\\business-capture\\capture-20261205T043748Z-0b0a1755\\turn.jsonl",
+      "created_at": "2026-12-05T04:37:48.029824+00:00",
+      "capture_seconds": 3600,
+      "max_turns": 20,
+      "retention_seconds": 86400,
+      "pid": 22372
+    },
+    "session": {
+      "owner": "9",
+      "device": "6",
+      "session": "a27f4234cbfd45569e61f4b58d7538ae",
+      "websocket_session": "7a4688a572f34af9b60913e07a1befb3",
+      "grants": [
+        {
+          "userId": "9",
+          "deviceId": "6",
+          "sessionId": "a27f4234cbfd45569e61f4b58d7538ae",
+          "expiresAt": "2026-12-06T02:10:11.610045+00:00",
+          "mode": "development",
+          "allowReconnect": true,
+          "scopes": [
+            "event.create"
+          ]
+        }
+      ]
+    }
+  },
+  "device_conversations": [
+    {
+      "time": "2026-12-05T04:24:23.378630+00:00",
+      "session": "63b8c33caea1490186daaea631fbe5f0",
+      "turn": "ab6df1fc7c864bceb8e13a8c67715675",
+      "stt": "Hello! Tạo lịch tập thể dục mỗi sáng từ 6 giờ sáng đến 7 giờ sáng trong 7 ngày, bắt đầu từ ngày mai.",
+      "tools": [
+        {
+          "tool": "event_create_proposal",
+          "arguments": {
+            "period_text": "Bắt đầu từ ngày mai và lặp lại trong 7 ngày",
+            "query": "Tập thể dục mỗi sáng từ 6 giờ đến 7 giờ.",
+            "title": "Tập thể dục"
+          }
+        }
+      ],
+      "validation": [
+        "rejected"
+      ],
+      "backend": [
+        {
+          "tool": "event.check_conflict",
+          "elapsed_ms": 282.73269999999684,
+          "status": "SUCCESS"
+        }
+      ],
+      "responses": [
+        "Khung giờ này trùng lịch.",
+        "Có 6/7 buổi trùng.",
+        "Chuỗi kết thúc ngày 2026-12-12.",
+        "Tỷ lệ trùng vượt 30%.",
+        "Bạn nên chọn khung giờ khác.",
+        "Bạn có muốn lưu lịch tập thể dục ngày mai, từ 6 giờ đến 7 giờ dù trùng không?"
+      ],
+      "latency": [
+        {
+          "stage": "native.provider_done",
+          "elapsed_ms": 51996.90410000017
+        }
+      ],
+      "parser": [
+        {
+          "reason": "parsed",
+          "fields": {
+            "title": null,
+            "starts_at": "2026-12-06T06:00:00+07:00",
+            "ends_at": "2026-12-06T07:00:00+07:00",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "repeat_frequency": "DAILY",
+            "repeat_until": "2026-12-12",
+            "date": "2026-12-06"
+          }
+        },
+        {
+          "reason": "parsed",
+          "fields": {
+            "title": null,
+            "starts_at": "2026-12-06T06:00:00+07:00",
+            "ends_at": "2026-12-06T07:00:00+07:00",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "repeat_frequency": "DAILY",
+            "repeat_until": "2026-12-12",
+            "date": "2026-12-06"
+          }
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "workflow": [
+        {
+          "status": "validation_error",
+          "reply": "Khung giờ này trùng lịch. Có 6/7 buổi trùng. Chuỗi kết thúc ngày 2026-12-12. Tỷ lệ trùng vượt 30%. Bạn nên chọn khung giờ khác. Bạn có muốn lưu lịch tập thể dục ngày mai, từ 6 giờ đến 7 giờ dù trùng không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:25:53.118277+00:00",
+      "session": "63b8c33caea1490186daaea631fbe5f0",
+      "turn": "c60fe74b82a94567890da92c448ad47a",
+      "stt": "Hãy tạo lời học tiếng Anh, mẫu tối, lúc 10h-11h, kéo dài 7 ngày, bắt đầu từ ngày mai.",
+      "tools": [],
+      "validation": [],
+      "backend": [],
+      "responses": [
+        "Bạn muốn lưu lịch dù trùng, đổi giờ hay từ chối lịch nháp?"
+      ],
+      "latency": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 4993.55700000001,
+          "code": "timeout"
+        }
+      ],
+      "parser": [],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:26:16.501789+00:00",
+      "session": "63b8c33caea1490186daaea631fbe5f0",
+      "turn": "fc454ab4dbf44c9b9aead2562abe5fe3",
+      "stt": "Hello! Lưu lịch!",
+      "tools": [],
+      "validation": [],
+      "backend": [],
+      "responses": [
+        "Bạn muốn lưu lịch dù trùng, đổi giờ hay từ chối lịch nháp?"
+      ],
+      "latency": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 4996.60340000014,
+          "code": "timeout"
+        }
+      ],
+      "parser": [],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:26:32.852299+00:00",
+      "session": "63b8c33caea1490186daaea631fbe5f0",
+      "turn": "76f866d55bdb4b47a25dad83eb0f799c",
+      "stt": "Hello? Lô lơ!",
+      "tools": [],
+      "validation": [],
+      "backend": [],
+      "responses": [
+        "Bạn muốn lưu lịch dù trùng, đổi giờ hay từ chối lịch nháp?"
+      ],
+      "latency": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 4992.8910000001,
+          "code": "timeout"
+        }
+      ],
+      "parser": [],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:26:49.254882+00:00",
+      "session": "63b8c33caea1490186daaea631fbe5f0",
+      "turn": "9bae71842f464f068e0c7728088f8701",
+      "stt": "Hello! Live Let!",
+      "tools": [],
+      "validation": [],
+      "backend": [],
+      "responses": [],
+      "latency": [],
+      "parser": [],
+      "playback": []
+    },
+    {
+      "time": "2026-12-05T04:30:15.055583+00:00",
+      "session": "a19ce2e8fab44e988b49bcc35d9bdc4b",
+      "turn": "e3ff0acc04b54b2095d77beb31a88265",
+      "stt": "Hello tạo lực tập thể dục tư",
+      "tools": [],
+      "validation": [],
+      "backend": [],
+      "responses": [],
+      "latency": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 88747.73610000002,
+          "code": "invalid_stream"
+        }
+      ],
+      "parser": [],
+      "playback": []
+    },
+    {
+      "time": "2026-12-05T04:32:04.754854+00:00",
+      "session": "a19ce2e8fab44e988b49bcc35d9bdc4b",
+      "turn": "986ca39f935f405c95d5d6846edc1fb7",
+      "stt": "Hello, tạo luyện trập thế giục mở sáng từ 4h-5h trong 7 ngày, bắt đầu từ ngày mai.",
+      "tools": [
+        {
+          "tool": "event_create_proposal",
+          "arguments": {
+            "period_text": "7 ngày, bắt đầu từ ngày mai",
+            "query": "luyện tập thế giục mở sáng",
+            "title": "Luyện tập thế giục mở sáng"
+          }
+        }
+      ],
+      "validation": [
+        "accepted"
+      ],
+      "backend": [],
+      "responses": [
+        "Bạn muốn tạo lịch vào ngày nào?"
+      ],
+      "latency": [
+        {
+          "stage": "native.provider_done",
+          "elapsed_ms": 22266.256999999998
+        }
+      ],
+      "parser": [
+        {
+          "reason": "unclear_recurrence_count",
+          "fields": {
+            "invalid": true
+          }
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ],
+      "workflow": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn muốn tạo lịch vào ngày nào?",
+          "terminal": true,
+          "mutated": false
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:32:50.586169+00:00",
+      "session": "a19ce2e8fab44e988b49bcc35d9bdc4b",
+      "turn": "653632e253354a76875e3e759a0c4d28",
+      "stt": "Hello. Đạo lịch trong 7 ngày. Ngày nào cũng có lịch đó. Bắt đầu từ ngày mai.",
+      "tools": [],
+      "validation": [],
+      "backend": [],
+      "responses": [
+        "Bạn hãy nói rõ cả ngày bắt đầu và ngày kết thúc khoảng cần xem."
+      ],
+      "latency": [],
+      "parser": [],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:33:17.498754+00:00",
+      "session": "a19ce2e8fab44e988b49bcc35d9bdc4b",
+      "turn": "b732c1f0a64f482d8a0a95750b45a107",
+      "stt": "Hello! Ngày bắt đầu là ngày mai và ngày kết thúc là trong vòng 7 ngày.",
+      "tools": [],
+      "validation": [],
+      "backend": [],
+      "responses": [
+        "Tôi chưa hiểu phần bạn vừa nói. Bạn muốn bổ sung hay hủy lịch nháp?"
+      ],
+      "latency": [],
+      "parser": [
+        {
+          "reason": "unclear_recurrence_count",
+          "fields": {
+            "invalid": true
+          }
+        }
+      ],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:33:36.316237+00:00",
+      "session": "a19ce2e8fab44e988b49bcc35d9bdc4b",
+      "turn": "9eb5d54f4da545e69b0bf0bd069b10ce",
+      "stt": "Hello. Bộ xung lịch nháp, bắt đầu vào ngày mai và kéo dài trong 7 ngày.",
+      "tools": [],
+      "validation": [],
+      "backend": [],
+      "responses": [
+        "Bản nháp vẫn đang chờ. Bạn muốn đổi phương án hay dừng yêu cầu?"
+      ],
+      "latency": [
+        {
+          "stage": "native.provider_error",
+          "elapsed_ms": 4991.065900000023,
+          "code": "timeout"
+        }
+      ],
+      "parser": [],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:34:16.653787+00:00",
+      "session": "a19ce2e8fab44e988b49bcc35d9bdc4b",
+      "turn": "14aba1211bc7499eb4e7ef248a5ac51e",
+      "stt": "Hello? Bạn có nhớ tình của tao là gì không?",
+      "tools": [],
+      "validation": [],
+      "backend": [],
+      "responses": [
+        "Bạn muốn tôi ghi nhớ thông tin nào?"
+      ],
+      "latency": [],
+      "parser": [],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ]
+    },
+    {
+      "time": "2026-12-05T04:34:31.474814+00:00",
+      "session": "a19ce2e8fab44e988b49bcc35d9bdc4b",
+      "turn": "12038abd9e29443b8e2f8ca9b631871e",
+      "stt": "Hello Tên tôi là gì?",
+      "tools": [],
+      "validation": [],
+      "backend": [],
+      "responses": [
+        "Tôi chưa biết tên của bạn."
+      ],
+      "latency": [],
+      "parser": [],
+      "playback": [
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "ready"
+        },
+        {
+          "stage": "playback.stop"
+        },
+        {
+          "stage": "playback.ack_received",
+          "ack_state": "complete"
+        },
+        {
+          "stage": "playback.ack_wait_end"
+        }
+      ]
+    }
+  ],
+  "runtime_findings": [
+    "No new device-6 event or committed CREATE receipt; only prior Direct E2E event 89.",
+    "Actual native call recovered into Calendar conflict proposal: 6/7 overlaps; no verified user confirmation/mutation.",
+    "Later capture exposed unclear recurrence discarding a valid date; fixed and tested after capture, then redeployed.",
+    "Pending semantic interpretation timed out around 5 seconds; incomplete native stream took 88.748 seconds. Not fixed in this scope.",
+    "VOICE reminder admission is disabled: delivery_unsupported; notify_origin_valid=true."
+  ],
+  "limits": [
+    "Three text-only safety xfails remain.",
+    "No mutation or confirmation performed by agent.",
+    "Live Gemma tests prove selection and real proposal only; mixed-field normalization additionally has recorded-argument tests.",
+    "Shared grounding projection is reusable; only Calendar recovery integration is enabled and verified in this task."
+  ]
+}

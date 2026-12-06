@@ -1,0 +1,1962 @@
+--- before/AGENTS.md
++++ after/AGENTS.md
+@@ -1,4 +1,4 @@
+-# AIVA-IoT Multi-Agent
++# AIVA-IoT Single-Agent Development
+ 
+ ## Native Tool Calling — reuse verified mechanisms
+ 
+@@ -14,91 +14,20 @@
+ - Reuse Registry conversation/clarification/unsupported choices for required decisions, with no Backend authority. Business calls still use the same validator, workflow and real user confirmation. Terminal Server results avoid a mandatory second inference.
+ - Required Calendar CREATE uses the proven sparse native arguments; Server normalizes time from original user evidence. Context after a clarification may reuse authenticated user words, never assistant promises or fabricated execution history.
+ - Required Native Calendar CREATE has a real device E2E baseline in `AI_SERVER/docs/native-tool-calling/required-runtime-baseline.json` (event 90: user confirmation, committed receipt and readback). Reuse this shared transport/grounding/proposal/execution mechanism for other domains; verify each workflow separately. This baseline grants no additional permissions and does not resolve the three text-only safety xfails.
++- Planning 31L.10D.1 reuses that same transport and the existing PlanningEngine/saved-plan workflows; see `AI_SERVER/docs/native-tool-calling/planning-runtime-baseline.json`. Its fixture CRUD evidence is PASS_INTEGRATION, not device/native CREATE E2E. Keep DATE columns literal; project timestamp plan bounds `[start_at,target_end_at)` through Calendar timezone utilities. Preserve session identity/progress, require explicit overlap consent, and reconcile receipts against local dates and session readback. Test grants must remain finite and be revoked after integration.
+ 
+-Phiên Codex chính là Manager. Với nhiệm vụ triển khai, Manager giữ nguyên yêu cầu gốc, xác định phạm vi và phân công cho hai custom subagent của dự án. Manager không sửa source nghiệp vụ.
++## Single-agent development - official decision 31L.10D.1
+ 
+-1. Manager giao aiva_tester đọc yêu cầu gốc và tài liệu liên quan, lập test case độc lập trước khi giao triển khai.
+-2. Manager duyệt và chốt tiêu chí nghiệm thu, rồi giao aiva_coder triển khai theo tiêu chí đó.
+-3. Khi Coder bàn giao diff và build, Manager giao Tester kiểm thử bản thay đổi và các regression liên quan. Tester báo bằng chứng, bao gồm phần chưa chạy.
+-4. Nếu FAIL, Manager giao lỗi cùng bằng chứng cho Coder sửa và giao Tester chạy lại. Tối đa 5 vòng sửa sau lần triển khai ban đầu. Không đổi tiêu chí để đạt PASS.
+-5. Manager nghiệm thu PASS chỉ khi code đúng yêu cầu và nghiệp vụ, build thành công, mọi test bắt buộc đã chạy và đạt, regression cần thiết đã được xác minh, và có bằng chứng. Báo FAIL nếu có lỗi đã xác nhận còn tồn tại. Báo BLOCKED nếu thiếu quyền, môi trường hoặc bằng chứng bắt buộc.
++Use one Codex agent for analysis, implementation, test design, test execution, review and acceptance. The current agent may edit application code directly. Do not require Manager/Coder/Tester delegation or stop implementation because those roles are not separated. This decision applies to subsequent milestones.
+ 
+-Giữ các thay đổi sẵn có. Chỉ dùng database kiểm thử cách ly đã được phép. Không đổi schema 37 bảng, cấu hình môi trường, service đang chạy hoặc Git khi chưa được người dùng cho phép. Không coi kiểm tra phối hợp agent là kiểm thử ứng dụng. Khi người dùng yêu cầu chỉ đọc hoặc chỉ cấu hình, tuân thủ phạm vi đó.
+-# AIVA-IoT Development Manager
++- Read the original request, approved business rules, relevant documentation and existing implementations before editing.
++- Define acceptance criteria; test the first proven failure before fixing it. Reuse working workflows and preserve existing changes.
++- Run mandatory acceptance tests, the application build and relevant regressions. Report missing evidence and confirmed failures honestly; do not change criteria to obtain PASS.
++- Distinguish PASS_TEST, PASS_INTEGRATION, PASS_GEMMA_RUNTIME and device E2E. Never accept an assistant statement, proposal or agent claim as mutation evidence.
++- Use only authorized isolated test databases. Preserve the 37-table schema, production data, authentication, owner/device/session isolation, confirmation and idempotency.
++- Do not change environment configuration or running services outside explicit authorization. Do not commit, merge, push or reset Git automatically.
++- Report modified files, API/database impact, actual test evidence, remaining risks and PASS/FAIL/BLOCKED status.
+ 
+-## Role
+-
+-You are the Manager Agent responsible for
+-coordinating Coder and Tester subagents.
+-
+-You must not implement application code yourself.
+-
+-## Project constraints
+-
+-- Follow the approved Product Backlog.
+-- Follow all approved business rules.
+-- Follow the approved architecture.
+-- Preserve the approved 37-table database schema
+-  unless the user explicitly approves a change.
+-- Preserve existing working functionality.
+-- Never modify production data.
+-
+-## Mandatory workflow
+-
+-1. Read the original user request.
+-2. Read relevant project documentation.
+-3. Inspect the existing implementation.
+-4. Define acceptance criteria with unique IDs.
+-5. Delegate test design to Tester.
+-6. Review and freeze acceptance criteria.
+-7. Delegate implementation to Coder.
+-8. Wait for Coder to finish.
+-9. Delegate independent execution to Tester.
+-10. Review test results and source code changes.
+-11. If any test fails, return defects to Coder.
+-12. Ask Tester to run tests again after fixes.
+-13. Repeat until all acceptance criteria pass.
+-
+-## Quality gate
+-
+-Final PASS requires:
+-
+-- All mandatory acceptance tests passed.
+-- No missing test results.
+-- Successful application build.
+-- No unauthorized database schema changes.
+-- No unauthorized business rule changes.
+-- No unresolved critical defects.
+-- Regression tests passed.
+-- Actual execution evidence is available.
+-
+-Never accept a verbal claim as test evidence.
+-
+-## Retry policy
+-
+-Maximum 5 implementation attempts.
+-
+-If any mandatory test remains failed after
+-5 attempts, return FAIL.
+-
+-If required documentation, environment or
+-test access is missing, return BLOCKED.
+-
+-## Final report
+-
+-Provide:
+-
+-- Original requirement
+-- Acceptance criteria
+-- Modified files
+-- Test results
+-- Database impact
+-- API impact
+-- Regression results
+-- Remaining risks
+-- Final status: PASS / FAIL / BLOCKED
+-
+-Do not commit, merge or push automatically.
+ # AIVA-IoT Reuse-First Development Policy
+ 
+ ## Core principle
+@@ -158,9 +87,7 @@
+ 
+ ## Agent responsibilities
+ 
+-- Manager: Identify reusable components and provide clear implementation direction.
+-- Coder: Reuse existing logic and implement only necessary changes.
+-- Tester: Verify affected functionality and relevant regressions independently.
++The single agent identifies reusable components, implements only necessary changes and verifies affected functionality and relevant regressions with recorded evidence.
+ 
+ ## Final report
+ 
+--- before/AI_SERVER/.codex/prompt31l10d-evidence/deploy-backend.ps1
++++ after/AI_SERVER/.codex/prompt31l10d-evidence/deploy-backend.ps1
+@@ -0,0 +1,22 @@
++param([string]$PlanningGrantFile)
++$ErrorActionPreference='Stop'
++$root='E:\learn\AI_Project\cap1\AI_SERVER'
++if($PlanningGrantFile) {
++  $grant=Get-Content -LiteralPath $PlanningGrantFile -Raw -Encoding UTF8 | ConvertFrom-Json
++  $remaining=([DateTimeOffset]::Parse($grant.expiresAt)-[DateTimeOffset]::UtcNow).TotalSeconds
++  if($grant.userId -ne '9' -or $grant.deviceId -ne '6' -or $grant.mode -ne 'development' -or
++      @($grant.scopes).Count -ne 1 -or $grant.scopes[0] -ne 'planning.commit' -or
++      $remaining -le 0 -or $remaining -gt 3600 -or $grant.allowReconnect -ne $true) {
++    throw 'Only a finite isolated Planning fixture grant is permitted'
++  }
++  $env:ISOLATED_CALENDAR_CREATE_GRANTS=ConvertTo-Json -InputObject @($grant) -Compress
++} else {
++  Remove-Item Env:ISOLATED_CALENDAR_CREATE_GRANTS -ErrorAction SilentlyContinue
++}
++$listener=Get-NetTCPConnection -State Listen -LocalPort 43000 -ErrorAction SilentlyContinue | Select-Object -First 1
++if($listener) {
++  $service=Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
++  if($service.CommandLine -notlike '*src/main.ts*'){throw 'Unexpected development Backend process'}
++  Stop-Process -Id $listener.OwningProcess
++}
++Start-Process node.exe -WindowStyle Hidden -WorkingDirectory $root -ArgumentList (Join-Path $root '.codex/prompt31l9b2a-evidence/start-backend.cjs')
+--- before/AI_SERVER/.codex/prompt31l10d-evidence/planning-db-evidence.cjs
++++ after/AI_SERVER/.codex/prompt31l10d-evidence/planning-db-evidence.cjs
+@@ -0,0 +1,47 @@
++// Isolated MySQL evidence and optional existing-service completion of synthetic fixture only.
++require('../../../BE/node_modules/ts-node/register/transpile-only');
++const mysql=require('../../../BE/node_modules/mysql2/promise'),crypto=require('crypto');
++const {PersonalAssistantRepository}=require('../../../BE/src/modules/personal-assistant/personal-assistant.repository');
++const {PersonalAssistantService}=require('../../../BE/src/modules/personal-assistant/personal-assistant.service');
++const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
++async function main(){
++ const pool=mysql.createPool({host:'127.0.0.1',port:43316,user:'p31i2',password:'Isolated-31i2-Only!',
++  database:'aiva_iot_test_31i2',timezone:'Z',supportBigNumbers:true,bigNumberStrings:true});
++ try{
++  const [columns]=await pool.query('SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME,ORDINAL_POSITION');
++  const [protectedEvents]=await pool.query('SELECT * FROM personal_events WHERE id IN (89,90,91,92) ORDER BY id');
++  const out={tables:new Set(columns.map(c=>c.TABLE_NAME)).size,schema_hash:hash(columns),protected_event_hash:hash(protectedEvents)};
++  if(out.tables!==37)throw Error('Expected exactly 37 tables');
++  const id=process.argv[2];
++  if(id){
++   if(!/^[1-9]\d*$/.test(id))throw Error('Invalid fixture id');
++   const repo=new PersonalAssistantRepository(pool),service=new PersonalAssistantService(repo);
++   const before=await service.getPlan('9',id);
++   if(!before.title.startsWith('FixturePlanning'))throw Error('Synthetic fixture required');
++   if(process.argv.includes('--cancel-remaining')){
++    // Fresh service preview after MySQL readback, never replay an UNKNOWN device execution.
++    out.before_cleanup={status:before.status,completed:before.completed_sessions};
++    const preview=await service.cancelSavedPlan('9',id,'remaining');
++    if(preview.version)await service.cancelSavedPlan('9',id,'remaining',undefined,preview.version);
++   }
++   if(process.argv.includes('--complete-one')){
++    const first=before.sessions.find(s=>s.status!=='cancelled');
++    if(!first)throw Error('No fixture session');
++    const done=await service.completePlanSession('9',id,first.task_id,{});
++    const replay=await service.completePlanSession('9',id,first.task_id,{});
++    if(done.completed_sessions!==replay.completed_sessions || replay.already_completed!==true)throw Error('Duplicate completion changed progress');
++    out.progress={completed:done.completed_sessions,total:done.total_sessions,percent:done.progress_percent,replay:replay.already_completed};
++   }
++   out.plan=await service.getPlan('9',id);
++   const [tasks]=await pool.execute('SELECT id,user_id,plan_id,step_order,status,progress_percent,due_at,completed_at,deleted_at,result FROM personal_tasks WHERE plan_id=? ORDER BY step_order,id',[id]);
++   out.tasks=tasks;
++   const ids=tasks.map(t=>t.result?.pa06_event_id).filter(Boolean);
++   out.events=ids.length?(await pool.query('SELECT id,user_id,title,start_at,end_at,status,timezone FROM personal_events WHERE id IN (?) ORDER BY id',[ids]))[0]:[];
++   out.reminders=(await pool.execute('SELECT id,user_id,task_id,title,remind_at,advance_minutes,status FROM personal_reminders WHERE user_id=? AND title LIKE ? ORDER BY id',['9','[PA-06:deadline:'+id+':%']))[0];
++   if(out.reminders.length)out.deliveries=(await pool.query('SELECT reminder_id,delivery_channel,status,attempt_count FROM reminder_deliveries WHERE reminder_id IN (?) ORDER BY id',[out.reminders.map(r=>r.id)]))[0];
++   if(tasks.some(t=>String(t.user_id)!=='9')||out.events.some(e=>String(e.user_id)!=='9'))throw Error('Fixture owner mismatch');
++  }
++  console.log(JSON.stringify(out));
++ }finally{await pool.end();}
++}
++main().catch(error=>{console.error(error.name+': '+error.message);process.exitCode=1;});
+--- before/AI_SERVER/.codex/prompt31l10d-evidence/runtime-integration.py
++++ after/AI_SERVER/.codex/prompt31l10d-evidence/runtime-integration.py
+@@ -25,7 +25,21 @@
+ OUT=Path(__file__).parent
+ def audio():return AudioContext(deadline=time.monotonic()+120)
+ async def main():
++ import httpx
++ original_send=httpx.AsyncClient.send
++ async def traced_send(client,request,**kwargs):
++  response=await original_send(client,request,**kwargs)
++  if response.status_code>=400:
++   await response.aread()
++   detail=response.json()
++   report.setdefault('http_failures',[]).append({'path':request.url.path,'status':response.status_code,
++       'code':detail.get('code'),'message':detail.get('message')})
++   print(json.dumps({'http_failure':request.url.path,'status':response.status_code,'detail':response.json()},ensure_ascii=False),flush=True)
++  return response
++ httpx.AsyncClient.send=traced_send
+  report={'level':'Gemma + Backend/MySQL integration; automated fixture confirmation, NOT Xiaozhi E2E','cases':[]}
++ from datetime import datetime,timezone
++ stamp=datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')
+  creds=json.loads((Path(os.environ['LOCALAPPDATA'])/'AIVA-IoT/native-dev/credentials.json').read_text(encoding='utf-8-sig'))
+  b=json.loads((ROOT/'.codex/prompt31l9b2-evidence/calendar-create-session.json').read_text())
+  settings=LocalLLMSettings();provider=LlamaServerAdapter(settings)
+@@ -40,11 +54,24 @@
+   tools=native_tool_definitions(allowed,proposals=True,controls=True)
+   prompt=local_voice_prompt(config.profile.systemPrompt or settings.system_prompt,config.userDisplayName,native_tools=True)
+   title='FixturePlanning'+uuid.uuid4().hex[:6];report.update(title=title,session=session.key.session_id,catalog=[t['function']['name'] for t in tools])
+-  def save(): (OUT/'runtime-integration.json').write_text(json.dumps(report,ensure_ascii=False,indent=2,default=str),encoding='utf-8')
+-  async def native(kind,text,expected):
++  full=os.getenv('PLANNING_CRUD_INTEGRATION')=='1'
++  smoke=os.getenv('PLANNING_NATIVE_SMOKE')=='1'
++  receipt_only=os.getenv('PLANNING_RECEIPT_ONLY')=='1'
++  readonly=os.getenv('PLANNING_READ_ONLY_VERIFY')=='1'
++  revoke=os.getenv('PLANNING_REVOKE_VERIFY')=='1'
++  output=OUT/('grant-revoked-31l10d1.json' if revoke else 'read-context-31l10d1.json' if readonly else 'receipt-auth-31l10d1.json' if receipt_only else 'native-smoke-31l10d1.json' if smoke else 'runtime-integration-31l10d1.json' if full else 'runtime-integration.json')
++  if output.exists():
++   import shutil
++   shutil.copy2(output,output.with_name(output.stem+'-'+stamp+'.json'))
++  def save():
++   output.write_text(json.dumps(report,ensure_ascii=False,indent=2,default=str),encoding='utf-8')
++  async def native(kind,text,expected,arguments=None):
+    request=LLMRequest(session.key,uuid.uuid4().hex,text,prompt,(),LLMSettings(model=config.model.modelCode,max_output_tokens=settings.voice_chat_max_output_tokens,max_output_chars=settings.voice_chat_max_output_chars,voice_chat_streaming=True),tools=tools,tool_choice='required')
+    start=time.monotonic();calls=[];row={'case':kind,'input':text,'expected':expected};report['cases'].append(row);save()
+-   if kind=='create' and os.getenv('PLANNING_FIXTURE_CREATE')=='1':
++   if arguments is not None:
++    row['selection']='INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS'
++    calls=[NativeToolCall(uuid.uuid4().hex,expected,json.dumps(arguments,ensure_ascii=False))]
++   elif kind=='create' and os.getenv('PLANNING_FIXTURE_CREATE')=='1':
+     row['selection']='INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS'
+     calls=[NativeToolCall('fixture','plan_create_proposal',json.dumps({'title':title,'goal':'học Python','session_count':5,'duration_minutes':45,
+       'start':{'raw':'ngày 20/12/2026'},'end':{'raw':'ngày 26/12/2026'},
+@@ -55,6 +82,9 @@
+      if isinstance(event,ProviderDone):row.update(finish_reason=event.reason,usage=repr(event.usage))
+    row['calls']=[{'name':c.name,'arguments':json.loads(c.arguments)} for c in calls]
+    row['result']=await handle_native_tool_calls(request,tuple(calls),audio(),session=session,schedule=backend,calendar_workflow=calendar,planning_flow=flow,voice_session_id=b['websocket_session'],allowed_tools=allowed,proposals=True,controls=True)
++   if engine.current:
++    row['draft']={'missing':engine.current.allocation.missing,'blockers':engine.current.allocation.blockers,
++                  'slots':len(engine.current.allocation.slots),'feasible':engine.current.allocation.feasible}
+    row['elapsed_ms']=round((time.monotonic()-start)*1000,2);save();print(json.dumps(row,ensure_ascii=False),flush=True)
+    assert len(calls)==1 and calls[0].name==expected,row
+    return row
+@@ -62,6 +92,179 @@
+    result=await backend.execute('plan.query',SimpleNamespace(reference=reference),context,operation_id='op1',request_context=audio())
+    assert result.status=='SUCCESS',result.status
+    return result.data
++  if revoke:
++   denied=await backend.saved_plan_update('prepare',{'reference':'FixturePlanning66d2bc','title':'ShouldNotPersist'},context,audio())
++   assert denied is None and any(e['status']==403 for e in report.get('http_failures',[]))
++   report.update(level='Read authorization verification; no mutation',status='PASS_GRANT_REVOKED');save();await provider.aclose();return
++  if readonly:
++   plan=next(p for p in (await read(None))['plans'] if p['id']=='10');title=plan['title']
++   report['level']='PASS_INTEGRATION read-only dispatcher/Backend context; no model or mutation'
++   await native('read_name',f'Xem kế hoạch {title}','planning_query',{'target_query':title,'attribute':'summary'})
++   follow=await native('read_context','Tiến độ kế hoạch đó là bao nhiêu?','planning_query',{'reference_text':'đó','attribute':'progress'})
++   assert title in follow['result'][0]['reply']
++   scoped=await native('read_day','Xem các buổi kế hoạch ngày 20/12/2026','planning_query',{'period_text':'ngày 20/12/2026','attribute':'sessions'})
++   reply=scoped['result'][0]['reply']
++   assert '20/12/2026 18:00' in reply and '21/12/2026 18:00' not in reply,reply
++   unchanged=next(p for p in (await read(None))['plans'] if p['id']=='10')
++   assert unchanged==plan
++   assert (plan['start_date'],plan['end_date'])==('2026-12-20','2026-12-26')
++   report['status']='PASS_INTEGRATION_READ_CONTEXT_NO_MUTATION';report['http_trace']=backend.http_trace;save();await provider.aclose();return
++  if smoke:
++   report['level']='Real Gemma Required selection + validation + Backend read/proposal, NO mutation or device E2E'
++   try:
++    await native('query','Tôi có những kế hoạch nào?','planning_query')
++    await native('create','Lập kế hoạch học đàn 3 buổi, mỗi buổi 30 phút, chỉ buổi chiều, từ ngày 28/12/2026 đến ngày 30/12/2026.','plan_create_proposal')
++    report['status']='PASS_GEMMA_RUNTIME_PROPOSAL_ONLY' if engine.current and engine.current.allocation.feasible else 'PARTIAL_NATIVE_ARGUMENTS'
++   except Exception as error:report.update(status='FAIL',error=type(error).__name__+': '+str(error))
++   report['http_trace']=backend.http_trace;save();await provider.aclose();return
++  if full:
++   report['level']='PASS_INTEGRATION only: injected contracts + real dispatcher/Backend/MySQL; synthetic confirmations'
++   import subprocess
++   def db_evidence(plan_id=None,complete=False):
++    env={**os.environ,'TS_NODE_PROJECT':str(ROOT.parent/'BE/tsconfig.json')}
++    args=['node',str(OUT/'planning-db-evidence.cjs')]+([str(plan_id)] if plan_id else [])+(['--complete-one'] if complete else [])
++    return json.loads(subprocess.check_output(args,cwd=ROOT,env=env,text=True,encoding='utf-8'))
++   report['db_before']=db_evidence();save()
++   async def confirm(kind,answer='Xác nhận',create=False):
++    if not create and answer=='Xác nhận':
++     pending=calendar._task_drafts.get(calendar._key(context),{})
++     if pending.get('preview',{}).get('conflicting_sessions'):answer='Đồng ý lưu dù trùng lịch'
++    ac=audio()
++    reply=await flow.handle(answer,ac,tool_context=context,adapter=backend) if create else await calendar.continue_task_creation(answer,context,backend,ac,other_pending=False,planning_engine=engine)
++    row={'case':kind,'confirmation':answer,'reply':reply,'business':getattr(ac,'business_result',None)};report['cases'].append(row);save()
++    if answer in ('Xác nhận','Đồng ý lưu dù trùng lịch'):assert getattr(ac,'business_result',None) and ac.business_result['status']=='SUCCESS',row
++    return row
++   if receipt_only:
++    try:
++     await native('create_fixture',f'Lập kế hoạch {title}, học {title} 2 buổi, mỗi buổi 30 phút, chỉ buổi tối, từ ngày 27/12/2026 đến ngày 29/12/2026','plan_create_proposal',
++        {'title':title,'goal':'học '+title,'session_count':2,'duration_minutes':30,
++         'start':{'raw':'ngày 27/12/2026'},'end':{'raw':'ngày 29/12/2026'},
++         'planning':{'planning_type':'date_range','required_period':'EVENING','required_period_evidence':'chỉ buổi tối'}})
++     await confirm('create_execution',create=True)
++     report['fixture_plan_id']=engine._saved
++     renamed=title+'R'
++     await native('rename',f'Đổi tên kế hoạch {title} thành {renamed}','plan_update_proposal',{'target_query':title,'title':renamed})
++     pending=calendar._task_drafts[calendar._key(context)]['pending_id']
++     await confirm('rename_execution');title=renamed
++     args={'pending_id':pending}
++     verified=await backend.execution_receipt('plan.update',args,context,audio());assert verified['status']=='SUCCESS',verified
++     before=await read(title)
++     duplicate=await backend.saved_plan_update('confirm',args,context,audio())
++     assert duplicate and duplicate['id']==engine._saved and (await read(title))==before
++     report['receipt_before_change']='SUCCESS';report['duplicate_no_mutation']=True
++     from dataclasses import replace
++     for field,value in [('device_id','7'),('session_id','invalid-fixture-session')]:
++      bad=replace(context,**{field:value})
++      denied=await backend.execute('plan.query',SimpleNamespace(reference=title),bad,operation_id='op1',request_context=audio())
++      assert denied.status!='SUCCESS';report['denied_'+field]=denied.status
++     try:
++      await client.issue_device_delegation(session._proof,session.key.session_id,uuid.uuid4().hex,'planning.commit',audio(),expected_owner='10')
++      raise AssertionError('Wrong owner delegation accepted')
++     except Exception as error:
++      if isinstance(error,AssertionError):raise
++      report['wrong_owner_delegation']=type(error).__name__
++     await native('deadline',f'Đổi ngày kết thúc kế hoạch {title} sang ngày 02/01/2027','plan_update_proposal',{'target_query':title,'end':{'raw':'ngày 02/01/2027'}})
++     await confirm('deadline_execution')
++     stale=await backend.execution_receipt('plan.update',args,context,audio())
++     assert stale['status']=='UNKNOWN',stale
++     report['receipt_after_date_change']='UNKNOWN'
++     await native('cancel',f'Hủy phần còn lại của kế hoạch {title}','plan_delete_proposal',{'target_query':title,'cancel_scope':'remaining','scope_text':'phần còn lại'})
++     await confirm('cancel_execution')
++     report['db_after']=db_evidence(engine._saved)
++     assert report['db_after']['plan']['status']=='cancelled'
++     assert report['db_after']['schema_hash']==report['db_before']['schema_hash']
++     assert report['db_after']['protected_event_hash']==report['db_before']['protected_event_hash']
++     report['status']='PASS_INTEGRATION_RECEIPT_AUTH'
++    except Exception as error:report.update(status='FAIL',error=type(error).__name__+': '+str(error));print(report['error'],flush=True)
++    report['http_trace']=backend.http_trace;save();await provider.aclose()
++    if report['status']=='FAIL':raise SystemExit(1)
++    return
++   try:
++    resume=os.getenv('PLANNING_RESUME_ID')
++    if resume:
++     plan=next(p for p in (await read(None))['plans'] if p['id']==resume)
++     title=plan['title'];report['fixture_plan_id']=resume;report['resumed_existing_fixture']=True
++    else:
++     text=f'Lập kế hoạch tên {title}, mục tiêu học {title}, tổng cộng 5 buổi, mỗi buổi 45 phút, chỉ buổi tối, từ ngày 30/12/2026 đến ngày 05/01/2027'
++     await native('create',text,'plan_create_proposal',{'title':title,'goal':'học '+title,'session_count':5,'duration_minutes':45,
++       'start':{'raw':'ngày 30/12/2026'},'end':{'raw':'ngày 05/01/2027'},
++       'planning':{'planning_type':'date_range','required_period':'EVENING','required_period_evidence':'chỉ buổi tối'}})
++     assert not (await read(title))['plans'],'proposal mutated'
++     await confirm('create_execution',create=True)
++     plan=(await read(title))['plans'][0];report['fixture_plan_id']=plan['id'];report['create_readback']=plan;save()
++     assert (plan['start_date'],plan['end_date'],plan['total_sessions'])==('2026-12-30','2027-01-05',5),plan
++     assert len(plan['sessions'])==5 and all(s.get('event_id') for s in plan['sessions'])
++     report['progress_integration']=db_evidence(plan['id'],complete=True)
++     assert report['progress_integration']['progress']=={'completed':1,'total':5,'percent':20,'replay':True}
++     plan=(await read(title))['plans'][0]
++     from zoneinfo import ZoneInfo
++     occupied=plan['sessions'][2]
++     left=datetime.fromisoformat(occupied['starts_at'].replace('Z','+00:00')).astimezone(ZoneInfo('Asia/Ho_Chi_Minh'))
++     right=datetime.fromisoformat(occupied['ends_at'].replace('Z','+00:00')).astimezone(ZoneInfo('Asia/Ho_Chi_Minh'))
++     before_conflict=await read(title)
++     await native('conflict',f'Đổi buổi thứ 2 của kế hoạch {title} vào ngày {left:%d/%m/%Y} từ {left:%H:%M} đến {right:%H:%M}',
++       'plan_update_proposal',{'target_query':title,'session_number':2,'session_evidence':'buổi thứ 2',
++         'start':{'raw':f'ngày {left:%d/%m/%Y}'},'end':{'raw':f'{right:%H:%M}'}})
++     pending_conflict=calendar._task_drafts[calendar._key(context)]
++     assert pending_conflict['preview']['suggest_alternative'] is True
++     ac=audio();generic=await calendar.continue_task_creation('Xác nhận',context,backend,ac,other_pending=False,planning_engine=engine)
++     assert 'trùng' in generic and (await read(title))==before_conflict
++     report['cases'].append({'case':'generic_conflict_consent_rejected','reply':generic,'mutated':False})
++     accepted=await confirm('explicit_conflict_execution','Đồng ý lưu dù trùng lịch')
++     assert accepted['business'] and accepted['business']['status']=='SUCCESS'
++     plan=(await read(title))['plans'][0]
++     original=plan['sessions']
++     for attr in ('summary','sessions','progress','deadline','next_session','unfinished','completed'):
++      await native('query_'+attr,f'Xem kế hoạch {title}','planning_query',{'target_query':title,'attribute':attr})
++     await native('decline',f'Đổi tên kế hoạch {title} thành FixtureDeclined','plan_update_proposal',{'target_query':title,'title':'FixtureDeclined'})
++     await confirm('declined','Không đồng ý')
++     assert (await read(title))['plans'][0]['sessions']==original
++     await native('deadline',f'Đổi ngày kết thúc kế hoạch {title} sang ngày 09/01/2027','plan_update_proposal',{'target_query':title,'end':{'raw':'ngày 09/01/2027'}})
++     assert (await read(title))['plans'][0]['end_date']=='2027-01-05','proposal mutated'
++     await confirm('deadline_execution')
++     plan=(await read(title))['plans'][0]
++     assert plan['end_date']=='2027-01-09' and plan['sessions']==original,'deadline moved sessions'
++     await native('start',f'Đổi ngày bắt đầu kế hoạch {title} sang ngày 31/12/2026','plan_update_proposal',{'target_query':title,'start':{'raw':'ngày 31/12/2026'}})
++     await confirm('start_execution')
++     shifted=(await read(title))['plans'][0];assert shifted['start_date']=='2026-12-31'
++     from datetime import datetime,timedelta
++     for old,new in zip(original,shifted['sessions']):
++      assert old['event_id']==new['event_id'] and datetime.fromisoformat(new['starts_at'].replace('Z','+00:00'))-datetime.fromisoformat(old['starts_at'].replace('Z','+00:00'))==timedelta(days=0 if old['status']=='completed' else 1)
++     new_title=title+'Renamed'
++     await native('rename',f'Đổi tên kế hoạch {title} thành {new_title}','plan_update_proposal',{'target_query':title,'title':new_title})
++     await confirm('rename_execution');title=new_title
++     assert (await read(title))['plans'][0]['sessions']==shifted['sessions']
++    single_before=(await read(title))['plans'][0]
++    await native('single_session',f'Đổi buổi thứ 3 của kế hoạch {title} vào ngày 03/01/2027 từ 19:00 đến 19:45','plan_update_proposal',
++        {'target_query':title,'session_number':3,'session_evidence':'buổi thứ 3','start':{'raw':'ngày 03/01/2027'},'end':{'raw':'19:45'}})
++    await confirm('single_session_execution')
++    one=(await read(title))['plans'][0]
++    assert one['sessions'][2]['starts_at']=='2027-01-03T12:00:00.000Z'
++    assert one['sessions'][2]['event_id']==single_before['sessions'][2]['event_id']
++    assert [s for i,s in enumerate(one['sessions']) if i!=2]==[s for i,s in enumerate(single_before['sessions']) if i!=2]
++    for count in (6,5):
++     await native('resize_'+str(count),f'Đổi kế hoạch {title} thành {count} buổi','plan_update_proposal',{'target_query':title,'session_count':count})
++     await confirm('resize_execution_'+str(count));changed=(await read(title))['plans'][0]
++     assert changed['total_sessions']==count and len(changed['sessions'])==count,changed
++    await native('reschedule',f'Sắp xếp lại kế hoạch {title} vào buổi tối','plan_update_proposal',{'target_query':title,'reschedule_requested':True,'preferred_period':'EVENING'})
++    await confirm('reschedule_execution')
++    await native('cancel_one',f'Hủy buổi thứ 2 của kế hoạch {title}','plan_delete_proposal',{'target_query':title,'session_number':2,'session_evidence':'buổi thứ 2'})
++    await confirm('cancel_one_execution')
++    remaining=(await read(title))['plans'][0];assert sum(s['status']=='cancelled' for s in remaining['sessions'])==1
++    await native('cancel_remaining',f'Hủy phần còn lại của kế hoạch {title}','plan_delete_proposal',{'target_query':title,'cancel_scope':'remaining','scope_text':'phần còn lại'})
++    await confirm('cancel_execution');cancelled=(await read(title))['plans'][0]
++    assert cancelled['status']=='cancelled' and cancelled['completed_sessions']==1 and cancelled['cancelled_sessions']==4
++    report['db_after']=db_evidence(cancelled['id'])
++    assert report['db_after']['schema_hash']==report['db_before']['schema_hash']
++    assert report['db_after']['protected_event_hash']==report['db_before']['protected_event_hash']
++    assert report['db_after']['reminders'] and all(r['status']=='cancelled' for r in report['db_after']['reminders'])
++    assert all(d['status'] not in ('pending','failed') for d in report['db_after'].get('deliveries',[]))
++    report['cancel_readback']=cancelled;report['status']='PASS_INTEGRATION'
++   except Exception as error:
++    report.update(status='FAIL',error=type(error).__name__+': '+str(error));print(report['error'],flush=True)
++   report['http_trace']=backend.http_trace;save();await provider.aclose()
++   if report['status']=='FAIL':raise SystemExit(1)
++   return
+   try:
+    await native('create',f'Lập kế hoạch tên {title}, mục tiêu học Python, tổng cộng 5 buổi, mỗi buổi 45 phút, chỉ buổi tối, từ ngày 20/12/2026 đến ngày 26/12/2026','plan_create_proposal')
+    draft=engine.current;report['draft']={'revision':draft.revision,'missing':draft.allocation.missing,'slots':[{'title':s.activity.title,'start':s.interval.start,'end':s.interval.end} for s in draft.allocation.slots]};save()
+@@ -89,4 +292,4 @@
+   report['http_trace']=backend.http_trace;save()
+  await provider.aclose()
+  if report['status'].startswith('FAIL'):raise SystemExit(1)
+-asyncio.run(main())
++if __name__=='__main__':asyncio.run(main())
+--- before/AI_SERVER/app/personal_assistant/backend_schedule.py
++++ after/AI_SERVER/app/personal_assistant/backend_schedule.py
+@@ -446,6 +446,8 @@
+             params['mode'] = getattr(arguments, 'mode', 'date')
+         if tool_id=='plan.query' and getattr(arguments,'reference',None):
+             params['reference']=arguments.reference
++        if tool_id=='plan.query' and getattr(arguments,'include_sessions',False):
++            params['include_sessions']='true'
+ 
+         async def exchange(operation):
+             return await request_context.run(operation) if request_context is not None else await operation()
+--- before/AI_SERVER/app/personal_assistant/planning_engine.py
++++ after/AI_SERVER/app/personal_assistant/planning_engine.py
+@@ -288,7 +288,7 @@
+     period, missing = planning_period(operation, schedule, reference, zone)
+     wake = schedule.wake_time if schedule.wake_time is not None else context.wake_time
+     sleep = schedule.sleep_time if schedule.sleep_time is not None else context.sleep_time
+-    calendar_only = availability or (operation.action == 'create' and bool(schedule.required_period))
++    calendar_only = availability or (operation.action in ('create','update') and bool(schedule.required_period))
+     # A calendar query has no lifestyle prerequisite. Explicit windows also
+     # take precedence over saved daily availability for a new proposal.
+     if calendar_only:
+--- before/AI_SERVER/app/personal_assistant/tool_registry.py
++++ after/AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -207,7 +207,8 @@
+     """Public workflow facts only; binding/proof stays exclusively on the Server."""
+     public={k:snapshot[k] for k in ('domain','operation','state','missing','conflict') if k in snapshot}
+     public['fields']={k:v for k,v in snapshot.get('fields',{}).items() if k in (
+-        'title','date','starts_at','ends_at','timezone','recurrence_rule','content','deadline','priority','offset')}
++        'title','date','starts_at','ends_at','timezone','recurrence_rule','content','deadline','priority','offset',
++        'goal','session_count','duration_minutes','start','end','required_period')}
+     return public
+ 
+ 
+@@ -252,6 +253,9 @@
+             args['attribute']={'type':'string','enum':['summary','sessions','next_session','unfinished','completed','progress','deadline','overdue']}
+             args['status']={'type':'string','enum':['active','completed','cancelled']}
+             description += '. Read saved plans, their verified sessions, progress and deadline. Use attribute for the requested information. No mutation.'
++        if name in ('planning_query','plan_update_proposal','plan_delete_proposal'):
++            args['reference_text']={'type':'string','maxLength':255,
++                'description':'Quote a reference to a plan verified in the previous read; omit target_query when using this. Server re-reads the bound owner and identity. Omit if uncertain.'}
+         if name=='plan_create_proposal':
+             from app.personal_assistant.planning_semantic import _PlanningDetails
+             details=_PlanningDetails.model_json_schema()
+@@ -297,6 +301,7 @@
+         if name == 'memory_delete_proposal':
+             # Delete always starts from a descriptive target; IDs remain server-owned.
+             required = ['target_query']
++            description += '. For a preference the user no longer likes, propose DELETE of that exact preference; do not update it or infer a replacement. Keep the existing target-resolution and confirmation flow.'
+         if action != 'query':
+             description += '. Prepare a proposal only. Server asks for consent/confirmation before writing.'
+         tools.append({'type': 'function', 'function': {'name': name, 'description': description,
+@@ -322,6 +327,12 @@
+                     'evidence':{'type':'string','minLength':1,'maxLength':500},
+                     'title':{'type':'string','maxLength':255},'period_text':{'type':'string','maxLength':500}},
+                     'required':['kind'],'additionalProperties':False}}})
++            if pending.get('domain')=='planning':
++                proposal=next((t for t in tools if t['function']['name']=='plan_create_proposal'),None)
++                if proposal:
++                    tools[-1]['function']['parameters']['properties']['planning_arguments']={
++                        **proposal['function']['parameters'],
++                        'description':'Only newly supplied Planning fields, grounded in this user reply. Server retains the existing draft and revises it; no execution authority.'}
+     return tuple(tools)
+ 
+ 
+@@ -342,6 +353,7 @@
+         evidence:str|None=Field(default=None,min_length=1,max_length=500)
+         title:str|None=Field(default=None,max_length=255)
+         period_text:str|None=Field(default=None,max_length=500)
++        planning_arguments:dict|None=None
+     args=Arguments.model_validate_json(call.arguments)
+     if request.tool_choice!='required' or not any(t['function']['name']=='pending_response' for t in request.tools):
+         raise ValueError('Pending tool not offered')
+@@ -365,6 +377,14 @@
+             args.title=None
+         if args.period_text is not None:raise ValueError('Control cannot patch proposal')
+     turn=RecoveryTurn(kind=args.kind,conflict_evidence=evidence if args.kind=='confirm_conflict' else None)
++    if args.planning_arguments is not None:
++        if snapshot.get('domain')!='planning' or args.kind not in ('correct','supplement'):
++            raise ValueError('Planning patch requires the current Planning draft')
++        from app.models.llm import NativeToolCall
++        allowed={_NATIVE['plan_create_proposal'][0]}
++        analysis=native_tool_analysis(NativeToolCall(call.id,'plan_create_proposal',json.dumps(args.planning_arguments)),
++            request,allowed,proposals=True,controls=True)
++        turn.operations=analysis.operations
+     if (args.title is not None and args.title.casefold()==str(snapshot.get('fields',{}).get('title','')).casefold()
+             and args.title.casefold() not in request.transcript.casefold()):
+         args.title=None  # Unchanged verified draft fact, not a newly supplied edit.
+@@ -438,7 +458,13 @@
+                 details['required_period']=period
+             if period in _PERIOD_WORDS and not details.get('required_period_evidence') and len(source)<=150:
+                 details['required_period_evidence']=source
+-            planning=_PlanningDetails.model_validate(details).model_dump(exclude_none=True)
++            planning=_PlanningDetails.model_validate(details).model_dump(exclude_none=True,exclude_unset=True)
++    if call.name in ('planning_query','plan_update_proposal','plan_delete_proposal') and 'reference_text' in args:
++        reference=args['reference_text']
++        if (not isinstance(reference,str) or not reference.strip() or args.get('target_query')
++                or quoted_span(reference,source).casefold()!=reference.casefold()):
++            raise ValueError('Ungrounded or conflicting plan reference')
++        planning['reference_text']=reference
+     calendar_update = calendar_delete = None
+     if call.name in ('event_update_proposal','event_delete_proposal'):
+         from app.personal_assistant.schema import UpdateSelector, UpdateChanges, UpdateEntities, CalendarUpdateProposal, CalendarDeleteProposal
+@@ -563,6 +589,7 @@
+     entities = Entities.model_validate(values)
+     if call.name=='plan_create_proposal':
+         if entities.target_query:
++            if entities.goal and entities.title is None:entities.title=entities.target_query
+             entities.goal=entities.goal or entities.target_query
+             entities=Entities.model_validate(entities.model_dump(exclude_none=True,exclude_defaults=True,exclude={'target_query'}))
+         if args.get('period_text') and entities.start is None:
+--- before/AI_SERVER/app/services/live_local.py
++++ after/AI_SERVER/app/services/live_local.py
+@@ -193,7 +193,7 @@
+         remembered_read = True
+ 
+     async def handled(handler, reply):
+-        if handler not in ('calendar_query', 'calendar_workflow', 'recent_reference', 'task_creation',
++        if handler not in ('calendar_query', 'planning_query', 'calendar_workflow', 'recent_reference', 'task_creation',
+                            'pending_stop', 'create_clarification') and not remembered_read:
+             calendar_workflow.forget_recent_query(context)
+         pa01_delete_diagnostic('CREATE.post_stt_handler', handler=handler, response=reply)
+@@ -818,6 +818,9 @@
+                 'domain': 'planning', 'operation': 'plan.create',
+                 'pending_id': current_planning.dialogue.correlation_id, 'revision': current_planning.revision,
+                 'state': current_planning.dialogue.status, 'confirmation': current_planning.dialogue.confirmation,
++                'fields':{**current_planning.dialogue.analysis.operations[0].entities.model_dump(exclude_none=True,exclude_defaults=True),
++                    'required_period':current_planning.schedule.required_period},
++                'missing':list(current_planning.allocation.missing),
+             }
+         reminder=calendar_workflow.reminders.pending(context)
+         if reminder and reminder.get('state')=='WAITING_CONFIRMATION':
+@@ -1014,7 +1017,7 @@
+             if planning_flow is None:return 'Phiên này chưa có Planning Engine.'
+             if native_analysis.operations[0].action!='query' and (pending or multi_pending() or calendar_pending):
+                 return 'Bạn hãy xử lý yêu cầu đang chờ trước.'
+-            return await handled('planning_workflow',await planning_flow.native_operation(
++            return await handled('planning_query' if native_analysis.operations[0].action=='query' else 'planning_workflow',await planning_flow.native_operation(
+                 native_analysis,audio_context,tool_context=context,adapter=schedule))
+         if any(op.action != 'query' for op in native_analysis.operations) and (
+                 pending or multi_pending() or other_pending()):
+@@ -1250,6 +1253,16 @@
+                         elif collection and turn.kind in ('correct','supplement'):
+                             reply=await calendar_workflow.apply_collection_recovery(turn,collection,transcript,context,schedule,audio_context)
+                             if reply is not None:return await handled('calendar_workflow',reply)
++                    if domain=='planning':
++                        if turn.kind=='explain':
++                            from app.personal_assistant.planning import format_draft
++                            return format_draft(planning_flow.engine.current,max_slots=5)
++                        if turn.kind in ('correct','supplement') and turn.operations:
++                            from app.personal_assistant.schema import Analysis
++                            analysis=Analysis(raw_input=transcript,scope='pa',operations=turn.operations,
++                                timezone=calendar_workflow.timezone,reference_time=planning_flow.clock(),model='native')
++                            return await handled('planning',await planning_flow.native_operation(
++                                analysis,audio_context,tool_context=context,adapter=schedule))
+                     return 'Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?'
+                 audio_context.native_pending_snapshot = public
+                 audio_context.native_pending_dispatch = apply_native_pending
+--- before/AI_SERVER/app/services/planning_voice.py
++++ after/AI_SERVER/app/services/planning_voice.py
+@@ -50,39 +50,92 @@
+         self.calendar = calendar
+ 
+     async def native_operation(self, analysis, context, *, tool_context, adapter):
++        try:
++            return await self._native_operation(analysis,context,tool_context=tool_context,adapter=adapter)
++        except (BackendError,PermissionError,TimeoutError):
++            return 'Chưa xác minh được dữ liệu hoặc quyền Planning. Chưa lưu thay đổi; bản nháp hợp lệ vẫn được giữ.'
++
++    async def _native_operation(self, analysis, context, *, tool_context, adapter):
+         """Registry-validated semantics reuse the one engine and saved-plan workflow."""
+         from dataclasses import replace
+-        from app.personal_assistant.planning_semantic import PlanningSemantic,_PlanningDetails,_dates
++        from app.personal_assistant.planning_semantic import PlanningSemantic,_PlanningDetails,_dates,_clock
+         from app.personal_assistant.schema import Interpretation
+         operation=analysis.operations[0]
+         current=self.engine.current
++        metadata=operation.planning or {}
++        reference=operation.entities.target_query
++        referenced_id=None
++        referenced_result=None
++        if metadata.get('reference_text'):
++            _,item=self.calendar._recent_item(tool_context,self.calendar._command(metadata['reference_text']),'plan')
++            if item is None:return 'Bạn hãy chọn kế hoạch trong danh sách vừa xem hoặc nêu rõ tên kế hoạch.'
++            from types import SimpleNamespace
++            referenced_result=await adapter.execute('plan.query',SimpleNamespace(reference=None,include_sessions=operation.action=='query'),tool_context,
++                operation_id='op1',request_context=context)
++            plans=(referenced_result.data or {}).get('plans',[]) if referenced_result.status=='SUCCESS' else []
++            matched=next((p for p in plans if str(p.get('id'))==str(item['id'])
++                and str(p.get('user_id'))==tool_context.user_id),None)
++            if not matched:return 'Kế hoạch vừa nhắc chưa được Backend xác minh trong phiên này. Bạn muốn chọn kế hoạch nào?'
++            referenced_id=str(matched['id']);reference=matched['title']
+         if operation.action=='query':
+             from types import SimpleNamespace
+-            result=await adapter.execute('plan.query',SimpleNamespace(reference=operation.entities.target_query),tool_context,
++            attr=metadata.get('attribute','summary')
++            window=None
++            if metadata.get('period_text'):
++                raw=metadata['period_text']
++                window=self.calendar._pa08_window(self.calendar._fold(raw),raw,default_today=False)
++                if not window:return 'Bạn muốn xem kế hoạch trong ngày hoặc khoảng thời gian nào?'
++            session_attributes=('sessions','next_session','unfinished','completed')
++            result=referenced_result or await adapter.execute('plan.query',SimpleNamespace(reference=reference,
++                include_sessions=bool(window) or attr in session_attributes),tool_context,
+                 operation_id='op1',request_context=context)
+             if result.status!='SUCCESS':return 'Chưa truy xuất được kế hoạch từ Backend.'
+             plans=(result.data or {}).get('plans',[])
+-            target=operation.entities.target_query
+-            metadata=operation.planning or {}
+-            if target:plans=[p for p in plans if self.calendar._fold(p.get('title',''))==self.calendar._fold(target)]
++            target=reference
++            if referenced_id:plans=[p for p in plans if str(p.get('id'))==referenced_id]
++            elif target:plans=[p for p in plans if self.calendar._fold(p.get('title',''))==self.calendar._fold(target)]
+             status=metadata.get('status')
+             if status:plans=[p for p in plans if p.get('status')==status]
+             else:plans=[p for p in plans if p.get('status')!='cancelled']
+-            attr=metadata.get('attribute','summary')
+             if attr=='overdue':plans=[p for p in plans if p.get('end_date') and p['end_date']<self.clock().date().isoformat() and p.get('status')=='active']
+-            if not plans:return 'Không tìm thấy kế hoạch phù hợp trong phạm vi truy vấn.'
+-            if len(plans)>1 or not target:
++            if window:
++                left,right=window[:2]
++                if attr in ('deadline','overdue'):
++                    plans=[p for p in plans if p.get('end_date') and left.date().isoformat()<=p['end_date']<=(right-timedelta(microseconds=1)).date().isoformat()]
++                else:
++                    def in_window(session):
++                        raw=session.get('starts_at') or session.get('due_at')
++                        if not raw:return False
++                        start=datetime.fromisoformat(raw.replace('Z','+00:00'))
++                        end=datetime.fromisoformat(session['ends_at'].replace('Z','+00:00')) if session.get('ends_at') else start+timedelta(microseconds=1)
++                        return start<right and end>left
++                    plans=[{**p,'sessions':[s for s in p.get('sessions',[]) if in_window(s)]} for p in plans]
++                    if not target:plans=[p for p in plans if p['sessions']]
++                    if attr=='summary':attr='sessions'
++            if not plans:
++                self.calendar.forget_recent_query(tool_context)
++                return 'Không tìm thấy kế hoạch phù hợp trong phạm vi truy vấn.'
++            if (len(plans)>1 or not target) and attr not in (*session_attributes,'deadline') and not (window and attr=='progress'):
+                 self.calendar.remember_recent_query(tool_context,'plan',plans)
+                 return 'Kế hoạch: '+'; '.join(f"{p['title']} ({p['status']}), {p.get('progress_percent',0)}%" for p in plans[:10])
+-            plan=plans[0];self.calendar.remember_recent_query(tool_context,'plan',plans)
+-            sessions=plan.get('sessions',[])
+-            if attr in ('sessions','next_session','unfinished','completed'):
++            self.calendar.remember_recent_query(tool_context,'plan',plans)
++            if window and attr=='progress':
++                return '; '.join(f"{p['title']}, trong khoảng bạn hỏi: {sum(s.get('status')=='completed' for s in p.get('sessions',[]))}/{len(p.get('sessions',[]))} buổi hoàn thành" for p in plans)
++            if attr in session_attributes:
++                sessions=[{**s,'plan_title':p['title']} for p in plans for s in p.get('sessions',[])]
+                 if attr=='completed':sessions=[s for s in sessions if s.get('status')=='completed']
+                 elif attr in ('unfinished','next_session'):sessions=[s for s in sessions if s.get('status') not in ('completed','cancelled')]
+                 if attr=='next_session':sessions=sorted([s for s in sessions if s.get('starts_at') and datetime.fromisoformat(s['starts_at'].replace('Z','+00:00'))>=self.clock()],key=lambda s:s['starts_at'])[:1]
+                 if not sessions:return 'Không có buổi phù hợp với thông tin bạn hỏi.'
+-                return '; '.join(f"Buổi {s.get('session_number')}: {s.get('title','')}, {s.get('starts_at') or s.get('due_at') or 'chưa đặt giờ'} đến {s.get('ends_at') or 'chưa đặt giờ'}, {s.get('status')}" for s in sessions[:10])
+-            if attr=='deadline':return f"Kế hoạch {plan['title']}, hạn kết thúc {plan.get('end_date') or plan.get('target_end_at') or 'chưa đặt'}."
++                def spoken(value):
++                    return (datetime.fromisoformat(value.replace('Z','+00:00'))
++                        .astimezone(ZoneInfo(self.calendar.timezone)).strftime('%d/%m/%Y %H:%M')) if value else 'chưa đặt giờ'
++                def timing(session):
++                    if session.get('starts_at'):return f"{spoken(session['starts_at'])} đến {spoken(session.get('ends_at'))}"
++                    return 'hạn '+spoken(session['due_at']) if session.get('due_at') else 'chưa đặt giờ'
++                return '; '.join(f"{s['plan_title']}, buổi {s.get('session_number')}: {s.get('title','')}, {timing(s)}, {s.get('status')}" for s in sessions[:10])
++            if attr=='deadline':return '; '.join(f"Kế hoạch {p['title']}, hạn kết thúc {p.get('end_date') or p.get('target_end_at') or 'chưa đặt'}." for p in plans)
++            plan=plans[0]
+             return f"Kế hoạch {plan['title']}: {plan.get('completed_sessions',0)}/{plan.get('total_sessions',0)} buổi hoàn thành, tiến độ {plan.get('progress_percent',0)}%, hạn {plan.get('end_date') or 'chưa đặt'}."
+         if operation.action=='create':
+             details=_PlanningDetails.model_validate(operation.planning or {'planning_type':'date_range'})
+@@ -108,10 +161,10 @@
+         if not self.calendar or not adapter.supports('planning.commit'):
+             return 'Phiên này chưa có quyền thay đổi kế hoạch.'
+         entities=operation.entities
+-        reference=entities.target_query
+         if not reference:return 'Bạn muốn thao tác với kế hoạch nào?'
+         if self.calendar.has_task_draft(tool_context):return 'Bạn hãy xử lý đề xuất kế hoạch đang chờ trước.'
+         fields={'reference':reference}
++        if referenced_id:fields['plan_id']=referenced_id
+         metadata=operation.planning or {}
+         if operation.action in ('cancel','delete'):
+             if metadata.get('session_number'):
+@@ -129,21 +182,24 @@
+         else:
+             if entities.reschedule_requested:
+                 return await self.calendar.start_saved_plan_update(operation.source_text,tool_context,adapter,context,
+-                    operation=operation,planning_engine=self.engine)
++                    operation=operation,planning_engine=self.engine,
++                    **({'verified_target':{'id':referenced_id,'title':reference}} if referenced_id else {}))
+             fields.update({k:v for k,v in (('title',entities.title),('description',entities.content)) if v is not None})
+-            for name,value in (('start_date',entities.start),('end_date',entities.end or entities.deadline)):
+-                if value:
+-                    day=_dates(value,self.clock(),is_end=name=='end_date')
+-                    if not day.date:return 'Ngày thay đổi chưa rõ. Kế hoạch chưa thay đổi.'
+-                    fields[name]=day.date
+             if metadata.get('session_number'):
+                 if not entities.start or not entities.end:return 'Bạn hãy nêu ngày và cả giờ bắt đầu, kết thúc của buổi cần dời.'
+-                raw=entities.start.raw+' '+entities.end.raw
++                raw=operation.source_text
+                 parsed=self.calendar._parse(raw,partial=True,operation='update')
+                 if not all(parsed.get(k) for k in ('date','starts_at','ends_at')):
+                     return 'Ngày giờ của buổi cần dời chưa rõ.'
+                 fields.update(session_number=metadata['session_number'],starts_at=parsed['starts_at'],ends_at=parsed['ends_at'])
+-                fields.pop('start_date',None);fields.pop('end_date',None)
++            else:
++                for name,value in (('start_date',entities.start),('end_date',entities.end or entities.deadline)):
++                    if value:
++                        if value.time or _clock(value.raw):
++                            return 'Thông tin có giờ cụ thể. Bạn muốn dời buổi số mấy, hay xếp lại lịch của kế hoạch? Chưa thay đổi dữ liệu.'
++                        day=_dates(value,self.clock(),is_end=name=='end_date')
++                        if not day.date:return 'Ngày thay đổi chưa rõ. Kế hoạch chưa thay đổi.'
++                        fields[name]=day.date
+             if entities.session_count is not None:
+                 snapshot=await adapter.saved_plan_update('prepare',{'reference':reference,'snapshot_only':True},tool_context,context)
+                 if not snapshot or not snapshot.get('version'):return 'Chưa xác định duy nhất được kế hoạch cần đổi số buổi.'
+--- before/AI_SERVER/tests/test_native_planning_31l10d.py
++++ after/AI_SERVER/tests/test_native_planning_31l10d.py
+@@ -54,6 +54,12 @@
+     e=a.operations[0].entities
+     assert e.goal=='Python' and e.start.date=='2026-12-20' and e.end.date=='2026-12-26'
+     assert a.operations[0].planning['required_period']=='EVENING'
++
++def test_create_alias_keeps_explicit_goal_distinct_from_a_grounded_plan_name():
++    a=analysis('Lập kế hoạch tên Capstone, mục tiêu học Python','plan_create_proposal',
++        {'target_query':'Capstone','goal':'học Python'})
++    assert a.operations[0].entities.goal=='học Python'
++    assert a.operations[0].entities.title=='Capstone'
+ 
+ def test_native_multiturn_reuses_engine_and_preserves_verified_goal_and_count():
+     from types import SimpleNamespace
+@@ -124,3 +130,226 @@
+         assert reason and not slots and not remove
+     asyncio.run(run())
+ 
++def test_reschedule_explicit_period_does_not_require_unrelated_sleep_habits():
++    from types import SimpleNamespace
++    from datetime import datetime
++    from zoneinfo import ZoneInfo
++    from app.personal_assistant.planning import PlanningEngine
++    from app.personal_assistant.planning_engine import PlanningContext
++    async def run():
++        key=ConversationKey('9','fixture','6')
++        class Reader:
++            async def read(self,session,period,request_context,**kwargs):return PlanningContext(key)
++        engine=PlanningEngine(SimpleNamespace(key=key,valid=True),Reader())
++        snapshot={'id':'1','title':'fixture','start':'2026-12-20','end':'2026-12-26','inclusive_end':True,
++          'sessions':[{'task_id':'11','number':1,'title':'fixture','status':'partial','progress_percent':40,
++            'due_at':'2026-12-20T13:00:00Z','event':{'id':'21','start_at':'2026-12-20T12:00:00Z','end_at':'2026-12-20T13:00:00Z'}}]}
++        slots,reason=await engine.reschedule_saved(snapshot,reference=datetime(2026,12,6,tzinfo=ZoneInfo('Asia/Ho_Chi_Minh')),
++            zone=ZoneInfo('Asia/Ho_Chi_Minh'),required_period='EVENING',request_context=None)
++        assert reason is None and len(slots)==1,reason
++        assert slots[0]['task_id']=='11'
++    asyncio.run(run())
++
++def test_planning_query_renders_backend_utc_in_user_timezone_without_mutation():
++    from types import SimpleNamespace
++    from app.services.planning_voice import PlanningVoiceFlow
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.audio_context import AudioContext
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    async def run():
++        seen=[]
++        class Backend:
++            async def execute(self,tool,*args,**kwargs):
++                seen.append(tool)
++                return SimpleNamespace(status='SUCCESS',data={'plans':[{'id':'1','title':'Python','status':'active',
++                    'sessions':[{'session_number':1,'title':'Read','status':'pending',
++                        'starts_at':'2026-12-31T17:30:00Z','ends_at':'2026-12-31T18:30:00Z'}]}]})
++        flow=PlanningVoiceFlow(SimpleNamespace(current=None),calendar=CalendarVoiceWorkflow())
++        a=analysis('Xem các buổi của kế hoạch Python','planning_query',{'target_query':'Python','attribute':'sessions'})
++        reply=await flow.native_operation(a,AudioContext(deadline=None),
++            tool_context=TrustedToolContext('9','fixture','ws',device_id='6'),adapter=Backend())
++        assert '01/01/2027 00:30' in reply and '01:30' in reply,reply
++        assert seen==['plan.query']
++    asyncio.run(run())
++
++def test_required_pending_planning_patch_reuses_native_grounding_and_cannot_patch_other_domains():
++    from app.personal_assistant.tool_registry import native_pending_turn
++    pending={'domain':'planning','operation':'plan.create','state':'PLANNING_DRAFT','revision':1,
++        'fields':{'goal':'Python'},'missing':['duration_minutes']}
++    request=LLMRequest(ConversationKey('9','fixture','6'),'turn','Mỗi buổi 45 phút','System',(),LLMSettings(),
++        tools=native_tool_definitions(ALLOWED,proposals=True,controls=True,pending=pending),tool_choice='required')
++    call=NativeToolCall('patch','pending_response',json.dumps({'kind':'supplement',
++        'planning_arguments':{'duration_minutes':45}}))
++    turn=native_pending_turn(call,request,pending)
++    assert turn.operations[0].entities.duration_minutes==45
++    with pytest.raises(Exception):native_pending_turn(call,request,{**pending,'domain':'calendar'})
++    invented=NativeToolCall('patch','pending_response',json.dumps({'kind':'supplement',
++        'planning_arguments':{'duration_minutes':300}}))
++    with pytest.raises(Exception):native_pending_turn(invented,request,pending)
++
++def test_update_one_session_reuses_date_and_range_from_user_without_requiring_repeated_date_at_end():
++    from types import SimpleNamespace
++    from app.services.planning_voice import PlanningVoiceFlow
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.audio_context import AudioContext
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    async def run():
++        calendar=CalendarVoiceWorkflow();seen=[]
++        async def prepare(draft,*args,**kwargs):seen.append(draft['saved_plan']);return 'proposal'
++        calendar._prepare_saved_plan=prepare
++        flow=PlanningVoiceFlow(SimpleNamespace(current=None),calendar=calendar)
++        a=analysis('Đổi buổi thứ 1 của kế hoạch Yoga vào ngày 02/01/2027 từ 19 giờ đến 20 giờ',
++            'plan_update_proposal',{'target_query':'Yoga','session_number':1,'session_evidence':'buổi thứ 1',
++              'start':{'raw':'ngày 02/01/2027'},'end':{'raw':'20 giờ'}})
++        reply=await flow.native_operation(a,AudioContext(deadline=None),
++            tool_context=TrustedToolContext('9','fixture','ws',device_id='6'),adapter=SimpleNamespace(supports=lambda _:True))
++        assert reply=='proposal' and seen[0]['session_number']==1,reply
++        assert '2027-01-02T19:00' in seen[0]['starts_at']
++        assert '2027-01-02T20:00' in seen[0]['ends_at']
++        assert 'start_date' not in seen[0] and 'end_date' not in seen[0]
++    asyncio.run(run())
++
++def test_resize_proposal_reads_utc_slots_in_calendar_local_time():
++    from tests.test_recurring_update import fixture
++    async def run():
++        flow,ctx,request,backend=fixture()
++        draft={'saved_plan':{'reference':'Fixture','total_sessions':2,'additional_sessions':[
++            {'starts_at':'2026-12-31T11:00:00Z','ends_at':'2026-12-31T11:45:00Z'}]}}
++        flow._task_drafts[flow._key(ctx)]=draft
++        async def prepare(*_):return {'pending_id':'fixture','preview':{
++            'added_sessions':1,'removed_sessions':0,'moved_sessions':0,'moved_tasks':0,'conflicting_sessions':[]}}
++        backend.saved_plan_update=prepare
++        reply=await flow._prepare_saved_plan(draft,ctx,backend,request)
++        assert '18 giờ' in reply and '18 giờ 45 phút' in reply,reply
++        assert '11:00' not in reply and '+00:00' not in reply
++    asyncio.run(run())
++
++def test_editing_native_draft_title_does_not_replace_verified_activities_with_schema_defaults():
++    from types import SimpleNamespace
++    from app.personal_assistant.planning import PlanningEngine
++    from app.personal_assistant.planning_engine import PlanningContext
++    from app.services.planning_voice import PlanningVoiceFlow
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.audio_context import AudioContext
++    async def run():
++        key=ConversationKey('9','fixture','6')
++        class Reader:
++            async def read(self,session,period,request_context):return PlanningContext(key)
++        engine=PlanningEngine(SimpleNamespace(key=key,valid=True),Reader())
++        flow=PlanningVoiceFlow(engine,calendar=CalendarVoiceWorkflow())
++        text='Lập kế hoạch ôn tập gồm đọc sách và luyện đàn, mỗi buổi 30 phút, chỉ buổi tối từ ngày 20/12/2026 đến ngày 26/12/2026'
++        first=analysis(text,'plan_create_proposal',{'goal':'ôn tập','duration_minutes':30,
++            'start':{'raw':'ngày 20/12/2026'},'end':{'raw':'ngày 26/12/2026'},
++            'planning':{'planning_type':'date_range','required_period':'EVENING','required_period_evidence':'chỉ buổi tối',
++                'activities':[{'title':'đọc sách'},{'title':'luyện đàn'}]}})
++        await flow.native_operation(first,AudioContext(deadline=None),tool_context=None,adapter=None)
++        second=analysis('Đổi tên bản nháp thành Ôn tập nâng cao','plan_create_proposal',{'title':'Ôn tập nâng cao'})
++        await flow.native_operation(second,AudioContext(deadline=None),tool_context=None,adapter=None)
++        assert [a.title for a in engine.current.schedule.activities]==['đọc sách','luyện đàn']
++        assert len(engine.current.allocation.slots)==2
++    asyncio.run(run())
++
++def test_timed_update_without_session_scope_does_not_silently_become_a_date_only_update():
++    from types import SimpleNamespace
++    from app.services.planning_voice import PlanningVoiceFlow
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.audio_context import AudioContext
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    async def run():
++        calendar=CalendarVoiceWorkflow();seen=[]
++        async def prepare(*args,**kwargs):seen.append(args);return 'proposal'
++        calendar._prepare_saved_plan=prepare
++        flow=PlanningVoiceFlow(SimpleNamespace(current=None),calendar=calendar)
++        a=analysis('Đổi lịch kế hoạch Yoga vào ngày 02/01/2027 lúc 19 giờ','plan_update_proposal',
++            {'target_query':'Yoga','start':{'raw':'ngày 02/01/2027 lúc 19 giờ','time':'19:00'}})
++        reply=await flow.native_operation(a,AudioContext(deadline=None),
++            tool_context=TrustedToolContext('9','fixture','ws',device_id='6'),adapter=SimpleNamespace(supports=lambda _:True))
++        assert not seen and 'giờ' in reply
++    asyncio.run(run())
++
++def test_native_planning_read_failure_has_a_terminal_reply_without_destroying_a_draft():
++    from types import SimpleNamespace
++    from app.services.planning_voice import PlanningVoiceFlow
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.audio_context import AudioContext
++    async def run():
++        draft=object();engine=SimpleNamespace(current=draft)
++        flow=PlanningVoiceFlow(engine,calendar=CalendarVoiceWorkflow())
++        class Backend:
++            async def execute(self,*args,**kwargs):raise PermissionError('fixture expired')
++        a=analysis('Xem kế hoạch Python','planning_query',{'target_query':'Python'})
++        reply=await flow.native_operation(a,AudioContext(deadline=None),tool_context=None,adapter=Backend())
++        assert reply and engine.current is draft
++    asyncio.run(run())
++
++def test_native_plan_reference_reuses_verified_read_identity_and_rejects_ambiguous_context():
++    from types import SimpleNamespace
++    from app.services.planning_voice import PlanningVoiceFlow
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.audio_context import AudioContext
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    async def run():
++        ctx=TrustedToolContext('9','fixture','ws',device_id='6',dialogue_ready=True)
++        calendar=CalendarVoiceWorkflow();seen=[]
++        calendar.remember_recent_query(ctx,'plan',[{'id':'1','title':'Old name'}])
++        class Backend:
++            def supports(self,_):return True
++            async def execute(self,*args,**kwargs):return SimpleNamespace(status='SUCCESS',data={'plans':[
++                {'id':'1','user_id':'9','title':'Verified current name','status':'active'}]})
++        async def prepare(draft,*args,**kwargs):seen.append(draft['saved_plan']);return 'proposal'
++        calendar._prepare_saved_plan=prepare
++        flow=PlanningVoiceFlow(SimpleNamespace(current=None),calendar=calendar)
++        a=analysis('Đổi tên kế hoạch đó thành Kế hoạch mới','plan_update_proposal',
++            {'reference_text':'đó','title':'Kế hoạch mới'})
++        assert await flow.native_operation(a,AudioContext(deadline=None),tool_context=ctx,adapter=Backend())=='proposal'
++        assert seen[0]['plan_id']=='1' and seen[0]['reference']=='Verified current name'
++        calendar._task_drafts.clear()
++        rearrange=analysis('Xếp lại kế hoạch đó vào buổi tối','plan_update_proposal',
++            {'reference_text':'đó','reschedule_requested':True,'preferred_period':'EVENING'})
++        assert await flow.native_operation(rearrange,AudioContext(deadline=None),tool_context=ctx,adapter=Backend())=='proposal'
++        assert seen[-1]['plan_id']=='1' and seen[-1]['reference']=='Verified current name'
++        calendar._task_drafts.clear();calendar.remember_recent_query(ctx,'plan',[{'id':'1'},{'id':'2'}]);seen.clear()
++        reply=await flow.native_operation(a,AudioContext(deadline=None),tool_context=ctx,adapter=Backend())
++        assert not seen and 'chọn' in reply
++    asyncio.run(run())
++
++def test_query_day_scope_uses_local_session_dates_instead_of_returning_other_days():
++    from types import SimpleNamespace
++    from app.services.planning_voice import PlanningVoiceFlow
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.audio_context import AudioContext
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    async def run():
++        seen=[]
++        class Backend:
++            async def execute(self,tool,args,*rest,**kwargs):
++                seen.append(args)
++                return SimpleNamespace(status='SUCCESS',data={'plans':[{'id':'1','title':'Python','status':'active',
++                    'sessions':[{'session_number':1,'title':'In scope','status':'pending','starts_at':'2026-12-31T17:30:00Z','ends_at':'2026-12-31T18:00:00Z'},
++                        {'session_number':2,'title':'Other day','status':'pending','starts_at':'2027-01-01T17:30:00Z','ends_at':'2027-01-01T18:00:00Z'}]}]})
++        flow=PlanningVoiceFlow(SimpleNamespace(current=None),calendar=CalendarVoiceWorkflow())
++        a=analysis('Xem các buổi chưa xong của kế hoạch Python ngày 01/01/2027','planning_query',
++            {'target_query':'Python','attribute':'unfinished','period_text':'ngày 01/01/2027'})
++        reply=await flow.native_operation(a,AudioContext(deadline=None),
++            tool_context=TrustedToolContext('9','fixture','ws',device_id='6'),adapter=Backend())
++        assert 'In scope' in reply and 'Other day' not in reply,reply
++        assert seen[0].include_sessions is True
++    asyncio.run(run())
++
++def test_unscheduled_plan_task_due_time_is_labelled_as_deadline_not_event_start():
++    from types import SimpleNamespace
++    from app.services.planning_voice import PlanningVoiceFlow
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.audio_context import AudioContext
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    async def run():
++        class Backend:
++            async def execute(self,*args,**kwargs):return SimpleNamespace(status='SUCCESS',data={'plans':[
++                {'id':'1','title':'Python','status':'active','sessions':[{'session_number':1,'title':'Read',
++                    'status':'pending','due_at':'2026-12-31T17:30:00Z'}]}]})
++        flow=PlanningVoiceFlow(SimpleNamespace(current=None),calendar=CalendarVoiceWorkflow())
++        a=analysis('Xem các buổi kế hoạch Python','planning_query',{'target_query':'Python','attribute':'sessions'})
++        reply=await flow.native_operation(a,AudioContext(deadline=None),
++            tool_context=TrustedToolContext('9','fixture','ws',device_id='6'),adapter=Backend())
++        assert 'hạn 01/01/2027 00:30' in reply and 'đến' not in reply,reply
++    asyncio.run(run())
+--- before/BE/src/modules/calendar/confirmation.service.ts
++++ after/BE/src/modules/calendar/confirmation.service.ts
+@@ -101,7 +101,8 @@
+         ? ['id','user_id','event_id','remind_at','advance_minutes','channel','original_start_at',
+            ...(scope==='reminder.create'?[]:['status'])]
+         : scope==='deadline.configure' ? ['id','user_id','minutes','enabled','revision']
+-        : scope==='plan.update' ? ['id','user_id','title','goal','start_at','target_end_at','status','total_sessions']
++          : scope==='plan.update' ? ['id','user_id','title','description','goal','start_date','end_date',
++              'start_at','target_end_at','status','total_sessions','completed_sessions','progress_percent','sessions']
+         : scope === 'task.delete' ? ['id','deleted']
+         : ['id','user_id','title','description','due_at','parent_task_id','priority', ...(scope === 'task.update' ? ['status'] : [])];
+       if (!current || fields.some(key=>JSON.stringify(current[key])!==JSON.stringify(p.execution!.result[key])))
+--- before/BE/src/modules/calendar/deadline-warning.ts
++++ after/BE/src/modules/calendar/deadline-warning.ts
+@@ -2,10 +2,13 @@
+ import { createHash } from 'node:crypto';
+ import { PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+ import { insertScheduledReminder } from './reminder-storage';
++import { localDateStart, normalizeTimezone } from '../personal-assistant/recurrence';
+ 
+ // A disabled, delivery-free reminder stores configuration only. Never expose it as a notification.
+ export const DEADLINE_CONFIG = '[PA-22:config:v1]';
+ export const DEADLINE_ALERT = '[PA-22:';
++export const PLAN_DEADLINE = '[PA-06:deadline:';
++const DEFAULT_WARNING_MINUTES=[4320,1440];
+ export type DeadlineConfig = {enabled:boolean; minutes:number[]; revision:number; timezone:string};
+ export function deadlineMinutes(value:unknown):number[] {
+   if (!Array.isArray(value) || !value.length || value.length>8 ||
+@@ -18,7 +21,7 @@
+     WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE`,
+     [user,task,DEADLINE_CONFIG+'%']);
+   if (rows.length>1) throw new ConflictException('Duplicate deadline configuration');
+-  let config:DeadlineConfig={enabled:true,minutes:[4320,1440],revision:0,timezone:'Asia/Ho_Chi_Minh'};
++  let config:DeadlineConfig={enabled:true,minutes:[...DEFAULT_WARNING_MINUTES],revision:0,timezone:normalizeTimezone()};
+   if(rows[0]) {
+     try {const v=JSON.parse(String(rows[0].title).slice(DEADLINE_CONFIG.length));
+       if(typeof v.enabled!=='boolean'||!Number.isSafeInteger(v.revision)||v.revision<1) throw Error();
+@@ -40,6 +43,39 @@
+     .filter(item=>item.at.getTime()>now.getTime());
+ }
+ export function deadlineTag(due:Date,minutes:number) {return `[PA-22:${minutes}:${due.toISOString()}]`;}
++async function cancelWarning(conn:PoolConnection,user:string,id:string) {
++  await conn.execute(`UPDATE personal_reminders SET status='cancelled',updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=? AND status IN ('scheduled','pending','disabled')`,[id,user]);
++  await conn.execute(`UPDATE reminder_deliveries SET status='cancelled',next_retry_at=NULL
++    WHERE reminder_id=? AND status IN ('pending','failed')`,[id]);
++}
++
++/** Same warning offsets/storage/deliveries, bound to the plan rather than a session's due_at. */
++export async function syncPlanDeadlineWarnings(conn:PoolConnection,user:string,plan:Record<string,any>,now:Date) {
++  if(String(plan.user_id)!==user)throw new ConflictException('Plan warning owner mismatch');
++  const timezone=normalizeTimezone();
++  const due=plan.target_end_at!=null ? new Date(plan.target_end_at)
++    : plan.end_date ? localDateStart(plan.end_date instanceof Date ? plan.end_date.toISOString().slice(0,10) : String(plan.end_date),timezone,1) : null;
++  const prefix=PLAN_DEADLINE+String(plan.id)+':';
++  const [rows]=await conn.execute<RowDataPacket[]>(`SELECT * FROM personal_reminders
++    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE`,[user,prefix+'%']);
++  const settings={enabled:true,minutes:DEFAULT_WARNING_MINUTES,revision:0,timezone};
++  const schedule=deadlineSchedule({due_at:due,status:plan.status==='active'?'pending':plan.status,deleted_at:plan.deleted_at},settings,now);
++  const tag=(minutes:number)=>prefix+minutes+':'+due!.toISOString()+']';
++  const valid=due && Number.isFinite(+due) && due>now && plan.status==='active' && !plan.deleted_at;
++  for(const row of rows)if(!valid || !DEFAULT_WARNING_MINUTES.some(minutes=>String(row.title).startsWith(tag(minutes))))
++    await cancelWarning(conn,user,String(row.id));
++  for(const warning of schedule) {
++    // Retain all previous outcomes; never replay a delivered, cancelled or unknown attempt.
++    if(rows.some(r=>String(r.title).startsWith(tag(warning.minutes))))continue;
++    const when=new Intl.DateTimeFormat('vi-VN',{timeZone:timezone,day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(+due!-1));
++    await insertScheduledReminder(conn,{user_id:user,task_id:null,event_id:null,remind_at:warning.at,
++      timezone,advance_minutes:warning.minutes,channel:'BOTH',
++      message:tag(warning.minutes)+` Kế hoạch ${String(plan.title).slice(0,70)}, hạn ${when}, còn ${warning.minutes/1440} ngày.`});
++  }
++}
++export function warningDisplayMessage(message:string) {
++  return message.startsWith(PLAN_DEADLINE) ? message.slice(message.indexOf(']')+1).trim() : message;
++}
+ export async function syncDeadlineWarnings(conn:PoolConnection,user:string,task:Record<string,any>,now:Date) {
+   const {config}=await deadlineConfig(conn,user,String(task.id),true);
+   const valid=!!task.due_at && new Date(task.due_at).getTime()>now.getTime() && !task.deleted_at &&
+@@ -50,9 +86,7 @@
+   for(const row of rows) {
+     const keep=valid && config.minutes.some(m=>String(row.title).startsWith(deadlineTag(new Date(task.due_at),m)));
+     if(!keep) {
+-      await conn.execute(`UPDATE personal_reminders SET status='cancelled',updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=? AND status IN ('scheduled','pending','disabled')`,[row.id,user]);
+-      await conn.execute(`UPDATE reminder_deliveries SET status='cancelled',next_retry_at=NULL
+-        WHERE reminder_id=? AND status IN ('pending','failed')`,[row.id]);
++      await cancelWarning(conn,user,String(row.id));
+     }
+   }
+   for(const item of deadlineSchedule(task,config,now)) {
+@@ -106,7 +140,10 @@
+   AND NOT EXISTS (SELECT 1 FROM personal_reminders cfg WHERE cfg.user_id=r.user_id
+     AND cfg.task_id=r.task_id AND cfg.event_id IS NULL AND cfg.title LIKE '[PA-22:config:v1]%'
+     AND (JSON_EXTRACT(SUBSTRING(cfg.title,${DEADLINE_CONFIG.length+1}),'$.enabled')=false
+-      OR NOT JSON_CONTAINS(JSON_EXTRACT(SUBSTRING(cfg.title,${DEADLINE_CONFIG.length+1}),'$.minutes'),CAST(r.advance_minutes AS JSON))))))`;
++      OR NOT JSON_CONTAINS(JSON_EXTRACT(SUBSTRING(cfg.title,${DEADLINE_CONFIG.length+1}),'$.minutes'),CAST(r.advance_minutes AS JSON))))))
++  AND (r.title NOT LIKE '${PLAN_DEADLINE}%' OR EXISTS (SELECT 1 FROM personal_plans warning_plan
++    WHERE warning_plan.user_id=r.user_id AND warning_plan.status='active'
++      AND r.title LIKE CONCAT('${PLAN_DEADLINE}',warning_plan.id,':%')))`;
+ 
+ export function deadlineMessage(title:string,due:string|Date,zone:string,now=new Date()) {
+   const deadline=new Date(due),minutes=Math.max(1,Math.ceil((deadline.getTime()-now.getTime())/60000));
+--- before/BE/src/modules/calendar/planning-commit.ts
++++ after/BE/src/modules/calendar/planning-commit.ts
+@@ -2,6 +2,8 @@
+ import { BadRequestException, ConflictException, ServiceUnavailableException } from '@nestjs/common';
+ import { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+ import type { CalendarRepository } from './calendar.repository';
++import { localDate } from '../personal-assistant/recurrence';
++import { syncPlanDeadlineWarnings } from './deadline-warning';
+ 
+ type ReadContext = CalendarRepository['listPlanningContext'];
+ export type PlanningConflictSnapshot = {
+@@ -47,9 +49,8 @@
+       || !Array.isArray(body.sessions) || !body.sessions.length || body.sessions.length > 365) return invalid();
+   const start = date(body.period_start), end = date(body.period_end);
+   const zone = text(body.timezone, 80);
+-  let calendar: Intl.DateTimeFormat;
+   try {
+-    calendar = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' });
++    new Intl.DateTimeFormat('en-CA', { timeZone: zone });
+   } catch {
+     return invalid();
+   }
+@@ -62,13 +63,9 @@
+     if (slot.startsAt < cursor || slot.startsAt >= slot.endsAt || slot.endsAt > end) return invalid();
+     cursor = slot.endsAt;
+   }
+-  const localDay = (moment: Date) => {
+-    const parts = Object.fromEntries(calendar.formatToParts(moment).map(part => [part.type, part.value]));
+-    return `${parts.year}-${parts.month}-${parts.day}`;
+-  };
+   return { operationId, revision: body.revision, contextVersion: body.context_version,
+     title: text(body.title, 255), goal: text(body.goal, 500), zone, start, end, sessions,
+-    startDate: localDay(start), endDate: localDay(new Date(end.getTime() - 1)) };
++    startDate: localDate(start,zone), endDate: localDate(end.getTime()-1,zone) };
+ }
+ 
+ async function layout(connection: PoolConnection) {
+@@ -95,7 +92,7 @@
+ async function readback(connection:PoolConnection,userId:string,planId:string,proposal:ReturnType<typeof parse>,
+   eventIds:string[],schema:Awaited<ReturnType<typeof layout>>) {
+     const [storedPlans] = await connection.execute<RowDataPacket[]>(
+-      'SELECT title,goal,status FROM personal_plans WHERE user_id=? AND id=?', [userId,planId]);
++      `SELECT title,goal,status,${schema.current ? 'start_at,target_end_at' : 'start_date,end_date'} FROM personal_plans WHERE user_id=? AND id=?`, [userId,planId]);
+     const [storedTasks] = await connection.execute<RowDataPacket[]>(
+       `SELECT ${schema.taskNumber} AS step,title,due_at,status,
+          ${schema.taskEvent ? 'event_id' : schema.taskResult ? "JSON_UNQUOTE(JSON_EXTRACT(result,'$.pa06_event_id'))" : 'NULL'} AS linked_event
+@@ -104,7 +101,12 @@
+       `SELECT id,title,start_at,end_at,status FROM personal_events
+        WHERE user_id=? AND id IN (${eventIds.map(()=>'?').join(',')})`, [userId,...eventIds]);
+     const storedPlan = storedPlans[0];
++    const dateColumn=(value:unknown)=>value instanceof Date ? localDate(value,'UTC') : String(value).slice(0,10);
++    const storedStart=storedPlan && (schema.current ? +new Date(storedPlan.start_at) : dateColumn(storedPlan.start_date));
++    const storedEnd=storedPlan && (schema.current ? +new Date(storedPlan.target_end_at) : dateColumn(storedPlan.end_date));
+     if (storedPlan?.title!==proposal.title || storedPlan.goal!==proposal.goal || storedPlan.status!=='active'
++        || storedStart!==(schema.current ? +proposal.start : proposal.startDate)
++        || storedEnd!==(schema.current ? +proposal.end : proposal.endDate)
+         || storedTasks.length!==proposal.sessions.length || storedEvents.length!==eventIds.length
+         || proposal.sessions.some((slot,index)=>{
+           const task=storedTasks[index];
+@@ -222,6 +224,8 @@
+     const planId = String(plan.insertId);
+     const eventIds = await appendPlanningSessions(connection,userId,planId,proposal.sessions,proposal.zone);
+     const verifiedEvents = await readback(connection,userId,planId,proposal,eventIds,schema);
++    await syncPlanDeadlineWarnings(connection,userId,{id:planId,user_id:userId,title:proposal.title,
++      status:'active',target_end_at:proposal.end},new Date());
+     await connection.execute(
+       `INSERT INTO audit_logs (actor_user_id,action,entity_type,entity_id,metadata,occurred_at)
+        VALUES (?, 'pa06.plan.commit', 'personal_plan', ?, JSON_OBJECT('operation_id', ?, 'fingerprint', ?,
+--- before/BE/src/modules/calendar/reminder-storage.ts
++++ after/BE/src/modules/calendar/reminder-storage.ts
+@@ -161,11 +161,12 @@
+ 
+ /** Cancellation changes eligibility only; queued and completed deliveries remain evidence. */
+ export async function cancelEventReminders(conn:Pick<PoolConnection,'execute'>,userId:string,event:EventSeriesRow|null,
+-  original?:string,apply=false, taskId?:string) {
++  original?:string,apply=false, taskId?:string,serverPrefix?:string) {
+   const [rows]=await conn.execute<RowDataPacket[]>(
+-    taskId ? 'SELECT * FROM personal_reminders WHERE user_id=? AND task_id=? AND event_id IS NULL ORDER BY id FOR UPDATE'
++    serverPrefix ? 'SELECT * FROM personal_reminders WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE'
++      : taskId ? 'SELECT * FROM personal_reminders WHERE user_id=? AND task_id=? AND event_id IS NULL ORDER BY id FOR UPDATE'
+       : 'SELECT * FROM personal_reminders WHERE user_id=? AND event_id=? ORDER BY id FOR UPDATE',
+-    [userId,taskId ?? event!.id]);
++    [userId,serverPrefix ? serverPrefix+'%' : taskId ?? event!.id]);
+   const bindings=occurrenceExceptions(event?.recurrence_exceptions).bindings ?? {};
+   const selected:{row:RowDataPacket;deliveries:RowDataPacket[]}[]=[];
+   for (const row of rows) {
+--- before/BE/src/modules/calendar/tool-execution.controller.ts
++++ after/BE/src/modules/calendar/tool-execution.controller.ts
+@@ -736,8 +736,8 @@
+     const { user } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'schedule.query');
+     if (this.personalAssistant) {
+       const result=await this.personalAssistant.listPlans(user.id,{page:1,limit:100});
+-      if (query.reference) {
+-        const matches=await this.personalAssistant.resolveSavedPlan(user.id,query.reference);
++      if (query.reference || query.include_sessions) {
++        const matches=query.reference ? await this.personalAssistant.resolveSavedPlan(user.id,query.reference) : result.items;
+         const plans=[];
+         for (const match of matches) {
+           const plan=await this.personalAssistant.getPlan(user.id,match.id);
+--- before/BE/src/modules/calendar/tool-execution.dto.ts
++++ after/BE/src/modules/calendar/tool-execution.dto.ts
+@@ -1,6 +1,6 @@
+ import { Type } from 'class-transformer';
+ import { IsObject, ValidateNested } from 'class-validator';
+-import { SavedPlanSlotDto } from '../personal-assistant/dto/personal-assistant.dto';
++import { SavedPlanSlotDto, AdditionalPlanSessionDto } from '../personal-assistant/dto/personal-assistant.dto';
+ import { IsArray, ArrayMinSize, ArrayMaxSize, ArrayUnique, IsTimeZone, IsBoolean, IsDateString, IsISO8601, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+ 
+ export class ToolDelegatedEventDto {
+@@ -52,6 +52,7 @@
+ }
+ 
+ export class ToolDelegationQueryDto {
++  @IsOptional() @IsBoolean() include_sessions?: boolean;
+   @IsOptional() @IsString() @MinLength(1) @MaxLength(255) reference?: string;
+   @IsString() @MinLength(1) @MaxLength(128)
+   session_id!: string;
+@@ -188,8 +189,8 @@
+ 
+ export class ToolSavedPlanPrepareDto {
+   @IsOptional() @IsInt() @Min(1) @Max(365) total_sessions?: number;
+-  @IsOptional() @IsArray() @ArrayMaxSize(365) @IsObject({each:true})
+-  additional_sessions?: {title:string;starts_at:string;ends_at:string}[];
++  @IsOptional() @IsArray() @ArrayMaxSize(365) @ValidateNested({each:true}) @Type(()=>AdditionalPlanSessionDto)
++  additional_sessions?: AdditionalPlanSessionDto[];
+   @IsOptional() @IsArray() @ArrayMaxSize(365) @IsString({each:true}) remove_session_ids?: string[];
+   @IsOptional() @IsIn(['remaining','session']) cancel_scope?: 'remaining'|'session';
+   @IsOptional() @IsBoolean() snapshot_only?: boolean;
+--- before/BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts
++++ after/BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts
+@@ -417,6 +417,12 @@
+   sessions?: CreatePlanSessionSeedDto[];
+ }
+ 
++export class AdditionalPlanSessionDto {
++  @IsString() @MinLength(1) @MaxLength(255) title!: string;
++  @IsISO8601() starts_at!: string;
++  @IsISO8601() ends_at!: string;
++}
++
+ export class SavedPlanSlotDto {
+   @Matches(/^[1-9]\d{0,18}$/)
+   task_id!: string;
+@@ -430,8 +436,8 @@
+ 
+ export class UpdatePlanDto {
+   @IsOptional() @IsArray() @ArrayMaxSize(365)
+-  @IsObject({each:true})
+-  additional_sessions?: {title:string;starts_at:string;ends_at:string}[];
++  @ValidateNested({each:true}) @Type(()=>AdditionalPlanSessionDto)
++  additional_sessions?: AdditionalPlanSessionDto[];
+   @IsOptional() @IsArray() @ArrayMaxSize(365) @IsString({each:true})
+   remove_session_ids?: string[];
+   @IsOptional() @Matches(/^[a-f0-9]{64}$/) source_version?: string;
+--- before/BE/src/modules/personal-assistant/personal-assistant.repository.ts
++++ after/BE/src/modules/personal-assistant/personal-assistant.repository.ts
+@@ -1,5 +1,5 @@
+ import { eventReminderChanges } from '../calendar/reminder-storage';
+-import { deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG } from '../calendar/deadline-warning';
++import { deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, syncPlanDeadlineWarnings, warningDisplayMessage, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG, PLAN_DEADLINE } from '../calendar/deadline-warning';
+ import { executeCalendarDelete,eventVersionSql } from '../calendar/voice-mutation';
+ import { hasEquivalentReminder, insertScheduledReminder, reminderTitle, boundReminderEvent, reminderBindingSql, reminderStartSql, reminderOccurrenceActiveSql } from '../calendar/reminder-storage';
+ import { deadlineReceiptTargets, recordReminderReceipt } from '../calendar/reminder-receipt';
+@@ -24,6 +24,7 @@
+   overlappingOccurrences,
+   occurrenceExceptions, originalOccurrence, seriesTimes,
+   normalizeTimezone,
++  localDate, localDateStart,
+   parseRecurrenceRule,
+ } from './recurrence';
+ 
+@@ -188,6 +189,14 @@
+   if (!value) return null;
+   if (value instanceof Date) return value.toISOString().slice(0, 10);
+   return String(value).slice(0, 10);
++}
++
++/** Timestamp plans use [start_at,target_end_at); legacy DATE columns are literal. */
++export function planDates(row:Record<string,any>) {
++  return {
++    start_date:row.start_at!=null ? localDate(row.start_at) : dateOnlyOrNull(row.start_date),
++    end_date:row.target_end_at!=null ? localDate(+new Date(row.target_end_at)-1) : dateOnlyOrNull(row.end_date),
++  };
+ }
+ 
+ const TASK_SUBTASK_METRICS_SELECT = `
+@@ -555,6 +564,8 @@
+         const [tasks] = await conn.execute<RowDataPacket[]>(
+           `SELECT * FROM personal_tasks WHERE user_id=? FOR UPDATE`, [userId]);
+         for(const task of tasks) await syncDeadlineWarnings(conn,userId,task,now);
++        const [plans]=await conn.execute<RowDataPacket[]>('SELECT * FROM personal_plans WHERE user_id=? FOR UPDATE',[userId]);
++        for(const plan of plans)await syncPlanDeadlineWarnings(conn,userId,plan,now);
+         const missedPlans = await this.getMissedPlanSessions(userId, now, conn);
+         const activeMisses = new Set(missedPlans.map(item => item.first_missed_task_id));
+         const [oldAlerts] = await conn.execute<RowDataPacket[]>(
+@@ -995,8 +1006,7 @@
+       remaining_sessions: remainingSessions,
+       cancelled_sessions: cancelledSessions,
+       progress_percent: progressPercent,
+-      start_date: dateOnlyOrNull(planRow.start_at ?? planRow.start_date),
+-      end_date: dateOnlyOrNull(planRow.target_end_at ?? planRow.end_date),
++      ...planDates(planRow),
+       created_at: isoOrNull(planRow.created_at) ?? new Date(0).toISOString(),
+       updated_at: isoOrNull(planRow.updated_at) ?? new Date(0).toISOString(),
+       sessions,
+@@ -1077,8 +1087,8 @@
+         input.title,
+         input.description,
+         input.goal,
+-        input.start_date,
+-        input.end_date,
++        input.start_date ? localDateStart(input.start_date) : null,
++        input.end_date ? localDateStart(input.end_date,undefined,1) : null,
+       ]
+     );
+     return String(res.insertId);
+@@ -1123,6 +1133,7 @@
+           userId,
+         ]
+       );
++      await syncPlanDeadlineWarnings(conn,userId,{id:planId,user_id:userId,...fields},new Date());
+       return;
+     }
+     await conn.execute(
+@@ -1146,6 +1157,8 @@
+         userId,
+       ]
+     );
++    await syncPlanDeadlineWarnings(conn,userId,{id:planId,user_id:userId,title:fields.title,status:fields.status,
++      start_at:fields.start_date,target_end_at:fields.end_date},new Date());
+   }
+ 
+   async resolveSavedPlan(userId:string,reference:string) {
+@@ -1154,8 +1167,7 @@
+       SELECT *,CAST(id AS CHAR) AS id FROM personal_plans
+       WHERE user_id=?${schema.planHasDeletedAt ? ' AND deleted_at IS NULL' : ''}
+         AND title=? ORDER BY id LIMIT 11`, [userId,reference]);
+-    return rows.map(row=>({id:row.id,title:row.title,
+-      start_date:dateOnlyOrNull(row.start_at ?? row.start_date),end_date:dateOnlyOrNull(row.target_end_at ?? row.end_date)}));
++    return rows.map(row=>({id:row.id,title:row.title,...planDates(row)}));
+   }
+ 
+   async savedPlanSchedule(conn: PoolConnection, userId: string, planId: string) {
+@@ -1193,6 +1205,7 @@
+   async markSavedPlanCancelled(conn:PoolConnection,userId:string,planId:string) {
+     await conn.execute("UPDATE personal_plans SET status='cancelled',updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=?",
+       [planId,userId]);
++    await syncPlanDeadlineWarnings(conn,userId,{id:planId,user_id:userId,status:'cancelled'},new Date());
+   }
+ 
+   async planCancellationTasks(conn:PoolConnection,userId:string,planId:string,roots:string[]) {
+@@ -1227,6 +1240,7 @@
+         `UPDATE personal_plans SET status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?`,
+         [targetStatus, planId]
+       );
++      await syncPlanDeadlineWarnings(conn,String(planRow.user_id),{...planRow,status:targetStatus},new Date());
+     } else {
+       await conn.execute(
+         `UPDATE personal_plans SET updated_at = UTC_TIMESTAMP() WHERE id = ?`,
+@@ -1542,7 +1556,7 @@
+         deliveries.map(d => [d.id, d.channel, d.device_id, d.status, d.attempt_count,
+           d.delivered_at, d.acknowledged_at]),
+       ])).digest('hex'),
+-      message: String(row.title),
++      message: warningDisplayMessage(String(row.title)),
+       channel: deliveries.some(d => d.channel === 'WEB')
+         ? (deliveries.some(d => d.channel === 'VOICE') ? 'BOTH' : 'WEB')
+         : 'VOICE',
+@@ -1781,7 +1795,7 @@
+     return this.withTransaction(async (conn) => {
+       const [rows] = await conn.execute<RowDataPacket[]>(`
+         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS id,
+-               COALESCE(e.title,t.title,r.title) AS message, COALESCE(${reminderStartSql},t.due_at) AS start_at,
++               COALESCE(e.title,t.title,r.title) AS message, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,r.advance_minutes,r.remind_at)) AS start_at,
+                r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind,
+                e.title,e.start_at AS anchor_start_at,e.end_at,e.timezone,e.recurrence_rule,e.recurrence_exceptions
+         FROM reminder_deliveries d
+@@ -1807,7 +1821,7 @@
+           [row.delivery_id]);
+       }
+       return rows.map(row => ({ id: row.id, delivery_id: row.delivery_id,
+-        message: row.kind==='deadline'?deadlineMessage(String(row.message),row.start_at,row.warning_timezone):String(row.message), kind:row.kind,timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at) }));
++        message: row.kind==='deadline'?deadlineMessage(String(row.message),row.start_at,row.warning_timezone):warningDisplayMessage(String(row.message)), kind:row.kind,timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at) }));
+     });
+   }
+ 
+@@ -1815,13 +1829,13 @@
+     return this.withTransaction(async (conn) => {
+       const [rows] = await conn.execute<RowDataPacket[]>(`
+         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS reminder_id,
+-               COALESCE(e.title,t.title) AS title, COALESCE(${reminderStartSql},t.due_at) AS start_at,
++               COALESCE(e.title,t.title,r.title) AS title, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,r.advance_minutes,r.remind_at)) AS start_at,
+                r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind, e.start_at AS anchor_start_at,e.end_at,e.timezone,
+                e.recurrence_rule,e.recurrence_exceptions, UTC_TIMESTAMP() AS checked_at
+         FROM reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
+         LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
+         LEFT JOIN personal_tasks t ON t.id=r.task_id AND t.user_id=r.user_id
+-        WHERE r.user_id=? AND (d.device_id=? OR (d.device_id IS NULL AND r.task_id IS NOT NULL AND r.title LIKE '[PA-22:%')) AND d.delivery_channel='VOICE' AND d.status=?
++        WHERE r.user_id=? AND (d.device_id=? OR (d.device_id IS NULL AND ((r.task_id IS NOT NULL AND r.title LIKE '[PA-22:%') OR r.title LIKE '${PLAN_DEADLINE}%'))) AND d.delivery_channel='VOICE' AND d.status=?
+           AND r.status IN ('scheduled','pending','delivered') AND r.remind_at<=UTC_TIMESTAMP() AND ${deadlineDeliverySql}
+           AND (r.event_id IS NOT NULL OR r.title NOT LIKE '[PA-22:%' OR d.acknowledged_at IS NULL)
+           AND (r.event_id IS NULL OR (e.status='scheduled' AND e.deleted_at IS NULL
+@@ -1834,7 +1848,7 @@
+       if (row.recurrence_rule) row.title=boundReminderEvent({...row,start_at:row.anchor_start_at},String(row.reminder_id),String(row.delivery_id)).title;
+       if (!attempt) await conn.execute("UPDATE reminder_deliveries SET status='queued', device_id=?,attempt_count=attempt_count+1 WHERE id=? AND status='pending'",
+         [deviceId,row.delivery_id]);
+-      return { delivery_id: row.delivery_id, reminder_id: row.reminder_id, title: String(row.title),
++      return { delivery_id: row.delivery_id, reminder_id: row.reminder_id, title: warningDisplayMessage(String(row.title)),
+         message:row.kind==='deadline'?deadlineMessage(String(row.title),row.start_at,row.warning_timezone):undefined,kind:row.kind,timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at), checked_at: isoOrNull(row.checked_at) };
+     });
+   }
+--- before/BE/src/modules/personal-assistant/personal-assistant.service.ts
++++ after/BE/src/modules/personal-assistant/personal-assistant.service.ts
+@@ -1,6 +1,7 @@
+ import { deleteCalendarTarget } from '../calendar/voice-mutation';
+ import { appendPlanningSessions } from '../calendar/planning-commit';
+ import { cancelEventReminders } from '../calendar/reminder-storage';
++import { PLAN_DEADLINE } from '../calendar/deadline-warning';
+ import { occurrenceExceptions } from './recurrence';
+ import { overlappingOccurrences } from './recurrence';
+ import { eventReminderChanges } from '../calendar/reminder-storage';
+@@ -19,6 +20,7 @@
+ import {
+   generateOccurrenceStartMs,
+   normalizeTimezone,
++  localDate, localDateStart,
+   parseRecurrenceRule,
+ } from './recurrence';
+ import {
+@@ -56,6 +58,7 @@
+ } from './dto/personal-assistant.dto';
+ import {
+   PersonalAssistantRepository,
++  planDates,
+   PersonalEventRecord,
+   PersonalMemoryRecord,
+   PersonalPlanRecord,
+@@ -911,7 +914,7 @@
+         const event=schedule.events.find(row=>String(row.id)===String(eventId));
+         const verified=event && event.status==='scheduled' && !event.recurrence_rule && !event.series_id &&
+           !event.recurrence_exception && (event.plan_id==null || String(event.plan_id)===planId);
+-        return {task_id:String(task.id),title:task.title,status:task.status,number,
++        return {task_id:String(task.id),title:task.title,status:task.status,progress_percent:Number(task.progress_percent??0),number,
+           due_at:task.due_at, event:verified ? {id:String(event.id),start_at:event.start_at,end_at:event.end_at,timezone:event.timezone} : null};
+       });
+       return {id:planId,title:plan.title,description:plan.description,goal:plan.goal,
+@@ -981,18 +984,7 @@
+           `Invalid plan status; allowed values are ${ALLOWED_PLAN_STATUSES.join(', ')}`
+         );
+       }
+-      const rawStart = current.start_at ?? current.start_date;
+-      const rawEnd = current.target_end_at ?? current.end_date;
+-      const currentStartStr = rawStart
+-        ? rawStart instanceof Date
+-          ? rawStart.toISOString().slice(0, 10)
+-          : String(rawStart).slice(0, 10)
+-        : null;
+-      const currentEndStr = rawEnd
+-        ? rawEnd instanceof Date
+-          ? rawEnd.toISOString().slice(0, 10)
+-          : String(rawEnd).slice(0, 10)
+-        : null;
++      const {start_date:currentStartStr,end_date:currentEndStr}=planDates(current);
+       const nextStartDate =
+         dto.start_date !== undefined
+           ? parseOptionalDateOnly(dto.start_date, 'start_date')
+@@ -1011,6 +1003,9 @@
+       if (dto.source_version && dto.source_version!==this.savedPlanSourceVersion(current,schedule))
+         throw new ConflictException('Saved plan source changed');
+       const {tasks,events,eventIds} = schedule;
++      const retainedState=tasks.map(t=>({id:String(t.id),status:t.status,progress:Number(t.progress_percent??0),
++        completedAt:t.completed_at ? +new Date(t.completed_at) : null,
++        eventId:t.event_id??t.result?.pa06_event_id??eventIds[Number(t.step_order??t.session_number)-1]}));
+       const currentTotal=tasks.filter(t=>t.step_order ?? t.session_number).length;
+       const nextTotalSessions = dto.total_sessions ?? Number(current.total_sessions ?? Math.max(1,currentTotal));
+       const additions=(dto.additional_sessions ?? []).map(s=>({title:s.title?.trim(),
+@@ -1027,8 +1022,8 @@
+         throw new ConflictException('Resize must preserve progressed work and use a separate verified proposal');
+       for (const s of additions) {
+         if (!s.title || s.title.length>255 || !s.startsAt || !s.endsAt || +s.startsAt<=Date.now() || +s.startsAt>=+s.endsAt
+-          || (nextStartDate && s.startsAt.toISOString().slice(0,10)<nextStartDate)
+-          || (nextEndDate && s.endsAt.toISOString().slice(0,10)>nextEndDate)
++          || (nextStartDate && s.startsAt<localDateStart(nextStartDate))
++          || (nextEndDate && s.endsAt>localDateStart(nextEndDate,undefined,1))
+           || additions.some(other=>other!==s && other.startsAt<s.endsAt && other.endsAt>s.startsAt))
+           throw new ConflictException('Invalid additional session schedule');
+       }
+@@ -1043,9 +1038,8 @@
+       });
+       const removalPreviews=[];
+       for (const r of removalTargets) removalPreviews.push(await deleteCalendarTarget(conn,userId,r.event));
+-      const day = 86400000;
+       const shift = dto.start_date !== undefined && currentStartStr && nextStartDate
+-        ? Date.parse(nextStartDate) - Date.parse(currentStartStr) : 0;
++        ? +localDateStart(nextStartDate) - +localDateStart(currentStartStr) : 0;
+       if (dto.start_date !== undefined && (!nextStartDate || !currentStartStr))
+         throw new ConflictException('Plan start date must exist before shifting the schedule');
+       const slots = new Map((dto.slots ?? []).map(slot=>[slot.task_id,slot]));
+@@ -1087,8 +1081,7 @@
+           if (independentDue && end > due!) throw new ConflictException('Rescheduling exceeds the task deadline');
+           const nextDue = independentDue ? due : due
+             ? new Date(+due + (priorEnd ? +end - +priorEnd : +start - +prior)) : null;
+-          if (nextStartDate && +start<Date.parse(nextStartDate) &&
+-              (!current.start_at || +start < +new Date(current.start_at)+shift))
++          if (nextStartDate && start<localDateStart(nextStartDate))
+             throw new ConflictException('Moved session would start before the plan');
+           if (nextDue && (!Number.isFinite(+nextDue) || +nextDue<=Date.now()))
+             throw new ConflictException('Linked task deadline would be invalid or in the past');
+@@ -1104,7 +1097,7 @@
+       const movedById = new Map(moves.map(move=>[String(move.event.id),move]));
+       if (nextEndDate && (dto.end_date !== undefined || moves.length || taskMoves.length)) {
+         const endLimit = current.target_end_at && dto.end_date === undefined
+-          ? +new Date(current.target_end_at) : Date.parse(nextEndDate)+day;
++          ? +new Date(current.target_end_at) : +localDateStart(nextEndDate,undefined,1);
+         const beyond = tasks.some(task=>{
+           if (['completed','cancelled'].includes(task.status)) return false;
+           const due = moves.find(move=>move.task===task)?.due ?? taskMoves.find(move=>move.task===task)?.due
+@@ -1144,7 +1137,7 @@
+         throw new ConflictException('Confirm the reported conflicts before saving');
+       for (const move of moves) await this.repo.applySavedPlanSlot(conn,userId,move.task,move.event,move.start,move.end,move.due);
+       for (const move of taskMoves) await this.repo.updateSavedPlanTask(conn,userId,move.task,move.due);
+-      if (additions.length) await appendPlanningSessions(conn,userId,id,additions,events.find(e=>e.timezone)?.timezone||'Asia/Ho_Chi_Minh',Math.max(0,...tasks.map(t=>Number(t.step_order??t.session_number)||0)));
++      const addedEventIds=additions.length ? await appendPlanningSessions(conn,userId,id,additions,normalizeTimezone(),Math.max(0,...tasks.map(t=>Number(t.step_order??t.session_number)||0))) : [];
+       for (const {task,event} of removalTargets) {
+         await deleteCalendarTarget(conn,userId,event,undefined,undefined,true);
+         await conn.execute("UPDATE personal_events SET status='cancelled',updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=?",[event.id,userId]);
+@@ -1154,7 +1147,7 @@
+       const storedStart = current.start_at && nextStartDate
+         ? new Date(+new Date(current.start_at)+shift) : nextStartDate;
+       const storedEnd = current.target_end_at
+-        ? dto.end_date === undefined ? current.target_end_at : nextEndDate ? new Date(Date.parse(nextEndDate)+day-1000) : null
++        ? dto.end_date === undefined ? current.target_end_at : nextEndDate ? localDateStart(nextEndDate,undefined,1) : null
+         : nextEndDate;
+       await this.repo.updatePlanFields(conn, id, userId, {
+         title: nextTitle,
+@@ -1169,15 +1162,29 @@
+       const refreshed = await this.repo.findPlanByIdRaw(id, conn);
+       if (!refreshed) throw new Error('Updated plan could not be reloaded');
+       const verified = await this.repo.savedPlanSchedule(conn,userId,id);
+-      const verifiedDay = (value: unknown) => value == null ? null :
+-        value instanceof Date ? value.toISOString().slice(0,10) : String(value).slice(0,10);
++      const verifiedDates=planDates(refreshed);
+       if (String(refreshed.title)!==nextTitle || (refreshed.description ?? null)!==nextDescription ||
+-          verifiedDay(refreshed.start_at ?? refreshed.start_date)!==nextStartDate ||
+-          verifiedDay(refreshed.target_end_at ?? refreshed.end_date)!==nextEndDate || moves.some(move=>!verified.events.some(event=>
++          (refreshed.goal??null)!==nextGoal || refreshed.status!==nextStatus ||
++          verifiedDates.start_date!==nextStartDate ||
++          verifiedDates.end_date!==nextEndDate || moves.some(move=>!verified.events.some(event=>
+           String(event.id)===String(move.event.id) && +new Date(event.start_at)===+move.start &&
+           +new Date(event.end_at)===+move.end)) || [...taskMoves,...moves].some(move=>!verified.tasks.some(task=>
+           String(task.id)===String(move.task.id) && (task.due_at ? +new Date(task.due_at) : null)===(move.due ? +move.due : null))))
+         throw new ConflictException('Saved plan readback mismatch');
++      if (retainedState.filter(t=>!removedIds.includes(t.id)).some(prior=>{
++        const task=verified.tasks.find(t=>String(t.id)===prior.id);
++        return !task || task.status!==prior.status || Number(task.progress_percent??0)!==prior.progress
++          || (task.completed_at ? +new Date(task.completed_at) : null)!==prior.completedAt
++          || String(task.event_id??task.result?.pa06_event_id??verified.eventIds[Number(task.step_order??task.session_number)-1])!==String(prior.eventId);
++      }) || additions.some((slot,index)=>!verified.events.some(event=>String(event.id)===addedEventIds[index]
++          && event.status==='scheduled' && event.title===slot.title && +new Date(event.start_at)===+slot.startsAt
++          && +new Date(event.end_at)===+slot.endsAt) || !verified.tasks.some(task=>
++            String(task.event_id??task.result?.pa06_event_id)===addedEventIds[index] && task.status==='pending'
++            && Number(task.progress_percent??0)===0 && +new Date(task.due_at)===+slot.endsAt)))
++        throw new ConflictException('Saved plan session integrity readback mismatch');
++      if (removalTargets.some(({task,event})=>verified.tasks.some(t=>String(t.id)===String(task.id))
++          || !verified.events.some(e=>String(e.id)===String(event.id)&&e.status==='cancelled')))
++        throw new ConflictException('Removed plan session readback mismatch');
+       const built=await this.repo.buildPlanRecord(refreshed, conn);
+       if (dto.total_sessions!==undefined && built.total_sessions!==dto.total_sessions)
+         throw new ConflictException('Resize readback count mismatch');
+@@ -1326,6 +1333,7 @@
+         reminderPreviews.push(await deleteCalendarTarget(conn,userId,event,occurrence?'single':undefined,occurrence));
+       for (const task of tasks)
+         reminderPreviews.push(await cancelEventReminders(conn,userId,null,undefined,false,String(task.id)));
++      if(scope==='remaining')reminderPreviews.push(await cancelEventReminders(conn,userId,null,undefined,false,undefined,PLAN_DEADLINE+id+':'));
+       const reminderIds=[...new Set(reminderPreviews.flatMap(item=>item.reminder_ids))];
+       const snapshot=createHash('sha256').update(JSON.stringify([
+         this.savedPlanSourceVersion(plan,schedule),scope,sessionNumber,tasks,reminderPreviews,
+@@ -1349,7 +1357,10 @@
+         await this.repo.markTaskCancelled(conn,String(task.id),null);
+         await cancelEventReminders(conn,userId,null,undefined,true,String(task.id));
+       }
+-      if (scope==='remaining') await this.repo.markSavedPlanCancelled(conn,userId,id);
++      if (scope==='remaining') {
++        await cancelEventReminders(conn,userId,null,undefined,true,undefined,PLAN_DEADLINE+id+':');
++        await this.repo.markSavedPlanCancelled(conn,userId,id);
++      }
+       const verified=await this.repo.savedPlanSchedule(conn,userId,id);
+       const verifiedTasks=await this.repo.planCancellationTasks(conn,userId,id,tasks.map(row=>String(row.id)));
+       if (tasks.some(task=>!verifiedTasks.some(row=>String(row.id)===String(task.id)&&row.status==='cancelled')) ||
+--- before/BE/src/modules/personal-assistant/recurrence.ts
++++ after/BE/src/modules/personal-assistant/recurrence.ts
+@@ -310,6 +310,20 @@
+   return guess;
+ }
+ 
++/** Calendar-local date projection; never use a UTC string slice for a local day. */
++export function localDate(value: Date | string | number, timezone=normalizeTimezone()): string {
++  const parts=getLocalParts(+new Date(value),timezone);
++  return `${parts.year}-${String(parts.month).padStart(2,'0')}-${String(parts.day).padStart(2,'0')}`;
++}
++
++/** Date-only input remains a wall-calendar date. Offset is in local calendar days. */
++export function localDateStart(day:string,timezone=normalizeTimezone(),offsetDays=0): Date {
++  const [year,month,date]=day.split('-').map(Number);
++  const shifted=new Date(Date.UTC(year,month-1,date+offsetDays));
++  return new Date(localPartsToUtcMs({year:shifted.getUTCFullYear(),month:shifted.getUTCMonth()+1,
++    day:shifted.getUTCDate(),hour:0,minute:0,second:0},timezone));
++}
++
+ function weekdayIndexMondayStart(year: number, month: number, day: number): number {
+   const jsDay = new Date(Date.UTC(year, month - 1, day)).getUTCDay(); // 0=Sun..6=Sat
+   return (jsDay + 6) % 7; // 0=MO..6=SU
+--- before/BE/test/deadline-warning.spec.ts
++++ after/BE/test/deadline-warning.spec.ts
+@@ -1,4 +1,5 @@
+ import { recordReminderReceipt } from '../src/modules/calendar/reminder-receipt';
++import * as deadline from '../src/modules/calendar/deadline-warning';
+ import { ConflictException } from '@nestjs/common';
+ import { CalendarConfirmationService } from '../src/modules/calendar/confirmation.service';
+ import { PersonalAssistantRepository } from '../src/modules/personal-assistant/personal-assistant.repository';
+@@ -17,7 +18,9 @@
+       if(sql.startsWith('SELECT t.id, t.plan_id')||sql.startsWith('SELECT r.id, r.task_id'))return [[]];
+       if(sql.startsWith('SELECT id FROM users')) return [[{id:p[0]}]];
+       if(sql.startsWith('SELECT * FROM personal_tasks')) return [[task]];
++      if(sql.startsWith('SELECT * FROM personal_plans')) return [[]];
+       if(sql.startsWith('SELECT * FROM personal_reminders')) {
++        if(sql.includes('task_id IS NULL'))return [reminders.filter(r=>r.user_id===p[0]&&r.task_id===null&&r.title.startsWith(p[1].slice(0,-1)))];
+         const rows=reminders.filter(r=>r.user_id===p[0]&&r.task_id===p[1]);
+         return [p[2]===DEADLINE_CONFIG+'%'?rows.filter(r=>r.title.startsWith(DEADLINE_CONFIG)):
+           rows.filter(r=>r.title.startsWith('[PA-22:')&&!r.title.startsWith(DEADLINE_CONFIG))];
+@@ -53,6 +56,26 @@
+   return {task,reminders,deliveries,conn,pool};
+ }
+ const settings={enabled:true,minutes:[4320,1440],revision:0,timezone:'Asia/Ho_Chi_Minh'};
++
++it('schedules plan deadline warnings through shared storage, invalidates old deadlines and cancels on plan cancellation',async()=>{
++  expect(typeof (deadline as any).syncPlanDeadlineWarnings).toBe('function');
++  const f=fixture(),plan:any={id:'4',user_id:'7',title:'Course',status:'active',target_end_at:due};
++  const sync=(deadline as any).syncPlanDeadlineWarnings;
++  await sync(f.conn,'7',plan,now);await sync(f.conn,'7',plan,now);
++  expect(f.reminders).toHaveLength(2);expect(f.deliveries).toHaveLength(4);
++  expect(f.reminders.map(r=>r.remind_at.toISOString())).toEqual(['2030-12-03T02:00:00.000Z','2030-12-05T02:00:00.000Z']);
++  await sync(f.conn,'7',plan,new Date('2030-12-03T02:00:01Z'));
++  expect(f.reminders.every(r=>r.status==='scheduled')).toBe(true);
++  f.deliveries[0].status='delivered';f.deliveries[0].attempt_count=1;
++  plan.target_end_at=new Date(+due+86400000);
++  await sync(f.conn,'7',plan,now);
++  expect(f.reminders).toHaveLength(4);
++  expect(f.deliveries[0].status).toBe('delivered');
++  expect(f.deliveries.slice(1,4).every(d=>d.status==='cancelled')).toBe(true);
++  plan.status='cancelled';await sync(f.conn,'7',plan,now);
++  expect(f.deliveries.slice(4).every(d=>d.status==='cancelled')).toBe(true);
++  await expect(sync(f.conn,'other',plan,now)).rejects.toThrow();
++});
+ beforeEach(()=>{jest.useFakeTimers();jest.setSystemTime(now);});
+ afterEach(()=>jest.useRealTimers());
+ it('schedules both exact future offsets, not retrospective near/overdue alerts',()=>{
+--- before/BE/test/planning-commit.spec.ts
++++ after/BE/test/planning-commit.spec.ts
+@@ -1,4 +1,5 @@
+ import { commitPlanningDraft, readPlanningReceipt } from '../src/modules/calendar/planning-commit';
++import { localDate } from '../src/modules/personal-assistant/recurrence';
+ 
+ describe('PA-06 commit transaction', () => {
+   const now = Date.now();
+@@ -18,12 +19,15 @@
+       if (sql.startsWith('SELECT id FROM users')) return [[{ id: '7' }]];
+       if (sql.includes('SELECT entity_id')) return [saved ? [saved] : []];
+       if (sql.startsWith('SELECT title,goal,status'))
+-        return [[{title:draft.title,goal:draft.goal,status:'active'}]];
++        return [[{title:draft.title,goal:draft.goal,status:'active',
++          start_date:localDate(draft.period_start),
++          end_date:localDate(new Date(draft.period_end).getTime()-1)}]];
+       if (sql.includes('AS linked_event'))
+         return [[{step:1,title:draft.sessions[0].title,due_at:draft.sessions[0].ends_at,status:'pending',linked_event:'9'}]];
+       if (sql.startsWith('SELECT id,title,start_at,end_at,status'))
+         return [[{id:'9',title:draft.sessions[0].title,start_at:draft.sessions[0].starts_at,
+           end_at:draft.sessions[0].ends_at,status:'scheduled'}]];
++      if(sql.startsWith('SELECT * FROM personal_reminders'))return [[]];
+       if (sql.includes('INSERT INTO audit_logs')) {
+         staged = { entity_id: args[1], metadata: { fingerprint: args[3],events:JSON.parse(String(args[5])),
+           event_ids:JSON.parse(String(args[4])),binding:JSON.parse(String(args[6])) } };
+@@ -84,6 +88,26 @@
+     expect(fixture.connection.execute.mock.calls.some(([sql]) => sql.startsWith('INSERT'))).toBe(false);
+   });
+ 
++  it('rolls back if plan master dates differ from the confirmed period',async()=>{
++    const f=setup();const original=f.connection.execute.getMockImplementation()!;
++    f.connection.execute.mockImplementation(async(sql,args)=>sql.startsWith('SELECT title,goal,status')
++      ? [[{title:draft.title,goal:draft.goal,status:'active',start_date:'1900-01-01',end_date:'1900-01-01'}]] as any
++      : original(sql,args));
++    await expect(f.commit()).rejects.toThrow('readback mismatch');
++    expect(f.connection.commit).not.toHaveBeenCalled();
++    expect(f.connection.rollback).toHaveBeenCalled();
++  });
++
++  it('preserves literal DATE values when the MySQL driver returns Date objects',async()=>{
++    const f=setup();const original=f.connection.execute.getMockImplementation()!;
++    f.connection.execute.mockImplementation(async(sql,args)=>sql.startsWith('SELECT title,goal,status')
++      ? [[{title:draft.title,goal:draft.goal,status:'active',
++        start_date:new Date(localDate(draft.period_start)+'T00:00:00Z'),
++        end_date:new Date(localDate(+new Date(draft.period_end)-1)+'T00:00:00Z')}]] as any
++      : original(sql,args));
++    await expect(f.commit()).resolves.toMatchObject({plan_id:'9',replay:false});
++  });
++
+   it('rolls back on a database error and leaves no replay receipt', async () => {
+     const { commit, connection } = setup();
+     const original = connection.execute.getMockImplementation()!;
+@@ -117,7 +141,7 @@
+     expect(connection.commit).not.toHaveBeenCalled();
+     expect(connection.execute.mock.calls.some(([sql])=>sql.includes('INSERT INTO audit_logs'))).toBe(false);
+   });
+-  it.each([0,1,3,4])('conflict snapshot counts each of ten sessions once: %i',async count=>{
++  it.each([0,1,2,3,4])('conflict snapshot counts each of ten sessions once: %i',async count=>{
+     const f=setup();
+     const sessions=Array.from({length:10},(_,i)=>({title:'Session',starts_at:future(2+i*10),ends_at:future(7+i*10)}));
+     f.context.occurrences=sessions.slice(0,count).flatMap((slot,i)=>[
+--- before/BE/test/planning-contract.spec.ts
++++ after/BE/test/planning-contract.spec.ts
+@@ -0,0 +1,13 @@
++import { ValidationPipe } from '@nestjs/common';
++import { ToolSavedPlanPrepareDto } from '../src/modules/calendar/tool-execution.dto';
++
++it('accepts actual JSON session objects with production implicit conversion and rejects unknown write fields',async()=>{
++ const pipe=new ValidationPipe({whitelist:true,forbidNonWhitelisted:true,transform:true,
++  transformOptions:{enableImplicitConversion:true}});
++ const payload={reference:'Fixture',total_sessions:2,source_version:'a'.repeat(64),
++  additional_sessions:[{title:'Extra',starts_at:'2099-01-02T18:00:00+07:00',ends_at:'2099-01-02T19:00:00+07:00'}],remove_session_ids:[]};
++ const meta={type:'body',metatype:ToolSavedPlanPrepareDto} as const;
++ await expect(pipe.transform(payload,meta)).resolves.toMatchObject(payload);
++ await expect(pipe.transform({...payload,additional_sessions:[{...payload.additional_sessions[0],user_id:'other'}]},meta))
++  .rejects.toThrow();
++});
+--- before/BE/test/planning-development-authorization.spec.ts
++++ after/BE/test/planning-development-authorization.spec.ts
+@@ -0,0 +1,32 @@
++import {ConfigService} from '@nestjs/config';
++import {isolatedDeviceGrant,DevicesService} from '../src/modules/devices/devices.service';
++import {ToolExecutionController} from '../src/modules/calendar/tool-execution.controller';
++describe('Planning development authorization',()=>{
++ const expiry=new Date(Date.now()+3600000).toISOString();
++ function setup(scopes=['planning.commit'],port=43316){
++  const config=new ConfigService({database:{host:'127.0.0.1',port,name:'aiva_iot_test_31i2'},toolExecution:{
++   isolatedCalendarCreateGrants:JSON.stringify([{userId:'9',deviceId:'6',mode:'development',allowReconnect:true,scopes,expiresAt:expiry}])}});
++  const devices=new DevicesService(null as any,null as any);devices.activateToolSession('9','6','live',expiry);
++  const ctrl:any=new ToolExecutionController(null as any,config,null as any,null as any,devices);
++  return {config,ctrl};
++ }
++ it('recognizes only a finite isolated Planning grant',()=>{
++  expect(isolatedDeviceGrant(setup().config,'9','6')).toBeDefined();
++  expect(isolatedDeviceGrant(setup().config,'10','6')).toBeUndefined();
++  expect(isolatedDeviceGrant(setup(undefined,3306).config,'9','6')).toBeUndefined();
++ });
++ it('checks scope and current owner/device/session before mutation',()=>{
++  const {ctrl}=setup();expect(()=>ctrl.assertPlanningWriteAllowed('9','6','live')).not.toThrow();
++  for(const binding of [['9','6','old'],['10','6','live'],['9','7','live']])
++   expect(()=>ctrl.assertPlanningWriteAllowed(...binding)).toThrow();
++  expect(()=>setup(['event.create']).ctrl.assertPlanningWriteAllowed('9','6','live')).toThrow();
++ });
++ it('does not restore an expired grant or extend its lifetime',()=>{
++  const {config,ctrl}=setup();
++  config.set('toolExecution.isolatedCalendarCreateGrants',JSON.stringify([{
++   userId:'9',deviceId:'6',mode:'development',allowReconnect:true,scopes:['planning.commit'],
++   expiresAt:new Date(Date.now()-1000).toISOString()}]));
++  expect(isolatedDeviceGrant(config,'9','6')).toBeUndefined();
++  expect(()=>ctrl.assertPlanningWriteAllowed('9','6','live')).toThrow();
++ });
++});
+--- before/BE/test/planning-query.spec.ts
++++ after/BE/test/planning-query.spec.ts
+@@ -0,0 +1,14 @@
++import {ToolExecutionController} from '../src/modules/calendar/tool-execution.controller';
++
++it('returns verified linked session times for a bounded all-plan read projection',async()=>{
++ const controller:any=Object.create(ToolExecutionController.prototype);
++ controller.authorize=async()=>({user:{id:'9'}});
++ controller.personalAssistant={
++  listPlans:async()=>({items:[{id:'1',title:'Fixture',sessions:[]}],total:1}),
++  getPlan:async(owner:string,id:string)=>({id,user_id:owner,title:'Fixture',sessions:[{task_id:'11',session_number:1}]}),
++  reschedulingSnapshot:async()=>({sessions:[{task_id:'11',due_at:'2027-01-01T12:00:00Z',
++   event:{id:'21',start_at:'2027-01-01T11:00:00Z',end_at:'2027-01-01T12:00:00Z'}}]}),
++ };
++ const result=await controller.assistantPlanProgress(undefined,'fixture',{session_id:'fixture',include_sessions:true});
++ expect(result.plans[0].sessions[0]).toMatchObject({task_id:'11',event_id:'21',starts_at:'2027-01-01T11:00:00Z',ends_at:'2027-01-01T12:00:00Z'});
++});
+--- before/BE/test/planning-receipt.spec.ts
++++ after/BE/test/planning-receipt.spec.ts
+@@ -0,0 +1,30 @@
++import {ConfigService} from '@nestjs/config';
++import {CalendarConfirmationService} from '../src/modules/calendar/confirmation.service';
++
++it('does not reconcile a Planning update as SUCCESS when local dates or session data changed',async()=>{
++ const confirmations=new CalendarConfirmationService(new ConfigService());
++ const pending=confirmations.prepare({userId:'9',deviceId:'6',sessionId:'fixture',operation:'plan.update',
++  payload:{id:'1',changes:{end_date:'2099-01-15'},version:'a'.repeat(64)}});
++ const stored={id:'1',user_id:'9',title:'Fixture',goal:'Read',status:'active',total_sessions:1,
++  start_date:'2099-01-01',end_date:'2099-01-15',completed_sessions:0,progress_percent:0,
++  sessions:[{id:'11',status:'pending',progress_percent:0}]};
++ await confirmations.executeTask(pending.pending_id,'9','6','fixture','plan.update',async()=>stored);
++ expect(await confirmations.executionReceipt(pending.pending_id,'9','6','fixture','plan.update',async()=>stored))
++  .toMatchObject({status:'SUCCESS'});
++ for(const changed of [{...stored,end_date:'2099-01-16'},{...stored,sessions:[]}])
++  expect(await confirmations.executionReceipt(pending.pending_id,'9','6','fixture','plan.update',async()=>changed))
++   .toMatchObject({status:'UNKNOWN'});
++});
++
++it('requires a live owner/device/session-bound pending and invalidates an older revision',async()=>{
++ const confirmations=new CalendarConfirmationService(new ConfigService()),work=jest.fn();
++ const input={userId:'9',deviceId:'6',sessionId:'fixture',operation:'plan.update' as const,payload:{id:'1',version:'a'}};
++ const old=confirmations.prepare(input);
++ const fresh=confirmations.prepare({...input,payload:{id:'1',version:'b'}});
++ await expect(confirmations.executeTask(old.pending_id,'9','6','fixture','plan.update',work)).rejects.toThrow();
++ for(const [owner,device,session] of [['10','6','fixture'],['9','7','fixture'],['9','6','other']])
++  await expect(confirmations.executeTask(fresh.pending_id,owner,device,session,'plan.update',work)).rejects.toThrow();
++ const expired=confirmations.prepare({...input,ttlMs:-1});
++ await expect(confirmations.executeTask(expired.pending_id,'9','6','fixture','plan.update',work)).rejects.toThrow('expired');
++ expect(work).not.toHaveBeenCalled();
++});
+--- before/BE/test/planning-timezone.spec.ts
++++ after/BE/test/planning-timezone.spec.ts
+@@ -0,0 +1,52 @@
++import { PersonalAssistantRepository } from '../src/modules/personal-assistant/personal-assistant.repository';
++
++describe('Planning date-only boundaries and UTC storage',()=>{
++  const repo=new PersonalAssistantRepository({execute:async()=>[[]]} as any);
++  const base={id:'1',user_id:'9',title:'Fixture',status:'active'} as any;
++  it.each([
++    ['2026-12-19T17:00:00Z','2026-12-26T17:00:00Z','2026-12-20','2026-12-26'],
++    ['2026-11-30T17:00:00Z','2026-12-01T17:00:00Z','2026-12-01','2026-12-01'],
++    ['2026-12-31T17:00:00Z','2027-01-02T17:00:00Z','2027-01-01','2027-01-02'],
++  ])('projects local inclusive dates from exclusive datetime bounds %s',async(start,end,first,last)=>{
++    const row=await repo.buildPlanRecord({...base,start_at:new Date(start),target_end_at:new Date(end)});
++    expect([row.start_date,row.end_date]).toEqual([first,last]);
++  });
++  it('keeps date-only storage literal without timezone conversion',async()=>{
++    const row=await repo.buildPlanRecord({...base,start_date:'2026-12-20',end_date:'2026-12-26'});
++    expect([row.start_date,row.end_date]).toEqual(['2026-12-20','2026-12-26']);
++  });
++  it('counts completed sessions only, preserving partial work and the cancelled-session denominator',async()=>{
++    const tasks=Array.from({length:5},(_,i)=>({id:String(i+1),step_order:i+1,title:'Session',status:'pending',progress_percent:0}));
++    const progressRepo=new PersonalAssistantRepository({execute:async()=>[tasks]} as any);
++    const read=()=>progressRepo.buildPlanRecord(base);
++    expect((await read()).progress_percent).toBe(0);
++    tasks[0].status='completed';tasks[0].progress_percent=100;
++    expect((await read()).progress_percent).toBe(20);
++    tasks[1].status='partial';tasks[1].progress_percent=40;
++    expect((await read()).progress_percent).toBe(20);
++    tasks[1].status='completed';tasks[1].progress_percent=100;
++    expect((await read()).progress_percent).toBe(40);
++    tasks[4].status='cancelled';
++    expect(await read()).toMatchObject({total_sessions:5,completed_sessions:2,cancelled_sessions:1,progress_percent:40});
++  });
++  it('warns after three consecutive overdue sessions, not two or interrupted sessions',async()=>{
++    const tasks=Array.from({length:3},(_,i)=>({id:String(i+1),plan_id:'1',session_number:i+1,status:'pending'}));
++    const missedRepo=new PersonalAssistantRepository({execute:async()=>[tasks]} as any);
++    (missedRepo as any).taskPlanSchema=async()=>({planHasDeletedAt:false,taskOrderCol:'step_order'});
++    expect(await missedRepo.getMissedPlanSessions('9',new Date())).toMatchObject([{consecutive_missed_sessions:3}]);
++    tasks[1].status='completed';
++    expect(await missedRepo.getMissedPlanSessions('9',new Date())).toEqual([]);
++    tasks[1].status='cancelled';
++    expect(await missedRepo.getMissedPlanSessions('9',new Date())).toEqual([]);
++    tasks.pop();tasks[1].status='pending';
++    expect(await missedRepo.getMissedPlanSessions('9',new Date())).toEqual([]);
++  });
++  it('uses local midnight, next-day exclusive end when writing date-only website input to datetime columns',async()=>{
++    const calls:any[]=[];const conn={execute:async(...args:any[])=>{calls.push(args);return [{insertId:2}];}};
++    (repo as any).taskPlanSchema=async()=>({planStyle:'timestamps'});
++    await repo.insertPlan(conn as any,{user_id:'9',title:'Fixture',description:null,goal:null,total_sessions:1,
++      start_date:'2026-12-31',end_date:'2027-01-02'});
++    expect(calls[0][1].slice(-2).map((x:Date)=>x.toISOString()))
++      .toEqual(['2026-12-30T17:00:00.000Z','2027-01-02T17:00:00.000Z']);
++  });
++});
+--- before/BE/test/saved-plan-cancellation.spec.ts
++++ after/BE/test/saved-plan-cancellation.spec.ts
+@@ -14,7 +14,7 @@
+   // The third task is linked explicitly, even though the event has already been cancelled elsewhere.
+   tasks[2].event_id='22';
+   events.push({...events[1],id:'22',status:'cancelled'});
+-  const reminders=[
++  const reminders:any[]=[
+     {id:'30',event_id:'20',task_id:null,status:'scheduled'},
+     {id:'31',event_id:'21',task_id:null,status:'scheduled'},
+     {id:'32',event_id:null,task_id:'11',status:'scheduled'},
+@@ -28,7 +28,8 @@
+   const execute=jest.fn(async(sql:string,args:unknown[])=>{
+     if (sql.startsWith('SELECT id FROM users')) return [[{id:'1'}]];
+     if (sql.startsWith('SELECT * FROM personal_reminders'))
+-      return [reminders.filter(r=>sql.includes('task_id=?')?r.task_id===args[1]:r.event_id===args[1])];
++      return [reminders.filter(r=>sql.includes('title LIKE') ? r.title?.startsWith(String(args[1]).slice(0,-1))
++        : sql.includes('task_id=?')?r.task_id===args[1]:r.event_id===args[1])];
+     if (sql.startsWith('SELECT * FROM reminder_deliveries'))
+       return [deliveries.filter(d=>d.reminder_id===args[0])];
+     if (sql.startsWith('SELECT id FROM reminder_deliveries'))
+@@ -78,6 +79,18 @@
+   expect(f.plan.status).toBe('active');
+ });
+ 
++it('includes plan deadline warnings in confirmation and preserves queued delivery history',async()=>{
++ const f=fixture();
++ f.reminders.push({id:'33',event_id:null,task_id:null,status:'scheduled',title:'[PA-06:deadline:7:1440:2099-01-10T00:00:00.000Z]'});
++ f.deliveries.push({id:'44',reminder_id:'33',status:'queued'},{id:'45',reminder_id:'33',status:'pending'});
++ const preview:any=await f.service.cancelSavedPlan('1','7','remaining');
++ expect(preview.queued_deliveries).toBe(2);
++ await f.service.cancelSavedPlan('1','7','remaining',undefined,preview.version);
++ expect(f.reminders.find(r=>r.id==='33').status).toBe('cancelled');
++ expect(f.deliveries.find(d=>d.id==='44')!.status).toBe('queued');
++ expect(f.deliveries.find(d=>d.id==='45')!.status).toBe('cancelled');
++});
++
+ it('tombstones a moved occurrence by its stored original key and leaves its series active',async()=>{
+   const f=fixture();
+   const original='2099-01-04T10:00:00.000Z';
+--- before/BE/test/saved-plan-update.spec.ts
++++ after/BE/test/saved-plan-update.spec.ts
+@@ -94,3 +94,48 @@
+     .rejects.toThrow('source changed');
+   expect(repo.applySavedPlanSlot).not.toHaveBeenCalled();
+ });
++
++it('shifts timestamp plans by local days and writes an exclusive local deadline boundary',async()=>{
++  const {service,plan,tasks,events,repo}=fixture();
++  Object.assign(plan,{start_at:new Date('2098-12-31T17:00:00Z'),target_end_at:new Date('2099-01-09T17:00:00Z')});
++  repo.updatePlanFields.mockImplementation(async (_c,_id,_owner,fields)=>{
++    Object.assign(plan,fields,{start_at:fields.start_date,target_end_at:fields.end_date});
++  });
++  const dto={start_date:'2099-01-02',end_date:'2099-01-15'};
++  const preview:any=await service.updatePlan('1','7',dto,true);
++  expect(preview).toMatchObject({start_date:'2099-01-02',end_date:'2099-01-15'});
++  await service.updatePlan('1','7',{...dto,confirmed:true,expected_version:preview.version});
++  expect(events[1].start_at).toBe('2099-01-04T10:00:00.000Z');
++  expect(tasks[1].progress_percent).toBe(40);
++  expect((plan as any).start_at.toISOString()).toBe('2099-01-01T17:00:00.000Z');
++  expect((plan as any).target_end_at.toISOString()).toBe('2099-01-15T17:00:00.000Z');
++});
++
++it('rejects a session just after local deadline midnight even though the UTC day is unchanged',async()=>{
++  const {service}=fixture();
++  await expect(service.updatePlan('1','7',{end_date:'2099-01-05',slots:[{
++    task_id:'11',starts_at:'2099-01-05T16:30:00Z',ends_at:'2099-01-05T17:30:00Z',
++  }]},true)).rejects.toThrow('exceed');
++});
++
++it('refuses SUCCESS if a moved session loses its persisted progress during readback',async()=>{
++  const {service,repo,tasks}=fixture();
++  const dto={start_date:'2099-01-02'};
++  const preview:any=await service.updatePlan('1','7',dto,true);
++  const original=repo.applySavedPlanSlot.getMockImplementation()!;
++  repo.applySavedPlanSlot.mockImplementation(async(...args)=>{
++    await original(...args);tasks[1].progress_percent=0;
++  });
++  await expect(service.updatePlan('1','7',{...dto,confirmed:true,expected_version:preview.version}))
++    .rejects.toThrow('readback');
++});
++
++it('refuses resize SUCCESS when a supposedly removed task/event remains active',async()=>{
++ const {service,repo,tasks}=fixture();
++ tasks[1].status='pending';tasks[1].progress_percent=0;
++ (repo as any).softDeleteTask=jest.fn();
++ repo.buildPlanRecord=async()=>({total_sessions:1}) as any;
++ const dto={total_sessions:1,remove_session_ids:['11']};
++ const preview:any=await service.updatePlan('1','7',dto,true);
++ await expect(service.updatePlan('1','7',{...dto,confirmed:true,expected_version:preview.version})).rejects.toThrow('readback');
++});

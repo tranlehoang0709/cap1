@@ -1,0 +1,124 @@
+{
+  "level": "PASS_INTEGRATION read-only dispatcher/Backend context; no model or mutation",
+  "cases": [
+    {
+      "case": "read_name",
+      "input": "Xem kế hoạch FixturePlanninga2b252",
+      "expected": "planning_query",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "target_query": "FixturePlanninga2b252",
+            "attribute": "summary"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Kế hoạch FixturePlanninga2b252: 0/5 buổi hoàn thành, tiến độ 0%, hạn 2026-12-26.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 236.29
+    },
+    {
+      "case": "read_context",
+      "input": "Tiến độ kế hoạch đó là bao nhiêu?",
+      "expected": "planning_query",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "reference_text": "đó",
+            "attribute": "progress"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Kế hoạch FixturePlanninga2b252: 0/5 buổi hoàn thành, tiến độ 0%, hạn 2026-12-26.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 268.24
+    },
+    {
+      "case": "read_day",
+      "input": "Xem các buổi kế hoạch ngày 20/12/2026",
+      "expected": "planning_query",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "period_text": "ngày 20/12/2026",
+            "attribute": "sessions"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "FixturePlanninga2b252, buổi 1: học Python, 20/12/2026 18:00 đến 20/12/2026 18:45, pending",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 269.76
+    }
+  ],
+  "title": "FixturePlanning3dd5c6",
+  "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "status": "PASS_INTEGRATION_READ_CONTEXT_NO_MUTATION",
+  "http_trace": [
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ]
+  ]
+}

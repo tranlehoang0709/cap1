@@ -1,0 +1,78 @@
+{
+  "level": "Gemma + Backend/MySQL integration; automated fixture confirmation, NOT Xiaozhi E2E",
+  "cases": [
+    {
+      "case": "decrease",
+      "input": "Thay đổi tổng số buổi của kế hoạch FixturePlanningb74f2fMoi thành 3 buổi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4068, output_tokens=39, total_tokens=4107)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "scope_text": "to 3 sessions",
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 50450.71
+    }
+  ],
+  "title": "FixturePlanningb74f2fMoi",
+  "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "db_before": {
+    "tables": 37,
+    "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+    "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b",
+    "protected_plan10_hash": "c6e3f261974d6c688608bac93ac9e15104e6f8075c0d25fce50d773560d9256b"
+  },
+  "plan_id": "17",
+  "earlier_native_evidence": "native-final.json",
+  "raw_inference": [
+    {
+      "request": "wire-7ad0d438-request.json",
+      "sse": "wire-7ad0d438-sse.txt",
+      "http_headers_ms": 96.08,
+      "first_generation_delta_ms": 47178.97
+    }
+  ],
+  "status": "FAIL",
+  "error": "AssertionError: {'case': 'decrease', 'input': 'Thay đổi tổng số buổi của kế hoạch FixturePlanningb74f2fMoi thành 3 buổi.', 'expected': 'plan_update_proposal', 'finish_reason': 'tool_calls', 'usage': 'Usage(input_tokens=4068, output_tokens=39, total_tokens=4107)', 'calls': [{'name': 'plan_update_proposal', 'arguments': {'scope_text': 'to 3 sessions', 'target_query': 'FixturePlanningb74f2fMoi'}}], 'result': [{'status': 'validation_error', 'reply': 'Bạn hãy nói rõ đối tượng và thông tin cần xử lý.', 'terminal': True, 'mutated': False}], 'elapsed_ms': 50450.71}",
+  "http_trace": [
+    [
+      "plan.query",
+      200
+    ]
+  ]
+}

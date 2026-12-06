@@ -215,11 +215,11 @@ class PlanningContextReader:
         events = data.get('events', [])
         try:
             expected = proposal.sessions
-            if not isinstance(events, list) or (events and (
+            if not isinstance(events, list) or (
                     len(events)!=len(expected) or any(not isinstance(row, dict) or not row.get('id') for row in events)
                     or len({row['id'] for row in events})!=len(events)
                     or any(row['title']!=slot[0] or _datetime(row['starts_at'])!=slot[1]
-                           or _datetime(row['ends_at'])!=slot[2] for row,slot in zip(events,expected)))):
+                           or _datetime(row['ends_at'])!=slot[2] for row,slot in zip(events,expected))):
                 raise PlanningCommitError('UNVERIFIED')
         except (KeyError, TypeError, ValueError) as error:
             raise PlanningCommitError('UNVERIFIED') from error

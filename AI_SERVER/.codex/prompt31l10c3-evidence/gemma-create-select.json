@@ -1,0 +1,42 @@
+{
+  "method": "31L.10D LlamaServerAdapter + native tool catalog + tool_choice=required; selection only; no dispatch or mutation",
+  "catalog": [
+    "clarification_request",
+    "conversation_reply",
+    "memory_create_proposal",
+    "memory_delete_proposal",
+    "memory_query",
+    "memory_update_proposal",
+    "unsupported_request"
+  ],
+  "cases": [
+    {
+      "case": "CREATE",
+      "selected_tool": "memory_create_proposal",
+      "expected_tool": "memory_create_proposal",
+      "mapping_feature": "PA-04",
+      "mapping_action": "create",
+      "validation": "PASS",
+      "missing_fields": [],
+      "arguments": {
+        "category": "preference",
+        "content": "thích uống trà ô long",
+        "query": "sở thích uống trà ô long"
+      }
+    },
+    {
+      "case": "SELECT",
+      "selected_tool": "memory_query",
+      "expected_tool": "memory_query",
+      "mapping_feature": "PA-04",
+      "mapping_action": "query",
+      "validation": "PASS",
+      "missing_fields": [],
+      "arguments": {
+        "category": "preference",
+        "query": "Loại trà tôi thích"
+      }
+    }
+  ],
+  "status": "PASS_GEMMA_NATIVE_SELECTION_AND_BRIDGE"
+}

@@ -1,0 +1,25 @@
+{
+  "method": "31L.10D LlamaServerAdapter + existing IntentUnderstanding.analyze_confirmation",
+  "scope": "interpretation only; no workflow dispatch, credentials, Backend request, or mutation",
+  "cases": [
+    {
+      "utterance": "Tôi không đồng ý",
+      "decision": "REJECT",
+      "speech_act": "negative",
+      "validated": true
+    },
+    {
+      "utterance": "Không cần lưu",
+      "decision": "CANCEL",
+      "speech_act": "cancel",
+      "validated": true
+    },
+    {
+      "utterance": "Không muốn lưu",
+      "decision": "CANCEL",
+      "speech_act": "cancel",
+      "validated": true
+    }
+  ],
+  "status": "FAIL"
+}

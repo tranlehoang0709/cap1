@@ -1,18 +1,25 @@
 {
   "owner": "9",
   "device": "6",
-  "session": "6684515a04b043a88d99745e0c28c98a",
-  "websocket_session": "503e5ca72806447fa8f91cf31f2b734a",
+  "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+  "websocket_session": "3ab49f5d9e354dc6b13efa095a4e35c0",
   "grants": [
     {
       "userId": "9",
       "deviceId": "6",
-      "sessionId": "6684515a04b043a88d99745e0c28c98a",
-      "expiresAt": "2026-12-06T02:10:11.610045+00:00",
+      "sessionId": "3f8ed7cf63b54ec2a726bf1f25488e24",
+      "expiresAt": "2026-12-05T22:44:55.975Z",
       "mode": "development",
       "allowReconnect": true,
       "scopes": [
-        "event.create"
+        "event.create",
+        "event.update",
+        "event.delete",
+        "memory.create",
+        "memory.query",
+        "memory.update",
+        "memory.delete",
+        "planning.commit"
       ]
     }
   ]

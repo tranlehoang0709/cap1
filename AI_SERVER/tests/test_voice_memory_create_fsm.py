@@ -19,10 +19,11 @@ from app.personal_assistant.tool_boundary import TrustedToolContext
 from app.personal_assistant.tool_boundary import ToolExecutionBoundary
 from app.personal_assistant.workflow import WorkflowOrchestrator
 from app.services.calendar_voice import CalendarVoiceWorkflow
+from app.services.audio_context import AudioContext
 from app.services.device_auth import AuthorizedSession
 from app.services.live_local import handle_local_voice_transcript
 from app.services.local_chat import LocalChatSessions
-from tests.test_pa_memory_workflow import engine
+from tests.test_pa_memory_workflow import analysis as memory_analysis, engine
 
 
 @pytest.mark.parametrize(('source', 'subject', 'content', 'issues', 'accepted'), [
@@ -74,6 +75,11 @@ def _semantic_confirmation(decision, domain, speech_act, current_text, pending_t
              'source': 'context', 'slot': 'none'},
         ],
     }
+
+
+def audio_context():
+    import time
+    return AudioContext(deadline=time.monotonic() + 120)
 
 
 def test_semantic_confirmation_requires_grounded_unambiguous_roles():
@@ -335,9 +341,9 @@ def test_saved_calendar_shared_confirmation_dispatch(operation, decision, confli
     ('Tôi đồng ý', ConfirmationKind.CONFIRM),
     ('Ừ, được', ConfirmationKind.CONFIRM),
     ('Được rồi', ConfirmationKind.CONFIRM),
-    ('Tôi không đồng ý', ConfirmationKind.REJECT),
-    ('Không cần lưu', ConfirmationKind.REJECT),
-    ('Không muốn lưu', ConfirmationKind.REJECT),
+    ('Tôi không đồng ý', ConfirmationKind.OTHER),
+    ('Không cần lưu', ConfirmationKind.OTHER),
+    ('Không muốn lưu', ConfirmationKind.OTHER),
     ('Đừng lưu', ConfirmationKind.REJECT),
     ('Hủy đi', ConfirmationKind.CANCEL),
     ('Không, tôi không nói đồng ý', ConfirmationKind.OTHER),
@@ -353,6 +359,39 @@ def test_confirmation_classifier_exposes_only_explicit_domain_scope():
     assert confirmation_scope('Đồng ý tạo lịch') == 'calendar'
     assert confirmation_scope('Đồng ý ghi nhớ') == 'memory'
     assert confirmation_scope('Đồng ý.') is None
+
+
+@pytest.mark.parametrize('utterance', [
+    'Tôi không đồng ý',
+    'Không cần lưu',
+    'Không muốn lưu',
+])
+def test_semantic_memory_refusal_cancels_pending_consent_without_write(monkeypatch, utterance):
+    async def exercise():
+        orchestrator, adapter = engine(monkeypatch)
+        manager = DialogueManager(object(), orchestrator)
+        key = ConversationKey('u', 's', 'device')
+        pending_text = 'domain=memory; operation=memory.create; status=AWAITING_CONFIRMATION'
+        content = 'Tôi thích uống trà'
+        facts = {'preference.item.0123456789abcdef': content}
+        analysis = memory_analysis('create', content=content)
+        analysis.operations[0].confirmation_required = True
+        pending = await manager.turn(content, key=key, timezone='Asia/Bangkok',
+            context=audio_context(), analysis=analysis, voice_create=(analysis, facts))
+        assert pending.status == 'AWAITING_CONFIRMATION'
+        result = _semantic_confirmation('REJECT', 'memory', 'negative', utterance, pending_text)
+        semantic = validate_semantic_confirmation(json.dumps(result, ensure_ascii=False),
+            utterance, pending_text, 'memory')
+        assert semantic is not None and semantic.decision == 'REJECT'
+        declined = await manager.turn(utterance, key=key, timezone='Asia/Bangkok',
+            context=audio_context(), pending=pending, semantic_confirmation=semantic)
+        assert declined.status == 'CANCELLED' and declined.confirmation == 'DECLINED'
+        workflow_context = manager._context(declined, key)
+        workflow = await orchestrator.store.get(declined.workflow_id, workflow_context)
+        assert workflow.state == 'CANCELLED'
+        assert not adapter.calls
+
+    asyncio.run(exercise())
 
 
 def test_calendar_confirmation_mode_preserves_bare_no_behavior():

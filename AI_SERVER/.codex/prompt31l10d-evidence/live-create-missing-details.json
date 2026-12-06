@@ -1,0 +1,71 @@
+{
+  "level": "Gemma + Backend/MySQL integration; automated fixture confirmation, NOT Xiaozhi E2E",
+  "cases": [
+    {
+      "case": "create",
+      "input": "Lập kế hoạch FixturePlanningb70ca2 5 buổi, mỗi buổi 45 phút, chỉ buổi tối, từ ngày 20/12/2026 đến ngày 26/12/2026",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=3970, output_tokens=706, total_tokens=4676)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 45,
+            "period_text": "từ ngày 20/12/2026 đến ngày 26/12/2026",
+            "query": "FixturePlanningb70ca2, chỉ thực hiện vào buổi tối",
+            "session_count": 5
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn thường đi ngủ lúc mấy giờ?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 114759.09
+    }
+  ],
+  "title": "FixturePlanningb70ca2",
+  "session": "5ef6f5145753429ca62fdd828c2b9fad",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "draft": {
+    "revision": 1,
+    "missing": [
+      "sleep_time"
+    ],
+    "slots": []
+  },
+  "status": "FAIL",
+  "error": "AssertionError: ",
+  "http_trace": [
+    [
+      "planning.context",
+      200
+    ]
+  ]
+}

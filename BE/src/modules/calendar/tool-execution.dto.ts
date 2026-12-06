@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsObject, ValidateNested } from 'class-validator';
-import { SavedPlanSlotDto } from '../personal-assistant/dto/personal-assistant.dto';
+import { SavedPlanSlotDto, AdditionalPlanSessionDto } from '../personal-assistant/dto/personal-assistant.dto';
 import { IsArray, ArrayMinSize, ArrayMaxSize, ArrayUnique, IsTimeZone, IsBoolean, IsDateString, IsISO8601, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export class ToolDelegatedEventDto {
@@ -52,6 +52,8 @@ export class ToolDelegatedEventQueryDto {
 }
 
 export class ToolDelegationQueryDto {
+  @IsOptional() @IsBoolean() include_sessions?: boolean;
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(255) reference?: string;
   @IsString() @MinLength(1) @MaxLength(128)
   session_id!: string;
   @IsOptional() @IsString() @MinLength(1) @MaxLength(128)
@@ -186,6 +188,10 @@ export class ToolDeadlineReceiptDto {
 }
 
 export class ToolSavedPlanPrepareDto {
+  @IsOptional() @IsInt() @Min(1) @Max(365) total_sessions?: number;
+  @IsOptional() @IsArray() @ArrayMaxSize(365) @ValidateNested({each:true}) @Type(()=>AdditionalPlanSessionDto)
+  additional_sessions?: AdditionalPlanSessionDto[];
+  @IsOptional() @IsArray() @ArrayMaxSize(365) @IsString({each:true}) remove_session_ids?: string[];
   @IsOptional() @IsIn(['remaining','session']) cancel_scope?: 'remaining'|'session';
   @IsOptional() @IsBoolean() snapshot_only?: boolean;
   @IsOptional() @Matches(/^[a-f0-9]{64}$/) source_version?: string;

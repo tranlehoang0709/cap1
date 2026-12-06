@@ -61,7 +61,7 @@ it('explicit development policy removes test quota only in the isolated database
  devices.activateToolSession('9','6','live',dev.expiresAt);
  expect(await controller.assertCalendarWriteAllowed('create','9','6',{},undefined,'live')).toBeUndefined();
  expect(isolatedDeviceGrant(setup({...dev,expiresAt:'9999-12-31T00:00:00Z'}).config,'9','6')).toBeUndefined();
- expect(isolatedDeviceGrant(setup({...dev,scopes:['event.create','event.delete']}).config,'9','6')).toBeUndefined();
+ expect(isolatedDeviceGrant(setup({...dev,scopes:['event.create','memory.delete']}).config,'9','6')?.scopes).toEqual(['event.create','memory.delete']);
  await expect(controller.assertCalendarWriteAllowed('delete','9','6',{},undefined,'live')).rejects.toMatchObject({status:403});
  config.set('database.port',3306);
  expect(isolatedDeviceGrant(config,'9','6')).toBeUndefined();

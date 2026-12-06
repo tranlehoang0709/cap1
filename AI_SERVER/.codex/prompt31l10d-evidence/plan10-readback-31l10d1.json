@@ -1,0 +1,204 @@
+{
+  "tables": 37,
+  "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+  "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b",
+  "plan": {
+    "id": "10",
+    "user_id": "9",
+    "title": "FixturePlanninga2b252",
+    "description": null,
+    "goal": "học Python",
+    "status": "active",
+    "total_sessions": 5,
+    "completed_sessions": 0,
+    "remaining_sessions": 5,
+    "cancelled_sessions": 0,
+    "progress_percent": 0,
+    "start_date": "2026-12-20",
+    "end_date": "2026-12-26",
+    "created_at": "2026-12-05T20:20:27.000Z",
+    "updated_at": "2026-12-05T20:20:27.000Z",
+    "sessions": [
+      {
+        "id": "59",
+        "task_id": "59",
+        "session_number": 1,
+        "title": "học Python",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T20:20:27.000Z"
+      },
+      {
+        "id": "60",
+        "task_id": "60",
+        "session_number": 2,
+        "title": "học Python",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T20:20:27.000Z"
+      },
+      {
+        "id": "61",
+        "task_id": "61",
+        "session_number": 3,
+        "title": "học Python",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T20:20:27.000Z"
+      },
+      {
+        "id": "62",
+        "task_id": "62",
+        "session_number": 4,
+        "title": "học Python",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T20:20:27.000Z"
+      },
+      {
+        "id": "63",
+        "task_id": "63",
+        "session_number": 5,
+        "title": "học Python",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T20:20:27.000Z"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "59",
+      "user_id": "9",
+      "plan_id": "10",
+      "step_order": 1,
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2026-12-20T11:45:00.000Z",
+      "completed_at": null,
+      "deleted_at": null,
+      "result": {
+        "pa06_event_id": "96"
+      }
+    },
+    {
+      "id": "60",
+      "user_id": "9",
+      "plan_id": "10",
+      "step_order": 2,
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2026-12-21T11:45:00.000Z",
+      "completed_at": null,
+      "deleted_at": null,
+      "result": {
+        "pa06_event_id": "97"
+      }
+    },
+    {
+      "id": "61",
+      "user_id": "9",
+      "plan_id": "10",
+      "step_order": 3,
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2026-12-22T11:45:00.000Z",
+      "completed_at": null,
+      "deleted_at": null,
+      "result": {
+        "pa06_event_id": "98"
+      }
+    },
+    {
+      "id": "62",
+      "user_id": "9",
+      "plan_id": "10",
+      "step_order": 4,
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2026-12-23T11:45:00.000Z",
+      "completed_at": null,
+      "deleted_at": null,
+      "result": {
+        "pa06_event_id": "99"
+      }
+    },
+    {
+      "id": "63",
+      "user_id": "9",
+      "plan_id": "10",
+      "step_order": 5,
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2026-12-24T11:45:00.000Z",
+      "completed_at": null,
+      "deleted_at": null,
+      "result": {
+        "pa06_event_id": "100"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "96",
+      "user_id": "9",
+      "title": "học Python",
+      "start_at": "2026-12-20T11:00:00.000Z",
+      "end_at": "2026-12-20T11:45:00.000Z",
+      "status": "scheduled",
+      "timezone": "Asia/Ho_Chi_Minh"
+    },
+    {
+      "id": "97",
+      "user_id": "9",
+      "title": "học Python",
+      "start_at": "2026-12-21T11:00:00.000Z",
+      "end_at": "2026-12-21T11:45:00.000Z",
+      "status": "scheduled",
+      "timezone": "Asia/Ho_Chi_Minh"
+    },
+    {
+      "id": "98",
+      "user_id": "9",
+      "title": "học Python",
+      "start_at": "2026-12-22T11:00:00.000Z",
+      "end_at": "2026-12-22T11:45:00.000Z",
+      "status": "scheduled",
+      "timezone": "Asia/Ho_Chi_Minh"
+    },
+    {
+      "id": "99",
+      "user_id": "9",
+      "title": "học Python",
+      "start_at": "2026-12-23T11:00:00.000Z",
+      "end_at": "2026-12-23T11:45:00.000Z",
+      "status": "scheduled",
+      "timezone": "Asia/Ho_Chi_Minh"
+    },
+    {
+      "id": "100",
+      "user_id": "9",
+      "title": "học Python",
+      "start_at": "2026-12-24T11:00:00.000Z",
+      "end_at": "2026-12-24T11:45:00.000Z",
+      "status": "scheduled",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  ],
+  "reminders": []
+}

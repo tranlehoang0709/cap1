@@ -2,10 +2,13 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import { insertScheduledReminder } from './reminder-storage';
+import { localDateStart, normalizeTimezone } from '../personal-assistant/recurrence';
 
 // A disabled, delivery-free reminder stores configuration only. Never expose it as a notification.
 export const DEADLINE_CONFIG = '[PA-22:config:v1]';
 export const DEADLINE_ALERT = '[PA-22:';
+export const PLAN_DEADLINE = '[PA-06:deadline:';
+const DEFAULT_WARNING_MINUTES=[4320,1440];
 export type DeadlineConfig = {enabled:boolean; minutes:number[]; revision:number; timezone:string};
 export function deadlineMinutes(value:unknown):number[] {
   if (!Array.isArray(value) || !value.length || value.length>8 ||
@@ -18,7 +21,7 @@ export async function deadlineConfig(conn:Pick<PoolConnection,'execute'>,user:st
     WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE`,
     [user,task,DEADLINE_CONFIG+'%']);
   if (rows.length>1) throw new ConflictException('Duplicate deadline configuration');
-  let config:DeadlineConfig={enabled:true,minutes:[4320,1440],revision:0,timezone:'Asia/Ho_Chi_Minh'};
+  let config:DeadlineConfig={enabled:true,minutes:[...DEFAULT_WARNING_MINUTES],revision:0,timezone:normalizeTimezone()};
   if(rows[0]) {
     try {const v=JSON.parse(String(rows[0].title).slice(DEADLINE_CONFIG.length));
       if(typeof v.enabled!=='boolean'||!Number.isSafeInteger(v.revision)||v.revision<1) throw Error();
@@ -40,6 +43,39 @@ export function deadlineSchedule(task:Record<string,any>,config:DeadlineConfig,n
     .filter(item=>item.at.getTime()>now.getTime());
 }
 export function deadlineTag(due:Date,minutes:number) {return `[PA-22:${minutes}:${due.toISOString()}]`;}
+async function cancelWarning(conn:PoolConnection,user:string,id:string) {
+  await conn.execute(`UPDATE personal_reminders SET status='cancelled',updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=? AND status IN ('scheduled','pending','disabled')`,[id,user]);
+  await conn.execute(`UPDATE reminder_deliveries SET status='cancelled',next_retry_at=NULL
+    WHERE reminder_id=? AND status IN ('pending','failed')`,[id]);
+}
+
+/** Same warning offsets/storage/deliveries, bound to the plan rather than a session's due_at. */
+export async function syncPlanDeadlineWarnings(conn:PoolConnection,user:string,plan:Record<string,any>,now:Date) {
+  if(String(plan.user_id)!==user)throw new ConflictException('Plan warning owner mismatch');
+  const timezone=normalizeTimezone();
+  const due=plan.target_end_at!=null ? new Date(plan.target_end_at)
+    : plan.end_date ? localDateStart(plan.end_date instanceof Date ? plan.end_date.toISOString().slice(0,10) : String(plan.end_date),timezone,1) : null;
+  const prefix=PLAN_DEADLINE+String(plan.id)+':';
+  const [rows]=await conn.execute<RowDataPacket[]>(`SELECT * FROM personal_reminders
+    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE`,[user,prefix+'%']);
+  const settings={enabled:true,minutes:DEFAULT_WARNING_MINUTES,revision:0,timezone};
+  const schedule=deadlineSchedule({due_at:due,status:plan.status==='active'?'pending':plan.status,deleted_at:plan.deleted_at},settings,now);
+  const tag=(minutes:number)=>prefix+minutes+':'+due!.toISOString()+']';
+  const valid=due && Number.isFinite(+due) && due>now && plan.status==='active' && !plan.deleted_at;
+  for(const row of rows)if(!valid || !DEFAULT_WARNING_MINUTES.some(minutes=>String(row.title).startsWith(tag(minutes))))
+    await cancelWarning(conn,user,String(row.id));
+  for(const warning of schedule) {
+    // Retain all previous outcomes; never replay a delivered, cancelled or unknown attempt.
+    if(rows.some(r=>String(r.title).startsWith(tag(warning.minutes))))continue;
+    const when=new Intl.DateTimeFormat('vi-VN',{timeZone:timezone,day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(+due!-1));
+    await insertScheduledReminder(conn,{user_id:user,task_id:null,event_id:null,remind_at:warning.at,
+      timezone,advance_minutes:warning.minutes,channel:'BOTH',
+      message:tag(warning.minutes)+` Kế hoạch ${String(plan.title).slice(0,70)}, hạn ${when}, còn ${warning.minutes/1440} ngày.`});
+  }
+}
+export function warningDisplayMessage(message:string) {
+  return message.startsWith(PLAN_DEADLINE) ? message.slice(message.indexOf(']')+1).trim() : message;
+}
 export async function syncDeadlineWarnings(conn:PoolConnection,user:string,task:Record<string,any>,now:Date) {
   const {config}=await deadlineConfig(conn,user,String(task.id),true);
   const valid=!!task.due_at && new Date(task.due_at).getTime()>now.getTime() && !task.deleted_at &&
@@ -50,9 +86,7 @@ export async function syncDeadlineWarnings(conn:PoolConnection,user:string,task:
   for(const row of rows) {
     const keep=valid && config.minutes.some(m=>String(row.title).startsWith(deadlineTag(new Date(task.due_at),m)));
     if(!keep) {
-      await conn.execute(`UPDATE personal_reminders SET status='cancelled',updated_at=UTC_TIMESTAMP() WHERE id=? AND user_id=? AND status IN ('scheduled','pending','disabled')`,[row.id,user]);
-      await conn.execute(`UPDATE reminder_deliveries SET status='cancelled',next_retry_at=NULL
-        WHERE reminder_id=? AND status IN ('pending','failed')`,[row.id]);
+      await cancelWarning(conn,user,String(row.id));
     }
   }
   for(const item of deadlineSchedule(task,config,now)) {
@@ -106,7 +140,10 @@ export const deadlineDeliverySql=`(r.event_id IS NOT NULL OR r.title NOT LIKE '[
   AND NOT EXISTS (SELECT 1 FROM personal_reminders cfg WHERE cfg.user_id=r.user_id
     AND cfg.task_id=r.task_id AND cfg.event_id IS NULL AND cfg.title LIKE '[PA-22:config:v1]%'
     AND (JSON_EXTRACT(SUBSTRING(cfg.title,${DEADLINE_CONFIG.length+1}),'$.enabled')=false
-      OR NOT JSON_CONTAINS(JSON_EXTRACT(SUBSTRING(cfg.title,${DEADLINE_CONFIG.length+1}),'$.minutes'),CAST(r.advance_minutes AS JSON))))))`;
+      OR NOT JSON_CONTAINS(JSON_EXTRACT(SUBSTRING(cfg.title,${DEADLINE_CONFIG.length+1}),'$.minutes'),CAST(r.advance_minutes AS JSON))))))
+  AND (r.title NOT LIKE '${PLAN_DEADLINE}%' OR EXISTS (SELECT 1 FROM personal_plans warning_plan
+    WHERE warning_plan.user_id=r.user_id AND warning_plan.status='active'
+      AND r.title LIKE CONCAT('${PLAN_DEADLINE}',warning_plan.id,':%')))`;
 
 export function deadlineMessage(title:string,due:string|Date,zone:string,now=new Date()) {
   const deadline=new Date(due),minutes=Math.max(1,Math.ceil((deadline.getTime()-now.getTime())/60000));

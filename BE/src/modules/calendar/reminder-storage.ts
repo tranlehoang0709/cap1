@@ -161,11 +161,12 @@ export async function eventReminderChanges(conn: Pick<PoolConnection, 'execute'>
 
 /** Cancellation changes eligibility only; queued and completed deliveries remain evidence. */
 export async function cancelEventReminders(conn:Pick<PoolConnection,'execute'>,userId:string,event:EventSeriesRow|null,
-  original?:string,apply=false, taskId?:string) {
+  original?:string,apply=false, taskId?:string,serverPrefix?:string) {
   const [rows]=await conn.execute<RowDataPacket[]>(
-    taskId ? 'SELECT * FROM personal_reminders WHERE user_id=? AND task_id=? AND event_id IS NULL ORDER BY id FOR UPDATE'
+    serverPrefix ? 'SELECT * FROM personal_reminders WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE'
+      : taskId ? 'SELECT * FROM personal_reminders WHERE user_id=? AND task_id=? AND event_id IS NULL ORDER BY id FOR UPDATE'
       : 'SELECT * FROM personal_reminders WHERE user_id=? AND event_id=? ORDER BY id FOR UPDATE',
-    [userId,taskId ?? event!.id]);
+    [userId,serverPrefix ? serverPrefix+'%' : taskId ?? event!.id]);
   const bindings=occurrenceExceptions(event?.recurrence_exceptions).bindings ?? {};
   const selected:{row:RowDataPacket;deliveries:RowDataPacket[]}[]=[];
   for (const row of rows) {

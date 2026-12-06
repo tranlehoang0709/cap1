@@ -1,0 +1,332 @@
+{
+  "level": "Gemma + Backend/MySQL integration; automated fixture confirmation, NOT Xiaozhi E2E",
+  "cases": [
+    {
+      "case": "create",
+      "input": "Lập kế hoạch FixturePlanningc485ee 5 buổi, mỗi buổi 45 phút, chỉ buổi tối, từ ngày 10/01/2027 đến ngày 16/01/2027",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4097, output_tokens=118, total_tokens=4215)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 45,
+            "period_text": "từ ngày 10/01/2027 đến ngày 16/01/2027",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "EVENING",
+              "required_period_evidence": "chỉ buổi tối"
+            },
+            "session_count": 5,
+            "target_query": "FixturePlanningc485ee",
+            "title": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "FixturePlanningc485ee · Bản dự thảo 1 · 5/5 buổi\n10/01 18:00–18:45 · FixturePlanningc485ee (45 phút)\n11/01 18:00–18:45 · FixturePlanningc485ee (45 phút)\n12/01 18:00–18:45 · FixturePlanningc485ee (45 phút)\n13/01 18:00–18:45 · FixturePlanningc485ee (45 phút)\n14/01 18:00–18:45 · FixturePlanningc485ee (45 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 58400.07
+    },
+    {
+      "case": "query",
+      "input": "Kế hoạch FixturePlanningc485ee có những buổi thực hiện nào?",
+      "expected": "planning_query",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4062, output_tokens=23, total_tokens=4085)",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "reference_text": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Bạn hãy chọn kế hoạch trong danh sách vừa xem hoặc nêu rõ tên kế hoạch.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 48917.44
+    },
+    {
+      "case": "update_deadline",
+      "input": "Đổi ngày kết thúc kế hoạch FixturePlanningc485ee sang ngày 20/01/2027",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4072, output_tokens=40, total_tokens=4112)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "deadline": "20/01/2027",
+            "reference_text": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn hãy chọn kế hoạch trong danh sách vừa xem hoặc nêu rõ tên kế hoạch.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 49353.79
+    }
+  ],
+  "title": "FixturePlanningc485ee",
+  "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "draft": {
+    "revision": 1,
+    "missing": [],
+    "slots": [
+      {
+        "title": "FixturePlanningc485ee",
+        "start": "2027-01-10 11:00:00+00:00",
+        "end": "2027-01-10 11:45:00+00:00"
+      },
+      {
+        "title": "FixturePlanningc485ee",
+        "start": "2027-01-11 11:00:00+00:00",
+        "end": "2027-01-11 11:45:00+00:00"
+      },
+      {
+        "title": "FixturePlanningc485ee",
+        "start": "2027-01-12 11:00:00+00:00",
+        "end": "2027-01-12 11:45:00+00:00"
+      },
+      {
+        "title": "FixturePlanningc485ee",
+        "start": "2027-01-13 11:00:00+00:00",
+        "end": "2027-01-13 11:45:00+00:00"
+      },
+      {
+        "title": "FixturePlanningc485ee",
+        "start": "2027-01-14 11:00:00+00:00",
+        "end": "2027-01-14 11:45:00+00:00"
+      }
+    ]
+  },
+  "create_execution": {
+    "reply": "Đã lưu kế hoạch. Mã kế hoạch là 15.",
+    "status": "SUCCESS",
+    "data": {
+      "plan_id": "15",
+      "events": [
+        {
+          "id": "121",
+          "title": "FixturePlanningc485ee",
+          "starts_at": "2027-01-10T11:00:00.000Z",
+          "ends_at": "2027-01-10T11:45:00.000Z"
+        },
+        {
+          "id": "122",
+          "title": "FixturePlanningc485ee",
+          "starts_at": "2027-01-11T11:00:00.000Z",
+          "ends_at": "2027-01-11T11:45:00.000Z"
+        },
+        {
+          "id": "123",
+          "title": "FixturePlanningc485ee",
+          "starts_at": "2027-01-12T11:00:00.000Z",
+          "ends_at": "2027-01-12T11:45:00.000Z"
+        },
+        {
+          "id": "124",
+          "title": "FixturePlanningc485ee",
+          "starts_at": "2027-01-13T11:00:00.000Z",
+          "ends_at": "2027-01-13T11:45:00.000Z"
+        },
+        {
+          "id": "125",
+          "title": "FixturePlanningc485ee",
+          "starts_at": "2027-01-14T11:00:00.000Z",
+          "ends_at": "2027-01-14T11:45:00.000Z"
+        }
+      ]
+    }
+  },
+  "plan_id": "15",
+  "create_readback": {
+    "plans": [
+      {
+        "id": "15",
+        "user_id": "9",
+        "title": "FixturePlanningc485ee",
+        "description": null,
+        "goal": "FixturePlanningc485ee",
+        "status": "active",
+        "total_sessions": 5,
+        "completed_sessions": 0,
+        "remaining_sessions": 5,
+        "cancelled_sessions": 0,
+        "progress_percent": 0,
+        "start_date": "2027-01-10",
+        "end_date": "2027-01-16",
+        "created_at": "2026-12-06T04:00:17.000Z",
+        "updated_at": "2026-12-06T04:00:17.000Z",
+        "sessions": [
+          {
+            "id": "84",
+            "task_id": "84",
+            "session_number": 1,
+            "title": "FixturePlanningc485ee",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:00:17.000Z",
+            "due_at": "2027-01-10T11:45:00.000Z",
+            "event_id": "121",
+            "starts_at": "2027-01-10T11:00:00.000Z",
+            "ends_at": "2027-01-10T11:45:00.000Z"
+          },
+          {
+            "id": "85",
+            "task_id": "85",
+            "session_number": 2,
+            "title": "FixturePlanningc485ee",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:00:17.000Z",
+            "due_at": "2027-01-11T11:45:00.000Z",
+            "event_id": "122",
+            "starts_at": "2027-01-11T11:00:00.000Z",
+            "ends_at": "2027-01-11T11:45:00.000Z"
+          },
+          {
+            "id": "86",
+            "task_id": "86",
+            "session_number": 3,
+            "title": "FixturePlanningc485ee",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:00:17.000Z",
+            "due_at": "2027-01-12T11:45:00.000Z",
+            "event_id": "123",
+            "starts_at": "2027-01-12T11:00:00.000Z",
+            "ends_at": "2027-01-12T11:45:00.000Z"
+          },
+          {
+            "id": "87",
+            "task_id": "87",
+            "session_number": 4,
+            "title": "FixturePlanningc485ee",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:00:17.000Z",
+            "due_at": "2027-01-13T11:45:00.000Z",
+            "event_id": "124",
+            "starts_at": "2027-01-13T11:00:00.000Z",
+            "ends_at": "2027-01-13T11:45:00.000Z"
+          },
+          {
+            "id": "88",
+            "task_id": "88",
+            "session_number": 5,
+            "title": "FixturePlanningc485ee",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:00:17.000Z",
+            "due_at": "2027-01-14T11:45:00.000Z",
+            "event_id": "125",
+            "starts_at": "2027-01-14T11:00:00.000Z",
+            "ends_at": "2027-01-14T11:45:00.000Z"
+          }
+        ]
+      }
+    ],
+    "total": 1
+  },
+  "status": "FAIL",
+  "error": "AttributeError: 'AudioContext' object has no attribute 'business_result'",
+  "http_trace": [
+    [
+      "planning.context",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "planning.context",
+      200
+    ],
+    [
+      "planning.commit",
+      201
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ]
+  ]
+}

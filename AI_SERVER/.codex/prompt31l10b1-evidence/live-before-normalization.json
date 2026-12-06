@@ -1,0 +1,155 @@
+[
+  {
+    "case": "update",
+    "transcript": "Sửa lịch FixtureThoai574dc9 ngày 25/12/2026 thành 9 giờ đến 10 giờ sáng",
+    "expected": "event_update_proposal",
+    "fixture_id": "95",
+    "catalog": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query",
+      "event_create_proposal",
+      "event_update_proposal",
+      "event_delete_proposal",
+      "conversation_reply",
+      "clarification_request",
+      "unsupported_request"
+    ],
+    "finish_reason": "tool_calls",
+    "usage": {
+      "input_tokens": 2214,
+      "output_tokens": 63,
+      "total_tokens": 2277
+    },
+    "calls": [
+      {
+        "name": "event_update_proposal",
+        "arguments": {
+          "changes": {
+            "start_text": "9 giờ đến 10 giờ sáng"
+          },
+          "target_selector": {
+            "date_text": "25/12/2026",
+            "title": "FixtureThoai574dc9"
+          }
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Ngày hoặc giờ của lịch cũ chưa rõ. Bạn hãy nói lại.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "states": [],
+    "selection_pass": true,
+    "proposal_pass": false,
+    "elapsed_ms": 30554.49
+  },
+  {
+    "case": "delete",
+    "transcript": "Xóa lịch FixtureThoai574dc9 ngày 25/12/2026",
+    "expected": "event_delete_proposal",
+    "fixture_id": "95",
+    "catalog": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query",
+      "event_create_proposal",
+      "event_update_proposal",
+      "event_delete_proposal",
+      "conversation_reply",
+      "clarification_request",
+      "unsupported_request"
+    ],
+    "finish_reason": "tool_calls",
+    "usage": {
+      "input_tokens": 2204,
+      "output_tokens": 46,
+      "total_tokens": 2250
+    },
+    "calls": [
+      {
+        "name": "event_delete_proposal",
+        "arguments": {
+          "target_selector": {
+            "date_text": "25/12/2026",
+            "title": "FixtureThoai574dc9"
+          }
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Ngày của lịch cần xóa chưa rõ. Bạn hãy nói lại ngày.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "states": [],
+    "selection_pass": true,
+    "proposal_pass": false,
+    "elapsed_ms": 28435.22
+  },
+  {
+    "case": "chat",
+    "transcript": "Làm sao để học tiếng Anh hiệu quả?",
+    "expected": "conversation_reply",
+    "fixture_id": "95",
+    "catalog": [
+      "schedule_query",
+      "memory_query",
+      "task_query",
+      "task_progress_query",
+      "task_unfinished_query",
+      "reminder_query",
+      "planning_query",
+      "reporting_query",
+      "event_create_proposal",
+      "event_update_proposal",
+      "event_delete_proposal",
+      "conversation_reply",
+      "clarification_request",
+      "unsupported_request"
+    ],
+    "finish_reason": "tool_calls",
+    "usage": {
+      "input_tokens": 2189,
+      "output_tokens": 156,
+      "total_tokens": 2345
+    },
+    "calls": [
+      {
+        "name": "conversation_reply",
+        "arguments": {
+          "text": "Để học tiếng Anh hiệu quả, bạn nên kết hợp nhiều phương pháp khác nhau. Hãy cố gắng tạo môi trường xung quanh mình bằng tiếng Anh càng nhiều càng tốt. Bạn có thể tập nghe, nói, đọc và viết đều hàng ngày. Quan trọng là phải kiên trì và tìm phương pháp phù hợp nhất với bản thân nhé."
+        }
+      }
+    ],
+    "workflow": [
+      {
+        "status": "conversation_reply",
+        "reply": "Để học tiếng Anh hiệu quả, bạn nên kết hợp nhiều phương pháp khác nhau. Hãy cố gắng tạo môi trường xung quanh mình bằng tiếng Anh càng nhiều càng tốt. Bạn có thể tập nghe, nói, đọc và viết đều hàng ngày. Quan trọng là phải kiên trì và tìm phương pháp phù hợp nhất với bản thân nhé.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "states": [],
+    "selection_pass": true,
+    "proposal_pass": true,
+    "elapsed_ms": 38835.75
+  }
+]

@@ -1,0 +1,89 @@
+{
+  "level": "Gemma + Backend/MySQL integration; automated fixture confirmation, NOT Xiaozhi E2E",
+  "cases": [
+    {
+      "case": "create_missing",
+      "input": "Tôi muốn lập một kế hoạch mới tên FixturePlanning487591, tổng cộng 3 buổi, chỉ buổi chiều, từ ngày 20/01/2027 đến ngày 26/01/2027.",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4099, output_tokens=130, total_tokens=4229)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "deadline": "26/01/2027",
+            "period_text": "từ ngày 20/01/2027 đến ngày 26/01/2027",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "session_count": 3,
+            "target_query": "FixturePlanning487591",
+            "title": "FixturePlanning487591"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "FixturePlanning487591 · Bản dự thảo 1 · 3/3 buổi\n20/01 14:00–14:30 · FixturePlanning487591 (30 phút đề xuất)\n21/01 14:00–14:30 · FixturePlanning487591 (30 phút đề xuất)\n25/01 14:00–14:30 · FixturePlanning487591 (30 phút đề xuất)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 59576.82
+    }
+  ],
+  "title": "FixturePlanning487591",
+  "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "db_before": {
+    "tables": 37,
+    "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+    "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b"
+  },
+  "raw_inference": [
+    {
+      "request": "wire-bdc3170e-request.json",
+      "sse": "wire-bdc3170e-sse.txt",
+      "http_headers_ms": 73.28,
+      "first_generation_delta_ms": 47454.57
+    }
+  ],
+  "status": "FAIL",
+  "error": "AssertionError: ",
+  "http_trace": [
+    [
+      "planning.context",
+      200
+    ]
+  ]
+}

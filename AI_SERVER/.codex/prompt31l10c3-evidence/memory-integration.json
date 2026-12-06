@@ -1,0 +1,47 @@
+{
+  "method": "31L.10D BackendClient + AuthorizedSession + BackendScheduleAdapter + MemoryWorkflow; synthetic preference fixture only",
+  "cases": [
+    {
+      "CREATE_FIRST": "PASS",
+      "SELECT": "PASS",
+      "PERSONALIZATION": "PASS",
+      "receipt": true
+    },
+    {
+      "CREATE_SECOND_INDEPENDENT": "PASS",
+      "both_independent": "PASS"
+    },
+    {
+      "DUPLICATE_PREVENTION": "PASS",
+      "single_record": true,
+      "stable_id": true
+    },
+    {
+      "CONSENT_DECLINE": "PASS",
+      "no_write": true
+    },
+    {
+      "DELETE_ONE_PREFERENCE": "PASS",
+      "deleted_absent": "PASS",
+      "other_preference_preserved": "PASS",
+      "personalization_excludes_deleted": "PASS",
+      "receipt": true
+    },
+    {
+      "FIXTURE_CLEANUP_DELETE": "PASS",
+      "readback_absent": true,
+      "receipt": true
+    }
+  ],
+  "status": "PASS_BACKEND_MYSQL_PREFERENCE_INTEGRATION",
+  "backend_http_trace": [
+    [
+      "memory.delete",
+      201
+    ],
+    [
+      "memory.delete",
+      201
+    ]
+  ]
+}

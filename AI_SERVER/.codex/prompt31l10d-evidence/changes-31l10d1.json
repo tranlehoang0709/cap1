@@ -1,0 +1,1577 @@
+{
+  "delta": [
+    {
+      "file": "AGENTS.md",
+      "kind": "policy",
+      "added": 12,
+      "deleted": 85,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "42ebf74971264865e49ca44263e23a1965ae9893c88519c7f0593979e8839f44",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/.codex/prompt31l10d-evidence/deploy-backend.ps1",
+      "kind": "operations",
+      "added": 22,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "8e47f09382456d5b4f5b24969efba1a20a3f82f1966313fe8c46ccc22e22360c",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "AI_SERVER/.codex/prompt31l10d-evidence/planning-db-evidence.cjs",
+      "kind": "operations",
+      "added": 47,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [
+        {
+          "function": "require",
+          "line": 2
+        },
+        {
+          "function": "main",
+          "line": 7
+        },
+        {
+          "function": "main",
+          "line": 47
+        }
+      ],
+      "sha256": "e751bdd41da80eb8f0cd99a5d2739243f63d7b92772b1094ca4928ae26d6a233",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "AI_SERVER/.codex/prompt31l10d-evidence/runtime-integration.py",
+      "kind": "operations",
+      "added": 207,
+      "deleted": 4,
+      "first_changed_line": 28,
+      "functions": [
+        {
+          "function": "main",
+          "line": 27
+        },
+        {
+          "function": "main.traced_send",
+          "line": 30
+        },
+        {
+          "function": "main.save",
+          "line": 66
+        },
+        {
+          "function": "main.native",
+          "line": 68
+        },
+        {
+          "function": "main.db_evidence",
+          "line": 123
+        },
+        {
+          "function": "main.confirm",
+          "line": 128
+        }
+      ],
+      "sha256": "05239a1b1ba4f91ad31dba4a32b92ba2942670ccd50425cc3bf7b8e7f2775be2",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+      "kind": "production",
+      "added": 2,
+      "deleted": 0,
+      "first_changed_line": 449,
+      "functions": [
+        {
+          "function": "BackendScheduleAdapter._execute",
+          "line": 256
+        }
+      ],
+      "sha256": "69be8567be848f1d01bcdabcc6e2b13f3935b16f84dab1b369068cb854a7ef2e",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning_engine.py",
+      "kind": "production",
+      "added": 1,
+      "deleted": 1,
+      "first_changed_line": 291,
+      "functions": [
+        {
+          "function": "allocate",
+          "line": 282
+        }
+      ],
+      "sha256": "6431f4e08acbc83da3386263e7c578f5032f16679cabecc7759209729b2c404a",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+      "kind": "production",
+      "added": 29,
+      "deleted": 2,
+      "first_changed_line": 210,
+      "functions": [
+        {
+          "function": "native_pending_context",
+          "line": 206
+        },
+        {
+          "function": "native_tool_definitions",
+          "line": 215
+        },
+        {
+          "function": "native_pending_turn",
+          "line": 340
+        },
+        {
+          "function": "native_tool_analysis",
+          "line": 402
+        }
+      ],
+      "sha256": "60d0194e73ab4dcf0c388d048e802ef09ec92b9a62a36df84bb8b4f681174992",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/services/live_local.py",
+      "kind": "production",
+      "added": 15,
+      "deleted": 2,
+      "first_changed_line": 196,
+      "functions": [
+        {
+          "function": "handle_local_voice_transcript",
+          "line": 171
+        },
+        {
+          "function": "handle_local_voice_transcript.handled",
+          "line": 195
+        },
+        {
+          "function": "handle_local_voice_transcript.pending_routes",
+          "line": 804
+        },
+        {
+          "function": "handle_local_voice_transcript.apply_native_pending",
+          "line": 1211
+        }
+      ],
+      "sha256": "72e4800daa75905e522bacd6aa463b62c7cd3af44530dc7e8ed8f0281fc276a8",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/services/planning_voice.py",
+      "kind": "production",
+      "added": 78,
+      "deleted": 22,
+      "first_changed_line": 53,
+      "functions": [
+        {
+          "function": "PlanningVoiceFlow.native_operation",
+          "line": 52
+        },
+        {
+          "function": "PlanningVoiceFlow._native_operation",
+          "line": 58
+        },
+        {
+          "function": "PlanningVoiceFlow._native_operation.in_window",
+          "line": 106
+        },
+        {
+          "function": "PlanningVoiceFlow._native_operation.spoken",
+          "line": 130
+        },
+        {
+          "function": "PlanningVoiceFlow._native_operation.timing",
+          "line": 133
+        }
+      ],
+      "sha256": "c00da08d65f229e58662fdb30733e25d5889cb0f4493c6b1a15847c0e993b965",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/tests/test_native_planning_31l10d.py",
+      "kind": "test",
+      "added": 229,
+      "deleted": 0,
+      "first_changed_line": 57,
+      "functions": [
+        {
+          "function": "test_create_alias_keeps_explicit_goal_distinct_from_a_grounded_plan_name",
+          "line": 58
+        },
+        {
+          "function": "test_reschedule_explicit_period_does_not_require_unrelated_sleep_habits",
+          "line": 133
+        },
+        {
+          "function": "test_reschedule_explicit_period_does_not_require_unrelated_sleep_habits.run",
+          "line": 139
+        },
+        {
+          "function": "test_reschedule_explicit_period_does_not_require_unrelated_sleep_habits.run.Reader.read",
+          "line": 142
+        },
+        {
+          "function": "test_planning_query_renders_backend_utc_in_user_timezone_without_mutation",
+          "line": 153
+        },
+        {
+          "function": "test_planning_query_renders_backend_utc_in_user_timezone_without_mutation.run",
+          "line": 159
+        },
+        {
+          "function": "test_planning_query_renders_backend_utc_in_user_timezone_without_mutation.run.Backend.execute",
+          "line": 162
+        },
+        {
+          "function": "test_required_pending_planning_patch_reuses_native_grounding_and_cannot_patch_other_domains",
+          "line": 175
+        },
+        {
+          "function": "test_update_one_session_reuses_date_and_range_from_user_without_requiring_repeated_date_at_end",
+          "line": 190
+        },
+        {
+          "function": "test_update_one_session_reuses_date_and_range_from_user_without_requiring_repeated_date_at_end.run",
+          "line": 196
+        },
+        {
+          "function": "test_update_one_session_reuses_date_and_range_from_user_without_requiring_repeated_date_at_end.run.prepare",
+          "line": 198
+        },
+        {
+          "function": "test_resize_proposal_reads_utc_slots_in_calendar_local_time",
+          "line": 212
+        },
+        {
+          "function": "test_resize_proposal_reads_utc_slots_in_calendar_local_time.run",
+          "line": 214
+        },
+        {
+          "function": "test_resize_proposal_reads_utc_slots_in_calendar_local_time.run.prepare",
+          "line": 219
+        },
+        {
+          "function": "test_editing_native_draft_title_does_not_replace_verified_activities_with_schema_defaults",
+          "line": 227
+        },
+        {
+          "function": "test_editing_native_draft_title_does_not_replace_verified_activities_with_schema_defaults.run",
+          "line": 234
+        },
+        {
+          "function": "test_editing_native_draft_title_does_not_replace_verified_activities_with_schema_defaults.run.Reader.read",
+          "line": 237
+        },
+        {
+          "function": "test_timed_update_without_session_scope_does_not_silently_become_a_date_only_update",
+          "line": 252
+        },
+        {
+          "function": "test_timed_update_without_session_scope_does_not_silently_become_a_date_only_update.run",
+          "line": 258
+        },
+        {
+          "function": "test_timed_update_without_session_scope_does_not_silently_become_a_date_only_update.run.prepare",
+          "line": 260
+        },
+        {
+          "function": "test_native_planning_read_failure_has_a_terminal_reply_without_destroying_a_draft",
+          "line": 270
+        },
+        {
+          "function": "test_native_planning_read_failure_has_a_terminal_reply_without_destroying_a_draft.run",
+          "line": 275
+        },
+        {
+          "function": "test_native_planning_read_failure_has_a_terminal_reply_without_destroying_a_draft.run.Backend.execute",
+          "line": 279
+        },
+        {
+          "function": "test_native_plan_reference_reuses_verified_read_identity_and_rejects_ambiguous_context",
+          "line": 285
+        },
+        {
+          "function": "test_native_plan_reference_reuses_verified_read_identity_and_rejects_ambiguous_context.run",
+          "line": 291
+        },
+        {
+          "function": "test_native_plan_reference_reuses_verified_read_identity_and_rejects_ambiguous_context.run.Backend.supports",
+          "line": 296
+        },
+        {
+          "function": "test_native_plan_reference_reuses_verified_read_identity_and_rejects_ambiguous_context.run.Backend.execute",
+          "line": 297
+        },
+        {
+          "function": "test_native_plan_reference_reuses_verified_read_identity_and_rejects_ambiguous_context.run.prepare",
+          "line": 299
+        },
+        {
+          "function": "test_query_day_scope_uses_local_session_dates_instead_of_returning_other_days",
+          "line": 316
+        },
+        {
+          "function": "test_query_day_scope_uses_local_session_dates_instead_of_returning_other_days.run",
+          "line": 322
+        },
+        {
+          "function": "test_query_day_scope_uses_local_session_dates_instead_of_returning_other_days.run.Backend.execute",
+          "line": 325
+        },
+        {
+          "function": "test_unscheduled_plan_task_due_time_is_labelled_as_deadline_not_event_start",
+          "line": 339
+        },
+        {
+          "function": "test_unscheduled_plan_task_due_time_is_labelled_as_deadline_not_event_start.run",
+          "line": 345
+        },
+        {
+          "function": "test_unscheduled_plan_task_due_time_is_labelled_as_deadline_not_event_start.run.Backend.execute",
+          "line": 347
+        }
+      ],
+      "sha256": "4c6b99689fbd623125b4327cf8e88b20ddcb612eb494403fe4c56c94fbb15c92",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/calendar/confirmation.service.ts",
+      "kind": "production",
+      "added": 2,
+      "deleted": 1,
+      "first_changed_line": 104,
+      "functions": [
+        {
+          "function": "executionReceipt",
+          "line": 90
+        }
+      ],
+      "sha256": "4be9f2a1212021f3a67629f24cbc0104331ff819dcef2a33bb0d56594a456092",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/calendar/deadline-warning.ts",
+      "kind": "production",
+      "added": 42,
+      "deleted": 5,
+      "first_changed_line": 5,
+      "functions": [
+        {
+          "function": "PLAN_DEADLINE",
+          "line": 10
+        },
+        {
+          "function": "deadlineConfig",
+          "line": 19
+        },
+        {
+          "function": "cancelWarning",
+          "line": 46
+        },
+        {
+          "function": "syncPlanDeadlineWarnings",
+          "line": 53
+        },
+        {
+          "function": "warningDisplayMessage",
+          "line": 76
+        },
+        {
+          "function": "syncDeadlineWarnings",
+          "line": 79
+        },
+        {
+          "function": "AND",
+          "line": 142
+        },
+        {
+          "function": "AND",
+          "line": 144
+        }
+      ],
+      "sha256": "7befe3a07ab64a120bef2125bec206a78852db5498ff2132e7ad2f5f2dabade8",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/calendar/planning-commit.ts",
+      "kind": "production",
+      "added": 12,
+      "deleted": 8,
+      "first_changed_line": 5,
+      "functions": [
+        {
+          "function": "parse",
+          "line": 42
+        },
+        {
+          "function": "readback",
+          "line": 92
+        },
+        {
+          "function": "VALUES",
+          "line": 221
+        }
+      ],
+      "sha256": "96f632ad424b361fb2312b7c3ff068550794bc295203222cd35572631ac98088",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/calendar/reminder-storage.ts",
+      "kind": "production",
+      "added": 4,
+      "deleted": 3,
+      "first_changed_line": 164,
+      "functions": [
+        {
+          "function": "cancelEventReminders",
+          "line": 163
+        }
+      ],
+      "sha256": "da40e61ade9647e593211b296c1562d653120ec5694f1ee4aa74fa2b7a06d6ff",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/calendar/tool-execution.controller.ts",
+      "kind": "production",
+      "added": 2,
+      "deleted": 2,
+      "first_changed_line": 739,
+      "functions": [
+        {
+          "function": "assistantPlanProgress",
+          "line": 733
+        }
+      ],
+      "sha256": "801963b97cf1e111eecb0f2b313e3369a39b7d4371e560333134afe92dc9ab7a",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/calendar/tool-execution.dto.ts",
+      "kind": "production",
+      "added": 4,
+      "deleted": 3,
+      "first_changed_line": 3,
+      "functions": [
+        {
+          "function": "ToolDelegationQueryDto",
+          "line": 54
+        },
+        {
+          "function": "ToolSavedPlanPrepareDto",
+          "line": 190
+        }
+      ],
+      "sha256": "254704ac25e542f1521ab26fe02242315888faf2b8b4e51d03aa5524dd1aeac3",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts",
+      "kind": "production",
+      "added": 8,
+      "deleted": 2,
+      "first_changed_line": 420,
+      "functions": [
+        {
+          "function": "AdditionalPlanSessionDto",
+          "line": 420
+        },
+        {
+          "function": "UpdatePlanDto",
+          "line": 437
+        }
+      ],
+      "sha256": "804c6a816395b8624aeda8c3c0fc85f0f81fa9fcb6f98460d02b640946fe5986",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+      "kind": "production",
+      "added": 27,
+      "deleted": 13,
+      "first_changed_line": 2,
+      "functions": [
+        {
+          "function": "dateOnlyOrNull",
+          "line": 188
+        },
+        {
+          "function": "planDates",
+          "line": 195
+        },
+        {
+          "function": "sweepTaskAlerts",
+          "line": 552
+        },
+        {
+          "function": "buildPlanRecord",
+          "line": 931
+        },
+        {
+          "function": "VALUES",
+          "line": 1084
+        },
+        {
+          "function": "updatePlanFields",
+          "line": 1097
+        },
+        {
+          "function": "resolveSavedPlan",
+          "line": 1164
+        },
+        {
+          "function": "markSavedPlanCancelled",
+          "line": 1205
+        },
+        {
+          "function": "syncPlanCompletionStatus",
+          "line": 1228
+        },
+        {
+          "function": "String",
+          "line": 1553
+        },
+        {
+          "function": "COALESCE",
+          "line": 1798
+        },
+        {
+          "function": "AND",
+          "line": 1815
+        },
+        {
+          "function": "COALESCE",
+          "line": 1832
+        },
+        {
+          "function": "AND",
+          "line": 1841
+        }
+      ],
+      "sha256": "4fc22527d91b1820f5c7bc04379b358cc5d8f61ef7f0ad4e4548a69416dbcddb",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+      "kind": "production",
+      "added": 38,
+      "deleted": 27,
+      "first_changed_line": 4,
+      "functions": [
+        {
+          "function": "reschedulingSnapshot",
+          "line": 906
+        },
+        {
+          "function": "updatePlan",
+          "line": 926
+        },
+        {
+          "function": "String",
+          "line": 1068
+        },
+        {
+          "function": "String",
+          "line": 1122
+        },
+        {
+          "function": "String",
+          "line": 1172
+        },
+        {
+          "function": "String",
+          "line": 1182
+        },
+        {
+          "function": "cancelSavedPlan",
+          "line": 1287
+        }
+      ],
+      "sha256": "42e8d52fa12be0f29488bee73e1b0529533489b6c0a5258a09840dfff83d5399",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/recurrence.ts",
+      "kind": "production",
+      "added": 14,
+      "deleted": 0,
+      "first_changed_line": 313,
+      "functions": [
+        {
+          "function": "localPartsToUtcMs",
+          "line": 284
+        },
+        {
+          "function": "localDate",
+          "line": 314
+        },
+        {
+          "function": "localDateStart",
+          "line": 320
+        }
+      ],
+      "sha256": "990ac463203934ac84d65491c54a1711dccd364d2fe71bf043ce88187b157a0e",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/test/deadline-warning.spec.ts",
+      "kind": "test",
+      "added": 23,
+      "deleted": 0,
+      "first_changed_line": 2,
+      "functions": [
+        {
+          "function": "fixture",
+          "line": 10
+        }
+      ],
+      "sha256": "996d44531fe241b6dc821c457845fe0cf0e48529dd2765c71ace3043818ece29",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/test/planning-commit.spec.ts",
+      "kind": "test",
+      "added": 26,
+      "deleted": 2,
+      "first_changed_line": 2,
+      "functions": [
+        {
+          "function": "setup",
+          "line": 15
+        }
+      ],
+      "sha256": "cb06b6cc7cff920b8eada29665e1854f2a485a30fc55af317d029dfab1319e87",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/test/planning-contract.spec.ts",
+      "kind": "test",
+      "added": 13,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "3ceb02c4a9476e55592fdafaf296a7c814d8ca1aa0cb89dc045713c22b36792b",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "BE/test/planning-development-authorization.spec.ts",
+      "kind": "test",
+      "added": 32,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [
+        {
+          "function": "setup",
+          "line": 6
+        }
+      ],
+      "sha256": "6c85094a75537face61b81a0cb08d59ca3368a23dbc28a3f7ad6ea76de14cccb",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "BE/test/planning-query.spec.ts",
+      "kind": "test",
+      "added": 14,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "3443cbd9a2b2028a8945eff810186466d98ac127a79f29d9267cac05de28a421",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "BE/test/planning-receipt.spec.ts",
+      "kind": "test",
+      "added": 30,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "1fd70b669516a59453b93f3ae5794d96b64209c6e1d1a4633b64cccc1f0719f0",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "BE/test/planning-timezone.spec.ts",
+      "kind": "test",
+      "added": 52,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "dfb984a84966383efd18bcf380bb6085fdd8e1c1b99b5b979274f4cc9c02399b",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "BE/test/saved-plan-cancellation.spec.ts",
+      "kind": "test",
+      "added": 15,
+      "deleted": 2,
+      "first_changed_line": 17,
+      "functions": [
+        {
+          "function": "fixture",
+          "line": 3
+        }
+      ],
+      "sha256": "b183aeef06c1019dea3ee55dc784c8c9e087dd3249e548e3d3580f8d3c737502",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "BE/test/saved-plan-update.spec.ts",
+      "kind": "test",
+      "added": 45,
+      "deleted": 0,
+      "first_changed_line": 97,
+      "functions": [
+        {
+          "function": "fixture",
+          "line": 3
+        }
+      ],
+      "sha256": "5d7daae92e68e8ebb719bde2c2e5b6893ba675e9e9c31ec096bd99b0a9e94152",
+      "baseline": "snapshot"
+    }
+  ],
+  "cumulative": [
+    {
+      "file": "AGENTS.md",
+      "kind": "policy",
+      "added": 12,
+      "deleted": 85,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "42ebf74971264865e49ca44263e23a1965ae9893c88519c7f0593979e8839f44",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/.codex/prompt31l10d-evidence/deploy-backend.ps1",
+      "kind": "operations",
+      "added": 22,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "8e47f09382456d5b4f5b24969efba1a20a3f82f1966313fe8c46ccc22e22360c",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "AI_SERVER/.codex/prompt31l10d-evidence/planning-db-evidence.cjs",
+      "kind": "operations",
+      "added": 47,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [
+        {
+          "function": "require",
+          "line": 2
+        },
+        {
+          "function": "main",
+          "line": 7
+        },
+        {
+          "function": "main",
+          "line": 47
+        }
+      ],
+      "sha256": "e751bdd41da80eb8f0cd99a5d2739243f63d7b92772b1094ca4928ae26d6a233",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "AI_SERVER/.codex/prompt31l10d-evidence/runtime-integration.py",
+      "kind": "operations",
+      "added": 295,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [
+        {
+          "function": "audio",
+          "line": 26
+        },
+        {
+          "function": "main",
+          "line": 27
+        },
+        {
+          "function": "main.traced_send",
+          "line": 30
+        },
+        {
+          "function": "main.save",
+          "line": 66
+        },
+        {
+          "function": "main.native",
+          "line": 68
+        },
+        {
+          "function": "main.read",
+          "line": 91
+        },
+        {
+          "function": "main.db_evidence",
+          "line": 123
+        },
+        {
+          "function": "main.confirm",
+          "line": 128
+        }
+      ],
+      "sha256": "05239a1b1ba4f91ad31dba4a32b92ba2942670ccd50425cc3bf7b8e7f2775be2",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "AI_SERVER/.codex/prompt31l9b2-evidence/start_isolated.py",
+      "kind": "operations",
+      "added": 10,
+      "deleted": 4,
+      "first_changed_line": 59,
+      "functions": [
+        {
+          "function": "scoped_post",
+          "line": 91
+        },
+        {
+          "function": "create_app",
+          "line": 164
+        },
+        {
+          "function": "create_app.ReadOnlyAdapter.supports",
+          "line": 173
+        },
+        {
+          "function": "create_app.ReadOnlyAdapter.execute",
+          "line": 182
+        },
+        {
+          "function": "create_app.authorized_catalog",
+          "line": 204
+        },
+        {
+          "function": "create_app.native_factory",
+          "line": 210
+        }
+      ],
+      "sha256": "28daeb2a93d96b4208cc5dee60f02fe54b23ad7b0af8c58aa16acfd28b5dd85d",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/backend_schedule.py",
+      "kind": "production",
+      "added": 6,
+      "deleted": 0,
+      "first_changed_line": 136,
+      "functions": [
+        {
+          "function": "BackendScheduleAdapter.supports",
+          "line": 135
+        },
+        {
+          "function": "BackendScheduleAdapter._execute",
+          "line": 256
+        }
+      ],
+      "sha256": "69be8567be848f1d01bcdabcc6e2b13f3935b16f84dab1b369068cb854a7ef2e",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning.py",
+      "kind": "production",
+      "added": 37,
+      "deleted": 0,
+      "first_changed_line": 239,
+      "functions": [
+        {
+          "function": "PlanningEngine.resize_saved",
+          "line": 239
+        },
+        {
+          "function": "PlanningEngine._propose",
+          "line": 272
+        },
+        {
+          "function": "format_draft",
+          "line": 475
+        }
+      ],
+      "sha256": "cfe51b7d6d448ea8fc3b6dd4e1cab7dafa03c21b8ebedf99cf1bbe1829affd79",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning_context.py",
+      "kind": "production",
+      "added": 2,
+      "deleted": 2,
+      "first_changed_line": 218,
+      "functions": [
+        {
+          "function": "PlanningContextReader.verified_events",
+          "line": 212
+        }
+      ],
+      "sha256": "c7c429c0b47cb4685691bdac443bfff7ab492ec33edadc931f5c9f046a7ad17b",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/schema.py",
+      "kind": "production",
+      "added": 2,
+      "deleted": 1,
+      "first_changed_line": 183,
+      "functions": [
+        {
+          "function": "generation_schema",
+          "line": 253
+        }
+      ],
+      "sha256": "10b62cb4ac629f72f2198ab963447ef4a4ff78e75e0fc75ab3b516cf6c8debff",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+      "kind": "production",
+      "added": 115,
+      "deleted": 3,
+      "first_changed_line": 166,
+      "functions": [
+        {
+          "function": "native_pending_context",
+          "line": 206
+        },
+        {
+          "function": "native_tool_definitions",
+          "line": 215
+        },
+        {
+          "function": "native_tool_definitions.inline",
+          "line": 262
+        },
+        {
+          "function": "native_pending_turn",
+          "line": 340
+        },
+        {
+          "function": "native_tool_analysis",
+          "line": 402
+        }
+      ],
+      "sha256": "60d0194e73ab4dcf0c388d048e802ef09ec92b9a62a36df84bb8b4f681174992",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/services/calendar_voice.py",
+      "kind": "production",
+      "added": 18,
+      "deleted": 3,
+      "first_changed_line": 2005,
+      "functions": [
+        {
+          "function": "CalendarVoiceWorkflow.start_saved_plan_update",
+          "line": 2005
+        },
+        {
+          "function": "CalendarVoiceWorkflow._prepare_saved_plan",
+          "line": 2125
+        },
+        {
+          "function": "CalendarVoiceWorkflow.continue_task_creation",
+          "line": 2618
+        }
+      ],
+      "sha256": "f75bbd74f379126fe9c1ca81dc1bb2c568b9d086385e6d8e4c6bc97b9b5cfc07",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/services/live_local.py",
+      "kind": "production",
+      "added": 22,
+      "deleted": 2,
+      "first_changed_line": 196,
+      "functions": [
+        {
+          "function": "handle_local_voice_transcript",
+          "line": 171
+        },
+        {
+          "function": "handle_local_voice_transcript.handled",
+          "line": 195
+        },
+        {
+          "function": "handle_local_voice_transcript.pending_routes",
+          "line": 804
+        },
+        {
+          "function": "handle_local_voice_transcript.apply_native_pending",
+          "line": 1211
+        },
+        {
+          "function": "create_local_robot",
+          "line": 2258
+        }
+      ],
+      "sha256": "72e4800daa75905e522bacd6aa463b62c7cd3af44530dc7e8ed8f0281fc276a8",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/app/services/planning_voice.py",
+      "kind": "production",
+      "added": 164,
+      "deleted": 0,
+      "first_changed_line": 51,
+      "functions": [
+        {
+          "function": "PlanningVoiceFlow.native_operation",
+          "line": 52
+        },
+        {
+          "function": "PlanningVoiceFlow._native_operation",
+          "line": 58
+        },
+        {
+          "function": "PlanningVoiceFlow._native_operation.in_window",
+          "line": 106
+        },
+        {
+          "function": "PlanningVoiceFlow._native_operation.spoken",
+          "line": 130
+        },
+        {
+          "function": "PlanningVoiceFlow._native_operation.timing",
+          "line": 133
+        }
+      ],
+      "sha256": "c00da08d65f229e58662fdb30733e25d5889cb0f4493c6b1a15847c0e993b965",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/config/native-development.json",
+      "kind": "production",
+      "added": 18,
+      "deleted": 17,
+      "first_changed_line": 2,
+      "functions": [],
+      "sha256": "0f75c09c70151306ecf1b5be64ac77be1c5b1888312ffbd403032cda46ec2229",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/tests/test_delivery_scope_31l10a14.py",
+      "kind": "test",
+      "added": 3,
+      "deleted": 0,
+      "first_changed_line": 16,
+      "functions": [
+        {
+          "function": "policy",
+          "line": 7
+        }
+      ],
+      "sha256": "004d313acc32c7ad1a6ed34a55b853385a22c371e780d3062ccf81f47888e2ac",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/tests/test_native_calendar_mutations_31l10b1.py",
+      "kind": "test",
+      "added": 1,
+      "deleted": 1,
+      "first_changed_line": 81,
+      "functions": [
+        {
+          "function": "test_isolated_http_policy_allows_only_granted_calendar_operation",
+          "line": 71
+        }
+      ],
+      "sha256": "2f4c0fbc16c7d4d591d1dc75f5acae2a51efc2b7f6f3cb0bdde20257d127aaa6",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "AI_SERVER/tests/test_native_planning_31l10d.py",
+      "kind": "test",
+      "added": 355,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [
+        {
+          "function": "analysis",
+          "line": 10
+        },
+        {
+          "function": "test_planning_crud_catalog_requires_authorized_capability",
+          "line": 15
+        },
+        {
+          "function": "test_native_create_keeps_session_count_separate_from_weekly_frequency",
+          "line": 20
+        },
+        {
+          "function": "test_create_rejects_invented_information",
+          "line": 29
+        },
+        {
+          "function": "test_update_separates_saved_target_and_new_values",
+          "line": 32
+        },
+        {
+          "function": "test_cancel_scope_is_quoted_and_not_assumed",
+          "line": 38
+        },
+        {
+          "function": "test_planning_proposal_schema_has_no_unresolved_refs",
+          "line": 45
+        },
+        {
+          "function": "test_recorded_native_create_aliases_reuse_grounding_and_dates",
+          "line": 49
+        },
+        {
+          "function": "test_create_alias_keeps_explicit_goal_distinct_from_a_grounded_plan_name",
+          "line": 58
+        },
+        {
+          "function": "test_native_multiturn_reuses_engine_and_preserves_verified_goal_and_count",
+          "line": 64
+        },
+        {
+          "function": "test_native_multiturn_reuses_engine_and_preserves_verified_goal_and_count.run",
+          "line": 73
+        },
+        {
+          "function": "test_native_multiturn_reuses_engine_and_preserves_verified_goal_and_count.run.Reader.read",
+          "line": 76
+        },
+        {
+          "function": "test_native_multiturn_reuses_engine_and_preserves_verified_goal_and_count.run.turn",
+          "line": 79
+        },
+        {
+          "function": "test_planning_create_requires_linked_event_readback",
+          "line": 93
+        },
+        {
+          "function": "test_saved_plan_conflict_needs_explicit_conflict_acceptance",
+          "line": 99
+        },
+        {
+          "function": "test_saved_plan_conflict_needs_explicit_conflict_acceptance.run",
+          "line": 102
+        },
+        {
+          "function": "test_saved_plan_conflict_needs_explicit_conflict_acceptance.run.write",
+          "line": 107
+        },
+        {
+          "function": "test_resize_proposes_only_additional_slots_and_preserves_existing_ids",
+          "line": 113
+        },
+        {
+          "function": "test_resize_proposes_only_additional_slots_and_preserves_existing_ids.run",
+          "line": 119
+        },
+        {
+          "function": "test_resize_proposes_only_additional_slots_and_preserves_existing_ids.run.Reader.read",
+          "line": 122
+        },
+        {
+          "function": "test_reschedule_explicit_period_does_not_require_unrelated_sleep_habits",
+          "line": 133
+        },
+        {
+          "function": "test_reschedule_explicit_period_does_not_require_unrelated_sleep_habits.run",
+          "line": 139
+        },
+        {
+          "function": "test_reschedule_explicit_period_does_not_require_unrelated_sleep_habits.run.Reader.read",
+          "line": 142
+        },
+        {
+          "function": "test_planning_query_renders_backend_utc_in_user_timezone_without_mutation",
+          "line": 153
+        },
+        {
+          "function": "test_planning_query_renders_backend_utc_in_user_timezone_without_mutation.run",
+          "line": 159
+        },
+        {
+          "function": "test_planning_query_renders_backend_utc_in_user_timezone_without_mutation.run.Backend.execute",
+          "line": 162
+        },
+        {
+          "function": "test_required_pending_planning_patch_reuses_native_grounding_and_cannot_patch_other_domains",
+          "line": 175
+        },
+        {
+          "function": "test_update_one_session_reuses_date_and_range_from_user_without_requiring_repeated_date_at_end",
+          "line": 190
+        },
+        {
+          "function": "test_update_one_session_reuses_date_and_range_from_user_without_requiring_repeated_date_at_end.run",
+          "line": 196
+        },
+        {
+          "function": "test_update_one_session_reuses_date_and_range_from_user_without_requiring_repeated_date_at_end.run.prepare",
+          "line": 198
+        },
+        {
+          "function": "test_resize_proposal_reads_utc_slots_in_calendar_local_time",
+          "line": 212
+        },
+        {
+          "function": "test_resize_proposal_reads_utc_slots_in_calendar_local_time.run",
+          "line": 214
+        },
+        {
+          "function": "test_resize_proposal_reads_utc_slots_in_calendar_local_time.run.prepare",
+          "line": 219
+        },
+        {
+          "function": "test_editing_native_draft_title_does_not_replace_verified_activities_with_schema_defaults",
+          "line": 227
+        },
+        {
+          "function": "test_editing_native_draft_title_does_not_replace_verified_activities_with_schema_defaults.run",
+          "line": 234
+        },
+        {
+          "function": "test_editing_native_draft_title_does_not_replace_verified_activities_with_schema_defaults.run.Reader.read",
+          "line": 237
+        },
+        {
+          "function": "test_timed_update_without_session_scope_does_not_silently_become_a_date_only_update",
+          "line": 252
+        },
+        {
+          "function": "test_timed_update_without_session_scope_does_not_silently_become_a_date_only_update.run",
+          "line": 258
+        },
+        {
+          "function": "test_timed_update_without_session_scope_does_not_silently_become_a_date_only_update.run.prepare",
+          "line": 260
+        },
+        {
+          "function": "test_native_planning_read_failure_has_a_terminal_reply_without_destroying_a_draft",
+          "line": 270
+        },
+        {
+          "function": "test_native_planning_read_failure_has_a_terminal_reply_without_destroying_a_draft.run",
+          "line": 275
+        },
+        {
+          "function": "test_native_planning_read_failure_has_a_terminal_reply_without_destroying_a_draft.run.Backend.execute",
+          "line": 279
+        },
+        {
+          "function": "test_native_plan_reference_reuses_verified_read_identity_and_rejects_ambiguous_context",
+          "line": 285
+        },
+        {
+          "function": "test_native_plan_reference_reuses_verified_read_identity_and_rejects_ambiguous_context.run",
+          "line": 291
+        },
+        {
+          "function": "test_native_plan_reference_reuses_verified_read_identity_and_rejects_ambiguous_context.run.Backend.supports",
+          "line": 296
+        },
+        {
+          "function": "test_native_plan_reference_reuses_verified_read_identity_and_rejects_ambiguous_context.run.Backend.execute",
+          "line": 297
+        },
+        {
+          "function": "test_native_plan_reference_reuses_verified_read_identity_and_rejects_ambiguous_context.run.prepare",
+          "line": 299
+        },
+        {
+          "function": "test_query_day_scope_uses_local_session_dates_instead_of_returning_other_days",
+          "line": 316
+        },
+        {
+          "function": "test_query_day_scope_uses_local_session_dates_instead_of_returning_other_days.run",
+          "line": 322
+        },
+        {
+          "function": "test_query_day_scope_uses_local_session_dates_instead_of_returning_other_days.run.Backend.execute",
+          "line": 325
+        },
+        {
+          "function": "test_unscheduled_plan_task_due_time_is_labelled_as_deadline_not_event_start",
+          "line": 339
+        },
+        {
+          "function": "test_unscheduled_plan_task_due_time_is_labelled_as_deadline_not_event_start.run",
+          "line": 345
+        },
+        {
+          "function": "test_unscheduled_plan_task_due_time_is_labelled_as_deadline_not_event_start.run.Backend.execute",
+          "line": 347
+        }
+      ],
+      "sha256": "4c6b99689fbd623125b4327cf8e88b20ddcb612eb494403fe4c56c94fbb15c92",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "AI_SERVER/tests/test_saved_plan_update.py",
+      "kind": "test",
+      "added": 2,
+      "deleted": 1,
+      "first_changed_line": 46,
+      "functions": [
+        {
+          "function": "test_saved_plan_change_requires_selection_and_confirmation",
+          "line": 10
+        },
+        {
+          "function": "test_saved_plan_change_requires_selection_and_confirmation.run",
+          "line": 11
+        }
+      ],
+      "sha256": "ec3dc0c7ab23df6fe742002c7824382178b574db2a4c75de0cea262d621d63a6",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/auth/auth.service.ts",
+      "kind": "production",
+      "added": 1,
+      "deleted": 1,
+      "first_changed_line": 411,
+      "functions": [
+        {
+          "function": "issueDeviceToolDelegation",
+          "line": 395
+        }
+      ],
+      "sha256": "a3a2fd1409fa13762868989765c90b853d2fad79e080b1cc34806edf1564fe24",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/calendar/planning-commit.ts",
+      "kind": "production",
+      "added": 36,
+      "deleted": 25,
+      "first_changed_line": 5,
+      "functions": [
+        {
+          "function": "parse",
+          "line": 42
+        },
+        {
+          "function": "readback",
+          "line": 92
+        },
+        {
+          "function": "appendPlanningSessions",
+          "line": 126
+        },
+        {
+          "function": "VALUES",
+          "line": 133
+        },
+        {
+          "function": "VALUES",
+          "line": 143
+        },
+        {
+          "function": "VALUES",
+          "line": 221
+        }
+      ],
+      "sha256": "96f632ad424b361fb2312b7c3ff068550794bc295203222cd35572631ac98088",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/calendar/tool-execution.controller.ts",
+      "kind": "production",
+      "added": 37,
+      "deleted": 3,
+      "first_changed_line": 638,
+      "functions": [
+        {
+          "function": "prepareSavedPlan",
+          "line": 633
+        },
+        {
+          "function": "confirmSavedPlan",
+          "line": 676
+        },
+        {
+          "function": "preparePlanningConflict",
+          "line": 695
+        },
+        {
+          "function": "planningCommit",
+          "line": 711
+        },
+        {
+          "function": "assistantPlanProgress",
+          "line": 733
+        },
+        {
+          "function": "authorize",
+          "line": 822
+        },
+        {
+          "function": "assertPlanningWriteAllowed",
+          "line": 843
+        }
+      ],
+      "sha256": "801963b97cf1e111eecb0f2b313e3369a39b7d4371e560333134afe92dc9ab7a",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/calendar/tool-execution.dto.ts",
+      "kind": "production",
+      "added": 7,
+      "deleted": 1,
+      "first_changed_line": 3,
+      "functions": [
+        {
+          "function": "ToolDelegationQueryDto",
+          "line": 54
+        },
+        {
+          "function": "ToolSavedPlanPrepareDto",
+          "line": 190
+        }
+      ],
+      "sha256": "254704ac25e542f1521ab26fe02242315888faf2b8b4e51d03aa5524dd1aeac3",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/devices/devices.service.ts",
+      "kind": "production",
+      "added": 1,
+      "deleted": 0,
+      "first_changed_line": 12,
+      "functions": [],
+      "sha256": "e57bf6f20e149e4a9a666eb964b2180a5c3c6463a0481fde58bd36b575e16edb",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts",
+      "kind": "production",
+      "added": 13,
+      "deleted": 0,
+      "first_changed_line": 5,
+      "functions": [
+        {
+          "function": "AdditionalPlanSessionDto",
+          "line": 420
+        },
+        {
+          "function": "UpdatePlanDto",
+          "line": 437
+        }
+      ],
+      "sha256": "804c6a816395b8624aeda8c3c0fc85f0f81fa9fcb6f98460d02b640946fe5986",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+      "kind": "production",
+      "added": 88,
+      "deleted": 32,
+      "first_changed_line": 2,
+      "functions": [
+        {
+          "function": "reschedulingSnapshot",
+          "line": 906
+        },
+        {
+          "function": "updatePlan",
+          "line": 926
+        },
+        {
+          "function": "String",
+          "line": 1068
+        },
+        {
+          "function": "String",
+          "line": 1122
+        },
+        {
+          "function": "String",
+          "line": 1172
+        },
+        {
+          "function": "String",
+          "line": 1182
+        },
+        {
+          "function": "cancelSavedPlan",
+          "line": 1287
+        }
+      ],
+      "sha256": "42e8d52fa12be0f29488bee73e1b0529533489b6c0a5258a09840dfff83d5399",
+      "baseline": "snapshot"
+    },
+    {
+      "file": "BE/test/planning-contract.spec.ts",
+      "kind": "test",
+      "added": 13,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "3ceb02c4a9476e55592fdafaf296a7c814d8ca1aa0cb89dc045713c22b36792b",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "BE/test/planning-development-authorization.spec.ts",
+      "kind": "test",
+      "added": 32,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [
+        {
+          "function": "setup",
+          "line": 6
+        }
+      ],
+      "sha256": "6c85094a75537face61b81a0cb08d59ca3368a23dbc28a3f7ad6ea76de14cccb",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "BE/test/planning-query.spec.ts",
+      "kind": "test",
+      "added": 14,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "3443cbd9a2b2028a8945eff810186466d98ac127a79f29d9267cac05de28a421",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "BE/test/planning-receipt.spec.ts",
+      "kind": "test",
+      "added": 30,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "1fd70b669516a59453b93f3ae5794d96b64209c6e1d1a4633b64cccc1f0719f0",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "BE/test/planning-timezone.spec.ts",
+      "kind": "test",
+      "added": 52,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [],
+      "sha256": "dfb984a84966383efd18bcf380bb6085fdd8e1c1b99b5b979274f4cc9c02399b",
+      "baseline": "HEAD or new file"
+    },
+    {
+      "file": "BE/test/saved-plan-cancellation.spec.ts",
+      "kind": "test",
+      "added": 15,
+      "deleted": 2,
+      "first_changed_line": 17,
+      "functions": [
+        {
+          "function": "fixture",
+          "line": 3
+        }
+      ],
+      "sha256": "b183aeef06c1019dea3ee55dc784c8c9e087dd3249e548e3d3580f8d3c737502",
+      "baseline": "HEAD or new file"
+    }
+  ],
+  "note": "Raw worktree patches preserve concurrent Memory description changes. Scoped Planning patches exclude that attribution only. Late DTO/first-RED-test snapshots remain immutable; their starting text is reconstructed by reversing the exact recorded edits in build-report-31l10d1.py. The previously clean Planning commit test uses HEAD as its starting baseline."
+}

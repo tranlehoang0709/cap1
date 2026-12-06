@@ -133,6 +133,8 @@ class BackendScheduleAdapter:
             return await self.delegation_provider(scope, request_context)
         return context.delegation_token
     def supports(self, tool_id):
+        if tool_id in ('plan.create','plan.update','plan.cancel'):
+            return self.supports('planning.commit')
         if tool_id == 'memory.query':
             return bool(self.base_url)
         if tool_id in ('deadline.configure', 'task.query', 'task.create', 'task.update', 'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.cancel', 'reminder.delivery'):
@@ -442,6 +444,10 @@ class BackendScheduleAdapter:
             params['event_id'] = arguments.event_id
         if tool_id == 'assistant.query':
             params['mode'] = getattr(arguments, 'mode', 'date')
+        if tool_id=='plan.query' and getattr(arguments,'reference',None):
+            params['reference']=arguments.reference
+        if tool_id=='plan.query' and getattr(arguments,'include_sessions',False):
+            params['include_sessions']='true'
 
         async def exchange(operation):
             return await request_context.run(operation) if request_context is not None else await operation()

@@ -1,0 +1,89 @@
+{
+  "time": "2026-12-05T15:52:51.340Z",
+  "session": "d3a232b2744b4fd282d900b19a53b8c3",
+  "owner": "9",
+  "device": "6",
+  "tableCount": 37,
+  "deviceEvents": [
+    {
+      "id": 92,
+      "title": "tập thể dục",
+      "start_at": "2026-12-06 15:11:00",
+      "end_at": "2026-12-06 16:00:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "recurrence_rule": null,
+      "created_at": "2026-12-05 15:52:32",
+      "updated_at": "2026-12-05 15:52:32",
+      "voice_mutation_receipts": {
+        "8900896e85c8e5e4e6500fac4467a0dcc3a80adb666398d08384b7fde4cfbb2c": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "d3a232b2744b4fd282d900b19a53b8c3",
+          "payload_hash": "014624b012d019961c5eea91a751e09213782cf6915c3af53f6a45f31b7bb196"
+        }
+      }
+    },
+    {
+      "id": 91,
+      "title": "chạy bộ hàng ngày",
+      "start_at": "2026-12-06 09:00:00",
+      "end_at": "2026-12-06 10:00:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "recurrence_rule": "FREQ=DAILY;UNTIL=20261212T165959Z",
+      "created_at": "2026-12-05 15:29:02",
+      "updated_at": "2026-12-05 15:29:02",
+      "voice_mutation_receipts": {
+        "758196e0b091a07fa3e04de9887b980b939ee911e6ffdf70d3a987e445258f06": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "cea8b191b4f949c081df8c1a09250b72",
+          "payload_hash": "e74501a469cb679130a7a4b28cd6cdcb0ca59c6e06186b9d7fe19fda42fe5a33"
+        }
+      }
+    },
+    {
+      "id": 90,
+      "title": "buổi đọc sách",
+      "start_at": "2026-12-06 06:00:00",
+      "end_at": "2026-12-06 07:00:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "recurrence_rule": null,
+      "created_at": "2026-12-05 04:45:56",
+      "updated_at": "2026-12-05 04:45:56",
+      "voice_mutation_receipts": {
+        "efb3bce57a2b75d602e410c41f811fd4f456750ecc77e9b8854c8d04991015e3": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "7743fd32ef8b4bfbb83b5cdff6ca49a2",
+          "payload_hash": "2f79cedffb8e4b82d1bad28857d1826c00d22458be75044678fdfb47637bf951"
+        }
+      }
+    },
+    {
+      "id": 89,
+      "title": "học tiếng Anh",
+      "start_at": "2026-12-06 02:00:00",
+      "end_at": "2026-12-06 03:00:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "recurrence_rule": null,
+      "created_at": "2026-12-05 03:24:16",
+      "updated_at": "2026-12-05 03:24:16",
+      "voice_mutation_receipts": {
+        "9e680dfa7708531ef728568ff1531b1fc85770851d913d0febe0bec47fce13c1": {
+          "status": "committed",
+          "user_id": "9",
+          "device_id": "6",
+          "operation": "create",
+          "session_id": "62fde6851d824812b2c632fc3ba16c6c",
+          "payload_hash": "c6088d7b685ecfd949372fcee7f11d8b10646d7f474abc5af96cd8de941b88f6"
+        }
+      }
+    }
+  ]
+}

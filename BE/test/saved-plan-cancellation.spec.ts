@@ -14,7 +14,7 @@ function fixture() {
   // The third task is linked explicitly, even though the event has already been cancelled elsewhere.
   tasks[2].event_id='22';
   events.push({...events[1],id:'22',status:'cancelled'});
-  const reminders=[
+  const reminders:any[]=[
     {id:'30',event_id:'20',task_id:null,status:'scheduled'},
     {id:'31',event_id:'21',task_id:null,status:'scheduled'},
     {id:'32',event_id:null,task_id:'11',status:'scheduled'},
@@ -28,7 +28,8 @@ function fixture() {
   const execute=jest.fn(async(sql:string,args:unknown[])=>{
     if (sql.startsWith('SELECT id FROM users')) return [[{id:'1'}]];
     if (sql.startsWith('SELECT * FROM personal_reminders'))
-      return [reminders.filter(r=>sql.includes('task_id=?')?r.task_id===args[1]:r.event_id===args[1])];
+      return [reminders.filter(r=>sql.includes('title LIKE') ? r.title?.startsWith(String(args[1]).slice(0,-1))
+        : sql.includes('task_id=?')?r.task_id===args[1]:r.event_id===args[1])];
     if (sql.startsWith('SELECT * FROM reminder_deliveries'))
       return [deliveries.filter(d=>d.reminder_id===args[0])];
     if (sql.startsWith('SELECT id FROM reminder_deliveries'))
@@ -76,6 +77,18 @@ it('scopes cancellation to a single session and fails closed on snapshot change 
   await f.service.cancelSavedPlan('1','7','session',2,(updated as any).version);
   expect(f.tasks.map(t=>t.status)).toEqual(['completed','cancelled','pending']);
   expect(f.plan.status).toBe('active');
+});
+
+it('includes plan deadline warnings in confirmation and preserves queued delivery history',async()=>{
+ const f=fixture();
+ f.reminders.push({id:'33',event_id:null,task_id:null,status:'scheduled',title:'[PA-06:deadline:7:1440:2099-01-10T00:00:00.000Z]'});
+ f.deliveries.push({id:'44',reminder_id:'33',status:'queued'},{id:'45',reminder_id:'33',status:'pending'});
+ const preview:any=await f.service.cancelSavedPlan('1','7','remaining');
+ expect(preview.queued_deliveries).toBe(2);
+ await f.service.cancelSavedPlan('1','7','remaining',undefined,preview.version);
+ expect(f.reminders.find(r=>r.id==='33').status).toBe('cancelled');
+ expect(f.deliveries.find(d=>d.id==='44')!.status).toBe('queued');
+ expect(f.deliveries.find(d=>d.id==='45')!.status).toBe('cancelled');
 });
 
 it('tombstones a moved occurrence by its stored original key and leaves its series active',async()=>{

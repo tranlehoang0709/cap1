@@ -1,0 +1,1416 @@
+{
+  "level": "Gemma + Backend/MySQL integration; automated fixture confirmation, NOT Xiaozhi E2E",
+  "cases": [
+    {
+      "case": "create",
+      "input": "Vậy lập kế hoạch tên FixturePlanningb74f2f với mục tiêu học tiếng Anh, từ ngày 08/02/2027 đến ngày 14/02/2027.",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4267, output_tokens=116, total_tokens=4383)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "deadline": "14/02/2027",
+            "goal": "học tiếng Anh",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "query": "FixturePlanningb74f2f",
+            "session_count": 3,
+            "start": "08/02/2027",
+            "title": "FixturePlanningb74f2f"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "học tiếng Anh · Bản dự thảo 1 · 3/3 buổi\n08/02 14:00–14:30 · học tiếng Anh (30 phút)\n09/02 14:00–14:30 · học tiếng Anh (30 phút)\n10/02 14:00–14:30 · học tiếng Anh (30 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 65147.36
+    },
+    {
+      "case": "rename",
+      "input": "Đổi tên kế hoạch FixturePlanningb74f2f thành FixturePlanningb74f2fMoi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4071, output_tokens=350, total_tokens=4421)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "reference_text": "FixturePlanningb74f2f",
+            "title": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanningb74f2f: tên thành FixturePlanningb74f2fMoi. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 85180.11,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "case": "rename_execution",
+      "confirmation": "Xác nhận",
+      "reply": "Đã cập nhật kế hoạch.",
+      "business": {
+        "reference": {
+          "created": 27862.2050307,
+          "saved_plan": {
+            "reference": "FixturePlanningb74f2f",
+            "plan_id": "17",
+            "title": "FixturePlanningb74f2fMoi"
+          },
+          "pending_id": "8363ce4e-8565-4687-9f73-37736d476c27",
+          "preview": {
+            "id": "17",
+            "version": "3a90916951f9a40bc2369c6f8a4d41d7701ea4888ef3c779d3e6577d45f9b544",
+            "title": "FixturePlanningb74f2fMoi",
+            "description": null,
+            "start_date": "2027-02-08",
+            "end_date": "2027-02-14",
+            "moved_sessions": 0,
+            "moved_tasks": 0,
+            "added_sessions": 0,
+            "removed_sessions": 0,
+            "total_sessions": 3,
+            "conflicting_sessions": [],
+            "conflict_ratio": 0,
+            "suggest_alternative": false
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "17",
+          "user_id": "9",
+          "title": "FixturePlanningb74f2fMoi",
+          "description": null,
+          "goal": "học tiếng Anh",
+          "status": "active",
+          "total_sessions": 3,
+          "completed_sessions": 0,
+          "remaining_sessions": 3,
+          "cancelled_sessions": 0,
+          "progress_percent": 0,
+          "start_date": "2027-02-08",
+          "end_date": "2027-02-14",
+          "created_at": "2026-12-06T04:37:37.000Z",
+          "updated_at": "2026-12-06T04:39:03.000Z",
+          "sessions": [
+            {
+              "id": "92",
+              "task_id": "92",
+              "session_number": 1,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:37:37.000Z"
+            },
+            {
+              "id": "93",
+              "task_id": "93",
+              "session_number": 2,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:37:37.000Z"
+            },
+            {
+              "id": "94",
+              "task_id": "94",
+              "session_number": 3,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:37:37.000Z"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "status": "SUCCESS",
+        "execution_id": "8363ce4e-8565-4687-9f73-37736d476c27",
+        "data": {
+          "id": "17",
+          "user_id": "9",
+          "title": "FixturePlanningb74f2fMoi",
+          "description": null,
+          "goal": "học tiếng Anh",
+          "status": "active",
+          "total_sessions": 3,
+          "completed_sessions": 0,
+          "remaining_sessions": 3,
+          "cancelled_sessions": 0,
+          "progress_percent": 0,
+          "start_date": "2027-02-08",
+          "end_date": "2027-02-14",
+          "created_at": "2026-12-06T04:37:37.000Z",
+          "updated_at": "2026-12-06T04:39:03.000Z",
+          "sessions": [
+            {
+              "id": "92",
+              "task_id": "92",
+              "session_number": 1,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:37:37.000Z"
+            },
+            {
+              "id": "93",
+              "task_id": "93",
+              "session_number": 2,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:37:37.000Z"
+            },
+            {
+              "id": "94",
+              "task_id": "94",
+              "session_number": 3,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:37:37.000Z"
+            }
+          ]
+        },
+        "user_id": "9",
+        "device_id": "6",
+        "session_id": "3f8ed7cf63b54ec2a726bf1f25488e24",
+        "scope": "plan.update"
+      },
+      "readback": {
+        "id": "17",
+        "user_id": "9",
+        "title": "FixturePlanningb74f2fMoi",
+        "description": null,
+        "goal": "học tiếng Anh",
+        "status": "active",
+        "total_sessions": 3,
+        "completed_sessions": 0,
+        "remaining_sessions": 3,
+        "cancelled_sessions": 0,
+        "progress_percent": 0,
+        "start_date": "2027-02-08",
+        "end_date": "2027-02-14",
+        "created_at": "2026-12-06T04:37:37.000Z",
+        "updated_at": "2026-12-06T04:39:03.000Z",
+        "sessions": [
+          {
+            "id": "92",
+            "task_id": "92",
+            "session_number": 1,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:37:37.000Z",
+            "due_at": "2027-02-08T07:30:00.000Z",
+            "event_id": "129",
+            "starts_at": "2027-02-08T07:00:00.000Z",
+            "ends_at": "2027-02-08T07:30:00.000Z"
+          },
+          {
+            "id": "93",
+            "task_id": "93",
+            "session_number": 2,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:37:37.000Z",
+            "due_at": "2027-02-09T07:30:00.000Z",
+            "event_id": "130",
+            "starts_at": "2027-02-09T07:00:00.000Z",
+            "ends_at": "2027-02-09T07:30:00.000Z"
+          },
+          {
+            "id": "94",
+            "task_id": "94",
+            "session_number": 3,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:37:37.000Z",
+            "due_at": "2027-02-10T07:30:00.000Z",
+            "event_id": "131",
+            "starts_at": "2027-02-10T07:00:00.000Z",
+            "ends_at": "2027-02-10T07:30:00.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "case": "start_day",
+      "input": "Đổi ngày bắt đầu kế hoạch FixturePlanningb74f2fMoi sang ngày 09/02/2027.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4076, output_tokens=43, total_tokens=4119)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "start": "09/02/2027",
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanningb74f2fMoi: ngày bắt đầu thành 2027-02-09. Ảnh hưởng 3 buổi và 3 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 54429.64,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "case": "start_day_execution",
+      "confirmation": "Xác nhận",
+      "reply": "Đã cập nhật kế hoạch.",
+      "business": {
+        "reference": {
+          "created": 27917.805275,
+          "saved_plan": {
+            "reference": "FixturePlanningb74f2fMoi",
+            "start_date": "2027-02-09"
+          },
+          "pending_id": "536c1541-62ac-4c41-bd43-a2ba256cdbe5",
+          "preview": {
+            "id": "17",
+            "version": "93d456ed7b2b85496083fedd0d46535f9f3a419cf7f7c91c8631fd899bda6e0c",
+            "title": "FixturePlanningb74f2fMoi",
+            "description": null,
+            "start_date": "2027-02-09",
+            "end_date": "2027-02-14",
+            "moved_sessions": 3,
+            "moved_tasks": 3,
+            "added_sessions": 0,
+            "removed_sessions": 0,
+            "total_sessions": 3,
+            "conflicting_sessions": [],
+            "conflict_ratio": 0,
+            "suggest_alternative": false
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "17",
+          "user_id": "9",
+          "title": "FixturePlanningb74f2fMoi",
+          "description": null,
+          "goal": "học tiếng Anh",
+          "status": "active",
+          "total_sessions": 3,
+          "completed_sessions": 0,
+          "remaining_sessions": 3,
+          "cancelled_sessions": 0,
+          "progress_percent": 0,
+          "start_date": "2027-02-09",
+          "end_date": "2027-02-14",
+          "created_at": "2026-12-06T04:37:37.000Z",
+          "updated_at": "2026-12-06T04:39:59.000Z",
+          "sessions": [
+            {
+              "id": "92",
+              "task_id": "92",
+              "session_number": 1,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            },
+            {
+              "id": "93",
+              "task_id": "93",
+              "session_number": 2,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            },
+            {
+              "id": "94",
+              "task_id": "94",
+              "session_number": 3,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "status": "SUCCESS",
+        "execution_id": "536c1541-62ac-4c41-bd43-a2ba256cdbe5",
+        "data": {
+          "id": "17",
+          "user_id": "9",
+          "title": "FixturePlanningb74f2fMoi",
+          "description": null,
+          "goal": "học tiếng Anh",
+          "status": "active",
+          "total_sessions": 3,
+          "completed_sessions": 0,
+          "remaining_sessions": 3,
+          "cancelled_sessions": 0,
+          "progress_percent": 0,
+          "start_date": "2027-02-09",
+          "end_date": "2027-02-14",
+          "created_at": "2026-12-06T04:37:37.000Z",
+          "updated_at": "2026-12-06T04:39:59.000Z",
+          "sessions": [
+            {
+              "id": "92",
+              "task_id": "92",
+              "session_number": 1,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            },
+            {
+              "id": "93",
+              "task_id": "93",
+              "session_number": 2,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            },
+            {
+              "id": "94",
+              "task_id": "94",
+              "session_number": 3,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            }
+          ]
+        },
+        "user_id": "9",
+        "device_id": "6",
+        "session_id": "3f8ed7cf63b54ec2a726bf1f25488e24",
+        "scope": "plan.update"
+      },
+      "readback": {
+        "id": "17",
+        "user_id": "9",
+        "title": "FixturePlanningb74f2fMoi",
+        "description": null,
+        "goal": "học tiếng Anh",
+        "status": "active",
+        "total_sessions": 3,
+        "completed_sessions": 0,
+        "remaining_sessions": 3,
+        "cancelled_sessions": 0,
+        "progress_percent": 0,
+        "start_date": "2027-02-09",
+        "end_date": "2027-02-14",
+        "created_at": "2026-12-06T04:37:37.000Z",
+        "updated_at": "2026-12-06T04:39:59.000Z",
+        "sessions": [
+          {
+            "id": "92",
+            "task_id": "92",
+            "session_number": 1,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:39:59.000Z",
+            "due_at": "2027-02-09T07:30:00.000Z",
+            "event_id": "129",
+            "starts_at": "2027-02-09T07:00:00.000Z",
+            "ends_at": "2027-02-09T07:30:00.000Z"
+          },
+          {
+            "id": "93",
+            "task_id": "93",
+            "session_number": 2,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:39:59.000Z",
+            "due_at": "2027-02-10T07:30:00.000Z",
+            "event_id": "130",
+            "starts_at": "2027-02-10T07:00:00.000Z",
+            "ends_at": "2027-02-10T07:30:00.000Z"
+          },
+          {
+            "id": "94",
+            "task_id": "94",
+            "session_number": 3,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:39:59.000Z",
+            "due_at": "2027-02-11T07:30:00.000Z",
+            "event_id": "131",
+            "starts_at": "2027-02-11T07:00:00.000Z",
+            "ends_at": "2027-02-11T07:30:00.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "case": "session_time",
+      "input": "Dời buổi thứ 2 của kế hoạch FixturePlanningb74f2fMoi vào ngày 12/02/2027 từ 16:00 đến 16:30.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4092, output_tokens=64, total_tokens=4156)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "period_text": "12/02/2027",
+            "scope_text": "buổi thứ 2",
+            "session_number": 2,
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanningb74f2fMoi: buổi 2 ngày 12/02/2027, từ 16:00 đến 16:30. Ảnh hưởng 1 buổi và 1 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 56824.69,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "case": "session_time_execution",
+      "confirmation": "Xác nhận",
+      "reply": "Đã cập nhật kế hoạch.",
+      "business": {
+        "reference": {
+          "created": 27976.1021947,
+          "saved_plan": {
+            "reference": "FixturePlanningb74f2fMoi",
+            "session_number": 2,
+            "starts_at": "2027-02-12T16:00:00+07:00",
+            "ends_at": "2027-02-12T16:30:00+07:00"
+          },
+          "pending_id": "d18dc89b-5d05-4b8f-86a3-38be6a447476",
+          "preview": {
+            "id": "17",
+            "version": "c1670795e728b96fc0e1311701814242d9bd5a91449c263494710b29c07a8ce4",
+            "title": "FixturePlanningb74f2fMoi",
+            "description": null,
+            "start_date": "2027-02-09",
+            "end_date": "2027-02-14",
+            "moved_sessions": 1,
+            "moved_tasks": 1,
+            "added_sessions": 0,
+            "removed_sessions": 0,
+            "total_sessions": 3,
+            "conflicting_sessions": [],
+            "conflict_ratio": 0,
+            "suggest_alternative": false
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "17",
+          "user_id": "9",
+          "title": "FixturePlanningb74f2fMoi",
+          "description": null,
+          "goal": "học tiếng Anh",
+          "status": "active",
+          "total_sessions": 3,
+          "completed_sessions": 0,
+          "remaining_sessions": 3,
+          "cancelled_sessions": 0,
+          "progress_percent": 0,
+          "start_date": "2027-02-09",
+          "end_date": "2027-02-14",
+          "created_at": "2026-12-06T04:37:37.000Z",
+          "updated_at": "2026-12-06T04:40:57.000Z",
+          "sessions": [
+            {
+              "id": "92",
+              "task_id": "92",
+              "session_number": 1,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            },
+            {
+              "id": "93",
+              "task_id": "93",
+              "session_number": 2,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:40:57.000Z"
+            },
+            {
+              "id": "94",
+              "task_id": "94",
+              "session_number": 3,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "status": "SUCCESS",
+        "execution_id": "d18dc89b-5d05-4b8f-86a3-38be6a447476",
+        "data": {
+          "id": "17",
+          "user_id": "9",
+          "title": "FixturePlanningb74f2fMoi",
+          "description": null,
+          "goal": "học tiếng Anh",
+          "status": "active",
+          "total_sessions": 3,
+          "completed_sessions": 0,
+          "remaining_sessions": 3,
+          "cancelled_sessions": 0,
+          "progress_percent": 0,
+          "start_date": "2027-02-09",
+          "end_date": "2027-02-14",
+          "created_at": "2026-12-06T04:37:37.000Z",
+          "updated_at": "2026-12-06T04:40:57.000Z",
+          "sessions": [
+            {
+              "id": "92",
+              "task_id": "92",
+              "session_number": 1,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            },
+            {
+              "id": "93",
+              "task_id": "93",
+              "session_number": 2,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:40:57.000Z"
+            },
+            {
+              "id": "94",
+              "task_id": "94",
+              "session_number": 3,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            }
+          ]
+        },
+        "user_id": "9",
+        "device_id": "6",
+        "session_id": "3f8ed7cf63b54ec2a726bf1f25488e24",
+        "scope": "plan.update"
+      },
+      "readback": {
+        "id": "17",
+        "user_id": "9",
+        "title": "FixturePlanningb74f2fMoi",
+        "description": null,
+        "goal": "học tiếng Anh",
+        "status": "active",
+        "total_sessions": 3,
+        "completed_sessions": 0,
+        "remaining_sessions": 3,
+        "cancelled_sessions": 0,
+        "progress_percent": 0,
+        "start_date": "2027-02-09",
+        "end_date": "2027-02-14",
+        "created_at": "2026-12-06T04:37:37.000Z",
+        "updated_at": "2026-12-06T04:40:57.000Z",
+        "sessions": [
+          {
+            "id": "92",
+            "task_id": "92",
+            "session_number": 1,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:39:59.000Z",
+            "due_at": "2027-02-09T07:30:00.000Z",
+            "event_id": "129",
+            "starts_at": "2027-02-09T07:00:00.000Z",
+            "ends_at": "2027-02-09T07:30:00.000Z"
+          },
+          {
+            "id": "93",
+            "task_id": "93",
+            "session_number": 2,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:40:57.000Z",
+            "due_at": "2027-02-12T09:30:00.000Z",
+            "event_id": "130",
+            "starts_at": "2027-02-12T09:00:00.000Z",
+            "ends_at": "2027-02-12T09:30:00.000Z"
+          },
+          {
+            "id": "94",
+            "task_id": "94",
+            "session_number": 3,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:39:59.000Z",
+            "due_at": "2027-02-11T07:30:00.000Z",
+            "event_id": "131",
+            "starts_at": "2027-02-11T07:00:00.000Z",
+            "ends_at": "2027-02-11T07:30:00.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "case": "increase",
+      "input": "Tăng kế hoạch FixturePlanningb74f2fMoi lên tổng cộng 4 buổi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4066, output_tokens=55, total_tokens=4121)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "query": "Tăng kế hoạch FixturePlanningb74f2fMoi lên tổng cộng 4 buổi.",
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanningb74f2fMoi:  tổng số buổi thành 4; thêm 1, bỏ 0 buổi chưa có tiến độ. Giữ nguyên các buổi đã làm. Buổi bổ sung: ngày 9 tháng 2 năm 2027, từ 14 giờ 30 phút đến 15 giờ. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 55240.45,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "case": "increase_execution",
+      "confirmation": "Xác nhận",
+      "reply": "Đã cập nhật kế hoạch.",
+      "business": {
+        "reference": {
+          "created": 28032.9341159,
+          "saved_plan": {
+            "reference": "FixturePlanningb74f2fMoi",
+            "total_sessions": 4,
+            "additional_sessions": [
+              {
+                "title": "học tiếng Anh",
+                "starts_at": "2027-02-09T07:30:00+00:00",
+                "ends_at": "2027-02-09T08:00:00+00:00"
+              }
+            ],
+            "remove_session_ids": [],
+            "source_version": "54b9d241ae9703b9c34e98e12ae90f135de23b4f24598a26a316df6a02ff67fe"
+          },
+          "pending_id": "26895d2f-2562-44a9-8486-855ef0518613",
+          "preview": {
+            "id": "17",
+            "version": "ab20ae5d7fb8666fd242d696c43804d6c7c58bbb40c7a5404f146262d46f8314",
+            "title": "FixturePlanningb74f2fMoi",
+            "description": null,
+            "start_date": "2027-02-09",
+            "end_date": "2027-02-14",
+            "moved_sessions": 0,
+            "moved_tasks": 0,
+            "added_sessions": 1,
+            "removed_sessions": 0,
+            "total_sessions": 4,
+            "conflicting_sessions": [],
+            "conflict_ratio": 0,
+            "suggest_alternative": false
+          },
+          "state": "EXECUTING"
+        },
+        "status": "SUCCESS",
+        "backend": {
+          "id": "17",
+          "user_id": "9",
+          "title": "FixturePlanningb74f2fMoi",
+          "description": null,
+          "goal": "học tiếng Anh",
+          "status": "active",
+          "total_sessions": 4,
+          "completed_sessions": 0,
+          "remaining_sessions": 4,
+          "cancelled_sessions": 0,
+          "progress_percent": 0,
+          "start_date": "2027-02-09",
+          "end_date": "2027-02-14",
+          "created_at": "2026-12-06T04:37:37.000Z",
+          "updated_at": "2026-12-06T04:41:54.000Z",
+          "sessions": [
+            {
+              "id": "92",
+              "task_id": "92",
+              "session_number": 1,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            },
+            {
+              "id": "93",
+              "task_id": "93",
+              "session_number": 2,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:40:57.000Z"
+            },
+            {
+              "id": "94",
+              "task_id": "94",
+              "session_number": 3,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            },
+            {
+              "id": "95",
+              "task_id": "95",
+              "session_number": 4,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:41:54.000Z"
+            }
+          ]
+        }
+      },
+      "receipt": {
+        "status": "SUCCESS",
+        "execution_id": "26895d2f-2562-44a9-8486-855ef0518613",
+        "data": {
+          "id": "17",
+          "user_id": "9",
+          "title": "FixturePlanningb74f2fMoi",
+          "description": null,
+          "goal": "học tiếng Anh",
+          "status": "active",
+          "total_sessions": 4,
+          "completed_sessions": 0,
+          "remaining_sessions": 4,
+          "cancelled_sessions": 0,
+          "progress_percent": 0,
+          "start_date": "2027-02-09",
+          "end_date": "2027-02-14",
+          "created_at": "2026-12-06T04:37:37.000Z",
+          "updated_at": "2026-12-06T04:41:54.000Z",
+          "sessions": [
+            {
+              "id": "92",
+              "task_id": "92",
+              "session_number": 1,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            },
+            {
+              "id": "93",
+              "task_id": "93",
+              "session_number": 2,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:40:57.000Z"
+            },
+            {
+              "id": "94",
+              "task_id": "94",
+              "session_number": 3,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:39:59.000Z"
+            },
+            {
+              "id": "95",
+              "task_id": "95",
+              "session_number": 4,
+              "title": "học tiếng Anh",
+              "description": null,
+              "status": "pending",
+              "priority": "MEDIUM",
+              "progress_percent": 0,
+              "completed_at": null,
+              "updated_at": "2026-12-06T04:41:54.000Z"
+            }
+          ]
+        },
+        "user_id": "9",
+        "device_id": "6",
+        "session_id": "3f8ed7cf63b54ec2a726bf1f25488e24",
+        "scope": "plan.update"
+      },
+      "readback": {
+        "id": "17",
+        "user_id": "9",
+        "title": "FixturePlanningb74f2fMoi",
+        "description": null,
+        "goal": "học tiếng Anh",
+        "status": "active",
+        "total_sessions": 4,
+        "completed_sessions": 0,
+        "remaining_sessions": 4,
+        "cancelled_sessions": 0,
+        "progress_percent": 0,
+        "start_date": "2027-02-09",
+        "end_date": "2027-02-14",
+        "created_at": "2026-12-06T04:37:37.000Z",
+        "updated_at": "2026-12-06T04:41:54.000Z",
+        "sessions": [
+          {
+            "id": "92",
+            "task_id": "92",
+            "session_number": 1,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:39:59.000Z",
+            "due_at": "2027-02-09T07:30:00.000Z",
+            "event_id": "129",
+            "starts_at": "2027-02-09T07:00:00.000Z",
+            "ends_at": "2027-02-09T07:30:00.000Z"
+          },
+          {
+            "id": "93",
+            "task_id": "93",
+            "session_number": 2,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:40:57.000Z",
+            "due_at": "2027-02-12T09:30:00.000Z",
+            "event_id": "130",
+            "starts_at": "2027-02-12T09:00:00.000Z",
+            "ends_at": "2027-02-12T09:30:00.000Z"
+          },
+          {
+            "id": "94",
+            "task_id": "94",
+            "session_number": 3,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:39:59.000Z",
+            "due_at": "2027-02-11T07:30:00.000Z",
+            "event_id": "131",
+            "starts_at": "2027-02-11T07:00:00.000Z",
+            "ends_at": "2027-02-11T07:30:00.000Z"
+          },
+          {
+            "id": "95",
+            "task_id": "95",
+            "session_number": 4,
+            "title": "học tiếng Anh",
+            "description": null,
+            "status": "pending",
+            "priority": "MEDIUM",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-06T04:41:54.000Z",
+            "due_at": "2027-02-09T08:00:00.000Z",
+            "event_id": "132",
+            "starts_at": "2027-02-09T07:30:00.000Z",
+            "ends_at": "2027-02-09T08:00:00.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "case": "decrease",
+      "input": "Giảm kế hoạch FixturePlanningb74f2fMoi còn tổng cộng 3 buổi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4066, output_tokens=45, total_tokens=4111)",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "query": "FixturePlanningb74f2fMoi",
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Kế hoạch FixturePlanningb74f2fMoi: 0/4 buổi hoàn thành, tiến độ 0%, hạn 2027-02-14.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 54752.9
+    }
+  ],
+  "title": "FixturePlanningb74f2f",
+  "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "db_before": {
+    "tables": 37,
+    "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+    "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b",
+    "protected_plan10_hash": "c6e3f261974d6c688608bac93ac9e15104e6f8075c0d25fce50d773560d9256b"
+  },
+  "restored_real_history": {
+    "evidence": "native-multiturn-20261206T041837.json",
+    "input": "Tôi muốn lập một kế hoạch mới tên FixturePlanningfee4b5, tổng cộng 3 buổi, mỗi buổi 30 phút, chỉ buổi chiều.",
+    "result": [
+      {
+        "status": "clarification_request",
+        "reply": "Để lập kế hoạch này, bạn vui lòng cho tôi biết kế hoạch này sẽ bắt đầu vào khi nào và mục tiêu của kế hoạch \"FixturePlanningfee4b5\" là gì được không?",
+        "terminal": true,
+        "mutated": false
+      }
+    ]
+  },
+  "raw_inference": [
+    {
+      "request": "wire-2051dbb8-request.json",
+      "sse": "wire-2051dbb8-sse.txt",
+      "http_headers_ms": 85.41,
+      "first_generation_delta_ms": 53693.15
+    },
+    {
+      "request": "wire-748c3596-request.json",
+      "sse": "wire-748c3596-sse.txt",
+      "http_headers_ms": 73.99,
+      "first_generation_delta_ms": 50097.47
+    },
+    {
+      "request": "wire-52157d8b-request.json",
+      "sse": "wire-52157d8b-sse.txt",
+      "http_headers_ms": 75.85,
+      "first_generation_delta_ms": 50650.34
+    },
+    {
+      "request": "wire-b8c1c25e-request.json",
+      "sse": "wire-b8c1c25e-sse.txt",
+      "http_headers_ms": 86.24,
+      "first_generation_delta_ms": 51088.41
+    },
+    {
+      "request": "wire-dc17f5b5-request.json",
+      "sse": "wire-dc17f5b5-sse.txt",
+      "http_headers_ms": 86.55,
+      "first_generation_delta_ms": 50052.71
+    },
+    {
+      "request": "wire-8e0af9df-request.json",
+      "sse": "wire-8e0af9df-sse.txt",
+      "http_headers_ms": 81.22,
+      "first_generation_delta_ms": 51195.72
+    }
+  ],
+  "create_execution": {
+    "reply": "Đã lưu kế hoạch. Mã kế hoạch là 17.",
+    "business": {
+      "reference": [
+        "planning",
+        "c4165cb79d5e49edb165cdfe183e90a9",
+        1
+      ],
+      "status": "SUCCESS",
+      "backend": {
+        "plan_id": "17",
+        "events": [
+          {
+            "id": "129",
+            "title": "học tiếng Anh",
+            "starts_at": "2027-02-08T07:00:00.000Z",
+            "ends_at": "2027-02-08T07:30:00.000Z"
+          },
+          {
+            "id": "130",
+            "title": "học tiếng Anh",
+            "starts_at": "2027-02-09T07:00:00.000Z",
+            "ends_at": "2027-02-09T07:30:00.000Z"
+          },
+          {
+            "id": "131",
+            "title": "học tiếng Anh",
+            "starts_at": "2027-02-10T07:00:00.000Z",
+            "ends_at": "2027-02-10T07:30:00.000Z"
+          }
+        ]
+      }
+    }
+  },
+  "plan_id": "17",
+  "create_readback": {
+    "id": "17",
+    "user_id": "9",
+    "title": "FixturePlanningb74f2f",
+    "description": null,
+    "goal": "học tiếng Anh",
+    "status": "active",
+    "total_sessions": 3,
+    "completed_sessions": 0,
+    "remaining_sessions": 3,
+    "cancelled_sessions": 0,
+    "progress_percent": 0,
+    "start_date": "2027-02-08",
+    "end_date": "2027-02-14",
+    "created_at": "2026-12-06T04:37:37.000Z",
+    "updated_at": "2026-12-06T04:37:37.000Z",
+    "sessions": [
+      {
+        "id": "92",
+        "task_id": "92",
+        "session_number": 1,
+        "title": "học tiếng Anh",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-06T04:37:37.000Z",
+        "due_at": "2027-02-08T07:30:00.000Z",
+        "event_id": "129",
+        "starts_at": "2027-02-08T07:00:00.000Z",
+        "ends_at": "2027-02-08T07:30:00.000Z"
+      },
+      {
+        "id": "93",
+        "task_id": "93",
+        "session_number": 2,
+        "title": "học tiếng Anh",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-06T04:37:37.000Z",
+        "due_at": "2027-02-09T07:30:00.000Z",
+        "event_id": "130",
+        "starts_at": "2027-02-09T07:00:00.000Z",
+        "ends_at": "2027-02-09T07:30:00.000Z"
+      },
+      {
+        "id": "94",
+        "task_id": "94",
+        "session_number": 3,
+        "title": "học tiếng Anh",
+        "description": null,
+        "status": "pending",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-06T04:37:37.000Z",
+        "due_at": "2027-02-10T07:30:00.000Z",
+        "event_id": "131",
+        "starts_at": "2027-02-10T07:00:00.000Z",
+        "ends_at": "2027-02-10T07:30:00.000Z"
+      }
+    ]
+  },
+  "status": "FAIL",
+  "error": "AssertionError: {'case': 'decrease', 'input': 'Giảm kế hoạch FixturePlanningb74f2fMoi còn tổng cộng 3 buổi.', 'expected': 'plan_update_proposal', 'finish_reason': 'tool_calls', 'usage': 'Usage(input_tokens=4066, output_tokens=45, total_tokens=4111)', 'calls': [{'name': 'planning_query', 'arguments': {'query': 'FixturePlanningb74f2fMoi', 'target_query': 'FixturePlanningb74f2fMoi'}}], 'result': [{'status': 'workflow_read', 'reply': 'Kế hoạch FixturePlanningb74f2fMoi: 0/4 buổi hoàn thành, tiến độ 0%, hạn 2027-02-14.', 'terminal': True, 'mutated': False}], 'draft': {'missing': (), 'blockers': (), 'slots': 3, 'feasible': True}, 'elapsed_ms': 54752.9}",
+  "http_trace": [
+    [
+      "planning.context",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "planning.context",
+      200
+    ],
+    [
+      "planning.commit",
+      201
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "planning.context",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ]
+  ]
+}

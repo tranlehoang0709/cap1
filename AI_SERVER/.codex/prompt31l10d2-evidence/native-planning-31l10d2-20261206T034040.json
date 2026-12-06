@@ -1,0 +1,66 @@
+{
+  "level": "Real Gemma Required + dispatcher + isolated Backend; fixture only, not Xiaozhi",
+  "cases": [
+    {
+      "case": "create",
+      "input": "Lập kế hoạch tên FixturePlanning5b7fca, mục tiêu học đàn 3 buổi, mỗi buổi 30 phút, chỉ buổi chiều, từ ngày 28/12/2026 đến ngày 30/12/2026.",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4206, output_tokens=580, total_tokens=4786)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 30,
+            "end": "30/12/2026",
+            "goal": "học đàn",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "từ ngày 28/12/2026 đến ngày 30/12/2026",
+              "required_window": "chỉ buổi chiều"
+            },
+            "session_count": 3,
+            "start": "28/12/2026",
+            "title": "FixturePlanning5b7fca"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 106029.12
+    }
+  ],
+  "title": "FixturePlanning5b7fca",
+  "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "status": "FAIL",
+  "error": "UnicodeEncodeError: 'charmap' codec can't encode character '\\u1ead' in position 30: character maps to <undefined>",
+  "http_trace": []
+}

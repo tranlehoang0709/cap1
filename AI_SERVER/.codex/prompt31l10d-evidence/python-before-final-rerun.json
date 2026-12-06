@@ -1,0 +1,24 @@
+{
+  "command": [
+    "E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe",
+    "-X",
+    "utf8",
+    "-m",
+    "pytest",
+    "tests/test_planning_engine.py",
+    "tests/test_native_planning_31l10d.py",
+    "tests/test_saved_plan_update.py",
+    "tests/test_native_pending_31l10a14.py",
+    "tests/test_native_calendar_mutations_31l10b1.py",
+    "tests/test_native_memory_crud_31l10c.py",
+    "tests/test_native_stream_safety_31l9b1.py",
+    ".codex/prompt31l9c0-evidence/test_execution_safety.py",
+    "-q",
+    "-p",
+    "no:cacheprovider"
+  ],
+  "exit_code": 1,
+  "duration_seconds": 3.3889111000000867,
+  "stdout": "........................................................................ [ 54%]\n.........................................F..........xx....x              [100%]\n================================== FAILURES ===================================\n_____ test_memory_update_tool_explains_preference_is_delete_and_add_only ______\n\n    def test_memory_update_tool_explains_preference_is_delete_and_add_only():\n        tools = {tool['function']['name']: tool['function'] for tool in\n                 native_tool_definitions(ALLOWED, proposals=True, controls=True)}\n        description = tools['memory_update_proposal']['description'].casefold()\n>       assert 'preference' in description or 'sở thích' in description\nE       AssertionError: assert ('preference' in 'đề nghị cập nhật trí nhớ đã được đồng ý lưu. prepare a proposal only. server asks for consent/confirmation before writing.' or 'sở thích' in 'đề nghị cập nhật trí nhớ đã được đồng ý lưu. prepare a proposal only. server asks for consent/confirmation before writing.')\n\ntests\\test_native_memory_crud_31l10c.py:77: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_native_memory_crud_31l10c.py::test_memory_update_tool_explains_preference_is_delete_and_add_only\n1 failed, 127 passed, 3 xfailed in 2.29s\n",
+  "stderr": ""
+}

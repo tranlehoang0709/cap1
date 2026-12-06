@@ -408,8 +408,9 @@ export class AuthService {
         throw new UnauthorizedException('Device owner does not match the active session');
       }
       const grant = isolatedDeviceGrant(this.config, owner, principal.deviceId);
-      if (grant?.allowReconnect === true && input.scope === 'event.create') {
+      if (grant?.allowReconnect === true && ['event.create','event.update','event.delete','planning.commit'].includes(input.scope)) {
         if (input.expectedOwner !== owner) throw new UnauthorizedException('Expected owner required');
+        if (grant.mode === 'development' && !grant.scopes.includes(input.scope)) throw new UnauthorizedException('Calendar scope not granted');
         this.devices!.assertToolSession(owner, principal.deviceId, input.sessionId, grant.expiresAt);
       }
       const result = await this.issueToolDelegation(owner, input.scope, input.sessionId, principal.deviceId);

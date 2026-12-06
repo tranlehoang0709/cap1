@@ -1,0 +1,80 @@
+[
+  {
+    "case": "missing",
+    "input": "Hello Tạo lịch cho tao lịch tập thể dục Từ 7 giờ đến 8 giờ mỗi ngày kéo dài 7 ngày bắt đầu từ ngày mai",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"period_text\":\"bắt đầu từ ngày mai, kéo dài 7 ngày\",\"query\":\"tập thể dục\",\"title\":\"Lịch tập thể dục\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch bắt đầu lúc mấy giờ, buổi nào?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Lịch bắt đầu lúc mấy giờ, buổi nào?",
+    "complete": true,
+    "elapsed_s": 22.709868699999788,
+    "inferences": 1,
+    "ttft_s": [
+      19.30049400000007
+    ],
+    "http_trace": [],
+    "drafts": [
+      {
+        "state": "COLLECTING_INFO",
+        "title": "lịch tập thể dục"
+      }
+    ],
+    "followup": {
+      "input": "Buổi sáng.",
+      "reply": "Tôi chưa hiểu phần bạn vừa nói. Bạn muốn bổ sung hay hủy lịch nháp?",
+      "inferences": 0,
+      "elapsed_s": 0.014284500000030675,
+      "drafts": [
+        {
+          "state": "COLLECTING_INFO",
+          "title": "lịch tập thể dục"
+        }
+      ]
+    },
+    "decline": "Đã dừng yêu cầu đang chờ."
+  },
+  {
+    "case": "single",
+    "input": "Tạo lịch đọc tài liệu ngày 19/12/2026 từ 19 giờ đến 20 giờ tối",
+    "calls": [
+      {
+        "name": "event_create_proposal",
+        "arguments": "{\"period_text\":\"19/12/2026\",\"query\":\"đọc tài liệu\",\"title\":\"Đọc tài liệu\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_proposal",
+        "reply": "Lịch kết thúc lúc mấy giờ?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Lịch kết thúc lúc mấy giờ?",
+    "complete": true,
+    "elapsed_s": 23.035683099999915,
+    "inferences": 1,
+    "ttft_s": [
+      19.627997800000003
+    ],
+    "http_trace": [],
+    "drafts": [
+      {
+        "state": "COLLECTING_INFO",
+        "starts_at": "2026-12-19T19:00:00+07:00",
+        "title": "đọc tài liệu"
+      }
+    ]
+  }
+]

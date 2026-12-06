@@ -1,0 +1,511 @@
+--- a/AI_SERVER/app/personal_assistant/tool_registry.py
++++ b/AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -256,15 +256,29 @@
+         if name in ('planning_query','plan_update_proposal','plan_delete_proposal'):
+             args['reference_text']={'type':'string','maxLength':255,
+                 'description':'Quote a reference to a plan verified in the previous read; omit target_query when using this. Server re-reads the bound owner and identity. Omit if uncertain.'}
++        if name in ('plan_create_proposal', 'plan_update_proposal'):
++            # Native arguments carry evidence, not the internal normalized Temporal.
++            # Reuse the existing Calendar/Planning normalization after grounding.
++            for field in ('start', 'end', 'deadline'):
++                args[field] = {'type': 'string', 'minLength': 1, 'maxLength': 300,
++                    'description': 'Quote only the user date words for this boundary; Server computes the date. Omit if unknown.'}
++            if 'goal' in args:
++                args['goal']['description'] = 'Quote the requested activity or objective. Omit when only supplementing an existing draft.'
++            if 'sessions_per_week' in args:
++                args['sessions_per_week']['description'] = 'Only an explicitly stated number of sessions EACH WEEK. Omit when only a total session count was stated.'
+         if name=='plan_create_proposal':
+             from app.personal_assistant.planning_semantic import _PlanningDetails
+             details=_PlanningDetails.model_json_schema()
+-            def inline(value):
+-                if isinstance(value,list):return [inline(v) for v in value]
+-                if not isinstance(value,dict):return value
+-                if '$ref' in value:return inline(details['$defs'][value['$ref'].split('/')[-1]])
+-                return {k:inline(v) for k,v in value.items() if k!='$defs'}
+-            args['planning']=inline(details)
++            # Native selection needs user facts, not the allocator's full
++            # schedule model. Keep legacy internal evidence support in the
++            # adapter, but do not ask the model to construct scheduling windows.
++            args['planning'] = {'type': 'object', 'properties': {
++                'planning_type': {'type': 'string', 'enum': list(details['properties']['planning_type']['enum'])},
++                'required_period': {'type': 'string', 'enum': ['MORNING', 'NOON', 'AFTERNOON', 'EVENING'],
++                    'description': 'Only for an explicit restriction to morning/noon/afternoon/evening. Not a date range.'},
++                'required_period_evidence': {'type': 'string', 'maxLength': 150,
++                    'description': 'Quote the complete user restriction, including only/must/negation.'}},
++                'required': ['planning_type'], 'additionalProperties': False}
+             description += '. Build a multi-session plan with the existing scheduling engine, not a single or recurring Calendar event. Only include facts supplied by the user; omit unknown fields so the Server collects them. start/end/deadline contain original raw date words, never invented dates. session_count is total; sessions_per_week is frequency. planning describes quoted scheduling constraints; no IDs.'
+         if name in ('plan_update_proposal','plan_delete_proposal'):
+             args['scope_text']={'type':'string','maxLength':255,'description':'Quote affected scope: one session, outstanding work or entire plan. Omit if unclear.'}
+@@ -425,26 +439,72 @@
+     # below use the original request, never the model's rewritten sentence.
+     _, feature, action, fields = _NATIVE[call.name]
+     source = request.transcript
++    if controls and call.name in ('event_create_proposal','plan_create_proposal'):
++        # Reuse the Calendar clarification boundary for native Planning too.
++        # Server tool status identifies clarification; only user speech is evidence.
++        previous_tool = next((m for m in reversed(request.history) if m.role == 'tool'), None)
++        try:
++            clarifying = previous_tool is not None and json.loads(previous_tool.text).get('status') == 'clarification_request'
++        except (ValueError, AttributeError):
++            clarifying = False
++        previous_user = next((m for m in reversed(request.history) if m.role == 'user'), None)
++        selectors=('title',) if call.name=='event_create_proposal' else ('title','goal','target_query')
++        if (clarifying and previous_user and len(previous_user.text)+len(source)<=16000
++                and (call.name=='plan_create_proposal' or
++                     any(isinstance(args.get(k),str) and args[k].casefold() not in source.casefold()
++                         and args[k].casefold() in previous_user.text.casefold() for k in selectors))):
++            source=previous_user.text+chr(10)+source
+     planning = None
+     if call.name=='planning_query':
+         planning={k:args[k] for k in ('attribute','status','period_text') if k in args}
+     if call.name.startswith('plan_') and call.name.endswith('_proposal'):
+         planning={}
++        verified_cancel=None
++        if call.name=='plan_delete_proposal':
++            from app.services.calendar_voice import CalendarVoiceWorkflow
++            verified_cancel=CalendarVoiceWorkflow.saved_plan_cancellation_fields(source)
+         for field in ('scope_text','session_evidence'):
+             if field in args:
+                 value=args[field]
+-                if not isinstance(value,str) or quoted_span(value,source).casefold()!=value.casefold():
++                try:
++                    quoted=isinstance(value,str) and quoted_span(value,source).casefold()==value.casefold()
++                except UnderstandingError:
++                    quoted=False
++                if (not quoted and isinstance(value,str) and len(source)<=255
++                        and field=='scope_text' and call.name=='plan_update_proposal' and not args.get('session_number')):
++                    from app.personal_assistant.planning_semantic import _verify_count
++                    verified_total=Entities()
++                    _verify_count(verified_total,source.casefold())
++                    if verified_total.session_count is not None:
++                        # A count paraphrase in the scope field grants no new
++                        # authority. The shared normalizer proves the total
++                        # from user words, not from this model paraphrase.
++                        value=source
++                        quoted=True
++                if (not quoted and isinstance(value,str) and len(source)<=255
++                        and field=='scope_text' and call.name=='plan_delete_proposal'):
++                    if verified_cancel and verified_cancel['cancel_scope']==args.get('cancel_scope'):
++                        value=source
++                        quoted=True
++                if not quoted:
+                     raise ValueError('Ungrounded planning scope')
+                 planning[field]=value
+         if 'session_number' in args:
+             from app.personal_assistant.planning_semantic import _number
+-            number=args['session_number'];evidence=args.get('session_evidence','')
++            number=args['session_number'];evidence=args.get('session_evidence') or planning.get('scope_text','')
++            if not evidence and verified_cancel and verified_cancel.get('session_number')==number:
++                evidence=source
+             tokens=evidence.strip().split()
+             if type(number) is not int or not 1<=number<=365 or not any(
+                     _number(t)==number for t in tokens if t.isdecimal() or t in ('một','hai','ba','bốn','năm','sáu','bảy','tám','chín','mười')):
+                 raise ValueError('Ungrounded session number')
+             planning['session_number']=number
+         if 'cancel_scope' in args:
++            if verified_cancel and verified_cancel['cancel_scope']!=args['cancel_scope']:
++                raise ValueError('Planning cancellation scope contradicts user evidence')
++            if not planning.get('scope_text') and len(source)<=255 and call.name=='plan_delete_proposal':
++                if verified_cancel and verified_cancel['cancel_scope']==args['cancel_scope']:
++                    planning['scope_text']=source
+             if args['cancel_scope'] not in ('remaining','session') or not planning.get('scope_text'):
+                 raise ValueError('Planning cancellation scope needs quoted evidence')
+             planning['cancel_scope']=args['cancel_scope']
+@@ -462,10 +522,12 @@
+             planning=_PlanningDetails.model_validate(details).model_dump(exclude_none=True,exclude_unset=True)
+     if call.name in ('planning_query','plan_update_proposal','plan_delete_proposal') and 'reference_text' in args:
+         reference=args['reference_text']
+-        if (not isinstance(reference,str) or not reference.strip() or args.get('target_query')
++        target=args.get('target_query')
++        if (not isinstance(reference,str) or not reference.strip()
++                or (target and (not isinstance(target,str) or target.casefold()!=reference.casefold()))
+                 or quoted_span(reference,source).casefold()!=reference.casefold()):
+             raise ValueError('Ungrounded or conflicting plan reference')
+-        planning['reference_text']=reference
++        if not target:planning['reference_text']=reference
+     calendar_update = calendar_delete = None
+     if call.name in ('event_update_proposal','event_delete_proposal'):
+         from app.personal_assistant.schema import UpdateSelector, UpdateChanges, UpdateEntities, CalendarUpdateProposal, CalendarDeleteProposal
+@@ -538,19 +600,23 @@
+                 ambiguities=[] if any(selector.model_dump(exclude_none=True).values()) else [
+                     {'field':'target_selector','evidence':source[:255]}])
+         fields = ()
+-    if controls and call.name == 'event_create_proposal' and isinstance(args.get('title'), str) and args['title']:
+-        # A prior clarification is conversation context, never execution proof.
+-        # Only authenticated user words supply the missing title; assistant text cannot.
+-        previous_tool = next((m for m in reversed(request.history) if m.role == 'tool'), None)
+-        try:
+-            clarifying = previous_tool is not None and json.loads(previous_tool.text).get('status') == 'clarification_request'
+-        except (ValueError, AttributeError):
+-            clarifying = False
+-        if clarifying and args['title'].casefold() not in source.casefold():
+-            previous_user = next((m for m in reversed(request.history) if m.role == 'user'), None)
+-            if previous_user and len(previous_user.text) + len(source) <= 16000:
+-                source = previous_user.text + chr(10) + source
+     values = {k: args[k] for k in fields if k in args}
++    if (call.name in ('plan_update_proposal','plan_delete_proposal')
++            and not args.get('target_query') and not args.get('reference_text')):
++        candidate=args.get('query')
++        if isinstance(candidate,str) and 0<len(candidate)<=255:
++            try:
++                quote=quoted_span(candidate,source)
++                if quote.casefold()==candidate.casefold():values['target_query']=quote
++            except UnderstandingError:
++                pass  # A paraphrased query is never an authoritative target.
++    if call.name in ('plan_create_proposal', 'plan_update_proposal'):
++        for field in ('start', 'end', 'deadline'):
++            if isinstance(values.get(field), str):
++                value = values[field]
++                if not value.strip() or len(value) > 300 or quoted_span(value, source).casefold() != value.casefold():
++                    raise ValueError('Ungrounded planning date')
++                values[field] = {'raw': value}
+     for field in ('target_query', 'title', 'content'):
+         if field in values:
+             value = values[field]
+@@ -588,23 +654,46 @@
+                 raise ValueError('Non-contiguous temporal evidence')
+             period = quote
+     entities = Entities.model_validate(values)
++    if call.name=='plan_update_proposal':
++        from app.personal_assistant.planning_semantic import _verify_count
++        _verify_count(entities,source.casefold())
++    if call.name=='plan_update_proposal' and (planning or {}).get('session_number'):
++        from app.services.calendar_voice import CalendarVoiceWorkflow
++        parsed=CalendarVoiceWorkflow()._parse(source,partial=True,operation='update')
++        if not parsed.get('invalid') and all(parsed.get(k) for k in ('date','starts_at','ends_at')):
++            for field,name in (('start','starts_at'),('end','ends_at')):
++                if getattr(entities,field) is None:
++                    setattr(entities,field,Temporal(raw=source,date=parsed['date'],time=parsed[name][11:16]))
+     if call.name=='plan_create_proposal':
+         if entities.target_query:
+             if entities.goal and entities.title is None:entities.title=entities.target_query
+             entities.goal=entities.goal or entities.target_query
+             entities=Entities.model_validate(entities.model_dump(exclude_none=True,exclude_defaults=True,exclude={'target_query'}))
+-        if args.get('period_text') and entities.start is None:
++        if entities.start is None or entities.end is None:
+             from app.services.calendar_voice import CalendarVoiceWorkflow
+             flow=CalendarVoiceWorkflow()
+-            value=args['period_text']
+-            if quoted_span(value,source).casefold()!=value.casefold():raise ValueError('Ungrounded planning period')
+-            window=flow._pa08_window(flow._fold(value),value,default_today=False)
+-            if window:
+-                phrases=[m[0] for m in flow._SAVED_RANGE.finditer(flow._fold(value))]
+-                spans=flow._calendar_temporal_spans(value,*phrases)
+-                if spans:
+-                    entities.start=Temporal(raw=value[slice(*spans[0])])
+-                    entities.end=Temporal(raw=value[slice(*spans[-1])])
++            value=period or source
++            phrases=[m[0] for m in flow._SAVED_RANGE.finditer(flow._fold(value))]
++            spans=flow._calendar_temporal_spans(value,*phrases)
++            if len(spans)==2 and flow._pa08_window(flow._fold(value),value,default_today=False):
++                entities.start=entities.start or Temporal(raw=value[slice(*spans[0])])
++                entities.end=entities.end or Temporal(raw=value[slice(*spans[-1])])
++            elif len(spans)==1 and entities.start is None:
++                entities.start=Temporal(raw=value[slice(*spans[0])])
++        if entities.end and entities.deadline and not entities.deadline.time:
++            # One quoted range end is not evidence for an additional, stricter
++            # deadline. Keep a separately stated third boundary untouched.
++            from app.services.calendar_voice import CalendarVoiceWorkflow
++            calendar=CalendarVoiceWorkflow()
++            phrases=[m[0] for m in calendar._SAVED_RANGE.finditer(calendar._fold(source))]
++            spans=calendar._calendar_temporal_spans(source,*phrases)
++            try:
++                range_window=calendar._pa08_window(calendar._fold(source),source,default_today=False) if len(spans)==2 else None
++            except ValueError:
++                range_window=None
++            if (range_window and (planning or {}).get('planning_type','date_range')!='deadline'
++                    and entities.deadline.raw.casefold() in entities.end.raw.casefold()):
++                entities.deadline=None
+     if call.name.startswith('memory_') and call.name != 'memory_query' and entities.category is not None:
+         category_schema = permitted.get('category', {})
+         if entities.category not in category_schema.get('enum', ()):
+--- a/AI_SERVER/app/personal_assistant/planning_semantic.py
++++ b/AI_SERVER/app/personal_assistant/planning_semantic.py
+@@ -184,6 +184,17 @@
+         if month[1] != 'này':
+             year, number = (year + 1, 1) if number == 12 else (year, number + 1)
+         result = date(year, number, monthrange(year, number)[1] if is_end else 1).isoformat()
++    if result is None:
++        # Calendar already supports spoken day/month and reference-year rules.
++        # Only accept a single boundary; never select one date from a range.
++        from app.services.calendar_voice import CalendarVoiceWorkflow
++        calendar = CalendarVoiceWorkflow(clock=lambda: reference, timezone=str(reference.tzinfo))
++        folded = calendar._fold(temporal.raw)
++        spans = list(calendar._SAVED_RANGE.finditer(folded))
++        if len(spans) == 1:
++            start, _, _ = calendar._saved_range(folded)
++            if start is not None:
++                result = start.date().isoformat()
+     clock = _clock(raw)
+     if temporal.time and (clock is None or clock.strftime('%H:%M') != temporal.time):
+         raise UnderstandingError('ungrounded_planning_time')
+--- a/AI_SERVER/app/services/planning_voice.py
++++ b/AI_SERVER/app/services/planning_voice.py
+@@ -68,11 +68,18 @@
+         referenced_result=None
+         if metadata.get('reference_text'):
+             _,item=self.calendar._recent_item(tool_context,self.calendar._command(metadata['reference_text']),'plan')
+-            if item is None:return 'Bạn hãy chọn kế hoạch trong danh sách vừa xem hoặc nêu rõ tên kế hoạch.'
+             from types import SimpleNamespace
+             referenced_result=await adapter.execute('plan.query',SimpleNamespace(reference=None,include_sessions=operation.action=='query'),tool_context,
+                 operation_id='op1',request_context=context)
+             plans=(referenced_result.data or {}).get('plans',[]) if referenced_result.status=='SUCCESS' else []
++            if item is None:
++                # A native selector may quote a concrete name in reference_text.
++                # Resolve only an exact, unique owned name; pronouns still need
++                # the verified conversation snapshot and never select by guess.
++                matches=[p for p in plans if str(p.get('user_id'))==tool_context.user_id
++                    and self.calendar._command(p['title'])==self.calendar._command(metadata['reference_text'])]
++                if len(matches)!=1:return 'Bạn hãy chọn kế hoạch trong danh sách vừa xem hoặc nêu rõ tên kế hoạch.'
++                item=matches[0]
+             matched=next((p for p in plans if str(p.get('id'))==str(item['id'])
+                 and str(p.get('user_id'))==tool_context.user_id),None)
+             if not matched:return 'Kế hoạch vừa nhắc chưa được Backend xác minh trong phiên này. Bạn muốn chọn kế hoạch nào?'
+--- a/AI_SERVER/app/services/calendar_voice.py
++++ b/AI_SERVER/app/services/calendar_voice.py
+@@ -1977,7 +1977,8 @@
+         self.cleanup()
+         return self._key(context) in self._task_drafts
+ 
+-    async def start_saved_plan_cancellation(self, transcript, context, adapter, request_context):
++    @staticmethod
++    def saved_plan_cancellation_fields(transcript):
+         if has_explicit_question_or_conditional_form(transcript):
+             return None
+         text = normalize_utterance(transcript).strip(' .!?')
+@@ -1986,6 +1987,16 @@
+         remaining = re.fullmatch(
+             r'(?:hãy |hay )?(?:hủy|huy|huỷ) (?:toàn bộ |toan bo )?(?:phần còn lại|phan con lai) (?:của |cua )?(?:kế hoạch|ke hoach) (.+)', text, re.I)
+         if not session and not remaining:
++            return None
++        payload = dict(reference=(session[2] if session else remaining[1]).strip(' "“”'),
++                       cancel_scope='session' if session else 'remaining')
++        if session:
++            payload['session_number'] = int(session[1])
++        return payload
++
++    async def start_saved_plan_cancellation(self, transcript, context, adapter, request_context):
++        payload = self.saved_plan_cancellation_fields(transcript)
++        if payload is None:
+             return None
+         if not adapter.supports('planning.commit') or not context.dialogue_ready:
+             return 'Phiên này chưa có quyền hủy kế hoạch đã lưu.'
+@@ -1994,10 +2005,6 @@
+         if current and (not current.get('saved_plan',{}).get('cancel_scope')
+                         or current.get('state') in {'EXECUTING','RECONCILING'}):
+             return 'Bạn hãy xử lý yêu cầu đang chờ trước.'
+-        payload = dict(reference=(session[2] if session else remaining[1]).strip(' "“”'),
+-                       cancel_scope='session' if session else 'remaining')
+-        if session:
+-            payload['session_number'] = int(session[1])
+         draft = {'created':self._now(),'saved_plan':payload}
+         self._task_drafts[key] = draft
+         return await self._prepare_saved_plan(draft,context,adapter,request_context)
+--- a/AI_SERVER/tests/test_native_planning_31l10d2.py
++++ b/AI_SERVER/tests/test_native_planning_31l10d2.py
+@@ -0,0 +1,194 @@
++import pytest
++from tests.test_native_planning_31l10d import analysis, ALLOWED
++from app.personal_assistant.tool_registry import native_tool_definitions
++
++
++def test_planning_wire_dates_are_quotes_not_internal_temporal_objects():
++    tools = native_tool_definitions(ALLOWED, proposals=True, controls=True)
++    for name in ('plan_create_proposal', 'plan_update_proposal'):
++        fields = next(t['function']['parameters']['properties'] for t in tools if t['function']['name'] == name)
++        for field in ('start', 'end', 'deadline'):
++            assert fields[field]['type'] == 'string'
++            assert 'properties' not in fields[field]
++    create = next(t['function']['parameters']['properties'] for t in tools if t['function']['name'] == 'plan_create_proposal')
++    assert 'required_window' not in create['planning']['properties']
++    assert create['planning']['properties']['required_period']['enum'] == ['MORNING', 'NOON', 'AFTERNOON', 'EVENING']
++
++
++def test_quoted_dates_normalize_on_server_and_keep_total_distinct_from_frequency():
++    result = analysis('Lập kế hoạch học đàn 3 buổi, mỗi buổi 30 phút, từ ngày 28/12/2026 đến ngày 30/12/2026',
++        'plan_create_proposal', {'goal': 'học đàn', 'session_count': 3, 'duration_minutes': 30,
++            'start': 'ngày 28/12/2026', 'end': 'ngày 30/12/2026'})
++    fields = result.operations[0].entities
++    assert fields.start.raw == 'ngày 28/12/2026'
++    assert fields.start.date == '2026-12-28' and fields.end.date == '2026-12-30'
++    assert fields.sessions_per_week is None
++
++
++@pytest.mark.parametrize('args', [
++    {'start': 'ngày 29/12/2026'},
++    {'sessions_per_week': 1},
++    {'start': {'date': '28/12/2026'}},
++])
++def test_sparse_contract_still_rejects_invented_or_unquoted_facts(args):
++    with pytest.raises(Exception):
++        analysis('Lập kế hoạch học đàn 3 buổi từ ngày 28/12/2026',
++            'plan_create_proposal', {'goal': 'học đàn', 'session_count': 3, **args})
++
++
++def test_native_vietnamese_day_words_reuse_calendar_reference_year():
++    result = analysis('Lập kế hoạch học đàn 3 buổi, bắt đầu ngày 20 tháng 12',
++        'plan_create_proposal', {'goal': 'học đàn', 'session_count': 3, 'start': 'ngày 20 tháng 12'})
++    assert result.operations[0].entities.start.date == '2026-12-20'
++
++
++def test_missing_native_boundary_reuses_unambiguous_user_date_range():
++    result = analysis('Lập kế hoạch học đàn 3 buổi, từ ngày 10/01/2027 đến ngày 16/01/2027',
++        'plan_create_proposal', {'goal': 'học đàn', 'session_count': 3, 'start': '10/01/2027'})
++    fields = result.operations[0].entities
++    assert fields.start.date == '2027-01-10' and fields.end.date == '2027-01-16'
++
++
++def test_a_single_start_day_does_not_invent_an_end_date():
++    result = analysis('Lập kế hoạch học đàn 3 buổi, bắt đầu ngày 10/01/2027',
++        'plan_create_proposal', {'goal': 'học đàn', 'session_count': 3, 'period_text': 'ngày 10/01/2027'})
++    assert result.operations[0].entities.end is None
++
++
++def test_an_explicit_owned_name_in_reference_field_is_resolved_without_prior_read():
++    import asyncio
++    from types import SimpleNamespace
++    from app.services.planning_voice import PlanningVoiceFlow
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.audio_context import AudioContext
++    from app.personal_assistant.tool_boundary import TrustedToolContext
++    async def run():
++        class Backend:
++            async def execute(self,*args,**kwargs):
++                return SimpleNamespace(status='SUCCESS',data={'plans':[
++                    {'id':'1','user_id':'9','title':'Luyện đàn','status':'active','progress_percent':20}]})
++        flow=PlanningVoiceFlow(SimpleNamespace(current=None),calendar=CalendarVoiceWorkflow())
++        result=analysis('Tiến độ kế hoạch Luyện đàn thế nào?','planning_query',
++            {'reference_text':'Luyện đàn','attribute':'progress'})
++        reply=await flow.native_operation(result,AudioContext(deadline=None),
++            tool_context=TrustedToolContext('9','fixture','ws',device_id='6'),adapter=Backend())
++        assert 'Luyện đàn' in reply and '20%' in reply,reply
++    asyncio.run(run())
++
++
++def test_cancel_scope_paraphrase_needs_independent_existing_workflow_evidence():
++    source='Hủy phần còn lại của kế hoạch Luyện đàn, giữ các buổi đã hoàn thành.'
++    result=analysis(source,'plan_delete_proposal',{'target_query':'Luyện đàn',
++        'cancel_scope':'remaining','scope_text':'remaining'})
++    assert result.operations[0].planning['scope_text']==source
++    with pytest.raises(Exception):
++        analysis('Hủy kế hoạch Luyện đàn','plan_delete_proposal',
++            {'target_query':'Luyện đàn','cancel_scope':'remaining','scope_text':'remaining'})
++
++
++@pytest.mark.parametrize('source',[
++    'Hủy buổi thứ 2 của kế hoạch Luyện đàn',
++    'Nếu hủy phần còn lại của kế hoạch Luyện đàn thì sao?',
++])
++def test_paraphrase_does_not_expand_single_session_or_conditional_cancellation(source):
++    with pytest.raises(Exception):
++        analysis(source,'plan_delete_proposal',{'target_query':'Luyện đàn',
++            'cancel_scope':'remaining','scope_text':'remaining'})
++
++
++def test_omitted_scope_quote_can_only_be_recovered_from_existing_scope_parser():
++    source='Hủy phần còn lại của kế hoạch Luyện đàn'
++    result=analysis(source,'plan_delete_proposal',{'target_query':'Luyện đàn','cancel_scope':'remaining'})
++    assert result.operations[0].planning['scope_text']==source
++
++
++def test_planning_after_clarification_reuses_only_authenticated_user_words():
++    import json
++    from app.models.llm import Message, LLMRequest, ConversationKey, NativeToolCall
++    from app.core.llm_config import LLMSettings
++    from app.personal_assistant.tool_registry import native_tool_analysis
++    first='Lập kế hoạch học đàn 3 buổi, mỗi buổi 30 phút, chỉ buổi chiều'
++    text='Từ ngày 20/01/2027 đến ngày 26/01/2027'
++    history=(Message('user',first),Message('assistant','Thông tin do assistant tự nói: học cờ'),
++        Message('tool',json.dumps({'status':'clarification_request','reply':'Ngày nào?'}),tool_call_id='previous'))
++    request=LLMRequest(ConversationKey('9','fixture','6'),'turn',text,'System',history,LLMSettings(),
++        tools=native_tool_definitions(ALLOWED,proposals=True,controls=True),tool_choice='required')
++    args={'goal':'học đàn','session_count':3,'duration_minutes':30,'period_text':text}
++    result=native_tool_analysis(NativeToolCall('c','plan_create_proposal',json.dumps(args,ensure_ascii=False)),request,ALLOWED,proposals=True,controls=True)
++    assert result.operations[0].entities.goal=='học đàn'
++    assert result.operations[0].entities.start.date=='2027-01-20'
++    assert 'assistant' not in result.operations[0].source_text
++    renamed={**args,'goal':'học tiếng Anh','title':'Kế hoạch mới'}
++    from dataclasses import replace
++    changed=replace(request,transcript='Tên Kế hoạch mới, mục tiêu học tiếng Anh. '+text)
++    revised=native_tool_analysis(NativeToolCall('c','plan_create_proposal',json.dumps(renamed,ensure_ascii=False)),changed,ALLOWED,proposals=True,controls=True)
++    assert revised.operations[0].entities.session_count==3
++    with pytest.raises(Exception):
++        native_tool_analysis(NativeToolCall('c','plan_create_proposal',json.dumps({**args,'goal':'học cờ'},ensure_ascii=False)),request,ALLOWED,proposals=True,controls=True)
++
++
++def test_a_duplicated_range_end_is_not_a_separate_exclusive_deadline():
++    result=analysis('Lập kế hoạch học đàn 3 buổi từ ngày 20/01/2027 đến ngày 26/01/2027',
++        'plan_create_proposal',{'goal':'học đàn','session_count':3,'deadline':'26/01/2027',
++            'period_text':'từ ngày 20/01/2027 đến ngày 26/01/2027'})
++    fields=result.operations[0].entities
++    assert fields.end.date=='2027-01-26' and fields.deadline is None
++
++
++def test_a_separately_stated_deadline_remains_authoritative():
++    result=analysis('Lập kế hoạch học đàn 3 buổi từ ngày 20/01/2027 đến ngày 26/01/2027, hạn ngày 25/01/2027',
++        'plan_create_proposal',{'goal':'học đàn','session_count':3,'start':'ngày 20/01/2027',
++            'end':'ngày 26/01/2027','deadline':'ngày 25/01/2027'})
++    assert result.operations[0].entities.deadline.date=='2027-01-25'
++
++
++def test_duplicate_selector_aliases_are_one_target_but_conflicting_names_are_rejected():
++    result=analysis('Đổi tên kế hoạch Luyện đàn thành Đàn nâng cao','plan_update_proposal',
++        {'target_query':'Luyện đàn','reference_text':'Luyện đàn','title':'Đàn nâng cao'})
++    assert result.operations[0].entities.target_query=='Luyện đàn'
++    assert not result.operations[0].planning.get('reference_text')
++    with pytest.raises(Exception):
++        analysis('Đổi tên kế hoạch Luyện đàn hoặc Yoga thành Đàn nâng cao','plan_update_proposal',
++            {'target_query':'Luyện đàn','reference_text':'Yoga','title':'Đàn nâng cao'})
++
++
++def test_session_scope_is_already_number_evidence_and_calendar_owns_clock_normalization():
++    text='Dời buổi thứ 2 của kế hoạch Luyện đàn vào ngày 24/01/2027 từ 16:00 đến 16:30.'
++    result=analysis(text,'plan_update_proposal',{'scope_text':'buổi thứ 2','session_number':2,'target_query':'Luyện đàn'})
++    fields=result.operations[0].entities
++    assert fields.start.date=='2027-01-24' and fields.start.time=='16:00' and fields.end.time=='16:30'
++    with pytest.raises(Exception):
++        analysis(text,'plan_update_proposal',{'scope_text':'buổi thứ 2','session_number':3,'target_query':'Luyện đàn'})
++
++
++def test_update_omitted_total_uses_the_existing_grounded_count_normalizer():
++    result=analysis('Tăng kế hoạch Luyện đàn lên tổng cộng 4 buổi','plan_update_proposal',{'target_query':'Luyện đàn'})
++    assert result.operations[0].entities.session_count==4
++
++
++def test_native_session_delete_can_reuse_existing_scope_and_number_evidence():
++    source='Hủy buổi thứ 2 của kế hoạch Luyện đàn.'
++    result=analysis(source,'plan_delete_proposal',{'reference_text':'Luyện đàn','session_number':2,'cancel_scope':'session'})
++    assert result.operations[0].planning['session_number']==2
++    assert result.operations[0].planning['scope_text']==source
++    with pytest.raises(Exception):
++        analysis(source,'plan_delete_proposal',{'reference_text':'Luyện đàn','session_number':3,'cancel_scope':'session'})
++    with pytest.raises(Exception):
++        analysis(source,'plan_delete_proposal',{'target_query':'Luyện đàn','scope_text':'buổi thứ 2','cancel_scope':'remaining'})
++
++
++def test_count_change_in_scope_field_uses_only_the_verified_total_from_user():
++    result=analysis('Thay đổi tổng số buổi của kế hoạch Luyện đàn thành 3 buổi','plan_update_proposal',
++        {'target_query':'Luyện đàn','scope_text':'to 3 sessions'})
++    assert result.operations[0].entities.session_count==3
++    with pytest.raises(Exception):
++        analysis('Đổi kế hoạch Luyện đàn','plan_update_proposal',{'target_query':'Luyện đàn','scope_text':'to 3 sessions'})
++
++
++def test_mutation_query_alias_is_only_a_grounded_lookup_candidate():
++    result=analysis('Thay đổi tổng số buổi của kế hoạch Luyện đàn thành 3 buổi','plan_update_proposal',
++        {'query':'Luyện đàn','scope_text':'entire plan','session_count':3})
++    assert result.operations[0].entities.target_query=='Luyện đàn'
++    missing=analysis('Thay đổi tổng số buổi của kế hoạch Luyện đàn thành 3 buổi','plan_update_proposal',
++        {'query':'tên không tồn tại','session_count':3})
++    assert missing.operations[0].entities.target_query is None
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -14,7 +14,7 @@
+ - Reuse Registry conversation/clarification/unsupported choices for required decisions, with no Backend authority. Business calls still use the same validator, workflow and real user confirmation. Terminal Server results avoid a mandatory second inference.
+ - Required Calendar CREATE uses the proven sparse native arguments; Server normalizes time from original user evidence. Context after a clarification may reuse authenticated user words, never assistant promises or fabricated execution history.
+ - Required Native Calendar CREATE has a real device E2E baseline in `AI_SERVER/docs/native-tool-calling/required-runtime-baseline.json` (event 90: user confirmation, committed receipt and readback). Reuse this shared transport/grounding/proposal/execution mechanism for other domains; verify each workflow separately. This baseline grants no additional permissions and does not resolve the three text-only safety xfails.
+-- Planning 31L.10D.1 reuses that same transport and the existing PlanningEngine/saved-plan workflows; see `AI_SERVER/docs/native-tool-calling/planning-runtime-baseline.json`. Its fixture CRUD evidence is PASS_INTEGRATION, not device/native CREATE E2E. Keep DATE columns literal; project timestamp plan bounds `[start_at,target_end_at)` through Calendar timezone utilities. Preserve session identity/progress, require explicit overlap consent, and reconcile receipts against local dates and session readback. Test grants must remain finite and be revoked after integration.
++- Planning reuses the same transport and existing PlanningEngine/saved-plan workflows; see `AI_SERVER/docs/native-tool-calling/planning-runtime-baseline.json`. D.1 fixture CRUD is PASS_INTEGRATION; D.2 records real Gemma-to-Backend/MySQL fixture execution per case, including failures. Neither is device E2E. Native dates are user quotes; reuse Calendar normalization, user-only clarification evidence and verified target/scope/count normalization. Keep DATE columns literal and timestamp plan bounds `[start_at,target_end_at)`. Preserve identity/progress, explicit overlap consent, confirmation, receipt and local-date/session readback. Grants remain finite and must be revoked after integration; no additional permissions follow from this baseline.
+ 
+ ## Single-agent development - official decision 31L.10D.1
+ 

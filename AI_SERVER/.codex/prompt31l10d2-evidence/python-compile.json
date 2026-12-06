@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "exit_code": 0,
+  "source_sha256": {
+    "app/personal_assistant/tool_registry.py": "832cbf7e8cdf58bef6ccf48ed0c133a6ee7f36c5dd0def4ba31271a602308422",
+    "app/personal_assistant/planning_semantic.py": "2585d18c7a5a86abec17b8f5c6f4bb760f3fa94a946c0dd6cf61d07c3969e47f",
+    "app/services/planning_voice.py": "9d8f37e1a8a3130d2a65cf9d62fbf5806764d9e6e6bd4b28cac62d56081860a6",
+    "app/services/calendar_voice.py": "1bda55d0a1dca33ea46d2759c46448d1c7b721ecf1e9ef66ed52ed6d0acac38d"
+  }
+}

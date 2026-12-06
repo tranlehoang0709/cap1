@@ -1,0 +1,1896 @@
+{
+  "milestone": "31L.10D.2",
+  "recorded_at": "2026-12-06T05:13:52.122142+00:00",
+  "status": "PASS_NATIVE_CORE_CRUD_FIXTURE; XIAOZHI_E2E_PENDING",
+  "reuse": "Existing Provider/Required/Registry/Semantic Bridge/Calendar normalization/Planning Engine/saved-plan confirmation/receipt/readback. No new engine/router/classifier.",
+  "root_causes": [
+    "Native schema exposed internal Temporal (raw/date/time) and allocator schedule structures; now quoted dates and minimal period facts, converted/validated on Server.",
+    "Missing model boundaries/counts were not recovered from unambiguous user evidence; one day was incorrectly reused as both range ends.",
+    "A repeated range end in deadline shortened the date-range by one day. Only independently verified duplicate range-end evidence is projected back to end; separate deadline remains.",
+    "Equivalent target_query/reference_text aliases were treated as conflicts; an explicit reference name required an unnecessary prior read.",
+    "Scope/session evidence was required twice. Existing cancellation parser and grounded scope already verify scope/number; quoted clock facts reuse Calendar parser. A quoted query alias is only a lookup candidate; verified totals can be projected out of a paraphrased scope field.",
+    "Calendar clarification user-evidence boundary was not used by Planning. It is now shared; assistant statements never become user facts or execution evidence."
+  ],
+  "tests": {
+    "python_passed": 153,
+    "python_exit_code": 0,
+    "safety_xfail": 3,
+    "backend": "82 PASS / 12 suites + build PASS reused from D.1; no Backend source change or full regression in D.2",
+    "python_compile": {
+      "status": "PASS",
+      "exit_code": 0,
+      "source_sha256": {
+        "app/personal_assistant/tool_registry.py": "832cbf7e8cdf58bef6ccf48ed0c133a6ee7f36c5dd0def4ba31271a602308422",
+        "app/personal_assistant/planning_semantic.py": "2585d18c7a5a86abec17b8f5c6f4bb760f3fa94a946c0dd6cf61d07c3969e47f",
+        "app/services/planning_voice.py": "9d8f37e1a8a3130d2a65cf9d62fbf5806764d9e6e6bd4b28cac62d56081860a6",
+        "app/services/calendar_voice.py": "1bda55d0a1dca33ea46d2759c46448d1c7b721ecf1e9ef66ed52ed6d0acac38d"
+      }
+    }
+  },
+  "acceptance": [
+    {
+      "feature": "CREATE đầy đủ",
+      "status": "PASS_NATIVE_E2E_FIXTURE",
+      "evidence": "native-crud.json + native-cancel.json + plan15-mysql.json: plan 15, 5 sessions, actual model call, confirmation, committed result/readback"
+    },
+    {
+      "feature": "CREATE nhiều lượt + đúng khoảng ngày",
+      "status": "PASS_NATIVE_E2E_FIXTURE",
+      "evidence": "native-final.json: real captured clarification history restored; NEW actual Gemma call, proposal, fixture confirmation and Backend/MySQL. History restoration alone is not an E2E pass."
+    },
+    {
+      "feature": "READ danh sách / buổi / tiến độ / deadline / buổi tiếp theo",
+      "status": "PASS_GEMMA_RUNTIME_READ",
+      "evidence": "31L.10D.1 list baseline; native-crud-resume.json sessions; native-remaining.json progress/deadline/next_session. A default summary does contain actual progress; next_session is checked separately."
+    },
+    {
+      "feature": "UPDATE deadline, giữ lịch",
+      "status": "PASS_NATIVE_E2E_FIXTURE",
+      "evidence": "native-crud-resume.json: immediate receipt SUCCESS, end_date=2027-01-20; sessions unchanged"
+    },
+    {
+      "feature": "UPDATE tên",
+      "status": "PASS_NATIVE_E2E_FIXTURE",
+      "evidence": "native-final.json: rename, immediate receipt and field assertions/readback"
+    },
+    {
+      "feature": "UPDATE ngày bắt đầu",
+      "status": "PASS_NATIVE_E2E_FIXTURE",
+      "evidence": "native-final.json: start_day, immediate receipt and field assertions/readback"
+    },
+    {
+      "feature": "UPDATE một buổi",
+      "status": "PASS_NATIVE_E2E_FIXTURE",
+      "evidence": "native-final.json: session_time, immediate receipt and field assertions/readback"
+    },
+    {
+      "feature": "UPDATE tăng số buổi",
+      "status": "PASS_NATIVE_E2E_FIXTURE",
+      "evidence": "native-final.json: increase, immediate receipt and field assertions/readback"
+    },
+    {
+      "feature": "UPDATE giảm số buổi",
+      "status": "PASS_NATIVE_E2E_FIXTURE",
+      "evidence": "native-final.json: decrease, immediate receipt and field assertions/readback"
+    },
+    {
+      "feature": "DELETE một buổi",
+      "status": "PASS_NATIVE_E2E_FIXTURE",
+      "evidence": "native-final.json: cancel_session, immediate receipt and field assertions/readback"
+    },
+    {
+      "feature": "DELETE phần còn lại",
+      "status": "PASS_NATIVE_E2E_FIXTURE",
+      "evidence": "native-final.json: cancel_remaining, immediate receipt and field assertions/readback"
+    },
+    {
+      "feature": "Sắp xếp lại lịch",
+      "status": "PASS_NATIVE_E2E_FIXTURE",
+      "evidence": "native-remaining.json: actual plan_update_proposal, confirmation, receipt and linked session readback"
+    },
+    {
+      "feature": "Nhắc 3 ngày/1 ngày; hủy reminder liên quan",
+      "status": "PASS_TEST + PASS_INTEGRATION_STORAGE",
+      "evidence": "D.1 shared deadline-warning tests/integration; plan15/16/17 reminder/delivery readback. Actual proactive WEB/VOICE delivery NOT TESTED."
+    },
+    {
+      "feature": "3 buổi bỏ lỡ; >30% xung đột; progress/completed preservation",
+      "status": "PASS_TEST + REUSED_INTEGRATION",
+      "evidence": "D.1 tests and real fixtures 12/14 reused; no Backend rule change in D.2. No invented delivery PASS."
+    },
+    {
+      "feature": "Xiaozhi",
+      "status": "XIAOZHI_E2E_PENDING",
+      "evidence": "Stopped development services were restored from the workspace after tests. No real-device Planning acceptance or active write-grant READY claim."
+    }
+  ],
+  "source_totals": {
+    "production": {
+      "added": 152,
+      "deleted": 38
+    },
+    "test": {
+      "added": 194,
+      "deleted": 0
+    },
+    "policy": {
+      "added": 1,
+      "deleted": 1
+    }
+  },
+  "changes": [
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+      "kind": "production",
+      "added": 121,
+      "deleted": 32,
+      "first_changed_line": 259,
+      "functions": [
+        {
+          "name": "native_tool_definitions",
+          "line": 215
+        },
+        {
+          "name": "native_tool_analysis",
+          "line": 416
+        }
+      ],
+      "sha256": "832cbf7e8cdf58bef6ccf48ed0c133a6ee7f36c5dd0def4ba31271a602308422"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning_semantic.py",
+      "kind": "production",
+      "added": 11,
+      "deleted": 0,
+      "first_changed_line": 187,
+      "functions": [
+        {
+          "name": "_dates",
+          "line": 157
+        }
+      ],
+      "sha256": "2585d18c7a5a86abec17b8f5c6f4bb760f3fa94a946c0dd6cf61d07c3969e47f"
+    },
+    {
+      "file": "AI_SERVER/app/services/planning_voice.py",
+      "kind": "production",
+      "added": 8,
+      "deleted": 1,
+      "first_changed_line": 71,
+      "functions": [
+        {
+          "name": "PlanningVoiceFlow._native_operation",
+          "line": 58
+        }
+      ],
+      "sha256": "9d8f37e1a8a3130d2a65cf9d62fbf5806764d9e6e6bd4b28cac62d56081860a6"
+    },
+    {
+      "file": "AI_SERVER/app/services/calendar_voice.py",
+      "kind": "production",
+      "added": 12,
+      "deleted": 5,
+      "first_changed_line": 1980,
+      "functions": [
+        {
+          "name": "CalendarVoiceWorkflow.saved_plan_cancellation_fields",
+          "line": 1981
+        },
+        {
+          "name": "CalendarVoiceWorkflow.start_saved_plan_cancellation",
+          "line": 1997
+        }
+      ],
+      "sha256": "1bda55d0a1dca33ea46d2759c46448d1c7b721ecf1e9ef66ed52ed6d0acac38d"
+    },
+    {
+      "file": "AI_SERVER/tests/test_native_planning_31l10d2.py",
+      "kind": "test",
+      "added": 194,
+      "deleted": 0,
+      "first_changed_line": 1,
+      "functions": [
+        {
+          "name": "test_planning_wire_dates_are_quotes_not_internal_temporal_objects",
+          "line": 6
+        },
+        {
+          "name": "test_quoted_dates_normalize_on_server_and_keep_total_distinct_from_frequency",
+          "line": 18
+        },
+        {
+          "name": "test_sparse_contract_still_rejects_invented_or_unquoted_facts",
+          "line": 33
+        },
+        {
+          "name": "test_native_vietnamese_day_words_reuse_calendar_reference_year",
+          "line": 39
+        },
+        {
+          "name": "test_missing_native_boundary_reuses_unambiguous_user_date_range",
+          "line": 45
+        },
+        {
+          "name": "test_a_single_start_day_does_not_invent_an_end_date",
+          "line": 52
+        },
+        {
+          "name": "test_an_explicit_owned_name_in_reference_field_is_resolved_without_prior_read",
+          "line": 58
+        },
+        {
+          "name": "test_an_explicit_owned_name_in_reference_field_is_resolved_without_prior_read.run",
+          "line": 65
+        },
+        {
+          "name": "test_an_explicit_owned_name_in_reference_field_is_resolved_without_prior_read.run.Backend.execute",
+          "line": 67
+        },
+        {
+          "name": "test_cancel_scope_paraphrase_needs_independent_existing_workflow_evidence",
+          "line": 79
+        },
+        {
+          "name": "test_paraphrase_does_not_expand_single_session_or_conditional_cancellation",
+          "line": 93
+        },
+        {
+          "name": "test_omitted_scope_quote_can_only_be_recovered_from_existing_scope_parser",
+          "line": 99
+        },
+        {
+          "name": "test_planning_after_clarification_reuses_only_authenticated_user_words",
+          "line": 105
+        },
+        {
+          "name": "test_a_duplicated_range_end_is_not_a_separate_exclusive_deadline",
+          "line": 130
+        },
+        {
+          "name": "test_a_separately_stated_deadline_remains_authoritative",
+          "line": 138
+        },
+        {
+          "name": "test_duplicate_selector_aliases_are_one_target_but_conflicting_names_are_rejected",
+          "line": 145
+        },
+        {
+          "name": "test_session_scope_is_already_number_evidence_and_calendar_owns_clock_normalization",
+          "line": 155
+        },
+        {
+          "name": "test_update_omitted_total_uses_the_existing_grounded_count_normalizer",
+          "line": 164
+        },
+        {
+          "name": "test_native_session_delete_can_reuse_existing_scope_and_number_evidence",
+          "line": 169
+        },
+        {
+          "name": "test_count_change_in_scope_field_uses_only_the_verified_total_from_user",
+          "line": 180
+        },
+        {
+          "name": "test_mutation_query_alias_is_only_a_grounded_lookup_candidate",
+          "line": 188
+        }
+      ],
+      "sha256": "10a66c35382b9733939f8ecdd5b3a5c8564d260a93767b4c04dc1cfecf71cb69"
+    },
+    {
+      "file": "AGENTS.md",
+      "kind": "policy",
+      "added": 1,
+      "deleted": 1,
+      "first_changed_line": 17,
+      "functions": [],
+      "sha256": "ce9b550ae5894ece0f527e76ab70abdab8fca65123f85a8f4ff85c9dfb576581"
+    }
+  ],
+  "runtime": {
+    "listeners": [
+      {
+        "port": 8001,
+        "pid": 17840,
+        "started": "2026-12-06T05:03:04.4879763Z"
+      },
+      {
+        "port": 43000,
+        "pid": 10660,
+        "started": "2026-12-06T05:08:12.9133749Z"
+      },
+      {
+        "port": 43316,
+        "pid": 20180,
+        "started": "2026-12-06T05:08:10.6452956Z"
+      },
+      {
+        "port": 48002,
+        "pid": 9284,
+        "started": "2026-12-06T05:08:16.0320194Z"
+      },
+      {
+        "port": 48081,
+        "pid": 14700,
+        "started": "2026-12-06T05:08:23.8276766Z"
+      }
+    ],
+    "readiness": [
+      {
+        "url": "http://127.0.0.1:8001/health",
+        "status": 200
+      },
+      {
+        "url": "http://127.0.0.1:43000/health",
+        "status": 200
+      },
+      {
+        "url": "http://127.0.0.1:48002/ready",
+        "status": 200
+      }
+    ],
+    "note": "Stopped development services restored using existing launcher and datadir after integration; default expired grant configuration restored. AI is a fresh workspace process; no Xiaozhi E2E or active write permission claimed."
+  },
+  "authorization": {
+    "scope": "planning.commit only; owner 9/device 6, authenticated session. Finite fixture test batches; no production grant. No manual per-payload bypass.",
+    "final_state": {
+      "level": "Read authorization verification; no mutation",
+      "cases": [],
+      "title": "FixturePlanning4d9642",
+      "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+      "catalog": [
+        "schedule_query",
+        "memory_query",
+        "task_query",
+        "task_progress_query",
+        "task_unfinished_query",
+        "reminder_query",
+        "planning_query",
+        "plan_create_proposal",
+        "plan_update_proposal",
+        "plan_delete_proposal",
+        "reporting_query",
+        "memory_create_proposal",
+        "memory_update_proposal",
+        "memory_delete_proposal",
+        "event_create_proposal",
+        "event_update_proposal",
+        "event_delete_proposal",
+        "conversation_reply",
+        "clarification_request",
+        "unsupported_request"
+      ],
+      "http_failures": [
+        {
+          "path": "/internal/tool-execution/tasks/plan-update-prepare",
+          "status": 403,
+          "code": "FORBIDDEN",
+          "message": "Planning development scope not granted"
+        }
+      ],
+      "status": "PASS_GRANT_REVOKED"
+    }
+  },
+  "protected_data": {
+    "tables": 37,
+    "checks": {
+      "schema_hash": true,
+      "protected_event_hash": true,
+      "protected_plan10_hash": true
+    },
+    "before": {
+      "tables": 37,
+      "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+      "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b",
+      "protected_plan10_hash": "c6e3f261974d6c688608bac93ac9e15104e6f8075c0d25fce50d773560d9256b"
+    },
+    "after": {
+      "tables": 37,
+      "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+      "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b",
+      "protected_plan10_hash": "c6e3f261974d6c688608bac93ac9e15104e6f8075c0d25fce50d773560d9256b"
+    }
+  },
+  "native_calls": [
+    {
+      "evidence": "native-cancel-20261206T040837.json",
+      "case": "cancel",
+      "input": "Hủy phần còn lại của kế hoạch FixturePlanningc485ee, giữ nguyên các buổi đã hoàn thành.",
+      "expected": "plan_delete_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4069, output_tokens=63, total_tokens=4132)",
+      "calls": [
+        {
+          "name": "plan_delete_proposal",
+          "arguments": {
+            "cancel_scope": "remaining",
+            "query": "Hủy phần còn lại của kế hoạch FixturePlanningc485ee, giữ nguyên các buổi đã hoàn thành.",
+            "target_query": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 52780.93
+    },
+    {
+      "evidence": "native-cancel.json",
+      "case": "cancel",
+      "input": "Hủy phần còn lại của kế hoạch FixturePlanningc485ee, giữ nguyên các buổi đã hoàn thành.",
+      "expected": "plan_delete_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4069, output_tokens=54, total_tokens=4123)",
+      "calls": [
+        {
+          "name": "plan_delete_proposal",
+          "arguments": {
+            "cancel_scope": "remaining",
+            "query": "Hủy phần còn lại của kế hoạch FixturePlanningc485ee",
+            "target_query": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Hủy phần còn lại của kế hoạch FixturePlanningc485ee? Giữ 0 buổi đã xong. Hủy 5 buổi, 5 việc, 5 lịch và 4 nhắc nhở liên quan.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 55315.25
+    },
+    {
+      "evidence": "native-crud-20261206T035918.json",
+      "case": "create",
+      "input": "Lập kế hoạch FixturePlanning07fba8 5 buổi, mỗi buổi 45 phút, chỉ buổi tối, từ ngày 10/01/2027 đến ngày 16/01/2027",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4097, output_tokens=116, total_tokens=4213)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 45,
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "EVENING",
+              "required_period_evidence": "chỉ buổi tối"
+            },
+            "query": "Lập kế hoạch FixturePlanning07fba8",
+            "session_count": 5,
+            "start": "10/01/2027",
+            "target_query": "FixturePlanning07fba8",
+            "title": "FixturePlanning07fba8"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Kế hoạch kết thúc ngày nào?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [
+          "end_date"
+        ],
+        "blockers": [],
+        "slots": 0,
+        "feasible": false
+      },
+      "elapsed_ms": 57857.3
+    },
+    {
+      "evidence": "native-crud-resume.json",
+      "case": "query",
+      "input": "Cho tôi xem các buổi của kế hoạch FixturePlanningc485ee.",
+      "expected": "planning_query",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4061, output_tokens=47, total_tokens=4108)",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "attribute": "sessions",
+            "query": "các buổi của kế hoạch FixturePlanningc485ee",
+            "target_query": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "FixturePlanningc485ee, buổi 1: FixturePlanningc485ee, 10/01/2027 18:00 đến 10/01/2027 18:45, pending; FixturePlanningc485ee, buổi 2: FixturePlanningc485ee, 11/01/2027 18:00 đến 11/01/2027 18:45, pending; FixturePlanningc485ee, buổi 3: FixturePlanningc485ee, 12/01/2027 18:00 đến 12/01/2027 18:45, pending; FixturePlanningc485ee, buổi 4: FixturePlanningc485ee, 13/01/2027 18:00 đến 13/01/2027 18:45, pending; FixturePlanningc485ee, buổi 5: FixturePlanningc485ee, 14/01/2027 18:00 đến 14/01/2027 18:45, pending",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 50222.2
+    },
+    {
+      "evidence": "native-crud-resume.json",
+      "case": "deadline",
+      "input": "Đổi ngày kết thúc kế hoạch FixturePlanningc485ee sang ngày 20/01/2027.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4073, output_tokens=40, total_tokens=4113)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "deadline": "20/01/2027",
+            "reference_text": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanningc485ee: ngày kết thúc thành 2027-01-20. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 49897.58
+    },
+    {
+      "evidence": "native-crud-resume.json",
+      "case": "cancel",
+      "input": "Hủy phần còn lại của kế hoạch FixturePlanningc485ee, giữ nguyên các buổi đã hoàn thành.",
+      "expected": "plan_delete_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4069, output_tokens=53, total_tokens=4122)",
+      "calls": [
+        {
+          "name": "plan_delete_proposal",
+          "arguments": {
+            "cancel_scope": "remaining",
+            "query": "FixturePlanningc485ee",
+            "scope_text": "remaining",
+            "target_query": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 50686.27
+    },
+    {
+      "evidence": "native-crud.json",
+      "case": "create",
+      "input": "Lập kế hoạch FixturePlanningc485ee 5 buổi, mỗi buổi 45 phút, chỉ buổi tối, từ ngày 10/01/2027 đến ngày 16/01/2027",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4097, output_tokens=118, total_tokens=4215)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 45,
+            "period_text": "từ ngày 10/01/2027 đến ngày 16/01/2027",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "EVENING",
+              "required_period_evidence": "chỉ buổi tối"
+            },
+            "session_count": 5,
+            "target_query": "FixturePlanningc485ee",
+            "title": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "FixturePlanningc485ee · Bản dự thảo 1 · 5/5 buổi\n10/01 18:00–18:45 · FixturePlanningc485ee (45 phút)\n11/01 18:00–18:45 · FixturePlanningc485ee (45 phút)\n12/01 18:00–18:45 · FixturePlanningc485ee (45 phút)\n13/01 18:00–18:45 · FixturePlanningc485ee (45 phút)\n14/01 18:00–18:45 · FixturePlanningc485ee (45 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 58400.07
+    },
+    {
+      "evidence": "native-crud.json",
+      "case": "query",
+      "input": "Kế hoạch FixturePlanningc485ee có những buổi thực hiện nào?",
+      "expected": "planning_query",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4062, output_tokens=23, total_tokens=4085)",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "reference_text": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Bạn hãy chọn kế hoạch trong danh sách vừa xem hoặc nêu rõ tên kế hoạch.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 48917.44
+    },
+    {
+      "evidence": "native-crud.json",
+      "case": "update_deadline",
+      "input": "Đổi ngày kết thúc kế hoạch FixturePlanningc485ee sang ngày 20/01/2027",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4072, output_tokens=40, total_tokens=4112)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "deadline": "20/01/2027",
+            "reference_text": "FixturePlanningc485ee"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn hãy chọn kế hoạch trong danh sách vừa xem hoặc nêu rõ tên kế hoạch.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 49353.79
+    },
+    {
+      "evidence": "native-final-resume-20261206T044726.json",
+      "case": "decrease",
+      "input": "Thay đổi tổng số buổi của kế hoạch FixturePlanningb74f2fMoi thành 3 buổi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4068, output_tokens=39, total_tokens=4107)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "scope_text": "to 3 sessions",
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 50450.71
+    },
+    {
+      "evidence": "native-final-resume-20261206T045509.json",
+      "case": "decrease",
+      "input": "Thay đổi tổng số buổi của kế hoạch FixturePlanningb74f2fMoi thành 3 buổi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4068, output_tokens=41, total_tokens=4109)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "query": "FixturePlanningb74f2fMoi",
+            "scope_text": "entire plan",
+            "session_count": 3
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn muốn thao tác với kế hoạch nào?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 47805.12
+    },
+    {
+      "evidence": "native-final-resume.json",
+      "case": "decrease",
+      "input": "Thay đổi tổng số buổi của kế hoạch FixturePlanningb74f2fMoi thành 3 buổi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4068, output_tokens=32, total_tokens=4100)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "query": "FixturePlanningb74f2fMoi",
+            "session_count": 3
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanningb74f2fMoi:  tổng số buổi thành 3; thêm 0, bỏ 1 buổi chưa có tiến độ. Giữ nguyên các buổi đã làm.. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 45662.73,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "evidence": "native-final-resume.json",
+      "case": "cancel_session",
+      "input": "Hủy buổi thứ 2 của kế hoạch FixturePlanningb74f2fMoi.",
+      "expected": "plan_delete_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4065, output_tokens=36, total_tokens=4101)",
+      "calls": [
+        {
+          "name": "plan_delete_proposal",
+          "arguments": {
+            "cancel_scope": "session",
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Hủy buổi 2 của kế hoạch FixturePlanningb74f2fMoi? Giữ 0 buổi đã xong. Hủy 1 buổi, 1 việc, 1 lịch và 4 nhắc nhở liên quan.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 49151.61,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "evidence": "native-final-resume.json",
+      "case": "cancel_remaining",
+      "input": "Hủy phần còn lại của kế hoạch FixturePlanningb74f2fMoi, giữ các buổi đã hoàn thành.",
+      "expected": "plan_delete_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4071, output_tokens=68, total_tokens=4139)",
+      "calls": [
+        {
+          "name": "plan_delete_proposal",
+          "arguments": {
+            "cancel_scope": "remaining",
+            "query": "Hủy phần còn lại của kế hoạch FixturePlanningb74f2fMoi, giữ các buổi đã hoàn thành.",
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Hủy phần còn lại của kế hoạch FixturePlanningb74f2fMoi? Giữ 0 buổi đã xong. Hủy 2 buổi, 2 việc, 2 lịch và 6 nhắc nhở liên quan.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 56087.36,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "evidence": "native-final.json",
+      "case": "create",
+      "input": "Vậy lập kế hoạch tên FixturePlanningb74f2f với mục tiêu học tiếng Anh, từ ngày 08/02/2027 đến ngày 14/02/2027.",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4267, output_tokens=116, total_tokens=4383)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "deadline": "14/02/2027",
+            "goal": "học tiếng Anh",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "query": "FixturePlanningb74f2f",
+            "session_count": 3,
+            "start": "08/02/2027",
+            "title": "FixturePlanningb74f2f"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "học tiếng Anh · Bản dự thảo 1 · 3/3 buổi\n08/02 14:00–14:30 · học tiếng Anh (30 phút)\n09/02 14:00–14:30 · học tiếng Anh (30 phút)\n10/02 14:00–14:30 · học tiếng Anh (30 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 65147.36
+    },
+    {
+      "evidence": "native-final.json",
+      "case": "rename",
+      "input": "Đổi tên kế hoạch FixturePlanningb74f2f thành FixturePlanningb74f2fMoi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4071, output_tokens=350, total_tokens=4421)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "reference_text": "FixturePlanningb74f2f",
+            "title": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanningb74f2f: tên thành FixturePlanningb74f2fMoi. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 85180.11,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "evidence": "native-final.json",
+      "case": "start_day",
+      "input": "Đổi ngày bắt đầu kế hoạch FixturePlanningb74f2fMoi sang ngày 09/02/2027.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4076, output_tokens=43, total_tokens=4119)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "start": "09/02/2027",
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanningb74f2fMoi: ngày bắt đầu thành 2027-02-09. Ảnh hưởng 3 buổi và 3 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 54429.64,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "evidence": "native-final.json",
+      "case": "session_time",
+      "input": "Dời buổi thứ 2 của kế hoạch FixturePlanningb74f2fMoi vào ngày 12/02/2027 từ 16:00 đến 16:30.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4092, output_tokens=64, total_tokens=4156)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "period_text": "12/02/2027",
+            "scope_text": "buổi thứ 2",
+            "session_number": 2,
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanningb74f2fMoi: buổi 2 ngày 12/02/2027, từ 16:00 đến 16:30. Ảnh hưởng 1 buổi và 1 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 56824.69,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "evidence": "native-final.json",
+      "case": "increase",
+      "input": "Tăng kế hoạch FixturePlanningb74f2fMoi lên tổng cộng 4 buổi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4066, output_tokens=55, total_tokens=4121)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "query": "Tăng kế hoạch FixturePlanningb74f2fMoi lên tổng cộng 4 buổi.",
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanningb74f2fMoi:  tổng số buổi thành 4; thêm 1, bỏ 0 buổi chưa có tiến độ. Giữ nguyên các buổi đã làm. Buổi bổ sung: ngày 9 tháng 2 năm 2027, từ 14 giờ 30 phút đến 15 giờ. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 55240.45,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "evidence": "native-final.json",
+      "case": "decrease",
+      "input": "Giảm kế hoạch FixturePlanningb74f2fMoi còn tổng cộng 3 buổi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4066, output_tokens=45, total_tokens=4111)",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "query": "FixturePlanningb74f2fMoi",
+            "target_query": "FixturePlanningb74f2fMoi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Kế hoạch FixturePlanningb74f2fMoi: 0/4 buổi hoàn thành, tiến độ 0%, hạn 2027-02-14.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 54752.9
+    },
+    {
+      "evidence": "native-multiturn-20261206T041148.json",
+      "case": "create_missing",
+      "input": "Lập kế hoạch FixturePlanning5d9920 từ ngày 20/01/2027 đến ngày 26/01/2027, chỉ buổi chiều.",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4088, output_tokens=85, total_tokens=4173)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "period_text": "từ ngày 20/01/2027 đến ngày 26/01/2027",
+            "planning": {
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "target_query": "FixturePlanning5d9920"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 54183.29
+    },
+    {
+      "evidence": "native-multiturn-20261206T041359.json",
+      "case": "create_missing",
+      "input": "Tôi muốn lập một kế hoạch mới tên FixturePlanning487591, tổng cộng 3 buổi, chỉ buổi chiều, từ ngày 20/01/2027 đến ngày 26/01/2027.",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4099, output_tokens=130, total_tokens=4229)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "deadline": "26/01/2027",
+            "period_text": "từ ngày 20/01/2027 đến ngày 26/01/2027",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "session_count": 3,
+            "target_query": "FixturePlanning487591",
+            "title": "FixturePlanning487591"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "FixturePlanning487591 · Bản dự thảo 1 · 3/3 buổi\n20/01 14:00–14:30 · FixturePlanning487591 (30 phút đề xuất)\n21/01 14:00–14:30 · FixturePlanning487591 (30 phút đề xuất)\n25/01 14:00–14:30 · FixturePlanning487591 (30 phút đề xuất)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 59576.82
+    },
+    {
+      "evidence": "native-multiturn-20261206T041837.json",
+      "case": "create_missing",
+      "input": "Tôi muốn lập một kế hoạch mới tên FixturePlanningfee4b5, tổng cộng 3 buổi, mỗi buổi 30 phút, chỉ buổi chiều.",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4077, output_tokens=731, total_tokens=4808)",
+      "calls": [
+        {
+          "name": "clarification_request",
+          "arguments": {
+            "text": "Để lập kế hoạch này, bạn vui lòng cho tôi biết kế hoạch này sẽ bắt đầu vào khi nào và mục tiêu của kế hoạch \"FixturePlanningfee4b5\" là gì được không?"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "clarification_request",
+          "reply": "Để lập kế hoạch này, bạn vui lòng cho tôi biết kế hoạch này sẽ bắt đầu vào khi nào và mục tiêu của kế hoạch \"FixturePlanningfee4b5\" là gì được không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 117752.53
+    },
+    {
+      "evidence": "native-multiturn.json",
+      "case": "supplement_dates",
+      "input": "Mục tiêu học tiếng Anh, từ ngày 20/01/2027 đến ngày 26/01/2027.",
+      "expected": "pending_response|plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4253, output_tokens=140, total_tokens=4393)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "deadline": "26/01/2027",
+            "duration_minutes": 30,
+            "goal": "học tiếng Anh",
+            "period_text": "từ ngày 20/01/2027 đến ngày 26/01/2027",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "session_count": 3,
+            "target_query": "FixturePlanningfee4b5",
+            "title": "FixturePlanningfee4b5"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "học tiếng Anh · Bản dự thảo 1 · 3/3 buổi\n20/01 14:00–14:30 · học tiếng Anh (30 phút)\n21/01 14:00–14:30 · học tiếng Anh (30 phút)\n25/01 14:00–14:30 · học tiếng Anh (30 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 61732.83
+    },
+    {
+      "evidence": "native-multiturn.json",
+      "case": "query_summary",
+      "input": "Cho tôi xem chi tiết của kế hoạch FixturePlanningfee4b5.",
+      "expected": "planning_query",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4567, output_tokens=63, total_tokens=4630)",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "period_text": "từ ngày 20/01/2027 đến ngày 26/01/2027",
+            "query": "chi tiết",
+            "target_query": "FixturePlanningfee4b5"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 58279.24
+    },
+    {
+      "evidence": "native-planning-31l10d2-20261206T034040.json",
+      "case": "create",
+      "input": "Lập kế hoạch tên FixturePlanning5b7fca, mục tiêu học đàn 3 buổi, mỗi buổi 30 phút, chỉ buổi chiều, từ ngày 28/12/2026 đến ngày 30/12/2026.",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4206, output_tokens=580, total_tokens=4786)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 30,
+            "end": "30/12/2026",
+            "goal": "học đàn",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "từ ngày 28/12/2026 đến ngày 30/12/2026",
+              "required_window": "chỉ buổi chiều"
+            },
+            "session_count": 3,
+            "start": "28/12/2026",
+            "title": "FixturePlanning5b7fca"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 106029.12
+    },
+    {
+      "evidence": "native-planning-31l10d2.json",
+      "case": "create",
+      "input": "Lập kế hoạch tên FixturePlanningd77b38, mục tiêu học đàn 3 buổi, mỗi buổi 30 phút, chỉ buổi chiều, từ ngày 28/12/2026 đến ngày 30/12/2026.",
+      "expected": "plan_create_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4105, output_tokens=134, total_tokens=4239)",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "deadline": "30/12/2026",
+            "duration_minutes": 30,
+            "end": "30/12/2026",
+            "goal": "học đàn",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "session_count": 3,
+            "start": "28/12/2026",
+            "target_query": "FixturePlanningd77b38",
+            "title": "Học đàn"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "học đàn · Bản dự thảo 1 · 3/3 buổi\n28/12 14:00–14:30 · học đàn (30 phút)\n28/12 14:30–15:00 · học đàn (30 phút)\n29/12 14:00–14:30 · học đàn (30 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 3,
+        "feasible": true
+      },
+      "elapsed_ms": 63843.67
+    },
+    {
+      "evidence": "native-remaining.json",
+      "case": "query_progress",
+      "input": "Cho tôi xem tiến độ của kế hoạch FixturePlanningfee4b5.",
+      "expected": "planning_query",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4060, output_tokens=22, total_tokens=4082)",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "target_query": "FixturePlanningfee4b5"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Kế hoạch FixturePlanningfee4b5: 0/3 buổi hoàn thành, tiến độ 0%, hạn 2027-01-25.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 47531.55,
+      "acceptance": "PASS_NATIVE_READ"
+    },
+    {
+      "evidence": "native-remaining.json",
+      "case": "query_deadline",
+      "input": "Cho tôi xem hạn kết thúc của kế hoạch FixturePlanningfee4b5.",
+      "expected": "planning_query",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4061, output_tokens=28, total_tokens=4089)",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "attribute": "deadline",
+            "target_query": "FixturePlanningfee4b5"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Kế hoạch FixturePlanningfee4b5, hạn kết thúc 2027-01-25.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 48899.76,
+      "acceptance": "PASS_NATIVE_READ"
+    },
+    {
+      "evidence": "native-remaining.json",
+      "case": "query_next_session",
+      "input": "Cho tôi xem buổi tiếp theo của kế hoạch FixturePlanningfee4b5.",
+      "expected": "planning_query",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4061, output_tokens=30, total_tokens=4091)",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "attribute": "next_session",
+            "target_query": "FixturePlanningfee4b5"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "FixturePlanningfee4b5, buổi 1: học tiếng Anh, 20/01/2027 14:00 đến 20/01/2027 14:30, pending",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 48891.09,
+      "acceptance": "PASS_NATIVE_READ"
+    },
+    {
+      "evidence": "native-remaining.json",
+      "case": "rename",
+      "input": "Đổi tên kế hoạch FixturePlanningfee4b5 thành FixturePlanningfee4b5Moi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4067, output_tokens=50, total_tokens=4117)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "reference_text": "FixturePlanningfee4b5",
+            "target_query": "FixturePlanningfee4b5",
+            "title": "FixturePlanningfee4b5Moi"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 51096.33
+    },
+    {
+      "evidence": "native-remaining.json",
+      "case": "start_day",
+      "input": "Đổi ngày bắt đầu kế hoạch FixturePlanningfee4b5 sang ngày 21/01/2027.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4072, output_tokens=46, total_tokens=4118)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "reference_text": "FixturePlanningfee4b5",
+            "reschedule_requested": true,
+            "start": "21/01/2027"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Có buổi hoặc công việc nằm sau ngày kết thúc mới. Bạn muốn chọn ngày khác hay dời các buổi đó?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 50966.22
+    },
+    {
+      "evidence": "native-remaining.json",
+      "case": "session_time",
+      "input": "Dời buổi thứ 2 của kế hoạch FixturePlanningfee4b5 vào ngày 24/01/2027 từ 16 giờ đến 16 giờ 30 chiều.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4088, output_tokens=42, total_tokens=4130)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "scope_text": "buổi thứ 2",
+            "session_number": 2,
+            "target_query": "FixturePlanningfee4b5"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 52314.39
+    },
+    {
+      "evidence": "native-remaining.json",
+      "case": "increase",
+      "input": "Tăng kế hoạch FixturePlanningfee4b5 lên tổng cộng 4 buổi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4062, output_tokens=47, total_tokens=4109)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "query": "Tăng kế hoạch FixturePlanningfee4b5 lên tổng cộng 4 buổi.",
+            "target_query": "FixturePlanningfee4b5"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn muốn thay đổi tên, deadline hay lịch thực hiện nào?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 51612.3
+    },
+    {
+      "evidence": "native-remaining.json",
+      "case": "decrease",
+      "input": "Giảm kế hoạch FixturePlanningfee4b5 còn tổng cộng 3 buổi.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4062, output_tokens=47, total_tokens=4109)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "query": "Giảm kế hoạch FixturePlanningfee4b5 còn tổng cộng 3 buổi.",
+            "target_query": "FixturePlanningfee4b5"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn muốn thay đổi tên, deadline hay lịch thực hiện nào?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 52492.97
+    },
+    {
+      "evidence": "native-remaining.json",
+      "case": "reschedule",
+      "input": "Xếp lại kế hoạch FixturePlanningfee4b5 vào buổi tối.",
+      "expected": "plan_update_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4060, output_tokens=41, total_tokens=4101)",
+      "calls": [
+        {
+          "name": "plan_update_proposal",
+          "arguments": {
+            "period_text": "buổi tối",
+            "reschedule_requested": true,
+            "target_query": "FixturePlanningfee4b5"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Cập nhật kế hoạch FixturePlanningfee4b5: xếp lại 3 buổi từ 20/01/2027 đến 25/01/2027. Ảnh hưởng 3 buổi và 3 công việc. Bạn có đồng ý lưu không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 50732.07,
+      "acceptance": "PASS_NATIVE_EXECUTION"
+    },
+    {
+      "evidence": "native-remaining.json",
+      "case": "cancel_session",
+      "input": "Hủy buổi thứ 2 của kế hoạch FixturePlanningfee4b5.",
+      "expected": "plan_delete_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4061, output_tokens=38, total_tokens=4099)",
+      "calls": [
+        {
+          "name": "plan_delete_proposal",
+          "arguments": {
+            "cancel_scope": "session",
+            "reference_text": "FixturePlanningfee4b5",
+            "session_number": 2
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 51635.04
+    },
+    {
+      "evidence": "native-remaining.json",
+      "case": "cancel_remaining",
+      "input": "Hủy phần còn lại của kế hoạch FixturePlanningfee4b5, giữ các buổi đã hoàn thành.",
+      "expected": "plan_delete_proposal",
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4067, output_tokens=53, total_tokens=4120)",
+      "calls": [
+        {
+          "name": "plan_delete_proposal",
+          "arguments": {
+            "cancel_scope": "remaining",
+            "reference_text": "FixturePlanningfee4b5",
+            "scope_text": "remaining",
+            "target_query": "FixturePlanningfee4b5"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "elapsed_ms": 55545.69
+    }
+  ],
+  "native_request_count_with_completed_evidence": 38,
+  "request_stage_counts": {
+    "expected_business_tool": 35,
+    "clarification": 1,
+    "different_tool": 2,
+    "validation_error": 10
+  },
+  "final_run": {
+    "initial_status": "FAIL",
+    "resumed_status": "PASS_NATIVE_BACKEND_MYSQL_CRUD_FINAL_RESUMED",
+    "accepted_mutations": [
+      "cancel_remaining",
+      "cancel_session",
+      "decrease",
+      "increase",
+      "rename",
+      "session_time",
+      "start_day"
+    ],
+    "evidence": [
+      "native-final.json",
+      "native-final-resume.json"
+    ]
+  },
+  "stream_metrics": [
+    {
+      "request": "wire-7ad0d438-request.json",
+      "sse": "wire-7ad0d438-sse.txt",
+      "http_headers_ms": 96.08,
+      "first_generation_delta_ms": 47178.97
+    },
+    {
+      "request": "wire-46c13459-request.json",
+      "sse": "wire-46c13459-sse.txt",
+      "http_headers_ms": 77.83,
+      "first_generation_delta_ms": 44540.72
+    },
+    {
+      "request": "wire-f3029d4b-request.json",
+      "sse": "wire-f3029d4b-sse.txt",
+      "http_headers_ms": 78.4,
+      "first_generation_delta_ms": 42917.04
+    },
+    {
+      "request": "wire-105d673e-request.json",
+      "sse": "wire-105d673e-sse.txt",
+      "http_headers_ms": 77.24,
+      "first_generation_delta_ms": 46350.53
+    },
+    {
+      "request": "wire-cb9bfc0b-request.json",
+      "sse": "wire-cb9bfc0b-sse.txt",
+      "http_headers_ms": 80.33,
+      "first_generation_delta_ms": 49919.36
+    },
+    {
+      "request": "wire-2051dbb8-request.json",
+      "sse": "wire-2051dbb8-sse.txt",
+      "http_headers_ms": 85.41,
+      "first_generation_delta_ms": 53693.15
+    },
+    {
+      "request": "wire-748c3596-request.json",
+      "sse": "wire-748c3596-sse.txt",
+      "http_headers_ms": 73.99,
+      "first_generation_delta_ms": 50097.47
+    },
+    {
+      "request": "wire-52157d8b-request.json",
+      "sse": "wire-52157d8b-sse.txt",
+      "http_headers_ms": 75.85,
+      "first_generation_delta_ms": 50650.34
+    },
+    {
+      "request": "wire-b8c1c25e-request.json",
+      "sse": "wire-b8c1c25e-sse.txt",
+      "http_headers_ms": 86.24,
+      "first_generation_delta_ms": 51088.41
+    },
+    {
+      "request": "wire-dc17f5b5-request.json",
+      "sse": "wire-dc17f5b5-sse.txt",
+      "http_headers_ms": 86.55,
+      "first_generation_delta_ms": 50052.71
+    },
+    {
+      "request": "wire-8e0af9df-request.json",
+      "sse": "wire-8e0af9df-sse.txt",
+      "http_headers_ms": 81.22,
+      "first_generation_delta_ms": 51195.72
+    },
+    {
+      "request": "wire-71fbd2f6-request.json",
+      "sse": "wire-71fbd2f6-sse.txt",
+      "http_headers_ms": 74.46,
+      "first_generation_delta_ms": 46836.95
+    },
+    {
+      "request": "wire-bdc3170e-request.json",
+      "sse": "wire-bdc3170e-sse.txt",
+      "http_headers_ms": 73.28,
+      "first_generation_delta_ms": 47454.57
+    },
+    {
+      "request": "wire-0f972751-request.json",
+      "sse": "wire-0f972751-sse.txt",
+      "http_headers_ms": 70.85,
+      "first_generation_delta_ms": 47005.53
+    },
+    {
+      "request": "wire-72f11667-request.json",
+      "sse": "wire-72f11667-sse.txt",
+      "http_headers_ms": 82.7,
+      "first_generation_delta_ms": 48501.17
+    },
+    {
+      "request": "wire-3d8e2109-request.json",
+      "sse": "wire-3d8e2109-sse.txt",
+      "http_headers_ms": 88.43,
+      "first_generation_delta_ms": 52477.2
+    }
+  ],
+  "llama_timings": [
+    {
+      "evidence": "wire-0f972751-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4077,
+      "prompt_ms": 46645.069,
+      "prompt_per_token_ms": 11.44102747117979,
+      "prompt_per_second": 87.40473725100502,
+      "predicted_n": 731,
+      "predicted_ms": 70849.93,
+      "predicted_per_token_ms": 97.05469863013698,
+      "predicted_per_second": 10.303468189735685
+    },
+    {
+      "evidence": "wire-105d673e-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4065,
+      "prompt_ms": 45515.479,
+      "prompt_per_token_ms": 11.196919803198032,
+      "prompt_per_second": 89.31027618098888,
+      "predicted_n": 36,
+      "predicted_ms": 3330.845,
+      "predicted_per_token_ms": 95.16699999999999,
+      "predicted_per_second": 10.50784410562485
+    },
+    {
+      "evidence": "wire-2051dbb8-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4267,
+      "prompt_ms": 52771.756,
+      "prompt_per_token_ms": 12.367414108272792,
+      "prompt_per_second": 80.85764665477495,
+      "predicted_n": 116,
+      "predicted_ms": 11803.598,
+      "predicted_per_token_ms": 102.63998260869565,
+      "predicted_per_second": 9.742791985969024
+    },
+    {
+      "evidence": "wire-3d8e2109-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4567,
+      "prompt_ms": 51792.765,
+      "prompt_per_token_ms": 11.340653601926867,
+      "prompt_per_second": 88.17833919467324,
+      "predicted_n": 63,
+      "predicted_ms": 6370.894,
+      "predicted_per_token_ms": 102.75635483870968,
+      "predicted_per_second": 9.731758211641884
+    },
+    {
+      "evidence": "wire-46c13459-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4068,
+      "prompt_ms": 43708.295,
+      "prompt_per_token_ms": 10.744418633235005,
+      "prompt_per_second": 93.07157828965875,
+      "predicted_n": 41,
+      "predicted_ms": 3813.865,
+      "predicted_per_token_ms": 95.34662499999999,
+      "predicted_per_second": 10.48804821355764
+    },
+    {
+      "evidence": "wire-52157d8b-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4076,
+      "prompt_ms": 49778.573,
+      "prompt_per_token_ms": 12.212603778213934,
+      "prompt_per_second": 81.88262046001198,
+      "predicted_n": 43,
+      "predicted_ms": 4240.764,
+      "predicted_per_token_ms": 100.97057142857143,
+      "predicted_per_second": 9.903875811056686
+    },
+    {
+      "evidence": "wire-71fbd2f6-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4088,
+      "prompt_ms": 46038.932,
+      "prompt_per_token_ms": 11.261969667318983,
+      "prompt_per_second": 88.79441425791545,
+      "predicted_n": 85,
+      "predicted_ms": 7868.908,
+      "predicted_per_token_ms": 93.6774761904762,
+      "predicted_per_second": 10.674924652823492
+    },
+    {
+      "evidence": "wire-72f11667-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4253,
+      "prompt_ms": 47690.156,
+      "prompt_per_token_ms": 11.213297907359511,
+      "prompt_per_second": 89.17982990032576,
+      "predicted_n": 140,
+      "predicted_ms": 13458.545,
+      "predicted_per_token_ms": 96.82406474820144,
+      "predicted_per_second": 10.328010940261372
+    },
+    {
+      "evidence": "wire-748c3596-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4071,
+      "prompt_ms": 49723.136,
+      "prompt_per_token_ms": 12.213985752886268,
+      "prompt_per_second": 81.87335569502294,
+      "predicted_n": 350,
+      "predicted_ms": 34931.241,
+      "predicted_per_token_ms": 100.08951575931232,
+      "predicted_per_second": 9.991056429973387
+    },
+    {
+      "evidence": "wire-7ad0d438-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4068,
+      "prompt_ms": 46305.941,
+      "prompt_per_token_ms": 11.382974680432644,
+      "prompt_per_second": 87.8504984921913,
+      "predicted_n": 39,
+      "predicted_ms": 3839.922,
+      "predicted_per_token_ms": 101.05057894736842,
+      "predicted_per_second": 9.896034346530996
+    },
+    {
+      "evidence": "wire-8e0af9df-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4066,
+      "prompt_ms": 50073.311,
+      "prompt_per_token_ms": 12.315128135759961,
+      "prompt_per_second": 81.20094155547254,
+      "predicted_n": 45,
+      "predicted_ms": 4345.419,
+      "predicted_per_token_ms": 98.75952272727272,
+      "predicted_per_second": 10.125605839160736
+    },
+    {
+      "evidence": "wire-b8c1c25e-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4092,
+      "prompt_ms": 50202.462,
+      "prompt_per_token_ms": 12.268441348973607,
+      "prompt_per_second": 81.509946663572,
+      "predicted_n": 64,
+      "predicted_ms": 6262.404,
+      "predicted_per_token_ms": 99.40323809523811,
+      "predicted_per_second": 10.060034453222755
+    },
+    {
+      "evidence": "wire-bdc3170e-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4099,
+      "prompt_ms": 46623.826,
+      "prompt_per_token_ms": 11.374439131495487,
+      "prompt_per_second": 87.91642281780993,
+      "predicted_n": 130,
+      "predicted_ms": 12420.891,
+      "predicted_per_token_ms": 96.28597674418604,
+      "predicted_per_second": 10.385728366829724
+    },
+    {
+      "evidence": "wire-cb9bfc0b-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4071,
+      "prompt_ms": 49089.399,
+      "prompt_per_token_ms": 12.058314664701546,
+      "prompt_per_second": 82.9303288068367,
+      "predicted_n": 68,
+      "predicted_ms": 6651.954,
+      "predicted_per_token_ms": 99.28289552238806,
+      "predicted_per_second": 10.072228400857853
+    },
+    {
+      "evidence": "wire-dc17f5b5-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4066,
+      "prompt_ms": 49188.627,
+      "prompt_per_token_ms": 12.097547220855878,
+      "prompt_per_second": 82.66138430739285,
+      "predicted_n": 55,
+      "predicted_ms": 5283.145,
+      "predicted_per_token_ms": 97.83601851851853,
+      "predicted_per_second": 10.221184540647663
+    },
+    {
+      "evidence": "wire-f3029d4b-sse.txt",
+      "cache_n": 0,
+      "prompt_n": 4068,
+      "prompt_ms": 42096.568,
+      "prompt_per_token_ms": 10.348222222222223,
+      "prompt_per_second": 96.63495608478107,
+      "predicted_n": 32,
+      "predicted_ms": 2838.476,
+      "predicted_per_token_ms": 91.56374193548388,
+      "predicted_per_second": 10.921353571423538
+    }
+  ],
+  "latency_final_success_ms": {
+    "minimum": 45662.73,
+    "maximum": 85180.11,
+    "scope": "Actual Gemma request through proposal response; confirmation/user wait and physical TTS are excluded. One model inference per decision; Server terminal results are not rephrased by a second inference."
+  },
+  "latency_note": "elapsed_ms includes actual model + adapter/workflow. first_generation_delta_ms is first nonempty native SSE delta, not TTS/playback. Queue not independently measured. Replayed history is identified separately.",
+  "remaining_limits": [
+    "A recorded incomplete CREATE selected UPDATE incorrectly. No keyword fix, model/system-prompt tuning, or forced function selection was added.",
+    "A READ with history copied an old period_text absent from the current question; validator rejected it. Standalone named reads work; this historical scope case remains FAIL.",
+    "The original “Giảm kế hoạch ... còn tổng cộng 3 buổi” selected QUERY. The alternative decrease utterance is recorded separately; no retry is counted as success for the original input.",
+    "Legacy Calendar parser did not understand the exact minute wording “16 giờ 30 chiều”; no new intent regex/parser was added. Supported HH:MM variant is checked separately.",
+    "The existing Engine proposes 30-minute durations labelled đề xuất when duration is absent; this is an existing proposal rule, not a claimed user fact.",
+    "Three global text-only safety xfails remain; no comprehensive free-text execution safety claim.",
+    "Native fixture acceptance is not physical Xiaozhi E2E; proactive WEB/VOICE not accepted without delivery evidence.",
+    "Native pending_response planning_arguments has targeted-test evidence; the real multi-turn case used a clarification-history continuation, not that pending patch branch."
+  ],
+  "next": "31L.10E is the next scope; do not silently implement Task here. Complete device acceptance separately."
+}

@@ -1,0 +1,190 @@
+{
+  "tables": 37,
+  "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+  "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b",
+  "before_cleanup": {
+    "status": "active",
+    "completed": 0
+  },
+  "plan": {
+    "id": "13",
+    "user_id": "9",
+    "title": "FixturePlanning8a82cfR",
+    "description": null,
+    "goal": "học FixturePlanning8a82cf",
+    "status": "cancelled",
+    "total_sessions": 2,
+    "completed_sessions": 0,
+    "remaining_sessions": 0,
+    "cancelled_sessions": 2,
+    "progress_percent": 0,
+    "start_date": "2026-12-27",
+    "end_date": "2027-01-02",
+    "created_at": "2026-12-05T21:12:30.000Z",
+    "updated_at": "2026-12-05T21:13:53.000Z",
+    "sessions": [
+      {
+        "id": "76",
+        "task_id": "76",
+        "session_number": 1,
+        "title": "học FixturePlanning8a82cf",
+        "description": null,
+        "status": "cancelled",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T21:13:53.000Z"
+      },
+      {
+        "id": "77",
+        "task_id": "77",
+        "session_number": 2,
+        "title": "học FixturePlanning8a82cf",
+        "description": null,
+        "status": "cancelled",
+        "priority": "MEDIUM",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-05T21:13:53.000Z"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "76",
+      "user_id": "9",
+      "plan_id": "13",
+      "step_order": 1,
+      "status": "cancelled",
+      "progress_percent": 0,
+      "due_at": "2026-12-27T11:30:00.000Z",
+      "completed_at": null,
+      "deleted_at": null,
+      "result": {
+        "pa06_event_id": "113"
+      }
+    },
+    {
+      "id": "77",
+      "user_id": "9",
+      "plan_id": "13",
+      "step_order": 2,
+      "status": "cancelled",
+      "progress_percent": 0,
+      "due_at": "2026-12-28T11:30:00.000Z",
+      "completed_at": null,
+      "deleted_at": null,
+      "result": {
+        "pa06_event_id": "114"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "113",
+      "user_id": "9",
+      "title": "học FixturePlanning8a82cf",
+      "start_at": "2026-12-27T11:00:00.000Z",
+      "end_at": "2026-12-27T11:30:00.000Z",
+      "status": "cancelled",
+      "timezone": "Asia/Ho_Chi_Minh"
+    },
+    {
+      "id": "114",
+      "user_id": "9",
+      "title": "học FixturePlanning8a82cf",
+      "start_at": "2026-12-28T11:00:00.000Z",
+      "end_at": "2026-12-28T11:30:00.000Z",
+      "status": "cancelled",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  ],
+  "reminders": [
+    {
+      "id": "156",
+      "user_id": "9",
+      "task_id": null,
+      "title": "[PA-06:deadline:13:4320:2026-12-29T17:00:00.000Z] Kế hoạch FixturePlanning8a82cf, hạn 29/12/2026, còn 3 ngày.",
+      "remind_at": "2026-12-26T17:00:00.000Z",
+      "advance_minutes": 4320,
+      "status": "cancelled"
+    },
+    {
+      "id": "157",
+      "user_id": "9",
+      "task_id": null,
+      "title": "[PA-06:deadline:13:1440:2026-12-29T17:00:00.000Z] Kế hoạch FixturePlanning8a82cf, hạn 29/12/2026, còn 1 ngày.",
+      "remind_at": "2026-12-28T17:00:00.000Z",
+      "advance_minutes": 1440,
+      "status": "cancelled"
+    },
+    {
+      "id": "158",
+      "user_id": "9",
+      "task_id": null,
+      "title": "[PA-06:deadline:13:4320:2027-01-02T17:00:00.000Z] Kế hoạch FixturePlanning8a82cfR, hạn 02/01/2027, còn 3 ngày.",
+      "remind_at": "2026-12-30T17:00:00.000Z",
+      "advance_minutes": 4320,
+      "status": "cancelled"
+    },
+    {
+      "id": "159",
+      "user_id": "9",
+      "task_id": null,
+      "title": "[PA-06:deadline:13:1440:2027-01-02T17:00:00.000Z] Kế hoạch FixturePlanning8a82cfR, hạn 02/01/2027, còn 1 ngày.",
+      "remind_at": "2027-01-01T17:00:00.000Z",
+      "advance_minutes": 1440,
+      "status": "cancelled"
+    }
+  ],
+  "deliveries": [
+    {
+      "reminder_id": "156",
+      "delivery_channel": "WEB",
+      "status": "cancelled",
+      "attempt_count": 0
+    },
+    {
+      "reminder_id": "156",
+      "delivery_channel": "VOICE",
+      "status": "cancelled",
+      "attempt_count": 0
+    },
+    {
+      "reminder_id": "157",
+      "delivery_channel": "WEB",
+      "status": "cancelled",
+      "attempt_count": 0
+    },
+    {
+      "reminder_id": "157",
+      "delivery_channel": "VOICE",
+      "status": "cancelled",
+      "attempt_count": 0
+    },
+    {
+      "reminder_id": "158",
+      "delivery_channel": "WEB",
+      "status": "cancelled",
+      "attempt_count": 0
+    },
+    {
+      "reminder_id": "158",
+      "delivery_channel": "VOICE",
+      "status": "cancelled",
+      "attempt_count": 0
+    },
+    {
+      "reminder_id": "159",
+      "delivery_channel": "WEB",
+      "status": "cancelled",
+      "attempt_count": 0
+    },
+    {
+      "reminder_id": "159",
+      "delivery_channel": "VOICE",
+      "status": "cancelled",
+      "attempt_count": 0
+    }
+  ]
+}

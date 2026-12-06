@@ -635,12 +635,13 @@ export class ToolExecutionController {
     @Body() body:ToolSavedPlanPrepareDto) {
     const {user,payload}=await this.authorize(authorization,serviceToken,query.session_id,query.device_id,'planning.commit');
     if(!payload.did||!this.personalAssistant||!this.confirmations) throw new UnauthorizedException('Device-bound plan update required');
+    this.assertPlanningWriteAllowed(user.id,payload.did,query.session_id);
     const matches=await this.personalAssistant.resolveSavedPlan(user.id,body.reference);
     const selected=body.plan_id ? matches.find(match=>match.id===body.plan_id) : matches.length===1 ? matches[0] : undefined;
     if(!selected) return {matches};
     const id=String(selected.id);
     if (body.cancel_scope) {
-      if (body.snapshot_only || body.slots || body.title || body.description || body.start_date ||
+      if (body.snapshot_only || body.slots || body.total_sessions || body.additional_sessions || body.remove_session_ids || body.title || body.description || body.start_date ||
           body.end_date || body.starts_at || body.ends_at)
         throw new BadRequestException('Cancellation requires a separate request');
       const preview=await this.personalAssistant.cancelSavedPlan(user.id,id,body.cancel_scope,body.session_number);
@@ -652,7 +653,9 @@ export class ToolExecutionController {
     if (body.snapshot_only) return this.personalAssistant.reschedulingSnapshot(user.id,id);
     if (body.slots && !body.source_version) throw new ConflictException('Source version required for rescheduling');
     const changes:UpdatePlanDto={title:body.title,description:body.description,start_date:body.start_date,end_date:body.end_date,
-      slots:body.slots,source_version:body.source_version};
+      slots:body.slots,source_version:body.source_version,total_sessions:body.total_sessions,
+      additional_sessions:body.additional_sessions,remove_session_ids:body.remove_session_ids};
+    if (body.total_sessions!==undefined && !body.source_version) throw new ConflictException('Source version required for resize');
     if (body.session_number !== undefined || body.starts_at || body.ends_at) {
       if (!body.session_number || !body.starts_at || !body.ends_at)
         throw new BadRequestException('Session and both timestamps are required');
@@ -675,6 +678,7 @@ export class ToolExecutionController {
     @Body() body:ToolSavedPlanCommitDto) {
     const {user,payload}=await this.authorize(authorization,serviceToken,query.session_id,query.device_id,'planning.commit');
     if(!payload.did||!this.personalAssistant||!this.confirmations) throw new UnauthorizedException('Device-bound plan update required');
+    this.assertPlanningWriteAllowed(user.id,payload.did,query.session_id);
     if (body.rejected) {
       this.confirmations.consumeTask(body.pending_id,user.id,payload.did,query.session_id,'plan.update');
       return {rejected:true};
@@ -694,6 +698,7 @@ export class ToolExecutionController {
     const {user,payload}=await this.authorize(authorization,serviceToken,query.session_id,query.device_id,'planning.commit');
     if (!payload.did || !this.repository || !this.confirmations)
       throw new ForbiddenException('Device-bound planning confirmation required');
+    this.assertPlanningWriteAllowed(user.id,payload.did,query.session_id);
     const snapshot=await this.repository.commitPlanningDraft(user.id,body,{preview:true});
     if (!('conflicting_sessions' in snapshot)) throw new ConflictException('Planning preview unavailable');
     if (!snapshot.conflicting_sessions) return snapshot;
@@ -711,6 +716,7 @@ export class ToolExecutionController {
     if (!payload.did || payload.did !== query.device_id) {
       throw new ForbiddenException('A device-bound planning delegation is required');
     }
+    this.assertPlanningWriteAllowed(user.id,payload.did,query.session_id);
     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
     return this.repository.commitPlanningDraft(user.id, body, {
       binding:{deviceId:payload.did,sessionId:query.session_id},
@@ -728,6 +734,24 @@ export class ToolExecutionController {
     @Headers('x-ai-tool-service') serviceToken: string | undefined,
     @Query() query: ToolDelegationQueryDto) {
     const { user } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'schedule.query');
+    if (this.personalAssistant) {
+      const result=await this.personalAssistant.listPlans(user.id,{page:1,limit:100});
+      if (query.reference || query.include_sessions) {
+        const matches=query.reference ? await this.personalAssistant.resolveSavedPlan(user.id,query.reference) : result.items;
+        const plans=[];
+        for (const match of matches) {
+          const plan=await this.personalAssistant.getPlan(user.id,match.id);
+          const snapshot=await this.personalAssistant.reschedulingSnapshot(user.id,match.id);
+          plans.push({...plan,sessions:plan.sessions.map(session=>{
+            const stored=snapshot.sessions.find(s=>s.task_id===session.task_id);
+            return {...session,due_at:stored?.due_at,event_id:stored?.event?.id,
+              starts_at:stored?.event?.start_at,ends_at:stored?.event?.end_at};
+          })});
+        }
+        return {plans,total:plans.length};
+      }
+      return {plans:result.items,total:result.total};
+    }
     if (!this.repository) throw new ServiceUnavailableException('Calendar repository unavailable');
     return { plans: await this.repository.listAssistantPlanProgress(user.id) };
   }
@@ -773,7 +797,7 @@ export class ToolExecutionController {
     if (body.confirmed !== true) throw new BadRequestException('Calendar confirmation required');
     const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
     if (!query.event_id) throw new BadRequestException('Event ID required');
-    await this.assertCalendarWriteAllowed('update', owner.payload.sub, query.device_id, body, query.event_id);
+    await this.assertCalendarWriteAllowed('update', owner.payload.sub, query.device_id, body, query.event_id, query.session_id);
     if (!secret || !query.device_id) throw new ForbiddenException('Calendar writes are disabled');
     const operation = voiceMutationInput(owner.payload.sub,query.device_id,query.session_id,'event.update',{...body,event_id:query.event_id});
     verifyConfirmationProof(body.confirmation_proof, operation, secret);
@@ -787,7 +811,7 @@ export class ToolExecutionController {
     const owner = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'event.delete');
     if (body.confirmed !== true) throw new BadRequestException('Calendar confirmation required');
     const secret = this.config.get<string>('toolExecution.voiceMutationSecret');
-    await this.assertCalendarWriteAllowed('delete', owner.payload.sub, query.device_id, body, body.event_id);
+    await this.assertCalendarWriteAllowed('delete', owner.payload.sub, query.device_id, body, body.event_id, query.session_id);
     if (!secret || !query.device_id) throw new ForbiddenException('Calendar writes are disabled');
     const operation = voiceMutationInput(owner.payload.sub,query.device_id,query.session_id,'event.delete',body);
     verifyConfirmationProof(body.confirmation_proof, operation, secret);
@@ -807,7 +831,7 @@ export class ToolExecutionController {
       if (payload.did !== undefined) {
         await this.devices.getOwned(payload.sub, payload.did);
         const grant = isolatedDeviceGrant(this.config, payload.sub, payload.did);
-        if (scope === 'event.create' && grant?.allowReconnect === true)
+        if (['event.create','event.update','event.delete','planning.commit'].includes(scope) && grant?.allowReconnect === true)
           this.devices.assertToolSession(payload.sub, payload.did, sessionId, grant.expiresAt);
       }
       const user = await this.users.getUserById(payload.sub); const role = await this.users.getUserRole(payload.sub);
@@ -816,12 +840,22 @@ export class ToolExecutionController {
     } catch { throw new UnauthorizedException('Invalid or expired delegation'); }
   }
 
+  private assertPlanningWriteAllowed(userId:string,deviceId:string,sessionId:string) {
+    // The existing finite device grant is authoritative for isolated development.
+    // Production behavior/flags are not widened by this integration.
+    if (process.env.NODE_ENV !== 'test' || this.config.get<number>('database.port') !== 43316) return;
+    const grant=isolatedDeviceGrant(this.config,userId,deviceId);
+    if (!grant || grant.mode!=='development' || !grant.scopes.includes('planning.commit'))
+      throw new ForbiddenException('Planning development scope not granted');
+    this.devices.assertToolSession(userId,deviceId,sessionId,grant.expiresAt);
+  }
+
   private async assertCalendarWriteAllowed(operation: 'create'|'update'|'delete', userId: string,
     deviceId: string | undefined, body: Partial<ToolDelegatedEventDto>, eventId?: string, sessionId?: string) {
     if (this.config.get<boolean>('toolExecution.calendarWritesEnabled') === true) return;
     // Exact, expiring grants for the isolated integration database only.
     // This does not authorize prepare/confirm, replace proof, or open other writes.
-    if (operation === 'create' && process.env.NODE_ENV === 'test'
+    if (process.env.NODE_ENV === 'test'
       && this.config.get<string>('database.host') === '127.0.0.1'
       && this.config.get<number>('database.port') === 43316
       && this.config.get<string>('database.name') === 'aiva_iot_test_31i2') {
@@ -833,11 +867,15 @@ export class ToolExecutionController {
         if (natural && sessionId) {
           if (natural.allowReconnect === true) this.devices.assertToolSession(userId, deviceId!, sessionId, natural.expiresAt);
           else if (natural.sessionId !== sessionId) throw new ForbiddenException('Calendar grant session mismatch');
-          if (natural.mode === 'development') return;
+          if (natural.mode === 'development') {
+            if (!natural.scopes.includes(`event.${operation}`)) throw new ForbiddenException('Calendar scope not granted');
+            return;
+          }
+          if (operation !== 'create') throw new ForbiddenException('Natural grant is create-only');
           return {userId,deviceId:deviceId!,sessionId,expiresAt:natural.expiresAt,maxCreates:10};
         }
       }
-      if (Array.isArray(grants) && grants.some(g => g && typeof g === 'object'
+      if (operation === 'create' && Array.isArray(grants) && grants.some(g => g && typeof g === 'object'
         && g.userId === userId && g.deviceId === deviceId && !!deviceId
         && g.sessionId === sessionId && !!sessionId
         && Number.isFinite(Date.parse(g.expiresAt)) && Date.now() < Date.parse(g.expiresAt)

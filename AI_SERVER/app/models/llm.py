@@ -106,6 +106,8 @@ class LLMRequest:
     continuation: bool = False
     # Trusted Server time for one logical native turn, preserved on continuation.
     reference_time: datetime | None = None
+    # Server data for this turn only; never authenticated user speech/history.
+    pending_context: str | None = None
 
     def __post_init__(self):
         if (not isinstance(self.key, ConversationKey) or not isinstance(self.turn_id, str) or not self.turn_id.strip()
@@ -116,6 +118,8 @@ class LLMRequest:
             or not isinstance(self.tools, tuple) or len(self.tools) > 32
             or self.tool_choice not in ('auto', 'required') or type(self.continuation) is not bool
             or (self.tool_choice == 'required' and not self.tools)
+            or (self.pending_context is not None and (not isinstance(self.pending_context,str)
+                or not self.pending_context.strip() or len(self.pending_context)>16000))
             or (self.reference_time is not None and (
                 not isinstance(self.reference_time, datetime) or self.reference_time.utcoffset() is None))
             or (self.continuation and (not self.history or self.history[-1].role != 'tool'))):

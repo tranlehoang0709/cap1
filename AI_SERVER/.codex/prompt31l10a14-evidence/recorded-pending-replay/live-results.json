@@ -1,0 +1,166 @@
+[
+  {
+    "case": "confirm",
+    "input": "Xác nhận yêu cầu",
+    "calls": [
+      {
+        "name": "pending_response",
+        "arguments": "{\"kind\":\"confirm\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "VALIDATED_NOT_EXECUTED",
+        "reply": "Confirmation classified; execution reserved for the real user device test.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Confirmation classified; execution reserved for the real user device test.",
+    "complete": true,
+    "recorded_injection": true,
+    "elapsed_s": 0.0015084999999999127,
+    "inferences": 0,
+    "ttft_s": [],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "title": "kiểm tra đề xuất",
+        "starts_at": "2026-12-08T13:00:00+07:00",
+        "ends_at": "2026-12-08T14:00:00+07:00",
+        "state": "WAITING_CONFIRMATION",
+        "pending_id": "6377dcf9-020f-4951-bd61-6d3382580ca2"
+      }
+    ]
+  },
+  {
+    "case": "decline",
+    "input": "Tôi không chấp nhận phương án này",
+    "calls": [
+      {
+        "name": "pending_response",
+        "arguments": "{\"kind\":\"reject\",\"title\":\"kiểm tra đề xuất\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_pending_result",
+        "reply": "Đã hủy lịch nháp, chưa lưu vào hệ thống.",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Đã hủy lịch nháp, chưa lưu vào hệ thống.",
+    "complete": true,
+    "recorded_injection": true,
+    "elapsed_s": 0.002399599999989732,
+    "inferences": 0,
+    "ttft_s": [],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": []
+  },
+  {
+    "case": "query",
+    "input": "Bạn đọc lại đề xuất giúp tôi",
+    "calls": [
+      {
+        "name": "pending_response",
+        "arguments": "{\"kind\":\"explain\",\"title\":\"kiểm tra đề xuất\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_pending_result",
+        "reply": "Giữ bản nháp kiểm tra đề xuất, ngày 8 tháng 12, từ 13 giờ đến 14 giờ. Chưa lưu lịch. Bạn muốn xác nhận, sửa hay hủy đề xuất?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Giữ bản nháp kiểm tra đề xuất, ngày 8 tháng 12, từ 13 giờ đến 14 giờ. Chưa lưu lịch. Bạn muốn xác nhận, sửa hay hủy đề xuất?",
+    "complete": true,
+    "recorded_injection": true,
+    "elapsed_s": 0.0018919999997706327,
+    "inferences": 0,
+    "ttft_s": [],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "title": "kiểm tra đề xuất",
+        "starts_at": "2026-12-08T13:00:00+07:00",
+        "ends_at": "2026-12-08T14:00:00+07:00",
+        "state": "WAITING_CONFIRMATION",
+        "pending_id": "829b0fc4-f50a-446c-9215-c9302a1b3c98"
+      }
+    ]
+  },
+  {
+    "case": "ambiguous",
+    "input": "Tôi chưa quyết định",
+    "calls": [
+      {
+        "name": "pending_response",
+        "arguments": "{\"kind\":\"explain\"}"
+      }
+    ],
+    "workflow": [
+      {
+        "status": "workflow_pending_result",
+        "reply": "Giữ bản nháp kiểm tra đề xuất, ngày 8 tháng 12, từ 13 giờ đến 14 giờ. Chưa lưu lịch. Bạn muốn xác nhận, sửa hay hủy đề xuất?",
+        "terminal": true,
+        "mutated": false
+      }
+    ],
+    "reply": "Giữ bản nháp kiểm tra đề xuất, ngày 8 tháng 12, từ 13 giờ đến 14 giờ. Chưa lưu lịch. Bạn muốn xác nhận, sửa hay hủy đề xuất?",
+    "complete": true,
+    "recorded_injection": true,
+    "elapsed_s": 0.0018754000002445537,
+    "inferences": 0,
+    "ttft_s": [],
+    "http_trace": [
+      [
+        "event.check_conflict",
+        201
+      ],
+      [
+        "event-prepare",
+        201
+      ]
+    ],
+    "drafts": [
+      {
+        "title": "kiểm tra đề xuất",
+        "starts_at": "2026-12-08T13:00:00+07:00",
+        "ends_at": "2026-12-08T14:00:00+07:00",
+        "state": "WAITING_CONFIRMATION",
+        "pending_id": "a7fa4b61-077c-4fdd-b33f-d77216bb554f"
+      }
+    ]
+  }
+]

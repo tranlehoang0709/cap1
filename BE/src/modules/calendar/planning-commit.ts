@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { BadRequestException, ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import type { CalendarRepository } from './calendar.repository';
+import { localDate } from '../personal-assistant/recurrence';
+import { syncPlanDeadlineWarnings } from './deadline-warning';
 
 type ReadContext = CalendarRepository['listPlanningContext'];
 export type PlanningConflictSnapshot = {
@@ -47,9 +49,8 @@ function parse(input: unknown) {
       || !Array.isArray(body.sessions) || !body.sessions.length || body.sessions.length > 365) return invalid();
   const start = date(body.period_start), end = date(body.period_end);
   const zone = text(body.timezone, 80);
-  let calendar: Intl.DateTimeFormat;
   try {
-    calendar = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' });
+    new Intl.DateTimeFormat('en-CA', { timeZone: zone });
   } catch {
     return invalid();
   }
@@ -62,13 +63,9 @@ function parse(input: unknown) {
     if (slot.startsAt < cursor || slot.startsAt >= slot.endsAt || slot.endsAt > end) return invalid();
     cursor = slot.endsAt;
   }
-  const localDay = (moment: Date) => {
-    const parts = Object.fromEntries(calendar.formatToParts(moment).map(part => [part.type, part.value]));
-    return `${parts.year}-${parts.month}-${parts.day}`;
-  };
   return { operationId, revision: body.revision, contextVersion: body.context_version,
     title: text(body.title, 255), goal: text(body.goal, 500), zone, start, end, sessions,
-    startDate: localDay(start), endDate: localDay(new Date(end.getTime() - 1)) };
+    startDate: localDate(start,zone), endDate: localDate(end.getTime()-1,zone) };
 }
 
 async function layout(connection: PoolConnection) {
@@ -95,7 +92,7 @@ async function layout(connection: PoolConnection) {
 async function readback(connection:PoolConnection,userId:string,planId:string,proposal:ReturnType<typeof parse>,
   eventIds:string[],schema:Awaited<ReturnType<typeof layout>>) {
     const [storedPlans] = await connection.execute<RowDataPacket[]>(
-      'SELECT title,goal,status FROM personal_plans WHERE user_id=? AND id=?', [userId,planId]);
+      `SELECT title,goal,status,${schema.current ? 'start_at,target_end_at' : 'start_date,end_date'} FROM personal_plans WHERE user_id=? AND id=?`, [userId,planId]);
     const [storedTasks] = await connection.execute<RowDataPacket[]>(
       `SELECT ${schema.taskNumber} AS step,title,due_at,status,
          ${schema.taskEvent ? 'event_id' : schema.taskResult ? "JSON_UNQUOTE(JSON_EXTRACT(result,'$.pa06_event_id'))" : 'NULL'} AS linked_event
@@ -104,7 +101,12 @@ async function readback(connection:PoolConnection,userId:string,planId:string,pr
       `SELECT id,title,start_at,end_at,status FROM personal_events
        WHERE user_id=? AND id IN (${eventIds.map(()=>'?').join(',')})`, [userId,...eventIds]);
     const storedPlan = storedPlans[0];
+    const dateColumn=(value:unknown)=>value instanceof Date ? localDate(value,'UTC') : String(value).slice(0,10);
+    const storedStart=storedPlan && (schema.current ? +new Date(storedPlan.start_at) : dateColumn(storedPlan.start_date));
+    const storedEnd=storedPlan && (schema.current ? +new Date(storedPlan.target_end_at) : dateColumn(storedPlan.end_date));
     if (storedPlan?.title!==proposal.title || storedPlan.goal!==proposal.goal || storedPlan.status!=='active'
+        || storedStart!==(schema.current ? +proposal.start : proposal.startDate)
+        || storedEnd!==(schema.current ? +proposal.end : proposal.endDate)
         || storedTasks.length!==proposal.sessions.length || storedEvents.length!==eventIds.length
         || proposal.sessions.some((slot,index)=>{
           const task=storedTasks[index];
@@ -119,6 +121,29 @@ async function readback(connection:PoolConnection,userId:string,planId:string,pr
     return proposal.sessions.map((slot,index)=>({
       id:eventIds[index],title:slot.title,starts_at:slot.startsAt.toISOString(),ends_at:slot.endsAt.toISOString(),
     }));
+}
+
+export async function appendPlanningSessions(connection:PoolConnection,userId:string,planId:string,
+  sessions:{title:string;startsAt:Date;endsAt:Date}[],zone:string,offset=0) {
+    const schema=await layout(connection);
+    const eventIds: string[] = [];
+    for (const [index, slot] of sessions.entries()) {
+      const [event] = await connection.execute<ResultSetHeader>(
+        `INSERT INTO personal_events (user_id,title,start_at,end_at,status,created_at,updated_at${schema.eventPlan ? ',plan_id' : ''}${schema.eventZone ? ',timezone' : ''})
+         VALUES (?, ?, ?, ?, 'scheduled', UTC_TIMESTAMP(), UTC_TIMESTAMP()${schema.eventPlan ? ',?' : ''}${schema.eventZone ? ',?' : ''})`,
+        [userId, slot.title, slot.startsAt, slot.endsAt, ...(schema.eventPlan ? [planId] : []),
+          ...(schema.eventZone ? [zone] : [])]);
+      eventIds.push(String(event.insertId));
+      const linkColumn = schema.taskEvent ? ',event_id' : schema.taskResult ? ',result' : '';
+      const eventId = String(event.insertId);
+      const linkValue = schema.taskEvent ? [eventId] : schema.taskResult
+        ? [JSON.stringify({ pa06_event_id: eventId })] : [];
+      await connection.execute(
+        `INSERT INTO personal_tasks (user_id,plan_id,${schema.taskNumber},title,status,priority,progress_percent,due_at,created_at,updated_at${linkColumn})
+         VALUES (?, ?, ?, ?, 'pending', 'MEDIUM', 0, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP()${linkColumn ? ',?' : ''})`,
+        [userId, planId, offset + index + 1, slot.title, slot.endsAt, ...linkValue]);
+    }
+    return eventIds;
 }
 
 export async function commitPlanningDraft(pool: Pool, readContext: ReadContext,
@@ -197,24 +222,10 @@ export async function commitPlanningDraft(pool: Pool, readContext: ReadContext,
       schema.current ? [userId, proposal.title, proposal.goal, proposal.start, proposal.end]
         : [userId, proposal.title, proposal.goal, proposal.startDate, proposal.endDate, proposal.sessions.length]);
     const planId = String(plan.insertId);
-    const eventIds: string[] = [];
-    for (const [index, slot] of proposal.sessions.entries()) {
-      const [event] = await connection.execute<ResultSetHeader>(
-        `INSERT INTO personal_events (user_id,title,start_at,end_at,status,created_at,updated_at${schema.eventPlan ? ',plan_id' : ''}${schema.eventZone ? ',timezone' : ''})
-         VALUES (?, ?, ?, ?, 'scheduled', UTC_TIMESTAMP(), UTC_TIMESTAMP()${schema.eventPlan ? ',?' : ''}${schema.eventZone ? ',?' : ''})`,
-        [userId, slot.title, slot.startsAt, slot.endsAt, ...(schema.eventPlan ? [planId] : []),
-          ...(schema.eventZone ? [proposal.zone] : [])]);
-      eventIds.push(String(event.insertId));
-      const linkColumn = schema.taskEvent ? ',event_id' : schema.taskResult ? ',result' : '';
-      const eventId = String(event.insertId);
-      const linkValue = schema.taskEvent ? [eventId] : schema.taskResult
-        ? [JSON.stringify({ pa06_event_id: eventId })] : [];
-      await connection.execute(
-        `INSERT INTO personal_tasks (user_id,plan_id,${schema.taskNumber},title,status,priority,progress_percent,due_at,created_at,updated_at${linkColumn})
-         VALUES (?, ?, ?, ?, 'pending', 'MEDIUM', 0, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP()${linkColumn ? ',?' : ''})`,
-        [userId, planId, index + 1, slot.title, slot.endsAt, ...linkValue]);
-    }
+    const eventIds = await appendPlanningSessions(connection,userId,planId,proposal.sessions,proposal.zone);
     const verifiedEvents = await readback(connection,userId,planId,proposal,eventIds,schema);
+    await syncPlanDeadlineWarnings(connection,userId,{id:planId,user_id:userId,title:proposal.title,
+      status:'active',target_end_at:proposal.end},new Date());
     await connection.execute(
       `INSERT INTO audit_logs (actor_user_id,action,entity_type,entity_id,metadata,occurred_at)
        VALUES (?, 'pa06.plan.commit', 'personal_plan', ?, JSON_OBJECT('operation_id', ?, 'fingerprint', ?,

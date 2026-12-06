@@ -1,0 +1,110 @@
+{
+  "level": "PASS_INTEGRATION only: injected contracts + real dispatcher/Backend/MySQL; synthetic confirmations",
+  "cases": [
+    {
+      "case": "create",
+      "input": "Lập kế hoạch tên FixturePlanning830bec, mục tiêu học FixturePlanning830bec, tổng cộng 5 buổi, mỗi buổi 45 phút, chỉ buổi tối, từ ngày 30/12/2026 đến ngày 05/01/2027",
+      "expected": "plan_create_proposal",
+      "selection": "INJECTED_CONTRACT_FIXTURE_NOT_NATIVE_PASS",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "title": "FixturePlanning830bec",
+            "goal": "học FixturePlanning830bec",
+            "session_count": 5,
+            "duration_minutes": 45,
+            "start": {
+              "raw": "ngày 30/12/2026"
+            },
+            "end": {
+              "raw": "ngày 05/01/2027"
+            },
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "EVENING",
+              "required_period_evidence": "chỉ buổi tối"
+            }
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_proposal",
+          "reply": "học FixturePlanning830bec · Bản dự thảo 1 · 5/5 buổi\n30/12 18:45–19:30 · học FixturePlanning830bec (45 phút)\n31/12 18:00–18:45 · học FixturePlanning830bec (45 phút)\n01/01 18:00–18:45 · học FixturePlanning830bec (45 phút)\n04/01 18:00–18:45 · học FixturePlanning830bec (45 phút)\n05/01 18:00–18:45 · học FixturePlanning830bec (45 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft": {
+        "missing": [],
+        "blockers": [],
+        "slots": 5,
+        "feasible": true
+      },
+      "elapsed_ms": 270.19
+    },
+    {
+      "case": "create_execution",
+      "reply": "Chưa nhận được xác nhận lưu từ Backend. Tôi không tự gửi lại thao tác.",
+      "business": {
+        "reference": [
+          "planning",
+          "082dc5fa83d3441ba9e9c6b333837eb2",
+          1
+        ],
+        "status": "FAILED",
+        "backend": null
+      }
+    }
+  ],
+  "title": "FixturePlanning830bec",
+  "session": "3f8ed7cf63b54ec2a726bf1f25488e24",
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "db_before": {
+    "tables": 37,
+    "schema_hash": "e2825acb3934119822ce850000bcfd8894c5b56fd310f3e58f4de58ac2892dbf",
+    "protected_event_hash": "5495ddb0dd3295ca9b604a96ca43ef19a3b5d3d037b9f28c2365e8d11de0f76b"
+  },
+  "status": "FAIL",
+  "error": "AssertionError: {'case': 'create_execution', 'reply': 'Chưa nhận được xác nhận lưu từ Backend. Tôi không tự gửi lại thao tác.', 'business': {'reference': ('planning', '082dc5fa83d3441ba9e9c6b333837eb2', 1), 'status': 'FAILED', 'backend': None}}",
+  "http_trace": [
+    [
+      "planning.context",
+      200
+    ],
+    [
+      "plan.query",
+      200
+    ],
+    [
+      "planning.context",
+      200
+    ],
+    [
+      "planning.commit",
+      403
+    ]
+  ]
+}

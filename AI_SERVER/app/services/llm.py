@@ -168,7 +168,7 @@ class LLMRunner:
     async def stream(self, adapter: LLMAdapter, conversation: Conversation, key: ConversationKey,
                      turn: HalfDuplexTurn, transcript: TranscriptionResult, system_prompt: str,
                      context: AudioContext, *, tools=(), tool_handler=None,
-                     max_tool_rounds=2, tool_choice='auto') -> AsyncIterator[TextChunk | LLMResult]:
+                     max_tool_rounds=2, tool_choice='auto', pending_context=None) -> AsyncIterator[TextChunk | LLMResult]:
         stream = None
         acquired = False
         try:
@@ -192,7 +192,8 @@ class LLMRunner:
                 raise LLMError(LLMErrorCode.INVALID_INPUT)
             base_request = request
             reference_time = datetime.now(timezone.utc) if tools else None
-            request = replace(request, tools=tuple(tools), reference_time=reference_time, tool_choice=tool_choice)
+            request = replace(request, tools=tuple(tools), reference_time=reference_time, tool_choice=tool_choice,
+                              pending_context=pending_context)
             tool_history = ()
             executed = {}
             tool_ids = set()

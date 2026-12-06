@@ -1,0 +1,43 @@
+{
+  "method": "31L.10D LlamaServerAdapter + native tool catalog + tool_choice=required; selection only; no dispatch or mutation",
+  "catalog": [
+    "clarification_request",
+    "conversation_reply",
+    "memory_create_proposal",
+    "memory_delete_proposal",
+    "memory_query",
+    "memory_update_proposal",
+    "unsupported_request"
+  ],
+  "cases": [
+    {
+      "case": "UPDATE",
+      "selected_tool": "memory_update_proposal",
+      "expected_tool": "memory_update_proposal",
+      "mapping_feature": "PA-04",
+      "mapping_action": "update",
+      "validation": "PASS",
+      "missing_fields": [],
+      "arguments": {
+        "category": "preference",
+        "content": "trà sen",
+        "target_query": "sở thích trà ô long"
+      }
+    },
+    {
+      "case": "DELETE",
+      "selected_tool": "memory_delete_proposal",
+      "expected_tool": "memory_delete_proposal",
+      "mapping_feature": "PA-04",
+      "mapping_action": "delete",
+      "validation": "PASS",
+      "missing_fields": [],
+      "arguments": {
+        "category": "preference",
+        "query": "sở thích trà ô long",
+        "target_query": "trà ô long"
+      }
+    }
+  ],
+  "status": "PASS_GEMMA_NATIVE_SELECTION_AND_BRIDGE"
+}

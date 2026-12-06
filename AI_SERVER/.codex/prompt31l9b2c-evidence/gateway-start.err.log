@@ -1,14 +1,12 @@
-INFO:     Started server process [12588]
+INFO:     Started server process [14700]
 INFO:     Waiting for application startup.
-{"timestamp":"2026-12-05T04:02:47.258830+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
-{"timestamp":"2026-12-05T04:02:47.286258+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=12588 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-06T05:08:25.290903+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-06T05:08:25.317652+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=14700 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:48081 (Press CTRL+C to quit)
-{"timestamp":"2026-12-05T04:04:04.595545+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
-{"timestamp":"2026-12-05T04:04:04.661337+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
-{"timestamp":"2026-12-05T04:04:14.250342+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
-INFO:     127.0.0.1:56223 - "WebSocket /ws/robot" [accepted]
+{"timestamp":"2026-12-06T07:13:28.019676+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-06T07:13:28.062129+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-06T07:13:31.659991+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+INFO:     127.0.0.1:65082 - "WebSocket /ws/robot" [accepted]
 INFO:     connection open
-{"timestamp":"2026-12-05T04:04:44.941062+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"cdc34fe2f3142fd1"}
-{"timestamp":"2026-12-05T04:05:32.811835+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"cdc34fe2f3142fd1"}
-{"timestamp":"2026-12-05T04:07:09.131622+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"cdc34fe2f3142fd1"}
+{"timestamp":"2026-12-06T07:13:56.675586+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"b3d2ec6ad3be3463"}
