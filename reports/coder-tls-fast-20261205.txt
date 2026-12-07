@@ -1,0 +1,27 @@
+CODER REPORT - TLS fast handshake (build only, NOT flashed, no Git write)
+Build: ninja -C build -j1 -> exit 0, xiaozhi.bin 0x2b7b10 (31% free). SHA256 bin 14e2dc10fc74e72ead8fd6daff2f97968a3f6dfba10329d782d1ecb64086c3db, elf 5d666f87...bba70. Artifacts: reports\firmware-tls-fast-20261205\ (MANIFEST.txt).
+sdkconfig diff vs backup (scratchpad sdkconfig.pre-fast): only +CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE=y. I2S_ISR_IRAM_SAFE=y, TX_DRAIN_PROOF=y kept. ELF contains TLSDIAG-T strings, "BOOT: toggle chat", "BOOT: click ignored".
+
+FILES
+- main/Kconfig.projbuild: new flag (default n; depends N16R8 board && AIVA_DEV_VOICE)
+- main/boards/custom/esp32-s3-n16r8/config.diag3.json: +CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE=y
+- managed_components/78__esp-ml307/src/esp/esp_ssl.cc: static cipher list + TLSDIAG-T timing
+- patches/esp-ml307-tls-diag/{esp_ssl.cc.patch,apply.ps1,revert.ps1,README.md}; esp_ssl_diag.h and esp_ssl.cc.orig unchanged.
+Hashes: orig D37FFE4B...E700 (unchanged); patched before 27F6AD91...32BE9 -> intermediate 3DD9A7E6...95FE4 -> now F0283FC370E560B30E193F90037057A7BDA10409BFF5379A342E99357256F9B9 (15404 B). apply/revert tested on scratchpad copy: APPLY OK / REVERT OK (orig hash restored).
+
+CIPHER LIST LIFECYCLE / SCOPE
+- static const int s_aiva_fast_ciphersuites[] = {MBEDTLS_TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, 0}; file-scope, lives for the whole program, so it outlives every connection.
+- Assigned only to cfg.ciphersuites_list inside EspSsl::Connect (WSS). Compiled only when flag=y. Other TLS users (OTA/HTTP via esp_http_client, MQTT, other EspSsl-independent paths) do not go through this cfg and are unchanged. Caveat: any other user of EspSsl::Connect in this firmware (e.g. ML307 modem SSL clients using the same class) would also get the list; in the N16R8 Wi-Fi build the WSS is the only EspSsl user found.
+- cert bundle, hostname verify, SNI, auth, watchdog untouched (no skip_common_name, no INSECURE).
+- Compat risk: if ngrok stops supporting ECDHE-RSA-AES128-GCM-SHA256 (or only serves ECDSA), handshake fails (alert handshake_failure / mbedtls -0x7780-class error). Detect: "TLSDIAG handshake FAILED" + esp_tls error line + no "ServerHello parsed" TLSDIAG-T line. Fix = turn the flag off. Also the chain verified is whatever the edge sends; if RSA chain slows/changes, see Certificate TLSDIAG-T deltas.
+
+TIMING LOGS (TLSDIAG-T, flag diag; ms from ClientHello write; d= delta from previous mark)
+Implemented by wrapping the existing mbedtls INFO debug callback (original chained, so old logs stay). Hook installed when esp_tls reaches HANDSHAKE (before ClientHello is written).
+Marks: ClientHello begin/sent; ServerHello received/parsed; Certificate parse+chain verify begin/end; ServerKeyExchange parse+sig verify begin/end; ServerHelloDone parsed; CKE begin/end; ChangeCipherSpec begin/sent; Server Finished parsed.
+Plus: dns; tcp_connect; handshake complete/FAILED; HTTP 101 received (+ms since ClientHello).
+Not separable (stated, no invented numbers): DNS = duration of first esp_tls_conn_new_async call (blocking getaddrinfo + socket + connect start); TCP connect = HANDSHAKE-reached time minus dns (no API split); ECDHE keygen and shared secret are inside one mbedtls write-CKE function -> merged; "since ServerHelloDone" = CKE/CCS marks vs "ServerHelloDone parsed" line. BOOT click -> WS ready: not added to board (BOOT-hold untouched); compute from existing log timestamps: "N16R8: BOOT: toggle chat" vs "ws upgrade OK (HTTP 101)" (same esp_timer clock). No keys/tokens/payload logged. Marks use fixed names only; ESP_LOG cost is small and the same INFO mbedtls lines were already printed.
+#4 vs #5 comparison: #4 (diag) had state transitions, per-state +ms, total, tls_info, only raw mbedtls INFO lines with ESP timestamps; #5 adds all TLSDIAG-T marks above, dns/tcp, ciphersuite-offer line ("TLS_FAST_HANDSHAKE on"), negotiated suite via existing tls_info line, 101 time since ClientHello. #5 offers 1 suite vs default list in #4, so chain type should switch ECDSA->RSA.
+Unverified: log strings depend on mbedtls message text ("=> parse certificate" etc.); not run on device, so if a mark is missing in the first log check the mbedtls INFO lines.
+
+FALLBACK LEVERS (read from sdkconfig, NOT applied): ESP_DEFAULT_CPU_FREQ_MHZ=240 (already max); MBEDTLS_ECP_NIST_OPTIM=y already; MBEDTLS_EXTERNAL_MEM_ALLOC=y + DYNAMIC_BUFFER=y (PSRAM mbedtls allocs slower; INTERNAL_MEM_ALLOC possible); MBEDTLS_DEBUG=y level INFO (logging cost; off=faster but loses marks); HARDWARE_MPI/SHA/AES=y already.
+Not run: any device test. No flash/erase.

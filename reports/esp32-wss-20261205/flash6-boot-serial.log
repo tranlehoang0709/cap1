@@ -1,0 +1,804 @@
+
+=====BOOT 1 reset at 16:10:40 =====
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x544
+load:0x403c8700,len:0xcc8
+load:0x403cb700,len:0x2eb4
+entry 0x403c88f4
+I (34) octal_psram: vendor id    : 0x0d (AP)
+I (34) octal_psram: dev id       : 0x02 (generation 3)
+I (34) octal_psram: density      : 0x03 (64 Mbit)
+I (36) octal_psram: good-die     : 0x01 (Pass)
+I (40) octal_psram: Latency      : 0x01 (Fixed)
+I (45) octal_psram: VCC          : 0x01 (3V)
+I (48) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (53) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (58) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (63) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (68) octal_psram: DriveStrength: 0x00 (1/1)
+I (72) MSPI Timing: Enter psram timing tuning
+I (77) esp_psram: Found 8MB PSRAM device
+I (79) esp_psram: Speed: 80MHz
+I (82) cpu_start: Multicore app
+I (96) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (97) cpu_start: Pro cpu start user code
+I (97) cpu_start: cpu freq: 240000000 Hz
+I (99) app_init: Application information:
+I (102) app_init: Project name:     xiaozhi
+I (106) app_init: App version:      2.4.2
+I (110) app_init: Compile time:     Dec  5 2026 16:01:31
+I (115) app_init: ELF file SHA256:  9895b6281...
+I (119) app_init: ESP-IDF:          v6.0.2
+I (123) efuse_init: Min chip rev:     v0.0
+I (127) efuse_init: Max chip rev:     v0.99 
+I (131) efuse_init: Chip rev:         v0.2
+I (135) heap_init: Initializing. RAM available for dynamic allocation:
+I (141) heap_init: At 3FCAA110 len 0003F600 (253 KiB): RAM
+I (146) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (151) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (157) heap_init: At 600FE000 len 00001FD8 (7 KiB): RTCRAM
+I (162) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (169) spi_flash: detected chip: boya
+I (172) spi_flash: flash io: qio
+I (175) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (181) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (188) main_task: Started on CPU0
+I (208) esp_psram: Reserving pool of 96K of internal memory for DMA/internal allocations
+I (208) main_task: Calling app_main()
+I (218) Board: UUID=0b00d318-242f-4154-8dba-eeef7d4c9374 SKU=esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3
+I (218) button: IoT Button Version: 4.2.3
+I (498) ili9341: LCD panel create success, version: 2.1.0
+W (748) ili9341: The 36h command has been used and will be overwritten by external initialization sequence
+W (748) ili9341: The 3Ah command has been used and will be overwritten by external initialization sequence
+I (998) Backlight: Set brightness to 75
+I (998) TFT_DIAG: Driver red frame before LVGL: 5 seconds
+I (6668) TFT_DIAG: Starting shared LVGL display
+I (6668) Display: Power management not supported
+I (7338) LcdDisplay: Turning display on
+I (7338) LcdDisplay: Initialize LVGL library
+I (7338) LcdDisplay: Use 2MB of PSRAM for image cache
+I (7338) LcdDisplay: Initialize LVGL port
+I (7338) LcdDisplay: Adding LCD display
+I (7338) LVGL: Starting LVGL task
+I (7348) N16R8: N16R8_USB_READY
+I (7348) StateMachine: State: unknown -> starting
+I (7948) Assets: The storage free size is 21888 KB
+I (7948) Assets: The partition size is 8192 KB
+I (8058) Assets: The checksum calculation time is 110 ms
+I (8058) MODEL_LOADER: Successfully load srmodels
+I (8578) Assets: Refreshing display theme...
+I (9208) NoAudioCodec: Simplex channels created
+I (9208) AudioCodec: Audio codec started
+I (9218) MCP: Add tool: self.get_device_status
+I (9218) MCP: Add tool: self.audio_speaker.set_volume
+I (9218) MCP: Add tool: self.screen.set_brightness
+I (9218) MCP: Add tool: self.screen.set_theme
+I (9228) MCP: Add tool: self.get_system_info [user]
+I (9228) MCP: Add tool: self.reboot [user]
+I (9238) MCP: Add tool: self.upgrade_firmware [user]
+I (9238) MCP: Add tool: self.screen.get_info [user]
+I (9248) MCP: Add tool: self.screen.snapshot [user]
+I (9248) MCP: Add tool: self.screen.preview_image [user]
+I (9258) MCP: Add tool: self.assets.set_download_url [user]
+I (9258) WifiManager: Initializing...
+I (9268) pp: pp rom version: e7ae62f
+I (9268) net80211: net80211 rom version: e7ae62f
+I (9278) wifi:wifi driver task: 3fce029c, prio:23, stack:6656, core=0
+I (9278) wifi:wifi firmware version: 00ad238
+I (9278) wifi:wifi certification version: v7.0
+I (9288) wifi:config NVS flash: disabled
+I (9288) wifi:config nano formatting: disabled
+I (9288) wifi:Init data frame dynamic rx buffer num: 6
+I (9298) wifi:Init dynamic rx mgmt buffer num: 5
+I (9298) wifi:Init management short buffer num: 32
+I (9308) wifi:Init dynamic tx buffer num: 32
+I (9308) wifi:Init static tx FG buffer num: 2
+I (9318) wifi:Init static rx buffer size: 1600
+I (9318) wifi:Init static rx buffer num: 3
+I (9318) wifi:Init dynamic rx buffer num: 6
+I (9328) wifi_init: rx ba win: 3
+I (9328) wifi_init: accept mbox: 6
+I (9328) wifi_init: tcpip mbox: 16
+I (9338) wifi_init: udp mbox: 6
+I (9338) wifi_init: tcp mbox: 6
+I (9338) wifi_init: tcp tx win: 5760
+I (9348) wifi_init: tcp rx win: 5760
+I (9348) wifi_init: tcp mss: 1440
+I (9348) WifiManager: Initialized
+I (9358) TLSDIAG: diagnostics enabled; event handlers wifi=0x0 ip=0x0
+W (9358) WifiManager: Already initialized
+I (9368) WifiBoard: Starting WiFi connection attempt
+I (9368) WifiManager: Starting station
+I (9368) WifiStation: Station DHCP hostname: Xiaozhi-B57C
+I (9378) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (9418) wifi:mode : sta (68:ee:8f:4c:b5:7c)
+I (9418) wifi:enable tsf
+I (9418) WifiBoard: WiFi scanning
+I (11828) WifiStation: Found AP: Quangminh, BSSID: 30:40:74:b3:9b:e0, RSSI: -35, Channel: 4, Authmode: 4
+I (11868) WifiBoard: WiFi connecting to Quangminh
+W (11878) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2
+I (14338) wifi:new:<4,0>, old:<1,0>, ap:<255,255>, sta:<4,0>, prof:1, snd_ch_cfg:0x0
+I (14338) wifi:state: init -> auth (0xb0)
+I (14338) wifi:state: auth -> assoc (0x0)
+I (14348) wifi:state: assoc -> run (0x10)
+I (14438) wifi:[ADDBA]RX DELBA, reason:39, delete tid:0, initiator:1(originator)
+I (14438) wifi:[ADDBA]RX DELBA, reason:39, delete tid:0, initiator:0(recipient)
+I (14438) wifi:[ADDBA]RX DELBA, reason:39, delete tid:6, initiator:1(originator)
+I (14458) wifi:connected with Quangminh, aid = 2, channel 4, BW20, bssid = 30:40:74:b3:9b:e0
+I (14458) wifi:security: WPA2-PSK, phy: bgn, rssi: -35, cipher(pairwise:0x3, group:0x3), pmf:0
+I (14468) wifi:pm start, type: 1
+
+I (14468) wifi:dp: 1, bi: 102400, li: 10, scale listen interval from 1024000 us to 1024000 us
+I (14478) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000
+I (14488) TLSDIAG: [14324ms] WIFI_EVENT_STA_CONNECTED
+I (14548) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+I (16608) wifi:<ba-add>idx:0 (ifx:0, 30:40:74:b3:9b:e0), tid:0, ssn:1, winSize:64
+I (17738) TLSDIAG: [17571ms] IP_EVENT_STA_GOT_IP
+I (17738) N16R8_TIME: IP acquired event observed
+I (17738) esp_netif_handlers: sta ip: 192.168.1.76, mask: 255.255.255.0, gw: 192.168.1.1
+I (17738) WifiStation: Got IP: 192.168.1.76
+I (17808) WifiBoard: Connected to WiFi: Quangminh
+I (17808) Application: Network connected
+I (17808) StateMachine: State: starting -> activating
+I (17858) N16R8_TIME: SNTP attempt server=time.windows.com timeout_ms=15000
+I (18428) Application: Activation done
+I (18428) SystemInfo: free sram: 156731 minimal sram: 148511
+I (18428) StateMachine: State: activating -> idle
+I (18428) WifiStation: Setting WiFi power save level: LOW_POWER (MAX_MODEM)
+I (18428) wifi:Set ps type: 2, coexist: 0
+
+I (18438) AfeAudioEngine: Model 0: wn9_nihaoxiaozhi_tts
+I (18438) WakeWordCache: Allocated 64000 bytes in PSRAM
+I (18448) AFE_CONFIG: Set WakeNet Model: wn9_nihaoxiaozhi_tts
+MC Quantized wakenet9: wakenet9l_tts1h8_你好小智_3_0.631_0.635, tigger:v4, mode:0, p:0, (May 25 2026 15:51:00)
+I (18488) AFE: AFE Version: (1MIC_V251128)
+I (18498) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+I (18498) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> |WakeNet(wn9_nihaoxiaozhi_tts,)| -> [output]
+I (18508) AFE: AFE Version: (1MIC_V251128)
+I (18518) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+I (18528) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> [output]
+I (18528) AfeAudioEngine: Initialized FD AFE, detector=WakeNet input_rate_hz=16000 input_channels=1 input_format=M output_rate_hz=16000 output_channels=1 output_format=s16le NS=off feed_samples=512 fetch_samples=512
+I (18548) AudioCodec: Set input enable to true
+I (18598) AfeAudioEngine: AFE output frame: rate_hz=16000 channels=1 format=s16le bytes=1024 samples=512
+W (19068) Display: System time not set (tm_year=70)
+I (19078) AudioCodec: Set output enable to true
+I (19558) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=16000 frames=100 rms_s16_equiv=7954 peak_raw=1296976384 clip_if_shift16=0 clip_if_shift12=13211 lsb8_zero_pct=100.0
+I (19558) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=16000 frames=100 rms=7954 peak=19790 clips=0
+W (19718) Display: System time not set (tm_year=70)
+W (20218) Display: System time not set (tm_year=70)
+W (21218) Display: System time not set (tm_year=70)
+I (22058) wifi:<ba-add>idx:1 (ifx:0, 30:40:74:b3:9b:e0), tid:6, ssn:3, winSize:64
+I (22108) N16R8_TIME: SNTP synchronization callback observed
+I (22358) N16R8_TIME: System UTC time validated
+I (24568) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1925 peak_raw=1293921280 clip_if_shift16=0 clip_if_shift12=15389 lsb8_zero_pct=100.0
+I (24568) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1925 peak=19744 clips=0
+I (28218) SystemInfo: free sram: 125583 minimal sram: 113715
+I (29578) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1317 peak_raw=1101635072 clip_if_shift16=0 clip_if_shift12=4963 lsb8_zero_pct=100.0
+I (29578) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1317 peak=16809 clips=0
+I (34588) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1371 peak_raw=1080894464 clip_if_shift16=0 clip_if_shift12=5357 lsb8_zero_pct=100.0
+I (34588) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1371 peak=16493 clips=0
+I (36078) AudioCodec: Set output enable to false
+I (38218) SystemInfo: free sram: 125583 minimal sram: 113715
+I (39598) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=870 peak_raw=936577024 clip_if_shift16=0 clip_if_shift12=1663 lsb8_zero_pct=100.0
+I (39598) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=870 peak=14291 clips=0
+I (44608) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=663 peak_raw=167233536 clip_if_shift16=0 clip_if_shift12=556 lsb8_zero_pct=100.0
+I (44608) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=663 peak=2551 clips=0
+I (47218) Ota: Running partition: ota_0
+I (48218) SystemInfo: free sram: 125583 minimal sram: 113715
+I (49618) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=694 peak_raw=222786560 clip_if_shift16=0 clip_if_shift12=586 lsb8_zero_pct=100.0
+I (49618) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=694 peak=3400 clips=0
+I (54628) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=802 peak_raw=179341824 clip_if_shift16=0 clip_if_shift12=650 lsb8_zero_pct=100.0
+I (54628) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=802 peak=2736 clips=0
+I (58218) SystemInfo: free sram: 125583 minimal sram: 113715
+I (59638) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=720 peak_raw=157251072 clip_if_shift16=0 clip_if_shift12=207 lsb8_zero_pct=100.0
+I (59638) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=720 peak=2400 clips=0
+I (64648) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=770 peak_raw=175707648 clip_if_shift16=0 clip_if_shift12=705 lsb8_zero_pct=100.0
+I (64648) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=770 peak=2682 clips=0
+I (68218) SystemInfo: free sram: 125583 minimal sram: 113715
+I (69658) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=751 peak_raw=227740160 clip_if_shift16=0 clip_if_shift12=1217 lsb8_zero_pct=100.0
+I (69658) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=751 peak=3476 clips=0
+I (74668) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=590 peak_raw=140346880 clip_if_shift16=0 clip_if_shift12=18 lsb8_zero_pct=100.0
+I (74668) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=590 peak=2141 clips=0
+I (78218) SystemInfo: free sram: 125523 minimal sram: 113715
+I (79678) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=673 peak_raw=225553408 clip_if_shift16=0 clip_if_shift12=619 lsb8_zero_pct=100.0
+I (79678) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=673 peak=3442 clips=0
+I (84688) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=642 peak_raw=275845120 clip_if_shift16=0 clip_if_shift12=688 lsb8_zero_pct=100.0
+I (84688) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=642 peak=4210 clips=0
+I (88218) SystemInfo: free sram: 125571 minimal sram: 113715
+I (89698) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=745 peak_raw=217468928 clip_if_shift16=0 clip_if_shift12=1115 lsb8_zero_pct=100.0
+I (89698) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=745 peak=3319 clips=0
+I (94708) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=766 peak_raw=194527744 clip_if_shift16=0 clip_if_shift12=1245 lsb8_zero_pct=100.0
+I (94708) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=766 peak=2968 clips=0
+
+=====BOOT 2 reset at 16:12:15 =====
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x544
+load:0x403c8700,len:0xcc8
+load:0x403cb700,len:0x2eb4
+entry 0x403c88f4
+I (34) octal_psram: vendor id    : 0x0d (AP)
+I (34) octal_psram: dev id       : 0x02 (generation 3)
+I (34) octal_psram: density      : 0x03 (64 Mbit)
+I (36) octal_psram: good-die     : 0x01 (Pass)
+I (40) octal_psram: Latency      : 0x01 (Fixed)
+I (45) octal_psram: VCC          : 0x01 (3V)
+I (48) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (53) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (58) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (63) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (68) octal_psram: DriveStrength: 0x00 (1/1)
+I (72) MSPI Timing: Enter psram timing tuning
+I (77) esp_psram: Found 8MB PSRAM device
+I (79) esp_psram: Speed: 80MHz
+I (82) cpu_start: Multicore app
+I (96) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (97) cpu_start: Pro cpu start user code
+I (97) cpu_start: cpu freq: 240000000 Hz
+I (99) app_init: Application information:
+I (102) app_init: Project name:     xiaozhi
+I (106) app_init: App version:      2.4.2
+I (110) app_init: Compile time:     Dec  5 2026 16:01:31
+I (115) app_init: ELF file SHA256:  9895b6281...
+I (119) app_init: ESP-IDF:          v6.0.2
+I (123) efuse_init: Min chip rev:     v0.0
+I (127) efuse_init: Max chip rev:     v0.99 
+I (131) efuse_init: Chip rev:         v0.2
+I (135) heap_init: Initializing. RAM available for dynamic allocation:
+I (141) heap_init: At 3FCAA110 len 0003F600 (253 KiB): RAM
+I (146) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (151) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (157) heap_init: At 600FE000 len 00001FD8 (7 KiB): RTCRAM
+I (162) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (169) spi_flash: detected chip: boya
+I (172) spi_flash: flash io: qio
+I (175) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (181) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (188) main_task: Started on CPU0
+I (208) esp_psram: Reserving pool of 96K of internal memory for DMA/internal allocations
+I (208) main_task: Calling app_main()
+I (218) Board: UUID=0b00d318-242f-4154-8dba-eeef7d4c9374 SKU=esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3
+I (218) button: IoT Button Version: 4.2.3
+I (498) ili9341: LCD panel create success, version: 2.1.0
+W (748) ili9341: The 36h command has been used and will be overwritten by external initialization sequence
+W (748) ili9341: The 3Ah command has been used and will be overwritten by external initialization sequence
+I (998) Backlight: Set brightness to 75
+I (998) TFT_DIAG: Driver red frame before LVGL: 5 seconds
+I (6668) TFT_DIAG: Starting shared LVGL display
+I (6668) Display: Power management not supported
+I (7338) LcdDisplay: Turning display on
+I (7338) LcdDisplay: Initialize LVGL library
+I (7338) LcdDisplay: Use 2MB of PSRAM for image cache
+I (7338) LcdDisplay: Initialize LVGL port
+I (7338) LcdDisplay: Adding LCD display
+I (7338) LVGL: Starting LVGL task
+I (7348) N16R8: N16R8_USB_READY
+I (7348) StateMachine: State: unknown -> starting
+I (7948) Assets: The storage free size is 21888 KB
+I (7948) Assets: The partition size is 8192 KB
+I (8058) Assets: The checksum calculation time is 110 ms
+I (8058) MODEL_LOADER: Successfully load srmodels
+I (8578) Assets: Refreshing display theme...
+I (9208) NoAudioCodec: Simplex channels created
+I (9208) AudioCodec: Audio codec started
+I (9218) MCP: Add tool: self.get_device_status
+I (9218) MCP: Add tool: self.audio_speaker.set_volume
+I (9218) MCP: Add tool: self.screen.set_brightness
+I (9218) MCP: Add tool: self.screen.set_theme
+I (9228) MCP: Add tool: self.get_system_info [user]
+I (9228) MCP: Add tool: self.reboot [user]
+I (9238) MCP: Add tool: self.upgrade_firmware [user]
+I (9238) MCP: Add tool: self.screen.get_info [user]
+I (9248) MCP: Add tool: self.screen.snapshot [user]
+I (9248) MCP: Add tool: self.screen.preview_image [user]
+I (9258) MCP: Add tool: self.assets.set_download_url [user]
+I (9258) WifiManager: Initializing...
+I (9268) pp: pp rom version: e7ae62f
+I (9268) net80211: net80211 rom version: e7ae62f
+I (9278) wifi:wifi driver task: 3fce02a4, prio:23, stack:6656, core=0
+I (9278) wifi:wifi firmware version: 00ad238
+I (9278) wifi:wifi certification version: v7.0
+I (9288) wifi:config NVS flash: disabled
+I (9288) wifi:config nano formatting: disabled
+I (9288) wifi:Init data frame dynamic rx buffer num: 6
+I (9298) wifi:Init dynamic rx mgmt buffer num: 5
+I (9298) wifi:Init management short buffer num: 32
+I (9308) wifi:Init dynamic tx buffer num: 32
+I (9308) wifi:Init static tx FG buffer num: 2
+I (9318) wifi:Init static rx buffer size: 1600
+I (9318) wifi:Init static rx buffer num: 3
+I (9318) wifi:Init dynamic rx buffer num: 6
+I (9328) wifi_init: rx ba win: 3
+I (9328) wifi_init: accept mbox: 6
+I (9328) wifi_init: tcpip mbox: 16
+I (9338) wifi_init: udp mbox: 6
+I (9338) wifi_init: tcp mbox: 6
+I (9338) wifi_init: tcp tx win: 5760
+I (9348) wifi_init: tcp rx win: 5760
+I (9348) wifi_init: tcp mss: 1440
+I (9348) WifiManager: Initialized
+I (9358) TLSDIAG: diagnostics enabled; event handlers wifi=0x0 ip=0x0
+W (9358) WifiManager: Already initialized
+I (9368) WifiBoard: Starting WiFi connection attempt
+I (9368) WifiManager: Starting station
+I (9368) WifiStation: Station DHCP hostname: Xiaozhi-B57C
+I (9378) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (9418) wifi:mode : sta (68:ee:8f:4c:b5:7c)
+I (9418) wifi:enable tsf
+I (9418) WifiBoard: WiFi scanning
+I (11828) WifiStation: Found AP: Quangminh, BSSID: 30:40:74:b3:9b:e0, RSSI: -35, Channel: 4, Authmode: 4
+I (11868) WifiBoard: WiFi connecting to Quangminh
+W (11878) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2
+I (14338) wifi:new:<4,0>, old:<1,0>, ap:<255,255>, sta:<4,0>, prof:1, snd_ch_cfg:0x0
+I (14338) wifi:state: init -> auth (0xb0)
+I (14338) wifi:state: auth -> assoc (0x0)
+I (14348) wifi:state: assoc -> run (0x10)
+I (14438) wifi:[ADDBA]RX DELBA, reason:39, delete tid:0, initiator:1(originator)
+I (14438) wifi:[ADDBA]RX DELBA, reason:39, delete tid:0, initiator:0(recipient)
+I (14448) wifi:[ADDBA]RX DELBA, reason:39, delete tid:6, initiator:1(originator)
+I (14458) wifi:connected with Quangminh, aid = 2, channel 4, BW20, bssid = 30:40:74:b3:9b:e0
+I (14458) wifi:security: WPA2-PSK, phy: bgn, rssi: -35, cipher(pairwise:0x3, group:0x3), pmf:0
+I (14468) wifi:pm start, type: 1
+
+I (14468) wifi:dp: 1, bi: 102400, li: 10, scale listen interval from 1024000 us to 1024000 us
+I (14478) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000
+I (14488) TLSDIAG: [14325ms] WIFI_EVENT_STA_CONNECTED
+I (14518) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+I (16918) wifi:<ba-add>idx:0 (ifx:0, 30:40:74:b3:9b:e0), tid:0, ssn:0, winSize:64
+I (17968) TLSDIAG: [17801ms] IP_EVENT_STA_GOT_IP
+I (17968) N16R8_TIME: IP acquired event observed
+I (17968) esp_netif_handlers: sta ip: 192.168.1.76, mask: 255.255.255.0, gw: 192.168.1.1
+I (17968) WifiStation: Got IP: 192.168.1.76
+I (17978) WifiBoard: Connected to WiFi: Quangminh
+I (17988) Application: Network connected
+I (17988) StateMachine: State: starting -> activating
+I (17988) Application: Activation done
+I (17988) SystemInfo: free sram: 156983 minimal sram: 148559
+I (17998) StateMachine: State: activating -> idle
+I (18108) N16R8_TIME: SNTP attempt server=time.windows.com timeout_ms=15000
+I (18598) WifiStation: Setting WiFi power save level: LOW_POWER (MAX_MODEM)
+I (18598) wifi:Set ps type: 2, coexist: 0
+
+I (18598) AfeAudioEngine: Model 0: wn9_nihaoxiaozhi_tts
+I (18598) WakeWordCache: Allocated 64000 bytes in PSRAM
+I (18608) AFE_CONFIG: Set WakeNet Model: wn9_nihaoxiaozhi_tts
+MC Quantized wakenet9: wakenet9l_tts1h8_你好小智_3_0.631_0.635, tigger:v4, mode:0, p:0, (May 25 2026 15:51:00)
+I (18648) AFE: AFE Version: (1MIC_V251128)
+I (18658) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+I (18658) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> |WakeNet(wn9_nihaoxiaozhi_tts,)| -> [output]
+I (18668) AFE: AFE Version: (1MIC_V251128)
+I (18678) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+I (18688) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> [output]
+I (18688) AfeAudioEngine: Initialized FD AFE, detector=WakeNet input_rate_hz=16000 input_channels=1 input_format=M output_rate_hz=16000 output_channels=1 output_format=s16le NS=off feed_samples=512 fetch_samples=512
+I (18708) AudioCodec: Set input enable to true
+I (18758) AfeAudioEngine: AFE output frame: rate_hz=16000 channels=1 format=s16le bytes=1024 samples=512
+I (19248) AudioCodec: Set output enable to true
+W (19248) Display: System time not set (tm_year=70)
+W (19248) Display: System time not set (tm_year=70)
+I (19718) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=16000 frames=100 rms_s16_equiv=8923 peak_raw=2145960448 clip_if_shift16=0 clip_if_shift12=13252 lsb8_zero_pct=100.0
+I (19718) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=16000 frames=100 rms=8923 peak=32745 clips=0
+W (20218) Display: System time not set (tm_year=70)
+E BOD: Brownout detector was triggered
+
+
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x3 (RTC_SW_SYS_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037acd7
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x544
+load:0x403c8700,len:0xcc8
+load:0x403cb700,len:0x2eb4
+entry 0x403c88f4
+I (38) octal_psram: vendor id    : 0x0d (AP)
+I (39) octal_psram: dev id       : 0x02 (generation 3)
+I (39) octal_psram: density      : 0x03 (64 Mbit)
+I (40) octal_psram: good-die     : 0x01 (Pass)
+I (45) octal_psram: Latency      : 0x01 (Fixed)
+I (49) octal_psram: VCC          : 0x01 (3V)
+I (53) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (58) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (63) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (67) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (72) octal_psram: DriveStrength: 0x00 (1/1)
+I (76) MSPI Timing: Enter psram timing tuning
+I (81) esp_psram: Found 8MB PSRAM device
+I (84) esp_psram: Speed: 80MHz
+I (87) cpu_start: Multicore app
+I (101) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (101) cpu_start: Pro cpu start user code
+I (101) cpu_start: cpu freq: 240000000 Hz
+I (103) app_init: Application information:
+I (107) app_init: Project name:     xiaozhi
+I (111) app_init: App version:      2.4.2
+I (115) app_init: Compile time:     Dec  5 2026 16:01:31
+I (120) app_init: ELF file SHA256:  9895b6281...
+I (124) app_init: ESP-IDF:          v6.0.2
+I (128) efuse_init: Min chip rev:     v0.0
+I (132) efuse_init: Max chip rev:     v0.99 
+I (136) efuse_init: Chip rev:         v0.2
+I (140) heap_init: Initializing. RAM available for dynamic allocation:
+I (146) heap_init: At 3FCAA110 len 0003F600 (253 KiB): RAM
+I (151) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (156) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (161) heap_init: At 600FE000 len 00001FD8 (7 KiB): RTCRAM
+I (167) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (174) spi_flash: detected chip: boya
+I (177) spi_flash: flash io: qio
+I (180) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (186) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (193) main_task: Started on CPU0
+I (213) esp_psram: Reserving pool of 96K of internal memory for DMA/internal allocations
+I (213) main_task: Calling app_main()
+I (223) Board: UUID=0b00d318-242f-4154-8dba-eeef7d4c9374 SKU=esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3
+I (223) button: IoT Button Version: 4.2.3
+I (503) ili9341: LCD panel create success, version: 2.1.0
+W (753) ili9341: The 36h command has been used and will be overwritten by external initialization sequence
+W (753) ili9341: The 3Ah command has been used and will be overwritten by external initialization sequence
+I (1003) Backlight: Set brightness to 75
+I (1003) TFT_DIAG: Driver red frame before LVGL: 5 seconds
+I (6673) TFT_DIAG: Starting shared LVGL display
+I (6673) Display: Power management not supported
+I (7343) LcdDisplay: Turning display on
+I (7343) LcdDisplay: Initialize LVGL library
+I (7343) LcdDisplay: Use 2MB of PSRAM for image cache
+I (7343) LcdDisplay: Initialize LVGL port
+I (7343) LcdDisplay: Adding LCD display
+I (7343) LVGL: Starting LVGL task
+I (7353) N16R8: N16R8_USB_READY
+I (7353) StateMachine: State: unknown -> starting
+I (7953) Assets: The storage free size is 21888 KB
+I (7953) Assets: The partition size is 8192 KB
+I (8063) Assets: The checksum calculation time is 110 ms
+I (8063) MODEL_LOADER: Successfully load srmodels
+I (8583) Assets: Refreshing display theme...
+I (9213) NoAudioCodec: Simplex channels created
+I (9213) AudioCodec: Audio codec started
+I (9223) MCP: Add tool: self.get_device_status
+I (9223) MCP: Add tool: self.audio_speaker.set_volume
+I (9223) MCP: Add tool: self.screen.set_brightness
+I (9223) MCP: Add tool: self.screen.set_theme
+I (9233) MCP: Add tool: self.get_system_info [user]
+I (9233) MCP: Add tool: self.reboot [user]
+I (9243) MCP: Add tool: self.upgrade_firmware [user]
+I (9243) MCP: Add tool: self.screen.get_info [user]
+I (9253) MCP: Add tool: self.screen.snapshot [user]
+I (9253) MCP: Add tool: self.screen.preview_image [user]
+I (9263) MCP: Add tool: self.assets.set_download_url [user]
+I (9263) WifiManager: Initializing...
+I (9273) pp: pp rom version: e7ae62f
+I (9273) net80211: net80211 rom version: e7ae62f
+I (9283) wifi:wifi driver task: 3fce02bc, prio:23, stack:6656, core=0
+I (9283) wifi:wifi firmware version: 00ad238
+I (9283) wifi:wifi certification version: v7.0
+I (9293) wifi:config NVS flash: disabled
+I (9293) wifi:config nano formatting: disabled
+I (9293) wifi:Init data frame dynamic rx buffer num: 6
+I (9303) wifi:Init dynamic rx mgmt buffer num: 5
+I (9303) wifi:Init management short buffer num: 32
+I (9313) wifi:Init dynamic tx buffer num: 32
+I (9313) wifi:Init static tx FG buffer num: 2
+I (9323) wifi:Init static rx buffer size: 1600
+I (9323) wifi:Init static rx buffer num: 3
+I (9323) wifi:Init dynamic rx buffer num: 6
+I (9333) wifi_init: rx ba win: 3
+I (9333) wifi_init: accept mbox: 6
+I (9333) wifi_init: tcpip mbox: 16
+I (9343) wifi_init: udp mbox: 6
+I (9343) wifi_init: tcp mbox: 6
+I (9343) wifi_init: tcp tx win: 5760
+I (9353) wifi_init: tcp rx win: 5760
+I (9353) wifi_init: tcp mss: 1440
+I (9353) WifiManager: Initialized
+I (9363) TLSDIAG: diagnostics enabled; event handlers wifi=0x0 ip=0x0
+W (9363) WifiManager: Already initialized
+I (9373) WifiBoard: Starting WiFi connection attempt
+I (9373) WifiManager: Starting station
+I (9373) WifiStation: Station DHCP hostname: Xiaozhi-B57C
+I (9383) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (9423) wifi:mode : sta (68:ee:8f:4c:b5:7c)
+I (9423) wifi:enable tsf
+I (9423) WifiBoard: WiFi scanning
+I (11833) WifiStation: Found AP: Quangminh, BSSID: 30:40:74:b3:9b:e0, RSSI: -35, Channel: 4, Authmode: 4
+I (11873) WifiBoard: WiFi connecting to Quangminh
+W (11883) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2
+I (14343) wifi:new:<4,0>, old:<1,0>, ap:<255,255>, sta:<4,0>, prof:1, snd_ch_cfg:0x0
+I (14343) wifi:state: init -> auth (0xb0)
+I (14343) wifi:state: auth -> assoc (0x0)
+I (14353) wifi:state: assoc -> run (0x10)
+I (14463) wifi:connected with Quangminh, aid = 2, channel 4, BW20, bssid = 30:40:74:b3:9b:e0
+I (14463) wifi:security: WPA2-PSK, phy: bgn, rssi: -35, cipher(pairwise:0x3, group:0x3), pmf:0
+I (14463) wifi:pm start, type: 1
+
+I (14473) wifi:dp: 1, bi: 102400, li: 10, scale listen interval from 1024000 us to 1024000 us
+I (14473) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000
+I (14483) TLSDIAG: [14319ms] WIFI_EVENT_STA_CONNECTED
+I (14523) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+I (16713) wifi:<ba-add>idx:0 (ifx:0, 30:40:74:b3:9b:e0), tid:0, ssn:0, winSize:64
+I (17763) TLSDIAG: [17591ms] IP_EVENT_STA_GOT_IP
+I (17763) N16R8_TIME: IP acquired event observed
+I (17763) esp_netif_handlers: sta ip: 192.168.1.76, mask: 255.255.255.0, gw: 192.168.1.1
+I (17763) WifiStation: Got IP: 192.168.1.76
+I (17773) WifiBoard: Connected to WiFi: Quangminh
+I (17783) Application: Network connected
+I (17783) StateMachine: State: starting -> activating
+I (17783) Application: Activation done
+I (17783) SystemInfo: free sram: 148715 minimal sram: 148591
+I (17793) StateMachine: State: activating -> idle
+I (17863) N16R8_TIME: SNTP attempt server=time.windows.com timeout_ms=15000
+I (18393) WifiStation: Setting WiFi power save level: LOW_POWER (MAX_MODEM)
+I (18393) wifi:Set ps type: 2, coexist: 0
+
+I (18393) AfeAudioEngine: Model 0: wn9_nihaoxiaozhi_tts
+I (18393) WakeWordCache: Allocated 64000 bytes in PSRAM
+I (18403) AFE_CONFIG: Set WakeNet Model: wn9_nihaoxiaozhi_tts
+MC Quantized wakenet9: wakenet9l_tts1h8_你好小智_3_0.631_0.635, tigger:v4, mode:0, p:0, (May 25 2026 15:51:00)
+I (18443) AFE: AFE Version: (1MIC_V251128)
+I (18453) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+I (18453) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> |WakeNet(wn9_nihaoxiaozhi_tts,)| -> [output]
+I (18463) AFE: AFE Version: (1MIC_V251128)
+I (18473) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+I (18483) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> [output]
+I (18483) AfeAudioEngine: Initialized FD AFE, detector=WakeNet input_rate_hz=16000 input_channels=1 input_format=M output_rate_hz=16000 output_channels=1 output_format=s16le NS=off feed_samples=512 fetch_samples=512
+I (18503) AudioCodec: Set input enable to true
+I (18553) AfeAudioEngine: AFE output frame: rate_hz=16000 channels=1 format=s16le bytes=1024 samples=512
+I (19043) AudioCodec: Set output enable to true
+W (19043) Display: System time not set (tm_year=70)
+I (19483) wifi:<ba-add>idx:1 (ifx:0, 30:40:74:b3:9b:e0), tid:6, ssn:3, winSize:64
+I (19513) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=16000 frames=100 rms_s16_equiv=9111 peak_raw=2146183168 clip_if_shift16=0 clip_if_shift12=13345 lsb8_zero_pct=100.0
+I (19513) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=16000 frames=100 rms=9111 peak=32748 clips=0
+I (19523) N16R8_TIME: SNTP synchronization callback observed
+I (19613) N16R8_TIME: System UTC time validated
+I (24523) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=2161 peak_raw=1189265920 clip_if_shift16=0 clip_if_shift12=17569 lsb8_zero_pct=100.0
+I (24523) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=2161 peak=18147 clips=0
+I (27223) SystemInfo: free sram: 125535 minimal sram: 113699
+I (29533) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1571 peak_raw=1189856768 clip_if_shift16=0 clip_if_shift12=7328 lsb8_zero_pct=100.0
+I (29533) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1571 peak=18155 clips=0
+I (34543) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1645 peak_raw=1082160128 clip_if_shift16=0 clip_if_shift12=8954 lsb8_zero_pct=100.0
+I (34543) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1645 peak=16512 clips=0
+I (36043) AudioCodec: Set output enable to false
+I (37223) SystemInfo: free sram: 125535 minimal sram: 113699
+I (39553) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=984 peak_raw=1050496000 clip_if_shift16=0 clip_if_shift12=2224 lsb8_zero_pct=100.0
+I (39553) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=984 peak=16029 clips=0
+I (44563) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=649 peak_raw=151756800 clip_if_shift16=0 clip_if_shift12=159 lsb8_zero_pct=100.0
+I (44563) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=649 peak=2316 clips=0
+I (47223) Ota: Running partition: ota_0
+I (47223) SystemInfo: free sram: 125535 minimal sram: 113699
+I (49573) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=779 peak_raw=184643584 clip_if_shift16=0 clip_if_shift12=644 lsb8_zero_pct=100.0
+I (49573) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=779 peak=2818 clips=0
+I (54583) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=695 peak_raw=235578880 clip_if_shift16=0 clip_if_shift12=541 lsb8_zero_pct=100.0
+I (54583) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=695 peak=3595 clips=0
+I (57223) SystemInfo: free sram: 125535 minimal sram: 113699
+I (59593) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=596 peak_raw=158858240 clip_if_shift16=0 clip_if_shift12=152 lsb8_zero_pct=100.0
+I (59593) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=596 peak=2424 clips=0
+I (64603) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=555 peak_raw=136777216 clip_if_shift16=0 clip_if_shift12=5 lsb8_zero_pct=100.0
+I (64603) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=555 peak=2088 clips=0
+I (67223) SystemInfo: free sram: 125535 minimal sram: 113699
+I (69613) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=696 peak_raw=188296704 clip_if_shift16=0 clip_if_shift12=605 lsb8_zero_pct=100.0
+I (69613) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=696 peak=2874 clips=0
+I (74623) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=749 peak_raw=191015424 clip_if_shift16=0 clip_if_shift12=682 lsb8_zero_pct=100.0
+I (74623) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=749 peak=2915 clips=0
+
+=====BOOT 3 reset at 16:13:50 =====
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x544
+load:0x403c8700,len:0xcc8
+load:0x403cb700,len:0x2eb4
+entry 0x403c88f4
+I (34) octal_psram: vendor id    : 0x0d (AP)
+I (34) octal_psram: dev id       : 0x02 (generation 3)
+I (34) octal_psram: density      : 0x03 (64 Mbit)
+I (36) octal_psram: good-die     : 0x01 (Pass)
+I (40) octal_psram: Latency      : 0x01 (Fixed)
+I (45) octal_psram: VCC          : 0x01 (3V)
+I (48) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (53) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (58) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (63) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (68) octal_psram: DriveStrength: 0x00 (1/1)
+I (72) MSPI Timing: Enter psram timing tuning
+I (77) esp_psram: Found 8MB PSRAM device
+I (79) esp_psram: Speed: 80MHz
+I (82) cpu_start: Multicore app
+I (96) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (97) cpu_start: Pro cpu start user code
+I (97) cpu_start: cpu freq: 240000000 Hz
+I (99) app_init: Application information:
+I (102) app_init: Project name:     xiaozhi
+I (106) app_init: App version:      2.4.2
+I (110) app_init: Compile time:     Dec  5 2026 16:01:31
+I (115) app_init: ELF file SHA256:  9895b6281...
+I (119) app_init: ESP-IDF:          v6.0.2
+I (123) efuse_init: Min chip rev:     v0.0
+I (127) efuse_init: Max chip rev:     v0.99 
+I (131) efuse_init: Chip rev:         v0.2
+I (135) heap_init: Initializing. RAM available for dynamic allocation:
+I (141) heap_init: At 3FCAA110 len 0003F600 (253 KiB): RAM
+I (146) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (151) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (157) heap_init: At 600FE000 len 00001FD8 (7 KiB): RTCRAM
+I (162) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (169) spi_flash: detected chip: boya
+I (172) spi_flash: flash io: qio
+I (175) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (181) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (188) main_task: Started on CPU0
+I (208) esp_psram: Reserving pool of 96K of internal memory for DMA/internal allocations
+I (208) main_task: Calling app_main()
+I (218) Board: UUID=0b00d318-242f-4154-8dba-eeef7d4c9374 SKU=esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3
+I (218) button: IoT Button Version: 4.2.3
+I (498) ili9341: LCD panel create success, version: 2.1.0
+W (748) ili9341: The 36h command has been used and will be overwritten by external initialization sequence
+W (748) ili9341: The 3Ah command has been used and will be overwritten by external initialization sequence
+I (998) Backlight: Set brightness to 75
+I (998) TFT_DIAG: Driver red frame before LVGL: 5 seconds
+I (6668) TFT_DIAG: Starting shared LVGL display
+I (6668) Display: Power management not supported
+I (7338) LcdDisplay: Turning display on
+I (7338) LcdDisplay: Initialize LVGL library
+I (7338) LcdDisplay: Use 2MB of PSRAM for image cache
+I (7338) LcdDisplay: Initialize LVGL port
+I (7338) LcdDisplay: Adding LCD display
+I (7338) LVGL: Starting LVGL task
+I (7348) N16R8: N16R8_USB_READY
+I (7348) StateMachine: State: unknown -> starting
+I (7948) Assets: The storage free size is 21888 KB
+I (7948) Assets: The partition size is 8192 KB
+I (8058) Assets: The checksum calculation time is 110 ms
+I (8058) MODEL_LOADER: Successfully load srmodels
+I (8578) Assets: Refreshing display theme...
+I (9208) NoAudioCodec: Simplex channels created
+I (9208) AudioCodec: Audio codec started
+I (9218) MCP: Add tool: self.get_device_status
+I (9218) MCP: Add tool: self.audio_speaker.set_volume
+I (9218) MCP: Add tool: self.screen.set_brightness
+I (9218) MCP: Add tool: self.screen.set_theme
+I (9228) MCP: Add tool: self.get_system_info [user]
+I (9228) MCP: Add tool: self.reboot [user]
+I (9238) MCP: Add tool: self.upgrade_firmware [user]
+I (9238) MCP: Add tool: self.screen.get_info [user]
+I (9248) MCP: Add tool: self.screen.snapshot [user]
+I (9248) MCP: Add tool: self.screen.preview_image [user]
+I (9258) MCP: Add tool: self.assets.set_download_url [user]
+I (9258) WifiManager: Initializing...
+I (9268) pp: pp rom version: e7ae62f
+I (9268) net80211: net80211 rom version: e7ae62f
+I (9278) wifi:wifi driver task: 3fce02a4, prio:23, stack:6656, core=0
+I (9278) wifi:wifi firmware version: 00ad238
+I (9278) wifi:wifi certification version: v7.0
+I (9288) wifi:config NVS flash: disabled
+I (9288) wifi:config nano formatting: disabled
+I (9288) wifi:Init data frame dynamic rx buffer num: 6
+I (9298) wifi:Init dynamic rx mgmt buffer num: 5
+I (9298) wifi:Init management short buffer num: 32
+I (9308) wifi:Init dynamic tx buffer num: 32
+I (9308) wifi:Init static tx FG buffer num: 2
+I (9318) wifi:Init static rx buffer size: 1600
+I (9318) wifi:Init static rx buffer num: 3
+I (9318) wifi:Init dynamic rx buffer num: 6
+I (9328) wifi_init: rx ba win: 3
+I (9328) wifi_init: accept mbox: 6
+I (9328) wifi_init: tcpip mbox: 16
+I (9338) wifi_init: udp mbox: 6
+I (9338) wifi_init: tcp mbox: 6
+I (9338) wifi_init: tcp tx win: 5760
+I (9348) wifi_init: tcp rx win: 5760
+I (9348) wifi_init: tcp mss: 1440
+I (9348) WifiManager: Initialized
+I (9358) TLSDIAG: diagnostics enabled; event handlers wifi=0x0 ip=0x0
+W (9358) WifiManager: Already initialized
+I (9368) WifiBoard: Starting WiFi connection attempt
+I (9368) WifiManager: Starting station
+I (9368) WifiStation: Station DHCP hostname: Xiaozhi-B57C
+I (9378) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (9418) wifi:mode : sta (68:ee:8f:4c:b5:7c)
+I (9418) wifi:enable tsf
+I (9418) WifiBoard: WiFi scanning
+I (11828) WifiStation: Found AP: Quangminh, BSSID: 30:40:74:b3:9b:e0, RSSI: -35, Channel: 4, Authmode: 4
+I (11868) WifiBoard: WiFi connecting to Quangminh
+W (11878) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2
+I (14338) wifi:new:<4,0>, old:<1,0>, ap:<255,255>, sta:<4,0>, prof:1, snd_ch_cfg:0x0
+I (14338) wifi:state: init -> auth (0xb0)
+I (14338) wifi:state: auth -> assoc (0x0)
+I (14348) wifi:state: assoc -> run (0x10)
+I (14388) wifi:[ADDBA]RX DELBA, reason:39, delete tid:0, initiator:1(originator)
+I (14388) wifi:[ADDBA]RX DELBA, reason:39, delete tid:0, initiator:0(recipient)
+I (14388) wifi:[ADDBA]RX DELBA, reason:39, delete tid:6, initiator:1(originator)
+I (14438) wifi:connected with Quangminh, aid = 2, channel 4, BW20, bssid = 30:40:74:b3:9b:e0
+I (14438) wifi:security: WPA2-PSK, phy: bgn, rssi: -34, cipher(pairwise:0x3, group:0x3), pmf:0
+I (14448) wifi:pm start, type: 1
+
+I (14448) wifi:dp: 1, bi: 102400, li: 10, scale listen interval from 1024000 us to 1024000 us
+I (14458) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000
+I (14468) TLSDIAG: [14305ms] WIFI_EVENT_STA_CONNECTED
+I (14488) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+I (16618) wifi:<ba-add>idx:0 (ifx:0, 30:40:74:b3:9b:e0), tid:0, ssn:1, winSize:64
+I (17778) TLSDIAG: [17611ms] IP_EVENT_STA_GOT_IP
+I (17778) N16R8_TIME: IP acquired event observed
+I (17778) esp_netif_handlers: sta ip: 192.168.1.76, mask: 255.255.255.0, gw: 192.168.1.1
+I (17778) WifiStation: Got IP: 192.168.1.76
+I (17808) WifiBoard: Connected to WiFi: Quangminh
+I (17808) Application: Network connected
+I (17808) StateMachine: State: starting -> activating
+I (17818) Application: Activation done
+I (17818) SystemInfo: free sram: 148631 minimal sram: 148551
+I (17818) StateMachine: State: activating -> idle
+I (17858) N16R8_TIME: SNTP attempt server=time.windows.com timeout_ms=15000
+I (18418) WifiStation: Setting WiFi power save level: LOW_POWER (MAX_MODEM)
+I (18428) wifi:Set ps type: 2, coexist: 0
+
+I (18428) AfeAudioEngine: Model 0: wn9_nihaoxiaozhi_tts
+I (18428) WakeWordCache: Allocated 64000 bytes in PSRAM
+I (18428) AFE_CONFIG: Set WakeNet Model: wn9_nihaoxiaozhi_tts
+MC Quantized wakenet9: wakenet9l_tts1h8_你好小智_3_0.631_0.635, tigger:v4, mode:0, p:0, (May 25 2026 15:51:00)
+I (18478) AFE: AFE Version: (1MIC_V251128)
+I (18478) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+I (18488) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> |WakeNet(wn9_nihaoxiaozhi_tts,)| -> [output]
+I (18498) AFE: AFE Version: (1MIC_V251128)
+I (18498) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+I (18508) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> [output]
+I (18518) AfeAudioEngine: Initialized FD AFE, detector=WakeNet input_rate_hz=16000 input_channels=1 input_format=M output_rate_hz=16000 output_channels=1 output_format=s16le NS=off feed_samples=512 fetch_samples=512
+I (18538) AudioCodec: Set input enable to true
+I (18588) AfeAudioEngine: AFE output frame: rate_hz=16000 channels=1 format=s16le bytes=1024 samples=512
+I (19068) AudioCodec: Set output enable to true
+W (19068) Display: System time not set (tm_year=70)
+I (19538) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=16000 frames=100 rms_s16_equiv=8834 peak_raw=2106485760 clip_if_shift16=0 clip_if_shift12=13773 lsb8_zero_pct=100.0
+I (19548) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=16000 frames=100 rms=8834 peak=32142 clips=0
+W (19708) Display: System time not set (tm_year=70)
+W (20218) Display: System time not set (tm_year=70)
+W (21218) Display: System time not set (tm_year=70)
+W (22218) Display: System time not set (tm_year=70)
+I (22728) wifi:<ba-add>idx:1 (ifx:0, 30:40:74:b3:9b:e0), tid:6, ssn:3, winSize:64
+I (22768) N16R8_TIME: SNTP synchronization callback observed
+I (22858) N16R8_TIME: System UTC time validated
+I (24548) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1822 peak_raw=938828800 clip_if_shift16=0 clip_if_shift12=14519 lsb8_zero_pct=100.0
+I (24558) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1822 peak=14326 clips=0
+I (27218) SystemInfo: free sram: 125619 minimal sram: 113679
+I (29558) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=949 peak_raw=795712512 clip_if_shift16=0 clip_if_shift12=1932 lsb8_zero_pct=100.0
+I (29568) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=949 peak=12141 clips=0
+I (34568) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=826 peak_raw=791899648 clip_if_shift16=0 clip_if_shift12=1185 lsb8_zero_pct=100.0
+I (34578) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=826 peak=12083 clips=0
+I (36068) AudioCodec: Set output enable to false
+I (37218) SystemInfo: free sram: 125619 minimal sram: 113679
+I (39578) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=701 peak_raw=861050368 clip_if_shift16=0 clip_if_shift12=760 lsb8_zero_pct=100.0
+I (39588) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=701 peak=13138 clips=0
+I (44588) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=858 peak_raw=190553600 clip_if_shift16=0 clip_if_shift12=1268 lsb8_zero_pct=100.0
+I (44598) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=858 peak=2908 clips=0
+I (47218) Ota: Running partition: ota_0
+I (47218) SystemInfo: free sram: 126263 minimal sram: 113679
+I (49598) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=710 peak_raw=161054208 clip_if_shift16=0 clip_if_shift12=444 lsb8_zero_pct=100.0
+I (49608) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=710 peak=2458 clips=0
+I (54608) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1005 peak_raw=396976128 clip_if_shift16=0 clip_if_shift12=4199 lsb8_zero_pct=100.0
+I (54618) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1005 peak=6058 clips=0
+I (57218) SystemInfo: free sram: 125619 minimal sram: 113679
+I (59618) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=681 peak_raw=155133952 clip_if_shift16=0 clip_if_shift12=78 lsb8_zero_pct=100.0
+I (59628) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=681 peak=2367 clips=0
+I (64628) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=760 peak_raw=202397696 clip_if_shift16=0 clip_if_shift12=625 lsb8_zero_pct=100.0
+I (64638) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=760 peak=3089 clips=0
+I (67218) SystemInfo: free sram: 125619 minimal sram: 113679
+I (69638) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=890 peak_raw=220571136 clip_if_shift16=0 clip_if_shift12=2313 lsb8_zero_pct=100.0
+I (69648) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=890 peak=3366 clips=0
+I (74648) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=786 peak_raw=186914304 clip_if_shift16=0 clip_if_shift12=825 lsb8_zero_pct=100.0
+I (74658) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=786 peak=2853 clips=0
+I (77218) SystemInfo: free sram: 126263 minimal sram: 113679
+I (79658) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=675 peak_raw=152807424 clip_if_shift16=0 clip_if_shift12=212 lsb8_zero_pct=100.0
+I (79668) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=675 peak=2331 clips=0
+I (84668) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=820 peak_raw=243996672 clip_if_shift16=0 clip_if_shift12=1703 lsb8_zero_pct=100.0
+I (84678) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=820 peak=3724 clips=0
+I (87218) SystemInfo: free sram: 125619 minimal sram: 113679
+I (89678) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=625 peak_raw=149417984 clip_if_shift16=0 clip_if_shift12=65 lsb8_zero_pct=100.0
+I (89688) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=625 peak=2280 clips=0
+I (94688) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=876 peak_raw=236169728 clip_if_shift16=0 clip_if_shift12=1993 lsb8_zero_pct=100.0
+I (94698) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=876 peak=3604 clips=0

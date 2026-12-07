@@ -1,0 +1,35 @@
+INFO:     Started server process [7528]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-03T14:06:51.714039+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8081 (Press CTRL+C to quit)
+{"timestamp":"2026-12-03T14:07:28.514266+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"3289154842336e6f"}
+INFO:     127.0.0.1:60753 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-03T14:07:28.518456+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"2694f3a9c776f2eb"}
+INFO:     127.0.0.1:60754 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-03T14:07:28.521063+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"7a91e520b7259604"}
+INFO:     127.0.0.1:60755 - "WebSocket /ws/dev-robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T14:07:28.521835+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"7a91e520b7259604"}
+{"timestamp":"2026-12-03T14:07:28.522462+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","session_ref":"332d1d927d01ce38","device_ref":"dc937b59892604f5"}
+{"timestamp":"2026-12-03T14:07:30.395825+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"7a91e520b7259604"}
+{"timestamp":"2026-12-03T14:08:54.774051+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"03e32ac6bfb1c77e"}
+INFO:     127.0.0.1:65281 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-03T14:08:55.060465+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"7d51570f20086590"}
+INFO:     127.0.0.1:65286 - "WebSocket /ws/dev-robot" 403
+INFO:     connection rejected (403 Forbidden)
+{"timestamp":"2026-12-03T14:09:24.289588+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"f5f72c73e264d9cf"}
+INFO:     127.0.0.1:57975 - "WebSocket /ws/dev-robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T14:09:24.290523+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"f5f72c73e264d9cf"}
+{"timestamp":"2026-12-03T14:09:24.372386+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","session_ref":"24a5355d495814b2","device_ref":"dc937b59892604f5"}
+{"timestamp":"2026-12-03T14:09:24.460409+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"f5f72c73e264d9cf"}
+{"timestamp":"2026-12-03T17:34:12.031941+00:00","level":"INFO","event":"robot.websocket.connect","message":"Robot WebSocket request received","session_ref":"c2ded3414478d6b4"}
+INFO:     127.0.0.1:55938 - "WebSocket /ws/dev-robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-03T17:34:12.032818+00:00","level":"INFO","event":"robot.websocket.accepted","message":"Robot WebSocket handshake accepted","session_ref":"c2ded3414478d6b4"}
+{"timestamp":"2026-12-03T17:34:12.112932+00:00","level":"INFO","event":"robot.session.started","message":"Robot audio session started","session_ref":"26886d98687b8b1b","device_ref":"dc937b59892604f5"}
+{"timestamp":"2026-12-03T17:34:12.199785+00:00","level":"INFO","event":"robot.websocket.closed","message":"Robot WebSocket handler finished","session_ref":"c2ded3414478d6b4"}

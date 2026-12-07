@@ -1,0 +1,8 @@
+﻿Coder flash5 report 20261205
+B1 prechecks OK: xiaozhi.bin SHA256 14E2DC10...C3DB, 2849552 B, matches MANIFEST; preflash5-active-ota0.bin 4128768 B SHA 181E5694...3DBA OK; COM4 free.
+B2 flash: exit 0, 'Hash of data verified'. (First attempt aborted before esptool output because log dir was missing; identical command re-run once, same file/offset.) Log reports\esp32-wss-20261205\flash5-esptool.log
+B3 readback 0x20000 len 2849552: SHA256 = 14E2DC10...C3DB MATCH. Log flash5-readback.log
+B4 serial capture PID 18384 (python -I cap5.py), log reports\esp32-wss-20261205\flash5-boot-serial.log (opening port caused reset; capture starts from it, rst:0x1 POWERON).
+B5 boot: build Dec 5 2026 00:33:42, IDF v6.0.2, running ota_0; no panic/WDT/bootloop in ~77s. Wi-Fi connected (Quangminh, RSSI -43), IP 192.168.1.76 at 17.6s; SNTP callback + 'System UTC time validated' at 18.6s; state idle at 17.8s; free sram 125 KB (min 113 KB) stable. 'TLS_FAST_HANDSHAKE on' NOT seen (no TLS connection attempted yet; expected at connect). TLSDIAG enabled. No secrets in log extract.
+B6 server: 8081 health ok (runtime cloud); 8001 health ok; ngrok 4040 tunnel addr http://127.0.0.1:8081 OK.
+Ready for short BOOT: YES (device idle, Wi-Fi/time ready). Capture still running.

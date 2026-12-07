@@ -1,0 +1,558 @@
+diff --git a/xiaozhi-esp32/main/CMakeLists.txt b/xiaozhi-esp32/main/CMakeLists.txt
+index 17ed3ad4..d4c08b98 100644
+--- a/xiaozhi-esp32/main/CMakeLists.txt
++++ b/xiaozhi-esp32/main/CMakeLists.txt
+@@ -1108,6 +1108,13 @@ idf_component_register(SRCS ${SOURCES}
+                         ${MAIN_PRIV_REQUIRES_EXTRA}
+                     )
+ 
++# TLS handshake wire diagnostics: redirect esp_tls BIO calls to the logging wrappers in esp-ml307.
++if(CONFIG_AIVA_N16R8_TLS_WIRE_DIAG)
++    target_link_libraries(${COMPONENT_LIB} INTERFACE
++        "-Wl,--wrap=mbedtls_net_send"
++        "-Wl,--wrap=mbedtls_net_recv")
++endif()
++
+ # Optional approved public signing key. An absent anchor leaves OTA fail-closed.
+ set(AIVA_OTA_TRUST_ANCHOR_FILE "" CACHE FILEPATH "Approved OTA ECDSA P-256 public PEM")
+ if(AIVA_OTA_TRUST_ANCHOR_FILE)
+diff --git a/xiaozhi-esp32/main/Kconfig.projbuild b/xiaozhi-esp32/main/Kconfig.projbuild
+index 2fe9a8ee..65ad0dbb 100644
+--- a/xiaozhi-esp32/main/Kconfig.projbuild
++++ b/xiaozhi-esp32/main/Kconfig.projbuild
+@@ -38,6 +38,26 @@ config AIVA_N16R8_TLS_DIAGNOSTIC
+         caller, heap, Wi-Fi RSSI/PS and disconnect reasons. Never logs tokens,
+         keys or passwords. Certificate/hostname verification is unchanged.
+ 
++config AIVA_N16R8_TLS_FAST_HANDSHAKE
++    bool "N16R8 TLS: offer only ECDHE-RSA-AES128-GCM-SHA256"
++    depends on BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && AIVA_DEV_VOICE
++    default n
++    help
++        Sets esp_tls ciphersuites_list in EspSsl so the edge sends the RSA
++        chain (faster to verify) and the handshake finishes before the edge
++        idle cutoff. Certificate bundle and hostname verification unchanged.
++
++config AIVA_N16R8_TLS_WIRE_DIAG
++    bool "N16R8 TLS handshake wire diagnostics (log only)"
++    depends on BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && AIVA_DEV_VOICE && AIVA_N16R8_TLS_DIAGNOSTIC
++    default n
++    help
++        Wraps mbedtls_net_send/recv (linker --wrap) during the EspSsl handshake and
++        logs record headers, lengths, timing, errno, unencrypted alert bytes, the
++        ClientHello (hex) and ServerHello extension ids, plus a short MSG_PEEK
++        (<=100 ms total) between the ClientKeyExchange and ChangeCipherSpec sends.
++        No keys or secrets are logged. Cipher list, verification and auth unchanged.
++
+ config AIVA_LAN_BOOTSTRAP
+     bool "AIVA authenticated LAN OTA bootstrap and control connection"
+     depends on AIVA_DEV_VOICE && BOARD_TYPE_AIVA_IOT_S3_ST7789
+diff --git a/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json b/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json
+index 13532e2f..16fd3b26 100644
+--- a/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json
++++ b/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json
+@@ -10,9 +10,9 @@
+                                                 "CONFIG_AIVA_DEV_VOICE=y",
+                                                 "CONFIG_AIVA_I2S_TX_DRAIN_PROOF=y",
+                                                 "CONFIG_I2S_ISR_IRAM_SAFE=y",
+-                                                "CONFIG_MBEDTLS_DEBUG=y",
+-                                                "CONFIG_MBEDTLS_DEBUG_LEVEL_INFO=y",
++                                                "CONFIG_MBEDTLS_DEBUG=n",
+                                                 "CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC=y",
++                                                "CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE=y",
+                                                 "CONFIG_USE_CUSTOM_WAKE_WORD=y",
+                                                 "CONFIG_CUSTOM_WAKE_WORD=\"hello\"",
+                                                 "CONFIG_CUSTOM_WAKE_WORD_DISPLAY=\"hello\"",
+diff --git a/xiaozhi-esp32/patches/esp-ml307-tls-diag/README.md b/xiaozhi-esp32/patches/esp-ml307-tls-diag/README.md
+index 17f81968..c2eebbae 100644
+--- a/xiaozhi-esp32/patches/esp-ml307-tls-diag/README.md
++++ b/xiaozhi-esp32/patches/esp-ml307-tls-diag/README.md
+@@ -6,7 +6,7 @@ Unmodified source: ComponentManager cache ...\78__esp-ml307_3.6.7_b364afdf\src\e
+ 
+ File: src/esp/esp_ssl.cc  (new file: src/esp/esp_ssl_diag.h)
+ - original esp_ssl.cc SHA256  D37FFE4B1DCA5CDABA5059C44C606D93972ADC5ED0F1D1E5610FBDF4E7B2E700 (4078 B)
+-- patched  esp_ssl.cc SHA256  27F6AD91EB471273B40ADC7EF8ECA53E4FC791D09B9B1AC0AC2DB346A3932BE9 (10805 B, LF)
++- patched  esp_ssl.cc SHA256  F0283FC370E560B30E193F90037057A7BDA10409BFF5379A342E99357256F9B9 (15404 B, LF); previous states: 27F6AD91...32BE9 (diag only, 10805 B), 3DD9A7E601749B805D731E7042EC11A31B830DA1E452867241DCA63443095FE4 (diag+FAST, 11601 B)
+ - esp_ssl_diag.h      SHA256  4DC8B9204B7C1E383CB2DE7EEF5B04C2095CDA7ADD7FC96D59E704CFFF2DD5FF
+ The patched state is what was built into firmware xiaozhi.bin 694e0f5e67dd0e4b75d91bf55f3ca3cebeb244e7a9153580df5cbe5349fe5e24.
+ 
+@@ -18,3 +18,14 @@ Re-apply after any component re-download/update (managed_components is regenerat
+ 
+ Flag: all diagnostics sit behind CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC, default off, intended only for board esp32-s3-n16r8.
+ With the flag off, esp_ssl_diag.h is empty and behavior is unchanged from upstream.
++
++TLS_FAST_HANDSHAKE (2026-12-05): second flag CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE (default n; board N16R8 && AIVA_DEV_VOICE).
++When on, EspSsl sets esp_tls_cfg_t.ciphersuites_list to a static {MBEDTLS_TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, 0}
++so the edge sends its RSA chain. Cert bundle and hostname verification unchanged. Off = original behavior.
++Per-phase timing (TLSDIAG-T lines, diag flag): wraps the existing mbedtls INFO debug callback (chains the original) and prints ms since ClientHello for ClientHello, ServerHello, Certificate chain verify, ServerKeyExchange verify, CKE (ECDHE keygen + shared secret merged: one mbedtls function), ChangeCipherSpec, Finished; plus dns (first conn_new call), tcp_connect, handshake complete, HTTP 101.
++
++TLS_WIRE_DIAG (2026-12-05, firmware #6, diagnosis only): flag CONFIG_AIVA_N16R8_TLS_WIRE_DIAG (default n; depends N16R8 && AIVA_DEV_VOICE && AIVA_N16R8_TLS_DIAGNOSTIC).
++- patched esp_ssl.cc SHA256 FF44A7CFE67B099077CAC812F720B33B4C4440D0D5F4B3B77FA11D22D0FBF826 ; esp_ssl_diag.h SHA256 076CD83DCEDE826026C31DD53C0E841CAC8ECC86D294323E0C7E5C8C056BC762 (previous patch/header kept as *.prev-fast-20261205; previous patched hash F0283FC3...6F9B9, diag.h 4DC8B920...D5FF).
++- Needs the link flags -Wl,--wrap=mbedtls_net_send/recv, added in main/CMakeLists.txt under the flag (not part of this patch).
++- Why d= lines were missing in log #5: EspSsl uses a blocking socket, so the whole handshake runs inside the first esp_tls_conn_new_async() call; state HANDSHAKE was only observable after the handshake ended, so the dbg hook was never in place. Fix: wire::begin() before the call; the first wrapped send installs the dbg hook (idempotent) and prints a manual ClientHello mark.
++- Logs (tag TLSDIAG): TLSWIRE send/recv (ms, delta, len, record header, alert bytes if unencrypted, errno), ClientHello hex, ServerHello cipher suite + extension ids, ServerKeyExchange group id, 3x MSG_PEEK between CKE and CCS (<=40 ms pause), negotiated version/ciphersuite after handshake. No keys/payload.
+diff --git a/xiaozhi-esp32/patches/esp-ml307-tls-diag/apply.ps1 b/xiaozhi-esp32/patches/esp-ml307-tls-diag/apply.ps1
+index d13c6df5..82aaf399 100644
+--- a/xiaozhi-esp32/patches/esp-ml307-tls-diag/apply.ps1
++++ b/xiaozhi-esp32/patches/esp-ml307-tls-diag/apply.ps1
+@@ -4,8 +4,8 @@ $Comp=if($args.Count){$args[0]}else{Join-Path $here "..\..\managed_components\78
+ $Comp=(Resolve-Path $Comp).Path
+ $cc=Join-Path $Comp "src\esp\esp_ssl.cc"; $dh=Join-Path $Comp "src\esp\esp_ssl_diag.h"
+ $ORIG="D37FFE4B1DCA5CDABA5059C44C606D93972ADC5ED0F1D1E5610FBDF4E7B2E700"
+-$PATCHED="27F6AD91EB471273B40ADC7EF8ECA53E4FC791D09B9B1AC0AC2DB346A3932BE9"
+-$DIAG="4DC8B9204B7C1E383CB2DE7EEF5B04C2095CDA7ADD7FC96D59E704CFFF2DD5FF"
++$PATCHED="FF44A7CFE67B099077CAC812F720B33B4C4440D0D5F4B3B77FA11D22D0FBF826"
++$DIAG="076CD83DCEDE826026C31DD53C0E841CAC8ECC86D294323E0C7E5C8C056BC762"
+ function Get-Sha($f){(Get-FileHash $f -Algorithm SHA256).Hash}
+ if((Get-Sha $cc) -ne $ORIG){throw "esp_ssl.cc hash != original ($ORIG): "+(Get-Sha $cc)}
+ if(Test-Path $dh){throw "esp_ssl_diag.h already exists"}
+diff --git a/xiaozhi-esp32/patches/esp-ml307-tls-diag/esp_ssl.cc.patch b/xiaozhi-esp32/patches/esp-ml307-tls-diag/esp_ssl.cc.patch
+index 56f9aeb7..0baf5365 100644
+--- a/xiaozhi-esp32/patches/esp-ml307-tls-diag/esp_ssl.cc.patch
++++ b/xiaozhi-esp32/patches/esp-ml307-tls-diag/esp_ssl.cc.patch
+@@ -1,12 +1,20 @@
+ diff --git a/src/esp/esp_ssl.cc b/src/esp/esp_ssl.cc
+-index 6f541e7..86df5d1 100644
++index 6f541e7..081f883 100644
+ --- a/src/esp/esp_ssl.cc
+ +++ b/src/esp/esp_ssl.cc
+-@@ -3,6 +3,18 @@
++@@ -1,11 +1,84 @@
+++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+++#define MBEDTLS_ALLOW_PRIVATE_ACCESS  // read conf->f_dbg to chain the original esp-tls debug logger
+++#endif
++ #include "esp_ssl.h"
++ #include <esp_log.h>
+  #include <esp_crt_bundle.h>
+  #include <cstring>
+  #include <unistd.h>
+ +#include "esp_ssl_diag.h"
+++#if CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE
+++#include <mbedtls/ssl_ciphersuites.h>
+++#endif
+ +
+ +#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+ +#include <sys/socket.h>
+@@ -21,9 +29,71 @@ index 6f541e7..86df5d1 100644
+  
+  static const char *TAG = "EspSsl";
+  
+-@@ -34,13 +46,58 @@ bool EspSsl::Connect(const std::string& host, int port) {
+++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+++// Per-phase TLS timing from the existing mbedtls INFO debug lines (no new crypto hooks).
+++// Format: "TLSDIAG-T +<ms since ClientHello write> d=<ms since previous mark> <phase>".
+++// Only fixed phase names are logged; no handshake payload/keys.
+++static int64_t s_t_ch = 0, s_t_prev = 0;
+++static void (*s_orig_dbg)(void*, int, const char*, int, const char*) = nullptr;
+++static void aiva_tls_dbg(void* ctx, int level, const char* file, int line, const char* str) {
+++    if (s_orig_dbg) s_orig_dbg(ctx, level, file, line, str);
+++    static const struct { const char* m; const char* name; } k[] = {
+++        {"=> write client hello", "ClientHello begin"},
+++        {"<= write client hello", "ClientHello sent"},
+++        {"=> parse server hello", "ServerHello parse begin (received)"},
+++        {"<= parse server hello", "ServerHello parsed"},
+++        {"=> parse certificate", "Certificate parse+chain verify begin"},
+++        {"<= parse certificate", "Certificate parse+chain verify end"},
+++        {"=> parse server key exchange", "ServerKeyExchange parse+sig verify begin"},
+++        {"<= parse server key exchange", "ServerKeyExchange parse+sig verify end"},
+++        {"<= parse server hello done", "ServerHelloDone parsed"},
+++        {"=> write client key exchange", "CKE begin (ECDHE keygen+shared secret merged)"},
+++        {"<= write client key exchange", "CKE end"},
+++        {"=> write change cipher spec", "ClientChangeCipherSpec begin"},
+++        {"<= write change cipher spec", "ClientChangeCipherSpec sent"},
+++        {"<= parse finished", "Server Finished parsed (handshake complete)"},
+++    };
+++    if (!str) return;
+++    for (const auto& e : k) {
+++        if (strstr(str, e.m)) {
+++            int64_t t = tlsdiag::now_ms();
+++            if (e.m[3] == 'w' && strstr(e.m, "client hello") && e.m[0] == '=') { s_t_ch = t; s_t_prev = t; }
+++            ESP_LOGI(TLSDIAG_TAG, "TLSDIAG-T +%lldms d=%lldms %s", (long long)(t - s_t_ch), (long long)(t - s_t_prev), e.name);
+++            s_t_prev = t;
+++            return;
+++        }
+++    }
+++}
+++
+++// Chain the TLSDIAG-T debug logger in front of the original esp-tls one (idempotent).
+++static void aiva_tls_install_dbg(esp_tls_t* tls) {
+++    auto* sctx = static_cast<mbedtls_ssl_context*>(esp_tls_get_ssl_context(tls));
+++    if (sctx && sctx->MBEDTLS_PRIVATE(conf)) {
+++        auto* conf = const_cast<mbedtls_ssl_config*>(sctx->MBEDTLS_PRIVATE(conf));
+++        if (conf->MBEDTLS_PRIVATE(f_dbg) == aiva_tls_dbg) return;
+++        s_orig_dbg = conf->MBEDTLS_PRIVATE(f_dbg);
+++        mbedtls_ssl_conf_dbg(conf, aiva_tls_dbg, conf->MBEDTLS_PRIVATE(p_dbg));
+++    }
+++}
+++#endif
+++
+++#if CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE
+++// Offer only ECDHE-RSA-AES128-GCM so the edge sends its (faster to verify) RSA chain.
+++// Must outlive the connection (esp_tls keeps the pointer); list is 0-terminated.
+++// Cert bundle + hostname verification are untouched.
+++static const int s_aiva_fast_ciphersuites[] = {MBEDTLS_TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, 0};
+++#endif
+++
++ EspSsl::EspSsl() {
++     event_group_ = xEventGroupCreate();
++ }
++@@ -33,14 +106,100 @@ bool EspSsl::Connect(const std::string& host, int port) {
++ 
+      esp_tls_cfg_t cfg = {};
+      cfg.crt_bundle_attach = esp_crt_bundle_attach;
+++#if CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE
+++    cfg.ciphersuites_list = s_aiva_fast_ciphersuites;
+++#endif
+  
+ +#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+ +    // Same loop as esp_tls_conn_new_sync() with cfg.timeout_ms == 0 (no timeout),
+@@ -32,13 +102,37 @@ index 6f541e7..86df5d1 100644
+ +    ESP_LOGI(TLSDIAG_TAG, "connect begin host/SNI/verify-name=%s port=%d (esp_tls: cert bundle, hostname verified)",
+ +             host.c_str(), port);
+ +    tlsdiag::snap("connect begin");
+++#if CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE
+++    ESP_LOGI(TLSDIAG_TAG, "TLS_FAST_HANDSHAKE on: offering only ECDHE-RSA-AES128-GCM-SHA256 (negotiated suite/time logged at handshake end; mbedtls INFO lines timestamp ServerHello..CKE)");
+++#endif
+ +    int diag_last_state = -1;
+ +    int diag_fd_logged = 0;
+++    int diag_hooked = 0;
+++    int diag_calls = 0;
+++    int64_t diag_t_hs = 0;
+++    s_t_ch = s_t_prev = diag_t0;
+ +    int ret;
+++#if CONFIG_AIVA_N16R8_TLS_WIRE_DIAG
+++    // The handshake runs inside the first (blocking) conn_new_async call, so the dbg hook and the
+++    // BIO wrappers must be armed before it: wire::begin() arms them, the first send installs the hook.
+++    tlsdiag::wire::begin(tls_client_, aiva_tls_install_dbg);
+++    ESP_LOGI(TLSDIAG_TAG, "TLSWIRE armed (BIO send/recv wrappers + dbg hook installed at first send)");
+++#endif
+ +    while (true) {
+++        const int64_t diag_c0 = tlsdiag::now_ms();
+ +        ret = esp_tls_conn_new_async(host.c_str(), host.length(), port, &cfg, tls_client_);
+++        if (diag_calls++ == 0) {
+++            ESP_LOGI(TLSDIAG_TAG, "TLSDIAG-T dns: first conn_new call (blocking getaddrinfo + socket + non-blocking connect start) took %lldms",
+++                     (long long)(tlsdiag::now_ms() - diag_c0));
+++        }
+ +        esp_tls_conn_state_t st = ESP_TLS_INIT;
+ +        esp_tls_get_conn_state(tls_client_, &st);
+++        if (st == ESP_TLS_HANDSHAKE && !diag_hooked) {
+++            diag_hooked = 1;
+++            diag_t_hs = tlsdiag::now_ms();
+++            ESP_LOGI(TLSDIAG_TAG, "TLSDIAG-T tcp_connect: state HANDSHAKE reached %lldms after connect begin (includes DNS above; TCP connect alone not separable in esp_tls API, = this minus dns)", (long long)(diag_t_hs - diag_t0));
+++            aiva_tls_install_dbg(tls_client_);
+++        }
+ +        if ((int)st != diag_last_state) {
+ +            diag_last_state = (int)st;
+ +            ESP_LOGI(TLSDIAG_TAG, "[%lldms] +%lldms state=%s ret=%d", (long long)tlsdiag::now_ms(),
+@@ -52,8 +146,22 @@ index 6f541e7..86df5d1 100644
+ +        }
+ +        if (ret != 0) break;
+ +    }
+++#if CONFIG_AIVA_N16R8_TLS_WIRE_DIAG
+++    tlsdiag::wire::end();
+++    {
+++        auto* wssl = static_cast<const mbedtls_ssl_context*>(esp_tls_get_ssl_context(tls_client_));
+++        if (wssl) {
+++            const char* wname = mbedtls_ssl_get_ciphersuite(wssl);
+++            const char* wver = mbedtls_ssl_get_version(wssl);
+++            ESP_LOGI(TLSDIAG_TAG, "TLSWIRE negotiated (ret=%d): version=%s ciphersuite=%s (group: see TLSWIRE ServerKeyExchange line; mbedtls does not expose it after handshake)",
+++                     ret, wver ? wver : "n/a", wname ? wname : "n/a");
+++        }
+++    }
+++#endif
+ +    ESP_LOGI(TLSDIAG_TAG, "[%lldms] conn_new finished ret=%d total=%lldms last_state=%s", (long long)tlsdiag::now_ms(),
+ +             ret, (long long)(tlsdiag::now_ms() - diag_t0), tlsdiag::state_name(diag_last_state));
+++    ESP_LOGI(TLSDIAG_TAG, "TLSDIAG-T handshake %s: %lldms since handshake start, %lldms since ClientHello write",
+++             ret == 1 ? "complete" : "FAILED", (long long)(tlsdiag::now_ms() - diag_t_hs), (long long)(tlsdiag::now_ms() - s_t_ch));
+ +    tlsdiag::tls_info(ret == 1 ? "handshake OK" : "handshake FAILED", tls_client_);
+ +    if (ret != 1) {
+ +        int fd_f = -1;
+@@ -80,7 +188,7 @@ index 6f541e7..86df5d1 100644
+              ESP_LOGE(TAG, "Failed to connect to %s:%d, code=0x%x", host.c_str(), port, err);
+          } else {
+              last_error_ = -1;
+-@@ -52,6 +109,9 @@ bool EspSsl::Connect(const std::string& host, int port) {
++@@ -52,6 +211,9 @@ bool EspSsl::Connect(const std::string& host, int port) {
+      }
+  
+      connected_ = true;
+@@ -90,7 +198,7 @@ index 6f541e7..86df5d1 100644
+  
+      xEventGroupClearBits(event_group_, ESP_SSL_EVENT_RECEIVE_TASK_EXIT);
+      xTaskCreate([](void* arg) {
+-@@ -64,6 +124,15 @@ bool EspSsl::Connect(const std::string& host, int port) {
++@@ -64,6 +226,15 @@ bool EspSsl::Connect(const std::string& host, int port) {
+  }
+  
+  void EspSsl::Disconnect() {
+@@ -106,7 +214,7 @@ index 6f541e7..86df5d1 100644
+      connected_ = false;
+      
+      // Close socket if it is open
+-@@ -71,12 +140,19 @@ void EspSsl::Disconnect() {
++@@ -71,12 +242,19 @@ void EspSsl::Disconnect() {
+          int sockfd;
+          ESP_ERROR_CHECK(esp_tls_get_conn_sockfd(tls_client_, &sockfd));
+          if (sockfd >= 0) {
+@@ -126,7 +234,7 @@ index 6f541e7..86df5d1 100644
+          }
+  
+          esp_tls_conn_destroy(tls_client_);
+-@@ -105,6 +181,27 @@ int EspSsl::Send(const std::string& data) {
++@@ -105,6 +283,27 @@ int EspSsl::Send(const std::string& data) {
+          }
+  
+          if (ret <= 0) {
+@@ -154,7 +262,7 @@ index 6f541e7..86df5d1 100644
+              ESP_LOGE(TAG, "SSL send failed: ret=%d, errno=%d", ret, errno);
+              return ret;
+          }
+-@@ -117,9 +214,35 @@ int EspSsl::Send(const std::string& data) {
++@@ -117,9 +316,36 @@ int EspSsl::Send(const std::string& data) {
+  
+  void EspSsl::ReceiveTask() {
+      std::string data;
+@@ -184,6 +292,7 @@ index 6f541e7..86df5d1 100644
+ +            char line[48] = {0};
+ +            size_t n = (size_t)ret < sizeof(line) - 1 ? (size_t)ret : sizeof(line) - 1;
+ +            for (size_t i = 0; i < n && data[i] != '\r' && data[i] != '\n'; ++i) line[i] = data[i];
+++            ESP_LOGI(TLSDIAG_TAG, "TLSDIAG-T +%lldms since ClientHello: HTTP Upgrade response (101 status line) received", (long long)(tlsdiag::now_ms() - s_t_ch));
+ +            ESP_LOGI(TLSDIAG_TAG, "[%lldms] first record %d bytes, status line: \"%s\"", (long long)tlsdiag::now_ms(), ret, line);
+ +        }
+ +#endif
+diff --git a/xiaozhi-esp32/patches/esp-ml307-tls-diag/esp_ssl_diag.h b/xiaozhi-esp32/patches/esp-ml307-tls-diag/esp_ssl_diag.h
+index c83abbb4..1c256560 100644
+--- a/xiaozhi-esp32/patches/esp-ml307-tls-diag/esp_ssl_diag.h
++++ b/xiaozhi-esp32/patches/esp-ml307-tls-diag/esp_ssl_diag.h
+@@ -98,4 +98,216 @@ static inline const char* state_name(int s) {
+ 
+ #endif  // CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
+ 
++// ---------------------------------------------------------------------------
++// TLS wire diagnostics (CONFIG_AIVA_N16R8_TLS_WIRE_DIAG, needs the diag flag above).
++// Wraps mbedtls_net_send/recv (linker --wrap, see main/CMakeLists.txt) and logs only while
++// EspSsl::Connect is inside its handshake call: record headers, lengths, timing, errno,
++// unencrypted alert bytes, the full ClientHello (public) and ServerHello extension ids.
++// No other handshake payload, keys or secrets are logged. Behavior of the data path is
++// unchanged except a <=100 ms peek pause right after the ClientKeyExchange send.
++// ---------------------------------------------------------------------------
++#if CONFIG_AIVA_N16R8_TLS_WIRE_DIAG
++#include <cstring>
++#include <mbedtls/net_sockets.h>
++extern "C" {
++int __real_mbedtls_net_send(void* ctx, const unsigned char* buf, size_t len);
++int __real_mbedtls_net_recv(void* ctx, unsigned char* buf, size_t len);
++}
++namespace tlsdiag {
++namespace wire {
++static volatile bool s_active = false;
++static TaskHandle_t s_task = nullptr;
++static esp_tls_t* s_tls = nullptr;
++static void (*s_install)(esp_tls_t*) = nullptr;   // installs the TLSDIAG-T dbg hook
++static int64_t s_t0 = 0, s_tprev = 0;             // first wire event, previous wire event
++static bool s_first_send = true, s_send_enc = false, s_recv_enc = false, s_cke_peeked = false;
++// receive stream record parser
++static uint8_t s_hdr[5];
++static int s_hdr_n = 0;
++static uint32_t s_rec_left = 0;
++static bool s_rec_enc = false;
++static uint8_t s_rec_type = 0;
++static uint8_t s_cap[320];
++static uint32_t s_cap_n = 0, s_rec_len = 0;
++static bool s_rec_done_logged = true;
++
++static inline bool mine() { return s_active && xTaskGetCurrentTaskHandle() == s_task; }
++
++static inline void begin(esp_tls_t* tls, void (*installer)(esp_tls_t*)) {
++    s_tls = tls; s_install = installer; s_task = xTaskGetCurrentTaskHandle();
++    s_t0 = s_tprev = 0; s_first_send = true; s_send_enc = s_recv_enc = s_cke_peeked = false;
++    s_hdr_n = 0; s_rec_left = 0; s_rec_enc = false; s_cap_n = 0; s_rec_done_logged = true;
++    s_active = true;
++}
++static inline void end() { s_active = false; }
++
++static inline void stamp(int64_t* t, int64_t* d) {
++    int64_t n = now_ms();
++    if (s_t0 == 0) s_t0 = n;
++    *t = n - s_t0; *d = n - (s_tprev ? s_tprev : n); s_tprev = n;
++}
++
++static void hexline(const char* tag, const uint8_t* b, size_t n) {
++    char line[110];
++    for (size_t off = 0; off < n; off += 48) {
++        size_t m = n - off < 48 ? n - off : 48, k = 0;
++        for (size_t i = 0; i < m; ++i) k += snprintf(line + k, sizeof(line) - k, "%02x", b[off + i]);
++        ESP_LOGI(TLSDIAG_TAG, "TLSWIRE %s[%u..%u] %s", tag, (unsigned)off, (unsigned)(off + m), line);
++    }
++}
++
++// Parse a captured, unencrypted handshake record (5-byte header + start of body).
++static void parse_hs(const uint8_t* r, uint32_t have) {
++    if (have < 9) return;
++    uint8_t ht = r[5];
++    uint32_t mlen = ((uint32_t)r[6] << 16) | ((uint32_t)r[7] << 8) | r[8];
++    if (ht == 12 && have >= 12 && r[9] == 3) {
++        ESP_LOGI(TLSDIAG_TAG, "TLSWIRE ServerKeyExchange: curve_type=named_curve group_id=0x%02x%02x (0x0017=secp256r1 0x0018=secp384r1 0x001d=x25519)", r[10], r[11]);
++    } else if (ht == 2 && mlen + 9 <= have) {
++        const uint8_t* b = r + 9;
++        uint32_t n = mlen;
++        if (n < 35) return;
++        uint32_t p = 34;                       // version(2)+random(32)
++        uint32_t sid = b[p++];
++        if (p + sid + 3 > n) return;
++        p += sid;
++        ESP_LOGI(TLSDIAG_TAG, "TLSWIRE ServerHello: version=%02x%02x sid_len=%u cipher_suite=0x%02x%02x compression=%u msg_len=%u",
++                 b[0], b[1], (unsigned)sid, b[p], b[p + 1], b[p + 2], (unsigned)mlen);
++        p += 3;
++        if (p == n) { ESP_LOGI(TLSDIAG_TAG, "TLSWIRE ServerHello extensions: none"); return; }
++        if (p + 2 > n) return;
++        uint32_t el = ((uint32_t)b[p] << 8) | b[p + 1];
++        p += 2;
++        char ext[120];
++        size_t k = 0;
++        int cnt = 0;
++        ext[0] = 0;
++        while (p + 4 <= n && cnt < 12 && k < sizeof(ext) - 16) {
++            uint32_t id = ((uint32_t)b[p] << 8) | b[p + 1], l = ((uint32_t)b[p + 2] << 8) | b[p + 3];
++            k += snprintf(ext + k, sizeof(ext) - k, " %u(len%u)", (unsigned)id, (unsigned)l);
++            p += 4 + l;
++            ++cnt;
++        }
++        ESP_LOGI(TLSDIAG_TAG, "TLSWIRE ServerHello extensions (id,len) total_ext_bytes=%u:%s", (unsigned)el, cnt ? ext : " none");
++    }
++}
++
++static void rec_finish() {
++    if (s_rec_enc || s_rec_type != 22 || s_rec_done_logged) { s_rec_done_logged = true; return; }
++    s_rec_done_logged = true;
++    parse_hs(s_cap, s_cap_n);
++}
++
++static void feed_recv(const uint8_t* b, int n, int64_t t) {
++    for (int i = 0; i < n; ++i) {
++        if (s_rec_left == 0) {
++            s_hdr[s_hdr_n++] = b[i];
++            if (s_hdr_n == 5) {
++                s_hdr_n = 0;
++                s_rec_type = s_hdr[0];
++                s_rec_len = ((uint32_t)s_hdr[3] << 8) | s_hdr[4];
++                s_rec_left = s_rec_len;
++                s_rec_enc = s_recv_enc;
++                s_rec_done_logged = false;
++                memcpy(s_cap, s_hdr, 5);
++                s_cap_n = 5;
++                ESP_LOGI(TLSDIAG_TAG, "TLSWIRE recv record +%lldms type=%u ver=%02x%02x len=%u %s", (long long)t,
++                         s_rec_type, s_hdr[1], s_hdr[2], (unsigned)s_rec_len, s_rec_enc ? "(encrypted)" : "");
++                if (s_rec_type == 20 && !s_rec_enc) s_recv_enc = true;   // server CCS: next records encrypted
++                if (s_rec_len == 0) rec_finish();
++            }
++        } else {
++            if (s_cap_n < sizeof(s_cap)) s_cap[s_cap_n++] = b[i];
++            if (--s_rec_left == 0) {
++                if (s_rec_type == 21 && !s_rec_enc && s_rec_len == 2 && s_cap_n >= 7)
++                    ESP_LOGW(TLSDIAG_TAG, "TLSWIRE recv ALERT level=%u desc=%u (unencrypted)", s_cap[5], s_cap[6]);
++                rec_finish();
++            }
++        }
++    }
++}
++
++// Non-destructive probe right after the CKE send and before the CCS send.
++static void peek_after_cke(int fd) {
++    uint8_t pk[16];
++    for (int i = 0; i < 3; ++i) {
++        int64_t ts = now_ms();
++        errno = 0;
++        int n = recv(fd, pk, sizeof(pk), MSG_PEEK | MSG_DONTWAIT);
++        int e = errno;
++        ESP_LOGW(TLSDIAG_TAG, "TLSWIRE PEEK#%d after CKE send, before CCS send: t=+%lldms n=%d errno=%d (n=0 FIN; n<0 errno 11=EAGAIN nothing pending) first=%02x %02x%02x %02x%02x %02x%02x",
++                 i + 1, (long long)(ts - s_t0), n, e, n > 0 ? pk[0] : 0, n > 1 ? pk[1] : 0, n > 2 ? pk[2] : 0,
++                 n > 3 ? pk[3] : 0, n > 4 ? pk[4] : 0, n > 5 ? pk[5] : 0, n > 6 ? pk[6] : 0);
++        if (n >= 0 || (e != EAGAIN && e != EWOULDBLOCK)) break;   // data, FIN or hard error captured
++        if (i < 2) vTaskDelay(pdMS_TO_TICKS(20));
++    }
++}
++
++}  // namespace wire
++}  // namespace tlsdiag
++
++extern "C" int __wrap_mbedtls_net_send(void* ctx, const unsigned char* buf, size_t len) {
++    using namespace tlsdiag::wire;
++    if (!mine()) return __real_mbedtls_net_send(ctx, buf, len);
++    if (s_first_send && s_install) {
++        s_first_send = false;
++        s_install(s_tls);                      // dbg hook is in place before the ClientHello leaves
++        int64_t t0, d0;
++        stamp(&t0, &d0);
++        ESP_LOGI(TLSDIAG_TAG, "TLSDIAG-T +0ms d=0ms ClientHello send (manual mark; dbg hook installed before first send)");
++    }
++    int fd = ctx ? *(int*)ctx : -1;
++    int64_t t, d;
++    stamp(&t, &d);
++    errno = 0;
++    int ret = __real_mbedtls_net_send(ctx, buf, len);
++    int e = errno;
++    bool cke = false;
++    size_t off = 0;
++    int idx = 0;
++    while (off + 5 <= len && idx < 4) {   // records in this buffer (normally exactly one)
++        uint8_t ty = buf[off];
++        size_t rl = ((size_t)buf[off + 3] << 8) | buf[off + 4];
++        bool enc = s_send_enc;
++        char al[40] = "";
++        if (ty == 21 && !enc && off + 7 <= len) snprintf(al, sizeof(al), " ALERT level=%u desc=%u", buf[off + 5], buf[off + 6]);
++        unsigned hs = (ty == 22 && !enc && off + 6 <= len) ? buf[off + 5] : 0;
++        ESP_LOGI(TLSDIAG_TAG, "TLSWIRE send +%lldms d=%lldms len=%u ret=%d errno=%d rec[%d] hdr=%02x %02x%02x %02x%02x type=%u rec_len=%u hs_type=%u%s%s",
++                 (long long)t, (long long)d, (unsigned)len, ret, e, idx, buf[off], buf[off + 1], buf[off + 2], buf[off + 3], buf[off + 4],
++                 ty, (unsigned)rl, hs, enc ? " (encrypted)" : "", al);
++        if (ty == 22 && !enc && hs == 1 && off + 5 + rl <= len && ret > 0) {
++            size_t n = rl + 5 < 512 ? rl + 5 : 512;
++            hexline("ClientHello(hex)", buf + off, n);
++        }
++        if (ty == 22 && !enc && hs == 16) cke = true;
++        if (ty == 20 && !enc) s_send_enc = true;
++        off += 5 + rl;
++        ++idx;
++    }
++    if (ret > 0 && cke && !s_cke_peeked) {
++        s_cke_peeked = true;
++        peek_after_cke(fd);
++    }
++    errno = e;
++    return ret;
++}
++
++extern "C" int __wrap_mbedtls_net_recv(void* ctx, unsigned char* buf, size_t len) {
++    using namespace tlsdiag::wire;
++    if (!mine()) return __real_mbedtls_net_recv(ctx, buf, len);
++    int64_t tw = tlsdiag::now_ms();
++    errno = 0;
++    int ret = __real_mbedtls_net_recv(ctx, buf, len);
++    int e = errno;
++    int64_t t, d;
++    stamp(&t, &d);
++    ESP_LOGI(TLSDIAG_TAG, "TLSWIRE recv +%lldms d=%lldms req=%u ret=%d errno=%d blocked=%lldms%s", (long long)t, (long long)d,
++             (unsigned)len, ret, e, (long long)(tlsdiag::now_ms() - tw),
++             ret == 0 ? " (peer FIN/EOF)" : (ret < 0 ? " (error/timeout)" : ""));
++    if (ret > 0) feed_recv(buf, ret, t);
++    errno = e;
++    return ret;
++}
++#endif  // CONFIG_AIVA_N16R8_TLS_WIRE_DIAG
++
+ #endif  // _ESP_SSL_DIAG_H_
+diff --git a/xiaozhi-esp32/patches/esp-ml307-tls-diag/revert.ps1 b/xiaozhi-esp32/patches/esp-ml307-tls-diag/revert.ps1
+index 410a91dc..69e89ba6 100644
+--- a/xiaozhi-esp32/patches/esp-ml307-tls-diag/revert.ps1
++++ b/xiaozhi-esp32/patches/esp-ml307-tls-diag/revert.ps1
+@@ -4,8 +4,8 @@ $Comp=if($args.Count){$args[0]}else{Join-Path $here "..\..\managed_components\78
+ $Comp=(Resolve-Path $Comp).Path
+ $cc=Join-Path $Comp "src\esp\esp_ssl.cc"; $dh=Join-Path $Comp "src\esp\esp_ssl_diag.h"
+ $ORIG="D37FFE4B1DCA5CDABA5059C44C606D93972ADC5ED0F1D1E5610FBDF4E7B2E700"
+-$PATCHED="27F6AD91EB471273B40ADC7EF8ECA53E4FC791D09B9B1AC0AC2DB346A3932BE9"
+-$DIAG="4DC8B9204B7C1E383CB2DE7EEF5B04C2095CDA7ADD7FC96D59E704CFFF2DD5FF"
++$PATCHED="FF44A7CFE67B099077CAC812F720B33B4C4440D0D5F4B3B77FA11D22D0FBF826"
++$DIAG="076CD83DCEDE826026C31DD53C0E841CAC8ECC86D294323E0C7E5C8C056BC762"
+ function Get-Sha($f){(Get-FileHash $f -Algorithm SHA256).Hash}
+ if((Get-Sha (Join-Path $here "esp_ssl.cc.orig")) -ne $ORIG){throw "stored original corrupt"}
+ Copy-Item (Join-Path $here "esp_ssl.cc.orig") $cc -Force

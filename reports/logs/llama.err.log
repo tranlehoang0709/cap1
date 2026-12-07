@@ -1,0 +1,28 @@
+0.00.368.921 I srv  llama_server: initializing ...
+0.00.368.932 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.382.920 I srv    load_model: loading model 'F:\ai-models\gemma4-12b-q4_k_m.gguf'
+0.01.188.183 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.188.240 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.223.733 W load: '</s>' is a normal token here, removing it from EOG list
+0.05.321.600 W resolve_fused_ops: layer 0 is assigned to device Vulkan0 but Flash Attention over K/V rows is assigned to device CPU (usually due to missing support)
+0.05.321.605 W resolve_fused_ops: Flash Attention over K/V rows not supported, set to disabled
+0.05.356.529 I cmn          init: llama threadpool init, n_threads = 6
+0.05.452.034 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 8192, kv_unified = 'true'
+0.05.456.505 I srv  server_run_i: model loaded
+0.05.457.427 I srv  server_on_li: listening on http://127.0.0.1:8001
+0.43.812.208 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.43.812.242 I slot launch_slot_: id  0 | task 19 | processing task, is_child = 0
+0.45.033.996 I slot print_timing: id  0 | task 19 | prompt eval time =     786.12 ms /   669 tokens (    1.18 ms per token,   851.02 tokens per second)
+0.45.034.003 I slot print_timing: id  0 | task 19 |        eval time =     435.59 ms /    19 tokens (   24.20 ms per token,    41.32 tokens per second)
+0.45.034.004 I slot print_timing: id  0 | task 19 |       total time =    1221.71 ms /   688 tokens
+0.45.034.005 I slot print_timing: id  0 | task 19 |    graphs reused =         18
+0.45.034.006 I slot print_timing: id  0 | task 19 |   graph reallocs =          0    /     0        (same size) / (changed size)
+0.45.034.060 I slot      release: id  0 | task 19 | stop processing: n_tokens = 687, truncated = 0
+1.00.997.451 I slot       select: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.793 (> 0.100 thold), f_keep = 0.814
+1.00.997.639 I slot launch_slot_: id  0 | task 50 | processing task, is_child = 0
+1.02.927.778 I slot print_timing: id  0 | task 50 | prompt eval time =     834.88 ms /   553 tokens (    1.51 ms per token,   662.37 tokens per second)
+1.02.927.783 I slot print_timing: id  0 | task 50 |        eval time =    1095.24 ms /    47 tokens (   23.81 ms per token,    42.00 tokens per second)
+1.02.927.783 I slot print_timing: id  0 | task 50 |       total time =    1930.12 ms /   600 tokens
+1.02.927.784 I slot print_timing: id  0 | task 50 |    graphs reused =         63
+1.02.927.785 I slot print_timing: id  0 | task 50 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.02.927.819 I slot      release: id  0 | task 50 | stop processing: n_tokens = 751, truncated = 0

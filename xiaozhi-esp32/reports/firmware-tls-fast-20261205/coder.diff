@@ -1,0 +1,32 @@
+diff --git a/xiaozhi-esp32/main/Kconfig.projbuild b/xiaozhi-esp32/main/Kconfig.projbuild
+index 2fe9a8ee..08ee0967 100644
+--- a/xiaozhi-esp32/main/Kconfig.projbuild
++++ b/xiaozhi-esp32/main/Kconfig.projbuild
+@@ -38,6 +38,15 @@ config AIVA_N16R8_TLS_DIAGNOSTIC
+         caller, heap, Wi-Fi RSSI/PS and disconnect reasons. Never logs tokens,
+         keys or passwords. Certificate/hostname verification is unchanged.
+ 
++config AIVA_N16R8_TLS_FAST_HANDSHAKE
++    bool "N16R8 TLS: offer only ECDHE-RSA-AES128-GCM-SHA256"
++    depends on BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && AIVA_DEV_VOICE
++    default n
++    help
++        Sets esp_tls ciphersuites_list in EspSsl so the edge sends the RSA
++        chain (faster to verify) and the handshake finishes before the edge
++        idle cutoff. Certificate bundle and hostname verification unchanged.
++
+ config AIVA_LAN_BOOTSTRAP
+     bool "AIVA authenticated LAN OTA bootstrap and control connection"
+     depends on AIVA_DEV_VOICE && BOARD_TYPE_AIVA_IOT_S3_ST7789
+diff --git a/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json b/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json
+index 13532e2f..e90c4db4 100644
+--- a/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json
++++ b/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json
+@@ -13,6 +13,7 @@
+                                                 "CONFIG_MBEDTLS_DEBUG=y",
+                                                 "CONFIG_MBEDTLS_DEBUG_LEVEL_INFO=y",
+                                                 "CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC=y",
++                                                "CONFIG_AIVA_N16R8_TLS_FAST_HANDSHAKE=y",
+                                                 "CONFIG_USE_CUSTOM_WAKE_WORD=y",
+                                                 "CONFIG_CUSTOM_WAKE_WORD=\"hello\"",
+                                                 "CONFIG_CUSTOM_WAKE_WORD_DISPLAY=\"hello\"",

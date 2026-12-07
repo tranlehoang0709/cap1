@@ -1,0 +1,191 @@
+### esp_ssl.cc diff vs reconstructed original
+--- /c/Users/thmze/AppData/Local/Temp/claude/s/975923514974/scratchpad/esp_ssl.cc.orig	2026-12-04 16:46:25.467502600 +0700
++++ managed_components/78__esp-ml307/src/esp/esp_ssl.cc	2026-12-04 16:33:57.764878600 +0700
+@@ -3,6 +3,18 @@
+ #include <esp_crt_bundle.h>
+ #include <cstring>
+ #include <unistd.h>
++#include "esp_ssl_diag.h"
++
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++#include <sys/socket.h>
++static aiva_tls_wifi_probe_t s_wifi_probe = nullptr;
++extern "C" void aiva_tls_diag_set_wifi_probe(aiva_tls_wifi_probe_t probe) { s_wifi_probe = probe; }
++extern "C" void aiva_tls_diag_wifi_text(char* out, size_t out_len) {
++    if (out_len == 0) return;
++    out[0] = 0;
++    if (s_wifi_probe) s_wifi_probe(out, out_len);
++}
++#endif
+ 
+ static const char *TAG = "EspSsl";
+ 
+@@ -34,13 +46,58 @@
+     esp_tls_cfg_t cfg = {};
+     cfg.crt_bundle_attach = esp_crt_bundle_attach;
+ 
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++    // Same loop as esp_tls_conn_new_sync() with cfg.timeout_ms == 0 (no timeout),
++    // observed per call so each state transition is timestamped.
++    const int64_t diag_t0 = tlsdiag::now_ms();
++    ESP_LOGI(TLSDIAG_TAG, "connect begin host/SNI/verify-name=%s port=%d (esp_tls: cert bundle, hostname verified)",
++             host.c_str(), port);
++    tlsdiag::snap("connect begin");
++    int diag_last_state = -1;
++    int diag_fd_logged = 0;
++    int ret;
++    while (true) {
++        ret = esp_tls_conn_new_async(host.c_str(), host.length(), port, &cfg, tls_client_);
++        esp_tls_conn_state_t st = ESP_TLS_INIT;
++        esp_tls_get_conn_state(tls_client_, &st);
++        if ((int)st != diag_last_state) {
++            diag_last_state = (int)st;
++            ESP_LOGI(TLSDIAG_TAG, "[%lldms] +%lldms state=%s ret=%d", (long long)tlsdiag::now_ms(),
++                     (long long)(tlsdiag::now_ms() - diag_t0), tlsdiag::state_name((int)st), ret);
++        }
++        int fd_probe = -1;
++        if (!diag_fd_logged && esp_tls_get_conn_sockfd(tls_client_, &fd_probe) == ESP_OK && fd_probe >= 0) {
++            diag_fd_logged = 1;
++            ESP_LOGI(TLSDIAG_TAG, "[%lldms] +%lldms socket created fd=%d (TCP connect in progress/done)",
++                     (long long)tlsdiag::now_ms(), (long long)(tlsdiag::now_ms() - diag_t0), fd_probe);
++        }
++        if (ret != 0) break;
++    }
++    ESP_LOGI(TLSDIAG_TAG, "[%lldms] conn_new finished ret=%d total=%lldms last_state=%s", (long long)tlsdiag::now_ms(),
++             ret, (long long)(tlsdiag::now_ms() - diag_t0), tlsdiag::state_name(diag_last_state));
++    tlsdiag::tls_info(ret == 1 ? "handshake OK" : "handshake FAILED", tls_client_);
++    if (ret != 1) {
++        int fd_f = -1;
++        esp_tls_get_conn_sockfd(tls_client_, &fd_f);
++        tlsdiag::sockerr("connect/handshake failure", fd_f);
++        ESP_LOGW(TLSDIAG_TAG, "failure stage=%s (CONNECTING=TCP connect/DNS, HANDSHAKE=TLS)",
++                 tlsdiag::state_name(diag_last_state));
++    }
++    tlsdiag::snap(ret == 1 ? "connect done" : "connect failed");
++#else
+     int ret = esp_tls_conn_new_sync(host.c_str(), host.length(), port, &cfg, tls_client_);
++#endif
+     if (ret != 1) {
+         esp_tls_error_handle_t last_error;
+         if (esp_tls_get_error_handle(tls_client_, &last_error) == ESP_OK) {
+             int error_code, error_flags;
+             esp_err_t err = esp_tls_get_and_clear_last_error(last_error, &error_code, &error_flags);
+             last_error_ = err;
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++            ESP_LOGE(TLSDIAG_TAG, "esp_tls error esp_err=0x%x mbedtls_or_sock_code=%d (-0x%x) flags=0x%x",
++                     (unsigned)err, error_code, (unsigned)(error_code < 0 ? -error_code : error_code),
++                     (unsigned)error_flags);
++#endif
+             ESP_LOGE(TAG, "Failed to connect to %s:%d, code=0x%x", host.c_str(), port, err);
+         } else {
+             last_error_ = -1;
+@@ -52,6 +109,9 @@
+     }
+ 
+     connected_ = true;
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++    ESP_LOGI(TLSDIAG_TAG, "[%lldms] TLS connected, starting ssl_receive task", (long long)tlsdiag::now_ms());
++#endif
+ 
+     xEventGroupClearBits(event_group_, ESP_SSL_EVENT_RECEIVE_TASK_EXIT);
+     xTaskCreate([](void* arg) {
+@@ -64,6 +124,15 @@
+ }
+ 
+ void EspSsl::Disconnect() {
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++    // Records who closes the socket (task + return address; resolve with addr2line on the ELF).
++    ESP_LOGW(TLSDIAG_TAG, "[%lldms] Disconnect() called: task=%s caller_pc=%p was_connected=%d recv_task=%p tls=%p",
++             (long long)tlsdiag::now_ms(), tlsdiag::task_name(), __builtin_return_address(0),
++             (int)connected_, (void*)receive_task_handle_, (void*)tls_client_);
++    if (tls_client_ != nullptr) {
++        tlsdiag::snap("Disconnect begin");
++    }
++#endif
+     connected_ = false;
+     
+     // Close socket if it is open
+@@ -71,12 +140,19 @@
+         int sockfd;
+         ESP_ERROR_CHECK(esp_tls_get_conn_sockfd(tls_client_, &sockfd));
+         if (sockfd >= 0) {
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++            ESP_LOGW(TLSDIAG_TAG, "[%lldms] close(fd=%d) by task=%s (ssl_receive may still be blocked in read; esp_tls_conn_destroy closes the same fd later)",
++                     (long long)tlsdiag::now_ms(), sockfd, tlsdiag::task_name());
++#endif
+             close(sockfd);
+         }
+     
+         auto bits = xEventGroupWaitBits(event_group_, ESP_SSL_EVENT_RECEIVE_TASK_EXIT, pdFALSE, pdFALSE, pdMS_TO_TICKS(10000));
+         if (!(bits & ESP_SSL_EVENT_RECEIVE_TASK_EXIT)) {
+             ESP_LOGE(TAG, "Failed to wait for receive task exit");
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++            ESP_LOGE(TLSDIAG_TAG, "[%lldms] receive task exit wait TIMEOUT (10 s)", (long long)tlsdiag::now_ms());
++#endif
+         }
+ 
+         esp_tls_conn_destroy(tls_client_);
+@@ -105,6 +181,27 @@
+         }
+ 
+         if (ret <= 0) {
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++            int diag_errno = errno;
++            int fd_s = -1;
++            esp_tls_get_conn_sockfd(tls_client_, &fd_s);
++            ESP_LOGE(TLSDIAG_TAG, "[%lldms] SSL send failed ret=%d (-0x%x) sent=%u/%u", (long long)tlsdiag::now_ms(),
++                     ret, (unsigned)(ret < 0 ? -ret : ret), (unsigned)total_sent, (unsigned)data_size);
++            errno = diag_errno;
++            tlsdiag::sockerr("send failure", fd_s);
++            tlsdiag::tls_info("send failure", tls_client_);
++            tlsdiag::snap("send failure");
++            if (ret == -0x0050 && fd_s >= 0) {
++                // Non-destructive, thread-safe peek of the raw TLS record header. A full
++                // mbedtls_ssl_read() here would race with the ssl_receive task on the same
++                // mbedtls context, so the decrypted alert is taken from that task's read result.
++                unsigned char hdr[5] = {0};
++                int pk = recv(fd_s, hdr, sizeof(hdr), MSG_PEEK | MSG_DONTWAIT);
++                ESP_LOGW(TLSDIAG_TAG, "send -0x50 (conn reset): peek rc=%d errno=%d record_hdr=%02x %02x%02x len=%02x%02x (21=alert)",
++                         pk, errno, hdr[0], hdr[1], hdr[2], hdr[3], hdr[4]);
++            }
++            errno = diag_errno;
++#endif
+             ESP_LOGE(TAG, "SSL send failed: ret=%d, errno=%d", ret, errno);
+             return ret;
+         }
+@@ -117,9 +214,35 @@
+ 
+ void EspSsl::ReceiveTask() {
+     std::string data;
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++    bool diag_first = true;
++    ESP_LOGI(TLSDIAG_TAG, "[%lldms] ssl_receive task running", (long long)tlsdiag::now_ms());
++#endif
+     while (connected_) {
+         data.resize(1500);
+         int ret = esp_tls_conn_read(tls_client_, data.data(), data.size());
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++        // errno/SO_ERROR immediately after the failing/closing read, before anything else.
++        if (ret <= 0 && ret != ESP_TLS_ERR_SSL_WANT_READ) {
++            int diag_errno = errno;
++            int fd_r = -1;
++            esp_tls_get_conn_sockfd(tls_client_, &fd_r);
++            ESP_LOGE(TLSDIAG_TAG, "[%lldms] SSL read ended ret=%d (-0x%x) %s connected_=%d (0 / -0x7880 = peer close_notify, -0x50 = reset, alert code is in mbedtls INFO log)",
++                     (long long)tlsdiag::now_ms(), ret, (unsigned)(ret < 0 ? -ret : ret),
++                     ret == 0 ? "EOF" : "ERROR", (int)connected_);
++            errno = diag_errno;
++            tlsdiag::sockerr("receive end", fd_r);
++            tlsdiag::tls_info("receive end", tls_client_);
++            tlsdiag::snap("receive end");
++        } else if (ret > 0 && diag_first) {
++            diag_first = false;
++            // WebSocket upgrade status line only (never headers/body).
++            char line[48] = {0};
++            size_t n = (size_t)ret < sizeof(line) - 1 ? (size_t)ret : sizeof(line) - 1;
++            for (size_t i = 0; i < n && data[i] != '\r' && data[i] != '\n'; ++i) line[i] = data[i];
++            ESP_LOGI(TLSDIAG_TAG, "[%lldms] first record %d bytes, status line: \"%s\"", (long long)tlsdiag::now_ms(), ret, line);
++        }
++#endif
+ 
+         if (ret == ESP_TLS_ERR_SSL_WANT_READ) {
+             continue;

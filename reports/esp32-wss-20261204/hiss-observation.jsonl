@@ -1,0 +1,56 @@
+{"elapsed": 0.27, "line": "I (41979452) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1077 peak_raw=298565120 clip_if_shift16=0 clip_if_shift12=4676 lsb8_zero_pct=100.0\r"}
+{"elapsed": 0.27, "line": "I (41979452) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1077 peak=4555 clips=0\r"}
+{"elapsed": 5.27, "line": "I (41984462) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1361 peak_raw=343203328 clip_if_shift16=0 clip_if_shift12=10698 lsb8_zero_pct=100.0\r"}
+{"elapsed": 5.27, "line": "I (41984462) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1361 peak=5237 clips=0\r"}
+{"elapsed": 10.01, "line": "I (41989222) SystemInfo: free sram: 123763 minimal sram: 113471\r"}
+{"elapsed": 10.29, "line": "I (41989472) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1259 peak_raw=338056192 clip_if_shift16=0 clip_if_shift12=8612 lsb8_zero_pct=100.0\r"}
+{"elapsed": 10.29, "line": "I (41989472) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1259 peak=5158 clips=0\r"}
+{"elapsed": 15.29, "line": "I (41994482) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1121 peak_raw=310201856 clip_if_shift16=0 clip_if_shift12=5705 lsb8_zero_pct=100.0\r"}
+{"elapsed": 15.29, "line": "I (41994482) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1121 peak=4733 clips=0\r"}
+{"elapsed": 20.0, "line": "I (41999222) SystemInfo: free sram: 123763 minimal sram: 113471\r"}
+{"elapsed": 20.3, "line": "I (41999492) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1453 peak_raw=360542208 clip_if_shift16=0 clip_if_shift12=11927 lsb8_zero_pct=100.0\r"}
+{"elapsed": 20.3, "line": "I (41999492) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1453 peak=5501 clips=0\r"}
+{"elapsed": 25.31, "line": "I (42004502) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1234 peak_raw=311454208 clip_if_shift16=0 clip_if_shift12=7496 lsb8_zero_pct=100.0\r"}
+{"elapsed": 25.31, "line": "I (42004502) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1234 peak=4753 clips=0\r"}
+{"elapsed": 30.01, "line": "I (42009222) SystemInfo: free sram: 123763 minimal sram: 113471\r"}
+{"elapsed": 30.32, "line": "I (42009512) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1059 peak_raw=318179840 clip_if_shift16=0 clip_if_shift12=4653 lsb8_zero_pct=100.0\r"}
+{"elapsed": 30.32, "line": "I (42009512) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1059 peak=4855 clips=0\r"}
+{"elapsed": 35.34, "line": "I (42014522) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1019 peak_raw=288119296 clip_if_shift16=0 clip_if_shift12=3703 lsb8_zero_pct=100.0\r"}
+{"elapsed": 35.34, "line": "I (42014522) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1019 peak=4397 clips=0\r"}
+{"elapsed": 40.01, "line": "I (42019222) SystemInfo: free sram: 123763 minimal sram: 113471\r"}
+{"elapsed": 40.34, "line": "I (42019532) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1194 peak_raw=321051648 clip_if_shift16=0 clip_if_shift12=6678 lsb8_zero_pct=100.0\r"}
+{"elapsed": 40.34, "line": "I (42019532) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1194 peak=4898 clips=0\r"}
+{"elapsed": 45.36, "line": "I (42024542) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1264 peak_raw=419613696 clip_if_shift16=0 clip_if_shift12=8402 lsb8_zero_pct=100.0\r"}
+{"elapsed": 45.36, "line": "I (42024542) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1264 peak=6402 clips=0\r"}
+{"elapsed": 50.0, "line": "I (42029222) SystemInfo: free sram: 123763 minimal sram: 113471\r"}
+{"elapsed": 50.36, "line": "I (42029552) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1374 peak_raw=476166144 clip_if_shift16=0 clip_if_shift12=10003 lsb8_zero_pct=100.0\r"}
+{"elapsed": 50.36, "line": "I (42029552) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1374 peak=7266 clips=0\r"}
+{"elapsed": 55.37, "line": "I (42034562) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1491 peak_raw=373303808 clip_if_shift16=0 clip_if_shift12=12600 lsb8_zero_pct=100.0\r"}
+{"elapsed": 55.37, "line": "I (42034562) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1491 peak=5696 clips=0\r"}
+{"elapsed": 60.01, "line": "I (42039222) SystemInfo: free sram: 123763 minimal sram: 113471\r"}
+{"elapsed": 60.38, "line": "I (42039572) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1162 peak_raw=347438080 clip_if_shift16=0 clip_if_shift12=7104 lsb8_zero_pct=100.0\r"}
+{"elapsed": 60.38, "line": "I (42039572) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1162 peak=5302 clips=0\r"}
+{"elapsed": 65.4, "line": "I (42044582) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1301 peak_raw=370090496 clip_if_shift16=0 clip_if_shift12=8820 lsb8_zero_pct=100.0\r"}
+{"elapsed": 65.4, "line": "I (42044582) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1301 peak=5648 clips=0\r"}
+{"elapsed": 70.01, "line": "I (42049222) SystemInfo: free sram: 123763 minimal sram: 113471\r"}
+{"elapsed": 70.39, "line": "I (42049592) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1339 peak_raw=468029440 clip_if_shift16=0 clip_if_shift12=9935 lsb8_zero_pct=100.0\r"}
+{"elapsed": 70.39, "line": "I (42049592) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1339 peak=7142 clips=0\r"}
+{"elapsed": 75.41, "line": "I (42054602) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1154 peak_raw=327444992 clip_if_shift16=0 clip_if_shift12=6171 lsb8_zero_pct=100.0\r"}
+{"elapsed": 75.41, "line": "I (42054602) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1154 peak=4997 clips=0\r"}
+{"elapsed": 80.0, "line": "I (42059222) SystemInfo: free sram: 123763 minimal sram: 113471\r"}
+{"elapsed": 80.42, "line": "I (42059612) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1428 peak_raw=417702912 clip_if_shift16=0 clip_if_shift12=11578 lsb8_zero_pct=100.0\r"}
+{"elapsed": 80.42, "line": "I (42059612) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1428 peak=6374 clips=0\r"}
+{"elapsed": 83.74, "line": "I (42062942) N16R8: BOOT: toggle chat\r"}
+{"elapsed": 83.74, "line": "I (42062942) StateMachine: State: idle -> connecting\r"}
+{"elapsed": 88.0, "line": "I (42067082) mbedtls: ssl_msg.c:2084 0x3c31ad14: ssl->f_send() returned -80 (-0x0050)\r"}
+{"elapsed": 88.0, "line": "E (42067122) esp-tls-mbedtls: mbedtls_ssl_handshake returned -0x0050\r"}
+{"elapsed": 88.0, "line": "I (42067152) StateMachine: State: connecting -> idle\r"}
+{"elapsed": 88.0, "line": "W (42067152) Application: Alert [cancel] L\u1ed7i: Kh\u00f4ng th\u1ec3 k\u1ebft n\u1ed1i \u0111\u1ebfn d\u1ecbch v\u1ee5, vui l\u00f2ng th\u1eed l\u1ea1i sau\r"}
+{"elapsed": 88.0, "line": "I (42067172) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=66720 frames=417 rms_s16_equiv=10656 peak_raw=2147260416 clip_if_shift16=0 clip_if_shift12=24253 lsb8_zero_pct=100.0\r"}
+{"elapsed": 88.0, "line": "I (42067192) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=66720 frames=417 rms=10656 peak=32765 clips=0\r"}
+{"elapsed": 88.55, "line": "I (42067772) AudioCodec: Set output enable to true\r"}
+{"elapsed": 92.98, "line": "I (42072182) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80960 frames=506 rms_s16_equiv=8562 peak_raw=1637407744 clip_if_shift16=0 clip_if_shift12=62995 lsb8_zero_pct=83.2\r"}
+{"elapsed": 92.98, "line": "I (42072192) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=81120 frames=507 rms=8574 peak=24984 clips=0\r"}
+{"elapsed": 96.01, "line": "I (42075222) SystemInfo: free sram: 123475 minimal sram: 113307\r"}
+{"elapsed": 97.99, "line": "I (42077192) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=8755 peak_raw=1458611200 clip_if_shift16=0 clip_if_shift12=62081 lsb8_zero_pct=100.0\r"}
+{"elapsed": 97.99, "line": "I (42077192) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80000 frames=500 rms=8743 peak=22256 clips=0\r"}

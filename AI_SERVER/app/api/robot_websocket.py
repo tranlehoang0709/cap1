@@ -36,6 +36,139 @@ router = APIRouter()
 logger = get_logger("robot_websocket")
 
 
+# AIVA_LOCAL_AUTO_LISTEN_V1
+# AIVA_LOCAL_AUTO_RMS_V2
+LOCAL_AUTO_RMS_THRESHOLD = 1500
+
+class LocalAutoListenBoundary:
+    """Bounded automatic end of a local half-duplex audio turn."""
+
+    def __init__(self, silence_ms=2000, frame_ms=60):
+        self.silence_frames = (
+            silence_ms + frame_ms - 1
+        ) // frame_ms
+
+        self.voice_frames = 0
+        self.quiet_frames = 0
+        self.heard_speech = False
+        self.finished = False
+        self.rms_window = []
+
+    def feed(self, active):
+        if self.finished:
+            return False
+
+        if active:
+            self.voice_frames += 1
+            self.quiet_frames = 0
+
+            if self.voice_frames >= 3:
+                self.heard_speech = True
+
+            return False
+
+        self.voice_frames = 0
+
+        if not self.heard_speech:
+            return False
+
+        self.quiet_frames += 1
+
+        if self.quiet_frames >= self.silence_frames:
+            self.finished = True
+            return True
+
+        return False
+
+
+# AIVA_LOCAL_SILERO_V3
+class LocalAutoSileroBoundary(LocalAutoListenBoundary):
+    """Offline voice detection with bounded rolling context."""
+
+    def __init__(self, silence_ms=2000):
+        super().__init__(
+            silence_ms=silence_ms,
+            frame_ms=32
+        )
+
+        import numpy as np
+        from faster_whisper.vad import get_vad_model
+
+        self.np = np
+        self.model = get_vad_model()
+
+        self.pcm = bytearray()
+        self.pending_frames = 0
+
+        self.last_probability = 0.0
+        self.max_probability = 0.0
+
+    async def feed_pcm(self, payload):
+        if self.finished:
+            return False
+
+        if len(payload) != 1920:
+            raise ValueError("Invalid VAD PCM frame")
+
+        self.pcm.extend(payload)
+        self.pending_frames += 1
+
+        # Keep at most 24 Opus frames = 1.44 seconds.
+        if len(self.pcm) > 46080:
+            del self.pcm[:-46080]
+
+        # Evaluate every 8 frames = 480 milliseconds.
+        if self.pending_frames < 8:
+            return None
+
+        self.pending_frames = 0
+
+        audio = (
+            self.np.frombuffer(
+                self.pcm,
+                dtype="<i2"
+            ).astype(self.np.float32) / 32768.0
+        )
+
+        probabilities = await asyncio.to_thread(
+            self.model,
+            audio
+        )
+
+        probabilities = self.np.asarray(
+            probabilities
+        ).reshape(-1)
+
+        if (
+            len(probabilities) != len(audio) // 512
+            or not self.np.isfinite(probabilities).all()
+        ):
+            raise ValueError("Invalid Silero VAD output")
+
+        # Only process the newest 480 ms.
+        recent = probabilities[-15:]
+
+        self.max_probability = float(recent.max())
+        self.last_probability = float(recent[-1])
+
+        ended = False
+
+        for probability in recent:
+            threshold = (
+                0.35
+                if self.heard_speech
+                else 0.50
+            )
+
+            if self.feed(
+                float(probability) >= threshold
+            ):
+                ended = True
+                break
+
+        return ended
+
+
 def parse_message(text):
     def unique(pairs):
         result = {}
@@ -336,6 +469,17 @@ async def robot_endpoint(ws: WebSocket):
             "audio_params": {"format": "opus", "sample_rate": 16000, "channels": 1, "frame_duration": 60}})
         framing = FramingConfig(version, 4096 - framing_header(version))
         last_audio_timestamp = None
+
+        allow_local_auto = (
+            settings.ai_mode == "local"
+            and ws.url.path == "/ws/dev-robot"
+            and not standalone_lan
+            and version == 1
+        )
+
+        auto_boundary = None
+        auto_turn = False
+
         while True:
             if orch.state == SessionState.ERROR:
                 # A provider failure belongs to this turn, not the
@@ -345,6 +489,24 @@ async def robot_endpoint(ws: WebSocket):
                     break
                 if orch.task is not None and not orch.task.done():
                     await orch.task
+                if allow_local_auto and auto_turn:
+                    auto_boundary = None
+
+                    log_event(
+                        logger,
+                        logging.WARNING,
+                        "robot.listen.auto.failed",
+                        "Closing failed automatic voice turn",
+                        session_id=session_id
+                    )
+
+                    await close_server(
+                        code=1000,
+                        reason="Voice turn ended; retry"
+                    )
+
+                    return
+
                 if orch.recover_after_turn_error():
                     await ws.send_json({"type": "status", "state": "listening",
                         "session_id": session_id, "reason": "turn_failed_retry_allowed"})
@@ -372,7 +534,76 @@ async def robot_endpoint(ws: WebSocket):
                 if audio_frames == 1 or audio_frames % 50 == 0:
                     log_event(logger, logging.INFO, "robot.audio.opus_input", "Opus audio input received", session_id=session_id, frame_count=audio_frames)
                 last_audio_timestamp = validate_timestamp_order(version, audio, last_audio_timestamp)
-                orch.microphone(orch.turn.turn_id, AudioFrame(codec.decode(audio.payload)))
+                pcm_frame = AudioFrame(
+                    codec.decode(audio.payload)
+                )
+
+                current_turn = orch.turn.turn_id
+
+                accepted = orch.microphone(
+                    current_turn,
+                    pcm_frame
+                )
+
+                if (
+                    accepted
+                    and auto_boundary is not None
+                    and orch.accepting_input
+                ):
+                    heard_before = auto_boundary.heard_speech
+
+                    end_of_speech = await auto_boundary.feed_pcm(
+                        pcm_frame.payload
+                    )
+
+                    if end_of_speech is not None:
+                        log_event(
+                            logger,
+                            logging.INFO,
+                            "robot.listen.auto.vad",
+                            (
+                                f"prob_max={auto_boundary.max_probability:.3f} "
+                                f"prob_last={auto_boundary.last_probability:.3f} "
+                                f"heard={int(auto_boundary.heard_speech)} "
+                                f"quiet_ms={auto_boundary.quiet_frames * 32}"
+                            ),
+                            session_id=session_id,
+                            turn_ref=current_turn
+                        )
+
+                    if (
+                        auto_boundary.heard_speech
+                        and not heard_before
+                    ):
+                        log_event(
+                            logger,
+                            logging.INFO,
+                            "robot.listen.auto.speech",
+                            "Speech detected",
+                            session_id=session_id,
+                            turn_ref=current_turn
+                        )
+
+                    if end_of_speech:
+                        if orch.stop_input(current_turn):
+                            log_event(
+                                logger,
+                                logging.INFO,
+                                "robot.listen.auto.stop",
+                                "Automatic silence boundary reached",
+                                session_id=session_id,
+                                turn_ref=current_turn
+                            )
+
+                            await output.json({
+                                "type": "status",
+                                "state": "processing",
+                                "session_id": session_id,
+                                "turn_id": current_turn
+                            })
+
+                        auto_boundary = None
+
                 continue
             control = parse_message(message.get("text", ""))
             if control.get("session_id") != session_id:
@@ -386,8 +617,19 @@ async def robot_endpoint(ws: WebSocket):
             elif kind == "listen" and control.get("state") == "start":
                 if control.get("mode") not in ("auto", "manual"):
                     raise ValueError("Realtime/barge-in disabled")
-                if settings.ai_mode != "mock" and control.get("mode") != "manual":
-                    raise ValueError("Cloud voice runtime requires an explicit listen.stop boundary")
+                listen_mode = control.get("mode")
+
+                if (
+                    settings.ai_mode != "mock"
+                    and listen_mode != "manual"
+                    and not (
+                        allow_local_auto
+                        and listen_mode == "auto"
+                    )
+                ):
+                    raise ValueError(
+                        "Cloud voice runtime requires an explicit listen.stop boundary"
+                    )
                 if settings.ai_mode != "mock" and not ws.app.state.robot_rate_limit.claim(local_principal):
                     await ws.send_json({"type": "error", "code": "RATE_LIMITED"})
                     await close_server(code=1013, reason="Local gateway turn limit exceeded")
@@ -398,6 +640,30 @@ async def robot_endpoint(ws: WebSocket):
                     raise ValueError("Busy turn")
                 turn_id = uuid4().hex
                 orch.start_turn(turn_id)
+
+                auto_boundary = (
+                    LocalAutoSileroBoundary(
+                        silence_ms=max(
+                            2000,
+                            settings.min_silence_ms
+                        )
+                    )
+                    if allow_local_auto and listen_mode == "auto"
+                    else None
+                )
+
+                auto_turn = auto_boundary is not None
+
+                if auto_boundary is not None:
+                    log_event(
+                        logger,
+                        logging.INFO,
+                        "robot.listen.auto.enabled",
+                        "Local automatic listening enabled",
+                        session_id=session_id,
+                        turn_ref=turn_id
+                    )
+
                 log_event(logger, logging.INFO, "robot.listen.start", "Listening turn started", session_id=session_id, turn_ref=turn_id)
                 last_audio_timestamp = None
                 # SD2 half-duplex firmware gates microphone transmission on
@@ -408,6 +674,8 @@ async def robot_endpoint(ws: WebSocket):
                 await ws.send_json({"type": "status", "state": "listening",
                     "session_id": session_id, "turn_id": turn_id})
             elif kind == "listen" and control.get("state") == "stop":
+                auto_boundary = None
+
                 if orch.turn is not None:
                     turn_id = orch.turn.turn_id
                     if orch.stop_input(turn_id):

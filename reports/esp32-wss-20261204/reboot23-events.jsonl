@@ -1,0 +1,16 @@
+{"cycle": 2, "elapsed": 0.41, "line": "I (118902) N16R8_TIME: WiFi disconnected event observed\r"}
+{"cycle": 2, "elapsed": 0.41, "line": "ESP-ROM:esp32s3-20210327\r"}
+{"cycle": 2, "elapsed": 0.41, "line": "rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)\r"}
+{"cycle": 2, "elapsed": 7.53, "line": "I (7352) StateMachine: State: unknown -> starting\r"}
+{"cycle": 2, "elapsed": 9.61, "line": "I (9362) N16R8_TIME: System UTC time validated\r"}
+{"cycle": 2, "elapsed": 17.97, "line": "I (17722) N16R8_TIME: IP acquired event observed\r"}
+{"cycle": 2, "elapsed": 17.97, "line": "I (17792) StateMachine: State: starting -> activating\r"}
+{"cycle": 2, "elapsed": 17.97, "line": "I (17792) SystemInfo: free sram: 148551 minimal sram: 148535\r"}
+{"cycle": 2, "elapsed": 17.97, "line": "I (17802) StateMachine: State: activating -> idle\r"}
+{"cycle": 2, "elapsed": 27.39, "line": "I (27222) SystemInfo: free sram: 125895 minimal sram: 106527\r"}
+{"cycle": 2, "elapsed": 30.98, "line": "I (30802) StateMachine: State: idle -> connecting\r"}
+{"cycle": 2, "elapsed": 35.2, "line": "I (34982) StateMachine: State: connecting -> idle\r"}
+{"cycle": 2, "elapsed": 38.92, "line": "I (38742) StateMachine: State: idle -> connecting\r"}
+{"cycle": 3, "elapsed": 3.02, "line": "I (42872) StateMachine: State: connecting -> idle\r"}
+{"cycle": 3, "elapsed": 11.31, "line": "I (51222) SystemInfo: free sram: 123455 minimal sram: 105911\r"}
+{"cycle": 3, "elapsed": 21.32, "line": "I (61222) SystemInfo: free sram: 123455 minimal sram: 105911\r"}

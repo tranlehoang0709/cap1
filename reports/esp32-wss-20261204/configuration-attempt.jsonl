@@ -1,0 +1,11 @@
+{"elapsed": 2.18, "line": "I (42317822) N16R8: N16R8_ENDPOINT_SAVED\r"}
+{"elapsed": 2.31, "line": "I (42317942) StateMachine: State: idle -> connecting\r"}
+{"elapsed": 6.54, "line": "I (42322082) mbedtls: ssl_msg.c:2084 0x3c31ad14: ssl->f_send() returned -80 (-0x0050)\r"}
+{"elapsed": 6.54, "line": "E (42322122) esp-tls-mbedtls: mbedtls_ssl_handshake returned -0x0050\r"}
+{"elapsed": 6.54, "line": "I (42322152) StateMachine: State: connecting -> idle\r"}
+{"elapsed": 6.54, "line": "W (42322162) Application: Alert [cancel] L\u1ed7i: Kh\u00f4ng th\u1ec3 k\u1ebft n\u1ed1i \u0111\u1ebfn d\u1ecbch v\u1ee5, vui l\u00f2ng th\u1eed l\u1ea1i sau\r"}
+{"elapsed": 7.14, "line": "I (42322772) AudioCodec: Set output enable to true\r"}
+{"elapsed": 14.59, "line": "I (42330222) SystemInfo: free sram: 123263 minimal sram: 113307\r"}
+{"elapsed": 23.14, "line": "I (42338772) AudioCodec: Set output enable to false\r"}
+{"elapsed": 24.58, "line": "I (42340222) SystemInfo: free sram: 123263 minimal sram: 113307\r"}
+{"elapsed": 34.63, "line": "I (42350262) SystemInfo: free sram: 123239 minimal sram: 113307\r"}

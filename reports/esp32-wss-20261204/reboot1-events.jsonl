@@ -1,0 +1,182 @@
+{"elapsed": 0.45, "line": "I (182057) wifi:state: run -> init (0x0)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (182057) wifi:pm stop, total sleep time: 161286240 us / 167573223 us\r", "codes": []}
+{"elapsed": 0.45, "line": "\r", "codes": []}
+{"elapsed": 0.45, "line": "I (182057) wifi:<ba-del>idx:0, tid:0\r", "codes": []}
+{"elapsed": 0.45, "line": "I (182057) wifi:<ba-del>idx:1, tid:6\r", "codes": []}
+{"elapsed": 0.45, "line": "I (182057) N16R8_TIME: WiFi disconnected event observed\r", "codes": []}
+{"elapsed": 0.45, "line": "I (182067) WifiStation: WiFi disconnected, reason: 8\r", "codes": []}
+{"elapsed": 0.45, "line": "W (182067) WifiBoard: WiFi disconnected\r", "codes": []}
+{"elapsed": 0.45, "line": "[network name redacted]", "codes": []}
+{"elapsed": 0.45, "line": "I (182127) wifi:flush txq\r", "codes": []}
+{"elapsed": 0.45, "line": "I (182127) wifi:stop sw txq\r", "codes": []}
+{"elapsed": 0.45, "line": "I (182127) wifi:lmac stop hw txq\r", "codes": []}
+{"elapsed": 0.45, "line": "\ufffd\u0000\ufffdESP-ROM:esp32s3-20210327\r", "codes": []}
+{"elapsed": 0.45, "line": "Build:Mar 27 2021\r", "codes": []}
+{"elapsed": 0.45, "line": "rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)\r", "codes": []}
+{"elapsed": 0.45, "line": "Saved PC:0x4038573a\r", "codes": []}
+{"elapsed": 0.45, "line": "SPIWP:0xee\r", "codes": []}
+{"elapsed": 0.45, "line": "mode:DIO, clock div:1\r", "codes": []}
+{"elapsed": 0.45, "line": "load:0x3fce2820,len:0x544\r", "codes": []}
+{"elapsed": 0.45, "line": "load:0x403c8700,len:0xcc8\r", "codes": []}
+{"elapsed": 0.45, "line": "load:0x403cb700,len:0x2eb4\r", "codes": []}
+{"elapsed": 0.45, "line": "entry 0x403c88f4\r", "codes": []}
+{"elapsed": 0.45, "line": "I (38) octal_psram: vendor id    : 0x0d (AP)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (38) octal_psram: dev id       : 0x02 (generation 3)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (38) octal_psram: density      : 0x03 (64 Mbit)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (40) octal_psram: good-die     : 0x01 (Pass)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (44) octal_psram: Latency      : 0x01 (Fixed)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (48) octal_psram: VCC          : 0x01 (3V)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (52) octal_psram: SRF          : 0x01 (Fast Refresh)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (57) octal_psram: BurstType    : 0x01 (Hybrid Wrap)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (62) octal_psram: BurstLen     : 0x01 (32 Byte)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (66) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (71) octal_psram: DriveStrength: 0x00 (1/1)\r", "codes": []}
+{"elapsed": 0.45, "line": "I (76) MSPI Timing: Enter psram timing tuning\r", "codes": []}
+{"elapsed": 0.45, "line": "I (80) esp_psram: Found 8MB PSRAM device\r", "codes": []}
+{"elapsed": 0.45, "line": "I (83) esp_psram: Speed: 80MHz\r", "codes": []}
+{"elapsed": 0.45, "line": "I (86) cpu_start: Multicore app\r", "codes": []}
+{"elapsed": 0.45, "line": "I (100) cpu_start: GPIO 44 and 43 are used as console UART I/O pins\r", "codes": []}
+{"elapsed": 0.45, "line": "I (101) cpu_start: Pro cpu start user code\r", "codes": []}
+{"elapsed": 0.45, "line": "I (101) cpu_start: cpu freq: 240000000 Hz\r", "codes": []}
+{"elapsed": 0.45, "line": "I (103) app_init: Application information:\r", "codes": []}
+{"elapsed": 0.45, "line": "I (106) app_init: Project name:     xiaozhi\r", "codes": []}
+{"elapsed": 0.45, "line": "I (110) app_init: App version:      2.4.2\r", "codes": []}
+{"elapsed": 0.45, "line": "I (114) app_init: Compile time:     Dec  3 2026 17:13:09\r", "codes": []}
+{"elapsed": 0.45, "line": "I (119) app_init: ELF file SHA256:  9fe57632d...\r", "codes": []}
+{"elapsed": 0.45, "line": "I (123) app_init: ESP-IDF:          v6.0.2\r", "codes": []}
+{"elapsed": 0.45, "line": "I (127) efuse_init: Min chip rev:     v0.0\r", "codes": []}
+{"elapsed": 0.45, "line": "I (131) efuse_init: Max chip rev:     v0.99 \r", "codes": []}
+{"elapsed": 0.45, "line": "I (135) efuse_init: Chip rev:         v0.2\r", "codes": []}
+{"elapsed": 0.45, "line": "I (139) heap_init: Initializing. RAM available for dynamic allocation:\r", "codes": []}
+{"elapsed": 0.45, "line": "I (145) heap_init: At 3FCAA1A0 len 0003F570 (253 KiB): RAM\r", "codes": []}
+{"elapsed": 0.45, "line": "I (150) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM\r", "codes": []}
+{"elapsed": 0.45, "line": "I (155) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM\r", "codes": []}
+{"elapsed": 0.45, "line": "I (161) heap_init: At 600FE000 len 00001FD8 (7 KiB): RTCRAM\r", "codes": []}
+{"elapsed": 0.45, "line": "I (166) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator\r", "codes": []}
+{"elapsed": 0.45, "line": "I (173) spi_flash: detected chip: boya\r", "codes": []}
+{"elapsed": 0.45, "line": "I (176) spi_flash: flash io: qio\r", "codes": []}
+{"elapsed": 0.45, "line": "I (180) sleep_gpio: Configure to isolate all GPIO pins in sleep state\r", "codes": []}
+{"elapsed": 0.45, "line": "I (185) sleep_gpio: Enable automatic switching of GPIO sleep configuration\r", "codes": []}
+{"elapsed": 0.45, "line": "I (192) main_task: Started on CPU0\r", "codes": []}
+{"elapsed": 0.45, "line": "I (212) esp_psram: Reserving pool of 96K of internal memory for DMA/internal allocations\r", "codes": []}
+{"elapsed": 0.45, "line": "I (212) main_task: Calling app_main()\r", "codes": []}
+{"elapsed": 0.45, "line": "I (222) Board: UUID=0b00d318-242f-4154-8dba-eeef7d4c9374 SKU=esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3\r", "codes": []}
+{"elapsed": 0.45, "line": "I (222) button: IoT Button Version: 4.2.3\r", "codes": []}
+{"elapsed": 0.7, "line": "I (502) ili9341: LCD panel create success, version: 2.1.0\r", "codes": []}
+{"elapsed": 0.96, "line": "W (752) ili9341: The 36h command has been used and will be overwritten by external initialization sequence\r", "codes": []}
+{"elapsed": 0.96, "line": "W (752) ili9341: The 3Ah command has been used and will be overwritten by external initialization sequence\r", "codes": []}
+{"elapsed": 1.21, "line": "I (1002) Backlight: Set brightness to 75\r", "codes": []}
+{"elapsed": 1.21, "line": "I (1002) TFT_DIAG: Driver red frame before LVGL: 5 seconds\r", "codes": []}
+{"elapsed": 6.88, "line": "I (6672) TFT_DIAG: Starting shared LVGL display\r", "codes": []}
+{"elapsed": 6.88, "line": "I (6672) Display: Power management not supported\r", "codes": []}
+{"elapsed": 7.56, "line": "I (7342) LcdDisplay: Turning display on\r", "codes": []}
+{"elapsed": 7.56, "line": "I (7342) LcdDisplay: Initialize LVGL library\r", "codes": []}
+{"elapsed": 7.56, "line": "I (7342) LcdDisplay: Use 2MB of PSRAM for image cache\r", "codes": []}
+{"elapsed": 7.56, "line": "I (7342) LcdDisplay: Initialize LVGL port\r", "codes": []}
+{"elapsed": 7.56, "line": "I (7342) LcdDisplay: Adding LCD display\r", "codes": []}
+{"elapsed": 7.56, "line": "I (7342) LVGL: Starting LVGL task\r", "codes": []}
+{"elapsed": 7.56, "line": "I (7352) N16R8: N16R8_USB_READY\r", "codes": []}
+{"elapsed": 7.56, "line": "I (7352) StateMachine: State: unknown -> starting\r", "codes": []}
+{"elapsed": 8.15, "line": "I (7952) Assets: The storage free size is 21888 KB\r", "codes": []}
+{"elapsed": 8.15, "line": "I (7952) Assets: The partition size is 8192 KB\r", "codes": []}
+{"elapsed": 8.26, "line": "I (8062) Assets: The checksum calculation time is 110 ms\r", "codes": []}
+{"elapsed": 8.26, "line": "I (8062) MODEL_LOADER: Successfully load srmodels\r", "codes": []}
+{"elapsed": 8.79, "line": "I (8582) Assets: Refreshing display theme...\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9212) NoAudioCodec: Simplex channels created\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9222) AudioCodec: Audio codec started\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9222) MCP: Add tool: self.get_device_status\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9222) MCP: Add tool: self.audio_speaker.set_volume\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9222) MCP: Add tool: self.screen.set_brightness\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9232) MCP: Add tool: self.screen.set_theme\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9232) MCP: Add tool: self.get_system_info [user]\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9232) MCP: Add tool: self.reboot [user]\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9242) MCP: Add tool: self.upgrade_firmware [user]\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9242) MCP: Add tool: self.screen.get_info [user]\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9252) MCP: Add tool: self.screen.snapshot [user]\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9252) MCP: Add tool: self.screen.preview_image [user]\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9262) MCP: Add tool: self.assets.set_download_url [user]\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9262) WifiManager: Initializing...\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9272) pp: pp rom version: e7ae62f\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9272) net80211: net80211 rom version: e7ae62f\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9282) wifi:wifi driver task: 3fce0328, prio:23, stack:6656, core=0\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9282) wifi:wifi firmware version: 00ad238\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9282) wifi:wifi certification version: v7.0\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9292) wifi:config NVS flash: disabled\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9292) wifi:config nano formatting: disabled\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9302) wifi:Init data frame dynamic rx buffer num: 6\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9302) wifi:Init dynamic rx mgmt buffer num: 5\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9302) wifi:Init management short buffer num: 32\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9312) wifi:Init dynamic tx buffer num: 32\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9312) wifi:Init static tx FG buffer num: 2\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9322) wifi:Init static rx buffer size: 1600\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9322) wifi:Init static rx buffer num: 3\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9322) wifi:Init dynamic rx buffer num: 6\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9332) wifi_init: rx ba win: 3\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9332) wifi_init: accept mbox: 6\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9332) wifi_init: tcpip mbox: 16\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9342) wifi_init: udp mbox: 6\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9342) wifi_init: tcp mbox: 6\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9342) wifi_init: tcp tx win: 5760\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9352) wifi_init: tcp rx win: 5760\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9352) wifi_init: tcp mss: 1440\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9352) WifiManager: Initialized\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9362) N16R8_TIME: System UTC time validated\r", "codes": []}
+{"elapsed": 9.64, "line": "W (9362) WifiManager: Already initialized\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9372) WifiBoard: Starting WiFi connection attempt\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9372) WifiManager: Starting station\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9372) WifiStation: Station DHCP hostname: Xiaozhi-B57C\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9382) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9432) wifi:mode : sta (68:ee:8f:4c:b5:7c)\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9432) wifi:enable tsf\r", "codes": []}
+{"elapsed": 9.64, "line": "I (9432) WifiBoard: WiFi scanning\r", "codes": []}
+{"elapsed": 12.09, "line": "[sensitive line omitted]", "codes": []}
+{"elapsed": 12.09, "line": "[sensitive line omitted]", "codes": []}
+{"elapsed": 12.09, "line": "[sensitive line omitted]", "codes": []}
+{"elapsed": 14.7, "line": "I (14342) wifi:new:<4,0>, old:<1,0>, ap:<255,255>, sta:<4,0>, prof:1, snd_ch_cfg:0x0\r", "codes": []}
+{"elapsed": 14.7, "line": "I (14342) wifi:state: init -> auth (0xb0)\r", "codes": []}
+{"elapsed": 14.7, "line": "I (14342) wifi:state: auth -> assoc (0x0)\r", "codes": []}
+{"elapsed": 14.7, "line": "I (14352) wifi:state: assoc -> run (0x10)\r", "codes": []}
+{"elapsed": 14.7, "line": "[sensitive line omitted]", "codes": []}
+{"elapsed": 14.7, "line": "I (14452) wifi:security: WPA2-PSK, phy: bgn, rssi: -33, cipher(pairwise:0x3, group:0x3), pmf:0\r", "codes": []}
+{"elapsed": 14.7, "line": "I (14462) wifi:pm start, type: 1\r", "codes": []}
+{"elapsed": 14.7, "line": "\r", "codes": []}
+{"elapsed": 14.7, "line": "I (14462) wifi:dp: 1, bi: 102400, li: 10, scale listen interval from 1024000 us to 1024000 us\r", "codes": []}
+{"elapsed": 14.7, "line": "I (14472) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000\r", "codes": []}
+{"elapsed": 14.7, "line": "I (14482) wifi:AP's beacon interval = 102400 us, DTIM period = 1\r", "codes": []}
+{"elapsed": 16.77, "line": "I (16572) wifi:<ba-add>idx:0 (ifx:0, 30:40:74:b3:9b:e0), tid:0, ssn:1, winSize:64\r", "codes": []}
+{"elapsed": 17.95, "line": "I (17732) N16R8_TIME: IP acquired event observed\r", "codes": []}
+{"elapsed": 17.95, "line": "I (17732) esp_netif_handlers: sta ip: 192.168.1.76, mask: 255.255.255.0, gw: 192.168.1.1\r", "codes": []}
+{"elapsed": 17.95, "line": "I (17732) WifiStation: Got IP: 192.168.1.76\r", "codes": []}
+{"elapsed": 17.95, "line": "[sensitive line omitted]", "codes": []}
+{"elapsed": 17.95, "line": "I (17742) Application: Network connected\r", "codes": []}
+{"elapsed": 17.95, "line": "I (17742) StateMachine: State: starting -> activating\r", "codes": []}
+{"elapsed": 18.57, "line": "I (18352) Application: Activation done\r", "codes": []}
+{"elapsed": 18.57, "line": "I (18352) SystemInfo: free sram: 156879 minimal sram: 147939\r", "codes": []}
+{"elapsed": 18.57, "line": "I (18352) StateMachine: State: activating -> idle\r", "codes": []}
+{"elapsed": 18.57, "line": "I (18352) WifiStation: Setting WiFi power save level: LOW_POWER (MAX_MODEM)\r", "codes": []}
+{"elapsed": 18.57, "line": "I (18362) wifi:Set ps type: 2, coexist: 0\r", "codes": []}
+{"elapsed": 18.57, "line": "\r", "codes": []}
+{"elapsed": 19.35, "line": "I (18982) AfeAudioEngine: Model 0: wn9_nihaoxiaozhi_tts\r", "codes": []}
+{"elapsed": 19.35, "line": "I (18992) WakeWordCache: Allocated 64000 bytes in PSRAM\r", "codes": []}
+{"elapsed": 19.35, "line": "I (18992) AFE_CONFIG: Set WakeNet Model: wn9_nihaoxiaozhi_tts\r", "codes": []}
+{"elapsed": 19.35, "line": "MC Quantized wakenet9: wakenet9l_tts1h8_\u4f60\u597d\u5c0f\u667a_3_0.631_0.635, tigger:v4, mode:0, p:0, (May 25 2026 15:51:00)\r", "codes": []}
+{"elapsed": 19.35, "line": "I (19032) AFE: AFE Version: (1MIC_V251128)\r", "codes": []}
+{"elapsed": 19.35, "line": "I (19032) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000\r", "codes": []}
+{"elapsed": 19.35, "line": "I (19042) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> |WakeNet(wn9_nihaoxiaozhi_tts,)| -> [output]\r", "codes": []}
+{"elapsed": 19.35, "line": "I (19052) AFE: AFE Version: (1MIC_V251128)\r", "codes": []}
+{"elapsed": 19.35, "line": "I (19052) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000\r", "codes": []}
+{"elapsed": 19.35, "line": "I (19062) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> [output]\r", "codes": []}
+{"elapsed": 19.35, "line": "I (19072) AfeAudioEngine: Initialized FD AFE, detector=WakeNet input_rate_hz=16000 input_channels=1 input_format=M output_rate_hz=16000 output_channels=1 output_format=s16le NS=off feed_samples=512 fetch_samples=512\r", "codes": []}
+{"elapsed": 19.35, "line": "I (19092) AudioCodec: Set input enable to true\r", "codes": []}
+{"elapsed": 19.35, "line": "I (19132) AfeAudioEngine: AFE output frame: rate_hz=16000 channels=1 format=s16le bytes=1024 samples=512\r", "codes": []}
+{"elapsed": 19.84, "line": "I (19632) AudioCodec: Set output enable to true\r", "codes": []}
+{"elapsed": 28.42, "line": "I (28222) SystemInfo: free sram: 125891 minimal sram: 114231\r", "codes": []}
+{"elapsed": 36.84, "line": "I (36632) AudioCodec: Set output enable to false\r", "codes": []}
+{"elapsed": 38.42, "line": "I (38222) SystemInfo: free sram: 125891 minimal sram: 114231\r", "codes": []}
+{"elapsed": 47.43, "line": "I (47222) Ota: Running partition: ota_0\r", "codes": []}
+{"elapsed": 48.42, "line": "I (48222) SystemInfo: free sram: 125891 minimal sram: 114231\r", "codes": []}
+{"elapsed": 58.42, "line": "I (58222) SystemInfo: free sram: 125891 minimal sram: 114231\r", "codes": []}
+{"elapsed": 68.42, "line": "I (68222) SystemInfo: free sram: 125907 minimal sram: 114231\r", "codes": []}
+{"elapsed": 78.42, "line": "I (78222) SystemInfo: free sram: 125907 minimal sram: 114231\r", "codes": []}
+{"elapsed": 88.42, "line": "I (88222) SystemInfo: free sram: 125907 minimal sram: 114231\r", "codes": []}
+{"elapsed": 98.43, "line": "I (98222) SystemInfo: free sram: 125907 minimal sram: 114231\r", "codes": []}

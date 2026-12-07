@@ -1,0 +1,5 @@
+Patch package: f:\codecapstone\tichhopv5\xiaozhi-esp32\patches\esp-ml307-tls-diag
+Ignored by .gitignore: no. Version 3.6.7, hash b364afdf.... Original from ComponentManager cache (hash == CHECKSUMS.json).
+Hashes: orig D37FFE4B..., patched 27F6AD91... (== managed_components file), diag.h 4DC8B920...
+Tested on copy in scratchpad: apply OK, hash == managed file, re-apply refused, revert OK, re-apply OK. managed_components untouched.
+Note: apply uses git -c core.autocrlf=false to keep LF.

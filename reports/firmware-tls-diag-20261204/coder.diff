@@ -1,0 +1,210 @@
+diff --git a/xiaozhi-esp32/main/Kconfig.projbuild b/xiaozhi-esp32/main/Kconfig.projbuild
+index 42b6595b..2fe9a8ee 100644
+--- a/xiaozhi-esp32/main/Kconfig.projbuild
++++ b/xiaozhi-esp32/main/Kconfig.projbuild
+@@ -28,6 +28,16 @@ config AIVA_I2S_TX_DRAIN_PROOF
+           Requires ESP-IDF 6.0.2 or 6.0.3 and hardware/ISR validation before enabling.
+         Unsupported drivers/SDKs fail closed; no delay or estimated duration ACK.
+ 
++config AIVA_N16R8_TLS_DIAGNOSTIC
++    bool "N16R8 WSS/TLS connection diagnostics (log only)"
++    depends on BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && AIVA_DEV_VOICE
++    default n
++    help
++        Adds ESP_LOGI-only diagnostics to the shared EspSsl layer and the N16R8
++        board: TLS state, verify flags, errno/SO_ERROR at failure, socket close
++        caller, heap, Wi-Fi RSSI/PS and disconnect reasons. Never logs tokens,
++        keys or passwords. Certificate/hostname verification is unchanged.
++
+ config AIVA_LAN_BOOTSTRAP
+     bool "AIVA authenticated LAN OTA bootstrap and control connection"
+     depends on AIVA_DEV_VOICE && BOARD_TYPE_AIVA_IOT_S3_ST7789
+diff --git a/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json b/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json
+index 54f17787..13532e2f 100644
+--- a/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json
++++ b/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/config.diag3.json
+@@ -12,6 +12,7 @@
+                                                 "CONFIG_I2S_ISR_IRAM_SAFE=y",
+                                                 "CONFIG_MBEDTLS_DEBUG=y",
+                                                 "CONFIG_MBEDTLS_DEBUG_LEVEL_INFO=y",
++                                                "CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC=y",
+                                                 "CONFIG_USE_CUSTOM_WAKE_WORD=y",
+                                                 "CONFIG_CUSTOM_WAKE_WORD=\"hello\"",
+                                                 "CONFIG_CUSTOM_WAKE_WORD_DISPLAY=\"hello\"",
+diff --git a/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/esp32_s3_n16r8_tft_board.cc b/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/esp32_s3_n16r8_tft_board.cc
+index 6bb5eb20..6a103865 100644
+--- a/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/esp32_s3_n16r8_tft_board.cc
++++ b/xiaozhi-esp32/main/boards/custom/esp32-s3-n16r8/esp32_s3_n16r8_tft_board.cc
+@@ -1,4 +1,5 @@
+ #include <esp_mac.h>
++#include <esp_timer.h>
+ #include <freertos/FreeRTOS.h>
+ #include <freertos/task.h>
+ #include <wifi_manager.h>
+@@ -9,6 +10,9 @@
+ #include "ili9341_init.h"
+ #include "provisioning_display.h"
+ #include "wifi_board.h"
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++#include "tls_diag.h"
++#endif
+ #include "button.h"
+ #include "application.h"
+ #if CONFIG_AIVA_DEV_VOICE
+@@ -16,6 +20,7 @@
+ #include "local_connection.h"
+ #include "settings.h"
+ #include "usb_provision.h"
++#include "local_time_sync.h"
+ #endif
+ 
+ #include <driver/spi_common.h>
+@@ -27,7 +32,8 @@
+ 
+ class Esp32S3N16R8TftBoard : public WifiBoard {
+ private:
+-    Button boot_button_{GPIO_NUM_0};
++    Button boot_button_{GPIO_NUM_0, false, 5000};
++    int64_t boot_press_start_us_ = 0;
+     LcdDisplay* display_ = nullptr;
+ 
+     void InitializeDisplay() {
+@@ -128,6 +134,12 @@ public:
+             ESP_LOGE("N16R8", "Wi-Fi manager initialization failed");
+             return;
+         }
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++        n16r8diag::Register();
++#endif
++#if CONFIG_AIVA_DEV_VOICE && !CONFIG_AIVA_LAN_BOOTSTRAP
++        n16r8::RegisterLocalTimeSync();
++#endif
+         WifiBoard::StartNetwork();
+     }
+ 
+@@ -147,10 +159,30 @@ public:
+ #if CONFIG_AIVA_DEV_VOICE
+         N16R8UsbProvision();
+ #endif
+-        boot_button_.OnClick([] {
++        boot_button_.OnPressDown([this] {
++            boot_press_start_us_ = esp_timer_get_time();
++        });
++        boot_button_.OnClick([this] {
++            // Legacy behavior: holds >= 1.5 s never toggled chat.
++            int64_t held_ms = (esp_timer_get_time() - boot_press_start_us_) / 1000;
++            if (held_ms >= 1500) {
++                ESP_LOGI("N16R8", "BOOT: click ignored (held %lld ms)", (long long)held_ms);
++                return;
++            }
+             ESP_LOGI("N16R8", "BOOT: toggle chat");
+             Application::GetInstance().ToggleChatState();
+         });
++        boot_button_.OnLongPress([this] {
++            auto& app = Application::GetInstance();
++            if (app.GetDeviceState() != kDeviceStateIdle) {
++                ESP_LOGI("N16R8", "BOOT: long press ignored (device not idle)");
++                return;
++            }
++            ESP_LOGI("N16R8", "BOOT: long press, entering Wi-Fi config mode");
++            app.Schedule([this] {
++                EnterWifiConfigMode();
++            });
++        });
+     }
+ 
+     AudioCodec* GetAudioCodec() override {
+diff --git a/xiaozhi-esp32/main/protocols/websocket_protocol.cc b/xiaozhi-esp32/main/protocols/websocket_protocol.cc
+index 3cf5a1ae..7274e449 100644
+--- a/xiaozhi-esp32/main/protocols/websocket_protocol.cc
++++ b/xiaozhi-esp32/main/protocols/websocket_protocol.cc
+@@ -6,6 +6,14 @@
+ #include "secure_url.h"
+ #include "secure_transport_config.h"
+ #include "system_info.h"
++#if CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && CONFIG_AIVA_DEV_VOICE && !CONFIG_AIVA_LAN_BOOTSTRAP
++#include "boards/custom/esp32-s3-n16r8/local_time_policy.h"
++#include <ctime>
++#endif
++
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++#include "boards/custom/esp32-s3-n16r8/tls_diag.h"
++#endif
+ 
+ #include <esp_log.h>
+ #include <esp_system.h>
+@@ -110,6 +118,10 @@ bool WebsocketProtocol::IsAudioChannelOpened() const {
+ 
+ void WebsocketProtocol::CloseAudioChannel(bool send_goodbye) {
+     (void)send_goodbye;  // Websocket doesn't need to send goodbye message
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++    ESP_LOGW("TLSDIAG", "[%lld ms] CloseAudioChannel: task=%s caller_pc=%p websocket=%p", n16r8diag::NowMs(),
++             pcTaskGetName(nullptr), __builtin_return_address(0), (void*)websocket_.get());
++#endif
+     websocket_.reset();
+ }
+ 
+@@ -153,6 +165,13 @@ bool WebsocketProtocol::OpenAudioChannel() {
+     }
+ #endif
+ 
++#if CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && CONFIG_AIVA_DEV_VOICE && !CONFIG_AIVA_LAN_BOOTSTRAP
++    if (!n16r8::TimePolicy::AllowsWebsocket(url.c_str(), std::time(nullptr))) {
++        ESP_LOGW(TAG, "Local WSS blocked: waiting for valid UTC clock");
++        SetError(Lang::Strings::SERVER_NOT_CONNECTED);
++        return false;
++    }
++#endif
+     error_occurred_ = false;
+ 
+     WS_DIAG("before CreateWebSocket");
+@@ -265,6 +284,10 @@ bool WebsocketProtocol::OpenAudioChannel() {
+ 
+     websocket_->OnDisconnected([this]() {
+         ESP_LOGI(TAG, "Websocket disconnected");
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++        ESP_LOGW("TLSDIAG", "[%lld ms] WebSocket OnDisconnected: task=%s", n16r8diag::NowMs(), pcTaskGetName(nullptr));
++        n16r8diag::Snap("ws disconnected");
++#endif
+         if (on_audio_channel_closed_ != nullptr) {
+             on_audio_channel_closed_();
+         }
+@@ -272,13 +295,26 @@ bool WebsocketProtocol::OpenAudioChannel() {
+ 
+     WS_DIAG("before Connect");
+     ESP_LOGI(TAG, "Connecting to configured websocket server, version: %d", version_);
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++    const long long diag_ws_t0 = n16r8diag::NowMs();
++    n16r8diag::Snap("ws Connect begin (TLS + HTTP upgrade)");
++#endif
+     if (!websocket_->Connect(url.c_str())) {
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++        ESP_LOGE("TLSDIAG", "[%lld ms] ws Connect FAILED after %lld ms last_error=0x%x (elapsed ~10000 after TLS ok = upgrade/handshake timeout, 101 not received)",
++                 n16r8diag::NowMs(), n16r8diag::NowMs() - diag_ws_t0, (unsigned)websocket_->GetLastError());
++        n16r8diag::Snap("ws Connect failed");
++#endif
+         ESP_LOGE(TAG, "Failed to connect to websocket server, code=%d", websocket_->GetLastError());
+         SetError(Lang::Strings::SERVER_NOT_CONNECTED);
+         return false;
+     }
+ 
+     WS_DIAG("after Connect (TLS+upgrade ok)");
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++    ESP_LOGI("TLSDIAG", "[%lld ms] ws upgrade OK (HTTP 101) in %lld ms", n16r8diag::NowMs(), n16r8diag::NowMs() - diag_ws_t0);
++    n16r8diag::Snap("ws upgrade ok");
++#endif
+     // Send hello message to describe the client
+     auto message = GetHelloMessage();
+     if (!SendText(message)) {
+@@ -291,6 +327,11 @@ bool WebsocketProtocol::OpenAudioChannel() {
+                             pdFALSE, pdMS_TO_TICKS(10000));
+     if (!(bits & WEBSOCKET_PROTOCOL_SERVER_HELLO_EVENT)) {
+         ESP_LOGE(TAG, "Failed to receive server hello");
++#if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC
++        ESP_LOGE("TLSDIAG", "[%lld ms] server hello timeout (10 s) connected=%d", n16r8diag::NowMs(),
++                 (int)websocket_->IsConnected());
++        n16r8diag::Snap("server hello timeout");
++#endif
+         SetError(Lang::Strings::SERVER_TIMEOUT);
+         return false;
+     }

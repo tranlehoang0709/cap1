@@ -1,0 +1,6 @@
+FLASH #4 REPORT 2026-12-04
+1 NVS backup moved to C:\Users\thmze\esp32-secure-backup\preflash4-nvs.bin (SHA256 93B78413...0DE216 verified); repo copy deleted; git status reports/ shows no nvs file.
+2 Pre-check OK: xiaozhi.bin SHA256 694E0F5E...FE5E24, 2847584 B; preflash4-active-ota0.bin SHA256 69C85727...B8AD18 present; no process held COM4.
+3 Flash: esptool write-flash 0x20000 only; exit 0, "Hash of data verified". Log: esp32-wss-20261204\flash4-esptool.log. Read-back 0x20000 2847584 B SHA256 = 694E0F5E...FE5E24 (match); log flash4-readback.log. (read-flash caused a hard reset too.)
+4 Serial capture: python -I, PID 20500 still running, log esp32-wss-20261204\flash4-boot-serial.log (one RTS pulse at open, then DTR/RTS untouched). Capture script is in session scratchpad (cap.py).
+5 Analysis (first ~65 s): rst POWERON; App 2.4.2; compile Dec 4 2026 16:39:25 (match); ESP-IDF v6.0.2; running partition ota_0. No panic/bootloop/WDT. TLSDIAG active ("diagnostics enabled"). Wi-Fi connected to SSID Quangminh, IP 192.168.1.76, TLSDIAG WIFI_EVENT_STA_CONNECTED 14326ms, GOT_IP 17551ms. SNTP time.windows.com OK, system UTC validated ~23.6 s. State idle, free sram 125 KB (min 113 KB). NO WSS attempt yet (no ClientHello/ciphersuite/verify_flags/errno lines) - awaiting user wake/interaction. Password masked in report.

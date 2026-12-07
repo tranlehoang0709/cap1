@@ -5,6 +5,7 @@
 #include <wifi_manager.h>
 #include "assets/lang_config.h"
 #include "codecs/no_audio_codec.h"
+#include "n16r8_speaker_pcm16.h"
 #include "config.h"
 #include "display/lcd_display.h"
 #include "ili9341_init.h"
@@ -201,7 +202,7 @@ public:
 #endif
         // Reuse the existing PCM16 path; its I2S wire slots are 32-bit.
         // INMP441 L/R is tied to GND, so explicitly select the left RX slot.
-        static NoAudioCodecSimplex codec(AUDIO_INPUT_SAMPLE_RATE, AUDIO_OUTPUT_SAMPLE_RATE,
+        static N16R8SpeakerPcm16Codec codec(AUDIO_INPUT_SAMPLE_RATE, AUDIO_OUTPUT_SAMPLE_RATE,
                                          AUDIO_I2S_SPK_GPIO_BCLK, AUDIO_I2S_SPK_GPIO_LRCK,
                                          AUDIO_I2S_SPK_GPIO_DOUT, I2S_STD_SLOT_LEFT,
                                          AUDIO_I2S_MIC_GPIO_SCK, AUDIO_I2S_MIC_GPIO_WS,

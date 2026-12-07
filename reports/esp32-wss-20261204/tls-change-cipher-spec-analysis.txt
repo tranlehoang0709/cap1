@@ -1,0 +1,38 @@
+TLS investigation: existing ESP-IDF6.0.2 / mbedTLS4 source, read-only
+
+Observed TLS1.2 client state sequence reaches ChangeCipherSpec before HTTP.
+mbedtls/library/ssl_msg.c:5082 writes one-byte CCS payload; with TLS header
+this is the observed six-byte send. It is before client Finished. Failure is
+write(fd) EPIPE or ECONNRESET mapped to NET_CONN_RESET0050 in port/net_sockets.c415.
+No incoming TLS alert is read/logged in existing trace. An unread peer alert
+or reset remains possible, not established. errno and reset direction unknown.
+
+ClientKeyExchange42bytes was successfully sent. Source ssl_tls12_client.c2373
+ECDHE branch serializes four-byte handshake header plus one-byte EC public-key
+length plus public key. With five-byte record header,42 implies32-byte key.
+This is consistent with enabled X25519 ECDHE; it is an inference, not proof
+of negotiated suite. It does not identify ECDHE_RSA versus ECDHE_ECDSA,
+signature algorithm, symmetric cipher or ServerHello-selected parameters.
+Do not choose an interop config change from lengths alone.
+
+Compiled config supports TLS1.2, RSA and ECDHE_RSA/ECDHE_ECDSA, multiple curves
+including25519, GCM/CBC. Runtime default suite ordering/extensions must be
+captured, not assumed identical to compiled capability list.
+ClientHello194bytes lacks hex in INFOlevel2 trace. Chosen suite is debug3 in
+ssl_tls12_client.c1346; ServerHello version buffer also debug3. Current USB
+console has no runtime debug command, so cannot raise logging without newfirmware.
+No finalflash used merely to increase diagnostics.
+
+Receive task is created only after sync TLS succeeds (EspSsl::Connect60+).
+HTTP WebSocket handshake wait starts after tcp Connect returns. These paths
+cannot explain the current earlier send failure. Shared EspSsl reads and
+discards detailed error_code/error_flags, and generic801a is all propagated.
+
+Missing measurements: actual ClientHello bytes/offered extensions, ServerHello
+selected suite/group, peer TCP FIN/RST direction and timing, pending TLS alert,
+write errno, certificate verification flags, WiFi disconnect correlation.
+Need capture on ESP-visible AP/router or controlled same-device network test.
+PC handshake equivalence cannot be claimed without matching actual ESP offer.
+
+No source edit, no credential/URL/server change, no flash in this investigation.
+No proven board-only interop fix; finalflash4 remains reserved.

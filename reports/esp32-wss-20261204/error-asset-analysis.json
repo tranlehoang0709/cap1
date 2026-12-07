@@ -1,0 +1,14 @@
+{
+  "asset": "xiaozhi-esp32\\main\\assets\\common\\exclamation.ogg",
+  "sha256": "61d0a91d7658e62c2ee0a940bd8b99e2062c4b760848f0ba2d793c852def4716",
+  "codec": "opus",
+  "rate": 48000,
+  "channels": 1,
+  "frames": 15,
+  "samples": 42675,
+  "duration_seconds": 0.8890625,
+  "decoded_dtype": "float32",
+  "peak": 0.744117021560669,
+  "rms": 0.2885055756583737,
+  "float_abs_ge1": 0
+}

@@ -1,0 +1,7 @@
+﻿SNTP Local implementation build 2026-12-04
+Command: ninja -C build -j1 (existing ccache PATH added process-local)
+Exit:0; ESP-IDF6.0.2; existing -local-diag3 profile; no flash
+App size0x2b5150; smallest app partition0x3f0000;31%free
+SHA256:9ACC14CE7455343113DB1040C1F283A477ACE6900E0F9488D5C4697A0C8B3D52
+IRAM_SAFE and TX_DRAIN_PROOF remain enabled; no pin/audio/NVS/partition/config modifications
+Diagnostics: observed IP/disconnect, attempt hostname/time budget, actual SNTP callback, validatedUTC; DNS/certificate verification stages not invented

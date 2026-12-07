@@ -1,0 +1,11 @@
+{
+  "active_offset": "0x20000",
+  "partition_bytes": 4128768,
+  "rollback_sha256": "6506cfeadf4906acf6edd2e0fadf892cb0fab0f67bda6a30e0090903f427ee23",
+  "equals_historical_full_backup_slice": false,
+  "new_app_sha256": "9acc14ce7455343113db1040c1f283a477ace6900e0f9488d5c4697a0c8b3d52",
+  "new_app_bytes": 2838864,
+  "ota_seq": 1,
+  "ota_state": 2,
+  "ota_crc_valid": true
+}

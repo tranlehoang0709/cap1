@@ -1,0 +1,20 @@
+KIỂM THỬ ĐỘC LẬP SNTP LOCAL — 04/12/2026
+Phạm vi: chỉ kiểm tra phần mềm và build; KHÔNG FLASH.
+
+AC-SNTP01 PASS: đúng N16R8/esp32s3; generated sdkconfig.h giữ board define418, TX_DRAIN_PROOF414, I2S_ISR_IRAM_SAFE666. Pin/audio không nằm trong diff. IDF6.0.2 theo build bàn giao Coder; Tester không tự chạy lại build.
+AC-SNTP02 PASS component: wrapper thực local_time_sync.h được compile với fake IDF. GOT_IP/disconnect callback thay cờ readiness đúng; gọi Register hai lần chỉ tạo một task/hai handler. Kiểm lỗi đăng ký IP, đăng ký disconnect và tạo task: không để lại handler chưa dọn trong các nhánh đã thử.
+AC-SNTP03 PASS component: policy thực tuần tự time.windows.com→time.google.com→time.cloudflare.com, mỗi15s, hết45s dừng rồi cooldown60s; chỉ slot0. Generated CONFIG_LWIP_SNTP_MAX_SERVERS=1. Không mô phỏng DNS/NTP thật.
+AC-SNTP04 PASS component/review: actual AllowsWebsocket từ production policy chặn WSS khi UTC không hợp lệ, cho phép UTC2024..<2100; ws LAN vẫn được phép khi UTC invalid. Protocol gọi predicate trước CreateWebSocket, compile guard exact board+DEV&&!LAN. Worker yield250ms đã chạy5 vòng trong fake IDF; không chờ dài trên event loop.
+AC-SNTP05 PASS component/review: UTC0, trước2024 và từ2100 bị từ chối; timeout không mở WSS. Diagnostic không chứa token/password trong source diff đã đọc. DNS/TCP/certificate flags chưa được quan sát từ firmware mới, không tuyên bố runtime PASS.
+AC-SNTP06 PASS review/build: LAN bootstrap/nonlocal nằm ngoài compile guard. Không sửa OTA, NVS, TLS verification hoặc hostname verification. Chưa chạy các board khác; phạm vi thay đổi được guard.
+AC-SNTP07 PASS component: actual C++ policy harness chạy exit0 với MSVC cài sẵn. Cases: noIP, firststart, duplicateOnIp, attempt deadlines, rotation, exhaustion/cooldown, validclock stops, reconnect validclock no reinit, invalidclock resync, disconnect stops, gate wss/ws. Wrapper harness modes0/1/2/3 chạy exit0. Fake IDF không phải phần cứng.
+AC-SNTP08 PASS evidence: Coder final incremental build báo exit0. Tester xác minh SHA256 build/xiaozhi.bin=9ACC14CE7455343113DB1040C1F283A477ACE6900E0F9488D5C4697A0C8B3D52. git diff --check exit0; chỉ warning LF/CRLF. flasher_args.json xác nhận esp32s3,DIO80MHz,16MB, app0x20000; bootloader0x0,partition0x8000,otadata0xd000,assets0x800000 chỉ là metadata, KHÔNG cho phép flash toàn bộ.
+AC-SNTP09 PASS no-flash boundary: không flash/reset/NVS/service/credential thay đổi bởi Tester. Hardware SNTP fallback, TLS certificate verify, WiFi reconnect, idle10min,3reboot,mic/loa/TFT/noise vẫn BLOCKED vì chưa flash và chưa nghiệm thu firmware mới. Không full-system PASS.
+
+Lệnh test thực: ScopeCppSDK/vc15/VC/bin/cl.exe /EHsc /std:c++17 /Ixiaozhi-esp32; compile reports/esp32-wss-20261203/sntp-policy-test.cc và sntp-wrapper-test.cc (fake headers reports/esp32-wss-20261204/stubs). Policy executable exit0, wrapper modes0..3 mỗi exit0. Hai lỗi harness ban đầu (quoting Python và thiếu fake timeval callback) đã sửa trong test artifact, không sửa app để làm PASS.
+Test binaries/objects: reports/esp32-wss-20261204/policy-test.exe,obj và wrapper-test.exe,obj.
+
+Source thay đổi chính xác: board esp32_s3_n16r8_tft_board.cc; protocol websocket_protocol.cc; untracked board local_time_policy.h và local_time_sync.h. Tester chỉ tạo report/harness/stub, không sửa app.
+Kế hoạch flash sau phê duyệt: kiểm active partition và chip/backup/offset trước; chỉ app partition tương thích nếu được duyệt, không dùng full flasher_args/erase. Backup16MiB SHA256 đã xác minh ở phiên trước. Rollback phải được Manager duyệt theo partition đang dùng; không thực thi lệnh rollback full flash lịch sử. Hai lượt flash còn lại theo task, phiên SNTP này dùng0.
+
+Kết luận: phần mềm/build có bằng chứng PASS trong phạm vi trên; nghiệm thu phần cứng và hệ thống BLOCKED. Không commit/push.

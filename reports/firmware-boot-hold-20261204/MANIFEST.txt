@@ -1,0 +1,22 @@
+MANIFEST 2026-12-04T16:21:43
+6ECA72943F7569EA47B2614BFDF541869CACC30D3779665BCF5282C0E65D9CC5  2840816 B  build__xiaozhi.bin  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\xiaozhi.bin  (12/04/2026 16:17:24)
+DF81AFF0BE290CCD696FE2E5A2FD7142ACCD82E18CB4AA8DD89522E75CA0C7F9  39203692 B  build__xiaozhi.elf  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\xiaozhi.elf  (12/04/2026 16:17:24)
+F556C55782A3D9213085658B72D57DAA357D5F4491E0B40288C461961A9BE49F  25411996 B  build__xiaozhi.map  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\xiaozhi.map  (12/04/2026 16:17:24)
+6B4AC1CA57901A811A51C8907E3F0A0AE7C6F134BBA9B3D71807AB4B4B0AC8B6  16672 B  bootloader__bootloader.bin  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\bootloader\bootloader.bin  (12/03/2026 17:13:07)
+4811619CACAE08EF2E0E71B7220C6033A346CA5DA7CA179082408C963EF530B5  3072 B  partition_table__partition-table.bin  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\partition_table\partition-table.bin  (12/03/2026 15:39:36)
+7D2C7AC4888BFD75CD5F56E8D61F69595121183AFC81556C876732FD3782C62F  8192 B  build__ota_data_initial.bin  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\ota_data_initial.bin  (12/03/2026 15:39:36)
+F77C0E6015FF9A51655B2309A456D284DC71CDC3570997EE0E991A99E944E3D6  3550730 B  build__generated_assets.bin  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\generated_assets.bin  (12/03/2026 17:12:36)
+C392C12970446292B3B8762455506765C942C9BFECB93A52ED829117A5510FF4  1218 B  build__flasher_args.json  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\flasher_args.json  (12/03/2026 15:39:32)
+069EB9A03D05854308F7A51DE04ADDD8C4709F0471BAC3683DA4F7ABB4C54569  209 B  build__flash_args  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\flash_args  (12/03/2026 15:39:32)
+162FD6971119001A5DC114974A41C1693F36BBB8E92C54C5D0F0C4917026354C  462603 B  build__project_description.json  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\project_description.json  (12/03/2026 15:39:32)
+E215B590BB00D3BE128DA5D04AB12FBDCF8D969D4C16C98F9364C7192583C666  36800 B  build__CMakeCache.txt  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\CMakeCache.txt  (12/03/2026 17:04:16)
+E0E06F6332DFE6AF5176C8E43E7B0B5FCDD7909B7AA6E31022D7CB9D83748BF2  71161 B  config__sdkconfig.h  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\build\config\sdkconfig.h  (12/03/2026 17:11:54)
+37A52A326622ED83092E17DC28AB547F7F4FA1268A6B7320E3D0B3ABC40138BE  145946 B  xiaozhi-esp32__sdkconfig  <= f:\codecapstone\tichhopv5\xiaozhi-esp32\sdkconfig  (12/03/2026 17:11:55)
+compile_commands.json skipped (16.7MB, not small)
+
+ROLLBACK: reports\esp32-rollback\flash-backup-16MB.bin SHA256 11D906D830E77C3D2F67CE226A91B43D54F4188EE39D1C4798D02E8586B9956E (expected 11D906D8...956E)
+Restore: esptool write_flash 0x0 flash-backup-16MB.bin (full 16MB, only on user approval).
+build\merged-binary.bin (old, 11939338 B) must NOT be used to flash the new firmware; it is stale, not from the BOOT-hold build.
+
+Flash offsets (flasher_args.json): bootloader 0x0; partition-table 0x8000; otadata 0xd000; app xiaozhi.bin 0x20000 (ota_0 area per partition table; not flashed here); assets generated_assets.bin 0x800000. mode dio, 16MB, 80m, esp32s3. No ota_1 entry in flash_files.
+

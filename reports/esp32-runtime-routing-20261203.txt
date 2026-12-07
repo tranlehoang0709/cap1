@@ -1,0 +1,28 @@
+Runtime routing execution (authorized current workspace)
+No firmware flash or source/config edits performed.
+Loaded existing AI_SERVER/.env.local in child environment without printing values.
+Started existing scripts/run_local.py on127.0.0.1:8002 (launchPID3744, listener13016).
+Started existing scripts/run_dev.py on127.0.0.1:8081 (launchPID5244, listener7528),
+with existing standalone development settings from start_local_stack.ps1:
+AI_RUNTIME=cloud (route mounting only), ROBOT_AI_MODE=local,
+BACKEND_MODE=development-mock, ROBOT_ENABLED=true, RELOAD=false.
+Device token read from existing LOCALAPPDATA/aiva/dev-robot.token, never printed.
+Health:8002 statusok runtimelocal;8081 statusok runtimecloud.
+Tester independently confirmed local auth: missing403/wrong403/correct upgrade+hello.
+
+Existing ngrokPID5000 identified pathF:/ngrok.exe and authorized domain.
+DELETE local management /api/tunnels/ returned404, no effect.
+CloseMainWindow not available; stopped only verifiedPID5000 without Force,
+then Start-Process hidden F:/ngrok.exe arguments:
+http 127.0.0.1:8081 --url=thickness-outshine-gathering.ngrok-free.dev
+--traffic-policy-file=F:/codecapstone/tichhopv5/reports/ngrok/dev-robot-policy.yml
+New ngrokPID1400. /api/tunnels verified same domain upstreamhttp://127.0.0.1:8081.
+Existing traffic policy admits only websocket GET /ws/dev-robot, denies others404.
+No llama process/config/key changes. Local llama listener remained8001.
+External WSS acceptance delegated to independent Tester.
+
+Rollback reference: reports/ngrok/ROLLBACK.txt; restore original domain upstream8001
+only if explicitly requested/needed. Do not blindly execute full-flash rollback.
+Startup after Windows: existing AI_SERVER/scripts/start_local_stack.ps1 -Mode Gateway
+can restore stack, but includes llama/ngrok lifecycle management; review current
+service state and preserve original llama options before execution.

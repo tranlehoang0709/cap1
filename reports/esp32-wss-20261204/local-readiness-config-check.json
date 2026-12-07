@@ -1,0 +1,45 @@
+[
+  {
+    "url": "http://127.0.0.1:8001/health",
+    "http": 200,
+    "data": {
+      "status": "ok"
+    }
+  },
+  {
+    "url": "http://127.0.0.1:8002/ready",
+    "http": 200,
+    "data": {
+      "status": "READY",
+      "runtime": "local",
+      "llama_server": {
+        "status": "READY",
+        "model": "F:\\ai-models\\gemma4-12b-q4_k_m.gguf"
+      },
+      "llm_generation": "READY",
+      "chat_auth": "READY",
+      "voice": "READY",
+      "stt": {
+        "status": "READY",
+        "engine": "faster-whisper",
+        "model": "Systran/faster-whisper-small",
+        "language": "vi"
+      },
+      "tts": {
+        "status": "READY",
+        "engine": "piper",
+        "model": "vi_VN-vais1000-medium",
+        "language": "vi",
+        "output": "opus/16000/mono/60ms"
+      }
+    }
+  },
+  {
+    "url": "http://127.0.0.1:8081/health",
+    "http": 200,
+    "data": {
+      "status": "ok",
+      "runtime": "cloud"
+    }
+  }
+]

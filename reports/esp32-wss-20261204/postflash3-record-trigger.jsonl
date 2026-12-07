@@ -1,0 +1,317 @@
+{"elapsed": 0.42, "line": "I (204912) StateMachine: State: idle -> connecting\r", "codes": []}
+{"elapsed": 0.42, "line": "I (204912) Application: DIAG connecting UI begin\r", "codes": []}
+{"elapsed": 0.42, "line": "I (204912) Application: DIAG connecting UI done\r", "codes": []}
+{"elapsed": 0.42, "line": "I (204912) Application: DIAG ContinueOpenAudioChannel enter state=4\r", "codes": []}
+{"elapsed": 0.42, "line": "I (204922) Application: DIAG before SetPowerSaveLevel(PERFORMANCE)\r", "codes": []}
+{"elapsed": 0.42, "line": "I (204922) WifiStation: Setting WiFi power save level: PERFORMANCE (NONE)\r", "codes": []}
+{"elapsed": 0.42, "line": "I (204932) wifi:Set ps type: 0, coexist: 0\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (204932) Application: DIAG after SetPowerSaveLevel(PERFORMANCE)\r", "codes": []}
+{"elapsed": 0.42, "line": "I (204942) WS: DIAG OpenAudioChannel enter: free_internal=115119 min_internal=7851624 stack_hwm_words=3940\r", "codes": []}
+{"elapsed": 0.42, "line": "I (204952) WS: DIAG before CreateWebSocket: free_internal=114931 min_internal=7851624 stack_hwm_words=3940\r", "codes": []}
+{"elapsed": 0.42, "line": "I (204962) WS: DIAG after CreateWebSocket: free_internal=115931 min_internal=7851624 stack_hwm_words=3940\r", "codes": []}
+{"elapsed": 0.42, "line": "I (204972) WS: DIAG before Connect: free_internal=115467 min_internal=7851624 stack_hwm_words=3940\r", "codes": []}
+{"elapsed": 0.42, "line": "[sensitive line omitted]", "codes": []}
+{"elapsed": 0.42, "line": "I (205042) mbedtls: ssl_tls.c:4282 0x3c31ad14: => handshake\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205042) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205042) mbedtls: ssl_msg.c:2072 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205052) mbedtls: ssl_tls.c:4201 0x3c31ad14: client state: MBEDTLS_SSL_HELLO_REQUEST\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205062) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205062) mbedtls: ssl_msg.c:2072 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205072) mbedtls: ssl_tls.c:4201 0x3c31ad14: client state: MBEDTLS_SSL_CLIENT_HELLO\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205082) mbedtls: ssl_client.c:917 0x3c31ad14: => write client hello\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205082) mbedtls: ssl_msg.c:2494 0x3c31ad14: => write handshake message\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205092) mbedtls: ssl_msg.c:2654 0x3c31ad14: => write record\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205092) mbedtls: ssl_msg.c:2790 0x3c31ad14: <= write record\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205102) mbedtls: ssl_msg.c:2615 0x3c31ad14: <= write handshake message\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205112) mbedtls: ssl_client.c:1010 0x3c31ad14: <= write client hello\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205112) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205122) mbedtls: ssl_msg.c:2077 0x3c31ad14: message length: 194, out_left: 194\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205132) mbedtls: ssl_msg.c:2084 0x3c31ad14: ssl->f_send() returned 194 (-0xffffff3e)\r", "codes": ["-0xffffff3e"]}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205132) mbedtls: ssl_msg.c:2111 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205142) mbedtls: ssl_tls.c:4201 0x3c31ad14: client state: MBEDTLS_SSL_SERVER_HELLO\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205152) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205152) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 0, nb_want: 5\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205172) mbedtls: ssl_msg.c:2025 0x3c31ad14: in_left: 0, nb_want: 5\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205172) mbedtls: ssl_msg.c:2028 0x3c31ad14: ssl->f_recv(_timeout)() returned 5 (-0xfffffffb)\r", "codes": ["-0xfffffffb"]}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205172) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205182) mbedtls: ssl_tls12_client.c:1151 0x3c31ad14: => parse server hello\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205192) mbedtls: ssl_msg.c:4040 0x3c31ad14: => read record\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205192) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205202) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 5, nb_want: 5\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205202) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205212) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205222) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 5, nb_want: 72\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205222) mbedtls: ssl_msg.c:2025 0x3c31ad14: in_left: 5, nb_want: 72\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205232) mbedtls: ssl_msg.c:2028 0x3c31ad14: ssl->f_recv(_timeout)() returned 67 (-0xffffffbd)\r", "codes": ["-0xffffffbd"]}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205242) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205242) mbedtls: ssl_msg.c:4112 0x3c31ad14: <= read record\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205252) mbedtls: ssl_tls12_client.c:1403 0x3c31ad14: server hello, total extension length: 23\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205262) mbedtls: ssl_tls12_client.c:1617 0x3c31ad14: <= parse server hello\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205262) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205272) mbedtls: ssl_msg.c:2072 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205282) mbedtls: ssl_tls.c:4201 0x3c31ad14: client state: MBEDTLS_SSL_SERVER_CERTIFICATE\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205282) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205292) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 0, nb_want: 5\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.42, "line": "I (205302) mbedtls: ssl_msg.c:2025 0x3c31ad14: in_left: 0, nb_want: 5\r", "codes": []}
+{"elapsed": 0.42, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205302) mbedtls: ssl_msg.c:2028 0x3c31ad14: ssl->f_recv(_timeout)() returned 5 (-0xfffffffb)\r", "codes": ["-0xfffffffb"]}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205312) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205322) mbedtls: ssl_tls.c:7077 0x3c31ad14: => parse certificate\r", "codes": []}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205322) mbedtls: ssl_msg.c:4040 0x3c31ad14: => read record\r", "codes": []}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205332) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205332) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 5, nb_want: 5\r", "codes": []}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205342) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205352) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205352) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 5, nb_want: 3430\r", "codes": []}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205362) mbedtls: ssl_msg.c:2025 0x3c31ad14: in_left: 5, nb_want: 3430\r", "codes": []}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205372) mbedtls: ssl_msg.c:2028 0x3c31ad14: ssl->f_recv(_timeout)() returned 3425 (-0xfffff29f)\r", "codes": ["-0xfffff29f"]}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205372) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 0.61, "line": "I (205382) mbedtls: ssl_msg.c:4112 0x3c31ad14: <= read record\r", "codes": []}
+{"elapsed": 0.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207262) mbedtls: ssl_tls.c:7191 0x3c31ad14: <= parse certificate\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207262) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207262) mbedtls: ssl_msg.c:2072 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207272) mbedtls: ssl_tls.c:4201 0x3c31ad14: client state: MBEDTLS_SSL_SERVER_KEY_EXCHANGE\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207272) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207282) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 0, nb_want: 5\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207292) mbedtls: ssl_msg.c:2025 0x3c31ad14: in_left: 0, nb_want: 5\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207292) mbedtls: ssl_msg.c:2028 0x3c31ad14: ssl->f_recv(_timeout)() returned 5 (-0xfffffffb)\r", "codes": ["-0xfffffffb"]}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207302) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207312) mbedtls: ssl_tls12_client.c:1831 0x3c31ad14: => parse server key exchange\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207322) mbedtls: ssl_msg.c:4040 0x3c31ad14: => read record\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207322) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207332) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 5, nb_want: 5\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207332) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207342) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207342) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 5, nb_want: 119\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207352) mbedtls: ssl_msg.c:2025 0x3c31ad14: in_left: 5, nb_want: 119\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207362) mbedtls: ssl_msg.c:2028 0x3c31ad14: ssl->f_recv(_timeout)() returned 114 (-0xffffff8e)\r", "codes": ["-0xffffff8e"]}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207372) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207372) mbedtls: ssl_msg.c:4112 0x3c31ad14: <= read record\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 2.61, "line": "I (207382) mbedtls: ssl_tls12_client.c:1815 0x3c31ad14: Server used the signature algorithm ecdsa_secp521r1_sha512\r", "codes": []}
+{"elapsed": 2.61, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207712) mbedtls: ssl_tls12_client.c:2118 0x3c31ad14: <= parse server key exchange\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207712) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207712) mbedtls: ssl_msg.c:2072 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207722) mbedtls: ssl_tls.c:4201 0x3c31ad14: client state: MBEDTLS_SSL_CERTIFICATE_REQUEST\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207732) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207732) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 0, nb_want: 5\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207742) mbedtls: ssl_msg.c:2025 0x3c31ad14: in_left: 0, nb_want: 5\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207752) mbedtls: ssl_msg.c:2028 0x3c31ad14: ssl->f_recv(_timeout)() returned 5 (-0xfffffffb)\r", "codes": ["-0xfffffffb"]}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207762) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207762) mbedtls: ssl_tls12_client.c:2157 0x3c31ad14: => parse certificate request\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207772) mbedtls: ssl_msg.c:4040 0x3c31ad14: => read record\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207772) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207782) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 5, nb_want: 5\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207792) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207792) mbedtls: ssl_msg.c:1865 0x3c31ad14: => fetch input\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207802) mbedtls: ssl_msg.c:2005 0x3c31ad14: in_left: 5, nb_want: 9\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207802) mbedtls: ssl_msg.c:2025 0x3c31ad14: in_left: 5, nb_want: 9\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207812) mbedtls: ssl_msg.c:2028 0x3c31ad14: ssl->f_recv(_timeout)() returned 4 (-0xfffffffc)\r", "codes": ["-0xfffffffc"]}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207822) mbedtls: ssl_msg.c:2050 0x3c31ad14: <= fetch input\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207822) mbedtls: ssl_msg.c:4112 0x3c31ad14: <= read record\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207832) mbedtls: ssl_tls12_client.c:2319 0x3c31ad14: <= parse certificate request\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207842) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207842) mbedtls: ssl_msg.c:2072 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207852) mbedtls: ssl_tls.c:4201 0x3c31ad14: client state: MBEDTLS_SSL_SERVER_HELLO_DONE\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207862) mbedtls: ssl_tls12_client.c:2330 0x3c31ad14: => parse server hello done\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207862) mbedtls: ssl_msg.c:4040 0x3c31ad14: => read record\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207872) mbedtls: ssl_msg.c:4108 0x3c31ad14: reuse previously read message\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207882) mbedtls: ssl_msg.c:4112 0x3c31ad14: <= read record\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207882) mbedtls: ssl_tls12_client.c:2358 0x3c31ad14: <= parse server hello done\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207892) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207902) mbedtls: ssl_msg.c:2072 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207902) mbedtls: ssl_tls.c:4201 0x3c31ad14: client state: MBEDTLS_SSL_CLIENT_CERTIFICATE\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207912) mbedtls: ssl_tls.c:6675 0x3c31ad14: => write certificate\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207922) mbedtls: ssl_tls.c:6686 0x3c31ad14: <= skip write certificate\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207922) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207932) mbedtls: ssl_msg.c:2072 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207932) mbedtls: ssl_tls.c:4201 0x3c31ad14: client state: MBEDTLS_SSL_CLIENT_KEY_EXCHANGE\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.18, "line": "I (207942) mbedtls: ssl_tls12_client.c:2373 0x3c31ad14: => write client key exchange\r", "codes": []}
+{"elapsed": 3.18, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208262) mbedtls: ssl_msg.c:2494 0x3c31ad14: => write handshake message\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208262) mbedtls: ssl_msg.c:2654 0x3c31ad14: => write record\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208262) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208272) mbedtls: ssl_msg.c:2077 0x3c31ad14: message length: 42, out_left: 42\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208282) mbedtls: ssl_msg.c:2084 0x3c31ad14: ssl->f_send() returned 42 (-0xffffffd6)\r", "codes": ["-0xffffffd6"]}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208282) mbedtls: ssl_msg.c:2111 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208292) mbedtls: ssl_msg.c:2790 0x3c31ad14: <= write record\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208292) mbedtls: ssl_msg.c:2615 0x3c31ad14: <= write handshake message\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208302) mbedtls: ssl_tls12_client.c:2653 0x3c31ad14: <= write client key exchange\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208312) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208312) mbedtls: ssl_msg.c:2072 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208322) mbedtls: ssl_tls.c:4201 0x3c31ad14: client state: MBEDTLS_SSL_CERTIFICATE_VERIFY\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208332) mbedtls: ssl_tls12_client.c:2701 0x3c31ad14: => write certificate verify\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208342) mbedtls: ssl_tls.c:6466 0x3c31ad14: => derive keys\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208342) mbedtls: ssl_tls.c:6557 0x3c31ad14: => PSA calc verify\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208352) mbedtls: ssl_tls.c:6569 0x3c31ad14: <= PSA calc verify\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208362) mbedtls: ssl_tls.c:6517 0x3c31ad14: <= derive keys\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208362) mbedtls: ssl_tls12_client.c:2723 0x3c31ad14: <= skip write certificate verify\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208372) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208372) mbedtls: ssl_msg.c:2072 0x3c31ad14: <= flush output\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208382) mbedtls: ssl_tls.c:4201 0x3c31ad14: client state: MBEDTLS_SSL_CLIENT_CHANGE_CIPHER_SPEC\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208392) mbedtls: ssl_msg.c:5087 0x3c31ad14: => write change cipher spec\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208392) mbedtls: ssl_msg.c:2494 0x3c31ad14: => write handshake message\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208402) mbedtls: ssl_msg.c:2654 0x3c31ad14: => write record\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208412) mbedtls: ssl_msg.c:2063 0x3c31ad14: => flush output\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208412) mbedtls: ssl_msg.c:2077 0x3c31ad14: message length: 6, out_left: 6\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208422) mbedtls: ssl_msg.c:2084 0x3c31ad14: ssl->f_send() returned -80 (-0x0050)\r", "codes": ["-0x0050"]}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "W (208432) mbedtls: ssl_msg.c:2786 0x3c31ad14: mbedtls_ssl_flush_output() returned -80 (-0x0050)\r", "codes": ["-0x0050"]}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "W (208442) mbedtls: ssl_msg.c:2610 0x3c31ad14: ssl_write_record() returned -80 (-0x0050)\r", "codes": ["-0x0050"]}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "W (208442) mbedtls: ssl_msg.c:5096 0x3c31ad14: mbedtls_ssl_write_handshake_msg_ext() returned -80 (-0x0050)\r", "codes": ["-0x0050"]}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208452) mbedtls: ssl_tls.c:4293 0x3c31ad14: <= handshake\r", "codes": []}
+{"elapsed": 3.75, "line": "\r", "codes": []}
+{"elapsed": 3.75, "line": "E (208462) esp-tls-mbedtls: mbedtls_ssl_handshake returned -0x0050\r", "codes": ["-0x0050"]}
+{"elapsed": 3.75, "line": "E (208462) esp-tls: Failed to open new connection\r", "codes": []}
+{"elapsed": 3.75, "line": "E (208472) EspSsl: Failed to connect to thickness-outshine-gathering.ngrok-free.dev:443, code=0x801a\r", "codes": []}
+{"elapsed": 3.75, "line": "E (208482) WebSocket: Failed to connect to server\r", "codes": []}
+{"elapsed": 3.75, "line": "E (208482) WS: Failed to connect to websocket server, code=32794\r", "codes": []}
+{"elapsed": 3.75, "line": "I (208492) StateMachine: State: connecting -> idle\r", "codes": []}
+{"elapsed": 3.75, "line": "W (208492) Application: Alert [cancel] L\u1ed7i: Kh\u00f4ng th\u1ec3 k\u1ebft n\u1ed1i \u0111\u1ebfn d\u1ecbch v\u1ee5, vui l\u00f2ng th\u1eed l\u1ea1i sau\r", "codes": []}
+{"elapsed": 3.75, "line": "W (208502) EmojiCollection: Emoji not found: cancel\r", "codes": []}
+{"elapsed": 4.33, "line": "I (209112) AudioCodec: Set output enable to true\r", "codes": []}
+{"elapsed": 12.43, "line": "I (217222) SystemInfo: free sram: 123263 minimal sram: 105791\r", "codes": []}
+{"elapsed": 20.33, "line": "I (225112) AudioCodec: Set output enable to false\r", "codes": []}
+{"elapsed": 22.44, "line": "I (227222) SystemInfo: free sram: 123263 minimal sram: 105791\r", "codes": []}
+{"elapsed": 32.43, "line": "I (237222) SystemInfo: free sram: 123263 minimal sram: 105791\r", "codes": []}

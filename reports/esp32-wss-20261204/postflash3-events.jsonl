@@ -1,0 +1,18 @@
+{"elapsed": 1.41, "line": "I (27217) SystemInfo: free sram: 125547 minimal sram: 106011\r", "codes": []}
+{"elapsed": 9.67, "line": "I (35467) AudioCodec: Set output enable to false\r", "codes": []}
+{"elapsed": 11.41, "line": "I (37217) SystemInfo: free sram: 125547 minimal sram: 106011\r", "codes": []}
+{"elapsed": 21.43, "line": "I (47217) Ota: Running partition: ota_0\r", "codes": []}
+{"elapsed": 21.43, "line": "I (47217) SystemInfo: free sram: 125547 minimal sram: 106011\r", "codes": []}
+{"elapsed": 31.41, "line": "I (57217) SystemInfo: free sram: 125547 minimal sram: 106011\r", "codes": []}
+{"elapsed": 41.42, "line": "I (67217) SystemInfo: free sram: 125547 minimal sram: 106011\r", "codes": []}
+{"elapsed": 51.42, "line": "I (77217) SystemInfo: free sram: 125547 minimal sram: 106011\r", "codes": []}
+{"elapsed": 61.42, "line": "I (87217) SystemInfo: free sram: 125547 minimal sram: 106011\r", "codes": []}
+{"elapsed": 71.42, "line": "I (97217) SystemInfo: free sram: 125547 minimal sram: 106011\r", "codes": []}
+{"elapsed": 81.42, "line": "I (107217) SystemInfo: free sram: 125547 minimal sram: 106011\r", "codes": []}
+{"elapsed": 91.41, "line": "I (117217) SystemInfo: free sram: 125547 minimal sram: 106011\r", "codes": []}
+{"elapsed": 101.42, "line": "I (127217) SystemInfo: free sram: 125547 minimal sram: 106011\r", "codes": []}
+{"elapsed": 111.41, "line": "I (137217) SystemInfo: free sram: 125575 minimal sram: 106011\r", "codes": []}
+{"elapsed": 121.42, "line": "I (147217) SystemInfo: free sram: 125575 minimal sram: 106011\r", "codes": []}
+{"elapsed": 131.41, "line": "I (157217) SystemInfo: free sram: 125575 minimal sram: 106011\r", "codes": []}
+{"elapsed": 141.41, "line": "I (167217) SystemInfo: free sram: 125575 minimal sram: 106011\r", "codes": []}
+{"elapsed": 151.41, "line": "I (177217) SystemInfo: free sram: 125575 minimal sram: 106011\r", "codes": []}

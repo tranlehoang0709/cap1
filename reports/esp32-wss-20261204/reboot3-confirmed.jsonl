@@ -1,0 +1,10 @@
+{"elapsed": 0.47, "line": "I (254562) N16R8_TIME: WiFi disconnected event observed\r"}
+{"elapsed": 0.47, "line": "\ufffd\u0000\ufffdESP-ROM:esp32s3-20210327\r"}
+{"elapsed": 0.47, "line": "rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)\r"}
+{"elapsed": 7.6, "line": "I (7352) StateMachine: State: unknown -> starting\r"}
+{"elapsed": 9.66, "line": "I (9362) N16R8_TIME: System UTC time validated\r"}
+{"elapsed": 18.01, "line": "I (17712) N16R8_TIME: IP acquired event observed\r"}
+{"elapsed": 18.01, "line": "I (17782) StateMachine: State: starting -> activating\r"}
+{"elapsed": 18.63, "line": "I (18392) SystemInfo: free sram: 156943 minimal sram: 148503\r"}
+{"elapsed": 18.63, "line": "I (18392) StateMachine: State: activating -> idle\r"}
+{"elapsed": 28.46, "line": "I (28222) SystemInfo: free sram: 125927 minimal sram: 114259\r"}

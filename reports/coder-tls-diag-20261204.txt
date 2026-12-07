@@ -1,0 +1,29 @@
+CODER REPORT - N16R8 TLS diagnostic build 2026-12-04
+Requirement: A-F of Manager task (flag CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC, log-only diagnostics, reuse mbedTLS INFO log, build + artifacts). No flash/erase/git write/toolchain change; verification (cert/hostname/auth/WDT) untouched.
+
+FILES CHANGED
+- main/Kconfig.projbuild: new bool AIVA_N16R8_TLS_DIAGNOSTIC (default n, depends BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A && AIVA_DEV_VOICE)
+- main/boards/custom/esp32-s3-n16r8/config.diag3.json: +CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC=y (diag profile only; config.json/config.local.json unchanged)
+- main/boards/custom/esp32-s3-n16r8/tls_diag.h (NEW): Wi-Fi/IP event logger (disconnect reason, rssi), RSSI + esp_wifi_get_ps probe, heap snapshot
+- main/boards/custom/esp32-s3-n16r8/esp32_s3_n16r8_tft_board.cc: include + n16r8diag::Register() after WifiManager::Initialize (flag-guarded)
+- main/protocols/websocket_protocol.cc: flag-guarded logs: ws Connect begin/elapsed/fail, upgrade OK (101), server-hello timeout, OnDisconnected task, CloseAudioChannel task+caller_pc (user's pre-existing hunks preserved)
+- managed_components/78__esp-ml307/src/esp/esp_ssl.cc (EspSsl, vendor dir, git-ignored) + NEW esp_ssl_diag.h: all diag inside #if flag
+  (connect loop = same as esp_tls_conn_new_sync with timeout 0, per-state timestamps; version/ciphersuite/verify flags; errno+SO_ERROR at send/recv failure; -0x50 raw record-header peek; Disconnect()/close(fd) task + caller_pc; first status line of upgrade response only)
+NOT modified: web_socket.cc, esp_tls, application.cc, CMake.
+
+BUILD: ninja -C build -j1 (IDF_TOOLS_PATH=F:/ngonnguvisual/Espressif, export.ps1 v6.0.2) EXIT 0, full rebuild (2142 steps), no warnings grep hits.
+sdkconfig diff vs backup (scratchpad sdkconfig.before): only "+CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC=y"; build/config/sdkconfig.h: only +#define. I2S_ISR_IRAM_SAFE=1, AIVA_I2S_TX_DRAIN_PROOF=1 kept; no ESP_TLS_INSECURE/SKIP verify. BOOT-hold strings present in ELF (click ignored (held / long press, entering Wi-Fi config mode).
+Strings in ELF: TLSDIAG, "Disconnect() called", "status line:", "WIFI_EVENT_STA_DISCONNECTED reason", "SO_ERROR=%d", "ws upgrade OK", "send -0x50", "verify_flags=0x%x" each found.
+Artifacts: reports\firmware-tls-diag-20261204\ (xiaozhi.bin 2847584 SHA256 694e0f5e67dd0e4b75d91bf55f3ca3cebeb244e7a9153580df5cbe5349fe5e24; elf, map, sdkconfig.h, sdkconfig, flasher_args.json, MANIFEST.txt, coder.diff, coder-esp_ssl.diff, new headers). Old firmware-boot-hold dir untouched.
+Flag OFF: every addition is inside #if CONFIG_AIVA_N16R8_TLS_DIAGNOSTIC (esp_ssl_diag.h empty when off; esp_ssl.cc uses original esp_tls_conn_new_sync path) -> original code; second build not performed.
+
+STATIC FINDINGS (socket close from other task)
+- EspSsl::Disconnect() calls close(sockfd) while ssl_receive task may be blocked in esp_tls_conn_read, then esp_tls_conn_destroy closes the same fd again (double close; fd could be reused). Called from ~EspSsl <- ~WebSocket <- WebsocketProtocol::CloseAudioChannel/websocket_.reset()/OpenAudioChannel reassign/ResetProtocol, on whichever task runs them.
+- CloseAudioChannel callers: application.cc 450 (HandleNetworkDisconnectedEvent, main loop), 1132, 1812 (Schedule -> main), 1715 Reboot, 1738 upgrade, 1873 AEC-mode callback (task depends on caller), ResetProtocol (Schedule). Connect runs in main loop (ContinueOpenAudioChannel), so main-loop paths cannot interleave with an in-flight Connect; Reboot/upgrade/AEC callback could (unproven at runtime).
+- WebSocket handshake timeout (10 s, web_socket.cc) returns false and the destructor then closes the socket from the caller task.
+
+GAPS / DEVIATIONS
+- Requested one mbedtls_ssl_read after send -0x50 NOT done: it would race with ssl_receive on the same mbedtls context. Replaced by MSG_PEEK|MSG_DONTWAIT of the 5-byte raw record header (type 21 = alert) plus the receive task's read result/mbedTLS INFO log.
+- Separate TCP-connect time only approximate (state transitions seen only between esp_tls calls; blocking connect inside one call); mbedTLS INFO timestamps fill in.
+- Diag loop replaces esp_tls_conn_new_sync only when flag on (identical semantics, no timeout).
+- No runtime/flash test; log content untested on device. coder.diff includes user's pre-existing hunks in board .cc and websocket_protocol.cc (cannot be separated by git); sdkconfig local now contains the flag line (backup in scratchpad sdkconfig.before).

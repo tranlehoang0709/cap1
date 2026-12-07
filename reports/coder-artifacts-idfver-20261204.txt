@@ -1,0 +1,10 @@
+ARTIFACTS + IDF VERSION 2026-12-04 (read/copy only)
+== Task1 == see reports\firmware-boot-hold-20261204\MANIFEST.txt (SHA256 of 12 copied files). xiaozhi.bin SHA256 6ECA7294...9CC5, 2840816 B verified. Original: xiaozhi-esp32\build\xiaozhi.bin
+compile_commands.json skipped (16.7MB).
+Offsets (flasher_args.json): bootloader 0x0, partition-table 0x8000, otadata 0xd000, app xiaozhi.bin 0x20000, assets 0x800000; dio/16MB/80m esp32s3.
+Rollback: reports\esp32-rollback\flash-backup-16MB.bin, SHA256 11D906D8...956E verified. Old build\merged-binary.bin (11939338 B, SHA256 BBBD2E86...EAD2) is stale; do NOT flash new firmware with it.
+== Task2 ==
+esp-idf: git describe v6.0.2, HEAD 7101770dc6db2667b3c477cc31365dd1acd6db4e; version.cmake 6.0.2; esp_idf_version.h 6.0.2; sdkconfig.h CONFIG_IDF_INIT_VERSION "6.0.2"; CMakeCache uses F:/ngonnguvisual/v6.0.2/esp-idf and python env idf6.0_py3.14_env; project_description idf_path same (idf_ver field empty in this IDF version, project_version 2.4.2).
+Real idf.py: python F:/ngonnguvisual/v6.0.2/esp-idf/tools/idf.py --version -> "ESP-IDF v6.0.2" (also printed a stale-env error about F:\Visual studio\.espressif python path; likely stale IDF_TOOLS_PATH/ idf_tools state, not changed).
+"v1.0.3": idf.py resolves to shim F:\ngonnguvisual\Espressif\tools\idf-exe\1.0.3\idf.py.exe (Espressif idf-exe launcher), which prints its OWN version 1.0.3, not ESP-IDF. Running that exe --version -> v1.0.3 confirmed.
+Conclusion: actual ESP-IDF is v6.0.2; v1.0.3 is the launcher version.

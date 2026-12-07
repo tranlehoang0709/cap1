@@ -1,0 +1,31 @@
+ESP32 N16R8 build discovery and verification
+Workspace F:/codecapstone/tichhopv5, current branch authorized by Manager.
+No source edits, no configuration edits, no flash performed by Coder.
+
+Command: F:/ngonnguvisual/Espressif/tools/ninja/1.12.1/ninja.exe -C build -j1
+Working directory: F:/codecapstone/tichhopv5/xiaozhi-esp32
+Result: exit 0. Incremental link/image generation succeeded.
+Profile from CMakeCache: esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3.
+ESP-IDF: F:/ngonnguvisual/v6.0.2/esp-idf (6.0.2).
+Python: F:/ngonnguvisual/Espressif/python_env/idf6.0_py3.14_env/Scripts/python.exe.
+Generated config: target esp32s3; flash16MB; PSRAM octal80MHz;
+CONFIG_I2S_ISR_IRAM_SAFE=1; CONFIG_AIVA_I2S_TX_DRAIN_PROOF=1;
+CONFIG_MBEDTLS_DEBUG=1; CONFIG_MBEDTLS_DEBUG_LEVEL_INFO=1.
+App binary size 0x2b4230, smallest app partition0x3f0000 (31% free).
+Build SHA256: E72FF6F5EA26C5FE694FC1F2985AB6F76A5E868FC1FE4F68B1B68846F2C4F913.
+Backup size16777216 bytes; SHA256 matches recorded checksum:
+11D906D830E77C3D2F67CE226A91B43D54F4188EE39D1C4798D02E8586B9956E.
+git diff --check: exit0; tracked source diff empty at check.
+Build output is ignored/generated; this report is the only Coder-created artifact.
+
+This proves a diagnostic build, not the identity of the currently flashed V2.
+No board source defect has been proven. Tester reports ngrok currently targets
+llama8001 rather than development gateway8081; do not flash to solve routing.
+
+Startup discovery only (not executed):
+AI_SERVER/scripts/start_local_stack.ps1 -Mode Gateway is the existing launcher;
+it starts run_dev.py on8081 with local robot AI, loads secure token file and
+changes ngrok target. It also can start/stop llama/ngrok, so do not execute
+blindly while service changes await approval. run_local.py separately serves8002.
+run_robot_gateway.py is a different gateway factory with an obsolete Funnel
+description; do not substitute it for existing development route without audit.

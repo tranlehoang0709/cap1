@@ -1,0 +1,66 @@
+[23:05:11.272] I (22900498) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1289 peak_raw=382986240 clip_if_shift16=0 clip_if_shift12=9518 lsb8_zero_pct=100.0
+[23:05:11.277] I (22900498) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1289 peak=5843 clips=0
+[23:05:16.281] I (22905508) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=912 peak_raw=266962432 clip_if_shift16=0 clip_if_shift12=2785 lsb8_zero_pct=100.0
+[23:05:16.286] I (22905508) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=912 peak=4073 clips=0
+[23:05:16.975] I (22906218) SystemInfo: free sram: 121859 minimal sram: 106863
+[23:05:21.291] I (22910518) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=763 peak_raw=216269824 clip_if_shift16=0 clip_if_shift12=1670 lsb8_zero_pct=100.0
+[23:05:21.296] I (22910518) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=763 peak=3301 clips=0
+[23:05:26.300] I (22915528) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=792 peak_raw=194432512 clip_if_shift16=0 clip_if_shift12=683 lsb8_zero_pct=100.0
+[23:05:26.306] I (22915528) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=792 peak=2966 clips=0
+[23:05:26.974] I (22916218) SystemInfo: free sram: 121859 minimal sram: 106863
+[23:05:28.644] I (22917888) N16R8: BOOT: toggle chat
+[23:05:28.650] I (22917888) StateMachine: State: idle -> connecting
+[23:05:28.655] I (22917888) Application: DIAG connecting UI begin
+[23:05:28.660] I (22917888) Application: DIAG connecting UI done
+[23:05:28.666] I (22917888) Application: DIAG ContinueOpenAudioChannel enter state=4
+[23:05:28.672] I (22917898) Application: DIAG before SetPowerSaveLevel(PERFORMANCE)
+[23:05:28.677] I (22917908) WifiStation: Setting WiFi power save level: PERFORMANCE (NONE)
+[23:05:28.683] I (22917908) wifi:Set ps type: 0, coexist: 0
+[23:05:28.684] 
+[23:05:28.688] I (22917918) Application: DIAG after SetPowerSaveLevel(PERFORMANCE)
+[23:05:28.700] I (22917918) WS: DIAG OpenAudioChannel enter: free_internal=113463 min_internal=7861200 stack_hwm_words=4500
+[23:05:28.705] I (22917928) WS: DIAG before CreateWebSocket: free_internal=113259 min_internal=7861200 stack_hwm_words=4500
+[23:05:28.716] W (22917938) TLSDIAG: [22917778ms] Disconnect() called: task=main caller_pc=0x4202dd17 was_connected=0 recv_task=0x3fcb0750 tls=0x3c31ad14
+[23:05:28.732] I (22917948) TLSDIAG: [22917790ms][main] Disconnect begin heap_free=7988311 heap_largest=7733248 int_free=122211 int_largest=94208 rssi=-33 ps=0
+[23:05:28.744] W (22917968) TLSDIAG: [22917802ms] close(fd=54) by task=main (ssl_receive may still be blocked in read; esp_tls_conn_destroy closes the same fd later)
+[23:05:28.755] I (22917978) WS: DIAG after CreateWebSocket: free_internal=114607 min_internal=7861200 stack_hwm_words=4500
+[23:05:28.760] I (22917988) WS: DIAG before Connect: free_internal=114343 min_internal=7861200 stack_hwm_words=4500
+[23:05:28.766] I (22917998) WS: Connecting to configured websocket server, version: 1
+[23:05:28.783] I (22917998) TLSDIAG: [22917840ms][main] ws Connect begin (TLS + HTTP upgrade) heap_free=7992019 heap_largest=7733248 int_free=122115 int_largest=94208 rssi=-33 ps=0
+[23:05:28.794] I (22918018) TLSDIAG: connect begin host/SNI/verify-name=thickness-outshine-gathering.ngrok-free.dev port=443 (esp_tls: cert bundle, hostname verified)
+[23:05:28.810] I (22918028) TLSDIAG: [22917868ms][main] connect begin heap_free=7988607 heap_largest=7733248 int_free=121587 int_largest=94208 rssi=-34 ps=0
+[23:05:28.822] I (22918038) TLSDIAG: TLS_FAST_HANDSHAKE on: offering only ECDHE-RSA-AES128-GCM-SHA256 (negotiated suite/time logged at handshake end; mbedtls INFO lines timestamp ServerHello..CKE)
+[23:05:29.675] I (22918908) TLSDIAG: TLSDIAG-T dns: first conn_new call (blocking getaddrinfo + socket + non-blocking connect start) took 847ms
+[23:05:29.677] I (22918908) TLSDIAG: [22918743ms] +888ms state=DONE ret=1
+[23:05:29.686] I (22918908) TLSDIAG: [22918748ms] +893ms socket created fd=54 (TCP connect in progress/done)
+[23:05:29.692] I (22918918) TLSDIAG: [22918757ms] conn_new finished ret=1 total=902ms last_state=DONE
+[23:05:29.703] I (22918928) TLSDIAG: TLSDIAG-T handshake complete: 22918764ms since handshake start, 909ms since ClientHello write
+[23:05:29.719] I (22918938) TLSDIAG: [22918774ms] handshake OK conn_state=4 version=TLSv1.2 ciphersuite=TLS-ECDHE-RSA-WITH-AES-128-GCM-SHA256 verify_flags=0x0 (verified OK)
+[23:05:29.730] I (22918948) TLSDIAG: [22918788ms][main] connect done heap_free=7987399 heap_largest=7733248 int_free=120955 int_largest=94208 rssi=-38 ps=0
+[23:05:29.736] I (22918958) TLSDIAG: [22918800ms] TLS connected, starting ssl_receive task
+[23:05:29.739] I (22918968) TLSDIAG: [22918807ms] ssl_receive task running
+[23:05:29.823] I (22919058) TLSDIAG: TLSDIAG-T +1041ms since ClientHello: HTTP Upgrade response (101 status line) received
+[23:05:29.834] I (22919058) TLSDIAG: [22918896ms] first record 273 bytes, status line: "HTTP/1.1 101 Switching Protocols"
+[23:05:29.839] I (22919068) WebSocket: WebSocket handshake done, cost=1050 tcp=950 handshake=100
+[23:05:29.850] I (22919078) WS: DIAG after Connect (TLS+upgrade ok): free_internal=107167 min_internal=7861200 stack_hwm_words=4500
+[23:05:29.856] I (22919088) TLSDIAG: [22918921 ms] ws upgrade OK (HTTP 101) in 1081 ms
+[23:05:29.867] I (22919088) TLSDIAG: [22918928ms][main] ws upgrade ok heap_free=7981383 heap_largest=7733248 int_free=114939 int_largest=90112 rssi=-35 ps=0
+[23:05:29.966] I (22919208) WS: Session ID: a33b2e72845d4d28b994bdff847c9e73
+[23:05:29.977] I (22919208) WifiStation: Setting WiFi power save level: PERFORMANCE (NONE)
+[23:05:29.979] I (22919208) wifi:Set ps type: 0, coexist: 0
+[23:05:29.980] 
+[23:05:29.982] I (22919208) StateMachine: State: connecting -> listening
+[23:05:30.587] I (22919828) Protocol: Sending listen.start mode=auto session_present=1
+[23:05:30.589] I (22919828) Protocol: Sent listen.start
+[23:05:30.668] I (22919908) WS: Websocket disconnected
+[23:05:30.674] W (22919908) TLSDIAG: [22919747 ms] WebSocket OnDisconnected: task=ssl_receive
+[23:05:30.690] I (22919908) TLSDIAG: [22919748ms][ssl_receive] ws disconnected heap_free=7982763 heap_largest=7733248 int_free=116319 int_largest=90112 rssi=-38 ps=0
+[23:05:30.696] I (22919918) WifiStation: Setting WiFi power save level: LOW_POWER (MAX_MODEM)
+[23:05:30.701] I (22919928) wifi:Set ps type: 2, coexist: 0
+[23:05:30.703] 
+[23:05:30.704] I (22919938) StateMachine: State: listening -> idle
+[23:05:31.310] I (22920538) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=73120 frames=457 rms_s16_equiv=1054 peak_raw=229444608 clip_if_shift16=0 clip_if_shift12=3831 lsb8_zero_pct=100.0
+[23:05:31.316] I (22920538) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=73120 frames=457 rms=1054 peak=3501 clips=0
+[23:05:36.321] I (22925548) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=664 peak_raw=131672576 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[23:05:36.325] I (22925548) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=664 peak=2009 clips=0
+[23:05:39.973] I (22929218) SystemInfo: free sram: 115439 minimal sram: 106863

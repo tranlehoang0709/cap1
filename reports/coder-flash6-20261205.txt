@@ -1,0 +1,13 @@
+Flash #6 (app-only 0x20000) - Coder report 2026-12-05
+1. sha256 xiaozhi.bin = AE95A6F0...4D77AE (match). COM4 = CH343, MAC 68:ee:8f:4c:b5:7c (N16R8). No other COM4 holder seen.
+2. Gateway: run_dev.py chain (PID 11432 -> child 10840, one launcher/worker pair), ngrok PID 1936 (1). Not touched.
+   Log baselines: gateway last WS entry 2026-12-04T17:25:53Z (403, old); ngrok last request 2026-12-05T00:25:53+07 (old).
+3. Flash: write-flash 0x20000, 2812608 bytes, "Hash of data verified" by esptool. No erase.
+4. Serial: reports/esp32-wss-20261205/flash6-boot-serial.log, 3 RTS resets x 95 s.
+   - All 3 boots: WiFi connected (~17.8 s), SNTP validated, idle state, AFE/audio OK, no I2S errors.
+   - NO tls_info, NO TLS/WS attempt, no hello, no errno 104/-0x50 (device never opened WS; nothing triggered it - idle, no wake word/button).
+   - Brownout: boot 2 triggered 1 brownout at ~20 s then software reset, rebooted OK (1 event, no loop).
+   - Heap: free sram ~125 KB, min ~113 KB stable.
+5. Gateway/ngrok: no new entries after flash (no WS from device).
+RESULT: INCONCLUSIVE (no TLS attempt occurred; failure criteria not met, PASS criteria not reached).
+Next: need a trigger (wake word "ni hao xiaozhi"/button) or app-initiated connect, then re-capture. COM4 released. No rollback, no commit.

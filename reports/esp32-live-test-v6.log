@@ -1,0 +1,800 @@
+[16:43:29.692] ESP-ROM:esp32s3-20210327
+[16:43:29.699] Build:Mar 27 2021
+[16:43:29.705] rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[16:43:29.706] SPIWP:0xee
+[16:43:29.707] mode:DIO, clock div:1
+[16:43:29.710] load:0x3fce2820,len:0x544
+[16:43:29.712] load:0x403c8700,len:0xcc8
+[16:43:29.714] load:0x403cb700,len:0x2eb4
+[16:43:29.716] entry 0x403c88f4
+[16:43:29.727] I (34) octal_psram: vendor id    : 0x0d (AP)
+[16:43:29.733] I (34) octal_psram: dev id       : 0x02 (generation 3)
+[16:43:29.738] I (34) octal_psram: density      : 0x03 (64 Mbit)
+[16:43:29.744] I (36) octal_psram: good-die     : 0x01 (Pass)
+[16:43:29.746] I (40) octal_psram: Latency      : 0x01 (Fixed)
+[16:43:29.752] I (45) octal_psram: VCC          : 0x01 (3V)
+[16:43:29.755] I (48) octal_psram: SRF          : 0x01 (Fast Refresh)
+[16:43:29.761] I (53) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+[16:43:29.766] I (58) octal_psram: BurstLen     : 0x01 (32 Byte)
+[16:43:29.772] I (63) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+[16:43:29.774] I (68) octal_psram: DriveStrength: 0x00 (1/1)
+[16:43:29.777] I (72) MSPI Timing: Enter psram timing tuning
+[16:43:29.783] I (77) esp_psram: Found 8MB PSRAM device
+[16:43:29.785] I (79) esp_psram: Speed: 80MHz
+[16:43:29.786] I (82) cpu_start: Multicore app
+[16:43:29.795] I (96) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+[16:43:29.796] I (97) cpu_start: Pro cpu start user code
+[16:43:29.801] I (97) cpu_start: cpu freq: 240000000 Hz
+[16:43:29.807] I (99) app_init: Application information:
+[16:43:29.808] I (102) app_init: Project name:     xiaozhi
+[16:43:29.812] I (106) app_init: App version:      2.4.2
+[16:43:29.818] I (110) app_init: Compile time:     Dec  5 2026 16:01:31
+[16:43:29.823] I (115) app_init: ELF file SHA256:  9895b6281...
+[16:43:29.825] I (119) app_init: ESP-IDF:          v6.0.2
+[16:43:29.828] I (123) efuse_init: Min chip rev:     v0.0
+[16:43:29.834] I (127) efuse_init: Max chip rev:     v0.99 
+[16:43:29.836] I (131) efuse_init: Chip rev:         v0.2
+[16:43:29.845] I (135) heap_init: Initializing. RAM available for dynamic allocation:
+[16:43:29.847] I (141) heap_init: At 3FCAA110 len 0003F600 (253 KiB): RAM
+[16:43:29.851] I (146) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+[16:43:29.856] I (151) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+[16:43:29.862] I (157) heap_init: At 600FE000 len 00001FD8 (7 KiB): RTCRAM
+[16:43:29.867] I (162) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+[16:43:29.873] I (169) spi_flash: detected chip: boya
+[16:43:29.878] I (172) spi_flash: flash io: qio
+[16:43:29.884] I (175) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+[16:43:29.889] I (181) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+[16:43:29.891] I (188) main_task: Started on CPU0
+[16:43:29.910] I (208) esp_psram: Reserving pool of 96K of internal memory for DMA/internal allocations
+[16:43:29.916] I (208) main_task: Calling app_main()
+[16:43:29.922] I (218) Board: UUID=0b00d318-242f-4154-8dba-eeef7d4c9374 SKU=esp32-s3-n16r8-tft-inmp441-max98357a-local-diag3
+[16:43:29.925] I (218) button: IoT Button Version: 4.2.3
+[16:43:30.186] I (498) ili9341: LCD panel create success, version: 2.1.0
+[16:43:30.443] W (748) ili9341: The 36h command has been used and will be overwritten by external initialization sequence
+[16:43:30.450] W (748) ili9341: The 3Ah command has been used and will be overwritten by external initialization sequence
+[16:43:30.687] I (998) Backlight: Set brightness to 75
+[16:43:30.690] I (998) TFT_DIAG: Driver red frame before LVGL: 5 seconds
+[16:43:36.356] I (6668) TFT_DIAG: Starting shared LVGL display
+[16:43:36.359] I (6668) Display: Power management not supported
+[16:43:37.028] I (7338) LcdDisplay: Turning display on
+[16:43:37.033] I (7338) LcdDisplay: Initialize LVGL library
+[16:43:37.039] I (7338) LcdDisplay: Use 2MB of PSRAM for image cache
+[16:43:37.040] I (7338) LcdDisplay: Initialize LVGL port
+[16:43:37.044] I (7338) LcdDisplay: Adding LCD display
+[16:43:37.050] I (7338) LVGL: Starting LVGL task
+[16:43:37.052] I (7348) N16R8: N16R8_USB_READY
+[16:43:37.053] I (7348) StateMachine: State: unknown -> starting
+[16:43:37.637] I (7948) Assets: The storage free size is 21888 KB
+[16:43:37.640] I (7948) Assets: The partition size is 8192 KB
+[16:43:37.748] I (8058) Assets: The checksum calculation time is 110 ms
+[16:43:37.751] I (8058) MODEL_LOADER: Successfully load srmodels
+[16:43:38.282] I (8578) Assets: Refreshing display theme...
+[16:43:38.905] I (9208) NoAudioCodec: Simplex channels created
+[16:43:38.911] I (9208) AudioCodec: Audio codec started
+[16:43:38.916] I (9218) MCP: Add tool: self.get_device_status
+[16:43:38.922] I (9218) MCP: Add tool: self.audio_speaker.set_volume
+[16:43:38.924] I (9218) MCP: Add tool: self.screen.set_brightness
+[16:43:38.927] I (9218) MCP: Add tool: self.screen.set_theme
+[16:43:38.933] I (9228) MCP: Add tool: self.get_system_info [user]
+[16:43:38.938] I (9228) MCP: Add tool: self.reboot [user]
+[16:43:38.940] I (9238) MCP: Add tool: self.upgrade_firmware [user]
+[16:43:38.944] I (9238) MCP: Add tool: self.screen.get_info [user]
+[16:43:38.950] I (9248) MCP: Add tool: self.screen.snapshot [user]
+[16:43:38.955] I (9248) MCP: Add tool: self.screen.preview_image [user]
+[16:43:38.961] I (9258) MCP: Add tool: self.assets.set_download_url [user]
+[16:43:38.966] I (9258) WifiManager: Initializing...
+[16:43:38.968] I (9268) pp: pp rom version: e7ae62f
+[16:43:38.972] I (9268) net80211: net80211 rom version: e7ae62f
+[16:43:38.977] I (9278) wifi:wifi driver task: 3fce029c, prio:23, stack:6656, core=0
+[16:43:38.983] I (9278) wifi:wifi firmware version: 00ad238
+[16:43:38.988] I (9278) wifi:wifi certification version: v7.0
+[16:43:38.990] I (9288) wifi:config NVS flash: disabled
+[16:43:38.994] I (9288) wifi:config nano formatting: disabled
+[16:43:38.999] I (9288) wifi:Init data frame dynamic rx buffer num: 6
+[16:43:39.005] I (9298) wifi:Init dynamic rx mgmt buffer num: 5
+[16:43:39.006] I (9298) wifi:Init management short buffer num: 32
+[16:43:39.011] I (9308) wifi:Init dynamic tx buffer num: 32
+[16:43:39.017] I (9308) wifi:Init static tx FG buffer num: 2
+[16:43:39.022] I (9318) wifi:Init static rx buffer size: 1600
+[16:43:39.023] I (9318) wifi:Init static rx buffer num: 3
+[16:43:39.027] I (9318) wifi:Init dynamic rx buffer num: 6
+[16:43:39.033] I (9328) wifi_init: rx ba win: 3
+[16:43:39.035] I (9328) wifi_init: accept mbox: 6
+[16:43:39.039] I (9328) wifi_init: tcpip mbox: 16
+[16:43:39.040] I (9338) wifi_init: udp mbox: 6
+[16:43:39.044] I (9338) wifi_init: tcp mbox: 6
+[16:43:39.045] I (9338) wifi_init: tcp tx win: 5760
+[16:43:39.049] I (9348) wifi_init: tcp rx win: 5760
+[16:43:39.052] I (9348) wifi_init: tcp mss: 1440
+[16:43:39.055] I (9348) WifiManager: Initialized
+[16:43:39.061] I (9358) TLSDIAG: diagnostics enabled; event handlers wifi=0x0 ip=0x0
+[16:43:39.066] W (9358) WifiManager: Already initialized
+[16:43:39.072] I (9368) WifiBoard: Starting WiFi connection attempt
+[16:43:39.073] I (9368) WifiManager: Starting station
+[16:43:39.077] I (9368) WifiStation: Station DHCP hostname: Xiaozhi-B57C
+[16:43:39.081] I (9378) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+[16:43:39.114] I (9418) wifi:mode : sta (68:ee:8f:4c:b5:7c)
+[16:43:39.118] I (9418) wifi:enable tsf
+[16:43:39.119] I (9428) WifiBoard: WiFi scanning
+[16:43:41.529] I (11828) WifiStation: Found AP: Quangminh, BSSID: 30:40:74:b3:9b:e0, RSSI: -34, Channel: 4, Authmode: 4
+[16:43:41.566] I (11868) WifiBoard: WiFi connecting to Quangminh
+[16:43:41.572] W (11868) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2
+[16:43:44.034] I (14338) wifi:new:<4,0>, old:<1,0>, ap:<255,255>, sta:<4,0>, prof:1, snd_ch_cfg:0x0
+[16:43:44.039] I (14338) wifi:state: init -> auth (0xb0)
+[16:43:44.041] I (14338) wifi:state: auth -> assoc (0x0)
+[16:43:44.042] I (14348) wifi:state: assoc -> run (0x10)
+[16:43:44.139] I (14438) wifi:[ADDBA]RX DELBA, reason:39, delete tid:0, initiator:1(originator)
+[16:43:44.145] I (14438) wifi:[ADDBA]RX DELBA, reason:39, delete tid:0, initiator:0(recipient)
+[16:43:44.151] I (14448) wifi:[ADDBA]RX DELBA, reason:39, delete tid:6, initiator:1(originator)
+[16:43:44.162] I (14458) wifi:connected with Quangminh, aid = 2, channel 4, BW20, bssid = 30:40:74:b3:9b:e0
+[16:43:44.167] I (14458) wifi:security: WPA2-PSK, phy: bgn, rssi: -34, cipher(pairwise:0x3, group:0x3), pmf:0
+[16:43:44.173] I (14468) wifi:pm start, type: 1
+[16:43:44.174] 
+[16:43:44.178] I (14468) wifi:dp: 1, bi: 102400, li: 10, scale listen interval from 1024000 us to 1024000 us
+[16:43:44.189] I (14478) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000
+[16:43:44.195] I (14488) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+[16:43:44.196] I (14498) TLSDIAG: [14332ms] WIFI_EVENT_STA_CONNECTED
+[16:43:46.338] I (16648) wifi:<ba-add>idx:0 (ifx:0, 30:40:74:b3:9b:e0), tid:0, ssn:0, winSize:64
+[16:43:47.436] I (17748) TLSDIAG: [17581ms] IP_EVENT_STA_GOT_IP
+[16:43:47.441] I (17748) N16R8_TIME: IP acquired event observed
+[16:43:47.447] I (17748) esp_netif_handlers: sta ip: 192.168.1.76, mask: 255.255.255.0, gw: 192.168.1.1
+[16:43:47.451] I (17748) WifiStation: Got IP: 192.168.1.76
+[16:43:47.504] I (17808) WifiBoard: Connected to WiFi: Quangminh
+[16:43:47.509] I (17808) Application: Network connected
+[16:43:47.515] I (17808) StateMachine: State: starting -> activating
+[16:43:47.517] I (17818) Application: Activation done
+[16:43:47.521] I (17818) SystemInfo: free sram: 148635 minimal sram: 148547
+[16:43:47.525] I (17818) StateMachine: State: activating -> idle
+[16:43:47.547] I (17858) N16R8_TIME: SNTP attempt server=time.windows.com timeout_ms=15000
+[16:43:48.121] I (18428) WifiStation: Setting WiFi power save level: LOW_POWER (MAX_MODEM)
+[16:43:48.123] I (18428) wifi:Set ps type: 2, coexist: 0
+[16:43:48.125] 
+[16:43:48.127] I (18428) AfeAudioEngine: Model 0: wn9_nihaoxiaozhi_tts
+[16:43:48.133] I (18428) WakeWordCache: Allocated 64000 bytes in PSRAM
+[16:43:48.137] I (18438) AFE_CONFIG: Set WakeNet Model: wn9_nihaoxiaozhi_tts
+[16:43:48.176] MC Quantized wakenet9: wakenet9l_tts1h8_????????????_3_0.631_0.635, tigger:v4, mode:0, p:0, (May 25 2026 15:51:00)
+[16:43:48.181] I (18478) AFE: AFE Version: (1MIC_V251128)
+[16:43:48.187] I (18478) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+[16:43:48.197] I (18488) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> |WakeNet(wn9_nihaoxiaozhi_tts,)| -> [output]
+[16:43:48.203] I (18498) AFE: AFE Version: (1MIC_V251128)
+[16:43:48.209] I (18498) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+[16:43:48.214] I (18508) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> [output]
+[16:43:48.237] I (18518) AfeAudioEngine: Initialized FD AFE, detector=WakeNet input_rate_hz=16000 input_channels=1 input_format=M output_rate_hz=16000 output_channels=1 output_format=s16le NS=off feed_samples=512 fetch_samples=512
+[16:43:48.238] I (18538) AudioCodec: Set input enable to true
+[16:43:48.281] I (18588) AfeAudioEngine: AFE output frame: rate_hz=16000 channels=1 format=s16le bytes=1024 samples=512
+[16:43:48.764] I (19068) AudioCodec: Set output enable to true
+[16:43:48.767] W (19068) Display: System time not set (tm_year=70)
+[16:43:49.249] I (19538) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=16000 frames=100 rms_s16_equiv=8786 peak_raw=2113712640 clip_if_shift16=0 clip_if_shift12=13446 lsb8_zero_pct=100.0
+[16:43:49.254] I (19548) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=16000 frames=100 rms=8786 peak=32253 clips=0
+[16:43:49.406] W (19718) Display: System time not set (tm_year=70)
+[16:43:49.906] W (20218) Display: System time not set (tm_year=70)
+[16:43:50.433] I (20738) wifi:<ba-add>idx:1 (ifx:0, 30:40:74:b3:9b:e0), tid:6, ssn:3, winSize:64
+[16:43:50.476] I (20788) N16R8_TIME: SNTP synchronization callback observed
+[16:43:50.544] I (20858) N16R8_TIME: System UTC time validated
+[16:43:52.307] I (22618) N16R8: BOOT: toggle chat
+[16:43:52.313] I (22618) StateMachine: State: idle -> connecting
+[16:43:52.315] I (22618) Application: DIAG connecting UI begin
+[16:43:52.915] I (23218) Application: DIAG connecting UI done
+[16:43:52.920] I (23218) Application: DIAG ContinueOpenAudioChannel enter state=4
+[16:43:52.926] I (23218) Application: DIAG before SetPowerSaveLevel(PERFORMANCE)
+[16:43:52.936] I (23228) WifiStation: Setting WiFi power save level: PERFORMANCE (NONE)
+[16:43:52.938] I (23238) wifi:Set ps type: 0, coexist: 0
+[16:43:52.939] 
+[16:43:52.942] I (23238) Application: DIAG after SetPowerSaveLevel(PERFORMANCE)
+[16:43:52.954] I (23248) WS: DIAG OpenAudioChannel enter: free_internal=117227 min_internal=7862656 stack_hwm_words=5828
+[16:43:52.965] I (23258) WS: DIAG before CreateWebSocket: free_internal=117039 min_internal=7862656 stack_hwm_words=5828
+[16:43:52.970] I (23258) WS: DIAG after CreateWebSocket: free_internal=116475 min_internal=7862656 stack_hwm_words=5828
+[16:43:52.981] I (23268) WS: DIAG before Connect: free_internal=116239 min_internal=7862656 stack_hwm_words=5828
+[16:43:52.987] I (23278) WS: Connecting to configured websocket server, version: 1
+[16:43:52.998] I (23288) TLSDIAG: [23123ms][main] ws Connect begin (TLS + HTTP upgrade) heap_free=7993915 heap_largest=7733248 int_free=124011 int_largest=94208 rssi=-37 ps=0
+[16:43:53.015] I (23298) TLSDIAG: connect begin host/SNI/verify-name=thickness-outshine-gathering.ngrok-free.dev port=443 (esp_tls: cert bundle, hostname verified)
+[16:43:53.026] I (23308) TLSDIAG: [23150ms][main] connect begin heap_free=7990395 heap_largest=7733248 int_free=123375 int_largest=94208 rssi=-39 ps=0
+[16:43:53.038] I (23328) TLSDIAG: TLS_FAST_HANDSHAKE on: offering only ECDHE-RSA-AES128-GCM-SHA256 (negotiated suite/time logged at handshake end; mbedtls INFO lines timestamp ServerHello..CKE)
+[16:43:53.815] I (24118) TLSDIAG: TLSDIAG-T dns: first conn_new call (blocking getaddrinfo + socket + non-blocking connect start) took 777ms
+[16:43:53.821] I (24118) TLSDIAG: [23956ms] +818ms state=DONE ret=1
+[16:43:53.832] I (24118) TLSDIAG: [23960ms] +822ms socket created fd=54 (TCP connect in progress/done)
+[16:43:53.837] I (24128) TLSDIAG: [23968ms] conn_new finished ret=1 total=830ms last_state=DONE
+[16:43:53.849] I (24138) TLSDIAG: TLSDIAG-T handshake complete: 23975ms since handshake start, 837ms since ClientHello write
+[16:43:53.859] I (24148) TLSDIAG: [23985ms] handshake OK conn_state=4 version=TLSv1.2 ciphersuite=TLS-ECDHE-RSA-WITH-AES-128-GCM-SHA256 verify_flags=0x0 (verified OK)
+[16:43:53.871] I (24158) TLSDIAG: [23998ms][main] connect done heap_free=7989471 heap_largest=7733248 int_free=123027 int_largest=94208 rssi=-35 ps=0
+[16:43:53.877] I (24168) TLSDIAG: [24010ms] TLS connected, starting ssl_receive task
+[16:43:53.881] I (24178) TLSDIAG: [24016ms] ssl_receive task running
+[16:43:54.018] I (24318) TLSDIAG: TLSDIAG-T +1020ms since ClientHello: HTTP Upgrade response (101 status line) received
+[16:43:54.029] I (24318) TLSDIAG: [24158ms] first record 273 bytes, status line: "HTTP/1.1 101 Switching Protocols"
+[16:43:54.034] I (24328) WebSocket: WebSocket handshake done, cost=1030 tcp=880 handshake=150
+[16:43:54.046] I (24338) WS: DIAG after Connect (TLS+upgrade ok): free_internal=108587 min_internal=7862656 stack_hwm_words=4596
+[16:43:54.051] I (24348) TLSDIAG: [24182 ms] ws upgrade OK (HTTP 101) in 1059 ms
+[16:43:54.059] I (24348) TLSDIAG: [24188ms][main] ws upgrade ok heap_free=7982803 heap_largest=7733248 int_free=116359 int_largest=90112 rssi=-35 ps=0
+[16:43:54.259] I (24548) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=74880 frames=468 rms_s16_equiv=1931 peak_raw=935879168 clip_if_shift16=0 clip_if_shift12=15766 lsb8_zero_pct=100.0
+[16:43:54.264] I (24558) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=74880 frames=468 rms=1931 peak=14280 clips=0
+[16:43:59.269] I (29558) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=883 peak_raw=854364672 clip_if_shift16=0 clip_if_shift12=1985 lsb8_zero_pct=100.0
+[16:43:59.273] I (29568) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=883 peak=13036 clips=0
+[16:43:59.717] I (30028) WS: Websocket disconnected
+[16:43:59.723] W (30028) TLSDIAG: [29864 ms] WebSocket OnDisconnected: task=ssl_receive
+[16:43:59.735] I (30028) TLSDIAG: [29864ms][ssl_receive] ws disconnected heap_free=7982383 heap_largest=7733248 int_free=115939 int_largest=90112 rssi=-32 ps=0
+[16:44:04.055] E (34368) WS: Failed to receive server hello
+[16:44:04.060] E (34368) TLSDIAG: [34201 ms] server hello timeout (10 s) connected=0
+[16:44:04.077] I (34368) TLSDIAG: [34201ms][main] server hello timeout heap_free=7982383 heap_largest=7733248 int_free=115939 int_largest=90112 rssi=-34 ps=0
+[16:44:04.078] I (34378) StateMachine: State: connecting -> idle
+[16:44:04.088] W (34378) Application: Alert [cancel] L???i: H???t th???i gian ch??? ph???n h???i
+[16:44:04.091] W (34388) EmojiCollection: Emoji not found: cancel
+[16:44:04.278] I (34568) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=856 peak_raw=791056384 clip_if_shift16=0 clip_if_shift12=2033 lsb8_zero_pct=100.0
+[16:44:04.283] I (34578) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=856 peak=12070 clips=0
+[16:44:04.690] I (34998) WifiStation: Setting WiFi power save level: LOW_POWER (MAX_MODEM)
+[16:44:04.692] I (34998) wifi:Set ps type: 2, coexist: 0
+[16:44:04.693] 
+[16:44:09.288] I (39578) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=939 peak_raw=876905984 clip_if_shift16=0 clip_if_shift12=2402 lsb8_zero_pct=100.0
+[16:44:09.293] I (39588) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=939 peak=13380 clips=0
+[16:44:09.932] E (40228) TLSDIAG: [40067ms] SSL read ended ret=0 (-0x0) EOF connected_=1 (0 / -0x7880 = peer close_notify, -0x50 = reset, alert code is in mbedtls INFO log)
+[16:44:09.943] I (40228) TLSDIAG: [40070ms][ssl_receive] receive end fd=54 errno=11 SO_ERROR=0 (getsockopt rc=0)
+[16:44:09.954] I (40238) TLSDIAG: [40079ms] receive end conn_state=4 version=TLSv1.2 ciphersuite=TLS-ECDHE-RSA-WITH-AES-128-GCM-SHA256 verify_flags=0x0 (verified OK)
+[16:44:09.963] I (40258) TLSDIAG: [40092ms][ssl_receive] receive end heap_free=7983083 heap_largest=7733248 int_free=116983 int_largest=90112 rssi=-34 ps=2
+[16:44:12.906] I (43218) SystemInfo: free sram: 123015 minimal sram: 107075
+[16:44:14.298] I (44588) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1112 peak_raw=822413824 clip_if_shift16=0 clip_if_shift12=3184 lsb8_zero_pct=100.0
+[16:44:14.303] I (44598) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1112 peak=12549 clips=0
+[16:44:19.308] I (49598) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1112 peak_raw=899215360 clip_if_shift16=0 clip_if_shift12=3709 lsb8_zero_pct=100.0
+[16:44:19.313] I (49608) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1112 peak=13720 clips=0
+[16:44:20.760] I (51068) AudioCodec: Set output enable to false
+[16:44:22.906] I (53218) SystemInfo: free sram: 123015 minimal sram: 107075
+[16:44:24.318] I (54608) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=662 peak_raw=786212864 clip_if_shift16=0 clip_if_shift12=551 lsb8_zero_pct=100.0
+[16:44:24.322] I (54618) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=662 peak=11996 clips=0
+[16:44:29.327] I (59618) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=827 peak_raw=188627456 clip_if_shift16=0 clip_if_shift12=961 lsb8_zero_pct=100.0
+[16:44:29.332] I (59628) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=827 peak=2878 clips=0
+[16:44:32.905] I (63218) SystemInfo: free sram: 123015 minimal sram: 107075
+[16:44:34.337] I (64628) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=859 peak_raw=290422784 clip_if_shift16=0 clip_if_shift12=1723 lsb8_zero_pct=100.0
+[16:44:34.342] I (64638) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=859 peak=4431 clips=0
+[16:44:39.346] I (69638) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=694 peak_raw=178019328 clip_if_shift16=0 clip_if_shift12=482 lsb8_zero_pct=100.0
+[16:44:39.351] I (69648) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=694 peak=2717 clips=0
+[16:44:42.905] I (73218) SystemInfo: free sram: 123015 minimal sram: 107075
+[16:44:44.357] I (74648) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=736 peak_raw=180295680 clip_if_shift16=0 clip_if_shift12=632 lsb8_zero_pct=100.0
+[16:44:44.361] I (74658) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=736 peak=2751 clips=0
+[16:44:49.367] I (79658) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=843 peak_raw=201977344 clip_if_shift16=0 clip_if_shift12=1035 lsb8_zero_pct=100.0
+[16:44:49.371] I (79668) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=843 peak=3082 clips=0
+[16:44:52.904] I (83218) SystemInfo: free sram: 123035 minimal sram: 107075
+[16:44:54.376] I (84668) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=631 peak_raw=288061440 clip_if_shift16=0 clip_if_shift12=700 lsb8_zero_pct=100.0
+[16:44:54.381] I (84678) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=631 peak=4396 clips=0
+[16:44:59.386] I (89678) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=732 peak_raw=170558976 clip_if_shift16=0 clip_if_shift12=488 lsb8_zero_pct=100.0
+[16:44:59.390] I (89688) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=732 peak=2602 clips=0
+[16:45:02.904] I (93218) SystemInfo: free sram: 123035 minimal sram: 107075
+[16:45:04.396] I (94688) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=788 peak_raw=400160768 clip_if_shift16=0 clip_if_shift12=1667 lsb8_zero_pct=100.0
+[16:45:04.400] I (94698) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=788 peak=6105 clips=0
+[16:45:09.406] I (99698) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=982 peak_raw=361700864 clip_if_shift16=0 clip_if_shift12=4119 lsb8_zero_pct=100.0
+[16:45:09.410] I (99708) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=982 peak=5520 clips=0
+[16:45:12.903] I (103218) SystemInfo: free sram: 123035 minimal sram: 107075
+[16:45:14.415] I (104708) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=921 peak_raw=290354688 clip_if_shift16=0 clip_if_shift12=2795 lsb8_zero_pct=100.0
+[16:45:14.420] I (104718) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=921 peak=4430 clips=0
+[16:45:19.419] I (109718) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=593 peak_raw=133690880 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:45:19.429] I (109728) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=593 peak=2039 clips=0
+[16:45:22.902] I (113218) SystemInfo: free sram: 123035 minimal sram: 107075
+[16:45:24.435] I (114728) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=790 peak_raw=280083968 clip_if_shift16=0 clip_if_shift12=1687 lsb8_zero_pct=100.0
+[16:45:24.439] I (114738) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=790 peak=4273 clips=0
+[16:45:29.444] I (119738) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=842 peak_raw=217921536 clip_if_shift16=0 clip_if_shift12=2901 lsb8_zero_pct=100.0
+[16:45:29.449] I (119748) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=842 peak=3326 clips=0
+[16:45:32.902] I (123218) SystemInfo: free sram: 123035 minimal sram: 107075
+[16:45:34.454] I (124748) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=851 peak_raw=232783360 clip_if_shift16=0 clip_if_shift12=2227 lsb8_zero_pct=100.0
+[16:45:34.459] I (124758) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=851 peak=3552 clips=0
+[16:45:39.458] I (129758) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=490 peak_raw=128984064 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:45:39.468] I (129768) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=490 peak=1968 clips=0
+[16:45:42.901] I (133218) SystemInfo: free sram: 123035 minimal sram: 107075
+[16:45:44.474] I (134768) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=687 peak_raw=236508160 clip_if_shift16=0 clip_if_shift12=658 lsb8_zero_pct=100.0
+[16:45:44.479] I (134778) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=687 peak=3608 clips=0
+[16:45:49.483] I (139778) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=831 peak_raw=212877312 clip_if_shift16=0 clip_if_shift12=1394 lsb8_zero_pct=100.0
+[16:45:49.487] I (139788) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=831 peak=3249 clips=0
+[16:45:52.901] I (143218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:45:54.493] I (144788) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=596 peak_raw=153626624 clip_if_shift16=0 clip_if_shift12=149 lsb8_zero_pct=100.0
+[16:45:54.498] I (144798) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=596 peak=2344 clips=0
+[16:45:59.503] I (149798) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=715 peak_raw=210035712 clip_if_shift16=0 clip_if_shift12=1119 lsb8_zero_pct=100.0
+[16:45:59.508] I (149808) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=715 peak=3204 clips=0
+[16:46:02.901] I (153218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:46:04.513] I (154808) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1107 peak_raw=407420928 clip_if_shift16=0 clip_if_shift12=4943 lsb8_zero_pct=100.0
+[16:46:04.518] I (154818) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1107 peak=6217 clips=0
+[16:46:09.522] I (159818) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=923 peak_raw=414310400 clip_if_shift16=0 clip_if_shift12=2706 lsb8_zero_pct=100.0
+[16:46:09.527] I (159828) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=923 peak=6322 clips=0
+[16:46:12.900] I (163218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:46:14.532] I (164828) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=758 peak_raw=188213760 clip_if_shift16=0 clip_if_shift12=1230 lsb8_zero_pct=100.0
+[16:46:14.537] I (164838) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=758 peak=2872 clips=0
+[16:46:19.542] I (169838) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=889 peak_raw=195753984 clip_if_shift16=0 clip_if_shift12=1841 lsb8_zero_pct=100.0
+[16:46:19.546] I (169848) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=889 peak=2986 clips=0
+[16:46:22.900] I (173218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:46:24.552] I (174848) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=807 peak_raw=199685632 clip_if_shift16=0 clip_if_shift12=1408 lsb8_zero_pct=100.0
+[16:46:24.557] I (174858) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=807 peak=3047 clips=0
+[16:46:29.562] I (179858) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=798 peak_raw=174541312 clip_if_shift16=0 clip_if_shift12=1076 lsb8_zero_pct=100.0
+[16:46:29.566] I (179868) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=798 peak=2663 clips=0
+[16:46:32.899] I (183218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:46:34.571] I (184868) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=630 peak_raw=150434304 clip_if_shift16=0 clip_if_shift12=381 lsb8_zero_pct=100.0
+[16:46:34.576] I (184878) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=630 peak=2296 clips=0
+[16:46:39.581] I (189878) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=751 peak_raw=166473728 clip_if_shift16=0 clip_if_shift12=1294 lsb8_zero_pct=100.0
+[16:46:39.585] I (189888) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=751 peak=2541 clips=0
+[16:46:42.899] I (193218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:46:44.591] I (194888) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=681 peak_raw=182067200 clip_if_shift16=0 clip_if_shift12=724 lsb8_zero_pct=100.0
+[16:46:44.595] I (194898) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=681 peak=2778 clips=0
+[16:46:49.601] I (199898) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=750 peak_raw=198322688 clip_if_shift16=0 clip_if_shift12=684 lsb8_zero_pct=100.0
+[16:46:49.605] I (199908) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=750 peak=3027 clips=0
+[16:46:52.898] I (203218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:46:54.611] I (204908) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=732 peak_raw=180441088 clip_if_shift16=0 clip_if_shift12=831 lsb8_zero_pct=100.0
+[16:46:54.615] I (204918) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=732 peak=2754 clips=0
+[16:46:59.620] I (209918) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=596 peak_raw=167750144 clip_if_shift16=0 clip_if_shift12=142 lsb8_zero_pct=100.0
+[16:46:59.625] I (209928) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=596 peak=2560 clips=0
+[16:47:02.897] I (213218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:47:04.630] I (214928) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=677 peak_raw=152276992 clip_if_shift16=0 clip_if_shift12=121 lsb8_zero_pct=100.0
+[16:47:04.634] I (214938) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=677 peak=2324 clips=0
+[16:47:09.639] I (219938) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=640 peak_raw=179842048 clip_if_shift16=0 clip_if_shift12=203 lsb8_zero_pct=100.0
+[16:47:09.644] I (219948) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=640 peak=2744 clips=0
+[16:47:12.897] I (223218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:47:14.650] I (224948) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=741 peak_raw=180442624 clip_if_shift16=0 clip_if_shift12=1256 lsb8_zero_pct=100.0
+[16:47:14.654] I (224958) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=741 peak=2753 clips=0
+[16:47:19.653] I (229958) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=593 peak_raw=128669184 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:47:19.663] I (229968) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=593 peak=1963 clips=0
+[16:47:22.897] I (233218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:47:24.669] I (234968) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=526 peak_raw=136746496 clip_if_shift16=0 clip_if_shift12=17 lsb8_zero_pct=100.0
+[16:47:24.673] I (234978) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=526 peak=2087 clips=0
+[16:47:29.673] I (239978) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=530 peak_raw=126015488 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:47:29.683] I (239988) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=530 peak=1922 clips=0
+[16:47:32.896] I (243218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:47:34.688] I (244988) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=835 peak_raw=355723776 clip_if_shift16=0 clip_if_shift12=1279 lsb8_zero_pct=100.0
+[16:47:34.693] I (244998) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=835 peak=5427 clips=0
+[16:47:39.698] I (249998) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=753 peak_raw=159396864 clip_if_shift16=0 clip_if_shift12=267 lsb8_zero_pct=100.0
+[16:47:39.703] I (250008) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=753 peak=2433 clips=0
+[16:47:42.896] I (253218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:47:44.708] I (255008) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=673 peak_raw=222580224 clip_if_shift16=0 clip_if_shift12=322 lsb8_zero_pct=100.0
+[16:47:44.713] I (255018) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=673 peak=3396 clips=0
+[16:47:49.717] I (260018) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=711 peak_raw=160482816 clip_if_shift16=0 clip_if_shift12=413 lsb8_zero_pct=100.0
+[16:47:49.723] I (260028) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=711 peak=2449 clips=0
+[16:47:52.895] I (263218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:47:54.727] I (265028) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1015 peak_raw=233763328 clip_if_shift16=0 clip_if_shift12=4153 lsb8_zero_pct=100.0
+[16:47:54.732] I (265038) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1015 peak=3566 clips=0
+[16:47:59.737] I (270038) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=728 peak_raw=193055232 clip_if_shift16=0 clip_if_shift12=436 lsb8_zero_pct=100.0
+[16:47:59.742] I (270048) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=728 peak=2945 clips=0
+[16:48:02.895] I (273218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:48:04.747] I (275048) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=982 peak_raw=240291328 clip_if_shift16=0 clip_if_shift12=2574 lsb8_zero_pct=100.0
+[16:48:04.753] I (275058) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=982 peak=3666 clips=0
+[16:48:09.757] I (280058) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=750 peak_raw=144258048 clip_if_shift16=0 clip_if_shift12=119 lsb8_zero_pct=100.0
+[16:48:09.762] I (280068) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=750 peak=2202 clips=0
+[16:48:12.894] I (283218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:48:14.766] I (285068) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=605 peak_raw=179506688 clip_if_shift16=0 clip_if_shift12=205 lsb8_zero_pct=100.0
+[16:48:14.771] I (285078) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=605 peak=2739 clips=0
+[16:48:19.775] I (290078) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=842 peak_raw=164780032 clip_if_shift16=0 clip_if_shift12=921 lsb8_zero_pct=100.0
+[16:48:19.781] I (290088) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=842 peak=2515 clips=0
+[16:48:22.894] I (293218) SystemInfo: free sram: 123027 minimal sram: 107075
+[16:48:24.786] I (295088) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=800 peak_raw=236730368 clip_if_shift16=0 clip_if_shift12=801 lsb8_zero_pct=100.0
+[16:48:24.790] I (295098) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=800 peak=3613 clips=0
+[16:48:29.795] I (300098) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=942 peak_raw=259488768 clip_if_shift16=0 clip_if_shift12=2605 lsb8_zero_pct=100.0
+[16:48:29.800] I (300108) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=942 peak=3959 clips=0
+[16:48:32.893] I (303218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:48:34.805] I (305108) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=757 peak_raw=151557120 clip_if_shift16=0 clip_if_shift12=157 lsb8_zero_pct=100.0
+[16:48:34.810] I (305118) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=757 peak=2313 clips=0
+[16:48:39.815] I (310118) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=689 peak_raw=160702976 clip_if_shift16=0 clip_if_shift12=192 lsb8_zero_pct=100.0
+[16:48:39.819] I (310128) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=689 peak=2453 clips=0
+[16:48:42.892] I (313218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:48:44.825] I (315128) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=667 peak_raw=146926592 clip_if_shift16=0 clip_if_shift12=212 lsb8_zero_pct=100.0
+[16:48:44.829] I (315138) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=667 peak=2241 clips=0
+[16:48:49.835] I (320138) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=735 peak_raw=170779136 clip_if_shift16=0 clip_if_shift12=140 lsb8_zero_pct=100.0
+[16:48:49.839] I (320148) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=735 peak=2605 clips=0
+[16:48:52.892] I (323218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:48:54.844] I (325148) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=697 peak_raw=224257024 clip_if_shift16=0 clip_if_shift12=1219 lsb8_zero_pct=100.0
+[16:48:54.849] I (325158) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=697 peak=3422 clips=0
+[16:48:59.854] I (330158) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=779 peak_raw=236215808 clip_if_shift16=0 clip_if_shift12=1024 lsb8_zero_pct=100.0
+[16:48:59.859] I (330168) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=779 peak=3605 clips=0
+[16:49:02.891] I (333218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:49:04.864] I (335168) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=767 peak_raw=166543872 clip_if_shift16=0 clip_if_shift12=702 lsb8_zero_pct=100.0
+[16:49:04.868] I (335178) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=767 peak=2541 clips=0
+[16:49:09.873] I (340178) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=852 peak_raw=178382848 clip_if_shift16=0 clip_if_shift12=994 lsb8_zero_pct=100.0
+[16:49:09.878] I (340188) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=852 peak=2722 clips=0
+[16:49:12.891] I (343218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:49:14.884] I (345188) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=879 peak_raw=188807168 clip_if_shift16=0 clip_if_shift12=2533 lsb8_zero_pct=100.0
+[16:49:14.888] I (345198) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=879 peak=2880 clips=0
+[16:49:19.893] I (350198) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=817 peak_raw=164859392 clip_if_shift16=0 clip_if_shift12=333 lsb8_zero_pct=100.0
+[16:49:19.897] I (350208) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=817 peak=2516 clips=0
+[16:49:22.890] I (353218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:49:24.903] I (355208) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=970 peak_raw=290833920 clip_if_shift16=0 clip_if_shift12=3217 lsb8_zero_pct=100.0
+[16:49:24.908] I (355218) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=970 peak=4438 clips=0
+[16:49:29.913] I (360218) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1054 peak_raw=403994112 clip_if_shift16=0 clip_if_shift12=4126 lsb8_zero_pct=100.0
+[16:49:29.917] I (360228) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1054 peak=6165 clips=0
+[16:49:32.890] I (363218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:49:34.922] I (365228) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=772 peak_raw=180233216 clip_if_shift16=0 clip_if_shift12=705 lsb8_zero_pct=100.0
+[16:49:34.927] I (365238) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=772 peak=2750 clips=0
+[16:49:39.932] I (370238) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=785 peak_raw=168049152 clip_if_shift16=0 clip_if_shift12=1383 lsb8_zero_pct=100.0
+[16:49:39.937] I (370248) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=785 peak=2564 clips=0
+[16:49:42.890] I (373218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:49:44.942] I (375248) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=814 peak_raw=269087744 clip_if_shift16=0 clip_if_shift12=1585 lsb8_zero_pct=100.0
+[16:49:44.947] I (375258) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=814 peak=4105 clips=0
+[16:49:49.951] I (380258) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=687 peak_raw=178125824 clip_if_shift16=0 clip_if_shift12=659 lsb8_zero_pct=100.0
+[16:49:49.956] I (380268) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=687 peak=2718 clips=0
+[16:49:52.889] I (383218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:49:54.961] I (385268) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=832 peak_raw=227483648 clip_if_shift16=0 clip_if_shift12=1661 lsb8_zero_pct=100.0
+[16:49:54.966] I (385278) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=832 peak=3472 clips=0
+[16:49:59.971] I (390278) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=681 peak_raw=146808320 clip_if_shift16=0 clip_if_shift12=94 lsb8_zero_pct=100.0
+[16:49:59.976] I (390288) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=681 peak=2241 clips=0
+[16:50:02.888] I (393218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:50:04.981] I (395288) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=811 peak_raw=231067648 clip_if_shift16=0 clip_if_shift12=1376 lsb8_zero_pct=100.0
+[16:50:04.986] I (395298) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=811 peak=3525 clips=0
+[16:50:09.991] I (400298) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=656 peak_raw=137991168 clip_if_shift16=0 clip_if_shift12=22 lsb8_zero_pct=100.0
+[16:50:09.995] I (400308) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=656 peak=2105 clips=0
+[16:50:12.888] I (403218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:50:15.000] I (405308) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=535 peak_raw=138501632 clip_if_shift16=0 clip_if_shift12=44 lsb8_zero_pct=100.0
+[16:50:15.005] I (405318) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=535 peak=2113 clips=0
+[16:50:20.010] I (410318) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=644 peak_raw=184365056 clip_if_shift16=0 clip_if_shift12=856 lsb8_zero_pct=100.0
+[16:50:20.015] I (410328) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=644 peak=2813 clips=0
+[16:50:22.887] I (413218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:50:25.020] I (415328) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=663 peak_raw=224275456 clip_if_shift16=0 clip_if_shift12=1170 lsb8_zero_pct=100.0
+[16:50:25.024] I (415338) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=663 peak=3422 clips=0
+[16:50:30.030] I (420338) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=598 peak_raw=152541696 clip_if_shift16=0 clip_if_shift12=179 lsb8_zero_pct=100.0
+[16:50:30.034] I (420348) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=598 peak=2328 clips=0
+[16:50:32.887] I (423218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:50:35.040] I (425348) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=813 peak_raw=222155776 clip_if_shift16=0 clip_if_shift12=2149 lsb8_zero_pct=100.0
+[16:50:35.044] I (425358) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=813 peak=3390 clips=0
+[16:50:40.049] I (430358) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=788 peak_raw=251969024 clip_if_shift16=0 clip_if_shift12=830 lsb8_zero_pct=100.0
+[16:50:40.054] I (430368) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=788 peak=3845 clips=0
+[16:50:42.887] I (433218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:50:45.059] I (435368) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=834 peak_raw=290104832 clip_if_shift16=0 clip_if_shift12=1651 lsb8_zero_pct=100.0
+[16:50:45.064] I (435378) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=834 peak=4426 clips=0
+[16:50:50.063] I (440378) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=509 peak_raw=121926144 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:50:50.073] I (440388) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=509 peak=1860 clips=0
+[16:50:52.886] I (443218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:50:55.079] I (445388) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=848 peak_raw=177001472 clip_if_shift16=0 clip_if_shift12=989 lsb8_zero_pct=100.0
+[16:50:55.083] I (445398) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=848 peak=2701 clips=0
+[16:51:00.088] I (450398) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=865 peak_raw=183465472 clip_if_shift16=0 clip_if_shift12=1214 lsb8_zero_pct=100.0
+[16:51:00.093] I (450408) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=865 peak=2800 clips=0
+[16:51:02.885] I (453218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:51:05.098] I (455408) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=607 peak_raw=144364544 clip_if_shift16=0 clip_if_shift12=35 lsb8_zero_pct=100.0
+[16:51:05.103] I (455418) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=607 peak=2202 clips=0
+[16:51:10.108] I (460418) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=731 peak_raw=186603520 clip_if_shift16=0 clip_if_shift12=358 lsb8_zero_pct=100.0
+[16:51:10.112] I (460428) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=731 peak=2847 clips=0
+[16:51:12.885] I (463218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:51:15.118] I (465428) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=784 peak_raw=211272704 clip_if_shift16=0 clip_if_shift12=1327 lsb8_zero_pct=100.0
+[16:51:15.123] I (465438) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=784 peak=3223 clips=0
+[16:51:20.127] I (470438) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=656 peak_raw=181591552 clip_if_shift16=0 clip_if_shift12=248 lsb8_zero_pct=100.0
+[16:51:20.132] I (470448) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=656 peak=2770 clips=0
+[16:51:22.884] I (473218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:51:25.137] I (475448) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=621 peak_raw=170360832 clip_if_shift16=0 clip_if_shift12=229 lsb8_zero_pct=100.0
+[16:51:25.141] I (475458) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=621 peak=2599 clips=0
+[16:51:30.147] I (480458) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=626 peak_raw=145303040 clip_if_shift16=0 clip_if_shift12=20 lsb8_zero_pct=100.0
+[16:51:30.151] I (480468) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=626 peak=2217 clips=0
+[16:51:32.884] I (483218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:51:35.151] I (485468) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=558 peak_raw=115465728 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:51:35.161] I (485478) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=558 peak=1761 clips=0
+[16:51:40.166] I (490478) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=665 peak_raw=179015168 clip_if_shift16=0 clip_if_shift12=426 lsb8_zero_pct=100.0
+[16:51:40.171] I (490488) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=665 peak=2731 clips=0
+[16:51:42.884] I (493218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:51:45.176] I (495488) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=829 peak_raw=334604800 clip_if_shift16=0 clip_if_shift12=2326 lsb8_zero_pct=100.0
+[16:51:45.180] I (495498) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=829 peak=5106 clips=0
+[16:51:50.180] I (500498) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=472 peak_raw=126029312 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:51:50.190] I (500508) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=472 peak=1924 clips=0
+[16:51:52.883] I (503218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:51:55.195] I (505508) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=594 peak_raw=225600000 clip_if_shift16=0 clip_if_shift12=175 lsb8_zero_pct=100.0
+[16:51:55.200] I (505518) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=594 peak=3442 clips=0
+[16:52:00.205] I (510518) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=843 peak_raw=197489152 clip_if_shift16=0 clip_if_shift12=1491 lsb8_zero_pct=100.0
+[16:52:00.210] I (510528) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=843 peak=3014 clips=0
+[16:52:02.883] I (513218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:52:05.215] I (515528) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=875 peak_raw=274152448 clip_if_shift16=0 clip_if_shift12=2062 lsb8_zero_pct=100.0
+[16:52:05.219] I (515538) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=875 peak=4183 clips=0
+[16:52:10.219] I (520538) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=447 peak_raw=128232960 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:52:10.229] I (520548) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=447 peak=1956 clips=0
+[16:52:12.882] I (523218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:52:15.234] I (525548) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=844 peak_raw=181113856 clip_if_shift16=0 clip_if_shift12=846 lsb8_zero_pct=100.0
+[16:52:15.239] I (525558) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=844 peak=2764 clips=0
+[16:52:20.244] I (530558) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=706 peak_raw=195420672 clip_if_shift16=0 clip_if_shift12=483 lsb8_zero_pct=100.0
+[16:52:20.249] I (530568) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=706 peak=2982 clips=0
+[16:52:22.882] I (533218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:52:25.254] I (535568) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=761 peak_raw=157634048 clip_if_shift16=0 clip_if_shift12=348 lsb8_zero_pct=100.0
+[16:52:25.259] I (535578) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=761 peak=2406 clips=0
+[16:52:30.264] I (540578) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=867 peak_raw=252279296 clip_if_shift16=0 clip_if_shift12=1155 lsb8_zero_pct=100.0
+[16:52:30.269] I (540588) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=867 peak=3849 clips=0
+[16:52:32.881] I (543218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:52:35.273] I (545588) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=688 peak_raw=154035712 clip_if_shift16=0 clip_if_shift12=438 lsb8_zero_pct=100.0
+[16:52:35.278] I (545598) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=688 peak=2350 clips=0
+[16:52:40.283] I (550598) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=792 peak_raw=204685824 clip_if_shift16=0 clip_if_shift12=483 lsb8_zero_pct=100.0
+[16:52:40.288] I (550608) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=792 peak=3123 clips=0
+[16:52:42.881] I (553218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:52:45.293] I (555608) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=708 peak_raw=156480000 clip_if_shift16=0 clip_if_shift12=422 lsb8_zero_pct=100.0
+[16:52:45.298] I (555618) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=708 peak=2388 clips=0
+[16:52:50.303] I (560618) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=708 peak_raw=266806784 clip_if_shift16=0 clip_if_shift12=1170 lsb8_zero_pct=100.0
+[16:52:50.307] I (560628) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=708 peak=4072 clips=0
+[16:52:52.880] I (563218) SystemInfo: free sram: 123063 minimal sram: 107075
+[16:52:55.312] I (565628) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=751 peak_raw=220075008 clip_if_shift16=0 clip_if_shift12=570 lsb8_zero_pct=100.0
+[16:52:55.317] I (565638) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=751 peak=3359 clips=0
+[16:53:00.322] I (570638) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=715 peak_raw=167188480 clip_if_shift16=0 clip_if_shift12=287 lsb8_zero_pct=100.0
+[16:53:00.327] I (570648) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=715 peak=2551 clips=0
+[16:53:02.880] I (573218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:53:05.332] I (575648) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=688 peak_raw=174516736 clip_if_shift16=0 clip_if_shift12=429 lsb8_zero_pct=100.0
+[16:53:05.337] I (575658) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=688 peak=2662 clips=0
+[16:53:10.342] I (580658) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=698 peak_raw=155419648 clip_if_shift16=0 clip_if_shift12=137 lsb8_zero_pct=100.0
+[16:53:10.346] I (580668) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=698 peak=2372 clips=0
+[16:53:12.879] I (583218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:53:15.351] I (585668) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=623 peak_raw=161999872 clip_if_shift16=0 clip_if_shift12=452 lsb8_zero_pct=100.0
+[16:53:15.356] I (585678) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=623 peak=2471 clips=0
+[16:53:20.361] I (590678) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=709 peak_raw=193980928 clip_if_shift16=0 clip_if_shift12=455 lsb8_zero_pct=100.0
+[16:53:20.366] I (590688) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=709 peak=2960 clips=0
+[16:53:22.879] I (593218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:53:25.371] I (595688) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=620 peak_raw=183038976 clip_if_shift16=0 clip_if_shift12=1064 lsb8_zero_pct=100.0
+[16:53:25.376] I (595698) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=620 peak=2792 clips=0
+[16:53:30.381] I (600698) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=649 peak_raw=214111232 clip_if_shift16=0 clip_if_shift12=382 lsb8_zero_pct=100.0
+[16:53:30.402] I (600708) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=649 peak=3267 clips=0
+[16:53:32.878] I (603218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:53:35.391] I (605708) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=671 peak_raw=169528832 clip_if_shift16=0 clip_if_shift12=343 lsb8_zero_pct=100.0
+[16:53:35.395] I (605718) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=671 peak=2587 clips=0
+[16:53:40.400] I (610718) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=746 peak_raw=162472960 clip_if_shift16=0 clip_if_shift12=581 lsb8_zero_pct=100.0
+[16:53:40.405] I (610728) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=746 peak=2479 clips=0
+[16:53:42.878] I (613218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:53:45.410] I (615728) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=793 peak_raw=223519744 clip_if_shift16=0 clip_if_shift12=346 lsb8_zero_pct=100.0
+[16:53:45.415] I (615738) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=793 peak=3410 clips=0
+[16:53:50.421] I (620738) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=723 peak_raw=156554752 clip_if_shift16=0 clip_if_shift12=61 lsb8_zero_pct=100.0
+[16:53:50.424] I (620748) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=723 peak=2388 clips=0
+[16:53:52.877] I (623218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:53:55.429] I (625748) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=684 peak_raw=148205568 clip_if_shift16=0 clip_if_shift12=115 lsb8_zero_pct=100.0
+[16:53:55.434] I (625758) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=684 peak=2261 clips=0
+[16:54:00.439] I (630758) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=710 peak_raw=151632896 clip_if_shift16=0 clip_if_shift12=83 lsb8_zero_pct=100.0
+[16:54:00.444] I (630768) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=710 peak=2314 clips=0
+[16:54:02.876] I (633218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:54:05.449] I (635768) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=750 peak_raw=148397056 clip_if_shift16=0 clip_if_shift12=577 lsb8_zero_pct=100.0
+[16:54:05.454] I (635778) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=750 peak=2265 clips=0
+[16:54:10.459] I (640778) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=848 peak_raw=221192704 clip_if_shift16=0 clip_if_shift12=1486 lsb8_zero_pct=100.0
+[16:54:10.463] I (640788) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=848 peak=3375 clips=0
+[16:54:12.876] I (643218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:54:15.469] I (645788) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=878 peak_raw=198004224 clip_if_shift16=0 clip_if_shift12=1413 lsb8_zero_pct=100.0
+[16:54:15.473] I (645798) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=878 peak=3021 clips=0
+[16:54:20.478] I (650798) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=818 peak_raw=166411264 clip_if_shift16=0 clip_if_shift12=175 lsb8_zero_pct=100.0
+[16:54:20.483] I (650808) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=818 peak=2539 clips=0
+[16:54:22.876] I (653218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:54:25.488] I (655808) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=835 peak_raw=175331840 clip_if_shift16=0 clip_if_shift12=1146 lsb8_zero_pct=100.0
+[16:54:25.498] I (655818) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=835 peak=2675 clips=0
+[16:54:30.498] I (660818) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=779 peak_raw=183860224 clip_if_shift16=0 clip_if_shift12=604 lsb8_zero_pct=100.0
+[16:54:30.502] I (660828) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=779 peak=2806 clips=0
+[16:54:32.875] I (663218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:54:35.507] I (665828) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=708 peak_raw=150917120 clip_if_shift16=0 clip_if_shift12=117 lsb8_zero_pct=100.0
+[16:54:35.512] I (665838) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=708 peak=2303 clips=0
+[16:54:40.512] I (670838) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=604 peak_raw=132264448 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:54:40.522] I (670848) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=604 peak=2018 clips=0
+[16:54:42.875] I (673218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:54:45.527] I (675848) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=563 peak_raw=183138816 clip_if_shift16=0 clip_if_shift12=513 lsb8_zero_pct=100.0
+[16:54:45.532] I (675858) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=563 peak=2795 clips=0
+[16:54:50.531] I (680858) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=555 peak_raw=134654976 clip_if_shift16=0 clip_if_shift12=2 lsb8_zero_pct=100.0
+[16:54:50.541] I (680868) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=555 peak=2055 clips=0
+[16:54:52.874] I (683218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:54:55.546] I (685868) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=628 peak_raw=149165056 clip_if_shift16=0 clip_if_shift12=192 lsb8_zero_pct=100.0
+[16:54:55.551] I (685878) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=628 peak=2277 clips=0
+[16:55:00.556] I (690878) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=725 peak_raw=159211520 clip_if_shift16=0 clip_if_shift12=448 lsb8_zero_pct=100.0
+[16:55:00.561] I (690888) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=725 peak=2430 clips=0
+[16:55:02.874] I (693218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:55:05.566] I (695888) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=643 peak_raw=240209408 clip_if_shift16=0 clip_if_shift12=1028 lsb8_zero_pct=100.0
+[16:55:05.571] I (695898) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=643 peak=3665 clips=0
+[16:55:10.570] I (700898) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=538 peak_raw=127737856 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:55:10.580] I (700908) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=538 peak=1949 clips=0
+[16:55:12.873] I (703218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:55:15.586] I (705908) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=742 peak_raw=218285056 clip_if_shift16=0 clip_if_shift12=1631 lsb8_zero_pct=100.0
+[16:55:15.590] I (705918) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=742 peak=3330 clips=0
+[16:55:20.595] I (710918) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=655 peak_raw=283321856 clip_if_shift16=0 clip_if_shift12=1066 lsb8_zero_pct=100.0
+[16:55:20.600] I (710928) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=655 peak=4324 clips=0
+[16:55:22.873] I (713218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:55:25.605] I (715928) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=558 peak_raw=173040128 clip_if_shift16=0 clip_if_shift12=20 lsb8_zero_pct=100.0
+[16:55:25.610] I (715938) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=558 peak=2641 clips=0
+[16:55:30.615] I (720938) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=609 peak_raw=140389888 clip_if_shift16=0 clip_if_shift12=35 lsb8_zero_pct=100.0
+[16:55:30.619] I (720948) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=609 peak=2143 clips=0
+[16:55:32.872] I (723218) SystemInfo: free sram: 123015 minimal sram: 107075
+[16:55:35.625] I (725948) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=599 peak_raw=139391488 clip_if_shift16=0 clip_if_shift12=11 lsb8_zero_pct=100.0
+[16:55:35.629] I (725958) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=599 peak=2126 clips=0
+[16:55:40.635] I (730958) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=760 peak_raw=167715840 clip_if_shift16=0 clip_if_shift12=579 lsb8_zero_pct=100.0
+[16:55:40.639] I (730968) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=760 peak=2559 clips=0
+[16:55:42.872] I (733218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:55:45.644] I (735968) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=683 peak_raw=164756480 clip_if_shift16=0 clip_if_shift12=720 lsb8_zero_pct=100.0
+[16:55:45.649] I (735978) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=683 peak=2514 clips=0
+[16:55:50.654] I (740978) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=737 peak_raw=180999680 clip_if_shift16=0 clip_if_shift12=540 lsb8_zero_pct=100.0
+[16:55:50.659] I (740988) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=737 peak=2762 clips=0
+[16:55:52.872] I (743218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:55:55.664] I (745988) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=823 peak_raw=236399616 clip_if_shift16=0 clip_if_shift12=1265 lsb8_zero_pct=100.0
+[16:55:55.668] I (745998) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=823 peak=3607 clips=0
+[16:56:00.673] I (750998) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=735 peak_raw=216809984 clip_if_shift16=0 clip_if_shift12=1105 lsb8_zero_pct=100.0
+[16:56:00.678] I (751008) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=735 peak=3308 clips=0
+[16:56:02.870] I (753218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:56:05.683] I (756008) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=769 peak_raw=250729984 clip_if_shift16=0 clip_if_shift12=871 lsb8_zero_pct=100.0
+[16:56:05.688] I (756018) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=769 peak=3826 clips=0
+[16:56:10.693] I (761018) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=607 peak_raw=153006592 clip_if_shift16=0 clip_if_shift12=161 lsb8_zero_pct=100.0
+[16:56:10.698] I (761028) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=607 peak=2335 clips=0
+[16:56:12.871] I (763218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:56:15.703] I (766028) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=702 peak_raw=265220608 clip_if_shift16=0 clip_if_shift12=396 lsb8_zero_pct=100.0
+[16:56:15.707] I (766038) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=702 peak=4047 clips=0
+[16:56:20.712] I (771038) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=608 peak_raw=147195904 clip_if_shift16=0 clip_if_shift12=63 lsb8_zero_pct=100.0
+[16:56:20.717] I (771048) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=608 peak=2247 clips=0
+[16:56:22.870] I (773218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:56:25.722] I (776048) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=646 peak_raw=247715840 clip_if_shift16=0 clip_if_shift12=49 lsb8_zero_pct=100.0
+[16:56:25.727] I (776058) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=646 peak=3780 clips=0
+[16:56:30.732] I (781058) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=650 peak_raw=157014528 clip_if_shift16=0 clip_if_shift12=393 lsb8_zero_pct=100.0
+[16:56:30.736] I (781068) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=650 peak=2396 clips=0
+[16:56:32.870] I (783218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:56:35.742] I (786068) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=742 peak_raw=173017088 clip_if_shift16=0 clip_if_shift12=488 lsb8_zero_pct=100.0
+[16:56:35.746] I (786078) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=742 peak=2641 clips=0
+[16:56:40.752] I (791078) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=682 peak_raw=178323968 clip_if_shift16=0 clip_if_shift12=453 lsb8_zero_pct=100.0
+[16:56:40.756] I (791088) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=682 peak=2722 clips=0
+[16:56:42.869] I (793218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:56:45.761] I (796088) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=726 peak_raw=174714880 clip_if_shift16=0 clip_if_shift12=808 lsb8_zero_pct=100.0
+[16:56:45.766] I (796098) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=726 peak=2665 clips=0
+[16:56:50.771] I (801098) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=723 peak_raw=182879744 clip_if_shift16=0 clip_if_shift12=335 lsb8_zero_pct=100.0
+[16:56:50.776] I (801108) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=723 peak=2790 clips=0
+[16:56:52.869] I (803218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:56:55.780] I (806108) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=839 peak_raw=226940416 clip_if_shift16=0 clip_if_shift12=1033 lsb8_zero_pct=100.0
+[16:56:55.786] I (806118) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=839 peak=3463 clips=0
+[16:57:00.790] I (811118) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=907 peak_raw=216372224 clip_if_shift16=0 clip_if_shift12=2765 lsb8_zero_pct=100.0
+[16:57:00.795] I (811128) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=907 peak=3302 clips=0
+[16:57:02.868] I (813218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:57:05.799] I (816128) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=975 peak_raw=264410624 clip_if_shift16=0 clip_if_shift12=2667 lsb8_zero_pct=100.0
+[16:57:05.805] I (816138) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=975 peak=4035 clips=0
+[16:57:10.810] I (821138) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=726 peak_raw=154571264 clip_if_shift16=0 clip_if_shift12=404 lsb8_zero_pct=100.0
+[16:57:10.815] I (821148) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=726 peak=2359 clips=0
+[16:57:12.867] I (823218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:57:15.820] I (826148) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=741 peak_raw=138003968 clip_if_shift16=0 clip_if_shift12=23 lsb8_zero_pct=100.0
+[16:57:15.824] I (826158) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=741 peak=2106 clips=0
+[16:57:20.829] I (831158) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=949 peak_raw=200134656 clip_if_shift16=0 clip_if_shift12=1585 lsb8_zero_pct=100.0
+[16:57:20.834] I (831168) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=949 peak=3053 clips=0
+[16:57:22.867] I (833218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:57:25.839] I (836168) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=790 peak_raw=184165888 clip_if_shift16=0 clip_if_shift12=1170 lsb8_zero_pct=100.0
+[16:57:25.843] I (836178) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=790 peak=2811 clips=0
+[16:57:30.849] I (841178) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=781 peak_raw=208340992 clip_if_shift16=0 clip_if_shift12=1083 lsb8_zero_pct=100.0
+[16:57:30.854] I (841188) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=781 peak=3180 clips=0
+[16:57:32.866] I (843218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:57:35.859] I (846188) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=718 peak_raw=213707264 clip_if_shift16=0 clip_if_shift12=961 lsb8_zero_pct=100.0
+[16:57:35.863] I (846198) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=718 peak=3260 clips=0
+[16:57:40.868] I (851198) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=811 peak_raw=206726656 clip_if_shift16=0 clip_if_shift12=1897 lsb8_zero_pct=100.0
+[16:57:40.873] I (851208) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=811 peak=3154 clips=0
+[16:57:42.866] I (853218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:57:45.878] I (856208) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=862 peak_raw=191638528 clip_if_shift16=0 clip_if_shift12=916 lsb8_zero_pct=100.0
+[16:57:45.882] I (856218) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=862 peak=2924 clips=0
+[16:57:50.888] I (861218) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=696 peak_raw=184266752 clip_if_shift16=0 clip_if_shift12=205 lsb8_zero_pct=100.0
+[16:57:50.892] I (861228) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=696 peak=2811 clips=0
+[16:57:52.867] I (863218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:57:55.898] I (866228) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=642 peak_raw=146515456 clip_if_shift16=0 clip_if_shift12=76 lsb8_zero_pct=100.0
+[16:57:55.902] I (866238) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=642 peak=2236 clips=0
+[16:58:00.907] I (871238) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=772 peak_raw=160266752 clip_if_shift16=0 clip_if_shift12=561 lsb8_zero_pct=100.0
+[16:58:00.912] I (871248) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=772 peak=2446 clips=0
+[16:58:02.865] I (873218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:58:05.917] I (876248) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=721 peak_raw=172156928 clip_if_shift16=0 clip_if_shift12=421 lsb8_zero_pct=100.0
+[16:58:05.922] I (876258) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=721 peak=2627 clips=0
+[16:58:10.927] I (881258) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1067 peak_raw=206709760 clip_if_shift16=0 clip_if_shift12=3914 lsb8_zero_pct=100.0
+[16:58:10.932] I (881268) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1067 peak=3154 clips=0
+[16:58:12.864] I (883218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:58:15.937] I (886268) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=622 peak_raw=182125568 clip_if_shift16=0 clip_if_shift12=216 lsb8_zero_pct=100.0
+[16:58:15.941] I (886278) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=622 peak=2780 clips=0
+[16:58:20.946] I (891278) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=896 peak_raw=172915200 clip_if_shift16=0 clip_if_shift12=1411 lsb8_zero_pct=100.0
+[16:58:20.951] I (891288) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=896 peak=2639 clips=0
+[16:58:22.864] I (893218) SystemInfo: free sram: 122887 minimal sram: 107075
+[16:58:25.956] I (896288) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=798 peak_raw=226372096 clip_if_shift16=0 clip_if_shift12=522 lsb8_zero_pct=100.0
+[16:58:25.961] I (896298) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=798 peak=3455 clips=0
+[16:58:30.966] I (901298) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=557 peak_raw=142456832 clip_if_shift16=0 clip_if_shift12=37 lsb8_zero_pct=100.0
+[16:58:30.970] I (901308) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=557 peak=2174 clips=0
+[16:58:32.864] I (903218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:58:35.976] I (906308) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=832 peak_raw=180992512 clip_if_shift16=0 clip_if_shift12=1203 lsb8_zero_pct=100.0
+[16:58:35.980] I (906318) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=832 peak=2762 clips=0
+[16:58:40.986] I (911318) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=736 peak_raw=147739648 clip_if_shift16=0 clip_if_shift12=117 lsb8_zero_pct=100.0
+[16:58:40.990] I (911328) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=736 peak=2254 clips=0
+[16:58:42.863] I (913218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:58:45.995] I (916328) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=772 peak_raw=197410304 clip_if_shift16=0 clip_if_shift12=1110 lsb8_zero_pct=100.0
+[16:58:46.000] I (916338) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=772 peak=3012 clips=0
+[16:58:51.005] I (921338) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=932 peak_raw=291773952 clip_if_shift16=0 clip_if_shift12=2078 lsb8_zero_pct=100.0
+[16:58:51.010] I (921348) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=932 peak=4452 clips=0
+[16:58:52.863] I (923218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:58:56.015] I (926348) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=806 peak_raw=210224640 clip_if_shift16=0 clip_if_shift12=950 lsb8_zero_pct=100.0
+[16:58:56.019] I (926358) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=806 peak=3208 clips=0
+[16:59:01.025] I (931358) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1023 peak_raw=308294656 clip_if_shift16=0 clip_if_shift12=4184 lsb8_zero_pct=100.0
+[16:59:01.029] I (931368) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1023 peak=4705 clips=0
+[16:59:02.862] I (933218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:59:06.034] I (936368) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=806 peak_raw=210284544 clip_if_shift16=0 clip_if_shift12=1531 lsb8_zero_pct=100.0
+[16:59:06.039] I (936378) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=806 peak=3209 clips=0
+[16:59:11.043] I (941378) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=764 peak_raw=260092416 clip_if_shift16=0 clip_if_shift12=614 lsb8_zero_pct=100.0
+[16:59:11.049] I (941388) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=764 peak=3968 clips=0
+[16:59:12.861] I (943218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:59:16.054] I (946388) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=862 peak_raw=182581248 clip_if_shift16=0 clip_if_shift12=1782 lsb8_zero_pct=100.0
+[16:59:16.059] I (946398) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=862 peak=2785 clips=0
+[16:59:21.057] I (951398) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=546 peak_raw=126089216 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:59:21.068] I (951408) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=546 peak=1924 clips=0
+[16:59:22.861] I (953218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:59:26.073] I (956408) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=614 peak_raw=207129088 clip_if_shift16=0 clip_if_shift12=465 lsb8_zero_pct=100.0
+[16:59:26.078] I (956418) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=614 peak=3161 clips=0
+[16:59:31.083] I (961418) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=903 peak_raw=352317440 clip_if_shift16=0 clip_if_shift12=1742 lsb8_zero_pct=100.0
+[16:59:31.087] I (961428) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=903 peak=5376 clips=0
+[16:59:32.861] I (963218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:59:36.087] I (966428) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=672 peak_raw=127737856 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[16:59:36.097] I (966438) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=672 peak=1950 clips=0
+[16:59:41.102] I (971438) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=626 peak_raw=164621312 clip_if_shift16=0 clip_if_shift12=534 lsb8_zero_pct=100.0
+[16:59:41.107] I (971448) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=626 peak=2512 clips=0
+[16:59:42.860] I (973218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:59:46.112] I (976448) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=625 peak_raw=160203776 clip_if_shift16=0 clip_if_shift12=78 lsb8_zero_pct=100.0
+[16:59:46.117] I (976458) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=625 peak=2444 clips=0
+[16:59:51.122] I (981458) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=1044 peak_raw=310376448 clip_if_shift16=0 clip_if_shift12=3610 lsb8_zero_pct=100.0
+[16:59:51.127] I (981468) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=1044 peak=4735 clips=0
+[16:59:52.859] I (983218) SystemInfo: free sram: 123051 minimal sram: 107075
+[16:59:56.132] I (986468) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=917 peak_raw=214115328 clip_if_shift16=0 clip_if_shift12=2817 lsb8_zero_pct=100.0
+[16:59:56.136] I (986478) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=917 peak=3267 clips=0
+[17:00:01.142] I (991478) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=714 peak_raw=153307648 clip_if_shift16=0 clip_if_shift12=329 lsb8_zero_pct=100.0
+[17:00:01.146] I (991488) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=714 peak=2340 clips=0
+[17:00:02.859] I (993218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:00:06.151] I (996488) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=848 peak_raw=197275136 clip_if_shift16=0 clip_if_shift12=1331 lsb8_zero_pct=100.0
+[17:00:06.156] I (996498) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=848 peak=3010 clips=0
+[17:00:11.161] I (1001498) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=926 peak_raw=221194752 clip_if_shift16=0 clip_if_shift12=2020 lsb8_zero_pct=100.0
+[17:00:11.166] I (1001508) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=926 peak=3375 clips=0
+[17:00:12.859] I (1003218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:00:16.171] I (1006508) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=961 peak_raw=287288320 clip_if_shift16=0 clip_if_shift12=3601 lsb8_zero_pct=100.0
+[17:00:16.176] I (1006518) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=961 peak=4383 clips=0
+[17:00:21.181] I (1011518) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=683 peak_raw=169550336 clip_if_shift16=0 clip_if_shift12=454 lsb8_zero_pct=100.0
+[17:00:21.185] I (1011528) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=683 peak=2587 clips=0
+[17:00:22.857] I (1013218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:00:26.190] I (1016528) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=738 peak_raw=196122112 clip_if_shift16=0 clip_if_shift12=881 lsb8_zero_pct=100.0
+[17:00:26.195] I (1016538) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=738 peak=2992 clips=0
+[17:00:31.200] I (1021538) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=866 peak_raw=285156352 clip_if_shift16=0 clip_if_shift12=1524 lsb8_zero_pct=100.0
+[17:00:31.205] I (1021548) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=866 peak=4352 clips=0
+[17:00:32.857] I (1023218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:00:36.209] I (1026548) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=877 peak_raw=430681600 clip_if_shift16=0 clip_if_shift12=2880 lsb8_zero_pct=100.0
+[17:00:36.214] I (1026558) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=877 peak=6571 clips=0
+[17:00:41.220] I (1031558) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=636 peak_raw=145554944 clip_if_shift16=0 clip_if_shift12=39 lsb8_zero_pct=100.0
+[17:00:41.224] I (1031568) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=636 peak=2221 clips=0
+[17:00:42.857] I (1033218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:00:46.231] I (1036568) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=467 peak_raw=156271104 clip_if_shift16=0 clip_if_shift12=37 lsb8_zero_pct=100.0
+[17:00:46.235] I (1036578) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=467 peak=2384 clips=0
+[17:00:51.239] I (1041578) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=641 peak_raw=156698112 clip_if_shift16=0 clip_if_shift12=152 lsb8_zero_pct=100.0
+[17:00:51.244] I (1041588) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=641 peak=2392 clips=0
+[17:00:52.857] I (1043218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:00:56.249] I (1046588) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=624 peak_raw=133236224 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[17:00:56.253] I (1046598) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=624 peak=2034 clips=0
+[17:01:01.259] I (1051598) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=727 peak_raw=162941952 clip_if_shift16=0 clip_if_shift12=624 lsb8_zero_pct=100.0
+[17:01:01.263] I (1051608) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=727 peak=2487 clips=0
+[17:01:02.856] I (1053218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:01:06.268] I (1056608) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=729 peak_raw=171807232 clip_if_shift16=0 clip_if_shift12=960 lsb8_zero_pct=100.0
+[17:01:06.273] I (1056618) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=729 peak=2622 clips=0
+[17:01:11.278] I (1061618) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=783 peak_raw=226474496 clip_if_shift16=0 clip_if_shift12=1618 lsb8_zero_pct=100.0
+[17:01:11.283] I (1061628) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=783 peak=3456 clips=0
+[17:01:12.855] I (1063218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:01:16.287] I (1066628) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=661 peak_raw=180468224 clip_if_shift16=0 clip_if_shift12=151 lsb8_zero_pct=100.0
+[17:01:16.292] I (1066638) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=661 peak=2754 clips=0
+[17:01:21.298] I (1071638) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=691 peak_raw=148709376 clip_if_shift16=0 clip_if_shift12=133 lsb8_zero_pct=100.0
+[17:01:21.303] I (1071648) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=691 peak=2270 clips=0
+[17:01:22.855] I (1073218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:01:26.307] I (1076648) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=620 peak_raw=185949696 clip_if_shift16=0 clip_if_shift12=449 lsb8_zero_pct=100.0
+[17:01:26.312] I (1076658) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=620 peak=2838 clips=0
+[17:01:31.317] I (1081658) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=859 peak_raw=240330752 clip_if_shift16=0 clip_if_shift12=1810 lsb8_zero_pct=100.0
+[17:01:31.322] I (1081668) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=859 peak=3668 clips=0
+[17:01:32.855] I (1083218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:01:36.327] I (1086668) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=817 peak_raw=190261760 clip_if_shift16=0 clip_if_shift12=1119 lsb8_zero_pct=100.0
+[17:01:36.332] I (1086678) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=817 peak=2904 clips=0
+[17:01:41.337] I (1091678) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=677 peak_raw=199657984 clip_if_shift16=0 clip_if_shift12=529 lsb8_zero_pct=100.0
+[17:01:41.341] I (1091688) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=677 peak=3046 clips=0
+[17:01:42.854] I (1093218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:01:46.346] I (1096688) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=750 peak_raw=160369152 clip_if_shift16=0 clip_if_shift12=465 lsb8_zero_pct=100.0
+[17:01:46.351] I (1096698) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=750 peak=2447 clips=0
+[17:01:51.356] I (1101698) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=809 peak_raw=256398848 clip_if_shift16=0 clip_if_shift12=2231 lsb8_zero_pct=100.0
+[17:01:51.361] I (1101708) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=809 peak=3913 clips=0
+[17:01:52.853] I (1103218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:01:56.365] I (1106708) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=800 peak_raw=192822272 clip_if_shift16=0 clip_if_shift12=762 lsb8_zero_pct=100.0
+[17:01:56.370] I (1106718) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=800 peak=2943 clips=0
+[17:02:01.376] I (1111718) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=782 peak_raw=182349824 clip_if_shift16=0 clip_if_shift12=789 lsb8_zero_pct=100.0
+[17:02:01.380] I (1111728) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=782 peak=2783 clips=0
+[17:02:02.853] I (1113218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:02:06.385] I (1116728) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=662 peak_raw=161085952 clip_if_shift16=0 clip_if_shift12=130 lsb8_zero_pct=100.0
+[17:02:06.390] I (1116738) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=662 peak=2457 clips=0
+[17:02:11.395] I (1121738) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=744 peak_raw=209186304 clip_if_shift16=0 clip_if_shift12=615 lsb8_zero_pct=100.0
+[17:02:11.400] I (1121748) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=744 peak=3191 clips=0
+[17:02:12.853] I (1123218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:02:16.405] I (1126748) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=644 peak_raw=137433088 clip_if_shift16=0 clip_if_shift12=6 lsb8_zero_pct=100.0
+[17:02:16.409] I (1126758) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=644 peak=2098 clips=0
+[17:02:21.415] I (1131758) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=644 peak_raw=144174592 clip_if_shift16=0 clip_if_shift12=87 lsb8_zero_pct=100.0
+[17:02:21.419] I (1131768) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=644 peak=2199 clips=0
+[17:02:22.852] I (1133218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:02:26.424] I (1136768) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=660 peak_raw=148929536 clip_if_shift16=0 clip_if_shift12=90 lsb8_zero_pct=100.0
+[17:02:26.429] I (1136778) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=660 peak=2273 clips=0
+[17:02:31.434] I (1141778) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=742 peak_raw=158440448 clip_if_shift16=0 clip_if_shift12=538 lsb8_zero_pct=100.0
+[17:02:31.439] I (1141788) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=742 peak=2418 clips=0
+[17:02:32.851] I (1143218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:02:36.444] I (1146788) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=667 peak_raw=145528832 clip_if_shift16=0 clip_if_shift12=83 lsb8_zero_pct=100.0
+[17:02:36.448] I (1146798) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=667 peak=2220 clips=0
+[17:02:41.454] I (1151798) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=771 peak_raw=212831232 clip_if_shift16=0 clip_if_shift12=429 lsb8_zero_pct=100.0
+[17:02:41.458] I (1151808) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=771 peak=3247 clips=0
+[17:02:42.851] I (1153218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:02:46.463] I (1156808) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=737 peak_raw=188000768 clip_if_shift16=0 clip_if_shift12=345 lsb8_zero_pct=100.0
+[17:02:46.468] I (1156818) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=737 peak=2869 clips=0
+[17:02:51.473] I (1161818) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=597 peak_raw=130314752 clip_if_shift16=0 clip_if_shift12=0 lsb8_zero_pct=100.0
+[17:02:51.478] I (1161828) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=597 peak=1989 clips=0
+[17:02:52.851] I (1163218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:02:56.483] I (1166828) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=667 peak_raw=181771776 clip_if_shift16=0 clip_if_shift12=845 lsb8_zero_pct=100.0
+[17:02:56.488] I (1166838) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=667 peak=2773 clips=0
+[17:03:01.493] I (1171838) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=730 peak_raw=164977152 clip_if_shift16=0 clip_if_shift12=581 lsb8_zero_pct=100.0
+[17:03:01.497] I (1171848) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=730 peak=2518 clips=0
+[17:03:02.850] I (1173218) SystemInfo: free sram: 123051 minimal sram: 107075
+[17:03:06.502] I (1176848) AudioSignal: stage=mic_i2s32_pre_pcm_conversion rate_hz=16000 samples=80160 frames=501 rms_s16_equiv=875 peak_raw=195718144 clip_if_shift16=0 clip_if_shift12=1755 lsb8_zero_pct=100.0
+[17:03:06.507] I (1176858) AudioSignal: stage=pcm16_before_afe rate_hz=16000 samples=80160 frames=501 rms=875 peak=2987 clips=0

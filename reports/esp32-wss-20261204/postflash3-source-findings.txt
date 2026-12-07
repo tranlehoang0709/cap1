@@ -1,0 +1,33 @@
+Read-only postflash3 findings
+
+TLS: -0x0050 is MBEDTLS_ERR_NET_CONN_RESET (not NET_SEND_FAILED=-0x004E).
+IDF6.0.2 components/mbedtls/port/net_sockets.c:415 maps write failure
+errno EPIPE or ECONNRESET to this code. Current trace cannot distinguish errno.
+First observed failure: ChangeCipherSpec6byte send after ClientKeyExchange42byte
+send succeeded. No HTTP Upgrade or device authentication occurred.
+EspSsl receive task starts only after synchronous TLS success; its task cannot
+be concurrent-close source at this failure. WebSocket HTTP handshake timeout
+also starts after TLS and does not explain current failure. Other close/reset
+sources remain unproven. Shared EspSsl discards TLS error_code/error_flags.
+Current INFO debug2 trace contains no ServerHello hex dump; chosen cipher and
+version details are debug3 in ssl_tls12_client.c:1225,1346. Existing trace
+cannot recover chosen cipher. Do not treat positive f_send hex displays as errors.
+PSA calc verify is not evidence of certificate verification.
+
+Audio: local network error handler application.cc:246 plays OGG_EXCLAMATION.
+Actual asset main/assets/common/exclamation.ogg decoded with installed PyAV:
+Opus48kHzmono,15frames,42675samples,0.8890625seconds, floatpeak0.744117,
+RMS0.288506,0samples abs>=1. SHA256 and machine-readable stats:
+error-asset-analysis.json. Host decode proves asset readable/unclipped, not
+the real firmware PCM/resampler/I2S/acoustic path.
+AudioService::PlaySound748 demuxes asset rate to packet metadata, decoder
+SetDecodeSampleRate511 configures matching Opus rate and output resampler532;
+outputtask420 applies conversion to board16kHz. Therefore48kHz asset vs16kHz
+board is handled explicitly, not a demonstrated rate-mismatch defect.
+TX output true after alert then false16seconds later matches power timeout
+15000ms plus1000ms check interval. DMA auto_clear_after_cb already true.
+No clipping/error evidence in current mic PCM logs. No proven board-only fix.
+
+No source edits, no service changes, no flash performed for this investigation.
+Final flash#4 remains reserved. Need real ESP TCP capture or controlled network
+comparison plus actual speaker/PCM evidence before choosing a fix.

@@ -1,0 +1,9 @@
+Configuration acceptance AC-CONF01..05, 04/12/2026
+01 PASS preservation: existing home WiFi/DHCP already proven; no WiFi credentials rewritten, no NVS erase or flash.
+02 PASS command acknowledgment: exact ws command for wss://thickness-outshine-gathering.ngrok-free.dev/ws/dev-robot sent without optional token. Device emitted N16R8_ENDPOINT_SAVED at2.18s, demonstrating idle guard accepted URL/version NVS update. Existing token preserved by source contract; token presence/value not read and not claimed.
+03 BLOCKED persistence runtime: no reboot performed in this configuration attempt; prior software reboot persistence baseline does not prove new URL readback. NVS save ACK/source behavior available, no safe read-status command.
+04 FAIL actual connection: one record command after ACK; idle→connecting2.31s; mbedTLS send-80/-0x0050 and handshake failure6.54s; returned idle/local error alert. URL update did not resolve existing NET_CONN_RESET before HTTP Upgrade/device auth.
+05 PASS scope: no TLS bypass, no new token, no password output, no source modification or flash4. Current Gateway8081health200, AI_SERVER8002health200, ngrok exactdomain upstream8081. No unrelated service changes.
+Additional hiss timing: output enable true7.14s, false23.14s, exactly16.00s after localerror path. This matches user approximate15s hiss but does not prove PCM/DMA/amplifier cause. SystemSRAM123263 stable through24s; no reset observed.
+Evidence configuration-attempt.jsonl; serial process36461 completedexit0 andCOM4released. No repeated connection attempts beyond one authorized test.
+Overall configuration ACK PASS, working ESP→AI connection FAIL; root TLS reset remains unresolved. No false success claim.
