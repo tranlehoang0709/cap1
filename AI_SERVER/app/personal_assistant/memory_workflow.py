@@ -282,7 +282,8 @@ class MemoryWorkflowMixin:
                                         memoryId=record.id, expectedType=record_type,
                                         expectedContent=record.content,
                                         newType=_memory_type_for_update(record_type, new_content) if op.action == 'update' else None,
-                                        newContent=new_content, expectedUpdatedAt=record.updated_at,
+                                        newContent=new_content,
+                                        expectedUpdatedAt=(record.updated_at if (record.updated_at and op.expires_at) else None),
                                         expiresAt=op.expires_at))
                         if op.action != 'delete':
                             args['content'] = op.content

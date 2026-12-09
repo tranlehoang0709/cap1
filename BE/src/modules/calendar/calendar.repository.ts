@@ -279,6 +279,14 @@ export class CalendarRepository {
       `UPDATE personal_events SET title=?,description=?,start_at=?,end_at=?,timezone=?,recurrence_rule=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND id=? AND deleted_at IS NULL`,
       [data.title, data.description ?? null, data.starts_at, data.ends_at, data.timezone ?? 'UTC', data.recurrence_rule ?? null, userId, id] as never[],
     );
+    if (data.starts_at instanceof Date) {
+      await this.pool.execute(
+        `UPDATE personal_reminders
+         SET remind_at = DATE_SUB(?, INTERVAL advance_minutes MINUTE), updated_at = UTC_TIMESTAMP()
+         WHERE user_id = ? AND event_id = ? AND advance_minutes IS NOT NULL AND status IN ('scheduled','pending')`,
+        [data.starts_at, userId, id] as never[],
+      );
+    }
   }
 
 

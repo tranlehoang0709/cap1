@@ -60,8 +60,6 @@ class LocalChatSessions:
                 _, history, busy = current
                 if busy:
                     raise LLMError(LLMErrorCode.SESSION_BUSY)
-            if len(history) // 2 >= self.max_turns:
-                raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
             self._items[key] = (now + self.ttl_seconds, history, True)
             return history
 
@@ -75,9 +73,11 @@ class LocalChatSessions:
             _, history, _ = current
             if answer is not None:
                 next_history = history + (Message("user", transcript), Message("assistant", answer))
-                if sum(len(item.text) for item in next_history) > self.max_history_chars:
-                    self._items.pop(key, None)
-                    self._pending.pop(key, None)
-                    return
+                # Sliding window: trim oldest (user, assistant) pairs while preserving session and pending state.
+                while len(next_history) >= 2 and (
+                    len(next_history) // 2 > self.max_turns
+                    or sum(len(item.text) for item in next_history) > self.max_history_chars
+                ):
+                    next_history = next_history[2:]
                 history = next_history
             self._items[key] = (time.monotonic() + self.ttl_seconds, history, False)

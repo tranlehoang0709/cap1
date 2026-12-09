@@ -11,6 +11,7 @@ from app.clients.backend import BackendCode, BackendError
 from app.models import backend as dto
 from app.models.audio import AudioError, ErrorCode, positive_int
 from app.models.llm import LLMError, LLMErrorCode, ProviderDone, ProviderToolCall, Message
+from app.services.llm import _BoundedTurnIds
 from app.services.mock_llm import MockLLMAdapter
 from app.services.user_rate_limit import UserRateLimit
 from app.core.logging import get_logger, log_event
@@ -35,6 +36,15 @@ class UsageReporter:
     def reserve(self, request_id):
         if request_id in self._entries:
             raise BackendError(BackendCode.DUPLICATE)
+        if len(self._entries) >= self.max_entries:
+            # Evict oldest settled (non-pending) entries so long-running processes
+            # never hit a hard 10,000-request ceiling while retaining all in-flight
+            # or ambiguous unsettled reports for idempotency/reconciliation.
+            for existing_id in list(self._entries):
+                if existing_id not in self.pending:
+                    del self._entries[existing_id]
+                    if len(self._entries) < self.max_entries:
+                        break
         if len(self._entries) >= self.max_entries:
             raise BackendError(BackendCode.LIMIT)
         self._entries[request_id] = (None, None)
@@ -77,8 +87,8 @@ class QuotaLLMAdapter:
         self.mock_only, self.budget, self.report_context_factory = mock_only, max_total_tokens, report_context_factory
         if max_total_tokens is not None:
             dto.bigint(max_total_tokens)
-        self._attempted = set()
-        self._provider_started = set()
+        self._attempted = _BoundedTurnIds()
+        self._provider_started = _BoundedTurnIds()
         self._prepared = {}
         self._pending_completions = {}
         self._native_pending = {}

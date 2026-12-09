@@ -10,10 +10,15 @@
     "memory.query",
     "memory.update",
     "memory.delete",
-    "planning.commit"
+    "planning.commit",
+    "reminder.query",
+    "reminder.create",
+    "reminder.update",
+    "reminder.delete",
+    "reminder.delivery"
   ],
   "allowReconnect": true,
-  "expiresAt": "2026-12-05T22:44:55.975Z",
+  "expiresAt": "2026-12-09T12:00:00Z",
   "nativeToolChoice": "required",
   "reminderDelivery": true
 }

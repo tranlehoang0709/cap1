@@ -207,7 +207,7 @@ class MemoryCreateArgs(MemoryProposalArgs):
     @classmethod
     def valid_voice_facts(cls, facts):
         if facts is not None and any(
-                not re.fullmatch(r'profile\.(?:name|residence)|(?:preference|habit)\.item\.[0-9a-f]{16}', key)
+                not re.fullmatch(r'profile\.(?:name|residence|education)|(?:preference|habit)\.item\.[0-9a-f]{16}', key)
                 or not value.strip() or len(value) > 120
                 or any(unicodedata.category(char) in ('Cc', 'Cf', 'Cs') for char in value)
                 for key, value in facts.items()):

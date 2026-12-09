@@ -125,7 +125,7 @@ export class OwnershipService {
     if (write !== undefined) {
       if (!write || typeof write !== 'object' || Array.isArray(write)) throw new BadRequestException('INVALID_INPUT');
       for (const [key, value] of Object.entries(write)) {
-        if (!(key === 'name' || key === 'residence' || /^(preference|habit)\.item\.[0-9a-f]{16}$/.test(key)) || typeof value !== 'string' ||
+        if (!(key === 'name' || key === 'residence' || key === 'education' || /^(preference|habit)\.item\.[0-9a-f]{16}$/.test(key)) || typeof value !== 'string' ||
             !value.trim() || Array.from(value.trim()).length > 120 || /[\p{Cc}\p{Cf}]/u.test(value)) {
           throw new BadRequestException('INVALID_INPUT');
         }

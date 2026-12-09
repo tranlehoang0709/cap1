@@ -39,7 +39,7 @@ export class OwnershipRepository {
   async readVoicePersonalMemory(userId: string, expectedValues: Array<[string, string]> = []) {
     const [rows] = await this.pool.execute<RowDataPacket[]>(
       `SELECT CAST(id AS CHAR) AS id, user_id, memory_type, content, updated_at, habit_period, habit_time, habit_frequency, habit_recurrence, consented_at FROM personal_memories
-       WHERE user_id = ? AND (memory_type IN ('profile.name', 'profile.residence') OR memory_type LIKE 'preference.item.%' OR memory_type LIKE 'habit.item.%')
+       WHERE user_id = ? AND (memory_type IN ('profile.name', 'profile.residence', 'profile.education') OR memory_type LIKE 'preference.item.%' OR memory_type LIKE 'habit.item.%')
          AND deleted_at IS NULL AND consent_revoked_at IS NULL AND consented_at IS NOT NULL
          AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())
        ORDER BY updated_at DESC, id DESC`, [userId]);
@@ -59,7 +59,7 @@ export class OwnershipRepository {
           JSON.stringify(row.habit_recurrence) ?? null,
       }]));
     const verified = expectedValues.every(([field, value]) => {
-      const type = field === 'name' || field === 'residence' ? `profile.${field}` : field;
+      const type = field === 'name' || field === 'residence' || field === 'education' ? `profile.${field}` : field;
       return rows.some(row => String(row.user_id) === userId && row.memory_type === type &&
         row.content === value && row.consented_at !== null && row.consented_at !== undefined);
     });
@@ -184,7 +184,7 @@ export class OwnershipTransaction {
     let insertedCount = 0;
     let updatedCount = 0;
     for (const [field, value] of values) {
-      const type = field === 'name' || field === 'residence' ? `profile.${field}` : field;
+      const type = field === 'name' || field === 'residence' || field === 'education' ? `profile.${field}` : field;
       const [existing] = await this.connection.execute<RowDataPacket[]>(
         `SELECT id FROM personal_memories WHERE user_id = ? AND memory_type = ?
          AND deleted_at IS NULL AND consent_revoked_at IS NULL

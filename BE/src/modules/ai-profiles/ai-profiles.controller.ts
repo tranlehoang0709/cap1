@@ -49,7 +49,7 @@ export class InternalAIConfigController {
       }
       const item = candidate as Record<string, unknown>;
       if (typeof item.key !== 'string' ||
-          !(['profile.name','profile.residence'].includes(item.key) ||
+          !(['profile.name','profile.residence','profile.education'].includes(item.key) ||
            /^(preference|habit)\.item\.[0-9a-f]{16}$/.test(item.key))
           || typeof item.value !== 'string' || !item.value.trim() || item.value.length > 200) {
         throw new BadRequestException('INVALID_MEMORY_INPUT');

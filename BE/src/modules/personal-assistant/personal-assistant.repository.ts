@@ -1795,7 +1795,7 @@ export class PersonalAssistantRepository {
     return this.withTransaction(async (conn) => {
       const [rows] = await conn.execute<RowDataPacket[]>(`
         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS id,
-               COALESCE(e.title,t.title,r.title) AS message, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,r.advance_minutes,r.remind_at)) AS start_at,
+               COALESCE(e.title,t.title,r.title) AS message, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,COALESCE(r.advance_minutes,0),r.remind_at),r.remind_at) AS start_at,
                r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind,
                e.title,e.start_at AS anchor_start_at,e.end_at,e.timezone,e.recurrence_rule,e.recurrence_exceptions
         FROM reminder_deliveries d
@@ -1829,17 +1829,17 @@ export class PersonalAssistantRepository {
     return this.withTransaction(async (conn) => {
       const [rows] = await conn.execute<RowDataPacket[]>(`
         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS reminder_id,
-               COALESCE(e.title,t.title,r.title) AS title, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,r.advance_minutes,r.remind_at)) AS start_at,
+               COALESCE(e.title,t.title,r.title) AS title, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,COALESCE(r.advance_minutes,0),r.remind_at),r.remind_at) AS start_at,
                r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind, e.start_at AS anchor_start_at,e.end_at,e.timezone,
                e.recurrence_rule,e.recurrence_exceptions, UTC_TIMESTAMP() AS checked_at
         FROM reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
         LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
         LEFT JOIN personal_tasks t ON t.id=r.task_id AND t.user_id=r.user_id
-        WHERE r.user_id=? AND (d.device_id=? OR (d.device_id IS NULL AND ((r.task_id IS NOT NULL AND r.title LIKE '[PA-22:%') OR r.title LIKE '${PLAN_DEADLINE}%'))) AND d.delivery_channel='VOICE' AND d.status=?
+        WHERE r.user_id=? AND (d.device_id=? OR d.device_id IS NULL) AND d.delivery_channel='VOICE' AND d.status=?
           AND r.status IN ('scheduled','pending','delivered') AND r.remind_at<=UTC_TIMESTAMP() AND ${deadlineDeliverySql}
           AND (r.event_id IS NOT NULL OR r.title NOT LIKE '[PA-22:%' OR d.acknowledged_at IS NULL)
           AND (r.event_id IS NULL OR (e.status='scheduled' AND e.deleted_at IS NULL
-          AND ${reminderBindingSql} AND ${reminderOccurrenceActiveSql} AND ${reminderStartSql}>UTC_TIMESTAMP()))
+          AND ${reminderBindingSql} AND ${reminderOccurrenceActiveSql} AND ${reminderStartSql}>DATE_SUB(UTC_TIMESTAMP(), INTERVAL 15 MINUTE)))
           ${attempt ? 'AND d.id=? AND r.id=?' : ''}
         ORDER BY r.remind_at,d.id LIMIT 1 FOR UPDATE`,
         attempt ? [userId,deviceId,'queued',attempt.delivery,attempt.reminder] : [userId,deviceId,'pending']);
@@ -1861,6 +1861,31 @@ export class PersonalAssistantRepository {
           d.last_error=NULL, d.next_retry_at=NULL
       WHERE d.id=? AND r.id=? AND r.user_id=? AND d.device_id=?
         AND (r.event_id IS NULL OR ${reminderBindingSql}) AND d.delivery_channel='VOICE' AND d.status='queued'`, [delivery, reminder, userId, deviceId]);
+    if (result.affectedRows === 1) {
+      await this.pool.execute(
+        `UPDATE personal_reminders SET status='delivered', updated_at=UTC_TIMESTAMP()
+         WHERE id=? AND user_id=? AND status IN ('scheduled','pending')`,
+        [reminder, userId]
+      );
+    }
+    return result.affectedRows === 1;
+  }
+
+  async failVoiceReminderDelivery(
+    userId: string,
+    deviceId: string,
+    delivery: string,
+    reminder: string,
+    reason = 'playback_failed'
+  ) {
+    const safeReason = String(reason || 'playback_failed').slice(0, 200);
+    const [result] = await this.pool.execute<ResultSetHeader>(`
+      UPDATE reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
+      SET d.status='failed',
+          d.last_error=?,
+          d.next_retry_at=CASE WHEN d.attempt_count < 3 THEN DATE_ADD(UTC_TIMESTAMP(), INTERVAL 15 SECOND) ELSE NULL END
+      WHERE d.id=? AND r.id=? AND r.user_id=? AND d.device_id=?
+        AND d.delivery_channel='VOICE' AND d.status='queued'`, [safeReason, delivery, reminder, userId, deviceId]);
     return result.affectedRows === 1;
   }
 
@@ -1887,10 +1912,44 @@ export class PersonalAssistantRepository {
     return this.withTransaction(conn => recordReminderReceipt(conn,userId,reminderId,deliveryId,deviceId,'deadline'));
   }
 
-  async processDueWebReminders(_limit = 50): Promise<{ processed: number; delivered: number; retried: number }> {
-    // Active clients claim pending deliveries. A queued delivery may already
-    // have been displayed, so a retry deadline alone cannot authorize replay.
-    return { processed: 0, delivered: 0, retried: 0 };
+  async processDueWebReminders(limit = 50): Promise<{ processed: number; delivered: number; retried: number }> {
+    const boundedLimit = Math.max(1, Math.min(200, Math.floor(limit)));
+    return this.withTransaction(async (conn) => {
+      // 1. Detect due scheduled reminders and promote them to pending so active WEB/VOICE
+      //    clients can claim them without replaying already-delivered or historical items.
+      const [promoted] = await conn.execute<ResultSetHeader>(
+        `UPDATE personal_reminders
+         SET status='pending', updated_at=UTC_TIMESTAMP()
+         WHERE status='scheduled' AND remind_at <= UTC_TIMESTAMP()
+         ORDER BY remind_at ASC
+         LIMIT ${boundedLimit}`
+      );
+      // 2. Re-arm failed deliveries whose retry backoff has elapsed (bounded to < 3 attempts).
+      const [retriedFailed] = await conn.execute<ResultSetHeader>(
+        `UPDATE reminder_deliveries
+         SET status='pending', next_retry_at=NULL
+         WHERE status='failed' AND next_retry_at IS NOT NULL AND next_retry_at <= UTC_TIMESTAMP()
+           AND attempt_count < 3 AND delivered_at IS NULL AND acknowledged_at IS NULL
+         LIMIT ${boundedLimit}`
+      );
+      // 3. Recover recently-stuck VOICE queued deliveries (e.g. client disconnect or service restart
+      //    after the 120s playback grant expired), strictly bounded to the recent 15-minute window
+      //    so historical queued rows are never replayed.
+      const [recoveredQueued] = await conn.execute<ResultSetHeader>(
+        `UPDATE reminder_deliveries d
+         JOIN personal_reminders r ON r.id=d.reminder_id
+         SET d.status='pending', d.next_retry_at=NULL, d.last_error='recovered_after_stale_queue'
+         WHERE d.delivery_channel='VOICE' AND d.status='queued'
+           AND d.delivered_at IS NULL AND d.acknowledged_at IS NULL
+           AND d.attempt_count < 3
+           AND r.remind_at <= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 130 SECOND)
+           AND r.remind_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 15 MINUTE)
+           AND r.status IN ('scheduled','pending','delivered')`
+      );
+      const processed = promoted.affectedRows;
+      const retried = retriedFailed.affectedRows + recoveredQueued.affectedRows;
+      return { processed, delivered: 0, retried };
+    });
   }
 
   async acknowledgeReminder(
@@ -1943,7 +2002,7 @@ export class PersonalAssistantRepository {
       memory_key: memoryKey,
       memory_value: String(row.content ?? row.memory_value),
       category: row.category === null || row.category === undefined
-        ? (memoryKey === 'profile.name' || memoryKey === 'profile.residence' ? 'personal_information' : null)
+        ? (['profile.name', 'profile.residence', 'profile.education'].includes(memoryKey) ? 'personal_information' : null)
         : String(row.category),
       confidence:
         row.confidence !== null && row.confidence !== undefined ? Number(row.confidence)
@@ -2027,7 +2086,7 @@ export class PersonalAssistantRepository {
         where.push('category = ?');
         params.push(filters.category.trim());
       } else if (filters.category.trim() === 'personal_information') {
-        where.push("memory_type IN ('profile.name','profile.residence')");
+        where.push("memory_type IN ('profile.name','profile.residence','profile.education')");
       } else {
         where.push('memory_type LIKE ?');
         params.push(`${filters.category.trim()}.%`);

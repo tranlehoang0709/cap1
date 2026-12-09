@@ -201,6 +201,9 @@ def planning_period(operation, schedule, reference, zone):
             end = date.fromisoformat(deadline.date)
         elif schedule.planning_type in ('daily', 'free_time'):
             end = start
+        elif start and operation.entities.session_count and operation.entities.sessions_per_week:
+            weeks = (operation.entities.session_count + operation.entities.sessions_per_week - 1) // operation.entities.sessions_per_week
+            end = start + timedelta(days=weeks * 7 - 1)
     missing = tuple(name for name, value in (('start_date', start), ('end_date', end)) if not value)
     if missing:
         return None, missing
@@ -288,7 +291,14 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
     period, missing = planning_period(operation, schedule, reference, zone)
     wake = schedule.wake_time if schedule.wake_time is not None else context.wake_time
     sleep = schedule.sleep_time if schedule.sleep_time is not None else context.sleep_time
-    calendar_only = availability or (operation.action in ('create','update') and bool(schedule.required_period))
+    calendar_only = availability or (
+        operation.action in ('create', 'update')
+        and bool(
+            schedule.required_period
+            or schedule.required_window
+            or (operation.entities.preferred_period and wake is None and sleep is None)
+        )
+    )
     # A calendar query has no lifestyle prerequisite. Explicit windows also
     # take precedence over saved daily availability for a new proposal.
     if calendar_only:

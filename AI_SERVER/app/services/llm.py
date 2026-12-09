@@ -1,6 +1,7 @@
 """Provider-neutral runner with bounded output, isolated history and half duplex."""
 
 import asyncio
+from collections import deque
 from collections.abc import AsyncIterator
 import re
 import logging
@@ -27,11 +28,67 @@ class LLMAdapter(Protocol):
     def stream(self, request: LLMRequest, context: AudioContext) -> AsyncIterator[ProviderDelta | ProviderToolCall | ProviderDone]: ...
 
 
+class _BoundedTurnIds:
+    """Bounded duplicate-turn tracker so long-running sessions never leak memory."""
+    def __init__(self, max_size: int = 4096):
+        self._max_size = max_size
+        self._order: deque[str] = deque()
+        self._seen: set[str] = set()
+
+    def __contains__(self, item: str) -> bool:
+        return item in self._seen
+
+    def __len__(self) -> int:
+        return len(self._seen)
+
+    def add(self, item: str) -> None:
+        if item in self._seen:
+            return
+        if len(self._order) >= self._max_size:
+            evicted = self._order.popleft()
+            self._seen.discard(evicted)
+        self._order.append(item)
+        self._seen.add(item)
+
+
+def _message_chars(item: Message) -> int:
+    return len(item.text) + sum(len(c.arguments) for c in item.tool_calls)
+
+
+def _split_history_turns(history: tuple[Message, ...]) -> list[tuple[Message, ...]]:
+    """Group messages into atomic turns starting at each user message."""
+    turns: list[tuple[Message, ...]] = []
+    current: list[Message] = []
+    for item in history:
+        if item.role == "user" and current:
+            turns.append(tuple(current))
+            current = [item]
+        else:
+            current.append(item)
+    if current:
+        turns.append(tuple(current))
+    return turns
+
+
+def _trim_history_window(history: tuple[Message, ...], *, max_turns: int, max_chars: int) -> tuple[Message, ...]:
+    """Keep the most recent complete turns fitting within turn and character budgets."""
+    if not history or max_chars <= 0:
+        return ()
+    turns = _split_history_turns(history)
+    if len(turns) > max_turns:
+        turns = turns[-max_turns:]
+    total = sum(_message_chars(m) for t in turns for m in t)
+    while turns and total > max_chars:
+        dropped = turns.pop(0)
+        total -= sum(_message_chars(m) for m in dropped)
+    return tuple(m for t in turns for m in t)
+
+
 class Conversation:
     """One trusted User/Session/Device scope, never a global shared chat history.
 
-    Retention budgets are mandatory caller input (no unapproved production
-    defaults). Exhaustion rejects; it does not silently trim conversation.
+    Retention budgets define the sliding history window (not a hard session
+    termination cap). Single-turn inputs exceeding the budget still reject.
     """
     def __init__(self, key: ConversationKey, *, max_turns: int, max_history_chars: int):
         if not isinstance(key, ConversationKey) or not positive_int(max_turns) or not positive_int(max_history_chars):
@@ -39,7 +96,7 @@ class Conversation:
         self._key = key
         self.max_turns, self.max_history_chars = max_turns, max_history_chars
         self._history: tuple[Message, ...] = ()
-        self._attempted: set[str] = set()
+        self._attempted = _BoundedTurnIds()
         self._turn: HalfDuplexTurn | None = None
         self._pending: dict[str, tuple[LLMRequest, LLMResult | None]] = {}
         self._tool_history: dict[str, tuple[Message, ...]] = {}
@@ -60,12 +117,13 @@ class Conversation:
             raise LLMError(LLMErrorCode.INVALID_INPUT)
         if turn.phase != TurnPhase.PROCESSING or self._turn is not None or turn.turn_id in self._attempted:
             raise LLMError(LLMErrorCode.SESSION_BUSY)
-        if len(self._attempted) >= self.max_turns:
+        reserved = len(transcript.text) + config.max_output_chars
+        if reserved > self.max_history_chars:
             raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
-        # Reserve enough history budget for the complete answer before paying provider.
-        if sum(len(item.text) + sum(len(c.arguments) for c in item.tool_calls)
-               for item in self.history) + len(transcript.text) + config.max_output_chars > self.max_history_chars:
-            raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
+        # Apply sliding window so long sessions trim oldest turns instead of failing.
+        self._history = _trim_history_window(
+            self._history, max_turns=self.max_turns, max_chars=self.max_history_chars - reserved,
+        )
         self._turn = turn
         self._attempted.add(turn.turn_id)
         request = LLMRequest(key, turn.turn_id, transcript.text, prompt, self.history, config)
@@ -81,9 +139,12 @@ class Conversation:
     def stage_tools(self, request, messages):
         if self._pending.get(request.turn_id, (None,))[0] != request:
             raise LLMError(LLMErrorCode.SESSION_BUSY)
-        if sum(len(m.text) + sum(len(c.arguments) for c in m.tool_calls)
-               for m in self.history + messages) + len(request.transcript) + request.config.max_output_chars > self.max_history_chars:
+        reserved = sum(_message_chars(m) for m in messages) + len(request.transcript) + request.config.max_output_chars
+        if reserved > self.max_history_chars:
             raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
+        self._history = _trim_history_window(
+            self._history, max_turns=self.max_turns, max_chars=self.max_history_chars - reserved,
+        )
         self._tool_history[request.turn_id] = messages
 
     def release(self, turn: HalfDuplexTurn, *, interrupted: bool = False) -> None:
@@ -101,6 +162,9 @@ class Conversation:
                                   Message("assistant", "[response interrupted]"))
             elif result is not None:
                 self._history += (Message("user", request.transcript),) + tool_history + (Message("assistant", result.text),)
+            self._history = _trim_history_window(
+                self._history, max_turns=self.max_turns, max_chars=self.max_history_chars,
+            )
         self._turn = None
 
 
@@ -142,16 +206,16 @@ class SentenceOutput:
             self.pending = ""
         return chunks
 
-    def finish(self, complete: bool) -> list[TextChunk]:
+    def finish(self, complete: bool, *, allow_nonterminal: bool = False) -> list[TextChunk]:
         tail = self.pending
         self.pending = ""
         if not tail.strip():
             return []
         # On incomplete/capped generation no unfinished tail can reach TTS.
-        if (not complete or self.complete_sentences_only) and self._ending.search(tail.rstrip()) is None:
+        if (not complete or (self.complete_sentences_only and not allow_nonterminal)) and self._ending.search(tail.rstrip()) is None:
             self.unfinished_tail = True
             return []
-        return [self._append(tail, complete or self._ending.search(tail.rstrip()) is not None)]
+        return [self._append(tail, complete or allow_nonterminal or self._ending.search(tail.rstrip()) is not None)]
 
     def _append(self, text: str, safe: bool) -> TextChunk:
         chunk = TextChunk(len(self.parts), text, safe)
@@ -207,6 +271,7 @@ class LLMRunner:
             stream = adapter.stream(request, context)
             done = None
             calls = []
+            terminal_tool_reply = False
             while True:
                 try:
                     event = await context.run(lambda: anext(stream))
@@ -256,11 +321,15 @@ class LLMRunner:
                                 executed[fingerprint] = value[0]
                             results.append(executed[fingerprint])
                             if executed[fingerprint].get('terminal') and len(calls) > 1:
-                                # A proposal owns the existing pending slot. Do
-                                # not prepare another write behind that consent.
-                                for skipped in calls[len(results):]:
-                                    results.append({'status': 'not_executed', 'terminal': True,
-                                        'reply': 'Hãy hoàn tất yêu cầu đang chờ trước khi xử lý phần tiếp theo.'})
+                                if executed[fingerprint].get('status') == 'workflow_proposal':
+                                    # A proposal owns the existing pending slot. Do
+                                    # not prepare another write behind that consent.
+                                    for skipped in calls[len(results):]:
+                                        results.append({'status': 'not_executed', 'terminal': True,
+                                            'reply': 'Hãy hoàn tất yêu cầu đang chờ trước khi xử lý phần tiếp theo.'})
+                                else:
+                                    for skipped in calls[len(results):]:
+                                        results.append({'status': 'not_executed', 'terminal': True, 'reply': ''})
                                 break
                         tool_ids.update(call.id for call in calls)
                         tool_history += (Message('assistant', '', tool_calls=tuple(calls)),) + tuple(
@@ -269,6 +338,7 @@ class LLMRunner:
                         conversation.stage_tools(base_request, tool_history)
                         if any(value.get('terminal') for value in results):
                             # Only the workflow may voice a proposal/uncertain write result.
+                            terminal_tool_reply = True
                             for chunk in output.push(' '.join(value['reply'] for value in results)):
                                 native_chunks.append(chunk)
                             done = ProviderDone(True, 'completed', done.usage)
@@ -287,7 +357,7 @@ class LLMRunner:
                     raise LLMError(LLMErrorCode.INVALID_STREAM)
             if done is None:
                 raise LLMError(LLMErrorCode.INVALID_STREAM)
-            for chunk in output.finish(done.complete):
+            for chunk in output.finish(done.complete, allow_nonterminal=terminal_tool_reply):
                 if tools:
                     native_chunks.append(chunk)
                 else:

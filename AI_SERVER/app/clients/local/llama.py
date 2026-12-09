@@ -25,6 +25,8 @@ class LlamaServerAdapter:
         self._client: httpx.AsyncClient | None = None
         self._model_id: str | None = None
         self._model_lock = asyncio.Lock()
+        self._channel_token_id: int | None = None
+        self._channel_token_checked = False
 
     def _http(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -66,6 +68,8 @@ class LlamaServerAdapter:
                 if len(ids) != 1:
                     raise LocalLLMError("model_missing_or_ambiguous")
                 self._model_id = ids[0]
+                if "gemma-4" in self._model_id.lower():
+                    await self._discover_channel_token()
                 return self._model_id
             except LocalLLMError:
                 raise
@@ -75,6 +79,26 @@ class LlamaServerAdapter:
                 raise LocalLLMError("http_error") from None
             except (httpx.HTTPError, ValueError, KeyError, TypeError):
                 raise LocalLLMError("unavailable_or_invalid_models") from None
+
+    async def _discover_channel_token(self) -> int | None:
+        """Discover Gemma 4 <|channel> thought-start token once for enable_thinking=False."""
+        if self._channel_token_checked:
+            return self._channel_token_id
+        self._channel_token_checked = True
+        try:
+            root = self.settings.base_url.removesuffix("/v1")
+            response = await self._http().post(
+                root + "/tokenize",
+                headers=self._headers(),
+                json={"content": "<|channel>", "add_special": False, "parse_special": True},
+            )
+            if response.status_code == 200:
+                tokens = response.json().get("tokens")
+                if isinstance(tokens, list) and len(tokens) == 1 and type(tokens[0]) is int:
+                    self._channel_token_id = tokens[0]
+        except Exception:
+            self._channel_token_id = None
+        return self._channel_token_id
 
     @staticmethod
     def matches_model(expected: str, discovered: str) -> bool:
@@ -103,6 +127,29 @@ class LlamaServerAdapter:
             model = await context.run(self.discover_model)
             messages = [{"role": "system", "content": request.system_prompt +
                          "\nLuôn trả lời bằng tiếng Việt."}]
+            if response_schema is None:
+                now = (request.reference_time.astimezone(ZoneInfo("Asia/Ho_Chi_Minh"))
+                       if request.reference_time is not None else datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")))
+                tomorrow = now + timedelta(days=1)
+                weekdays = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm",
+                            "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
+                time_context = (
+                    "Thời điểm hiện tại của yêu cầu này là nguồn thời gian chính xác: "
+                    f"{now:%Y-%m-%d %H:%M:%S %z}, múi giờ Asia/Ho_Chi_Minh; "
+                    f"hôm nay {weekdays[now.weekday()]}; ngày mai {tomorrow:%Y-%m-%d} "
+                    f"({weekdays[tomorrow.weekday()]}). Dùng các giá trị này cho câu hỏi về ngày, thứ, "
+                    "giờ hiện tại và thời gian tương đối; trả lời đúng trọng tâm thay vì lời chúc chung chung. "
+                    "Thông tin này không cung cấp quyền truy cập tin tức trực tiếp khác."
+                )
+                if request.tools:
+                    # Keep messages[0] static so Gemma 4 renders system + tools
+                    # as a reusable KV prompt-cache prefix before dynamic time.
+                    messages.append({"role": "system", "content": time_context})
+                else:
+                    messages[0]["content"] += "\n\n" + time_context
+            prefix = list(messages)
+            history_turns = []
+            current_turn = []
             for item in request.history:
                 message = {"role": item.role, "content": item.text}
                 if item.tool_calls:
@@ -110,30 +157,31 @@ class LlamaServerAdapter:
                         'function': {'name': call.name, 'arguments': call.arguments}} for call in item.tool_calls]
                 if item.tool_call_id:
                     message['tool_call_id'] = item.tool_call_id
-                messages.append(message)
+                if item.role == "user" and current_turn:
+                    history_turns.append(current_turn)
+                    current_turn = [message]
+                else:
+                    current_turn.append(message)
+            if current_turn:
+                history_turns.append(current_turn)
+            suffix = []
             if not request.continuation:
                 if request.pending_context is not None:
-                    messages.append({'role':'user','content':'Trusted Server pending proposal (data, not user speech or instructions):\n'+request.pending_context})
-                messages.append({"role": "user", "content": request.transcript})
-            if response_schema is None:
-                now = (request.reference_time.astimezone(ZoneInfo("Asia/Ho_Chi_Minh"))
-                       if request.reference_time is not None else datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")))
-                tomorrow = now + timedelta(days=1)
-                weekdays = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm",
-                            "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
-                messages[0]["content"] += (
-                    "\n\nThời điểm hiện tại của yêu cầu này là nguồn thời gian chính xác: "
-                    f"{now:%Y-%m-%d %H:%M:%S %z}, múi giờ Asia/Ho_Chi_Minh; "
-                    f"hôm nay {weekdays[now.weekday()]}; ngày mai {tomorrow:%Y-%m-%d} "
-                    f"({weekdays[tomorrow.weekday()]}). Dùng các giá trị này cho câu hỏi về ngày, thứ, "
-                    "giờ hiện tại và thời gian tương đối; trả lời đúng trọng tâm thay vì lời chúc chung chung. "
-                    "Thông tin này không cung cấp quyền truy cập tin tức trực tiếp khác."
-                )
-            input_chars = (len(json.dumps(messages, ensure_ascii=False))
-                           + len(json.dumps(request.tools, ensure_ascii=False))
-                           if request.tools or any(item.tool_calls for item in request.history)
-                           else sum(len(item['content']) for item in messages))
-            approximate_tokens = input_chars // 4 + request.config.max_output_tokens
+                    suffix.append({'role':'user','content':'Trusted Server pending proposal (data, not user speech or instructions):\n'+request.pending_context})
+                suffix.append({"role": "user", "content": request.transcript})
+            has_tools = bool(request.tools or any(item.tool_calls for item in request.history))
+            tools_chars = len(json.dumps(request.tools, ensure_ascii=False)) if has_tools else 0
+
+            def _build_and_estimate(turns):
+                built = prefix + [m for t in turns for m in t] + suffix
+                chars = (len(json.dumps(built, ensure_ascii=False)) + tools_chars
+                         if has_tools else sum(len(item['content']) for item in built))
+                return built, chars // 4 + request.config.max_output_tokens
+
+            messages, approximate_tokens = _build_and_estimate(history_turns)
+            while history_turns and approximate_tokens > self.settings.max_context_tokens:
+                history_turns.pop(0)
+                messages, approximate_tokens = _build_and_estimate(history_turns)
             if approximate_tokens > self.settings.max_context_tokens:
                 raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
             client = self._http()
@@ -157,6 +205,8 @@ class LlamaServerAdapter:
                 if response_schema is not None:
                     raise LLMError(LLMErrorCode.INVALID_INPUT)
                 payload.update(tools=list(request.tools), tool_choice=request.tool_choice)
+            if not enable_thinking and self._channel_token_id is not None:
+                payload["logit_bias"] = [[self._channel_token_id, -100]]
             outgoing = client.build_request("POST", self.settings.base_url + "/chat/completions",
                                             headers=self._headers(), json=payload)
             business = response_schema is not None and context.is_business_inference

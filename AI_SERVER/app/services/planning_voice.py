@@ -100,7 +100,10 @@ class PlanningVoiceFlow:
             plans=(result.data or {}).get('plans',[])
             target=reference
             if referenced_id:plans=[p for p in plans if str(p.get('id'))==referenced_id]
-            elif target:plans=[p for p in plans if self.calendar._fold(p.get('title',''))==self.calendar._fold(target)]
+            elif target:
+                norm_plan = lambda s: re.sub(r'^ke hoach\s+', '', self.calendar._fold(s)).strip()
+                t_norm = norm_plan(target)
+                plans = [p for p in plans if norm_plan(p.get('title', '')) == t_norm]
             status=metadata.get('status')
             if status:plans=[p for p in plans if p.get('status')==status]
             else:plans=[p for p in plans if p.get('status')!='cancelled']
@@ -169,6 +172,8 @@ class PlanningVoiceFlow:
             return 'Phiên này chưa có quyền thay đổi kế hoạch.'
         entities=operation.entities
         if not reference:return 'Bạn muốn thao tác với kế hoạch nào?'
+        if not referenced_id:
+            reference=re.sub(r'^(?:kế\s+hoạch|ke\s+hoach)\s+','',reference.strip(' "“”'),flags=re.I).strip() or reference
         if self.calendar.has_task_draft(tool_context):return 'Bạn hãy xử lý đề xuất kế hoạch đang chờ trước.'
         fields={'reference':reference}
         if referenced_id:fields['plan_id']=referenced_id
@@ -191,12 +196,13 @@ class PlanningVoiceFlow:
                 return await self.calendar.start_saved_plan_update(operation.source_text,tool_context,adapter,context,
                     operation=operation,planning_engine=self.engine,
                     **({'verified_target':{'id':referenced_id,'title':reference}} if referenced_id else {}))
-            fields.update({k:v for k,v in (('title',entities.title),('description',entities.content)) if v is not None})
+            if not metadata.get('session_number'):
+                fields.update({k:v for k,v in (('title',entities.title),('description',entities.content)) if v is not None})
             if metadata.get('session_number'):
-                if not entities.start or not entities.end:return 'Bạn hãy nêu ngày và cả giờ bắt đầu, kết thúc của buổi cần dời.'
                 raw=operation.source_text
                 parsed=self.calendar._parse(raw,partial=True,operation='update')
                 if not all(parsed.get(k) for k in ('date','starts_at','ends_at')):
+                    if not entities.start or not entities.end:return 'Bạn hãy nêu ngày và cả giờ bắt đầu, kết thúc của buổi cần dời.'
                     return 'Ngày giờ của buổi cần dời chưa rõ.'
                 fields.update(session_number=metadata['session_number'],starts_at=parsed['starts_at'],ends_at=parsed['ends_at'])
             else:
@@ -215,7 +221,13 @@ class PlanningVoiceFlow:
                 if reason:return reason
                 fields.update(total_sessions=entities.session_count,additional_sessions=list(slots),
                     remove_session_ids=list(removed),source_version=snapshot['version'])
-            if len(fields)==1:return 'Bạn muốn thay đổi tên, deadline hay lịch thực hiện nào?'
+            if len(fields)==1:
+                fallback=await self.calendar.start_saved_plan_update(
+                    operation.source_text,tool_context,adapter,context,
+                    operation=None,planning_engine=self.engine,
+                    **({'verified_target':{'id':referenced_id,'title':reference}} if referenced_id else {}))
+                if fallback is not None:return fallback
+                return 'Bạn muốn thay đổi tên, deadline hay lịch thực hiện nào?'
         draft={'created':self.calendar._now(),'saved_plan':fields}
         self.calendar._task_drafts[self.calendar._key(tool_context)]=draft
         return await self.calendar._prepare_saved_plan(draft,tool_context,adapter,context,planning_engine=self.engine)
@@ -317,8 +329,10 @@ class PlanningVoiceFlow:
         new = proposal is not None or activated_planning(normalized)
         if (self.engine._saved is not None and not new and not other_pending
                 and planning_control(text) == ConfirmationKind.CONFIRM):
-            return f'Đã lưu kế hoạch. Mã kế hoạch là {self.engine._saved}.'
-        if proposal is not None and pending:
+            saved_id = self.engine._saved
+            self.engine._saved = None
+            return f'Đã lưu kế hoạch. Mã kế hoạch là {saved_id}.'
+        if proposal is not None and pending and not draft.allocation.missing:
             return 'Phiên đang có bản nháp kế hoạch. Hãy giữ hoặc hủy bản nháp trước khi lập kế hoạch mới.'
         if not pending and not new and _EXPLICIT_SAVE.search(normalized) and (
                 planning_control(text) == ConfirmationKind.CONFIRM):

@@ -39,7 +39,17 @@ def test_proven_create_wire_and_real_fragments_remain_compatible():
             tools=tuple(wire['tools']), reference_time=datetime.fromisoformat('2026-12-05T03:17:10+07:00'))
         try:
             events = [event async for event in adapter.stream(request, AudioContext(deadline=None))]
-            assert seen == [wire]
+            assert len(seen) == 1
+            actual = seen[0]
+            assert {k: v for k, v in actual.items() if k != 'messages'} == {
+                k: v for k, v in wire.items() if k != 'messages'
+            }
+            # 31L.11A.2: dynamic time context is placed in messages[1] so Gemma 4's
+            # template keeps system + tools as a static KV-cache prefix while
+            # preserving the exact same system prompt and time text.
+            assert [m['role'] for m in actual['messages']] == ['system', 'system', 'user']
+            assert actual['messages'][0]['content'] + '\n\n' + actual['messages'][1]['content'] == wire['messages'][0]['content']
+            assert actual['messages'][2] == wire['messages'][1]
             calls = [event.call for event in events if isinstance(event, ProviderToolCall)]
             assert [{'name':call.name,'arguments':call.arguments} for call in calls] == record['assembled_calls']
             assert isinstance(events[-1], ProviderDone) and events[-1].reason == 'tool_calls'

@@ -3,6 +3,7 @@ import asyncio
 import ipaddress
 import json
 import logging
+import os
 import time
 
 import httpx
@@ -17,6 +18,24 @@ from app.core.logging import get_logger, log_event
 PUBLIC_HOST = "desktop-m27leua.tail022082.ts.net"
 PUBLIC_ORIGIN = "https://" + PUBLIC_HOST
 logger = get_logger("gateway")
+
+
+def _upstream_http_origin() -> str:
+    return os.getenv("AI_SERVER_LOCAL_URL", "http://127.0.0.1:8002").rstrip("/")
+
+
+def _upstream_ws_url() -> str:
+    configured = os.getenv("AI_SERVER_LOCAL_WS_URL", "").strip()
+    if configured:
+        return configured
+    http_origin = _upstream_http_origin()
+    if http_origin.startswith("https://"):
+        ws_origin = "wss://" + http_origin[len("https://"):]
+    elif http_origin.startswith("http://"):
+        ws_origin = "ws://" + http_origin[len("http://"):]
+    else:
+        ws_origin = "ws://127.0.0.1:8002"
+    return ws_origin + "/ws/robot"
 
 
 class RobotGateway:
@@ -46,7 +65,7 @@ class RobotGateway:
             if len(keys) == 1 and len(keys[0]) == 48:
                 try:
                     async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
-                        response = await client.get("http://127.0.0.1:8002/internal/robot/reminder-audio",
+                        response = await client.get(_upstream_http_origin() + "/internal/robot/reminder-audio",
                                                     headers={"X-AIVA-Notify-Key": keys[0].decode("ascii")})
                     if response.status_code == 200 and len(response.content) <= 500_000:
                         status, body = 200, response.content
@@ -127,7 +146,7 @@ class RobotGateway:
         peer_disconnected = False
         try:
             async with httpx.AsyncClient(timeout=10, trust_env=False) as client:
-                ready = await client.get("http://127.0.0.1:8002/ready")
+                ready = await client.get(_upstream_http_origin() + "/ready")
                 body = ready.json() if ready.status_code == 200 else {}
                 if (ready.status_code != 200 or body.get("runtime") != "local"
                         or body.get("voice") != "READY"):
@@ -139,7 +158,7 @@ class RobotGateway:
                          for key, value in scope["headers"]
                          if key.lower() in (b"device-uid", b"device-credential",
                                             b"protocol-version", b"device-id", b"client-id")]
-            async with connect("ws://127.0.0.1:8002/ws/robot",
+            async with connect(_upstream_ws_url(),
                     additional_headers=forwarded, proxy=None, compression=None,
                     max_size=4096, max_queue=16, ping_interval=20, ping_timeout=20) as upstream:
                 await send({"type": "websocket.accept"})

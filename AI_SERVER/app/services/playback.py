@@ -24,6 +24,7 @@ from app.clients.local.voice import normalize_text_for_speech
 
 logger = get_logger("playback")
 from app.services.tts import AudioOutput, TTSAdapter
+from app.services.llm import _BoundedTurnIds
 from app.services.turn_input import HalfDuplexTurn, TurnPhase
 
 _UNSPEAKABLE = re.compile(r'[{}\[\]]|```|<\s*/?\s*[\w|]|\|>')
@@ -108,7 +109,7 @@ class PlaybackScheduler:
             raise TTSError(TTSErrorCode.INVALID_INPUT)
         self.key, self.limits = key, limits
         self._busy = False
-        self._attempted: set[str] = set()
+        self._attempted = _BoundedTurnIds()
         self.queue: AudioQueue | None = None
         self.scope: PlaybackScope | None = None
         self.coalesce_segments = False
@@ -121,8 +122,6 @@ class PlaybackScheduler:
             raise TTSError(TTSErrorCode.INVALID_INPUT)
         if self._busy or turn.turn_id in self._attempted or turn.phase != TurnPhase.PROCESSING:
             raise TTSError(TTSErrorCode.SESSION_BUSY)
-        if len(self._attempted) >= self.limits.max_turns:
-            raise TTSError(TTSErrorCode.LIMIT)
         scope = PlaybackScope(key, turn.turn_id, uuid4().hex)
         queue = AudioQueue(self.limits)
         context = turn.audio.context

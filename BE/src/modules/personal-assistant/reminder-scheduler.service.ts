@@ -10,12 +10,17 @@ export class ReminderSchedulerService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly repo: PersonalAssistantRepository) {}
 
   onModuleInit(): void {
-    if (process.env.NODE_ENV === 'test' || process.env.REMINDER_SCHEDULER_DISABLED === 'true') {
+    if (
+      (process.env.NODE_ENV === 'test' && process.env.REMINDER_SCHEDULER_ENABLED !== 'true') ||
+      process.env.REMINDER_SCHEDULER_DISABLED === 'true'
+    ) {
       return;
     }
+    const configuredMs = Number(process.env.REMINDER_SCHEDULER_INTERVAL_MS ?? '30000');
+    const intervalMs = Number.isFinite(configuredMs) && configuredMs >= 1000 ? Math.floor(configuredMs) : 30_000;
     this.timer = setInterval(() => {
       void this.tick();
-    }, 30_000);
+    }, intervalMs);
     this.timer.unref();
     // Run an initial sweep shortly after startup so overdue reminders after restart are processed.
     const initial = setTimeout(() => {
@@ -37,6 +42,7 @@ export class ReminderSchedulerService implements OnModuleInit, OnModuleDestroy {
     }
     this.running = true;
     try {
+      await this.repo.sweepTaskAlerts(new Date());
       return await this.repo.processDueWebReminders(limit);
     } catch (error) {
       this.logger.warn(

@@ -135,7 +135,11 @@ async def robot(ws: WebSocket):
         log_event(logger, logging.INFO, "robot.ws.session_opened", "Robot session accepted",
                   session_id=session_id)
         if execution_runtime == "local":
-            orch, codec, llm, output = create_local_robot(state, ws, session, session_id, version)
+            orch, codec, llm, output = create_local_robot(
+                state, ws, session, session_id, version,
+                enable_native_tools=os.getenv("LOCAL_NATIVE_TOOLS_ENABLED", "true").lower() == "true",
+                native_tool_choice=os.getenv("LOCAL_NATIVE_TOOL_CHOICE", "required"),
+            )
         else:
             orch, codec, llm, output = create_live_robot(state, ws, session, session_id, version)
         framing = FramingConfig(version, 4096-framing_header(version))

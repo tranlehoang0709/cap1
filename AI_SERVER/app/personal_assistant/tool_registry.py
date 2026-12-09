@@ -186,6 +186,26 @@ _NATIVE_CONVERSATION = {
 }
 
 
+def guard_general_chat_business_claim(text: str) -> str:
+    """Prevent General Chat from claiming a business mutation without tool execution."""
+    import re
+    from app.personal_assistant.confirmation import normalize_confirmation
+    folded = normalize_confirmation(text)
+    if re.search(
+        r'\b(?:'
+        r'(?:toi )?da (?:luu|tao|cap nhat|doi|sua|xoa|huy|dat|tat|ghi nho) '
+        r'(?:lich|su kien|nhac nho|ke hoach|so thich|thoi quen|thong tin|buoi|chuoi)|'
+        r'toi se nhac (?:ban|anh|chi|em|chu|bac)|'
+        r'da dat nhac nho|'
+        r'da luu (?:lich|ke hoach|nhac nho|thong tin)|'
+        r'da cap nhat (?:lich|ke hoach|nhac nho|thong tin)'
+        r')\b',
+        folded,
+    ):
+        return 'Tôi chưa thực hiện thay đổi dữ liệu nào. Bạn hãy nói rõ yêu cầu lịch, nhắc nhở, ghi nhớ hoặc kế hoạch để tôi xử lý và xác nhận.'
+    return text
+
+
 def native_conversation_result(call, *, enabled=False):
     """Terminal dialogue choices inside the shared Registry, without execution rights."""
     if call.name not in _NATIVE_CONVERSATION:
@@ -200,6 +220,8 @@ def native_conversation_result(call, *, enabled=False):
     reply = Reply.model_validate(json.loads(call.arguments)).text
     if not reply.strip():
         raise ValueError('Empty conversation response')
+    if call.name == 'conversation_reply':
+        reply = guard_general_chat_business_claim(reply)
     return {'status': call.name, 'reply': reply, 'terminal': True, 'mutated': False}
 
 
@@ -275,11 +297,15 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
             args['planning'] = {'type': 'object', 'properties': {
                 'planning_type': {'type': 'string', 'enum': list(details['properties']['planning_type']['enum'])},
                 'required_period': {'type': 'string', 'enum': ['MORNING', 'NOON', 'AFTERNOON', 'EVENING'],
-                    'description': 'Only for an explicit restriction to morning/noon/afternoon/evening. Not a date range.'},
+                    'description': 'Only for an explicit hard restriction ("chỉ buổi ..."). Omit for soft preferences.'},
                 'required_period_evidence': {'type': 'string', 'maxLength': 150,
-                    'description': 'Quote the complete user restriction, including only/must/negation.'}},
+                    'description': 'Quote the complete user restriction, including only/must/negation.'},
+                'wake_evidence': {'type': 'string', 'maxLength': 120,
+                    'description': 'Exact user words stating wake-up time (e.g. "thức dậy lúc 7 giờ"), only if stated.'},
+                'sleep_evidence': {'type': 'string', 'maxLength': 120,
+                    'description': 'Exact user words stating bedtime (e.g. "đi ngủ lúc 23 giờ"), only if stated.'}},
                 'required': ['planning_type'], 'additionalProperties': False}
-            description += '. Build a multi-session plan with the existing scheduling engine, not a single or recurring Calendar event. Only include facts supplied by the user; omit unknown fields so the Server collects them. start/end/deadline contain original raw date words, never invented dates. session_count is total; sessions_per_week is frequency. planning describes quoted scheduling constraints; no IDs.'
+            description += '. Build a multi-session study/work plan ("lập kế hoạch", "lên kế hoạch") with the scheduling engine — NEVER use for recurring Calendar events ("tạo lịch ... hàng tuần"). Call immediately even when only the goal/topic is given so Server opens a multi-turn draft instead of clarify_request. Only include facts supplied by the user; omit unknown fields and never invent start/end dates. session_count is total; sessions_per_week is frequency. planning describes quoted scheduling constraints; no IDs.'
         if name in ('plan_update_proposal','plan_delete_proposal'):
             args['scope_text']={'type':'string','maxLength':255,'description':'Quote affected scope: one session, outstanding work or entire plan. Omit if unclear.'}
             args['session_number']={'type':'integer','minimum':1,'maximum':365}
@@ -287,7 +313,10 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
             if name=='plan_delete_proposal':
                 args['cancel_scope']={'type':'string','enum':['remaining','session'],
                     'description':'remaining cancels only outstanding work and preserves completed history; session cancels one verified numbered session. Must include quoted scope_text. Omit if scope is unclear.'}
-            description += '. Resolve the owned saved plan, prepare before/after proposal only. Preserve completed work and all unchanged fields. Use scope_text for one session vs remaining plan; never guess scope.'
+            if name=='plan_update_proposal':
+                description += '. Resolve the owned saved PA-06 study/work plan ("kế hoạch"), prepare before/after proposal only — NEVER use for Calendar events or recurring Calendar series ("chuỗi lịch"), use event_update_proposal instead. Preserve completed work and all unchanged fields. Use scope_text for one session vs remaining plan; never guess scope.'
+            else:
+                description += '. Resolve the owned saved plan, prepare before/after proposal only. Preserve completed work and all unchanged fields. Use scope_text for one session vs remaining plan; never guess scope.'
         if name in ('event_update_proposal','event_delete_proposal'):
             from app.personal_assistant.schema import UpdateSelector, UpdateChanges
             args = {'target_selector': UpdateSelector.model_json_schema(),
@@ -298,10 +327,12 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
             if name == 'event_update_proposal':
                 args['changes'] = UpdateChanges.model_json_schema()
                 required.append('changes')
-                description += ' changes contains only requested NEW values; scope_text specifies one occurrence or the whole series. Omit unchanged fields. Server resolves time and asks for missing data.'
+                description += ' changes contains only requested NEW values; scope_text specifies one occurrence or the whole series (also use for recurring Calendar series updates, not plan_update_proposal). Omit unchanged or empty fields. Server resolves time and asks for missing data.'
             else:
                 args.update(occurrence_scope={'type':'string','enum':['single','series']},
                             scope_text={'type':'string','maxLength':255,'description':'Exact user words specifying occurrence scope. Omit scope when unclear; Server asks.'})
+        if name == 'event_create_proposal':
+            description += '. Create a single Calendar event or a recurring daily/weekly Calendar series ("tạo lịch ... hàng tuần/hằng tuần ... tổng cộng N buổi") at user-specified dates and times, not a Planning schedule. NEVER use when the user asks to set/create/update/toggle a reminder (e.g. "đặt nhắc nhở lịch ...", "tạo nhắc nhở ...", "nhắc trước X phút"); ALWAYS call reminder_update_proposal for any reminder request. Call even on the first turn when only title/date is given so Server opens a multi-turn draft; keep original date/time and recurrence evidence in period_text and omit unknown values.'
         if name == 'task_progress_query':
             # Without a task selector the shared PA-12 handler lists plans;
             # that is not a valid answer about a particular task's progress.
@@ -309,14 +340,19 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
             required = ['target_query']
         if name == 'memory_create_proposal':
             required = ['content']
+            description += '. Use category personal_information for name, residence, or education/major; preference for likes; habit for routines.'
         if name == 'memory_update_proposal':
             # Require the replacement/addition value as user-grounded evidence.
             required = ['target_query', 'content']
-            description += '. Update only personal information, addressing, or habits. Preferences do not support UPDATE; delete the exact preference and create a separate new one.'
+            args['category'] = {**args['category'], 'enum': [category for category in args['category']['enum'] if category != 'preference']}
+            description += '. Update only personal_information (including residence/education), addressing, or habits. Preferences do not support UPDATE; delete the exact preference and create a separate new one. For residence changes use category personal_information, not addressing.'
         if name == 'memory_delete_proposal':
             # Delete always starts from a descriptive target; IDs remain server-owned.
             required = ['target_query']
             description += '. For a preference the user no longer likes, propose DELETE of that exact preference; do not update it or infer a replacement. Keep the existing target-resolution and confirmation flow.'
+        if name == 'reminder_update_proposal':
+            required = ['target_query']
+            description += '. Create/enable ("đặt nhắc nhở"), update advance time ("đổi nhắc nhở sang trước N phút"), or disable/delete ("tắt/xóa nhắc nhở") a reminder for an existing Calendar event. Quote the event name/date verbatim in target_query; omit reminder_offset_minutes when disabling or deleting.'
         if action != 'query':
             description += '. Prepare a proposal only. Server asks for consent/confirmation before writing.'
         tools.append({'type': 'function', 'function': {'name': name, 'description': description,
@@ -357,7 +393,7 @@ def native_pending_turn(call, request, snapshot):
     from typing import Literal
     from pydantic import BaseModel, ConfigDict, Field
     from app.personal_assistant.dialogue import RecoveryTurn
-    from app.personal_assistant.understanding import quoted_span
+    from app.personal_assistant.understanding import quoted_span, UnderstandingError
     from app.personal_assistant.confirmation import has_explicit_question_or_conditional_form
     from app.personal_assistant.semantic_roles import evidence_is_quoted
     from app.personal_assistant.confirmation import classify_confirmation, ConfirmationKind
@@ -396,20 +432,61 @@ def native_pending_turn(call, request, snapshot):
         if snapshot.get('domain')!='planning' or args.kind not in ('correct','supplement'):
             raise ValueError('Planning patch requires the current Planning draft')
         from app.models.llm import NativeToolCall
+        pa = dict(args.planning_arguments)
+        _plan_subkeys = ('planning_type', 'required_period', 'required_period_evidence',
+                         'sleep_evidence', 'wake_evidence', 'allowed_weekdays',
+                         'frequency_per_week', 'session_duration_minutes', 'preferred_start_clock')
+        moved = {k: pa.pop(k) for k in _plan_subkeys if k in pa}
+        if moved:
+            nested = dict(pa.get('planning') or {}) if isinstance(pa.get('planning'), dict) else {}
+            nested.update(moved)
+            pa['planning'] = nested
         allowed={_NATIVE['plan_create_proposal'][0]}
-        analysis=native_tool_analysis(NativeToolCall(call.id,'plan_create_proposal',json.dumps(args.planning_arguments)),
-            request,allowed,proposals=True,controls=True)
-        turn.operations=analysis.operations
-    if (args.title is not None and args.title.casefold()==str(snapshot.get('fields',{}).get('title','')).casefold()
+        try:
+            analysis=native_tool_analysis(NativeToolCall(call.id,'plan_create_proposal',json.dumps(pa)),
+                request,allowed,proposals=True,controls=True)
+            turn.operations=analysis.operations
+        except (ValueError, UnderstandingError):
+            turn.operations=()
+            patch = {}
+            for k in ('session_count', 'duration_minutes'):
+                if isinstance(pa.get(k), int) and str(pa[k]) in request.transcript:
+                    patch[k] = pa[k]
+            if isinstance(pa.get('planning'), dict):
+                p_clean = {}
+                for pk, pv in pa['planning'].items():
+                    if isinstance(pv, str) and pk.endswith('_evidence'):
+                        try:
+                            p_clean[pk] = quoted_span(pv, request.transcript)
+                        except UnderstandingError:
+                            pass
+                    elif pk in ('planning_type', 'required_period', 'allowed_weekdays', 'frequency_per_week', 'session_duration_minutes', 'preferred_start_clock'):
+                        p_clean[pk] = pv
+                if p_clean:
+                    patch['planning'] = p_clean
+            if patch:
+                turn._planning_patch = patch
+    if (args.title is not None
+            and args.title.casefold() in {
+                str(snapshot.get('fields',{}).get('title','')).casefold(),
+                str(snapshot.get('fields',{}).get('goal','')).casefold(),
+            }
             and args.title.casefold() not in request.transcript.casefold()):
         args.title=None  # Unchanged verified draft fact, not a newly supplied edit.
     for field in ('title','period_text'):
         value=getattr(args,field)
         if value is not None:
-            quote=quoted_span(value,request.transcript)
-            if quote.casefold()!=value.casefold():raise ValueError('Ungrounded pending patch')
-            if field=='title':turn.entities.title=quote
-            else:turn.entities.start=Temporal(raw=quote)
+            try:
+                quote=quoted_span(value,request.transcript)
+                if quote.casefold()!=value.casefold():raise ValueError('Ungrounded pending patch')
+                if field=='title':turn.entities.title=quote
+                else:turn.entities.start=Temporal(raw=quote)
+            except (ValueError, UnderstandingError):
+                if (args.kind in ('correct', 'supplement')
+                        and snapshot.get('domain') == 'planning'
+                        and (turn.operations or getattr(turn, '_planning_patch', None) or args.evidence)):
+                    continue
+                raise
     return turn
 
 
@@ -420,15 +497,127 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
     from zoneinfo import ZoneInfo
     from app.personal_assistant.schema import Entities, Temporal, Operation, Interpretation, MemoryUnderstanding
     from app.personal_assistant.understanding import guard, quoted_span, UnderstandingError
-    from app.personal_assistant.semantic_roles import grounded_native_value
+    from app.personal_assistant.semantic_roles import grounded_native_value, grounded_semantic_span, grounded_selector_span
     definition = next((t for t in native_tool_definitions(allowed_tools, proposals=proposals, controls=controls)
                        if t['function']['name'] == call.name), None)
     if definition is None:
         raise ValueError('Tool is not authorized for this session')
     args = json.loads(call.arguments)
+    import re as _re
     permitted = definition['function']['parameters']['properties']
+    if call.name == 'plan_update_proposal' and ('changes' in args or 'change_details' in args):
+        patch = args.pop('changes', None) or args.pop('change_details')
+        if isinstance(patch, dict) and args.get('session_number'):
+            for alias, field in (('start_text', 'start'), ('end_text', 'end')):
+                if alias in patch:
+                    if field in patch and patch[field] != patch[alias]:
+                        raise ValueError('Conflicting Planning time representations')
+                    patch[field] = patch.pop(alias)
+        mutable = set(permitted) - {'target_query', 'query', 'reference_text'}
+        if (not isinstance(patch, dict) or not patch or set(patch) - mutable
+                or any(key in args and args[key] != value for key, value in patch.items())):
+            raise ValueError('Conflicting or unauthorized Planning patch fields')
+        args.update(patch)
+    if call.name in ('event_update_proposal', 'event_delete_proposal') and 'target_query' in args and 'target_query' not in permitted:
+        if 'reference_text' in permitted and not args.get('reference_text'):
+            args['reference_text'] = args.pop('target_query')
+        else:
+            args.pop('target_query')
     if set(args) - set(permitted):
         raise ValueError('Tool arguments must quote this user turn')
+    if (call.name in ('event_update_proposal', 'event_delete_proposal')
+            and ('target_selector' not in args or args['target_selector'] == {})
+            and (args.get('reference_text') or args.get('scope_text'))):
+        from app.personal_assistant.semantic_roles import extract_calendar_roles, grounded_calendar_title
+        _ref_key = 'reference_text' if args.get('reference_text') else 'scope_text'
+        reference = quoted_span(args[_ref_key], request.transcript)
+        title = grounded_calendar_title(extract_calendar_roles(reference, 'query'), reference)
+        if not title and _ref_key == 'scope_text':
+            stripped = _re.sub(r'^(?:toàn\s+bộ\s+)?(?:chuỗi\s+)?(?:lịch\s+|sự\s+kiện\s+)?', '', reference, flags=_re.I).strip(' .!?,')
+            if stripped:
+                title = stripped
+        if title and call.name == 'event_update_proposal':
+            from app.services.calendar_voice import CalendarVoiceWorkflow
+            split = CalendarVoiceWorkflow()._split_saved_update(request.transcript)
+            if split and title.casefold() not in split[0].casefold():
+                raise ValueError('Replacement value is not an existing-event selector')
+        args['target_selector'] = {'title': title} if title else {}
+        if title and _ref_key == 'reference_text':
+            args.pop('reference_text')
+    if call.name in ('plan_update_proposal', 'plan_delete_proposal', 'planning_query'):
+        if isinstance(args.get('reference_text'), str) and args['reference_text'].strip().isdigit() and args['reference_text'].strip() not in request.transcript:
+            args.pop('reference_text', None)
+        target = args.get('target_query')
+        try:
+            grounded = isinstance(target, str) and quoted_span(target, request.transcript).casefold() == target.casefold()
+        except UnderstandingError:
+            grounded = False
+        if not grounded and isinstance(args.get('query'), str) and not (
+                call.name == 'memory_query' and args.get('category', 'all') == 'all'):
+            try:
+                quote = quoted_span(args['query'], request.transcript)
+                if quote.casefold() == args['query'].casefold() and len(quote) <= 255:
+                    args['target_query'] = quote
+            except UnderstandingError:
+                pass
+    if call.name in ('schedule_query', 'memory_query', 'memory_update_proposal', 'memory_delete_proposal', 'reminder_update_proposal'):
+        from app.services.calendar_voice import CalendarVoiceWorkflow
+        target = args.get('target_query')
+        try:
+            grounded = isinstance(target, str) and quoted_span(target, request.transcript).casefold() == target.casefold()
+        except UnderstandingError:
+            grounded = False
+        if call.name == 'schedule_query' and isinstance(target, str) and CalendarVoiceWorkflow._fold(target) in CalendarVoiceWorkflow._QUERY_CATEGORY_TARGETS:
+            grounded = False
+            args.pop('target_query', None)
+        if call.name in ('memory_update_proposal', 'memory_delete_proposal') and isinstance(target, str):
+            from app.services.voice_memory import _is_generic_category_target
+            if _is_generic_category_target(target, args.get('category', 'all')):
+                grounded = False
+        if call.name == 'memory_query' and args.get('category', 'all') in ('all', 'personal_information', 'addressing'):
+            from app.services.voice_memory import _profile_query_fields
+            fields = _profile_query_fields(request.transcript)
+            if len(fields) == 1 and len(request.transcript) <= 255:
+                if args.get('category') == 'addressing' or not grounded:
+                    args['target_query'] = request.transcript
+                    args['category'] = 'personal_information'
+                    grounded = True
+        if call.name == 'memory_query' and args.get('category') in ('preference', 'habit') and not grounded:
+            from app.services.voice_memory import _is_generic_category_target
+            if _is_generic_category_target(request.transcript, args['category']) and len(request.transcript) <= 255:
+                args['target_query'] = request.transcript
+                grounded = True
+        if not grounded and isinstance(args.get('query'), str) and not (
+                call.name == 'memory_query' and args.get('category', 'all') == 'all'):
+            try:
+                quote = quoted_span(args['query'], request.transcript)
+                if quote.casefold() == args['query'].casefold() and len(quote) <= 255:
+                    if call.name == 'schedule_query':
+                        from app.personal_assistant.semantic_roles import extract_calendar_roles, grounded_calendar_title
+                        quote = grounded_calendar_title(extract_calendar_roles(quote, 'query'), quote)
+                    if quote and CalendarVoiceWorkflow._fold(quote) not in CalendarVoiceWorkflow._QUERY_CATEGORY_TARGETS:
+                        args['target_query'] = quote
+                        grounded = True
+            except UnderstandingError:
+                try:
+                    from app.personal_assistant.semantic_roles import grounded_selector_span
+                    span_src = request.transcript
+                    if call.name == 'memory_update_proposal':
+                        _m_split = _re.split(r'\s+thành\s+', request.transcript, maxsplit=1, flags=_re.I)
+                        if len(_m_split) == 2 and _m_split[0].strip():
+                            span_src = _m_split[0]
+                    quote = grounded_selector_span(args['query'], span_src)
+                    if quote and len(quote) <= 255 and CalendarVoiceWorkflow._fold(quote) not in CalendarVoiceWorkflow._QUERY_CATEGORY_TARGETS:
+                        args['target_query'] = quote
+                        grounded = True
+                except UnderstandingError:
+                    pass
+        if call.name == 'memory_update_proposal' and not grounded and _re.search(r'\s+thành\s+', request.transcript, _re.I):
+            from app.services.voice_memory import _profile_query_fields
+            _left = _re.split(r'\s+thành\s+', request.transcript, maxsplit=1, flags=_re.I)[0].strip()
+            if _left and len(_profile_query_fields(_left)) == 1 and len(_left) <= 255:
+                args['target_query'] = _left
+                grounded = True
     if any(field not in args or args[field] is None or args[field]==''
            for field in definition['function']['parameters']['required']):
         raise ValueError('Missing native tool selector')
@@ -494,11 +683,22 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
             number=args['session_number'];evidence=args.get('session_evidence') or planning.get('scope_text','')
             if not evidence and verified_cancel and verified_cancel.get('session_number')==number:
                 evidence=source
+            if not evidence and call.name == 'plan_update_proposal' and type(number) is int:
+                from app.services.calendar_voice import CalendarVoiceWorkflow
+                if _re.search(rf'\bbuoi (?:thu )?{number}\b', CalendarVoiceWorkflow._fold(source)):
+                    evidence = source
             tokens=evidence.strip().split()
             if type(number) is not int or not 1<=number<=365 or not any(
                     _number(t)==number for t in tokens if t.isdecimal() or t in ('một','hai','ba','bốn','năm','sáu','bảy','tám','chín','mười')):
                 raise ValueError('Ungrounded session number')
             planning['session_number']=number
+        if 'session_number' not in planning and call.name == 'plan_update_proposal':
+            ev = planning.get('session_evidence') or planning.get('scope_text') or source
+            if ev:
+                from app.services.calendar_voice import CalendarVoiceWorkflow
+                m_sess = _re.search(r'\bbuoi (?:thu )?(\d{1,3})\b', CalendarVoiceWorkflow._fold(ev))
+                if m_sess and 1 <= int(m_sess[1]) <= 365 and _re.search(rf'\bbuoi (?:thu )?{int(m_sess[1])}\b', CalendarVoiceWorkflow._fold(source)):
+                    planning['session_number'] = int(m_sess[1])
         if 'cancel_scope' in args:
             if verified_cancel and verified_cancel['cancel_scope']!=args['cancel_scope']:
                 raise ValueError('Planning cancellation scope contradicts user evidence')
@@ -508,10 +708,22 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
             if args['cancel_scope'] not in ('remaining','session') or not planning.get('scope_text'):
                 raise ValueError('Planning cancellation scope needs quoted evidence')
             planning['cancel_scope']=args['cancel_scope']
+        if call.name == 'plan_delete_proposal' and verified_cancel:
+            if 'cancel_scope' not in planning and verified_cancel.get('cancel_scope') in ('remaining', 'session'):
+                planning['cancel_scope'] = verified_cancel['cancel_scope']
+                planning.setdefault('scope_text', source[:255])
+            if 'session_number' not in planning and verified_cancel.get('session_number') is not None:
+                planning['session_number'] = verified_cancel['session_number']
+                planning.setdefault('session_evidence', source[:255])
         if call.name=='plan_create_proposal':
             from app.personal_assistant.planning_semantic import _PlanningDetails,_PERIOD_WORDS
             from app.personal_assistant.confirmation import normalize_confirmation
-            details=dict(args.get('planning',{'planning_type':'date_range'}))
+            details=dict(args.get('planning') or {'planning_type':'date_range'})
+            details.setdefault('planning_type', 'date_range')
+            if 'preferred_period' in details:
+                pp = details.pop('preferred_period')
+                if not args.get('preferred_period') and isinstance(pp, str):
+                    args['preferred_period'] = pp
             period=details.get('required_period')
             if period and period not in _PERIOD_WORDS:
                 period=next((key for key,word in _PERIOD_WORDS.items()
@@ -532,12 +744,36 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
     if call.name in ('event_update_proposal','event_delete_proposal'):
         from app.personal_assistant.schema import UpdateSelector, UpdateChanges, UpdateEntities, CalendarUpdateProposal, CalendarDeleteProposal
         def grounded_fields(model, value):
+            if isinstance(value, dict):
+                value = {k: v for k, v in value.items() if not (isinstance(v, str) and not v.strip())}
             parsed = model.model_validate(value)
-            for field, text in parsed.model_dump(exclude_none=True).items():
+            dumped = parsed.model_dump(exclude_none=True)
+            dropped = set()
+            for field, text in dumped.items():
                 try:
                     quote = quoted_span(text, source)
                     if quote.casefold()!=text.casefold():raise UnderstandingError('Non-contiguous calendar evidence')
                 except UnderstandingError:
+                    if model is UpdateSelector and field == 'title':
+                        try:
+                            quote = grounded_selector_span(text, source)
+                            setattr(parsed, field, quote)
+                            continue
+                        except UnderstandingError:
+                            pass
+                    if model is UpdateSelector and field == 'time_text' and any(
+                            k in dumped for k in ('title', 'date_text')):
+                        dropped.add(field)
+                        continue
+                    if (model is UpdateSelector and field == 'date_text' and 'title' in dumped
+                            and call.name == 'event_delete_proposal' and args.get('occurrence_scope') == 'series'):
+                        dropped.add(field)
+                        continue
+                    if model is UpdateChanges and field == 'end_text' and 'start_text' in dumped:
+                        from app.services.calendar_voice import CalendarVoiceWorkflow
+                        if not CalendarVoiceWorkflow()._parse(source, partial=True).get('ends_at'):
+                            dropped.add(field)
+                            continue
                     if field not in ('start_text','end_text'):raise
                     from app.services.calendar_voice import CalendarVoiceWorkflow
                     import re
@@ -546,11 +782,21 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                     match=re.fullmatch(flow._CLOCK,text,re.I)
                     expected=actual.get('starts_at' if field=='start_text' else 'ends_at')
                     clock=flow._clock_value(*match.groups(),explicit_24h=':' in text) if match else None
-                    if not expected or not clock or expected[11:16]!=f'{clock[0]:02d}:{clock[1]:02d}':raise
-                    # Reordered words alone grant no authority: the shared parser
-                    # has already proved this exact clock against original speech.
-                    grounded_native_value(text,source,independent=True)
-                    quote=text
+                    if not clock:
+                        raise
+                    if expected and expected[11:16]==f'{clock[0]:02d}:{clock[1]:02d}':
+                        grounded_native_value(text,source,independent=True)
+                        quote=text
+                    elif model is UpdateChanges:
+                        src_clocks = [m for m in re.finditer(flow._CLOCK, source, re.I)
+                                      if flow._clock_value(*m.groups(), explicit_24h=':' in m[0]) == clock]
+                        if not src_clocks:
+                            raise
+                        quote = src_clocks[-1][0]
+                        setattr(parsed, field, quote)
+                        continue
+                    else:
+                        raise
                 if quote.casefold() != text.casefold():
                     raise ValueError('Non-contiguous calendar evidence')
                 setattr(parsed, field, quote)
@@ -562,13 +808,40 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                     if len(dates)==1:
                         spans=flow._calendar_temporal_spans(source,dates[0])
                         if len(spans)==1:setattr(parsed,field,source[slice(*spans[0])])
+            if dropped:
+                parsed = model.model_validate({k: v for k, v in parsed.model_dump(exclude_none=True).items() if k not in dropped})
             return parsed
         selector = grounded_fields(UpdateSelector, args.get('target_selector', {}))
+        if call.name == 'event_delete_proposal' and not selector.title:
+            from app.services.calendar_voice import CalendarVoiceWorkflow
+            parsed_del = CalendarVoiceWorkflow()._parse_delete_selector(source)
+            if parsed_del.target_selector.title:
+                selector = UpdateSelector(
+                    title=parsed_del.target_selector.title,
+                    date_text=selector.date_text,
+                    time_text=selector.time_text,
+                )
+        if call.name == 'event_delete_proposal' and selector.date_text:
+            from app.services.calendar_voice import CalendarVoiceWorkflow
+            flow = CalendarVoiceWorkflow()
+            start, _, _ = flow._saved_range(flow._fold(selector.date_text))
+            if start is None:
+                parsed = flow._parse_delete_selector(source)
+                title = parsed.target_selector.title or ''
+                if (parsed.can_lookup and not parsed.target_selector.date_text
+                        and selector.date_text.casefold() in title.casefold()
+                        and (not selector.title or selector.title.casefold() in title.casefold())):
+                    selector.title, selector.date_text = title, None
         reference = args.get('reference_text')
         if reference:
             reference = grounded_fields(UpdateSelector, {'title':reference}).title
         if call.name == 'event_update_proposal':
             changes = grounded_fields(UpdateChanges, args.get('changes', {}))
+            if not changes.scope_text and len(source) <= 255:
+                from app.services.calendar_voice import CalendarVoiceWorkflow
+                _, verified_scope, _ = CalendarVoiceWorkflow._saved_occurrence_scope(source)
+                if verified_scope:
+                    changes.scope_text = source
             if changes.start_text and not changes.end_text:
                 import re
                 from app.services.calendar_voice import CalendarVoiceWorkflow
@@ -585,14 +858,25 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
         else:
             scope = args.get('occurrence_scope')
             evidence = args.get('scope_text')
-            if scope=='single' and not evidence:
-                scope=None  # No user evidence of recurrence scope: workflow must ask if recurring.
+            from app.services.calendar_voice import CalendarVoiceWorkflow
+            _, verified_scope, scope_evidence = CalendarVoiceWorkflow._saved_occurrence_scope(source)
+            if scope is None and verified_scope:
+                scope, evidence = verified_scope, evidence or scope_evidence
+            if scope and not evidence and verified_scope == scope:
+                evidence = scope_evidence
+            if scope == 'single' and not evidence:
+                scope = None  # An unstated occurrence scope must still be clarified.
             if scope:
                 if not evidence: raise ValueError('Occurrence scope needs user evidence')
-                evidence = grounded_fields(UpdateSelector, {'title':evidence}).title
-                from app.services.calendar_voice import CalendarVoiceWorkflow
-                _, verified_scope, _ = CalendarVoiceWorkflow._saved_occurrence_scope(source)
-                if verified_scope != scope: raise ValueError('Unverified occurrence scope')
+                try:
+                    evidence = grounded_fields(UpdateSelector, {'title':evidence}).title
+                except UnderstandingError:
+                    if verified_scope == scope and scope_evidence:
+                        evidence = grounded_fields(UpdateSelector, {'title':scope_evidence}).title
+                    else:
+                        raise
+                if verified_scope is not None and verified_scope != scope: raise ValueError('Unverified occurrence scope')
+                if verified_scope is None: scope = None
             calendar_delete = CalendarDeleteProposal(intent='calendar.delete',scope='single',
                 target_selector=selector,reference=reference,explicit_name=bool(selector.title),
                 explicit_name_evidence=selector.title,action_evidence=source[:255],
@@ -601,6 +885,37 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                     {'field':'target_selector','evidence':source[:255]}])
         fields = ()
     values = {k: args[k] for k in fields if k in args}
+    if call.name == 'plan_create_proposal' and getattr(request, 'history', None):
+        prior_parts = []
+        for m in request.history:
+            if getattr(m, 'role', None) == 'user':
+                mt = getattr(m, 'text', None) or getattr(m, 'content', None)
+                if isinstance(mt, str):
+                    prior_parts.append(mt)
+            elif isinstance(getattr(m, 'user', None), str):
+                prior_parts.append(m.user)
+        prior_user = '\n'.join(prior_parts)
+        if prior_user:
+            for k in ('query', 'title', 'goal', 'target_query', 'start', 'end', 'deadline', 'period_text'):
+                v = args.get(k)
+                if (isinstance(v, str) and v.strip()
+                        and v.casefold() not in source.casefold()
+                        and v.casefold() in prior_user.casefold()):
+                    args.pop(k, None)
+                    values.pop(k, None)
+    if (call.name == 'plan_update_proposal' and not args.get('title')
+            and isinstance(args.get('target_query'), str)
+            and not any(args.get(k) for k in ('start', 'end', 'deadline', 'session_count'))):
+        from app.services.calendar_voice import CalendarVoiceWorkflow
+        if 'doi ten' in CalendarVoiceWorkflow._fold(source) and 'thanh' in CalendarVoiceWorkflow._fold(source):
+            for _cand_key in ('content', 'query'):
+                _cand_val = args.get(_cand_key)
+                if isinstance(_cand_val, str) and _cand_val.casefold() != args['target_query'].casefold():
+                    try:
+                        values['title'] = quoted_span(_cand_val, source)
+                        break
+                    except UnderstandingError:
+                        pass
     if (call.name in ('plan_update_proposal','plan_delete_proposal')
             and not args.get('target_query') and not args.get('reference_text')):
         candidate=args.get('query')
@@ -614,29 +929,175 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
         for field in ('start', 'end', 'deadline'):
             if isinstance(values.get(field), str):
                 value = values[field]
-                if not value.strip() or len(value) > 300 or quoted_span(value, source).casefold() != value.casefold():
+                if not value.strip() or len(value) > 300:
                     raise ValueError('Ungrounded planning date')
-                values[field] = {'raw': value}
+                try:
+                    quote = quoted_span(value, source)
+                    if quote.casefold() != value.casefold():
+                        if field == 'title' and call.name in ('plan_create_proposal', 'plan_update_proposal'):
+                            quote = grounded_semantic_span(value, source)
+                            semantic_grounded = True
+                        elif (field == 'target_query' and call.name in (
+                                'memory_update_proposal', 'memory_delete_proposal',
+                                'event_update_proposal', 'event_delete_proposal',
+                                'plan_create_proposal', 'plan_update_proposal', 'plan_delete_proposal',
+                                'planning_query', 'reminder_update_proposal')):
+                            target_src = source
+                            if call.name == 'memory_update_proposal':
+                                import re as _re_mem
+                                head = _re_mem.split(r'\b(?:thành|sang)\b', source, maxsplit=1, flags=_re_mem.I)[0]
+                                if head.strip():
+                                    target_src = head
+                            try:
+                                quote = grounded_selector_span(value, target_src)
+                            except UnderstandingError:
+                                quote = grounded_selector_span(value, source)
+                            semantic_grounded = True
+                        elif (call.name in ('memory_update_proposal', 'memory_create_proposal') and field == 'content'
+                                and args.get('category') == 'personal_information'):
+                            quote = grounded_selector_span(value, source)
+                            semantic_grounded = True
+                except UnderstandingError:
+                    quote = None
+                if quote and quote.casefold() == value.casefold():
+                    values[field] = {'raw': quote}
+                elif call.name == 'plan_update_proposal' and args.get('session_number') and field in ('start', 'end'):
+                    # Independent quoted date/clock facts are not an authoritative
+                    # rewritten timestamp. Let the existing Calendar parser below
+                    # resolve the complete, uniquely identified user session edit.
+                    grounded_native_value(value, source, independent=True)
+                    values.pop(field)
+                else:
+                    raise ValueError('Ungrounded planning date')
+    if call.name == 'schedule_query' and values.get('target_query'):
+        from app.services.calendar_voice import CalendarVoiceWorkflow
+        from app.personal_assistant.semantic_roles import extract_calendar_roles
+        flow = CalendarVoiceWorkflow()
+        window = flow._pa08_window(flow._fold(source), source)
+        roles = extract_calendar_roles(source, 'query', flow._calendar_temporal_spans(source, window[2]))
+        kinds = {role.role for role in roles.roles}
+        if {'BUSINESS_ACTION', 'OBJECT_TYPE'} <= kinds and not kinds.intersection({
+                'TARGET_ENTITY', 'CONTEXT_REFERENCE', 'AMBIGUITY', 'NEGATION'}):
+            # An evidenced whole-schedule request has no title selector. A
+            # model's redundant category label must not become an event name.
+            values.pop('target_query')
+    if call.name in ('plan_create_proposal', 'plan_update_proposal') and isinstance(values.get('goal'), str):
+        try:
+            values['goal'] = quoted_span(values['goal'], source)
+        except UnderstandingError:
+            values['goal'] = grounded_semantic_span(values['goal'], source)
+    if call.name == 'plan_create_proposal' and 'target_query' in values and values.get('goal'):
+        values.pop('target_query', None)
     for field in ('target_query', 'title', 'content'):
         if field in values:
             value = values[field]
             if not isinstance(value, str) or not value:
                 raise ValueError('Ungrounded field')
+            semantic_grounded = False
             if controls and field == 'title' and call.name == 'event_create_proposal':
                 from app.services.calendar_voice import CalendarVoiceWorkflow
+                from app.personal_assistant.confirmation import normalize_confirmation as _norm_title
+                _cmd_titles = ('tao lich', 'dat lich', 'them lich', 'lap lich', 'lich', 'su kien', 'tao su kien')
+                _cand = args.get('query') if isinstance(args.get('query'), str) and _norm_title(args['query']) not in _cmd_titles else None
                 try:
                     quote = grounded_native_value(value, source, approximate_title=True,
-                        candidate=args.get('query') if isinstance(args.get('query'), str) else None,
+                        candidate=_cand,
                         annotation_validator=CalendarVoiceWorkflow.grounded_clock_annotation)
                 except UnderstandingError as error:
-                    if getattr(error, 'grounded_value', None):
+                    if getattr(error, 'grounded_value', None) and _norm_title(error.grounded_value) not in _cmd_titles:
                         error.grounded_entities = {'title': error.grounded_value}
                     raise
             else:
-                quote = quoted_span(value, source)
-            if quote.casefold() != value.casefold() and not (
+                try:
+                    quote = quoted_span(value, source)
+                    if quote.casefold() != value.casefold():
+                        if field == 'title' and call.name in ('plan_create_proposal', 'plan_update_proposal'):
+                            quote = grounded_semantic_span(value, source)
+                            semantic_grounded = True
+                        elif (field == 'target_query' and call.name in (
+                                'memory_update_proposal', 'memory_delete_proposal',
+                                'event_update_proposal', 'event_delete_proposal',
+                                'plan_create_proposal', 'plan_update_proposal', 'plan_delete_proposal',
+                                'planning_query', 'reminder_update_proposal')):
+                            target_src = source
+                            if call.name == 'memory_update_proposal':
+                                import re as _re_mem
+                                head = _re_mem.split(r'\b(?:thành|sang)\b', source, maxsplit=1, flags=_re_mem.I)[0]
+                                if head.strip():
+                                    target_src = head
+                            try:
+                                quote = grounded_selector_span(value, target_src)
+                            except UnderstandingError:
+                                quote = grounded_selector_span(value, source)
+                            semantic_grounded = True
+                        elif (call.name in ('memory_update_proposal', 'memory_create_proposal') and field == 'content'
+                                and args.get('category') == 'personal_information'):
+                            quote = grounded_selector_span(value, source)
+                            semantic_grounded = True
+                except UnderstandingError:
+                    if (field == 'title' and call.name in ('plan_create_proposal', 'plan_update_proposal')):
+                        try:
+                            quote = grounded_semantic_span(value, source)
+                            semantic_grounded = True
+                        except UnderstandingError:
+                            if call.name == 'plan_create_proposal' and values.get('goal'):
+                                values.pop(field, None)
+                                continue
+                            raise
+                    elif (field == 'target_query' and call.name in (
+                            'memory_update_proposal', 'memory_delete_proposal',
+                            'event_update_proposal', 'event_delete_proposal',
+                            'plan_create_proposal', 'plan_update_proposal', 'plan_delete_proposal',
+                            'planning_query', 'reminder_update_proposal')):
+                        target_src = source
+                        if call.name == 'memory_update_proposal':
+                            import re as _re_mem
+                            head = _re_mem.split(r'\b(?:thành|sang)\b', source, maxsplit=1, flags=_re_mem.I)[0]
+                            if head.strip():
+                                target_src = head
+                        try:
+                            quote = grounded_selector_span(value, target_src)
+                        except UnderstandingError:
+                            quote = grounded_selector_span(value, source)
+                        semantic_grounded = True
+                    elif (call.name in ('memory_update_proposal', 'memory_create_proposal') and field == 'content'
+                            and args.get('category') == 'personal_information'):
+                        quote = grounded_selector_span(value, source)
+                        semantic_grounded = True
+                    elif not (call.name == 'memory_update_proposal' and field == 'content'
+                              and args.get('category') == 'habit'):
+                        raise
+                    else:
+                        import re
+                        from app.services.voice_memory import voice_memory_change
+                        from app.services.calendar_voice import CalendarVoiceWorkflow
+                        change = voice_memory_change(source, 'Asia/Ho_Chi_Minh')
+                        canonical = change.operations[0].entities.content if change else None
+                        if not canonical:
+                            quote = grounded_selector_span(value, source)
+                            semantic_grounded = True
+                        else:
+                            flow = CalendarVoiceWorkflow()
+                            wanted = list(re.finditer(flow._CLOCK, value, re.I))
+                            actual = list(re.finditer(flow._CLOCK, canonical, re.I))
+                            residue = lambda text: ' '.join(re.sub(flow._CLOCK, '', text, flags=re.I).casefold().split())
+                            if (len(wanted) != 1 or len(actual) != 1 or residue(value) != residue(canonical)
+                                    or flow._clock_value(*wanted[0].groups(), explicit_24h=':' in wanted[0][0])
+                                    != flow._clock_value(*actual[0].groups(), explicit_24h=':' in actual[0][0])):
+                                quote = grounded_selector_span(value, source)
+                                if quote.casefold() not in canonical.casefold():
+                                    raise UnderstandingError('ungrounded_habit')
+                                semantic_grounded = True
+                            else:
+                                value = quote = canonical
+            if quote.casefold() != value.casefold() and not semantic_grounded and not (
                     controls and field == 'title' and call.name == 'event_create_proposal'):
                 raise ValueError('Non-contiguous native field')
+            if call.name == 'event_create_proposal' and field == 'title':
+                from app.personal_assistant.confirmation import normalize_confirmation as _norm_title
+                if _norm_title(quote) in ('tao lich', 'dat lich', 'them lich', 'lap lich', 'lich', 'su kien', 'tao su kien'):
+                    values.pop(field, None)
+                    continue
             values[field] = quote
     period = args.get('period_text')
     if period is not None:
@@ -653,6 +1114,10 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
             if quote.casefold() != period.casefold():
                 raise ValueError('Non-contiguous temporal evidence')
             period = quote
+    if call.name == 'plan_create_proposal' and values.get('session_count') is not None and 'sessions_per_week' in values:
+        from app.services.calendar_voice import CalendarVoiceWorkflow
+        if 'tuan' not in CalendarVoiceWorkflow._fold(source):
+            values.pop('sessions_per_week', None)
     entities = Entities.model_validate(values)
     if call.name=='plan_update_proposal':
         from app.personal_assistant.planning_semantic import _verify_count
@@ -698,8 +1163,23 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
         category_schema = permitted.get('category', {})
         if entities.category not in category_schema.get('enum', ()):
             raise ValueError('Unsupported memory category')
+    if call.name in ('schedule_query', 'planning_query') and period:
+        from app.services.calendar_voice import CalendarVoiceWorkflow
+        calendar = CalendarVoiceWorkflow()
+        phrases = [match[0] for match in calendar._SAVED_RANGE.finditer(calendar._fold(period))]
+        spans = calendar._calendar_temporal_spans(period, *phrases)
+        if len(spans) == 2 and calendar._pa08_window(calendar._fold(period), period, default_today=False):
+            entities.start = Temporal(raw=period[slice(*spans[0])])
+            entities.end = Temporal(raw=period[slice(*spans[-1])])
     if period and entities.start is None and not (controls and call.name in ('event_create_proposal','plan_create_proposal')):
-        entities.start = Temporal(raw=period)
+        if call.name == 'plan_update_proposal' and entities.deadline is None and entities.end is None:
+            from app.services.calendar_voice import CalendarVoiceWorkflow
+            if _re.search(r'\b(ket thuc|han chot|deadline)\b', CalendarVoiceWorkflow._fold(source)):
+                entities.deadline = Temporal(raw=period)
+            else:
+                entities.start = Temporal(raw=period)
+        else:
+            entities.start = Temporal(raw=period)
     memory = None
     if feature == 'PA-04':
         memory = MemoryUnderstanding(interaction={
@@ -740,6 +1220,29 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                           calendar_update=calendar_update,calendar_delete=calendar_delete)
     operation.planning=planning
     if call.name=='plan_create_proposal':
+        import re as _re
+        if isinstance(planning, dict):
+            planning = dict(planning)
+            if 'preferred_period' in planning:
+                pp = planning.pop('preferred_period')
+                if not operation.entities.preferred_period and isinstance(pp, str):
+                    operation.entities.preferred_period = pp
+            rp = planning.get('required_period')
+            rp_ev = planning.get('required_period_evidence')
+            if rp and (
+                (isinstance(rp_ev, str) and rp_ev in source
+                 and not _re.search(r'\b(chỉ|bắt buộc|phải|không|tránh)\b', rp_ev.casefold())
+                 and _re.search(r'\b(ưu tiên|thích|buổi)\b', rp_ev.casefold()))
+                or (not rp_ev and 'ưu tiên' in source.casefold()
+                    and not _re.search(r'\b(chỉ|bắt buộc|phải|không|tránh)\b', source.casefold()))
+            ):
+                if not operation.entities.preferred_period:
+                    operation.entities.preferred_period = rp
+                planning.pop('required_period', None)
+                planning.pop('required_period_evidence', None)
+            if not planning.get('planning_type'):
+                planning['planning_type'] = 'date_range' if (operation.entities.start or operation.entities.end or operation.entities.deadline) else 'generic'
+            operation.planning = planning
         from app.personal_assistant.planning_semantic import PlanningSemantic,_PlanningDetails
         analyzed,_=PlanningSemantic.validate_proposal(Interpretation(scope='pa',operations=[operation]),
             _PlanningDetails.model_validate(planning),source,datetime.now(ZoneInfo('Asia/Ho_Chi_Minh')),

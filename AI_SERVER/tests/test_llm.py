@@ -375,10 +375,17 @@ def test_history_budget_rejects_before_provider_and_turn_budget_is_bounded():
         await turn.aclose()
         conv.release(turn)
         other = make_turn("other")
-        with pytest.raises(LLMError, match="context_limit"):
-            await collect(runner, mock, conv, other)
-        assert len(mock.requests) == 1
+        await collect(runner, mock, conv, other)
         await other.aclose()
+        conv.release(other)
+        third = make_turn("third")
+        await collect(runner, mock, conv, third)
+        assert len(mock.requests) == 3
+        # Sliding window retains at most max_turns=1 previous turn (2 messages).
+        assert len(mock.requests[1].history) == 2
+        assert len(mock.requests[2].history) == 2
+        await third.aclose()
+        conv.release(third)
     asyncio.run(scenario())
 
 

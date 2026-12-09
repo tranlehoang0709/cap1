@@ -33,8 +33,9 @@ _MANAGEMENT = re.compile(
     r"^\s*(?:(?:hãy|vui lòng|tôi muốn|mình muốn)\s+)?(?:xóa|xoá|sửa|cập nhật|thay(?: thế)?|bổ sung)\b"
     r".*\b(?:trí nhớ|ghi nhớ|sở thích|thói quen|thông tin|đã lưu)\b", re.I)
 _NAME = re.compile(r"(?<!có\s)\b(?:tên(?: của)? tôi|tôi tên|tô trinh)\s+(?:là\s+)?(.+?)(?=\s+(?:và|còn)\s+|[.!?,;]|$)", re.I)
-_RESIDENCE = re.compile(r"\b(?:tôi\s+(?:đang\s+)?(?:sinh sống|sống|ở)|(?:và|còn)\s+sống)\s+(?:(?:ở|tại)\s+)?(.+?)(?=\s+(?:và|còn)\s+|[.!?,;]|$)", re.I)
-_PREFERENCE = re.compile(r"\b(?:tôi|mình)\s+thích\s+(.+?)(?:[.!?]|$)", re.I)
+_RESIDENCE = re.compile(r"\b(?:(?:tôi|mình)\s+(?:đang\s+|(?:mới\s+)?chuyển\s+(?:đến|sang|về|tới)\s+)?(?:sinh sống|sống|ở)|(?:và|còn)\s+sống)\s+(?:(?:ở|tại)\s+)?(.+?)(?=\s+(?:và|còn)\s+|[.!?,;]|$)", re.I)
+_EDUCATION = re.compile(r"\b(?:tôi|mình)\s+(?:đang\s+)?học\s+(?:chuyên\s+)?ngành\s+(.+?)(?=\s+(?:và|còn)\s+|[.!?,;]|$)", re.I)
+_PREFERENCE = re.compile(r"\b(?:tôi|mình)\s+(?:còn\s+)?thích\s+(.+?)(?:[.!?]|$)", re.I)
 _HABIT = re.compile(r"\b(?:tôi|mình)\s+(?:thường\s+|(?=(?:thức dậy|dậy|làm)\s))(.+?)(?:[.!?]|$)", re.I)
 _PROFILE_SELF = r'(?:tôi|tao|tớ|mình|tui|tau|ta|choa)'
 _PROFILE_ADDRESSEE = r'(?:nhà\s+ngươi|trợ\s+lý|xiaozhi|robot|aiva|ngươi|bạn|mày|mi|cậu|ai)'
@@ -66,6 +67,7 @@ def _profile_read_pattern(subject_attribute, question):
 _QUERIES = {
     'name': _profile_read_pattern(_PROFILE_NAME, r'(?:là\s+)?gì'),
     'residence': _profile_read_pattern(_PROFILE_RESIDENCE, r'(?:là\s+)?(?:đâu|gì)'),
+    'education': re.compile(r"\b(?:tôi|mình)\s+(?:đang\s+)?học\s+ngành\s+gì\b|\bngành\s+học\s+(?:của\s+)?(?:tôi|mình)\b", re.I),
     'preference': re.compile(r"\b(?:tôi|mình)\s+(?:có\s+những\s+)?sở\s+thích|tôi\s+thích\s+(?:những\s+)?gì|sở\s+thích\s+của\s+tôi\b", re.I),
     'habit': re.compile(r"\b(?:tôi|mình)\s+(?:thường\s+)?có\s+những\s+thói\s+quen|tôi\s+thường\s+làm\s+(?:những\s+việc\s+)?gì\b", re.I),
 }
@@ -95,7 +97,7 @@ def _extract_facts(text):
     text = _memory_clause(text)
     if "?" in text or _NEGATED.search(text) or _QUESTION.search(text): return ()
     facts = []
-    for key, pattern in (("profile.name", _NAME), ("profile.residence", _RESIDENCE)):
+    for key, pattern in (("profile.name", _NAME), ("profile.residence", _RESIDENCE), ("profile.education", _EDUCATION)):
         match = pattern.search(text)
         if match and 0 < len(_n(match.group(1))) <= 120: facts.append(MemoryFact(key, _n(match.group(1))))
     for category, pattern in (("preference", _PREFERENCE), ("habit", _HABIT)):
@@ -132,7 +134,7 @@ def may_be_personal_memory_query(text):
     if (_NON_SELF_PROFILE_NAME.search(value) or asks_to_manage_memory(value)
             or is_unresolved_explicit_memory_create(value)):
         return False
-    if any(_QUERIES[field].search(value) for field in ('name', 'residence', 'summary', 'profile')):
+    if any(_QUERIES[field].search(value) for field in ('name', 'residence', 'education', 'summary', 'profile')):
         return True
     folded = _fold_query(value)
     if (re.search(r'\b(?:toi|minh)\b', folded)
@@ -179,13 +181,13 @@ def voice_memory_change(text, timezone):
     target = content = None
     category = None
     deletion = re.fullmatch(r'(?:(?:hãy|vui lòng)\s+)?(?:quên|xóa|xoá)\s+(.+?)(?:\s+đi)?', value, re.I)
-    if deletion and re.search(r'nơi|sống|sở thích|thói quen|thức dậy|đi ngủ|thông tin đó', deletion[1], re.I):
+    if deletion and re.search(r'nơi|sống|sở thích|thói quen|thức dậy|đi ngủ|thông tin đó|ngành học|học ngành', deletion[1], re.I):
         action, target = 'delete', deletion[1]
     else:
-        residence = re.fullmatch(r'(?:tôi|mình)\s+chuyển(?:\s+đến)?\s+sống\s+(?:ở|tại)\s+(.+?)(?:\s+rồi)?', value, re.I)
+        residence = re.fullmatch(r'(?:(?:bây giờ|hiện tại)\s+)?(?:tôi|mình)\s+chuyển(?:\s+đến)?\s+sống\s+(?:ở|tại)\s+(.+?)(?:\s+rồi)?', value, re.I)
         preference = re.fullmatch(r'(?:tôi|mình)\s+không\s+còn\s+thích\s+(.+?)\s+nữa[,;]?\s*'
                                   r'(?:hãy\s+)?(?:cập nhật|đổi|thay)\s+(?:thành|sang)\s+(.+)', value, re.I)
-        routine = re.fullmatch(r'(?:(?:hãy|vui lòng)\s+)?(?:đổi|sửa|cập nhật)\s+giờ\s+(thức dậy|đi ngủ)'
+        routine = re.fullmatch(r'(?:(?:hãy|vui lòng)\s+)?(?:(?:tôi|mình)\s+(?:đã|muốn)\s+)?(?:đổi|sửa|cập nhật)\s+giờ\s+(thức dậy|đi ngủ)'
                                r'(?:\s+của\s+(?:tôi|mình))?\s+(?:thành|sang)\s+(.+)', value, re.I)
         if not routine:
             routine = re.fullmatch(r'(?:bây giờ|hiện tại)\s+(?:tôi|mình)\s+(?:thường\s+)?'
@@ -216,7 +218,7 @@ def voice_memory_change(text, timezone):
 
 
 def voice_memory_consent_prompt(facts):
-    labels = {'profile.name': 'tên', 'profile.residence': 'nơi sống',
+    labels = {'profile.name': 'tên', 'profile.residence': 'nơi sống', 'profile.education': 'ngành học',
               'preference': 'sở thích', 'habit': 'thói quen'}
     details = [f'{labels.get(key, labels.get(key.split(".")[0], "thông tin"))} “{value}”'
                for key, value in facts.items()]
@@ -255,7 +257,7 @@ async def existing_memory_change(proposal, session, context):
         return None
     key, value = next(iter(proposal[1].items()))
     routine = re.fullmatch(r'(thức dậy|ngủ dậy|dậy|đi ngủ)\s+lúc\s+(.+)', value, re.I)
-    if key not in ('profile.name','profile.residence') and not routine:
+    if key not in ('profile.name','profile.residence','profile.education') and not routine:
         return None
     result = await _fetch_voice_memory(session,context)
     rows = _returned_memory_rows(result)
@@ -269,7 +271,7 @@ async def existing_memory_change(proposal, session, context):
         return None
     from app.personal_assistant.schema import Analysis, Operation, Entities, MemoryUnderstanding
     source = proposal[0].raw_input
-    query = ('giờ '+stem) if routine else ('nơi sống' if key=='profile.residence' else 'tên')
+    query = ('giờ '+stem) if routine else ('nơi sống' if key=='profile.residence' else 'ngành học' if key=='profile.education' else 'tên')
     if len(rows)==1 and rows[0].get('id'):
         query='id:'+rows[0]['id']
     op=Operation(id='op1',feature='PA-04',action='update',intent='cập nhật thông tin đã ghi nhớ',source_text=source,
@@ -325,24 +327,59 @@ def voice_memory_create_from_semantic_analysis(analysis):
     if category in ('addressing', 'personal_information'):
         name_match = _NAME.search(source)
         residence_match = _RESIDENCE.search(source)
+        education_match = _EDUCATION.search(source)
         if name_match:
             profile_pattern, profile_key = _NAME, 'profile.name'
         elif residence_match:
             profile_pattern, profile_key = _RESIDENCE, 'profile.residence'
+        elif education_match:
+            profile_pattern, profile_key = _EDUCATION, 'profile.education'
     speaker_pattern = {'preference': _PREFERENCE, 'habit': _HABIT}.get(category)
     if profile_pattern is not None:
         match = profile_pattern.search(source)
-        speaker_value = _n(match.group(1)) if match else ''
-        if (not match or not isinstance(content, str) or not content.strip()
-                or _n(content) not in speaker_value or len(content) > 120
+        speaker_value = _n(match.group(1)).rstrip('.!?') if match else ''
+        if isinstance(content, str):
+            full_prof = profile_pattern.search(_n(content))
+            if full_prof and _n(full_prof.group(1)).rstrip('.!?').casefold() == speaker_value.casefold():
+                content = _n(full_prof.group(1)).rstrip('.!?')
+        cleaned_content = _n(content).rstrip('.!?') if isinstance(content, str) else ''
+        if (match and speaker_value and cleaned_content
+                and speaker_value.casefold() in cleaned_content.casefold()
+                and cleaned_content.casefold() in _n(source).casefold()):
+            cleaned_content = speaker_value
+        if (not match or not cleaned_content
+                or cleaned_content.casefold() not in speaker_value.casefold() or len(cleaned_content) > 120
                 ):
             return None
-        fact = MemoryFact(profile_key, _n(content))
+        fact = MemoryFact(profile_key, cleaned_content)
         facts = {fact.key: fact.value}
         operation.entities.content = '; '.join(facts.values())
         return analysis, facts
     speaker_match = speaker_pattern.search(source) if speaker_pattern else None
-    speaker_value = _n(speaker_match.group(1)) if speaker_match else ''
+    speaker_value = _n(speaker_match.group(1)).rstrip('.!?') if speaker_match else ''
+    # A full first-person clause is not a different stored preference. Reuse
+    # the existing speaker parser and retain the same activity words.
+    full_preference = _PREFERENCE.fullmatch(_n(content).rstrip('.!?')) if category == 'preference' and isinstance(content, str) else None
+    if (full_preference and speaker_match
+            and _n(full_preference.group(1)).rstrip('.!?').casefold() == speaker_value.casefold()):
+        if _REMEMBER.search(_n(source)):
+            content = _n(content).partition(' ')[2].rstrip('.!?')
+        else:
+            content = _n(full_preference.group(1)).rstrip('.!?')
+    elif (category == 'preference' and speaker_match and isinstance(content, str)
+            and re.match(r'^(?:còn\s+)?thích\s+', _n(content), re.I)):
+        stripped_pref = re.sub(r'^(?:còn\s+)?thích\s+', '', _n(content), flags=re.I).rstrip('.!?')
+        if stripped_pref.casefold() == speaker_value.casefold():
+            content = stripped_pref
+    full_habit = _HABIT.fullmatch(_n(content).rstrip('.!?')) if category == 'habit' and isinstance(content, str) else None
+    if (full_habit and speaker_match
+            and _n(full_habit.group(1)).rstrip('.!?').casefold() == speaker_value.casefold()):
+        content = _n(full_habit.group(1)).rstrip('.!?')
+    elif (category == 'habit' and speaker_match and isinstance(content, str)
+            and re.match(r'^thường\s+', _n(content), re.I)):
+        stripped_habit = re.sub(r'^thường\s+', '', _n(content), flags=re.I).rstrip('.!?')
+        if stripped_habit.casefold() == speaker_value.casefold():
+            content = stripped_habit
     if (category not in ('preference', 'habit')
             or not isinstance(content, str) or not content.strip()
             or content == source or content not in source
@@ -356,11 +393,13 @@ def voice_memory_create_from_semantic_analysis(analysis):
         # Ground the model's first-person evidence in the entire explicit save
         # clause. Do not infer a pronoun or repair the transcript's value here.
         action = _REMEMBER.search(_n(source))
-        if memory.interaction in ('statement', 'proposal'):
+        if (memory.interaction in ('statement', 'proposal')
+                or (memory.interaction == 'save_request' and not action)):
             grounded_speaker = bool(speaker_match and _n(content) in speaker_value
-                                    and not _NEGATED.search(source))
+                                    and not _NEGATED.search(source) and not _QUESTION.search(source))
         if action and _n(source) == _n(raw_input):
             clause = _n(source)[action.end():].lstrip().rstrip('.!')
+            clause = re.sub(r'^(?:(?:giúp|cho)\s+(?:tôi|mình)\s+)?(?:(?:là|rằng)\s+)?', '', clause, flags=re.I)
             speaker, _, _ = clause.partition(' ')
             grounded_speaker = (
                 not clause.casefold().startswith(('bạn ', 'anh ', 'chị ', 'họ '))
@@ -513,7 +552,8 @@ async def _read_voice_memory(session, queried, context, *, on_rows=None, read_re
         return _format_verified_summary(rows)
     name = values.get('profile.name')
     residence = values.get('profile.residence')
-    answers = {"name":f"Bạn tên là {name}." if name else "Tôi chưa biết tên của bạn.","name_known":f"Bạn tên là {name}." if name else "Tôi chưa biết tên của bạn.","residence":f"Bạn sống ở {residence}." if residence else "Tôi chưa biết bạn sống ở đâu.","preference":"Sở thích của bạn: "+", ".join(v for k,v in values.items() if k.startswith("preference."))+"." if any(k.startswith("preference.") for k in values) else "Tôi chưa biết sở thích của bạn.","habit":"Thói quen của bạn: "+", ".join(v for k,v in values.items() if k.startswith("habit."))+"." if any(k.startswith("habit.") for k in values) else "Tôi chưa biết thói quen của bạn."}
+    education = values.get('profile.education')
+    answers = {"name":f"Bạn tên là {name}." if name else "Tôi chưa biết tên của bạn.","name_known":f"Bạn tên là {name}." if name else "Tôi chưa biết tên của bạn.","residence":f"Bạn sống ở {residence}." if residence else "Tôi chưa biết bạn sống ở đâu.","education":f"Bạn đang học ngành {education}." if education else "Tôi chưa biết bạn đang học ngành gì.","preference":"Sở thích của bạn: "+", ".join(v for k,v in values.items() if k.startswith("preference."))+"." if any(k.startswith("preference.") for k in values) else "Tôi chưa biết sở thích của bạn.","habit":"Thói quen của bạn: "+", ".join(v for k,v in values.items() if k.startswith("habit."))+"." if any(k.startswith("habit.") for k in values) else "Tôi chưa biết thói quen của bạn."}
     if on_rows is not None and len(queried) == 1 and queried[0] in ('habit', 'preference'):
         category = queried[0]
         rows = [item for item in rows if _memory_group(item.get('key', '')) == category
@@ -726,6 +766,7 @@ def _profile_query_fields(target):
     return tuple(field for field, pattern in {
         'name': r'\b(?:name|ten|xung ho)\b',
         'residence': r'\b(?:residence|address|noi song|dia chi|song o|o dau)\b',
+        'education': r'\b(?:education|major|nganh hoc|hoc nganh)\b',
     }.items() if re.search(pattern, value))
 
 
@@ -737,13 +778,19 @@ def _is_all_memory_target(target):
 
 
 def _is_generic_category_target(target, category):
-    value = _fold_query(target).strip()
+    value = _fold_query(target).strip(' ?.!')
     if _is_all_memory_target(value):
+        return True
+    if category == 'preference' and re.fullmatch(
+            r'(?:toi |minh )?thich (?:uong |an |lam |doc |xem |choi |nghe )?gi', value):
+        return True
+    if category == 'habit' and re.fullmatch(
+            r'(?:toi |minh )?(?:co )?(?:nhung )?thoi quen (?:nao|gi)', value):
         return True
     generic = {
         'preference': {'preference', 'so thich', 'so thich cua toi'},
         'habit': {'habit', 'thoi quen', 'thoi quen cua toi'},
-        'personal_information': {'personal information', 'thong tin ca nhan', 'profile'},
+        'personal_information': {'personal information', 'thong tin ca nhan', 'profile', 'toi', 've toi', 'minh', 'ban than'},
         'addressing': {'name', 'ten', 'ten goi'},
     }
     return value in generic.get(category, set())
@@ -751,7 +798,7 @@ def _is_generic_category_target(target, category):
 
 def _memory_group(key):
     key = str(key)
-    if key in ('profile.name', 'profile.residence'):
+    if key in ('profile.name', 'profile.residence', 'profile.education'):
         return 'profile'
     if key.startswith('preference.item.'):
         return 'preference'
@@ -772,7 +819,7 @@ def _conflicting_memory_rows(rows):
 def _format_verified_summary(rows):
     if _conflicting_memory_rows(rows):
         return 'Có thông tin đã lưu mâu thuẫn. Bạn muốn xem mục nào cụ thể?'
-    labels = {'profile.name': 'Tên', 'profile.residence': 'Nơi sống'}
+    labels = {'profile.name': 'Tên', 'profile.residence': 'Nơi sống', 'profile.education': 'Ngành học'}
     groups = {'preference': 'Sở thích', 'habit': 'Thói quen'}
     parts = [f"{labels.get(key) or groups[_memory_group(key)]}: {value}"
              for key, value in dict((row['key'], row['value']) for row in rows).items()]
@@ -893,6 +940,7 @@ def _format_memory_content(rows, category):
         for item in rows:
             if item.get('key') == 'profile.name': labels.append(f"Tên: {item['value']}")
             elif item.get('key') == 'profile.residence': labels.append(f"Nơi sống: {item['value']}")
+            elif item.get('key') == 'profile.education': labels.append(f"Ngành học: {item['value']}")
         return '; '.join(labels) if labels else 'Tôi chưa có thông tin phù hợp đã được ghi nhớ.'
     label = 'Sở thích' if category == 'preference' else 'Thông tin đã lưu'
     return label + ': ' + ', '.join(values) + '.' if values else 'Tôi chưa có thông tin phù hợp đã được ghi nhớ.'

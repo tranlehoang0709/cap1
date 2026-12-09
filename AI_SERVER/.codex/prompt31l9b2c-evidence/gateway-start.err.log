@@ -1,12 +1,20 @@
-INFO:     Started server process [14700]
+INFO:     Started server process [19920]
 INFO:     Waiting for application startup.
-{"timestamp":"2026-12-06T05:08:25.290903+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
-{"timestamp":"2026-12-06T05:08:25.317652+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=14700 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-06T10:23:17.490999+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-06T10:23:17.516692+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=19920 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:48081 (Press CTRL+C to quit)
-{"timestamp":"2026-12-06T07:13:28.019676+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
-{"timestamp":"2026-12-06T07:13:28.062129+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
-{"timestamp":"2026-12-06T07:13:31.659991+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
-INFO:     127.0.0.1:65082 - "WebSocket /ws/robot" [accepted]
+{"timestamp":"2026-12-06T10:23:18.572665+00:00","level":"INFO","event":"gateway.upstream.forward","message":"Gateway forwarding request upstream","stage":"http"}
+{"timestamp":"2026-12-06T10:23:18.636735+00:00","level":"INFO","event":"gateway.ota.response","message":"Gateway OTA response","http_status":200,"stage":"ota"}
+{"timestamp":"2026-12-06T10:23:22.051347+00:00","level":"INFO","event":"smoke.authority","message":"Dedicated WSS authority","status":"firmware_host_without_port"}
+INFO:     127.0.0.1:53586 - "WebSocket /ws/robot" [accepted]
 INFO:     connection open
-{"timestamp":"2026-12-06T07:13:56.675586+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"b3d2ec6ad3be3463"}
+{"timestamp":"2026-12-06T10:24:08.075714+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"4a022c64f7025674"}
+{"timestamp":"2026-12-06T10:24:56.335554+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"4a022c64f7025674"}
+{"timestamp":"2026-12-06T10:25:36.630934+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"4a022c64f7025674"}
+{"timestamp":"2026-12-06T10:25:53.469509+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"4a022c64f7025674"}
+{"timestamp":"2026-12-06T10:26:35.539471+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"4a022c64f7025674"}
+{"timestamp":"2026-12-06T10:27:17.697932+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"4a022c64f7025674"}
+{"timestamp":"2026-12-06T10:28:14.071518+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"4a022c64f7025674"}
+{"timestamp":"2026-12-06T10:31:00.556542+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"4a022c64f7025674"}
+{"timestamp":"2026-12-06T10:31:18.161604+00:00","level":"INFO","event":"gateway.listen_stop.forwarded","message":"Forwarded listen.stop","session_ref":"4a022c64f7025674"}

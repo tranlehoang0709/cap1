@@ -90,6 +90,7 @@ class ReminderVoiceFlow:
             if clock is None:
                 return []
             target = (target[:clock_match.start()] + target[clock_match.end():]).strip(' ,')
+        target = re.sub(r'^(?:nhac nho\s+)?(?:cho\s+)?(?:lich|su kien|buoi)\s+', '', target).strip(' ,')
         ref = re.fullmatch(self.calendar._RECENT_REFERENCE, target)
         if ref and not event_id:
             row = self.calendar._recent_event(context, target)
@@ -600,6 +601,12 @@ class ReminderVoiceFlow:
         action, target = operation.action, operation.entities.target_query
         if action == 'update':
             action = operation.entities.reminder_action or 'update'
+            if action in ('update', 'enable'):
+                folded_src = normalize_confirmation(operation.source_text)
+                if re.search(r'\b(?:tat|huy|xoa|bo)\s+nhac', folded_src):
+                    action = 'delete'
+                elif re.search(r'\b(?:dat|them|tao)\s+nhac', folded_src):
+                    action = 'create'
         elif action == 'cancel':
             action = 'delete'
         if action not in ('create', 'query', 'update', 'enable', 'disable', 'delete'):
@@ -683,7 +690,7 @@ class ReminderVoiceFlow:
             r'(?:hay )?(?:xem|doc|liet ke|kiem tra) (?:cac |danh sach )?nhac nho'
             r'(?: (?:cua|cho) lich (.+))?', text)
         create = re.fullmatch(
-            r'(?:(?:hay|toi muon) )?(?:tao nhac nho cho|dat nhac nho cho|nhac (?:toi |minh )?)'
+            r'(?:(?:hay|toi muon) )?(?:tao nhac nho|dat nhac nho|nhac (?:toi |minh )?)(?: cho)?'
             r'\s*lich (.+)', text)
         mutation = re.fullmatch(
             r'(?:(?:hay|toi muon) )?(doi|sua|cap nhat|bat|tat|xoa|huy) '
@@ -764,7 +771,7 @@ class ReminderVoiceFlow:
                     return await self._prepare(draft['row'], absolute, context, adapter,
                                                request_context, replacing=draft)
             ordinal = self.calendar._pending_ordinal(self.calendar._command(transcript))
-            if (draft and other_pending and not scoped_confirm and not scoped_stop
+            if (draft and draft.get('state') == 'WAITING_CONFIRMATION' and other_pending and not scoped_confirm and not scoped_stop
                     and re.fullmatch(r'(?:dong y|xac nhan|ok|dung roi|huy|huy di|thoi|khong dong y)', text)
                     and not confirmation_scope(transcript, classified=confirm)):
                 return 'Bạn muốn xác nhận hoặc dừng đề xuất nhắc nhở hay bản nháp khác?'
@@ -925,10 +932,16 @@ class ReminderNotifyConsumer:
             return
         row, grant = response['item'], response['grant']
         start = datetime.fromisoformat(row['starts_at'].replace('Z', '+00:00'))
-        minutes = math.ceil((start - datetime.now(timezone.utc)).total_seconds() / 60)
-        if minutes < 1:
+        seconds_until = (start - datetime.now(timezone.utc)).total_seconds()
+        if seconds_until < -900:
             return
-        text = row['message'] if row.get('kind') == 'deadline' else f'Còn {minutes} phút nữa đến lịch {row["title"][:150]}.'
+        minutes = math.ceil(seconds_until / 60)
+        if row.get('message'):
+            text = row['message']
+        elif minutes >= 1:
+            text = f'Còn {minutes} phút nữa đến lịch {row["title"][:150]}.'
+        else:
+            text = f'Đã đến giờ nhắc nhở: {row["title"][:150]}.'
         key = secrets.token_hex(24)
         scope = PlaybackScope(self.key, 'notify-' + row['delivery_id'], key)
         request = TTSRequest(scope, 0, text, self.orch.tts_config)
@@ -951,23 +964,26 @@ class ReminderNotifyConsumer:
         if not ready or not ready.get('item') or not self.available():
             return
         current = ready['item']
-        remaining = math.ceil((start - datetime.now(timezone.utc)).total_seconds() / 60)
-        if (current['starts_at'] != row['starts_at'] or current['title'] != row['title']
-                or remaining != minutes):
+        if current['starts_at'] != row['starts_at'] or current['title'] != row['title']:
             return
-        if not self.available() or datetime.now(timezone.utc) >= start:
+        if not self.available() or (start - datetime.now(timezone.utc)).total_seconds() < -900:
             return
         result = asyncio.get_running_loop().create_future()
         self.current = row['delivery_id'], key, result
         _NOTIFY_AUDIO[key] = (audio, time.monotonic() + 25,
-                              lambda: self.available() and datetime.now(timezone.utc) < start)
+                              lambda: self.available() and (start - datetime.now(timezone.utc)).total_seconds() >= -900)
         try:
             await self.output.json({'type': 'notify', 'session_id': self.context.correlation_id,
                                     'delivery_id': row['delivery_id'], 'attempt': key,
                                     'audio_url': self.origin + NOTIFY_AUDIO_PATH})
-            outcome = await asyncio.wait_for(result, timeout=40)
+            try:
+                outcome = await asyncio.wait_for(result, timeout=40)
+            except TimeoutError:
+                outcome = 'timeout'
             if outcome == 'completed' and self.session.valid and self.session.key == self.key:
                 await self._exchange('voice-complete', {'grant': grant})
+            elif outcome in ('failed', 'interrupted', 'timeout') and self.session.valid and self.session.key == self.key:
+                await self._exchange('voice-fail', {'grant': grant})
         finally:
             self.current = None
             _NOTIFY_AUDIO.pop(key, None)

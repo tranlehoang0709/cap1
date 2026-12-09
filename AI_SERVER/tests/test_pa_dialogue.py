@@ -265,7 +265,7 @@ def memory_request(action, content=None, target=None):
 def test_memory_update_mode_and_unverified_before_cannot_be_confirmed():
     async def run():
         text, analysis = memory_request('update', 'thích uống trà', 'sở thích đồ uống')
-        service = manager(analysis, dict(kind='confirm'),  # Real Gemma may call a mode choice confirmation.
+        service = manager(analysis,
                           dict(kind='confirm'), dict(kind='reject'))
         first = await turn(service, text)
         assert 'thay thế hay bổ sung' in first.questions[0]
@@ -286,8 +286,7 @@ def test_explicit_memory_replace_then_append_preserves_evidence_and_workflow():
         text = 'Thay thế trí nhớ sở thích đồ uống đã lưu thành tôi thích uống trà.'
         _, analysis = memory_request('update', 'tôi thích uống trà', 'sở thích đồ uống')
         analysis['operations'][0]['source_text'] = text
-        service = manager(analysis, dict(kind='reject', operation_id='op1',
-            entities={'content': 'thông tin đó'}), dict(kind='confirm'))
+        service = manager(analysis, dict(kind='confirm'))
         first = await turn(service, text)
         assert first.memory_modes == {'op1': 'replace'}
         assert 'Sau dự kiến (replace)' in first.questions[0]

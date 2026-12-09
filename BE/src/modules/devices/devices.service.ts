@@ -10,6 +10,7 @@ const ISOLATED_DEVELOPMENT_SCOPES = new Set([
   'event.create', 'event.update', 'event.delete',
   'memory.create', 'memory.query', 'memory.update', 'memory.delete',
   'planning.commit',
+  'reminder.query', 'reminder.create', 'reminder.update', 'reminder.delete', 'reminder.delivery',
 ]);
 
 export function isolatedDeviceGrant(config: ConfigService, userId: string, deviceId: string) {

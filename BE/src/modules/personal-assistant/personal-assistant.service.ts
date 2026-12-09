@@ -1704,6 +1704,16 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     return { changed: await this.repo.completeVoiceReminderDelivery(userId, deviceId, delivery, reminder) };
   }
 
+  async failVoiceReminderDelivery(
+    userId: string,
+    deviceId: string,
+    delivery: string,
+    reminder: string,
+    reason?: string
+  ) {
+    return { changed: await this.repo.failVoiceReminderDelivery(userId, deviceId, delivery, reminder, reason) };
+  }
+
   async readReminderEvents(userId: string, eventId?: string, from?: string, to?: string, original?:string) {
     return { items: await this.repo.reminderEvents(userId, {
       event_id: eventId, from: parseOptionalDueAt(from) ?? undefined, to: parseOptionalDueAt(to) ?? undefined,

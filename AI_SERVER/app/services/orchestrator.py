@@ -18,7 +18,7 @@ from app.models.llm import ConversationKey, LLMError, LLMErrorCode, ProviderDelt
 from app.models.tts import PlaybackLimits, PlaybackReceipt, TTSConfig, TTSError
 from app.services.audio_context import AudioContext, VoiceDeadlines
 from app.services.audio_input import BoundedAudioInput
-from app.services.llm import Conversation, LLMRunner
+from app.services.llm import Conversation, LLMRunner, _BoundedTurnIds
 from app.services.playback import PlaybackScheduler
 from app.services.stt import stream_transcription
 from app.services.turn_detection import SpeechActivity, TranscriptEvent, TurnDetectionConfig, TurnDetector
@@ -134,8 +134,8 @@ class AIOrchestrator:
         self.state = SessionState.LISTENING
         self.turn = None
         self.task = None
-        self._attempted: set[str] = set()
-        self._aborted: set[str] = set()
+        self._attempted = _BoundedTurnIds()
+        self._aborted = _BoundedTurnIds()
         self._error = None
         self._metrics = TurnMetrics()
 
@@ -153,8 +153,8 @@ class AIOrchestrator:
             raise ValueError("Session is not ready for another turn")
         if not isinstance(turn_id, str) or not turn_id.strip():
             raise ValueError("Explicit turn ID required")
-        if turn_id in self._attempted or len(self._attempted) >= self.limits.history_turns:
-            raise ValueError("Duplicate turn or session budget exhausted")
+        if turn_id in self._attempted:
+            raise ValueError("Duplicate turn")
         self._attempted.add(turn_id)
         self._error, self._metrics = None, TurnMetrics()
         self._started = time.monotonic()

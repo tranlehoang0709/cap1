@@ -184,7 +184,7 @@ class BackendScheduleAdapter:
                                 auth_verified=ok, revision_verified=ok and tool_id in ('memory.update','memory.delete'))
 
     async def reminder_exchange(self, action, payload, context, request_context):
-        scope = ('reminder.delivery' if action in ('voice-claim', 'voice-ready', 'voice-complete')
+        scope = ('reminder.delivery' if action in ('voice-claim', 'voice-ready', 'voice-complete', 'voice-fail')
                  else 'reminder.query' if action in ('query', 'events')
                  else ('reminder.delete' if payload.get('action') == 'delete' else 'reminder.update')
                  if action in ('change-prepare', 'change-confirm', 'change-reject') else 'reminder.create')
@@ -201,7 +201,7 @@ class BackendScheduleAdapter:
                 response = await request_context.run(lambda: client.get(
                     url + ('/events' if action == 'events' else ''),
                     params={**params, **payload}, headers=headers))
-            elif action in ('create-prepare', 'create-confirm', 'series-prepare', 'series-confirm', 'series-reject', 'change-prepare', 'change-confirm', 'change-reject', 'voice-claim', 'voice-ready', 'voice-complete'):
+            elif action in ('create-prepare', 'create-confirm', 'series-prepare', 'series-confirm', 'series-reject', 'change-prepare', 'change-confirm', 'change-reject', 'voice-claim', 'voice-ready', 'voice-complete', 'voice-fail'):
                 response = await request_context.run(lambda: client.post(
                     f'{url}/{action}', params=params, headers=headers, json=payload))
             else:
@@ -264,6 +264,7 @@ class BackendScheduleAdapter:
             result = await context.voice_memory_writer(request_context, write=None)
             query = _fold_query(arguments.query)
             profile = ('profile.residence' if re.search(r'noi|song|cu tru', query) else
+                       'profile.education' if re.search(r'nganh hoc|hoc nganh|chuyen nganh|\bnganh\b', query) else
                        'profile.name' if re.search(r'\bten\b', query) else None)
             group = 'preference' if 'so thich' in query else 'habit' if re.search(r'thoi quen|thuc day|di ngu', query) else None
             target = re.sub(r'\b(?:hay|quen|xoa|toan bo|tat ca|so thich|thoi quen|gio|cua toi|da ghi nho)\b', ' ', query)
@@ -359,7 +360,9 @@ class BackendScheduleAdapter:
                             readback_match=False, returned_count=len(acknowledged))
                 return BackendToolReply('UNAVAILABLE')
             expected_metadata = getattr(arguments, 'habit_metadata', None)
-            if expected_metadata is not None and result.habitMetadata != expected_metadata:
+            if expected_metadata is not None and (
+                    not isinstance(result.habitMetadata, dict)
+                    or any(result.habitMetadata.get(k) != v for k, v in expected_metadata.items())):
                 return BackendToolReply('UNAVAILABLE')
             trace_event('pa04.memory.adapter', 'END', started_at=started,
                         context=request_context, operation=tool_id, status='SAVED',

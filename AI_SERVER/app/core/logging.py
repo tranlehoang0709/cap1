@@ -21,6 +21,10 @@ voice_turn_ref = ContextVar("voice_turn_ref", default=None)
 pa01_diagnostic_session_ref = ContextVar("pa01_diagnostic_session_ref", default=None)
 _pa01_capture_deadline = time.monotonic() + 900
 _pa01_capture_turns: set[tuple[str, str]] = set()
+_pa01_capture_turn_order: list[tuple[str, str]] = []
+_PA01_CAPTURE_DEFAULT_MAX_BYTES = 50_000_000
+_PA01_CAPTURE_DEFAULT_BACKUPS = 5
+_PA01_CAPTURE_MAX_TRACKED_TURNS = 2000
 _PA01_CAPTURE_STAGES = frozenset({
     'CP02.stt_final', 'CREATE.post_stt_input', 'CREATE.routing',
     'CREATE.analyzer_loaded', 'CREATE.draft_before', 'CREATE.draft_after',
@@ -212,6 +216,56 @@ def pa01_delete_diagnostic_status(session_ref: str | None) -> str:
     return 'ready'
 
 
+def _capture_unlimited(raw: str | None) -> bool:
+    return (raw or '').strip().lower() in {'0', 'unlimited', 'none', 'continuous'}
+
+
+def _capture_turn_limit() -> int | None:
+    raw = os.getenv('PA01_DIAG_CAPTURE_TURNS', '20').strip()
+    if _capture_unlimited(raw):
+        return None
+    if re.fullmatch(r'[1-9][0-9]{0,5}', raw):
+        return int(raw)
+    return 20
+
+
+def _capture_active(capture_path: Path) -> bool:
+    if (capture_path.parent / 'stop-capture').exists():
+        return False
+    if _capture_unlimited(os.getenv('PA01_DIAG_CAPTURE_SECONDS')):
+        return True
+    return time.monotonic() < _pa01_capture_deadline
+
+
+def _rotate_capture_file(path: Path) -> None:
+    max_bytes_raw = os.getenv('PA01_DIAG_CAPTURE_MAX_BYTES', str(_PA01_CAPTURE_DEFAULT_MAX_BYTES)).strip()
+    backups_raw = os.getenv('PA01_DIAG_CAPTURE_BACKUPS', str(_PA01_CAPTURE_DEFAULT_BACKUPS)).strip()
+    max_bytes = int(max_bytes_raw) if max_bytes_raw.isdigit() and int(max_bytes_raw) >= 1024 else _PA01_CAPTURE_DEFAULT_MAX_BYTES
+    backups = int(backups_raw) if backups_raw.isdigit() and int(backups_raw) <= 20 else _PA01_CAPTURE_DEFAULT_BACKUPS
+    if not path.exists() or path.stat().st_size < max_bytes:
+        return
+    if backups <= 0:
+        path.write_text('', encoding='utf-8')
+        return
+    for index in range(backups - 1, 0, -1):
+        src = path.with_name(f'{path.name}.{index}')
+        dst = path.with_name(f'{path.name}.{index + 1}')
+        if src.exists():
+            src.replace(dst)
+    path.replace(path.with_name(f'{path.name}.1'))
+
+
+def _track_capture_turn(binding: tuple[str, str], unlimited: bool) -> None:
+    if binding in _pa01_capture_turns:
+        return
+    if unlimited:
+        while len(_pa01_capture_turns) >= _PA01_CAPTURE_MAX_TRACKED_TURNS and _pa01_capture_turn_order:
+            old = _pa01_capture_turn_order.pop(0)
+            _pa01_capture_turns.discard(old)
+        _pa01_capture_turn_order.append(binding)
+    _pa01_capture_turns.add(binding)
+
+
 def pa01_delete_diagnostic(stage: str, *, session_ref: str | None = None,
                            turn_ref: str | None = None, request_id: str | None = None,
                            capture_device_id: str | None = None,
@@ -221,12 +275,13 @@ def pa01_delete_diagnostic(stage: str, *, session_ref: str | None = None,
     turn_ref = turn_ref or voice_turn_ref.get()
     try:
         capture = os.getenv('PA01_DIAG_CAPTURE_FILE')
-        if (capture and stage in _PA01_CAPTURE_STAGES and session_ref and turn_ref
-                and time.monotonic() < _pa01_capture_deadline):
+        target_path = diagnostic_path(capture) if capture else None
+        if (target_path is not None and stage in _PA01_CAPTURE_STAGES and session_ref and turn_ref
+                and _capture_active(target_path)):
             binding = (session_ref, turn_ref)
-            configured_limit = os.getenv('PA01_DIAG_CAPTURE_TURNS', '20')
-            limit = int(configured_limit) if re.fullmatch(r'[1-9]|1[0-9]|20', configured_limit) else 20
-            new_turn = (stage in ('stt.input_start', 'CP02.stt_final') and len(_pa01_capture_turns) < limit
+            limit = _capture_turn_limit()
+            within_limit = limit is None or len(_pa01_capture_turns) < limit
+            new_turn = (stage in ('stt.input_start', 'CP02.stt_final') and within_limit
                         and capture_device_id is not None
                         and _reference(capture_device_id) == os.getenv('PA01_DIAG_CAPTURE_DEVICE_REF'))
             known_turn = binding in _pa01_capture_turns
@@ -238,9 +293,11 @@ def pa01_delete_diagnostic(stage: str, *, session_ref: str | None = None,
                           **redact_sensitive(payload)}
                 line = json.dumps(record, ensure_ascii=False, separators=(',', ':'),
                                   default=lambda model: model.model_dump(mode='json'))
-                with diagnostic_path(capture).open('a' if _pa01_capture_turns else 'x', encoding='utf-8') as file:
+                _rotate_capture_file(target_path)
+                mode = 'a' if target_path.exists() or _pa01_capture_turns else 'x'
+                with target_path.open(mode, encoding='utf-8') as file:
                     file.write(line + '\n')
-                _pa01_capture_turns.add(binding)
+                _track_capture_turn(binding, unlimited=limit is None)
                 return
         reason = pa01_delete_diagnostic_status(session_ref)
         if stage == 'CP02.stt_final' and reason != 'disabled':
@@ -287,10 +344,10 @@ def capture_stt_pcm(pcm: bytes) -> None:
     turn_ref = voice_turn_ref.get()
     try:
         capture = os.getenv('PA01_DIAG_CAPTURE_FILE')
-        if (not capture or (session_ref, turn_ref) not in _pa01_capture_turns
-                or time.monotonic() >= _pa01_capture_deadline):
+        base = diagnostic_path(capture) if capture else None
+        if (base is None or (session_ref, turn_ref) not in _pa01_capture_turns
+                or not _capture_active(base)):
             return
-        base = diagnostic_path(capture)
         path = base.with_name(f'{base.stem}-{session_ref}-{turn_ref}.wav')
         import wave
         with path.open('xb') as file, wave.open(file, 'wb') as audio:

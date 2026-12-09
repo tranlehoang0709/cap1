@@ -276,6 +276,16 @@ export class ToolExecutionController {
     return this.personalAssistant!.completeVoiceReminderDelivery(grant.sub, grant.did, grant.delivery, grant.reminder);
   }
 
+  @Public()
+  @Post('reminders/voice-fail')
+  @HttpCode(200)
+  async failVoiceReminder(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolReminderAttemptDto) {
+    const grant = await this.voiceGrant(authorization, serviceToken, query, body);
+    return this.personalAssistant!.failVoiceReminderDelivery(grant.sub, grant.did, grant.delivery, grant.reminder);
+  }
+
   private async voiceGrant(authorization: string | undefined, serviceToken: string | undefined,
     query: ToolTaskReadQueryDto, body: ToolReminderAttemptDto) {
     const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.delivery');

@@ -52,6 +52,95 @@ def grounded_native_value(value, source, *, independent=False, approximate_title
             raise error
     raise UnderstandingError('ungrounded_native_value')
 
+
+_SEMANTIC_STOP_WORDS = frozenset({
+    'la', 'gi', 'nao', 'dau', 'khong', 'cua', 'toi', 'minh', 'giup', 'cho',
+    'voi', 've', 'nay', 'do', 'the', 'sao', 'mot', 'nhung', 'cac', 'hay',
+    'vui', 'long', 'thong', 'tin', 'xin', 'hoi', 'co', 'duoc', 'a', 'nhe',
+})
+
+
+def grounded_semantic_span(value, source):
+    """Ground a slightly paraphrased native argument against verbatim source tokens.
+
+    Never invents words not present in source; returns the verbatim source span
+    covering the matched content tokens.
+    """
+    from app.personal_assistant.understanding import quoted_span, UnderstandingError
+    if not isinstance(value, str) or not value.strip() or not isinstance(source, str) or not source.strip():
+        raise UnderstandingError('ungrounded_semantic_span')
+    try:
+        quote = quoted_span(value, source)
+        if quote.casefold() == value.casefold():
+            return quote
+    except UnderstandingError:
+        pass
+    import re
+    src_nfc = unicodedata.normalize('NFC', source)
+    val_nfc = unicodedata.normalize('NFC', value)
+    token_re = re.compile(r'[^\W_]+', re.UNICODE)
+    src_tokens = [(m.start(), m.end(), m.group(0).casefold()) for m in token_re.finditer(src_nfc)]
+    val_words = [m.group(0).casefold() for m in token_re.finditer(val_nfc)]
+    content_words = [w for w in val_words if w not in _SEMANTIC_STOP_WORDS]
+    if not content_words:
+        raise UnderstandingError('ungrounded_semantic_span')
+    src_set = {w for _, _, w in src_tokens}
+    if not all(w in src_set for w in content_words):
+        raise UnderstandingError('ungrounded_semantic_span')
+    # Find the shortest contiguous window in src_tokens covering all unique content_words.
+    needed = set(content_words)
+    best = None
+    for i in range(len(src_tokens)):
+        seen = set()
+        for j in range(i, len(src_tokens)):
+            w = src_tokens[j][2]
+            if w in needed:
+                seen.add(w)
+            if len(seen) == len(needed):
+                end_j = j
+                while end_j + 1 < len(src_tokens) and src_tokens[end_j + 1][2] in val_words:
+                    end_j += 1
+                span_len = end_j - i
+                if best is None or span_len < best[0]:
+                    best = (span_len, src_tokens[i][0], src_tokens[end_j][1])
+                break
+    if best is None or best[0] > max(12, len(content_words) * 4):
+        raise UnderstandingError('ungrounded_semantic_span')
+    return quoted_span(src_nfc[best[1]:best[2]], source)
+
+
+def grounded_selector_span(value, source):
+    """Extract the longest verbatim token run in source matching value (for search targets)."""
+    from app.personal_assistant.understanding import quoted_span, UnderstandingError
+    try:
+        return grounded_semantic_span(value, source)
+    except UnderstandingError:
+        pass
+    import re
+    src_nfc = unicodedata.normalize('NFC', source)
+    val_nfc = unicodedata.normalize('NFC', value)
+    token_re = re.compile(r'[^\W_]+', re.UNICODE)
+    src_tokens = [(m.start(), m.end(), m.group(0).casefold()) for m in token_re.finditer(src_nfc)]
+    val_words = {m.group(0).casefold() for m in token_re.finditer(val_nfc)}
+    best = None  # (content_count, total_len, start, end)
+    i = 0
+    while i < len(src_tokens):
+        if src_tokens[i][2] not in val_words:
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(src_tokens) and src_tokens[j + 1][2] in val_words:
+            j += 1
+        content_count = sum(1 for k in range(i, j + 1) if src_tokens[k][2] not in _SEMANTIC_STOP_WORDS)
+        if content_count > 0:
+            cand = (content_count, j - i + 1, src_tokens[i][0], src_tokens[j][1])
+            if best is None or (cand[0], cand[1], cand[2]) >= (best[0], best[1], best[2]):
+                best = cand
+        i = j + 1
+    if best is None:
+        raise UnderstandingError('ungrounded_semantic_span')
+    return quoted_span(src_nfc[best[2]:best[3]], source)
+
 class SemanticRole(StrictModel):
     role: Literal['INTENT', 'ACTION', 'TARGET_ENTITY', 'SOURCE_DATE', 'SOURCE_TIME',
                   'REPLACEMENT_DATE', 'REPLACEMENT_TIME', 'REPLACEMENT_TITLE',
@@ -325,11 +414,18 @@ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
             add('BENEFICIARY', suffix.span('beneficiary'))
         if operation == 'query':
             if not header['object']:
-                noun = re.match(rf'\s*(?:(?:{_CALENDAR_SUBJECT})\s+)?(?:(?:c[o\u00f3])\s+)?(?P<object>{_CALENDAR_OBJECT})(?=\W|$)', projection, re.I)
+                noun = re.match(
+                    rf'\s*(?:(?:{_CALENDAR_SUBJECT})\s+)?(?:(?:c[o\u00f3])\s+)?'
+                    rf'(?:(?:nh[u\u1eef]ng|c[a\u00e1]c|m[a\u1ea5]y)\s+)?'
+                    rf'(?P<object>{_CALENDAR_OBJECT}|l[i\u1ecb]ch\s+tr[i\u00ec]nh|c[o\u00f4]ng\s+vi[e\u1ec7]c|vi[e\u1ec7]c)(?=\W|$)',
+                    projection, re.I)
                 if noun:
                     add('OBJECT_TYPE', noun.span('object'))
                     add('MODIFIER', (noun.start(), noun.start('object')))
-            question = re.search(r'\s+(?:(?:có|co)\s+)?(?:gì(?:\s+không)?|nào(?:\s+không)?|không|gi(?:\s+khong)?|nao(?:\s+khong)?|khong)\s*[?!.,]*$', projection, re.I)
+            question = re.search(
+                r'\s+(?:(?:có|co)\s+)?(?:(?:bận|ban|rảnh|ranh)(?:\s+(?:rỗi|roi))?(?:\s+(?:gì|gi))?(?:\s+(?:không|khong))?|'
+                r'gì(?:\s+không)?|nào(?:\s+không)?|không|gi(?:\s+khong)?|nao(?:\s+khong)?|khong)\s*[?!.,]*$',
+                projection, re.I)
             if not time_question and question:
                 add('MODIFIER', question.span())
         elif operation == 'update' and not header['action']:

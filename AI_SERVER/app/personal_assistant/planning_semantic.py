@@ -361,13 +361,15 @@ Không chuyển khung giờ bắt buộc sang preferred_period. Không tính gi�
                     if details.required_window else None)
         activities = []
         for item in details.activities:
-            if item.title not in operation.source_text:
-                raise UnderstandingError('ungrounded_activity_title')
+            item_title = item.title
+            if item_title.strip().casefold() not in operation.source_text.casefold():
+                from app.personal_assistant.semantic_roles import grounded_semantic_span
+                item_title = grounded_semantic_span(item_title, operation.source_text)
             evidence = item.optional_evidence
-            if evidence and (evidence not in operation.source_text or item.title not in evidence
+            if evidence and (evidence not in operation.source_text or item_title not in evidence
                              or not re.search(r'nếu còn|tùy chọn|nếu rảnh', evidence.casefold())):
                 raise UnderstandingError('ungrounded_optional_activity')
-            activities.append(Activity(f'activity-{len(activities) + 1}', item.title,
+            activities.append(Activity(f'activity-{len(activities) + 1}', item_title,
                                        entities.duration_minutes, optional=bool(evidence)))
         if (len(activities) == 1 and not activities[0].optional
                 and (entities.session_count or entities.sessions_per_week)

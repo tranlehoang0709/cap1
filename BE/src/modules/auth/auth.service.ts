@@ -28,7 +28,9 @@ const OTP_MAX_PER_WINDOW = 5;
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
-  private readonly consumedDeviceProofNonces = new Set<string>();
+  private readonly consumedDeviceProofNonces = new Map<string, number>();
+  private static readonly NONCE_TTL_MS = 24 * 60 * 60 * 1000;
+  private static readonly NONCE_MAX_ENTRIES = 50_000;
   constructor(
     private readonly repository: AuthRepository,
     private readonly users: UsersService,
@@ -396,9 +398,18 @@ export class AuthService {
     if (this.config.get<string>('DEVICE_AUTH_CONTRACT_APPROVED') !== 'true') {
       throw new UnauthorizedException('Device authorization contract is not approved');
     }
+    const nowMs = Date.now();
+    if (this.consumedDeviceProofNonces.size >= AuthService.NONCE_MAX_ENTRIES) {
+      for (const [nonce, seenAt] of this.consumedDeviceProofNonces) {
+        if (nowMs - seenAt >= AuthService.NONCE_TTL_MS || this.consumedDeviceProofNonces.size >= AuthService.NONCE_MAX_ENTRIES) {
+          this.consumedDeviceProofNonces.delete(nonce);
+        }
+        if (this.consumedDeviceProofNonces.size < AuthService.NONCE_MAX_ENTRIES) break;
+      }
+    }
     if (this.consumedDeviceProofNonces.has(input.proofNonce)) throw new UnauthorizedException('Device proof replay detected');
     // Reserve the nonce before awaiting database work so concurrent replays fail closed.
-    this.consumedDeviceProofNonces.add(input.proofNonce);
+    this.consumedDeviceProofNonces.set(input.proofNonce, nowMs);
     try {
       const principal = await this.devices?.verifyCredential(input.credential);
       if (!principal || principal.deviceUid !== input.deviceUid) throw new UnauthorizedException('Device proof invalid');

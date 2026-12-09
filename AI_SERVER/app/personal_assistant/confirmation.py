@@ -118,7 +118,7 @@ def normalize_confirmation(text: str) -> str:
 _CONFIRM = re.compile(
     r'(?:(?:da|vang|u|uh|um|toi|minh) ){0,2}'
     r'(?:dung(?: roi)?|xac nhan|ok(?:ay)?|dong y|duoc(?: roi)?)'
-    r'(?: (?:hay )?(?:tao|luu)(?: lich)?(?: cho (?:toi|tao|minh))?'
+    r'(?: (?:hay )?(?:tao(?: ke hoach)?|luu(?: du(?: bi)? trung(?: lich)?)?|xoa|cap nhat|huy)(?: lich)?(?: cho (?:toi|tao|minh))?'
     r'(?: (?:ghi nho|so thich|thoi quen))?(?: di|day)?'
     r'| (?:lich|ghi nho|so thich|thoi quen))?'
     r'(?: (?:a|nhe|nha|di|day|roi)){0,2}'
@@ -141,7 +141,12 @@ def pending_stop_control(text):
     normalized = normalize_confirmation(text)
     if re.fullmatch(rf'(?:(?:hay|vui long) )?(?:huy|bo|thoi)(?: (?:bo di|di|{_PENDING_TARGET}))?(?: (?:nhe|nha|a))?', normalized):
         return ConfirmationKind.CANCEL
-    if re.fullmatch(rf'(?:khong dong y|tu choi|(?:khong|dung) (?:luu|tao|ghi nho))(?: (?:nua|{_PENDING_TARGET}))?(?: (?:nhe|nha|a))?', normalized):
+    if re.fullmatch(
+        rf'(?:khong dong y|tu choi|thoi khong can (?:luu|tao|ghi nho)(?: nua)?'
+        rf'|khong can (?:luu|tao|ghi nho) nua'
+        rf'|(?:khong|dung) (?:luu|tao|ghi nho))(?: (?:{_PENDING_TARGET}))?(?: (?:nhe|nha|a))?',
+        normalized,
+    ):
         return ConfirmationKind.REJECT
     return ConfirmationKind.OTHER
 
