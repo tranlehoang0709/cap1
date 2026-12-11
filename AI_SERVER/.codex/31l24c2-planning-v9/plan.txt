@@ -1,0 +1,9 @@
+31L.24C.2 — Planning V9 only / official cap1
+Acceptance: real configured credential must pass official Backend authorization; no issued/rotated credentials and no synthetic trusted session.
+1. Preserve V9 source and reproduce the captured Planning range rejection with regression tests.
+2. Reuse Calendar range resolution in Planning's native normalization, allowing an omitted grammatical range prefix without accepting ungrounded or contradictory dates.
+3. Clarify the existing Planning READ/CREATE tool contracts and field descriptions; keep tool names/types, Required transport and Conversation Profile unchanged. Verify actual Gemma selection, not text assertions.
+4. Load the user-provided current credential file through the existing authentication client, without changing device credential or printing secrets.
+5. Run the same full and multi-turn requests through real Provider, Registry, Workflow and official Backend/MySQL, with real pending/revision and explicitly recorded fixture confirmation.
+6. Keep created plan/task/event rows; verify IDs, counts, dates, durations, receipt/readback and provide SELECTs. If auth or workflow is blocked, record the actual first failure; never mark E2E from tool selection/proposal.
+7. Run only targeted Planning/affected regressions, preserve unrelated V9 source, save diff and evidence; no commit/push or V7 code.

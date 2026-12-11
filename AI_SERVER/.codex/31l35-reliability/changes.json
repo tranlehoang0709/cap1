@@ -1,0 +1,26 @@
+[
+  {
+    "file": "AI_SERVER/app/personal_assistant/confirmation.py",
+    "sha256": "fc063c04f3b043fb2eab6d732e53e1367c1aee3780e967a9905c09294bea9c47",
+    "added": 45,
+    "deleted": 2
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "sha256": "adabb076aa9caf6d52b18456f8ea5d3b860452c165c427b3cf05cc0a7c3c4049",
+    "added": 28,
+    "deleted": 14
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "sha256": "a7945dab4d13cddd7ca641e4ca940667d336ad5a8df1ce99239e9d52a6dbd9a0",
+    "added": 30,
+    "deleted": 0
+  },
+  {
+    "file": "AI_SERVER/app/services/calendar_voice.py",
+    "sha256": "faaa888e4279fd02d371929f9f07030853501a74cc52ccc91eb54216b18617ab",
+    "added": 7,
+    "deleted": 1
+  }
+]

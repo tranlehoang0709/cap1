@@ -91,6 +91,8 @@ def _normalize_task_record(row: dict, now_utc: datetime | None = None, *, with_d
         'title': str(row.get('title') or ''),
         'status': status,
     }
+    if row.get('daily_outcome') in ('completed','not_completed'):
+        item['daily_outcome']=row['daily_outcome']
     if row.get('priority') is not None:
         item['priority'] = str(row['priority'])
     if due_str:
@@ -723,7 +725,8 @@ class BackendScheduleAdapter:
                 return BackendToolReply('UNAVAILABLE')
             for field, value in changes.items():
                 if field == 'transition':
-                    matches = row['status'] == {'complete': 'completed', 'reopen': 'pending', 'cancel': 'cancelled'}[value]
+                    matches = (row['status']=='pending' and row.get('daily_outcome')=='not_completed'
+                        if value=='not_completed' else row['status'] == {'complete': 'completed', 'reopen': 'pending', 'cancel': 'cancelled'}[value])
                 elif field == 'due_at':
                     matches = (datetime.fromisoformat(row[field].replace('Z', '+00:00'))
                                == datetime.fromisoformat(value))
@@ -736,7 +739,7 @@ class BackendScheduleAdapter:
         receipt = BackendReceipt(execution_id='task-' + args.pending_id, tool_id='task.update',
             operation_id=operation_id, user_id=context.user_id, session_id=context.session_id,
             correlation_id=context.correlation_id)
-        return BackendToolReply('SUCCESS', {k: row[k] for k in ('id', 'title', 'status')}, True, receipt)
+        return BackendToolReply('SUCCESS', {k: row[k] for k in ('id', 'title', 'status','daily_outcome') if k in row}, True, receipt)
 
     async def _read_tasks(self, arguments, context, operation_id, request_context):
         if (request_context is None or not context.dialogue_ready
@@ -762,7 +765,9 @@ class BackendScheduleAdapter:
                     response = await request_context.run(lambda: client.get(url, params=params, headers=headers))
                 else:
                     response = await request_context.run(lambda: client.post(
-                        url + '/resolve', params=params, headers=headers, json={'reference': args.reference}))
+                        url + '/resolve', params=params, headers=headers,
+                        json={k:v for k,v in args.model_dump(exclude_none=True).items()
+                            if k in ('reference','start_at','end_at','start_time','session_number')}))
             if response.status_code in (401, 403):
                 return BackendToolReply('FORBIDDEN')
             if response.status_code == 404:
@@ -779,7 +784,7 @@ class BackendScheduleAdapter:
                     raise ValueError('Task owner mismatch')
                 return {**{name: row[name] for name in (
                     'id', 'title', 'status', 'parent_task_id', 'parent_task_title', 'due_at', 'version',
-                    'priority', 'effective_progress_percent') if name in row},
+                    'priority', 'effective_progress_percent','daily_outcome') if name in row},
                     'subtasks': [project(child) for child in (row.get('subtasks') or [])]}
             result = TaskReadOutput.model_validate({
                 'items': [project(row) for row in rows],

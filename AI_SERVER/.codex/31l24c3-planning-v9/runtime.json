@@ -1,0 +1,9 @@
+﻿{
+    "ai_port":  8002,
+    "pid":  23036,
+    "ready":  "READY",
+    "source":  "E:/learn/AI_Project/cap1",
+    "branch":  "tichhopv9",
+    "other_services_restarted":  false,
+    "command":  "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_local.py"
+}

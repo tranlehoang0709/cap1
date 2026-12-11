@@ -1,0 +1,166 @@
+{
+  "settings": {
+    "engine": "faster-whisper",
+    "model": "Systran/faster-whisper-small",
+    "cache_dir": "C:\\Users\\troc\\.cache\\huggingface\\hub",
+    "device": "cuda",
+    "compute_type": "float16",
+    "language": "vi",
+    "beam_size": 5,
+    "timeout_seconds": 30.0,
+    "max_audio_bytes": 5000000,
+    "max_duration_seconds": 120.0,
+    "silence_rms_threshold": 80,
+    "vad_min_silence_ms": 2000
+  },
+  "cases": [
+    {
+      "case": "incident",
+      "source": "turn-c6c40b8b50a60782-428a5f82b4df0094.wav",
+      "seconds": 9.66,
+      "rms": 3379.7580869791605,
+      "peak": 22423,
+      "rms_window_percentiles": [
+        76.65144323494503,
+        329.9349761839873,
+        1868.2847046154395,
+        3271.440817542076,
+        7250.220183113638,
+        14556.61263631584
+      ],
+      "info": {
+        "duration": 9.66,
+        "duration_after_vad": 7.92
+      },
+      "segments": [
+        {
+          "text": " Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+          "start": 0.0,
+          "end": 8.0,
+          "avg_logprob": -0.4253472089767456,
+          "no_speech_prob": 0.2100830078125,
+          "compression_ratio": 0.9148936170212766,
+          "temperature": 0.0
+        }
+      ]
+    },
+    {
+      "case": "real_cancel_speech",
+      "source": "turn-c6c40b8b50a60782-0f2b1e2424c138f7.wav",
+      "seconds": 8.52,
+      "rms": 2331.9357356398245,
+      "peak": 31472,
+      "rms_window_percentiles": [
+        81.21045191353143,
+        155.7919611833023,
+        366.9800176642649,
+        2450.6738164559606,
+        4915.178063909159,
+        10207.640289569867
+      ],
+      "info": {
+        "duration": 8.52,
+        "duration_after_vad": 5.856
+      },
+      "segments": [
+        {
+          "text": " Hello?",
+          "start": 0.98,
+          "end": 2.98,
+          "avg_logprob": -0.41187500953674316,
+          "no_speech_prob": 0.021820068359375,
+          "compression_ratio": 0.8904109589041096,
+          "temperature": 0.0
+        },
+        {
+          "text": " Tôi đợi ý rồi, đừng lưu bạn giáp này nữa.",
+          "start": 2.98,
+          "end": 6.98,
+          "avg_logprob": -0.41187500953674316,
+          "no_speech_prob": 0.021820068359375,
+          "compression_ratio": 0.8904109589041096,
+          "temperature": 0.0
+        }
+      ]
+    },
+    {
+      "case": "real_clock_speech",
+      "source": "turn-c6c40b8b50a60782-fb3037f2a2791ea8.wav",
+      "seconds": 6.84,
+      "rms": 2837.4008589749988,
+      "peak": 30215,
+      "rms_window_percentiles": [
+        70.32011625417012,
+        172.77681742499163,
+        638.8305777629098,
+        2929.061498821842,
+        6189.118361293169,
+        10200.278777746715
+      ],
+      "info": {
+        "duration": 6.84,
+        "duration_after_vad": 4.032
+      },
+      "segments": [
+        {
+          "text": " Hello?",
+          "start": 0.98,
+          "end": 2.98,
+          "avg_logprob": -0.5034179426729679,
+          "no_speech_prob": 0.07696533203125,
+          "compression_ratio": 0.7692307692307693,
+          "temperature": 0.0
+        },
+        {
+          "text": " Lúc 8h đến 9h sáng",
+          "start": 2.98,
+          "end": 4.98,
+          "avg_logprob": -0.5034179426729679,
+          "no_speech_prob": 0.07696533203125,
+          "compression_ratio": 0.7692307692307693,
+          "temperature": 0.0
+        }
+      ]
+    },
+    {
+      "case": "silence",
+      "source": "synthetic_zero_PCM",
+      "seconds": 3.0,
+      "rms": 0.0,
+      "peak": 0,
+      "rms_window_percentiles": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "info": {
+        "duration": 3.0,
+        "duration_after_vad": 0.0
+      },
+      "segments": []
+    },
+    {
+      "case": "noise",
+      "source": "synthetic_seeded_white_noise",
+      "seconds": 3.0,
+      "rms": 600.7247931145342,
+      "peak": 3041,
+      "rms_window_percentiles": [
+        535.5737927680927,
+        584.2856766855763,
+        602.07143317685,
+        617.1216106425939,
+        639.2128213994392,
+        662.6628762047864
+      ],
+      "info": {
+        "duration": 3.0,
+        "duration_after_vad": 0.0
+      },
+      "segments": []
+    }
+  ]
+}

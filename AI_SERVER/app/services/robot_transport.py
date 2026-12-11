@@ -6,6 +6,8 @@ import io
 import wave
 import logging
 import time
+from array import array
+import math
 
 from app.models.audio import AudioFrame, AudioMetadata
 from app.models.tts import AudioFormat, PlaybackEvidence, TTSConfig, TTSAudioChunk, TTSRequest, TTSError, TTSErrorCode
@@ -176,6 +178,15 @@ class RobotAudioOutput:
         self.aborted = False
         self.next_packet_at = 0.0
         self.audio_started = None
+        self._playback_context = None
+        self.progress_enabled = False
+        self.played_chunks = 0
+        self._ack_update = asyncio.Event()
+        self._last_frame_sent = None
+        self._frame_gap_count = 0
+        self._frame_gap_sum = self._frame_gap_max = 0.0
+        self._frame_gap_min = None
+        self._frame_gaps = array('f')
 
     async def json(self, value):
         started = time.monotonic()
@@ -234,6 +245,14 @@ class RobotAudioOutput:
             if audio_format != OPUS_FORMAT:
                 raise ValueError("Unsupported negotiated audio")
             self.scope, self.count, self.finished, self.aborted = scope, 0, False, False
+            self._playback_context = context
+            self.played_chunks = 0
+            self._ack_update.clear()
+            self._last_frame_sent = None
+            self._frame_gap_count = 0
+            self._frame_gap_sum = self._frame_gap_max = 0.0
+            self._frame_gap_min = None
+            self._frame_gaps = array('f')
             self.ready.clear()
             self.complete.clear()
             await self.json(self.control("start"))
@@ -285,7 +304,21 @@ class RobotAudioOutput:
                         raise ValueError("Stale audio after transport wait")
                     try:
                         await self.ws.send_bytes(packet)
-                        self.next_packet_at = max(self.next_packet_at, loop.time()) + .06
+                        sent_at = loop.time()
+                        if self._last_frame_sent is not None:
+                            gap = (sent_at - self._last_frame_sent) * 1000
+                            self._frame_gap_count += 1
+                            self._frame_gap_sum += gap
+                            self._frame_gap_max = max(self._frame_gap_max, gap)
+                            self._frame_gap_min = gap if self._frame_gap_min is None else min(self._frame_gap_min, gap)
+                            if len(self._frame_gaps) < 100000:  # Existing playback protocol frame cap.
+                                self._frame_gaps.append(gap)
+                        self._last_frame_sent = sent_at
+                        # Pace against the media clock, not send completion:
+                        # transport overhead must not stretch every audio frame.
+                        self.next_packet_at = max(
+                            self.next_packet_at + OPUS_FORMAT.metadata.frame_duration_ms / 1000,
+                            loop.time())
                     finally:
                         if contended:
                             release_started = time.monotonic()
@@ -329,6 +362,7 @@ class RobotAudioOutput:
         await self.json(self.control("stop") | {"audio_chunks": self.count})
         pa01_delete_diagnostic('playback.stop', generation=scope.generation, audio_frames=self.count,
                                frame_ms=OPUS_FORMAT.metadata.frame_duration_ms,
+                               frame_timing=self._frame_timing(),
                                last_frame_at=self.next_packet_at - OPUS_FORMAT.metadata.frame_duration_ms / 1000)
         trace_event("websocket.audio_response", "END", started_at=self.audio_started,
                     request_id=getattr(scope, "turn_id", None),
@@ -336,20 +370,31 @@ class RobotAudioOutput:
         log_event(logger, logging.INFO, "playback.ready", "Playback stream finished sending", session_id=self.session_id, audio_frames=self.count, ack_state="ready")
 
     async def wait_playback_complete(self, scope, context):
+        context.check()
         if scope != self.scope or self.aborted:
             raise ValueError("Stale playback wait")
         started = time.monotonic()
         trace_event("websocket.playback_ack", "START", started_at=started,
                     request_id=getattr(scope, "turn_id", None), status="await_complete")
-        # The paced stream has already sent its last packet. Only its estimated
-        # tail and the device drain/ACK grace belong to this phase.
-        loop = asyncio.get_running_loop()
-        tail = max(0.0, self.next_packet_at - loop.time())
         frame_seconds = OPUS_FORMAT.metadata.frame_duration_ms / 1000
-        ack = AudioContext(deadline=started + min(tail, frame_seconds) + _PLAYBACK_ACK_GRACE_SECONDS)
-        unsubscribe = context.on_cancel(ack.cancel)
+        # Sending the last packet does not mean the device queue has drained.
+        # Only monotonic device output progress reduces the remaining media.
+        # Legacy peers have no such evidence: the total media is a conservative
+        # bound, still capped by the unchanged parent response deadline.
+        deadline = started + (self.count - self.played_chunks) * frame_seconds + _PLAYBACK_ACK_GRACE_SECONDS
         try:
-            await ack.run(self.complete.wait)
+            while not self.complete.is_set():
+                context.check()
+                self._ack_update.clear()
+                before = self.played_chunks
+                ack = AudioContext(deadline=min(deadline, context.deadline) if context.deadline is not None else deadline)
+                unsubscribe = context.on_cancel(ack.cancel)
+                try:
+                    await ack.run(self._ack_update.wait)
+                finally:
+                    unsubscribe()
+                if self.played_chunks > before:
+                    deadline = time.monotonic() + (self.count - self.played_chunks) * frame_seconds + _PLAYBACK_ACK_GRACE_SECONDS
         except asyncio.CancelledError as error:
             trace_event("websocket.playback_ack", "CANCELLED", started_at=started,
                         request_id=getattr(scope, "turn_id", None), error=error)
@@ -359,13 +404,14 @@ class RobotAudioOutput:
                         request_id=getattr(scope, "turn_id", None), error=error)
             raise
         finally:
-            unsubscribe()
             pa01_delete_diagnostic('playback.ack_wait_end', generation=scope.generation,
                                    received=self.complete.is_set(), aborted=self.aborted,
                                    elapsed_ms=(time.monotonic() - started) * 1000,
-                                   deadline=ack.deadline)
+                                   deadline=deadline, audio_frames=self.count,
+                                   played_chunks=self.played_chunks)
         if scope != self.scope or self.aborted:
             raise ValueError("Stale playback completion")
+        context.check()
         trace_event("websocket.playback_ack", "END", started_at=started,
                     request_id=getattr(scope, "turn_id", None), status="complete")
         return PlaybackEvidence(scope, True, "development-firmware-drained-v1")
@@ -375,19 +421,57 @@ class RobotAudioOutput:
             or message.get("turn_id") != self.scope.turn_id or message.get("playback_id") != self.scope.generation):
             return False  # A delayed ACK for an aborted/previous turn is harmless.
         state = message.get("state")
-        if (state == "ready" and type(message.get("audio_chunks")) is int
+        if state == 'progress' and self.progress_enabled:
+            received, played = message.get('audio_chunks'), message.get('played_chunks')
+            if (type(received) is not int or type(played) is not int
+                    or not 0 <= played <= received <= self.count + (0 if self.finished else 1)
+                    or played < self.played_chunks):
+                raise ValueError('Invalid playback progress')
+            if played == self.played_chunks:
+                return False
+            self.played_chunks = played
+            self._ack_update.set()
+            log_event(logger, logging.INFO, 'playback.progress', 'Device output progress',
+                      session_id=self.session_id, audio_frames=received, played_chunks=played)
+        elif (state == "ready" and type(message.get("audio_chunks")) is int
             and message["audio_chunks"] == 0 and not self.ready.is_set() and not self.finished):
             self.ready.set()
             log_event(logger, logging.INFO, "playback.ack", "Playback ready acknowledgement accepted", session_id=self.session_id, ack_state="ready")
         elif (state == "complete" and self.finished and not self.complete.is_set()
               and type(message.get("audio_chunks")) is int and message["audio_chunks"] == self.count):
             self.complete.set()
+            self._ack_update.set()
             log_event(logger, logging.INFO, "playback.ack", "Playback complete acknowledgement accepted", session_id=self.session_id, ack_state="complete", audio_frames=self.count)
+        elif (state in ("failed", "complete") and type(message.get("audio_chunks")) is int
+              and (state == 'failed' or self.finished)
+              and 0 <= message["audio_chunks"] <= self.count + 1
+              and self._playback_context is not None):
+            # One packet may have reached the device while send_bytes is still
+            # yielding. A matching failure cancels only this turn; it is never
+            # completion evidence or a reason to revoke an authenticated socket.
+            self.aborted = True
+            self._playback_context.cancel()
+            log_event(logger, logging.WARNING, "playback.failed",
+                      "Device reported playback failure; cancelling current turn",
+                      session_id=self.session_id, ack_state="failed",
+                      audio_frames=message["audio_chunks"])
         else:
             raise ValueError("Unexpected playback event")
         return True
 
+    def _frame_timing(self):
+        # One bounded summary per terminal event, no per-frame log I/O.
+        ordered = sorted(self._frame_gaps)
+        return {'intervals': self._frame_gap_count, 'min_gap_ms': self._frame_gap_min,
+                'max_gap_ms': self._frame_gap_max,
+                'p95_gap_ms': ordered[math.ceil(len(ordered) * .95) - 1] if ordered else None,
+                'gap_samples': len(ordered),
+                'gaps_ms': list(self._frame_gaps),
+                'mean_gap_ms': self._frame_gap_sum / self._frame_gap_count if self._frame_gap_count else None}
+
     async def abort(self, scope):
         if self.scope == scope:
             self.aborted = True
+            pa01_delete_diagnostic('playback.stop', generation=scope.generation,
+                                   status='aborted', audio_frames=self.count, frame_timing=self._frame_timing())
             await asyncio.wait_for(self.json(self.control("abort")), _PLAYBACK_ACK_GRACE_SECONDS)

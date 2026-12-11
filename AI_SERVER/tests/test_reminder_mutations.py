@@ -30,6 +30,14 @@ def setup(rows=1):
         def supports(self,tool):return True
         async def reminder_exchange(self,action,args,*_):
             self.calls.append((action,deepcopy(args)))
+            if action=='series-prepare':
+                pending='series-'+str(len(self.calls))
+                return {'pending_id':pending,'slots':[{'original_start_at':s,
+                    'remind_at':(datetime.fromisoformat(s)-timedelta(minutes=args['offset_minutes'])).isoformat()}
+                    for s in args['occurrence_starts']]}
+            if action=='series-reject':
+                if self.timeout:raise TimeoutError('unverified revision')
+                return {'rejected':True}
             if action=='query':return {'items':deepcopy(self.rows),'total':len(self.rows)}
             if action=='events':return {'items':[deepcopy(event)]}
             if action=='change-prepare':
@@ -57,6 +65,62 @@ def setup(rows=1):
 
 async def no_recovery(_):
     raise AssertionError('A clear reminder operation must not invoke Gemma')
+
+
+@pytest.mark.parametrize('utterance',[
+    'Tôi muốn đặt nhắc trước 30 phút cho cả 5 buổi.',
+    'Đổi thời gian nhắc sang trước 30 phút',
+    'Nhắc trước 30 phút',
+])
+def test_series_offset_revision_preserves_occurrences_and_requires_new_confirmation(utterance):
+    from app.personal_assistant.dialogue import RecoveryTurn
+    from app.personal_assistant.schema import Entities
+    async def run():
+        flow,ctx,backend,ac,event=setup()
+        events=[{**event,'original_start_at':(datetime.fromisoformat(event['starts_at'])+timedelta(days=i)).isoformat(),
+            'starts_at':(datetime.fromisoformat(event['starts_at'])+timedelta(days=i)).isoformat(),
+            'ends_at':(datetime.fromisoformat(event['ends_at'])+timedelta(days=i)).isoformat()} for i in range(5)]
+        await flow.offer_series(events,ctx,backend,ac,events[0]['starts_at'],events[-1]['ends_at'])
+        before=flow.pending(ctx);old_id=before['pending_id']
+        async def recover(_):return RecoveryTurn(kind='correct',entities=Entities(reminder_offset_minutes=30))
+        reply=await flow.handle(utterance,ctx,backend,ac,other_pending=False,resolve=recover)
+        after=flow.pending(ctx)
+        assert '30' in reply and '5' in reply
+        assert after['offset']==30 and after['pending_id']!=old_id
+        assert after['series_rows']==before['series_rows']
+        assert [a for a,_ in backend.calls].count('series-prepare')==2
+        assert not any(a=='series-confirm' for a,_ in backend.calls)
+    asyncio.run(run())
+
+
+def test_series_failed_revision_cannot_confirm_stale_default():
+    async def run():
+        flow,ctx,backend,ac,event=setup()
+        events=[{**event,'original_start_at':event['starts_at']}]
+        await flow.offer_series(events,ctx,backend,ac,event['starts_at'],event['ends_at'])
+        backend.timeout=True
+        await flow._revise_series(flow.pending(ctx),30,ctx,backend,ac)
+        reply=await flow.handle('OK',ctx,backend,ac,other_pending=False)
+        assert 'Chưa lưu' in reply and flow.pending(ctx)['offset']==30
+        assert not any(a=='series-confirm' for a,_ in backend.calls)
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('minutes,domain,accepted',[(30,'reminder',True),(60,'reminder',False),(30,'calendar',False)])
+def test_native_series_patch_requires_current_user_offset_and_domain(minutes,domain,accepted):
+    import json
+    from app.models.llm import LLMRequest,ConversationKey,NativeToolCall
+    from app.core.llm_config import LLMSettings
+    from app.personal_assistant.tool_registry import native_tool_definitions,native_pending_turn
+    snapshot={'domain':domain,'state':'WAITING_CONFIRMATION','fields':{'offset':10}}
+    request=LLMRequest(ConversationKey('7','unit','9'),'offset','Nhắc trước 30 phút','System',(),LLMSettings(),
+        tools=native_tool_definitions(set(),controls=True,pending=snapshot),tool_choice='required')
+    call=NativeToolCall('c','pending_response',json.dumps({'kind':'correct','evidence':'Nhắc trước 30 phút','reminder_offset_minutes':minutes}))
+    if accepted:
+        assert native_pending_turn(call,request,snapshot).entities.reminder_offset_minutes==30
+    else:
+        from app.personal_assistant.understanding import UnderstandingError
+        with pytest.raises(UnderstandingError):native_pending_turn(call,request,snapshot)
 
 
 @pytest.mark.parametrize('utterance,action,offset',[

@@ -1,0 +1,102 @@
+﻿2026-12-11T14:47:59.709Z I (96151) WS: Websocket disconnected
+2026-12-11T14:47:59.710Z W (96151) Application: LAN WebSocket lost; reconnect scheduled in 5 seconds
+2026-12-11T14:47:59.710Z I (96151) WifiStation: Setting WiFi power save level: LOW_POWER (MAX_MODEM)
+2026-12-11T14:47:59.710Z I (96151) wifi:Set ps type: 2, coexist: 0
+2026-12-11T14:48:05.211Z I (101511) StateMachine: State: idle -> activating
+2026-12-11T14:48:30.545Z I (126861) WS: Connecting to configured websocket server, version: 1
+2026-12-11T14:48:40.757Z I (137071) WebSocket: WebSocket handshake done, cost=10210 tcp=6120 handshake=4090
+2026-12-11T14:48:40.960Z I (137381) WifiStation: Setting WiFi power save level: PERFORMANCE (NONE)
+2026-12-11T14:48:40.960Z I (137381) wifi:Set ps type: 0, coexist: 0
+2026-12-11T14:48:40.960Z I (137381) StateMachine: State: activating -> idle
+2026-12-11T14:48:40.960Z I (137391) WifiStation: Setting WiFi power save level: LOW_POWER (MAX_MODEM)
+2026-12-11T14:48:40.960Z I (137391) wifi:Set ps type: 2, coexist: 0
+2026-12-11T14:48:40.961Z I (137391) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-11T15:00:02.207Z I (818611) StateMachine: State: idle -> speaking
+2026-12-11T15:00:02.208Z I (818621) Application: Playback state=ready received=0 played=0 queue_idle=1 output_drained=0
+2026-12-11T15:00:09.344Z I (825781) Application: Playback state=progress received=42 played=36 queue_idle=0 output_drained=0
+2026-12-11T15:00:09.751Z I (826091) Application: Playback state=progress received=42 played=42 queue_idle=1 output_drained=0
+2026-12-11T15:00:10.160Z I (826511) Application: Playback state=complete received=42 played=0 queue_idle=1 output_drained=1
+2026-12-11T15:00:10.160Z I (826511) StateMachine: State: speaking -> idle
+2026-12-11T15:00:10.160Z I (826521) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-11T15:00:13.022Z I (829361) StateMachine: State: idle -> listening
+2026-12-11T15:00:13.022Z I (829371) Application: LAN_VAD timer_cancel reason=listen_start_reset result=259
+2026-12-11T15:00:13.634Z I (829971) Application: Backend admission accepted; entering Listening turn=081a2e5aa9de4b9280a18b007eb0c462
+2026-12-11T15:00:14.659Z I (831111) Application: LAN_VAD timer_cancel reason=speech result=259
+2026-12-11T15:00:14.659Z I (831111) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-11T15:00:15.878Z I (832281) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-11T15:00:15.878Z I (832281) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-11T15:00:15.878Z I (832281) Application: LAN_VAD transition=silence seen=1 silence_since_us=832232782
+2026-12-11T15:00:16.080Z I (832551) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-11T15:00:16.080Z I (832551) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-11T15:00:16.892Z I (833241) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-11T15:00:16.892Z I (833241) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-11T15:00:16.893Z I (833241) Application: LAN_VAD transition=silence seen=1 silence_since_us=833192892
+2026-12-11T15:00:17.096Z I (833601) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-11T15:00:17.096Z I (833601) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-11T15:00:17.708Z I (834171) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-11T15:00:17.708Z I (834171) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-11T15:00:17.708Z I (834171) Application: LAN_VAD transition=silence seen=1 silence_since_us=834122591
+2026-12-11T15:00:18.322Z I (834821) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-11T15:00:18.322Z I (834821) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-11T15:00:19.960Z I (836421) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-11T15:00:19.960Z I (836421) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-11T15:00:19.960Z I (836421) Application: LAN_VAD transition=silence seen=1 silence_since_us=836372640
+2026-12-11T15:00:22.008Z I (838421) Application: LAN_VAD timer_expire at_us=838372679
+2026-12-11T15:00:22.008Z I (838421) Application: LAN_VAD timeout_accepted elapsed_us=2000309
+2026-12-11T15:00:22.008Z I (838421) Application: LAN microphone turn ended; Opus packets sent=139 speech_seen=0
+2026-12-11T15:00:22.008Z I (838421) Application: LAN_VAD timer_cancel reason=listen_stop result=259
+2026-12-11T15:00:22.008Z I (838421) StateMachine: State: listening -> idle
+2026-12-11T15:00:22.008Z I (838421) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-11T15:00:23.643Z I (840101) StateMachine: State: idle -> speaking
+2026-12-11T15:00:23.643Z I (840101) Application: Playback state=ready received=0 played=0 queue_idle=1 output_drained=1
+2026-12-11T15:00:28.748Z I (845221) Application: Playback state=progress received=72 played=69 queue_idle=0 output_drained=0
+2026-12-11T15:00:28.951Z I (845351) Application: Playback state=progress received=72 played=72 queue_idle=1 output_drained=0
+2026-12-11T15:00:29.154Z I (845511) Application: Playback state=complete received=72 played=0 queue_idle=1 output_drained=1
+2026-12-11T15:00:29.155Z I (845511) StateMachine: State: speaking -> idle
+2026-12-11T15:00:29.155Z I (845511) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-11T15:00:30.994Z I (847381) StateMachine: State: idle -> listening
+2026-12-11T15:00:30.994Z I (847381) Application: LAN_VAD timer_cancel reason=listen_start_reset result=259
+2026-12-11T15:00:31.805Z I (848291) Application: Backend admission accepted; entering Listening turn=2a112cde3b014893b3d85ad9a4569590
+2026-12-11T15:00:32.824Z I (849201) Application: LAN_VAD timer_cancel reason=speech result=259
+2026-12-11T15:00:32.825Z I (849201) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-11T15:00:33.437Z I (849871) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-11T15:00:33.437Z I (849881) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-11T15:00:33.437Z I (849881) Application: LAN_VAD transition=silence seen=1 silence_since_us=849827447
+2026-12-11T15:00:35.482Z I (851871) Application: LAN_VAD timer_expire at_us=851827475
+2026-12-11T15:00:35.482Z I (851881) Application: LAN_VAD timeout_accepted elapsed_us=2000325
+2026-12-11T15:00:35.482Z I (851881) Application: LAN microphone turn ended; Opus packets sent=59 speech_seen=0
+2026-12-11T15:00:35.482Z I (851881) Application: LAN_VAD timer_cancel reason=listen_stop result=259
+2026-12-11T15:00:35.482Z I (851881) StateMachine: State: listening -> idle
+2026-12-11T15:00:35.482Z I (851881) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-11T15:00:37.106Z I (853441) StateMachine: State: idle -> speaking
+2026-12-11T15:00:37.106Z I (853441) Application: Playback state=ready received=0 played=0 queue_idle=1 output_drained=1
+2026-12-11T15:00:45.257Z I (861631) Application: Playback state=failed received=54 played=0 queue_idle=0 output_drained=0
+2026-12-11T15:00:45.258Z I (861631) StateMachine: State: speaking -> idle
+2026-12-11T15:00:45.258Z I (861631) Application: LAN_VAD timer_cancel reason=idle result=259
+2026-12-11T15:00:47.915Z I (864421) StateMachine: State: idle -> listening
+2026-12-11T15:00:48.117Z I (864431) Application: LAN_VAD timer_cancel reason=listen_start_reset result=259
+2026-12-11T15:00:48.320Z I (864631) Application: Backend admission accepted; entering Listening turn=b325de81c0ca4daa82612d205310c324
+2026-12-11T15:00:49.544Z I (865871) Application: LAN_VAD timer_cancel reason=speech result=259
+2026-12-11T15:00:49.544Z I (865871) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-11T15:00:50.362Z I (866691) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-11T15:00:50.362Z I (866691) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-11T15:00:50.362Z I (866691) Application: LAN_VAD transition=silence seen=1 silence_since_us=866642743
+2026-12-11T15:00:51.180Z I (867651) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-11T15:00:51.180Z I (867651) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-11T15:00:51.384Z I (867781) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-11T15:00:51.384Z I (867791) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-11T15:00:51.384Z I (867791) Application: LAN_VAD transition=silence seen=1 silence_since_us=867737632
+2026-12-11T15:00:52.819Z I (869321) Application: LAN_VAD timer_cancel reason=speech result=0
+2026-12-11T15:00:52.819Z I (869321) Application: LAN_VAD transition=speech seen=1 silence_since_us=0
+2026-12-11T15:00:53.024Z I (869411) Application: LAN_VAD timer_cancel reason=silence_reset result=259
+2026-12-11T15:00:53.024Z I (869411) Application: LAN_VAD timer_start delay_us=2000000 result=0
+2026-12-11T15:00:53.024Z I (869411) Application: LAN_VAD transition=silence seen=1 silence_since_us=869357878
+2026-12-11T15:00:53.843Z I (870241) StateMachine: State: listening -> speaking
+2026-12-11T15:00:53.843Z I (870241) Application: Playback state=ready received=0 played=0 queue_idle=1 output_drained=1
+2026-12-11T15:00:55.072Z I (871411) Application: LAN_VAD timer_expire at_us=871357928
+2026-12-11T15:00:55.073Z I (871411) Application: LAN_VAD timeout_blocked state=6 admitted=1 pending=0 seen=1 voice=0 silence_since_us=869357878 now_us=871358197
+2026-12-11T15:00:59.558Z I (875921) Application: Playback state=progress received=39 played=37 queue_idle=0 output_drained=1
+2026-12-11T15:00:59.559Z I (875991) Application: Playback state=progress received=39 played=39 queue_idle=1 output_drained=0
+2026-12-11T15:01:00.171Z I (876511) Application: Playback state=complete received=39 played=0 queue_idle=1 output_drained=1
+2026-12-11T15:01:00.172Z I (876511) StateMachine: State: speaking -> idle
+2026-12-11T15:01:00.172Z I (876511) Application: LAN_VAD timer_cancel reason=idle result=259

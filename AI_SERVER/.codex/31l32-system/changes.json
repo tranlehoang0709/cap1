@@ -1,0 +1,78 @@
+[
+  {
+    "file": "AI_SERVER/app/api/lan_robot.py",
+    "added": 3,
+    "deleted": 0,
+    "sha256": "adba134f5a4eb37cc74b788b60760b171583143fa711ac82f0a8f874e4e6c821"
+  },
+  {
+    "file": "AI_SERVER/app/core/logging.py",
+    "added": 1,
+    "deleted": 0,
+    "sha256": "7cd5f71669aa4ba76c8fc18b217a16a8cfbde2c1f25ecb2573cd6e7cc80142ed"
+  },
+  {
+    "file": "AI_SERVER/app/services/robot_transport.py",
+    "added": 30,
+    "deleted": 1,
+    "sha256": "74299889ce0fb14b58a2692d9e427c60c2e87ae5a002434fc4611076a4ad7845"
+  },
+  {
+    "file": "AI_SERVER/app/services/calendar_voice.py",
+    "added": 105,
+    "deleted": 1,
+    "sha256": "61146b9454aeec155466a9f7105eb21f725f7858b5e385a989ca32fb6ac73b04"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "added": 14,
+    "deleted": 3,
+    "sha256": "57428d4ed74e2faa7bdc583e3805579073de7b8ddba64bdf9e076bb68da77fd9"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/dialogue.py",
+    "added": 1,
+    "deleted": 0,
+    "sha256": "2c85de1106b62d0b1459016b406592ea25c901a9b2309a7055f84dd9052168b5"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/planning.py",
+    "added": 11,
+    "deleted": 3,
+    "sha256": "19b94cfde5750f934c879cbdd058f5b8607ba781bceb526a7e07695689e80d56"
+  },
+  {
+    "file": "AI_SERVER/app/services/planning_voice.py",
+    "added": 4,
+    "deleted": 4,
+    "sha256": "4f4de284226d9fe26e1c9ecbb65552044bd9cc8156e3161748ccb4b0b00332d1"
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 8,
+    "deleted": 8,
+    "sha256": "90fc480cee32ce9b23b51575d401f041b0fcb6efe0ffc9922f6f6de21a0eb30b"
+  },
+  {
+    "file": "xiaozhi-esp32/main/application.cc",
+    "added": 3,
+    "deleted": 2,
+    "sha256": "746fbd4d7ee2c8bc220de0202105bdee62d9decea63d7e2a6bc852856d4b7b15"
+  },
+  {
+    "file": "BE/src/modules/calendar/voice-mutation.ts",
+    "added": 7,
+    "deleted": 3,
+    "sha256": "6676ef6a1a018e412863e4c13f9560408fece32177f01bd236dfb40cfbf476ed"
+  },
+  {
+    "artifact": "xiaozhi-31l32.bin",
+    "bytes": 3433712,
+    "sha256": "50a14d3b744049e2f531eca1d4c20056b3fec294e99ef8c3c12317ea500b57e3"
+  },
+  {
+    "artifact": "xiaozhi-31l32.elf",
+    "bytes": 39886896,
+    "sha256": "09a850ee4319c4d5041cb1b103e64fbc90297ef434694e1c9e14cf4557fb2e5e"
+  }
+]

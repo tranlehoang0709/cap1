@@ -1,0 +1,12 @@
+{
+  "checked_utc": "2026-12-11T15:02:39.172Z",
+  "mode": "READ_ONLY",
+  "sql": "SELECT id,title,start_at,end_at,status,created_at,updated_at FROM personal_events WHERE user_id=? AND created_at>=? AND created_at<=? ORDER BY id",
+  "params": [
+    2,
+    "2026-12-11 14:59:00",
+    "2026-12-11 15:01:05"
+  ],
+  "events": [],
+  "scope": "Exact four voice turns, UTC creation window; not a claim about later user actions"
+}

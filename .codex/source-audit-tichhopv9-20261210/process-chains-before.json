@@ -1,0 +1,142 @@
+﻿[
+    {
+        "Port":  8002,
+        "ListenerPID":  17464,
+        "V7LauncherPID":  22360,
+        "Chain":  [
+                      {
+                          "PID":  17464,
+                          "ParentPID":  23600,
+                          "Name":  "python.exe",
+                          "V7":  true,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  23600,
+                          "ParentPID":  22360,
+                          "Name":  "python.exe",
+                          "V7":  true,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  22360,
+                          "ParentPID":  22088,
+                          "Name":  "cmd.exe",
+                          "V7":  true,
+                          "Launcher":  true
+                      }
+                  ]
+    },
+    {
+        "Port":  8001,
+        "ListenerPID":  23008,
+        "V7LauncherPID":  24476,
+        "Chain":  [
+                      {
+                          "PID":  23008,
+                          "ParentPID":  24476,
+                          "Name":  "llama-server.exe",
+                          "V7":  false,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  24476,
+                          "ParentPID":  22088,
+                          "Name":  "cmd.exe",
+                          "V7":  true,
+                          "Launcher":  true
+                      }
+                  ]
+    },
+    {
+        "Port":  3100,
+        "ListenerPID":  8440,
+        "V7LauncherPID":  23804,
+        "Chain":  [
+                      {
+                          "PID":  8440,
+                          "ParentPID":  8680,
+                          "Name":  "node.exe",
+                          "V7":  false,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  8680,
+                          "ParentPID":  23472,
+                          "Name":  "node.exe",
+                          "V7":  true,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  23472,
+                          "ParentPID":  23944,
+                          "Name":  "cmd.exe",
+                          "V7":  false,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  23944,
+                          "ParentPID":  23804,
+                          "Name":  "node.exe",
+                          "V7":  false,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  23804,
+                          "ParentPID":  22088,
+                          "Name":  "cmd.exe",
+                          "V7":  true,
+                          "Launcher":  true
+                      }
+                  ]
+    },
+    {
+        "Port":  3000,
+        "ListenerPID":  24084,
+        "V7LauncherPID":  24356,
+        "Chain":  [
+                      {
+                          "PID":  24084,
+                          "ParentPID":  1356,
+                          "Name":  "node.exe",
+                          "V7":  true,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  1356,
+                          "ParentPID":  19592,
+                          "Name":  "cmd.exe",
+                          "V7":  true,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  19592,
+                          "ParentPID":  9348,
+                          "Name":  "node.exe",
+                          "V7":  true,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  9348,
+                          "ParentPID":  6964,
+                          "Name":  "cmd.exe",
+                          "V7":  false,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  6964,
+                          "ParentPID":  24356,
+                          "Name":  "node.exe",
+                          "V7":  false,
+                          "Launcher":  false
+                      },
+                      {
+                          "PID":  24356,
+                          "ParentPID":  22088,
+                          "Name":  "cmd.exe",
+                          "V7":  true,
+                          "Launcher":  true
+                      }
+                  ]
+    }
+]

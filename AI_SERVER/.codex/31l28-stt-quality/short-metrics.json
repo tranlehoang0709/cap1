@@ -1,0 +1,181 @@
+[
+  {
+    "case": "short_cancel",
+    "duration": 1.02,
+    "vad_duration": 0.78,
+    "segments": [
+      {
+        "id": 1,
+        "seek": 0,
+        "start": 0.58,
+        "end": 1.0,
+        "text": " Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+        "tokens": [
+          50364,
+          389,
+          49205,
+          3022,
+          1586,
+          350,
+          5050,
+          71,
+          2369,
+          2369,
+          5070,
+          13055,
+          9571,
+          11415,
+          272,
+          21920,
+          287,
+          1297,
+          94,
+          20136,
+          960,
+          276,
+          47176,
+          274,
+          35400,
+          50464
+        ],
+        "avg_logprob": -0.29861110228079335,
+        "compression_ratio": 0.9148936170212766,
+        "no_speech_prob": 0.45458984375,
+        "words": [
+          {
+            "start": 0.58,
+            "end": 0.78,
+            "word": " Hãy",
+            "probability": 0.4898681640625
+          },
+          {
+            "start": 0.78,
+            "end": 0.96,
+            "word": " subscribe",
+            "probability": 0.5673828125
+          },
+          {
+            "start": 0.96,
+            "end": 0.98,
+            "word": " cho",
+            "probability": 0.61669921875
+          },
+          {
+            "start": 0.98,
+            "end": 0.98,
+            "word": " kênh",
+            "probability": 0.962890625
+          },
+          {
+            "start": 0.98,
+            "end": 0.98,
+            "word": " La",
+            "probability": 0.11627197265625
+          },
+          {
+            "start": 0.98,
+            "end": 0.98,
+            "word": " La",
+            "probability": 0.794921875
+          },
+          {
+            "start": 0.98,
+            "end": 0.98,
+            "word": " School",
+            "probability": 0.9111328125
+          },
+          {
+            "start": 0.98,
+            "end": 0.98,
+            "word": " Để",
+            "probability": 0.866943359375
+          },
+          {
+            "start": 0.98,
+            "end": 0.98,
+            "word": " không",
+            "probability": 0.88671875
+          },
+          {
+            "start": 0.98,
+            "end": 1.0,
+            "word": " bỏ",
+            "probability": 0.94384765625
+          },
+          {
+            "start": 1.0,
+            "end": 1.0,
+            "word": " lỡ",
+            "probability": 0.9796549479166666
+          },
+          {
+            "start": 1.0,
+            "end": 1.0,
+            "word": " những",
+            "probability": 0.97216796875
+          },
+          {
+            "start": 1.0,
+            "end": 1.0,
+            "word": " video",
+            "probability": 0.962890625
+          },
+          {
+            "start": 1.0,
+            "end": 1.0,
+            "word": " hấp",
+            "probability": 0.947265625
+          },
+          {
+            "start": 1.0,
+            "end": 1.0,
+            "word": " dẫn",
+            "probability": 0.9873046875
+          }
+        ],
+        "temperature": 0.0
+      }
+    ]
+  },
+  {
+    "case": "short_agree",
+    "duration": 1.46,
+    "vad_duration": 1.06,
+    "segments": [
+      {
+        "id": 1,
+        "seek": 0,
+        "start": 0.4,
+        "end": 1.28,
+        "text": " Đồng Ây",
+        "tokens": [
+          50364,
+          13055,
+          35070,
+          690,
+          224,
+          88,
+          50414
+        ],
+        "avg_logprob": -0.53662109375,
+        "compression_ratio": 0.5789473684210527,
+        "no_speech_prob": 0.55615234375,
+        "words": [
+          {
+            "start": 0.4,
+            "end": 1.0,
+            "word": " Đồng",
+            "probability": 0.664794921875
+          },
+          {
+            "start": 1.0,
+            "end": 1.28,
+            "word": " Ây",
+            "probability": 0.5985514322916666
+          }
+        ],
+        "temperature": 0.0
+      }
+    ]
+  }
+]

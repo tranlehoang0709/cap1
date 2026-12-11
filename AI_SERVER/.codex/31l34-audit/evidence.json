@@ -1,0 +1,980 @@
+{
+  "scope": "READ ONLY audit; pure boundary comparisons only, not full text/Gemma E2E",
+  "session_ref": "bbf563707d9b3843",
+  "turns": [
+    {
+      "turn": "ec08afa6ad59359d",
+      "utc": "2026-12-11T16:13:21.424984+00:00",
+      "stt": "Tạo lịch tập thể dục ngày mai 1 giờ chiều đến 3 giờ chiều.",
+      "wav": {
+        "rate": 16000,
+        "channels": 1,
+        "samples": 105600,
+        "sha256": "a4623f12220bbbd1665117acbfb5040e08de90dc84cbcba54e2526a2985de2dd"
+      },
+      "trace": [
+        {
+          "timestamp": "2026-12-11T16:13:21.429718+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.parse_result",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "ec08afa6ad59359d",
+          "semantic_request_ref": null,
+          "operation": "create",
+          "reason_code": "parsed",
+          "fields": {
+            "title": "tập thể dục",
+            "starts_at": "2026-12-12T13:00:00+07:00",
+            "ends_at": "2026-12-12T15:00:00+07:00",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "date": "2026-12-12"
+          }
+        },
+        {
+          "timestamp": "2026-12-11T16:13:21.431060+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.draft_before",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "ec08afa6ad59359d",
+          "semantic_request_ref": null,
+          "state": "IDLE",
+          "fields": {
+            "operation": null,
+            "state": null,
+            "title": null,
+            "date": null,
+            "starts_at": null,
+            "ends_at": null,
+            "timezone": null
+          },
+          "missing": []
+        },
+        {
+          "timestamp": "2026-12-11T16:13:21.437177+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.parse_result",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "ec08afa6ad59359d",
+          "semantic_request_ref": null,
+          "operation": "create",
+          "reason_code": "parsed",
+          "fields": {
+            "title": "tập thể dục",
+            "starts_at": "2026-12-12T13:00:00+07:00",
+            "ends_at": "2026-12-12T15:00:00+07:00",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "date": "2026-12-12"
+          }
+        },
+        {
+          "timestamp": "2026-12-11T16:13:21.723845+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "calendar.conflict",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "ec08afa6ad59359d",
+          "semantic_request_ref": null,
+          "has_conflict": false,
+          "conflicts": [],
+          "conflict_version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "total_occurrences": 1,
+          "conflicting_occurrences": 0
+        },
+        {
+          "timestamp": "2026-12-11T16:13:21.970676+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.draft_after",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "ec08afa6ad59359d",
+          "semantic_request_ref": null,
+          "state": "WAITING_CONFIRMATION",
+          "fields": {
+            "operation": "create",
+            "state": "WAITING_CONFIRMATION",
+            "title": "tập thể dục",
+            "date": "2026-12-12",
+            "starts_at": "2026-12-12T13:00:00+07:00",
+            "ends_at": "2026-12-12T15:00:00+07:00",
+            "timezone": "Asia/Ho_Chi_Minh"
+          },
+          "missing": [],
+          "outcome": "END"
+        },
+        {
+          "timestamp": "2026-12-11T16:13:21.972805+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.post_stt_handler",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "ec08afa6ad59359d",
+          "semantic_request_ref": null,
+          "handler": "calendar_workflow",
+          "response": "Lịch tập thể dục, ngày mai, từ 13 giờ đến 15 giờ. Bạn xác nhận lưu chứ?"
+        },
+        {
+          "timestamp": "2026-12-11T16:13:22.000458+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "ec08afa6ad59359d",
+          "semantic_request_ref": null,
+          "text": "Lịch tập thể dục, ngày mai, từ 13 giờ đến 15 giờ. Bạn xác nhận lưu chứ?"
+        }
+      ]
+    },
+    {
+      "turn": "62ec7d716f3af790",
+      "utc": "2026-12-11T16:13:46.994646+00:00",
+      "stt": "Hello, Aiba. Sát nhận.",
+      "wav": {
+        "rate": 16000,
+        "channels": 1,
+        "samples": 167040,
+        "sha256": "b238128f9f26601e63d88f60adb0996b344b8bfe9bf8d8c694d42295d6305f61"
+      },
+      "trace": [
+        {
+          "timestamp": "2026-12-11T16:13:46.998857+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "confirmation.direct",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "62ec7d716f3af790",
+          "semantic_request_ref": null,
+          "normalized": "aiba sat nhan",
+          "decision": "OTHER",
+          "scope": null,
+          "operation": "calendar.create"
+        },
+        {
+          "timestamp": "2026-12-11T16:13:47.970226+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.call",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "62ec7d716f3af790",
+          "semantic_request_ref": null,
+          "tool": "pending_response",
+          "arguments": {
+            "evidence": "Sát nhận.",
+            "kind": "confirm"
+          },
+          "transcript": "Hello, Aiba. Sát nhận.",
+          "tool_choice": "required"
+        },
+        {
+          "timestamp": "2026-12-11T16:13:47.972878+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.validation",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "62ec7d716f3af790",
+          "semantic_request_ref": null,
+          "tool": "pending_response",
+          "arguments": {
+            "evidence": "Sát nhận.",
+            "kind": "confirm"
+          },
+          "status": "accepted",
+          "decision": "clarify",
+          "domain": "calendar"
+        },
+        {
+          "timestamp": "2026-12-11T16:13:47.973828+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.pending_result",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "62ec7d716f3af790",
+          "semantic_request_ref": null,
+          "domain": "calendar",
+          "decision": "clarify",
+          "response": "Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?"
+        },
+        {
+          "timestamp": "2026-12-11T16:13:47.976357+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "62ec7d716f3af790",
+          "semantic_request_ref": null,
+          "text": "Bản nháp vẫn được giữ."
+        },
+        {
+          "timestamp": "2026-12-11T16:13:49.082252+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "62ec7d716f3af790",
+          "semantic_request_ref": null,
+          "text": "Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?"
+        }
+      ]
+    },
+    {
+      "turn": "4f999e2cef6bbe66",
+      "utc": "2026-12-11T16:14:04.481706+00:00",
+      "stt": "Hello Ava. Xác nhận.",
+      "wav": {
+        "rate": 16000,
+        "channels": 1,
+        "samples": 118080,
+        "sha256": "8d39e2c2c6d444cbc85e02334c11d820a9cd7d05160179b770e273efaec5a39f"
+      },
+      "trace": [
+        {
+          "timestamp": "2026-12-11T16:14:04.485610+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "confirmation.direct",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "4f999e2cef6bbe66",
+          "semantic_request_ref": null,
+          "normalized": "ava xac nhan",
+          "decision": "OTHER",
+          "scope": null,
+          "operation": "calendar.create"
+        },
+        {
+          "timestamp": "2026-12-11T16:14:05.405326+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.call",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "4f999e2cef6bbe66",
+          "semantic_request_ref": null,
+          "tool": "pending_response",
+          "arguments": {
+            "evidence": "Xác nhận.",
+            "kind": "confirm"
+          },
+          "transcript": "Hello Ava. Xác nhận.",
+          "tool_choice": "required"
+        },
+        {
+          "timestamp": "2026-12-11T16:14:05.407055+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.validation",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "4f999e2cef6bbe66",
+          "semantic_request_ref": null,
+          "tool": "pending_response",
+          "arguments": {
+            "evidence": "Xác nhận.",
+            "kind": "confirm"
+          },
+          "status": "accepted",
+          "decision": "clarify",
+          "domain": "calendar"
+        },
+        {
+          "timestamp": "2026-12-11T16:14:05.407716+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.pending_result",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "4f999e2cef6bbe66",
+          "semantic_request_ref": null,
+          "domain": "calendar",
+          "decision": "clarify",
+          "response": "Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?"
+        },
+        {
+          "timestamp": "2026-12-11T16:14:05.409647+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "4f999e2cef6bbe66",
+          "semantic_request_ref": null,
+          "text": "Bản nháp vẫn được giữ."
+        },
+        {
+          "timestamp": "2026-12-11T16:14:06.535147+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "4f999e2cef6bbe66",
+          "semantic_request_ref": null,
+          "text": "Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?"
+        }
+      ]
+    },
+    {
+      "turn": "c7e38a00c5bb0d75",
+      "utc": "2026-12-11T16:14:15.410020+00:00",
+      "stt": "Sạc nhạm!",
+      "wav": {
+        "rate": 16000,
+        "channels": 1,
+        "samples": 63360,
+        "sha256": "aa273997e4eda238e2ada061ee042e9410d8d9ddf411570f13d833d4bf79062a"
+      },
+      "trace": [
+        {
+          "timestamp": "2026-12-11T16:14:15.414459+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "confirmation.direct",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c7e38a00c5bb0d75",
+          "semantic_request_ref": null,
+          "normalized": "sac nham",
+          "decision": "OTHER",
+          "scope": null,
+          "operation": "calendar.create"
+        },
+        {
+          "timestamp": "2026-12-11T16:14:16.448150+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.call",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c7e38a00c5bb0d75",
+          "semantic_request_ref": null,
+          "tool": "pending_response",
+          "arguments": {
+            "evidence": "Sạc nhạm!",
+            "kind": "reject"
+          },
+          "transcript": "Sạc nhạm!",
+          "tool_choice": "required"
+        },
+        {
+          "timestamp": "2026-12-11T16:14:16.449953+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.validation",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c7e38a00c5bb0d75",
+          "semantic_request_ref": null,
+          "tool": "pending_response",
+          "arguments": {
+            "evidence": "Sạc nhạm!",
+            "kind": "reject"
+          },
+          "status": "accepted",
+          "decision": "reject",
+          "domain": "calendar"
+        },
+        {
+          "timestamp": "2026-12-11T16:14:16.450598+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.post_stt_handler",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c7e38a00c5bb0d75",
+          "semantic_request_ref": null,
+          "handler": "pending_stop",
+          "response": "Đã hủy bản nháp. Dữ liệu đã lưu được giữ nguyên."
+        },
+        {
+          "timestamp": "2026-12-11T16:14:16.451151+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.pending_result",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c7e38a00c5bb0d75",
+          "semantic_request_ref": null,
+          "domain": "calendar",
+          "decision": "reject",
+          "response": "Đã hủy bản nháp. Dữ liệu đã lưu được giữ nguyên."
+        },
+        {
+          "timestamp": "2026-12-11T16:14:16.453295+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c7e38a00c5bb0d75",
+          "semantic_request_ref": null,
+          "text": "Đã hủy bản nháp."
+        },
+        {
+          "timestamp": "2026-12-11T16:14:17.397758+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c7e38a00c5bb0d75",
+          "semantic_request_ref": null,
+          "text": "Dữ liệu đã lưu được giữ nguyên."
+        }
+      ]
+    },
+    {
+      "turn": "a16a1a022187441a",
+      "utc": "2026-12-11T16:14:37.979843+00:00",
+      "stt": "Tạo nên tập hay dục ngày mai từ 1h chiều đến 3h chiều.",
+      "wav": {
+        "rate": 16000,
+        "channels": 1,
+        "samples": 156480,
+        "sha256": "9c44daf86fd7c84821b6db4fb0f7140b1a27d4d692408f6fa774aeccd0373a1f"
+      },
+      "trace": [
+        {
+          "timestamp": "2026-12-11T16:14:39.585721+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.call",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "a16a1a022187441a",
+          "semantic_request_ref": null,
+          "tool": "event_create_proposal",
+          "arguments": {
+            "period_text": "ngày mai",
+            "query": "tập thể dục",
+            "title": "Tập thể dục"
+          },
+          "transcript": "Tạo nên tập hay dục ngày mai từ 1h chiều đến 3h chiều.",
+          "tool_choice": "required"
+        },
+        {
+          "timestamp": "2026-12-11T16:14:39.609630+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.parse_result",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "a16a1a022187441a",
+          "semantic_request_ref": null,
+          "operation": "create",
+          "reason_code": "parsed",
+          "fields": {
+            "title": "Tạo nên tập hay dục",
+            "starts_at": "2026-12-12T13:00:00+07:00",
+            "ends_at": "2026-12-12T15:00:00+07:00",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "date": "2026-12-12"
+          }
+        },
+        {
+          "timestamp": "2026-12-11T16:14:39.613462+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "a16a1a022187441a",
+          "semantic_request_ref": null,
+          "text": "Bạn muốn đặt tên lịch là gì?"
+        }
+      ]
+    },
+    {
+      "turn": "e92e8991c1893830",
+      "utc": "2026-12-11T16:14:48.676072+00:00",
+      "stt": "Tạp thể yếu",
+      "wav": {
+        "rate": 16000,
+        "channels": 1,
+        "samples": 67200,
+        "sha256": "ad6e2e50c7a31de7686ba611ebfe30487b293a6c1ec7c3aff58fcf353f8d9a06"
+      },
+      "trace": [
+        {
+          "timestamp": "2026-12-11T16:14:48.680850+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "confirmation.direct",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "e92e8991c1893830",
+          "semantic_request_ref": null,
+          "normalized": "tap the yeu",
+          "decision": "OTHER",
+          "scope": null,
+          "operation": null
+        },
+        {
+          "timestamp": "2026-12-11T16:14:48.683265+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.parse_result",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "e92e8991c1893830",
+          "semantic_request_ref": null,
+          "operation": "create",
+          "reason_code": "parsed",
+          "fields": {
+            "title": "Tạp thể yếu",
+            "starts_at": null,
+            "ends_at": null,
+            "timezone": "Asia/Ho_Chi_Minh",
+            "date": null
+          }
+        },
+        {
+          "timestamp": "2026-12-11T16:14:49.674554+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.call",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "e92e8991c1893830",
+          "semantic_request_ref": null,
+          "tool": "pending_response",
+          "arguments": {
+            "kind": "clarify"
+          },
+          "transcript": "Tạp thể yếu",
+          "tool_choice": "required"
+        },
+        {
+          "timestamp": "2026-12-11T16:14:49.676499+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.validation",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "e92e8991c1893830",
+          "semantic_request_ref": null,
+          "tool": "pending_response",
+          "arguments": {
+            "kind": "clarify"
+          },
+          "status": "accepted",
+          "decision": "clarify",
+          "domain": "calendar"
+        },
+        {
+          "timestamp": "2026-12-11T16:14:49.677168+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.pending_result",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "e92e8991c1893830",
+          "semantic_request_ref": null,
+          "domain": "calendar",
+          "decision": "clarify",
+          "response": "Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?"
+        },
+        {
+          "timestamp": "2026-12-11T16:14:49.679432+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "e92e8991c1893830",
+          "semantic_request_ref": null,
+          "text": "Bản nháp vẫn được giữ."
+        },
+        {
+          "timestamp": "2026-12-11T16:14:50.766808+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "e92e8991c1893830",
+          "semantic_request_ref": null,
+          "text": "Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?"
+        }
+      ]
+    },
+    {
+      "turn": "b755cdc3548ece60",
+      "utc": "2026-12-11T16:15:04.670628+00:00",
+      "stt": "Ok",
+      "wav": {
+        "rate": 16000,
+        "channels": 1,
+        "samples": 117120,
+        "sha256": "dc69ae5897eb5c7e2ec8e8c0245d9773861806774ad4572c1e21849eb2c7bde4"
+      },
+      "trace": [
+        {
+          "timestamp": "2026-12-11T16:15:04.675101+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "confirmation.direct",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "b755cdc3548ece60",
+          "semantic_request_ref": null,
+          "normalized": "ok",
+          "decision": "CONFIRM",
+          "scope": null,
+          "operation": null
+        },
+        {
+          "timestamp": "2026-12-11T16:15:04.678521+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "confirmation.direct",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "b755cdc3548ece60",
+          "semantic_request_ref": null,
+          "phase": "pending_dispatch",
+          "normalized": "ok",
+          "decision": "CONFIRM",
+          "scope": null,
+          "operation": null
+        },
+        {
+          "timestamp": "2026-12-11T16:15:04.682327+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.draft_before",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "b755cdc3548ece60",
+          "semantic_request_ref": null,
+          "state": "COLLECTING_INFO",
+          "fields": {
+            "operation": "create",
+            "state": "COLLECTING_INFO",
+            "title": null,
+            "date": "2026-12-12",
+            "starts_at": "2026-12-12T13:00:00+07:00",
+            "ends_at": "2026-12-12T15:00:00+07:00",
+            "timezone": "Asia/Ho_Chi_Minh"
+          },
+          "missing": [
+            "title"
+          ]
+        },
+        {
+          "timestamp": "2026-12-11T16:15:04.687283+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.draft_after",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "b755cdc3548ece60",
+          "semantic_request_ref": null,
+          "state": "COLLECTING_INFO",
+          "fields": {
+            "operation": "create",
+            "state": "COLLECTING_INFO",
+            "title": null,
+            "date": "2026-12-12",
+            "starts_at": "2026-12-12T13:00:00+07:00",
+            "ends_at": "2026-12-12T15:00:00+07:00",
+            "timezone": "Asia/Ho_Chi_Minh"
+          },
+          "missing": [
+            "title"
+          ],
+          "outcome": "END"
+        },
+        {
+          "timestamp": "2026-12-11T16:15:04.688763+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.post_stt_handler",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "b755cdc3548ece60",
+          "semantic_request_ref": null,
+          "handler": "calendar_workflow",
+          "response": "Bạn muốn đặt tên lịch là gì?"
+        },
+        {
+          "timestamp": "2026-12-11T16:15:04.714190+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "b755cdc3548ece60",
+          "semantic_request_ref": null,
+          "text": "Bạn muốn đặt tên lịch là gì?"
+        }
+      ]
+    },
+    {
+      "turn": "c9522dea7ea77690",
+      "utc": "2026-12-11T16:15:15.594798+00:00",
+      "stt": "đặc biệt là tập thể yếu.",
+      "wav": {
+        "rate": 16000,
+        "channels": 1,
+        "samples": 83520,
+        "sha256": "c1528b77a13309a16e7a040fe9073057526b28bb2c8aece2f2cd650027cf4cdd"
+      },
+      "trace": [
+        {
+          "timestamp": "2026-12-11T16:15:15.599918+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "confirmation.direct",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c9522dea7ea77690",
+          "semantic_request_ref": null,
+          "normalized": "dac biet la tap the yeu",
+          "decision": "OTHER",
+          "scope": null,
+          "operation": null
+        },
+        {
+          "timestamp": "2026-12-11T16:15:15.601456+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.parse_result",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c9522dea7ea77690",
+          "semantic_request_ref": null,
+          "operation": "create",
+          "reason_code": "parsed",
+          "fields": {
+            "title": "đặc biệt là tập thể yếu",
+            "starts_at": null,
+            "ends_at": null,
+            "timezone": "Asia/Ho_Chi_Minh",
+            "date": null
+          }
+        },
+        {
+          "timestamp": "2026-12-11T16:15:16.973246+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "native.call",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c9522dea7ea77690",
+          "semantic_request_ref": null,
+          "tool": "event_create_proposal",
+          "arguments": {
+            "period_text": "ngày mai",
+            "query": "tập thể yếu",
+            "title": "tập thể yếu"
+          },
+          "transcript": "đặc biệt là tập thể yếu.",
+          "tool_choice": "required"
+        },
+        {
+          "timestamp": "2026-12-11T16:15:16.998176+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.draft_before",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c9522dea7ea77690",
+          "semantic_request_ref": null,
+          "state": "COLLECTING_INFO",
+          "fields": {
+            "operation": "create",
+            "state": "COLLECTING_INFO",
+            "title": null,
+            "date": "2026-12-12",
+            "starts_at": "2026-12-12T13:00:00+07:00",
+            "ends_at": "2026-12-12T15:00:00+07:00",
+            "timezone": "Asia/Ho_Chi_Minh"
+          },
+          "missing": [
+            "title"
+          ]
+        },
+        {
+          "timestamp": "2026-12-11T16:15:17.004537+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.parse_result",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c9522dea7ea77690",
+          "semantic_request_ref": null,
+          "operation": "followup",
+          "reason_code": "parsed",
+          "fields": {
+            "title": "đặc biệt là tập thể yếu",
+            "starts_at": null,
+            "ends_at": null,
+            "timezone": "Asia/Ho_Chi_Minh",
+            "date": null
+          }
+        },
+        {
+          "timestamp": "2026-12-11T16:15:17.284873+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "calendar.conflict",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c9522dea7ea77690",
+          "semantic_request_ref": null,
+          "has_conflict": false,
+          "conflicts": [],
+          "conflict_version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "total_occurrences": 1,
+          "conflicting_occurrences": 0
+        },
+        {
+          "timestamp": "2026-12-11T16:15:17.544891+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.draft_after",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c9522dea7ea77690",
+          "semantic_request_ref": null,
+          "state": "WAITING_CONFIRMATION",
+          "fields": {
+            "operation": "create",
+            "state": "WAITING_CONFIRMATION",
+            "title": "đặc biệt là tập thể yếu",
+            "date": "2026-12-12",
+            "starts_at": "2026-12-12T13:00:00+07:00",
+            "ends_at": "2026-12-12T15:00:00+07:00",
+            "timezone": "Asia/Ho_Chi_Minh"
+          },
+          "missing": [],
+          "outcome": "END"
+        },
+        {
+          "timestamp": "2026-12-11T16:15:17.550257+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c9522dea7ea77690",
+          "semantic_request_ref": null,
+          "text": "Lịch đặc biệt là tập thể yếu, ngày mai, từ 13 giờ đến 15 giờ."
+        },
+        {
+          "timestamp": "2026-12-11T16:15:21.510158+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "c9522dea7ea77690",
+          "semantic_request_ref": null,
+          "text": "Bạn xác nhận lưu chứ?"
+        }
+      ]
+    },
+    {
+      "turn": "3fca7d1db057be45",
+      "utc": "2026-12-11T16:15:30.523318+00:00",
+      "stt": "Ok",
+      "wav": {
+        "rate": 16000,
+        "channels": 1,
+        "samples": 87360,
+        "sha256": "0710193b2fb2c22561b47864d45610849e5f77bf91d13354bbf4b861c957085c"
+      },
+      "trace": [
+        {
+          "timestamp": "2026-12-11T16:15:30.527357+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "confirmation.direct",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "3fca7d1db057be45",
+          "semantic_request_ref": null,
+          "normalized": "ok",
+          "decision": "CONFIRM",
+          "scope": "calendar",
+          "operation": "calendar.create"
+        },
+        {
+          "timestamp": "2026-12-11T16:15:30.528327+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "confirmation.direct",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "3fca7d1db057be45",
+          "semantic_request_ref": null,
+          "phase": "pending_dispatch",
+          "normalized": "ok",
+          "decision": "CONFIRM",
+          "scope": "calendar",
+          "operation": "calendar.create"
+        },
+        {
+          "timestamp": "2026-12-11T16:15:30.529895+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.draft_before",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "3fca7d1db057be45",
+          "semantic_request_ref": null,
+          "state": "WAITING_CONFIRMATION",
+          "fields": {
+            "operation": "create",
+            "state": "WAITING_CONFIRMATION",
+            "title": "đặc biệt là tập thể yếu",
+            "date": "2026-12-12",
+            "starts_at": "2026-12-12T13:00:00+07:00",
+            "ends_at": "2026-12-12T15:00:00+07:00",
+            "timezone": "Asia/Ho_Chi_Minh"
+          },
+          "missing": []
+        },
+        {
+          "timestamp": "2026-12-11T16:15:32.113185+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.draft_after",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "3fca7d1db057be45",
+          "semantic_request_ref": null,
+          "state": "IDLE",
+          "fields": {
+            "operation": null,
+            "state": null,
+            "title": null,
+            "date": null,
+            "starts_at": null,
+            "ends_at": null,
+            "timezone": null
+          },
+          "missing": [],
+          "outcome": "END"
+        },
+        {
+          "timestamp": "2026-12-11T16:15:32.115341+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.post_stt_handler",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "3fca7d1db057be45",
+          "semantic_request_ref": null,
+          "handler": "calendar_workflow",
+          "response": "Đã lưu lịch. Bạn có muốn tôi nhắc trước 10 phút không?"
+        },
+        {
+          "timestamp": "2026-12-11T16:15:32.148041+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "3fca7d1db057be45",
+          "semantic_request_ref": null,
+          "text": "Đã lưu lịch. Bạn có muốn tôi nhắc trước 10 phút không?"
+        }
+      ]
+    },
+    {
+      "turn": "df3e500d7e81d31c",
+      "utc": "2026-12-11T16:15:41.700996+00:00",
+      "stt": "OK",
+      "wav": {
+        "rate": 16000,
+        "channels": 1,
+        "samples": 63360,
+        "sha256": "f77c158f75b8ad788abee4018cb4ade2f3c9e4584775892b363fc4dcb897bca7"
+      },
+      "trace": [
+        {
+          "timestamp": "2026-12-11T16:15:41.704853+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "confirmation.direct",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "df3e500d7e81d31c",
+          "semantic_request_ref": null,
+          "normalized": "ok",
+          "decision": "CONFIRM",
+          "scope": null,
+          "operation": null
+        },
+        {
+          "timestamp": "2026-12-11T16:15:41.979317+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CREATE.post_stt_handler",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "df3e500d7e81d31c",
+          "semantic_request_ref": null,
+          "handler": "reminder",
+          "response": "Đã đặt nhắc nhở."
+        },
+        {
+          "timestamp": "2026-12-11T16:15:42.006977+00:00",
+          "event": "pa01.delete.diagnostic",
+          "stage": "CP04.pre_tts_response",
+          "session_ref": "bbf563707d9b3843",
+          "turn_ref": "df3e500d7e81d31c",
+          "semantic_request_ref": null,
+          "text": "Đã đặt nhắc nhở."
+        }
+      ]
+    }
+  ],
+  "confirmation_boundary": [
+    {
+      "text": "Hello, Aiba. Sát nhận.",
+      "model_kind_fixture": "confirm",
+      "fast": "OTHER",
+      "validated_kind": "clarify"
+    },
+    {
+      "text": "Hello Ava. Xác nhận.",
+      "model_kind_fixture": "confirm",
+      "fast": "OTHER",
+      "validated_kind": "clarify"
+    },
+    {
+      "text": "Xác nhận.",
+      "model_kind_fixture": "confirm",
+      "fast": "CONFIRM",
+      "validated_kind": "confirm"
+    },
+    {
+      "text": "Sạc nhạm!",
+      "model_kind_fixture": "reject",
+      "fast": "OTHER",
+      "validated_kind": "reject"
+    },
+    {
+      "text": "Hủy",
+      "model_kind_fixture": "cancel",
+      "fast": "CANCEL",
+      "validated_kind": "cancel"
+    }
+  ],
+  "title_grounding": [
+    {
+      "source": "Tạo nên tập hay dục ngày mai từ 1h chiều đến 3h chiều.",
+      "status": "rejected",
+      "error": "ungrounded_native_value"
+    },
+    {
+      "source": "Tạo lịch tập thể dục ngày mai từ 1h chiều đến 3h chiều.",
+      "value": "tập thể dục",
+      "status": "accepted"
+    }
+  ],
+  "missing_evidence": [
+    "Historical full wire system prompt/messages/tool catalog and raw native SSE not present in this capture. Exact same-context Gemma A/B not established.",
+    "Intended corrected utterances are diagnostic candidates, not verified verbatim user ground truth.",
+    "WAV metadata/hash verified; no independent listening/phonetic correctness claim."
+  ]
+}

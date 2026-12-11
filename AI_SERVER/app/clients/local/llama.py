@@ -183,7 +183,38 @@ class LlamaServerAdapter:
                 history_turns.pop(0)
                 messages, approximate_tokens = _build_and_estimate(history_turns)
             if approximate_tokens > self.settings.max_context_tokens:
-                raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
+                # The character estimate is deliberately cheap, but can reject
+                # a valid tool catalog + pending after every old turn is gone.
+                # Verify that last resort with this runtime's own template and
+                # tokenizer; never increase the budget or discard the pending.
+                root = self.settings.base_url.removesuffix('/v1')
+                template = {'messages': messages, 'add_generation_prompt': True,
+                            'chat_template_kwargs': {'enable_thinking': False}}
+                if request.tools:
+                    template.update(tools=list(request.tools), tool_choice=request.tool_choice)
+                try:
+                    formatted = await context.run(lambda: self._http().post(
+                        root + '/apply-template', headers=self._headers(), json=template))
+                    formatted.raise_for_status()
+                    if len(formatted.content) > 1_000_000:
+                        raise ValueError('template_size')
+                    prompt = formatted.json()['prompt']
+                    if not isinstance(prompt, str) or not prompt:
+                        raise ValueError('template_type')
+                    tokenized = await context.run(lambda: self._http().post(
+                        root + '/tokenize', headers=self._headers(), json={
+                            'content': prompt, 'parse_special': True, 'add_special': False}))
+                    tokenized.raise_for_status()
+                    if len(tokenized.content) > 1_000_000:
+                        raise ValueError('token_size')
+                    tokens = tokenized.json()['tokens']
+                    if not isinstance(tokens, list) or not tokens or not all(type(t) is int for t in tokens):
+                        raise ValueError('token_type')
+                    approximate_tokens = len(tokens) + request.config.max_output_tokens
+                except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                    raise LLMError(LLMErrorCode.CONTEXT_LIMIT) from None
+                if approximate_tokens > self.settings.max_context_tokens:
+                    raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
             client = self._http()
             # Keep the keyword accepted for existing callers. This Local
             # adapter always disables thinking, even when the caller omits it.

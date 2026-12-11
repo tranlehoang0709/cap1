@@ -1,0 +1,15 @@
+--- before/BE\src\modules\personal-assistant\personal-assistant.repository.ts
++++ BE\src\modules\personal-assistant\personal-assistant.repository.ts
+@@ -595,11 +595,10 @@
+         }
+         for(const task of tasks) await syncDeadlineWarnings(conn,userId,task,now);
+         const unconfirmed=enabled ? tasks.filter(task=>dailyReviewDue(task,now,reviewTime)) : [];
+-        const reviewLabel=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+         for (const task of unconfirmed) {
+           const day=localDate(now,'Asia/Ho_Chi_Minh');
+           await this.insertTaskAlertIfAbsent(conn,userId,String(task.id),`[PA-DAILY:${task.id}:${day}]`,
+-            `Tổng kết ${reviewLabel}: ${unconfirmed.length} việc chưa xác nhận. ${String(task.title).slice(0,40)}: hoàn thành hay không? Trước 23:00. [PA-DAILY:${task.id}:${day}]`,now,'BOTH');
++            `Nhắc cập nhật: ${unconfirmed.length} việc chưa hoàn thành. ${String(task.title).slice(0,35)}. Website hoặc giọng nói trước 23:00. [PA-DAILY:${task.id}:${day}]`,now,'BOTH');
+         }
+         const [plans]=await conn.execute<RowDataPacket[]>(`SELECT * FROM personal_plans WHERE user_id=?
+           ${scope ? `AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (${marks}))` : ''} FOR UPDATE`,

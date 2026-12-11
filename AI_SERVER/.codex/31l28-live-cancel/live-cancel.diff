@@ -1,0 +1,46 @@
+--- before/AI_SERVER/app/personal_assistant/tool_registry.py
++++ after/AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -385,18 +385,20 @@
+                     'type': 'string', 'minLength': 1, 'maxLength': 2400}},
+                     'required': ['text'], 'additionalProperties': False}}})
+         if pending:
+-            import json
+-            public = native_pending_context(pending)
+             tools.append({'type':'function','function':{'name':'pending_response',
+-                'description':('Interpret the current user reply to this Server pending proposal: '+
+-                    json.dumps(public,ensure_ascii=False)+'. confirm=authorize now, reject=decline, cancel=withdraw, '
++                'description':('Interpret the current user reply to the separate Trusted Server pending proposal. '
++                    'The proposal supplies the target and state, never the user action evidence. '
++                    'confirm=authorize now, reject=decline, cancel=withdraw, '
+                     'When selection_count is present, an ordinal chooses a candidate using correct/supplement; it never authorizes the mutation. Confirmation comes after the selected candidate is prepared. '
+                     'correct=edit draft, supplement=fill missing fields, explain=read proposal, clarify=uncertain. '
+                     'confirm_conflict requires explicit acceptance of overlap. Questions, quoted or conditional consent are never confirm. '
+                     'Quote the shortest complete user evidence; do not omit negation. This tool grants no write authority.'),
+                 'parameters':{'type':'object','properties':{
+                     'kind':{'type':'string','enum':['confirm','confirm_conflict','reject','cancel','correct','supplement','explain','clarify']},
+-                    'evidence':{'type':'string','minLength':1,'maxLength':500},
++                    'evidence':{'type':'string','minLength':1,'maxLength':500,
++                        'description':'Verbatim action or response from the current user message only, including negation. '
++                            'Never quote the proposal title, scheduled time, history or assistant text as action evidence. '
++                            'Omit this optional field if no exact quote can be supplied; do not invent one.'},
+                     'title':{'type':'string','maxLength':255},'period_text':{'type':'string','maxLength':500}},
+                     'required':['kind'],'additionalProperties':False}}})
+             if pending.get('domain')=='planning':
+@@ -457,8 +459,15 @@
+                     args.evidence=request.transcript
+                     args.title=None
+                     args.planning_arguments={'planning':{field:request.transcript}}
+-    evidence=quoted_span(args.evidence,request.transcript) if args.evidence else request.transcript
+-    if args.evidence and evidence.casefold()!=args.evidence.casefold():raise ValueError('Noncontiguous pending evidence')
++    # Use the shared strict native grounding boundary. Proposal metadata is
++    # deliberately not a source of action evidence; invalid supplied evidence
++    # is never silently replaced by the transcript or a previous model claim.
++    from app.personal_assistant.semantic_roles import grounded_native_value
++    try:
++        evidence=(grounded_native_value(args.evidence,request.transcript)
++                  if args.evidence else request.transcript)
++    except UnderstandingError:
++        raise UnderstandingError('ungrounded_pending_evidence') from None
+     if args.kind in ('confirm','confirm_conflict') and (
+             has_explicit_question_or_conditional_form(request.transcript) or evidence_is_quoted(request.transcript,
+                 evidence if args.evidence else None)):

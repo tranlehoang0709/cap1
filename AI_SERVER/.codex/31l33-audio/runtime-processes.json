@@ -1,0 +1,58 @@
+﻿[
+    {
+        "port":  3306,
+        "pid":  5824,
+        "started_utc":  "2026-12-11T12:12:39.8941800Z",
+        "source_cap1":  false,
+        "executable":  null,
+        "launcher":  "mysqld.exe"
+    },
+    {
+        "port":  3000,
+        "pid":  18840,
+        "started_utc":  "2026-12-11T14:48:25.3268010Z",
+        "source_cap1":  true,
+        "executable":  "C:\\Program Files\\nodejs\\node.exe",
+        "launcher":  "node.exe"
+    },
+    {
+        "port":  3100,
+        "pid":  4840,
+        "started_utc":  "2026-12-11T14:48:17.9530500Z",
+        "source_cap1":  true,
+        "executable":  "C:\\Program Files\\nodejs\\node.exe",
+        "launcher":  "node.exe"
+    },
+    {
+        "port":  8000,
+        "pid":  1152,
+        "started_utc":  "2026-12-11T15:40:20.0864130Z",
+        "source_cap1":  true,
+        "executable":  "C:\\Users\\troc\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "launcher":  "run_dev.py"
+    },
+    {
+        "port":  8001,
+        "pid":  3776,
+        "started_utc":  "2026-12-11T14:48:16.7189390Z",
+        "source_cap1":  false,
+        "executable":  "C:\\Users\\troc\\llama-b12283-bin-win-cuda-12.4-x64\\llama-server.exe",
+        "launcher":  "llama-server.exe"
+    },
+    {
+        "port":  8002,
+        "pid":  10288,
+        "started_utc":  "2026-12-11T15:40:20.1362790Z",
+        "source_cap1":  true,
+        "executable":  "C:\\Users\\troc\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "launcher":  "run_local.py"
+    },
+    {
+        "port":  8081,
+        "pid":  10412,
+        "started_utc":  "2026-12-11T14:48:16.9429760Z",
+        "source_cap1":  true,
+        "executable":  "C:\\Users\\troc\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+        "launcher":  "run_robot_gateway.py"
+    }
+]

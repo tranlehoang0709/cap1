@@ -1,0 +1,600 @@
+{
+  "mutated": false,
+  "events": [
+    {
+      "id": 18,
+      "user_id": 2,
+      "title": "học tiếng Anh",
+      "start_at": "2026-12-02T12:00:00.000Z",
+      "end_at": "2026-12-02T13:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "voice_mutation_receipts": {
+        "cb8707e8a7e7135fab3ec1dbc6a3b787aeaef9799b88fc45e824cd0c7ef95442": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "create",
+          "session_id": "7fb6cf2eccf94388a3197f6a4531775a",
+          "payload_hash": "91e1571142c3e01a19dbeed335305baaaad626dc881a32b77945fbe49d609cdb"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "user_id": 2,
+      "title": "học tiếng Anh",
+      "start_at": "2026-12-05T12:00:00.000Z",
+      "end_at": "2026-12-05T13:00:00.000Z",
+      "status": "cancelled",
+      "recurrence_rule": null,
+      "voice_mutation_receipts": {
+        "5c8b9a0b55339e9c663ec9b27e4dc4ec41499a726b18fa0154c5fb69ed03fd07": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "create",
+          "session_id": "0c2688faa84343f1bb5bef3e3248503f",
+          "payload_hash": "c48e56a3624e4ffbfb75a653837bc61be36989fc4f4264b06a087ab4d79d0fbf"
+        },
+        "9b767cd4d93440aaca932f7c0133d2276674ce1287783464c234865584807147": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "delete",
+          "session_id": "3876477803e24664b2049d10e9391817",
+          "payload_hash": "d8e33b22560ade3ed34be9eb87e4272321c0f9ee9ec9a439ac419f6568c639b7",
+          "queued_deliveries": 0
+        }
+      }
+    },
+    {
+      "id": 23,
+      "user_id": 2,
+      "title": "học tiếng Anh",
+      "start_at": "2007-03-10T12:00:00.000Z",
+      "end_at": "2007-03-10T13:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "voice_mutation_receipts": {
+        "b16346790ffcace2d420b7e3462e80568ab4aa1abbee8a6260c725b936330c86": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "create",
+          "session_id": "8f98d9c373e6420c96ed497a8c6bd62f",
+          "payload_hash": "abb07cde5b7bdbf1a98aef3e24a1ea62674a0c9863cd466e90e61d73c8fda599"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "user_id": 2,
+      "title": "học tiếng Anh",
+      "start_at": "2027-02-10T12:00:00.000Z",
+      "end_at": "2027-02-10T13:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "voice_mutation_receipts": {
+        "f89b0643afeb59b79be97c1d76dda430fad878f46abc686bd9640241e9b49194": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "create",
+          "session_id": "0a6fdac623eb407f80a45e89a11ab6de",
+          "payload_hash": "96c8657f5027f93737f64759a0d18302558302e37f0768f842e4b02d666eeaa7"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "user_id": 2,
+      "title": "học tiếng Anh",
+      "start_at": "2026-12-10T06:00:00.000Z",
+      "end_at": "2026-12-10T07:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "voice_mutation_receipts": {
+        "c89e6cb1671e3a9a484b237d2cce9098feaff574e8e7296b426bab97236590c3": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "create",
+          "session_id": "76a8f46444444e6db2757a9e0da89fd1",
+          "payload_hash": "4fac89e98beb5839d0e3812e912053bb0d6875542919900608755be225f10c26"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "user_id": 2,
+      "title": "học tiếng Anh",
+      "start_at": "2027-03-10T12:00:00.000Z",
+      "end_at": "2027-03-10T13:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "voice_mutation_receipts": {
+        "ad7b006184fc8f57ddb62e7ef87c40c16c7c058115289e7482a8f6dfe5e37e63": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "create",
+          "session_id": "e1aee93abaec46c0a14505219debef4d",
+          "payload_hash": "cda91e95ffdbf52f80f284a3e3a48f5753a7bbd1e46f269247cad79fa19799c5"
+        }
+      }
+    },
+    {
+      "id": 684,
+      "user_id": 2,
+      "title": "học tiếng Anh",
+      "start_at": "2026-12-13T06:00:00.000Z",
+      "end_at": "2026-12-13T07:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "voice_mutation_receipts": {
+        "3d786fbc6e5bf8091ba45796fe86903fc84b5618fb14d57521dd0151b1b36c40": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "update",
+          "session_id": "2860e70debe24b4d8cca88b396c7b1db",
+          "payload_hash": "863c51e8a2d6f1d2efa55100490db925957c3e04fcbecb7ad4c26c97c49b9216"
+        },
+        "53ecd221ca7c6efc1117a0469e6e78c099d1fbd4270968c9dc01c867dc0ac89b": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "create",
+          "session_id": "2860e70debe24b4d8cca88b396c7b1db",
+          "payload_hash": "44767ad7ecf8d7d9edcab3ead4e6339463d81e61f450f356569fc34625e82b1e"
+        }
+      }
+    },
+    {
+      "id": 685,
+      "user_id": 2,
+      "title": "học, đàn guitar",
+      "start_at": "2027-10-11T12:00:00.000Z",
+      "end_at": "2027-10-11T13:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20271114T165959Z",
+      "voice_mutation_receipts": {
+        "f9a7065d9977546952625a4f2898fa2149725cf3e42621e37282e7b0804a1fdc": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "create",
+          "session_id": "2860e70debe24b4d8cca88b396c7b1db",
+          "payload_hash": "19749fc57cc0d9e27ce867786f2997144670a5cf781be75075e5cfd758b5ef88"
+        }
+      }
+    }
+  ],
+  "schema": [
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "advance_minutes"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "completed_at"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "created_at"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "event_id"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "id"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "remind_at"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "repeat_interval_minutes"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "repeat_policy"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "response_behavior"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "snoozed_until"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "status"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "task_id"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "timezone"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "title"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "updated_at"
+    },
+    {
+      "TABLE_NAME": "personal_reminders",
+      "COLUMN_NAME": "user_id"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "acknowledged_at"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "attempt_count"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "created_at"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "delivered_at"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "delivery_channel"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "device_id"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "id"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "idempotency_key"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "last_error"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "next_retry_at"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "reminder_id"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "sent_at"
+    },
+    {
+      "TABLE_NAME": "reminder_deliveries",
+      "COLUMN_NAME": "status"
+    }
+  ],
+  "reminders": [
+    {
+      "id": 1828,
+      "event_id": 684,
+      "user_id": 2,
+      "remind_at": "2026-12-13T05:50:00.000Z",
+      "advance_minutes": 10,
+      "status": "scheduled"
+    },
+    {
+      "id": 1829,
+      "event_id": 685,
+      "user_id": 2,
+      "remind_at": "2027-10-11T11:50:00.000Z",
+      "advance_minutes": 10,
+      "status": "scheduled"
+    },
+    {
+      "id": 1830,
+      "event_id": 685,
+      "user_id": 2,
+      "remind_at": "2027-10-18T11:50:00.000Z",
+      "advance_minutes": 10,
+      "status": "scheduled"
+    },
+    {
+      "id": 1831,
+      "event_id": 685,
+      "user_id": 2,
+      "remind_at": "2027-10-25T11:50:00.000Z",
+      "advance_minutes": 10,
+      "status": "scheduled"
+    },
+    {
+      "id": 1832,
+      "event_id": 685,
+      "user_id": 2,
+      "remind_at": "2027-11-01T11:50:00.000Z",
+      "advance_minutes": 10,
+      "status": "scheduled"
+    },
+    {
+      "id": 1833,
+      "event_id": 685,
+      "user_id": 2,
+      "remind_at": "2027-11-08T11:50:00.000Z",
+      "advance_minutes": 10,
+      "status": "scheduled"
+    }
+  ],
+  "latest_plans": [
+    {
+      "id": 91,
+      "user_id": 2,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "goal": "học tiếng Nhật 31L36-20261211210832",
+      "status": "active",
+      "start_at": "2027-02-09T17:00:00.000Z",
+      "target_end_at": "2027-02-25T17:00:00.000Z",
+      "created_at": "2026-12-11T21:08:43.000Z",
+      "updated_at": "2026-12-11T21:08:43.000Z"
+    },
+    {
+      "id": 90,
+      "user_id": 2,
+      "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+      "goal": "luyện ghi nhớ tiếng Bồ Đào Nha",
+      "status": "active",
+      "start_at": "2026-12-09T17:00:00.000Z",
+      "target_end_at": "2026-12-10T17:00:00.000Z",
+      "created_at": "2026-12-10T14:15:40.000Z",
+      "updated_at": "2026-12-11T12:33:47.000Z"
+    },
+    {
+      "id": 89,
+      "user_id": 2,
+      "title": "luyện phát âm tiếng Tây Ban Nha",
+      "goal": "luyện phát âm tiếng Tây Ban Nha",
+      "status": "active",
+      "start_at": "2026-12-10T17:00:00.000Z",
+      "target_end_at": "2026-12-17T17:00:00.000Z",
+      "created_at": "2026-12-10T14:01:50.000Z",
+      "updated_at": "2026-12-11T12:34:13.000Z"
+    },
+    {
+      "id": 88,
+      "user_id": 2,
+      "title": "luyện nói tiếng Đức",
+      "goal": "luyện nói tiếng Đức",
+      "status": "completed",
+      "start_at": "2026-12-10T17:00:00.000Z",
+      "target_end_at": "2026-12-19T17:00:00.000Z",
+      "created_at": "2026-12-10T09:55:13.000Z",
+      "updated_at": "2026-12-10T09:56:05.000Z"
+    },
+    {
+      "id": 87,
+      "user_id": 2,
+      "title": "luyện nghe tiếng Hàn",
+      "goal": "luyện nghe tiếng Hàn",
+      "status": "completed",
+      "start_at": "2026-12-10T17:00:00.000Z",
+      "target_end_at": "2026-12-19T17:00:00.000Z",
+      "created_at": "2026-12-10T09:39:31.000Z",
+      "updated_at": "2026-12-10T09:42:38.000Z"
+    }
+  ],
+  "latest_memories": [
+    {
+      "id": 152,
+      "user_id": 2,
+      "memory_type": "preference.item.2608742c1a05e159",
+      "content": "sưu tầm bản đồ sao cổ",
+      "source": "PA-04:robot-voice",
+      "consented_at": "2026-12-11T21:09:55.000Z",
+      "created_at": "2026-12-11T21:09:55.000Z",
+      "updated_at": "2026-12-11T21:09:55.000Z",
+      "deleted_at": null
+    },
+    {
+      "id": 151,
+      "user_id": 2,
+      "memory_type": "preference.item.b3165e5df2e309ba",
+      "content": "uống cà phê đen",
+      "source": "PA-04:robot-voice",
+      "consented_at": "2026-12-09T10:03:34.000Z",
+      "created_at": "2026-12-09T10:03:34.000Z",
+      "updated_at": "2026-12-09T10:03:34.000Z",
+      "deleted_at": null
+    },
+    {
+      "id": 150,
+      "user_id": 2,
+      "memory_type": "habit.item.ee9880c25beb71ab",
+      "content": "đọc báo lúc 7 giờ sáng hằng ngày",
+      "source": "PA-04:robot-voice",
+      "consented_at": "2026-12-09T09:07:36.000Z",
+      "created_at": "2026-12-09T09:07:36.000Z",
+      "updated_at": "2026-12-09T09:07:40.000Z",
+      "deleted_at": "2026-12-09T09:07:40.000Z"
+    },
+    {
+      "id": 149,
+      "user_id": 2,
+      "memory_type": "profile.education",
+      "content": "ngành học của tôi thành Khoa học máy tính",
+      "source": "PA-04:robot-voice",
+      "consented_at": "2026-12-09T09:07:29.000Z",
+      "created_at": "2026-12-09T09:07:29.000Z",
+      "updated_at": "2026-12-09T09:07:34.000Z",
+      "deleted_at": "2026-12-09T09:07:34.000Z"
+    },
+    {
+      "id": 148,
+      "user_id": 2,
+      "memory_type": "preference.item.7a45964bd778dfea",
+      "content": "uống trà sen",
+      "source": "PA-04:robot-voice",
+      "consented_at": "2026-12-09T09:07:26.000Z",
+      "created_at": "2026-12-09T09:07:26.000Z",
+      "updated_at": "2026-12-09T09:07:28.000Z",
+      "deleted_at": "2026-12-09T09:07:28.000Z"
+    },
+    {
+      "id": 55,
+      "user_id": 2,
+      "memory_type": "habit.item.ee9880c25beb71ab",
+      "content": "đọc báo lúc 7 giờ sáng hằng ngày",
+      "source": "PA-04:robot-voice",
+      "consented_at": "2026-12-09T06:28:12.000Z",
+      "created_at": "2026-12-09T06:28:12.000Z",
+      "updated_at": "2026-12-09T06:28:16.000Z",
+      "deleted_at": "2026-12-09T06:28:16.000Z"
+    },
+    {
+      "id": 54,
+      "user_id": 2,
+      "memory_type": "profile.education",
+      "content": "ngành học của tôi thành Khoa học máy tính",
+      "source": "PA-04:robot-voice",
+      "consented_at": "2026-12-09T06:28:05.000Z",
+      "created_at": "2026-12-09T06:28:05.000Z",
+      "updated_at": "2026-12-09T06:28:10.000Z",
+      "deleted_at": "2026-12-09T06:28:10.000Z"
+    },
+    {
+      "id": 53,
+      "user_id": 2,
+      "memory_type": "preference.item.7a45964bd778dfea",
+      "content": "uống trà sen",
+      "source": "PA-04:robot-voice",
+      "consented_at": "2026-12-09T06:28:02.000Z",
+      "created_at": "2026-12-09T06:28:02.000Z",
+      "updated_at": "2026-12-09T06:28:04.000Z",
+      "deleted_at": "2026-12-09T06:28:04.000Z"
+    }
+  ],
+  "fixture_tasks": [
+    {
+      "id": 365,
+      "plan_id": 91,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "status": "pending",
+      "due_at": "2027-02-10T12:00:00.000Z",
+      "event_id": "686"
+    },
+    {
+      "id": 366,
+      "plan_id": 91,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "status": "pending",
+      "due_at": "2027-02-11T12:00:00.000Z",
+      "event_id": "687"
+    },
+    {
+      "id": 367,
+      "plan_id": 91,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "status": "pending",
+      "due_at": "2027-02-15T12:00:00.000Z",
+      "event_id": "688"
+    },
+    {
+      "id": 368,
+      "plan_id": 91,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "status": "pending",
+      "due_at": "2027-02-16T12:00:00.000Z",
+      "event_id": "689"
+    },
+    {
+      "id": 369,
+      "plan_id": 91,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "status": "pending",
+      "due_at": "2027-02-22T12:00:00.000Z",
+      "event_id": "690"
+    },
+    {
+      "id": 370,
+      "plan_id": 91,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "status": "pending",
+      "due_at": "2027-02-23T12:00:00.000Z",
+      "event_id": "691"
+    }
+  ],
+  "fixture_events": [
+    {
+      "id": 686,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "start_at": "2027-02-10T11:00:00.000Z",
+      "end_at": "2027-02-10T12:00:00.000Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 687,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "start_at": "2027-02-11T11:00:00.000Z",
+      "end_at": "2027-02-11T12:00:00.000Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 688,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "start_at": "2027-02-15T11:00:00.000Z",
+      "end_at": "2027-02-15T12:00:00.000Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 689,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "start_at": "2027-02-16T11:00:00.000Z",
+      "end_at": "2027-02-16T12:00:00.000Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 690,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "start_at": "2027-02-22T11:00:00.000Z",
+      "end_at": "2027-02-22T12:00:00.000Z",
+      "status": "scheduled"
+    },
+    {
+      "id": 691,
+      "title": "học tiếng Nhật 31L36-20261211210832",
+      "start_at": "2027-02-23T11:00:00.000Z",
+      "end_at": "2027-02-23T12:00:00.000Z",
+      "status": "scheduled"
+    }
+  ],
+  "fixture_plan_receipts": [
+    {
+      "id": 1135,
+      "action": "pa06.plan.commit",
+      "entity_id": "91",
+      "occurred_at": "2026-12-11T21:08:43.000Z",
+      "operation_id": "f186d7a2b8704a688be9e10a9765a2e2-2",
+      "event_ids": [
+        "686",
+        "687",
+        "688",
+        "689",
+        "690",
+        "691"
+      ]
+    }
+  ]
+}

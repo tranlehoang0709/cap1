@@ -1,0 +1,52 @@
+[
+  {
+    "file": "AI_SERVER/app/api/lan_robot.py",
+    "added": 3,
+    "deleted": 2,
+    "functions": [
+      {
+        "name": "robot",
+        "line": 62
+      }
+    ],
+    "sha256": "1337b0f8aedeeea12d0fe9b4fae0f0178f9c1bc29dad2fe206276d7ff16434e7"
+  },
+  {
+    "file": "AI_SERVER/app/services/robot_transport.py",
+    "added": 14,
+    "deleted": 0,
+    "functions": [
+      {
+        "name": "__init__",
+        "line": 167
+      },
+      {
+        "name": "start",
+        "line": 228
+      },
+      {
+        "name": "acknowledge",
+        "line": 375
+      }
+    ],
+    "sha256": "a309b77f2dad174ffe567440df5163bcb4bb848bad8a5034f6d2a74199e49076"
+  },
+  {
+    "file": "AI_SERVER/app/clients/local/stt.py",
+    "added": 2,
+    "deleted": 1,
+    "functions": [
+      {
+        "name": "_transcribe_sync",
+        "line": 127
+      }
+    ],
+    "sha256": "d5e9870f038bba2a68c18bffe4e9b67d3ddc64241a18cc9b4c39ae812b7edc2f"
+  },
+  {
+    "file": "AI_SERVER/tests/test_playback_stt_31l28.py",
+    "added": 183,
+    "deleted": 0,
+    "category": "test"
+  }
+]

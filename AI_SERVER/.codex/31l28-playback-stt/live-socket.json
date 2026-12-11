@@ -1,0 +1,84 @@
+{
+  "level": "REAL_V9_SERVER_SOCKET_STT_GEMMA_TTS; SIMULATED_CLIENT_ACK_NOT_DEVICE_E2E",
+  "input": "Existing recorded Hello greeting; no business confirmation or write request",
+  "turns": [
+    {
+      "injected_failed_ack": true,
+      "received_frames": 3,
+      "controls": [
+        {
+          "type": "status",
+          "state": "processing",
+          "session_id": "f2dee843eada4adf85790ce5062fdd9f",
+          "turn_id": "647887932969456bb1d1518b689d46b5"
+        },
+        {
+          "type": "tts",
+          "state": "start",
+          "session_id": "f2dee843eada4adf85790ce5062fdd9f",
+          "turn_id": "647887932969456bb1d1518b689d46b5",
+          "playback_id": "ef7dd725b1bc4b498cb8cbff8f0128bf"
+        },
+        {
+          "type": "tts",
+          "state": "abort",
+          "session_id": "f2dee843eada4adf85790ce5062fdd9f",
+          "turn_id": "647887932969456bb1d1518b689d46b5",
+          "playback_id": "ef7dd725b1bc4b498cb8cbff8f0128bf"
+        },
+        {
+          "type": "status",
+          "state": "cancelled",
+          "session_id": "f2dee843eada4adf85790ce5062fdd9f",
+          "turn_id": "647887932969456bb1d1518b689d46b5"
+        }
+      ],
+      "turn_id": "647887932969456bb1d1518b689d46b5",
+      "terminal": "cancelled",
+      "total_ms": 2331.1232999999447
+    },
+    {
+      "injected_failed_ack": false,
+      "received_frames": 34,
+      "controls": [
+        {
+          "type": "status",
+          "state": "processing",
+          "session_id": "f2dee843eada4adf85790ce5062fdd9f",
+          "turn_id": "4fb2ee2a55d5467489b8691392304ee6"
+        },
+        {
+          "type": "tts",
+          "state": "start",
+          "session_id": "f2dee843eada4adf85790ce5062fdd9f",
+          "turn_id": "4fb2ee2a55d5467489b8691392304ee6",
+          "playback_id": "5d58ff53a9944dd2b7d30c556d2d78b8"
+        },
+        {
+          "type": "tts",
+          "state": "stop",
+          "session_id": "f2dee843eada4adf85790ce5062fdd9f",
+          "turn_id": "4fb2ee2a55d5467489b8691392304ee6",
+          "playback_id": "5d58ff53a9944dd2b7d30c556d2d78b8",
+          "audio_chunks": 34
+        },
+        {
+          "type": "status",
+          "state": "complete",
+          "session_id": "f2dee843eada4adf85790ce5062fdd9f",
+          "turn_id": "4fb2ee2a55d5467489b8691392304ee6"
+        }
+      ],
+      "turn_id": "4fb2ee2a55d5467489b8691392304ee6",
+      "terminal": "complete",
+      "total_ms": 3116.634900000008
+    }
+  ],
+  "server_session": "f2dee843eada4adf85790ce5062fdd9f",
+  "heartbeat_after_second_turn": {
+    "type": "heartbeat",
+    "session_id": "f2dee843eada4adf85790ce5062fdd9f",
+    "accepted": true
+  },
+  "status": "PASS_REAL_SOCKET_FAILED_THEN_COMPLETE_SAME_SESSION_NOT_DEVICE_E2E"
+}

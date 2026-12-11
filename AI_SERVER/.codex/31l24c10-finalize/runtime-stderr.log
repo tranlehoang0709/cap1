@@ -1,0 +1,141 @@
+INFO:     Started server process [9940]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-10T10:12:44.936955+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-10T10:12:44.970392+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=9940 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
+{"timestamp":"2026-12-10T10:13:04.624782+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:59168 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T10:13:05.317845+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"4efc3173e3b0c735"}
+{"timestamp":"2026-12-10T10:13:05.352014+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"4efc3173e3b0c735","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T10:35:54.517670+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T10:36:16.375422+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:62404 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T10:36:17.064302+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"5b02107b3e256b27"}
+{"timestamp":"2026-12-10T10:36:17.089032+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"5b02107b3e256b27","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T10:41:11.977581+00:00","level":"INFO","event":"robot.ws.peer_disconnected","message":"ASGI disconnect received","close_code":1000,"session_ref":"5b02107b3e256b27","reason":"","turn_ref":"a2240bc4eab5031f"}
+{"timestamp":"2026-12-10T10:41:16.924688+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:58034 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T10:41:17.206444+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"edcf2606c59e6bc9"}
+{"timestamp":"2026-12-10T10:41:17.233001+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"edcf2606c59e6bc9","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T10:45:00.181383+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T10:45:20.462697+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:56911 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T10:45:21.171913+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"eeb37597ec1ae8ba"}
+{"timestamp":"2026-12-10T10:45:21.198249+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"eeb37597ec1ae8ba","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T11:50:02.999421+00:00","level":"INFO","event":"pa01.trace.websocket.response_send.start","message":"websocket.response_send","stage_name":"websocket.response_send","session_ref":"dc937b59892604f5","elapsed_ms":0.131,"outcome":"START","request_id":null,"status":"notify"}
+{"timestamp":"2026-12-10T11:50:03.000610+00:00","level":"INFO","event":"pa01.trace.lock.wait.start","message":"lock.wait","stage_name":"lock.wait","session_ref":"dc937b59892604f5","elapsed_ms":0.007,"outcome":"START","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T11:50:03.000920+00:00","level":"INFO","event":"pa01.trace.lock.acquire.start","message":"lock.acquire","stage_name":"lock.acquire","session_ref":"dc937b59892604f5","elapsed_ms":0.334,"outcome":"START","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T11:50:03.001312+00:00","level":"INFO","event":"pa01.trace.lock.wait.end","message":"lock.wait","stage_name":"lock.wait","session_ref":"dc937b59892604f5","elapsed_ms":0.714,"outcome":"END","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T11:50:03.001766+00:00","level":"INFO","event":"pa01.trace.lock.acquire.end","message":"lock.acquire","stage_name":"lock.acquire","session_ref":"dc937b59892604f5","elapsed_ms":1.179,"outcome":"END","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T11:50:03.002184+00:00","level":"INFO","event":"pa01.trace.lock.release.start","message":"lock.release","stage_name":"lock.release","session_ref":"dc937b59892604f5","elapsed_ms":0.004,"outcome":"START","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T11:50:03.002473+00:00","level":"INFO","event":"pa01.trace.websocket.response_send.end","message":"websocket.response_send","stage_name":"websocket.response_send","session_ref":"dc937b59892604f5","elapsed_ms":3.541,"outcome":"END","request_id":null,"status":"notify"}
+{"timestamp":"2026-12-10T11:50:03.002747+00:00","level":"INFO","event":"pa01.trace.lock.release.end","message":"lock.release","stage_name":"lock.release","session_ref":"dc937b59892604f5","elapsed_ms":0.571,"outcome":"END","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T12:00:04.775429+00:00","level":"INFO","event":"pa01.trace.websocket.response_send.start","message":"websocket.response_send","stage_name":"websocket.response_send","session_ref":"dc937b59892604f5","elapsed_ms":0.011,"outcome":"START","request_id":null,"status":"notify"}
+{"timestamp":"2026-12-10T12:00:04.776178+00:00","level":"INFO","event":"pa01.trace.lock.wait.start","message":"lock.wait","stage_name":"lock.wait","session_ref":"dc937b59892604f5","elapsed_ms":0.006,"outcome":"START","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T12:00:04.776484+00:00","level":"INFO","event":"pa01.trace.lock.acquire.start","message":"lock.acquire","stage_name":"lock.acquire","session_ref":"dc937b59892604f5","elapsed_ms":0.324,"outcome":"START","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T12:00:04.776773+00:00","level":"INFO","event":"pa01.trace.lock.wait.end","message":"lock.wait","stage_name":"lock.wait","session_ref":"dc937b59892604f5","elapsed_ms":0.613,"outcome":"END","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T12:00:04.777042+00:00","level":"INFO","event":"pa01.trace.lock.acquire.end","message":"lock.acquire","stage_name":"lock.acquire","session_ref":"dc937b59892604f5","elapsed_ms":0.883,"outcome":"END","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T12:00:04.777479+00:00","level":"INFO","event":"pa01.trace.lock.release.start","message":"lock.release","stage_name":"lock.release","session_ref":"dc937b59892604f5","elapsed_ms":0.004,"outcome":"START","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T12:00:04.777890+00:00","level":"INFO","event":"pa01.trace.websocket.response_send.end","message":"websocket.response_send","stage_name":"websocket.response_send","session_ref":"dc937b59892604f5","elapsed_ms":2.408,"outcome":"END","request_id":null,"status":"notify"}
+{"timestamp":"2026-12-10T12:00:04.778726+00:00","level":"INFO","event":"pa01.trace.lock.release.end","message":"lock.release","stage_name":"lock.release","session_ref":"dc937b59892604f5","elapsed_ms":0.887,"outcome":"END","request_id":null,"status":"websocket_send"}
+{"timestamp":"2026-12-10T12:01:07.535791+00:00","level":"INFO","event":"robot.ws.peer_disconnected","message":"ASGI disconnect received","close_code":1000,"session_ref":"eeb37597ec1ae8ba","reason":"","turn_ref":"4d1f2551c8b5d252"}
+{"timestamp":"2026-12-10T12:01:16.208898+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:49587 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T12:01:16.447669+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"dfbd020ab33d83c8"}
+{"timestamp":"2026-12-10T12:01:16.486243+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"dfbd020ab33d83c8","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T13:44:05.009011+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T13:44:26.346172+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:54358 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T13:44:27.001797+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"4e229594e0abdfcf"}
+{"timestamp":"2026-12-10T13:44:27.033439+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"4e229594e0abdfcf","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T13:45:03.000431+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T13:45:23.825118+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:54392 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T13:45:24.459393+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"a0b5f9cb4b05a9db"}
+{"timestamp":"2026-12-10T13:45:24.489846+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"a0b5f9cb4b05a9db","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T13:45:43.011778+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T13:46:03.828675+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:65104 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T13:46:04.548345+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"5193b353bab31cfa"}
+{"timestamp":"2026-12-10T13:46:04.578970+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"5193b353bab31cfa","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T13:49:06.006061+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T13:49:27.589656+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:55326 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T13:49:28.301530+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"81cc975219ec1744"}
+{"timestamp":"2026-12-10T13:49:28.327674+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"81cc975219ec1744","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T13:50:26.021476+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T13:50:45.572315+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:58870 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T13:50:46.175975+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"aeb22861060f09ea"}
+{"timestamp":"2026-12-10T13:50:46.215533+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"aeb22861060f09ea","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T13:54:33.044354+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T13:54:53.305011+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:59005 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T13:54:53.998662+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"4ac09a8356cf5e10"}
+{"timestamp":"2026-12-10T13:54:54.026787+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"4ac09a8356cf5e10","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T13:56:09.998373+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T13:56:29.562606+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:59481 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T13:56:30.239305+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"f7b0d9ac7ec24609"}
+{"timestamp":"2026-12-10T13:56:30.272582+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"f7b0d9ac7ec24609","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T13:57:17.992421+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T13:57:37.280592+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:52116 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T13:57:37.954615+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"152cc9c6d90a4238"}
+{"timestamp":"2026-12-10T13:57:37.980764+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"152cc9c6d90a4238","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T13:58:34.986710+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T13:58:56.305282+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:52182 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T13:58:56.934734+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"b6dc174a4317f329"}
+{"timestamp":"2026-12-10T13:58:56.954980+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"b6dc174a4317f329","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T14:05:37.007154+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T14:05:58.032512+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:63967 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T14:05:58.769358+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"1b4b84a4165610b5"}
+{"timestamp":"2026-12-10T14:05:58.795715+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"1b4b84a4165610b5","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T14:07:48.999228+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T14:08:07.072352+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:64086 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T14:08:07.809076+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"638b796862147447"}
+{"timestamp":"2026-12-10T14:08:07.833298+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"638b796862147447","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T14:18:45.995796+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T14:19:06.134145+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:53046 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T14:19:06.837715+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"f3d8d5c7e0d3428c"}
+{"timestamp":"2026-12-10T14:19:06.865568+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"f3d8d5c7e0d3428c","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T14:19:28.000042+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T14:19:48.053631+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:63297 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T14:19:48.792672+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"b743a65eb7f710e8"}
+{"timestamp":"2026-12-10T14:19:48.822356+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"b743a65eb7f710e8","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T14:23:31.954750+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T14:23:53.759648+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:54456 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T14:23:54.494684+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"d099228f142b39fd"}
+{"timestamp":"2026-12-10T14:23:54.518945+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"d099228f142b39fd","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}
+{"timestamp":"2026-12-10T14:43:30.026601+00:00","level":"WARNING","event":"robot.turn.backend_denied","message":"Backend denied robot WebSocket operation: backend_network_error status=None","reason":"unspecified","http_status":null}
+{"timestamp":"2026-12-10T14:43:51.064433+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:51742 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-10T14:43:51.823219+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"47a5261bc125beb7"}
+{"timestamp":"2026-12-10T14:43:51.845395+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","provider":"local","session_ref":"47a5261bc125beb7","notify_capable":true,"device_ref":"4e07408562bedb8b","reason_code":"ready","status":"enabled","notify_origin_valid":true}

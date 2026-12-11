@@ -1,0 +1,21 @@
+{
+  "file": "E:\\learn\\AI_Project\\cap1\\AI_SERVER\\app\\clients\\local\\llama.py",
+  "line": 186,
+  "limit": 8192,
+  "estimated_tokens_with_output": 8339,
+  "max_output_tokens": 768,
+  "actual_tokenizer_counts": {
+    "messages": 684,
+    "tools": 7661
+  },
+  "llama_context": 16384,
+  "apply_template_status": 200,
+  "rendered_prompt_tokens": 5724,
+  "character_counts": {
+    "messages": 2374,
+    "tools": 27911
+  },
+  "history_messages_remaining_after_trimming": 4,
+  "tool_count": 24,
+  "generation_request_sent": false
+}

@@ -1,0 +1,9 @@
+{
+  "database": "aiva_iot",
+  "read_only": true,
+  "telemetry": [],
+  "audits": [],
+  "device": {
+    "error": "ER_BAD_FIELD_ERROR"
+  }
+}

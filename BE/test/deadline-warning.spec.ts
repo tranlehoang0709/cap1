@@ -17,7 +17,7 @@ function fixture() {
       if(sql.startsWith('SELECT DISTINCT user_id')) return [[{user_id:'7'}]];
       if(sql.startsWith('SELECT t.id, t.plan_id')||sql.startsWith('SELECT r.id, r.task_id'))return [[]];
       if(sql.startsWith('SELECT id FROM users')) return [[{id:p[0]}]];
-      if(sql.startsWith('SELECT * FROM personal_tasks')) return [[task]];
+      if(sql.startsWith('SELECT * FROM personal_tasks')||sql.startsWith('SELECT t.*,ev.start_at')) return [[task]];
       if(sql.startsWith('SELECT * FROM personal_plans')) return [[]];
       if(sql.startsWith('SELECT * FROM personal_reminders')) {
         if(sql.includes('task_id IS NULL'))return [reminders.filter(r=>r.user_id===p[0]&&r.task_id===null&&r.title.startsWith(p[1].slice(0,-1)))];

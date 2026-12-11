@@ -1,0 +1,91 @@
+<html><meta charset="utf-8"><title>31L.28 stability and draft recovery</title><style>body{font:15px system-ui;max-width:1400px;margin:32px}table{border-collapse:collapse}td,th{border:1px solid #aaa;padding:8px;vertical-align:top}pre{white-space:pre-wrap}</style><h1>31L.28 - stability and draft recovery</h1><p>DEPLOYED_DEVICE_CONNECTED_ACCEPTANCE_PARTIAL - see deployment.json for latest runtime evidence.</p><p>Runtime deployed via original run.bat; no database changes and no firmware flashing.</p><p>Distinct targeted results: {'PASS': 114, 'FAIL': 0, 'XFAIL': 3}</p><h2>Deployment update</h2><p>AI Local PID10204, Backend11624, Gateway11976, Gemma10632. Device session5f9ff5870d8754a6 connected with VOICE admission ready and playback ACK. Latest real Gemma cancellation FAILED validation: kind=cancel but evidence quoted draft instead of user. Pending correctly retained, no mutation. Cross-domain follow-up and direct external capture read blocked by automatic approval review usage limit. Historical tests below remain evidence of those individual cases, not universal reliability.</p><h2>Historical targeted acceptance</h2><table><tr><th>Case</th><th>Status</th><th>Evidence</th></tr><tr><td>No hard 20-turn draft stop</td><td>PASS_TEST</td><td>105 explain turns preserve revision; cancellation afterward</td></tr><tr><td>Continuous Gemma conversation</td><td>PASS_GEMMA_RUNTIME</td><td>105 real requests, existing Provider/LLMRunner/Registry, 16-turn sliding history, 23 tools; RAM adapters, no Backend writes</td></tr><tr><td>Idle beyond 45s</td><td>PASS_TEST</td><td>Clock-injected ASGI timeout; same authenticated socket accepts heartbeat</td></tr><tr><td>Transient heartbeat/config failures</td><td>PASS_TEST</td><td>Network/timeout/429/503 and explicitly transient409; heartbeat false then recovery; failed config refresh admits no new turn</td></tr><tr><td>Slow heartbeat does not block receive loop</td><td>PASS_TEST</td><td>Blocked Backend heartbeat and concurrent listen admission; one in-flight heartbeat per socket</td></tr><tr><td>Natural draft cancellation</td><td>PASS_GEMMA_RUNTIME</td><td>2 real pending_response calls, including 210 input history messages; local draft cleared, no mutation</td></tr><tr><td>Natural draft edit/readback</td><td>PASS_GEMMA_RUNTIME</td><td>2 real pending_response calls; revised proposal or existing proposal returned, no user confirmation simulated</td></tr><tr><td>Context overflow retains valid pending</td><td>PASS_TEST_AND_GEMMA_RUNTIME</td><td>Whole old turns trimmed; runtime tokenizer fallback only after overestimate; edit input5677/read5676 real prompt tokens, fixed8192 budget and768 output reserve</td></tr><tr><td>Switch function after cancel</td><td>PASS_TEST</td><td>General Chat admission after cancel sees no old pending; cross-domain real Gemma switch not separately executed</td></tr><tr><td>Reconnect cannot resurrect cancellation</td><td>PASS_TEST</td><td>Disconnect + new authenticated session key sees no draft; production credentials/proofs not migrated</td></tr><tr><td>Firmware heartbeat in all active states</td><td>PASS_COMPILE_ONLY</td><td>application.cc compiled with existing ESP-IDF compiler and build configuration; not linked/full firmware build or flashed</td></tr><tr><td>Physical Xiaozhi reconnect/24h soak</td><td>NOT_TESTED</td><td>No reset/flash/device business testing or real Backend/MySQL writes in this milestone</td></tr><tr><td>Legacy text-only safety gaps</td><td>XFAIL_UNRESOLVED</td><td>Existing 3 strict xfails retained and rechecked</td></tr></table><h2>Source changes relative to milestone snapshots</h2><table><tr><th>File</th><th>+/-</th><th>Functions / lines</th></tr><tr><td>AI_SERVER/app/api/lan_robot.py</td><td>+42 / -15</td><td>[{&#x27;function&#x27;: &#x27;robot&#x27;, &#x27;line&#x27;: 62}, {&#x27;function&#x27;: &#x27;record_heartbeat&#x27;, &#x27;line&#x27;: 212}]</td></tr><tr><td>AI_SERVER/app/clients/backend.py</td><td>+9 / -1</td><td>[{&#x27;function&#x27;: &#x27;transient&#x27;, &#x27;line&#x27;: 42}, {&#x27;function&#x27;: &#x27;_post&#x27;, &#x27;line&#x27;: 116}, {&#x27;function&#x27;: &#x27;exchange&#x27;, &#x27;line&#x27;: 123}]</td></tr><tr><td>AI_SERVER/app/clients/local/llama.py</td><td>+32 / -1</td><td>[{&#x27;function&#x27;: &#x27;stream&#x27;, &#x27;line&#x27;: 117}]</td></tr><tr><td>AI_SERVER/app/personal_assistant/dialogue.py</td><td>+0 / -3</td><td>[{&#x27;function&#x27;: &#x27;turn&#x27;, &#x27;line&#x27;: 571}]</td></tr><tr><td>AI_SERVER/app/services/calendar_voice.py</td><td>+17 / -3</td><td>[{&#x27;function&#x27;: &#x27;continue_task_creation&#x27;, &#x27;line&#x27;: 2684}, {&#x27;function&#x27;: &#x27;stop_draft&#x27;, &#x27;line&#x27;: 3320}, {&#x27;function&#x27;: &#x27;_handle&#x27;, &#x27;line&#x27;: 3921}]</td></tr><tr><td>AI_SERVER/app/services/device_auth.py</td><td>+6 / -4</td><td>[{&#x27;function&#x27;: &#x27;resolve&#x27;, &#x27;line&#x27;: 55}, {&#x27;function&#x27;: &#x27;heartbeat_received&#x27;, &#x27;line&#x27;: 97}]</td></tr><tr><td>AI_SERVER/app/services/live_local.py</td><td>+17 / -6</td><td>[{&#x27;function&#x27;: &#x27;handle_local_voice_transcript&#x27;, &#x27;line&#x27;: 171}, {&#x27;function&#x27;: &#x27;apply_native_pending&#x27;, &#x27;line&#x27;: 1252}]</td></tr><tr><td>AI_SERVER/tests/test_exact_context_31l28.py</td><td>+43 / -0</td><td>[{&#x27;function&#x27;: &#x27;test_exact_token_check_preserves_catalog_pending_and_fixed_budget&#x27;, &#x27;line&#x27;: 12}, {&#x27;function&#x27;: &#x27;response&#x27;, &#x27;line&#x27;: 14}, {&#x27;function&#x27;: &#x27;run&#x27;, &#x27;line&#x27;: 27}]</td></tr><tr><td>AI_SERVER/tests/test_lan_bootstrap.py</td><td>+6 / -3</td><td>[{&#x27;function&#x27;: &#x27;test_quiet_authenticated_peer_stays_connected_and_disconnect_releases_capacity&#x27;, &#x27;line&#x27;: 306}]</td></tr><tr><td>AI_SERVER/tests/test_pa_dialogue.py</td><td>+4 / -4</td><td>[{&#x27;function&#x27;: &#x27;test_relative_dates_remain_anchored_and_resource_budget_is_enforced&#x27;, &#x27;line&#x27;: 239}, {&#x27;function&#x27;: &#x27;run&#x27;, &#x27;line&#x27;: 240}]</td></tr><tr><td>AI_SERVER/tests/test_stability_31l28.py</td><td>+173 / -0</td><td>[{&#x27;function&#x27;: &#x27;test_transient_heartbeat_keeps_same_socket_then_recovers&#x27;, &#x27;line&#x27;: 22}, {&#x27;function&#x27;: &#x27;test_idle_over_45_seconds_processing_does_not_close_valid_socket&#x27;, &#x27;line&#x27;: 35}, {&#x27;function&#x27;: &#x27;test_natural_cancel_collecting_draft_clears_state_without_business_mutation&#x27;, &#x27;line&#x27;: 56}, {&#x27;function&#x27;: &#x27;test_cancelled_chain_and_clarification_cannot_resurrect_draft&#x27;, &#x27;line&#x27;: 80}, {&#x27;function&#x27;: &#x27;test_draft_over_100_turns_keeps_revision_and_can_cancel&#x27;, &#x27;line&#x27;: 98}, {&#x27;function&#x27;: &#x27;test_transient_config_refresh_rejects_only_turn_not_authenticated_session&#x27;, &#x27;line&#x27;: 113}, {&#x27;function&#x27;: &#x27;test_slow_heartbeat_does_not_block_turn_admission&#x27;, &#x27;line&#x27;: 129}, {&#x27;function&#x27;: &#x27;test_cancelled_draft_does_not_return_after_disconnect_or_new_session&#x27;, &#x27;line&#x27;: 151}, {&#x27;function&#x27;: &#x27;test_cancel_cannot_discard_inflight_or_uncertain_execution&#x27;, &#x27;line&#x27;: 166}, {&#x27;function&#x27;: &#x27;wait&#x27;, &#x27;line&#x27;: 40}, {&#x27;function&#x27;: &#x27;run&#x27;, &#x27;line&#x27;: 57}, {&#x27;function&#x27;: &#x27;run&#x27;, &#x27;line&#x27;: 81}, {&#x27;function&#x27;: &#x27;run&#x27;, &#x27;line&#x27;: 100}, {&#x27;function&#x27;: &#x27;slow&#x27;, &#x27;line&#x27;: 134}, {&#x27;function&#x27;: &#x27;run&#x27;, &#x27;line&#x27;: 152}, {&#x27;function&#x27;: &#x27;run&#x27;, &#x27;line&#x27;: 167}]</td></tr><tr><td>xiaozhi-esp32/main/application.cc</td><td>+2 / -3</td><td>[(378, 378), (381, 381)]</td></tr></table><h2>Latency, runtime and limitations</h2><pre>{
+  &quot;test_runs&quot;: {
+    &quot;final&quot;: {
+      &quot;name&quot;: &quot;pytest&quot;,
+      &quot;errors&quot;: &quot;0&quot;,
+      &quot;failures&quot;: &quot;0&quot;,
+      &quot;skipped&quot;: &quot;0&quot;,
+      &quot;tests&quot;: &quot;99&quot;,
+      &quot;time&quot;: &quot;22.704&quot;,
+      &quot;timestamp&quot;: &quot;2026-12-11T01:03:49.098891+07:00&quot;,
+      &quot;hostname&quot;: &quot;DESKTOP-M27LEUA&quot;
+    },
+    &quot;task&quot;: {
+      &quot;name&quot;: &quot;pytest&quot;,
+      &quot;errors&quot;: &quot;0&quot;,
+      &quot;failures&quot;: &quot;0&quot;,
+      &quot;skipped&quot;: &quot;0&quot;,
+      &quot;tests&quot;: &quot;7&quot;,
+      &quot;time&quot;: &quot;0.308&quot;,
+      &quot;timestamp&quot;: &quot;2026-12-11T01:09:23.149619+07:00&quot;,
+      &quot;hostname&quot;: &quot;DESKTOP-M27LEUA&quot;
+    },
+    &quot;safety&quot;: {
+      &quot;name&quot;: &quot;pytest&quot;,
+      &quot;errors&quot;: &quot;0&quot;,
+      &quot;failures&quot;: &quot;0&quot;,
+      &quot;skipped&quot;: &quot;3&quot;,
+      &quot;tests&quot;: &quot;7&quot;,
+      &quot;time&quot;: &quot;1.172&quot;,
+      &quot;timestamp&quot;: &quot;2026-12-11T01:05:14.573437+07:00&quot;,
+      &quot;hostname&quot;: &quot;DESKTOP-M27LEUA&quot;
+    },
+    &quot;last&quot;: {
+      &quot;name&quot;: &quot;pytest&quot;,
+      &quot;errors&quot;: &quot;0&quot;,
+      &quot;failures&quot;: &quot;0&quot;,
+      &quot;skipped&quot;: &quot;0&quot;,
+      &quot;tests&quot;: &quot;23&quot;,
+      &quot;time&quot;: &quot;17.961&quot;,
+      &quot;timestamp&quot;: &quot;2026-12-11T01:10:03.877024+07:00&quot;,
+      &quot;hostname&quot;: &quot;DESKTOP-M27LEUA&quot;
+    }
+  },
+  &quot;latency&quot;: {
+    &quot;long_chat_median_ms&quot;: 569.7983000000022,
+    &quot;long_chat_p95_ms&quot;: 674.7110000000021,
+    &quot;pending_cases&quot;: [
+      {
+        &quot;case&quot;: &quot;cancel&quot;,
+        &quot;total_ms&quot;: 543.8646000000062,
+        &quot;usage&quot;: &quot;Usage(input_tokens=5610, output_tokens=15, total_tokens=5625)&quot;
+      },
+      {
+        &quot;case&quot;: &quot;cancel_full_context&quot;,
+        &quot;total_ms&quot;: 780.7066999999961,
+        &quot;usage&quot;: &quot;Usage(input_tokens=5613, output_tokens=35, total_tokens=5648)&quot;
+      },
+      {
+        &quot;case&quot;: &quot;edit&quot;,
+        &quot;total_ms&quot;: 1713.459299999954,
+        &quot;usage&quot;: &quot;Usage(input_tokens=5677, output_tokens=56, total_tokens=5733)&quot;
+      },
+      {
+        &quot;case&quot;: &quot;read_proposal&quot;,
+        &quot;total_ms&quot;: 561.7323999999826,
+        &quot;usage&quot;: &quot;Usage(input_tokens=5676, output_tokens=15, total_tokens=5691)&quot;
+      }
+    ],
+    &quot;scope&quot;: &quot;Model/Runner/terminal workflow time, simulated device; not audio/STT/TTS or physical round trip&quot;,
+    &quot;before_after&quot;: &quot;Before: exact edit case rejected by context preflight; after: real Gemma completed. Comparable before/after end-to-end latency not measured. Normal under-budget requests do not make tokenizer calls.&quot;
+  },
+  &quot;runtime&quot;: {
+    &quot;listeners_3000_8001_8002_8081&quot;: &quot;not listening at final check&quot;,
+    &quot;deployed&quot;: false,
+    &quot;launch_attempt&quot;: &quot;run.bat _llama reported missing llama-server.exe; no launcher/config changes made&quot;,
+    &quot;firmware_flashed&quot;: false
+  },
+  &quot;limits_preserved&quot;: [
+    &quot;AI context8192&quot;,
+    &quot;llama context16384&quot;,
+    &quot;same model/Conversation Profile/tool catalog/output budgets&quot;,
+    &quot;task deadlines and authorization/expiry/revision guards&quot;,
+    &quot;sliding voice history16turns/16000chars&quot;
+  ],
+  &quot;remaining_limits&quot;: [
+    &quot;No hardware24h acceptance or production deployment&quot;,
+    &quot;Backend proof records are not remotely revoked on local cancellation; expire under existing TTL and are no longer reachable through canceled AI workflow&quot;,
+    &quot;Real cross-domain switch and real network-loss recovery not separately accepted&quot;,
+    &quot;Existing 3 text-only safety xfails remain&quot;
+  ]
+}</pre><p>Artifacts: changes.json; 31l28.diff; live-gemma.json; final.xml; task.xml; safety.xml; last.xml; firmware-compile.log; before/.</p></html>

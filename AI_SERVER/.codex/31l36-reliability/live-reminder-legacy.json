@@ -1,0 +1,58 @@
+{
+  "level": "REAL_GEMMA_SELECTION_AND_VALIDATION_ONLY; no business execution",
+  "cases": [
+    {
+      "id": "reminder-series",
+      "text": "Tôi muốn đặt nhắc trước 30 phút cho cả 5 buổi.",
+      "pending": null,
+      "calls": [],
+      "occurrence_count": 5,
+      "setup_proposal": "Bạn có muốn đặt nhắc trước 10 phút cho cả 5 buổi không?",
+      "semantic_disposition": {
+        "kind": "clarify",
+        "operation_id": null,
+        "entities": {
+          "title": null,
+          "content": null,
+          "goal": null,
+          "start": null,
+          "end": null,
+          "deadline": null,
+          "duration_minutes": null,
+          "deadline_warning_minutes": null,
+          "deadline_warning_enabled": null,
+          "reminder_action": null,
+          "reminder_offset_minutes": null,
+          "priority": null,
+          "recurrence": null,
+          "category": null,
+          "sessions_per_week": null,
+          "session_count": null,
+          "preferred_period": null,
+          "habit_period": null,
+          "habit_time": null,
+          "habit_frequency": null,
+          "habit_recurrence": null,
+          "status": null,
+          "target_query": null,
+          "reschedule_requested": false
+        },
+        "memory_mode": null,
+        "uncertain": false,
+        "conflict_evidence": null,
+        "detail": "proposal",
+        "feature": null,
+        "action": null,
+        "source_text": null,
+        "memory": null,
+        "planning": null,
+        "memory_matches": null,
+        "operations": []
+      },
+      "reply": "Bạn muốn xem nhắc nhở hay đặt nhắc cho lịch nào?",
+      "prepared_offset": 10,
+      "new_proof": false,
+      "mutated": false
+    }
+  ]
+}

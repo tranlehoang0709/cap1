@@ -1,0 +1,174 @@
+{
+  "model": "Systran/faster-whisper-small",
+  "scope": "WHOLE_REAL_SERVER_DECODED_WAV_AB; NOT MICROPHONE_RAW_OR_DEVICE_ACCEPTANCE",
+  "cases": [
+    {
+      "turn_ref": "af81b3ddd438676c",
+      "wav": "turn-26d034865bd4e0ab-af81b3ddd438676c.wav",
+      "sha256": "be40301a8dd2aec1646086d51e68e61295ae96078e5f822f93f42c79975f1957",
+      "seconds": 5.94,
+      "peak": 0.4481201171875,
+      "clip_fraction": 0.0,
+      "decodes": [
+        {
+          "profile": "before_31l28_alignment",
+          "text": "Tạo lời thọc thức anh ngày mai trừ 8h sáng đến 9h sáng.",
+          "segments": [
+            {
+              "text": " Tạo lời thọc thức anh ngày mai trừ 8h sáng đến 9h sáng.",
+              "start": 0.82,
+              "end": 4.82,
+              "no_speech_prob": 0.03936767578125,
+              "avg_logprob": -0.5413773280602915,
+              "compression_ratio": 0.9726027397260274
+            }
+          ],
+          "vad_seconds": 5.124,
+          "elapsed_ms": 664.3863000008423
+        },
+        {
+          "profile": "31l28_aligned",
+          "text": "Tạo lời thọc thức anh ngày mai trừ 8h sáng đến 9h sáng.",
+          "segments": [
+            {
+              "text": " Tạo lời thọc thức anh ngày mai trừ 8h sáng đến 9h sáng.",
+              "start": 0.82,
+              "end": 4.1,
+              "no_speech_prob": 0.03936767578125,
+              "avg_logprob": -0.5413773280602915,
+              "compression_ratio": 0.9726027397260274
+            }
+          ],
+          "vad_seconds": 5.124,
+          "elapsed_ms": 394.5662000005541
+        }
+      ]
+    },
+    {
+      "turn_ref": "a7eb5a3d0da50aa6",
+      "wav": "turn-26d034865bd4e0ab-a7eb5a3d0da50aa6.wav",
+      "sha256": "520059e8f8b225c2568bcc89deb00d1309bd8bb1ffaa3fbb329c14e9b4721643",
+      "seconds": 7.98,
+      "peak": 0.42523193359375,
+      "clip_fraction": 0.0,
+      "decodes": [
+        {
+          "profile": "31l28_aligned",
+          "text": "Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 2 giờ chiều.",
+          "segments": [
+            {
+              "text": " Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 2 giờ chiều.",
+              "start": 0.56,
+              "end": 6.08,
+              "no_speech_prob": 0.11712646484375,
+              "avg_logprob": -0.3274739695092042,
+              "compression_ratio": 1.0493827160493827
+            }
+          ],
+          "vad_seconds": 7.42,
+          "elapsed_ms": 323.26280000052066
+        },
+        {
+          "profile": "before_31l28_alignment",
+          "text": "Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 2 giờ chiều.",
+          "segments": [
+            {
+              "text": " Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 2 giờ chiều.",
+              "start": 0.56,
+              "end": 6.56,
+              "no_speech_prob": 0.11712646484375,
+              "avg_logprob": -0.3274739695092042,
+              "compression_ratio": 1.0493827160493827
+            }
+          ],
+          "vad_seconds": 7.42,
+          "elapsed_ms": 295.8018000008451
+        }
+      ]
+    },
+    {
+      "turn_ref": "b4c0fabefcb8f152",
+      "wav": "turn-26d034865bd4e0ab-b4c0fabefcb8f152.wav",
+      "sha256": "bedd7d9e50c3413b638e628c68e7bf6163c0bc1d81c12787b4492fdfcda7655c",
+      "seconds": 3.0,
+      "peak": 0.87158203125,
+      "clip_fraction": 0.0,
+      "decodes": [
+        {
+          "profile": "before_31l28_alignment",
+          "text": "Sẵn nhạc!",
+          "segments": [
+            {
+              "text": " Sẵn nhạc!",
+              "start": 0.37,
+              "end": 2.37,
+              "no_speech_prob": 0.177734375,
+              "avg_logprob": -0.8196022835644808,
+              "compression_ratio": 0.6190476190476191
+            }
+          ],
+          "vad_seconds": 2.632,
+          "elapsed_ms": 191.23229999968316
+        },
+        {
+          "profile": "31l28_aligned",
+          "text": "Sẵn nhạc!",
+          "segments": [
+            {
+              "text": " Sẵn nhạc!",
+              "start": 0.37,
+              "end": 1.25,
+              "no_speech_prob": 0.177734375,
+              "avg_logprob": -0.8196022835644808,
+              "compression_ratio": 0.6190476190476191
+            }
+          ],
+          "vad_seconds": 2.632,
+          "elapsed_ms": 229.3675999990228
+        }
+      ]
+    },
+    {
+      "turn_ref": "f9651679e5ac0890",
+      "wav": "turn-26d034865bd4e0ab-f9651679e5ac0890.wav",
+      "sha256": "3a534e717a641f0c1fd20344383855853d89857be3c64c8695cac2d59efbb711",
+      "seconds": 3.54,
+      "peak": 1.0,
+      "clip_fraction": 5.296610169491525e-05,
+      "decodes": [
+        {
+          "profile": "31l28_aligned",
+          "text": "Sạc nhau!",
+          "segments": [
+            {
+              "text": " Sạc nhau!",
+              "start": 0.72,
+              "end": 1.66,
+              "no_speech_prob": 0.1768798828125,
+              "avg_logprob": -0.8094618055555556,
+              "compression_ratio": 0.5789473684210527
+            }
+          ],
+          "vad_seconds": 2.82,
+          "elapsed_ms": 221.89000000071246
+        },
+        {
+          "profile": "before_31l28_alignment",
+          "text": "Sạc nhau!",
+          "segments": [
+            {
+              "text": " Sạc nhau!",
+              "start": 0.72,
+              "end": 2.72,
+              "no_speech_prob": 0.1768798828125,
+              "avg_logprob": -0.8094618055555556,
+              "compression_ratio": 0.5789473684210527
+            }
+          ],
+          "vad_seconds": 2.82,
+          "elapsed_ms": 194.97299999966344
+        }
+      ]
+    }
+  ]
+}

@@ -7,12 +7,13 @@
 // Negotiated aiva_half_duplex_v1 only. No ESP-IDF dependency: host-testable.
 class VoicePlaybackGuard {
 public:
-    enum class State { None, Ready, Complete, Failed };
+    enum class State { None, Ready, Complete, Failed, Progress };
     struct Event {
         State state = State::None;
         std::string turn;
         std::string playback;
         uint32_t chunks = 0;
+        uint32_t played = 0;
     };
 
     bool Begin(const std::string& turn, const std::string& playback) {
@@ -22,6 +23,7 @@ public:
         turn_ = turn;
         playback_ = playback;
         received_ = played_ = 0;
+        reported_played_ = UINT32_MAX;
         active_ = true;
         ready_ = stopped_ = failed_ = false;
         return true;
@@ -49,7 +51,7 @@ public:
         return true;
     }
 
-    Event Poll(bool playback_idle, bool output_drained = false) {
+    Event Poll(bool playback_idle, bool output_drained = false, bool report_progress = false) {
         std::lock_guard<std::mutex> lock(mutex_);
         if (!active_) return {};
         if (failed_ || (stopped_ && playback_idle && played_ != received_)) {
@@ -63,6 +65,10 @@ public:
         if (stopped_ && playback_idle && output_drained && played_ == received_) {
             active_ = false;
             return {State::Complete, turn_, playback_, received_};
+        }
+        if (stopped_ && report_progress && played_ != reported_played_) {
+            reported_played_ = played_;
+            return {State::Progress, turn_, playback_, received_, played_};
         }
         return {};
     }
@@ -91,5 +97,6 @@ private:
     std::string turn_, playback_;
     uint32_t serial_ = 0x80000000;
     uint32_t received_ = 0, played_ = 0;
+    uint32_t reported_played_ = UINT32_MAX;
     bool active_ = false, ready_ = false, stopped_ = false, failed_ = false;
 };

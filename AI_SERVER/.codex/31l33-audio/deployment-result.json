@@ -1,0 +1,22 @@
+{
+  "status": "APPLICATION_ONLY_FLASH_VERIFY_PASS",
+  "written_offset": "0x20000",
+  "written_bytes": 3434912,
+  "app_sha256": "3a65064714394a8cdf1287cac8e7de88192f90250e094446f499fbfd57c028b2",
+  "backup_directory": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\firmware-backups\\v9-31l33-20261211-223936",
+  "all_outside_application_unchanged": true,
+  "assets_written": false,
+  "whole_flash_erase": false,
+  "protected_ranges": [
+    {
+      "offset": "0x0",
+      "length": "0x20000",
+      "md5": "7c282e8a44cf998ef49e8b0848dacf26"
+    },
+    {
+      "offset": "0x410000",
+      "length": "0xbf0000",
+      "md5": "1d1d242330ea347a96ffc5f7bbc8856b"
+    }
+  ]
+}

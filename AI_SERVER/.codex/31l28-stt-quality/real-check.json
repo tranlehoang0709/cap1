@@ -1,0 +1,147 @@
+{
+  "model": "Systran/faster-whisper-small",
+  "cases": [
+    {
+      "case": "short_cancel",
+      "seconds": 1.02,
+      "sha256": "49a7d5d4cfd475b49aa0d3a2ef17416f993e79dc169fb756960dc9b075223166",
+      "before": {
+        "text": "Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+        "ms": 287.3757000002115
+      },
+      "after": {
+        "text": "Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+        "ms": 265.6968000001143
+      },
+      "unchanged": true,
+      "expected": "hủy",
+      "status": "FAIL"
+    },
+    {
+      "case": "short_agree",
+      "seconds": 1.46,
+      "sha256": "174da045d1cdceb639de859bd8dd7e3df07ab39d18ce76d5f7d6d82994b6a069",
+      "before": {
+        "text": "Đồng Ây",
+        "ms": 152.35460000030798
+      },
+      "after": {
+        "text": "Đồng Ây",
+        "ms": 158.199599999989
+      },
+      "unchanged": true,
+      "expected": "đồng ý",
+      "status": "FAIL"
+    },
+    {
+      "case": "silence",
+      "seconds": 3.0,
+      "sha256": "55873fecc61a79e87ca550c7072e38ccdd7ecb600ace286fe4717952a97c42b0",
+      "before": {
+        "text": "",
+        "ms": 5.463800000143237
+      },
+      "after": {
+        "text": "",
+        "ms": 4.134400000111782
+      },
+      "unchanged": true,
+      "expected": "",
+      "status": "PASS"
+    },
+    {
+      "case": "noise_white",
+      "seconds": 3.0,
+      "sha256": "5793f52e36e1f43fde60a113cc0709fc5a2c26c85e31c80e0bb5aa5e976f7452",
+      "before": {
+        "text": "",
+        "ms": 12.346900000011374
+      },
+      "after": {
+        "text": "",
+        "ms": 11.655199999950128
+      },
+      "unchanged": true,
+      "expected": "",
+      "status": "PASS"
+    },
+    {
+      "case": "noise_low",
+      "seconds": 3.0,
+      "sha256": "35655f9246563c0a266438a01fae2e5b82934e075121f0d21afed77865fbcb3e",
+      "before": {
+        "text": "",
+        "ms": 5.612100000234932
+      },
+      "after": {
+        "text": "",
+        "ms": 5.245099999683589
+      },
+      "unchanged": true,
+      "expected": "",
+      "status": "PASS"
+    },
+    {
+      "case": "noise_hum",
+      "seconds": 3.0,
+      "sha256": "94324cf29edde23494d945e69bea13090327a7e5ca8d7e93bea0d21924b4b7c0",
+      "before": {
+        "text": "",
+        "ms": 12.069800000062969
+      },
+      "after": {
+        "text": "",
+        "ms": 12.08600000018123
+      },
+      "unchanged": true,
+      "expected": "",
+      "status": "PASS"
+    },
+    {
+      "case": "real_vietnamese",
+      "seconds": 6.84,
+      "sha256": "7564b1283027ec91cce3684903ea06bbe0d0dc21fc41d44decee3b30de1cac50",
+      "before": {
+        "text": "Hello? Lúc 8h đến 9h sáng",
+        "ms": 185.68110000023808
+      },
+      "after": {
+        "text": "Hello? Lúc 8h đến 9h sáng",
+        "ms": 188.54779999992388
+      },
+      "unchanged": true,
+      "expected": null,
+      "status": "PASS"
+    },
+    {
+      "case": "incident",
+      "seconds": 9.66,
+      "sha256": "3cc52df60285d50cec600e394338c804b386250d01916a7cd4957b192db7c961",
+      "before": {
+        "text": "Nghe nhạc ngày mai từ 10h đến 11h sáng.",
+        "ms": 493.2616000000962
+      },
+      "after": {
+        "text": "Nghe nhạc ngày mai từ 10h đến 11h sáng.",
+        "ms": 482.33840000011696
+      },
+      "unchanged": true,
+      "expected": null,
+      "status": "PASS"
+    }
+  ],
+  "derived_clips": [
+    {
+      "source": "turn-c6c40b8b50a60782-d4bbdba263e76105.wav",
+      "word_start": 2.92,
+      "word_end": 3.5,
+      "label": "hủy"
+    },
+    {
+      "source": "turn-c6c40b8b50a60782-341411479663fd7b.wav",
+      "word_start": 2.95,
+      "word_end": 3.97,
+      "label": "đồng ý"
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "level": "REAL_NATIVE_GEMMA_WORKFLOW_BACKEND_MYSQL_FIXTURE; synthetic authorized fixture consent, NOT physical Xiaozhi E2E",
+  "cases": [
+    {
+      "id": "memory-text-31L36-20261211210952",
+      "text": "Hãy nhớ tôi thích sưu tầm bản đồ sao cổ.",
+      "pending": null,
+      "calls": [
+        {
+          "name": "memory_create_proposal",
+          "arguments": {
+            "category": "preference",
+            "content": "sưu tầm bản đồ sao cổ",
+            "query": "sở thích"
+          },
+          "before": {
+            "normalized": {
+              "scope": "pa",
+              "operations": [
+                {
+                  "id": "op1",
+                  "intent": "Hãy nhớ tôi thích sưu tầm bản đồ sao cổ.",
+                  "feature": "PA-04",
+                  "action": "create",
+                  "source_text": "Hãy nhớ tôi thích sưu tầm bản đồ sao cổ.",
+                  "entities": {
+                    "title": null,
+                    "content": "sưu tầm bản đồ sao cổ",
+                    "goal": null,
+                    "start": null,
+                    "end": null,
+                    "deadline": null,
+                    "duration_minutes": null,
+                    "deadline_warning_minutes": null,
+                    "deadline_warning_enabled": null,
+                    "reminder_action": null,
+                    "reminder_offset_minutes": null,
+                    "priority": null,
+                    "recurrence": null,
+                    "category": "preference",
+                    "sessions_per_week": null,
+                    "session_count": null,
+                    "preferred_period": null,
+                    "habit_period": null,
+                    "habit_time": null,
+                    "habit_frequency": null,
+                    "habit_recurrence": null,
+                    "status": null,
+                    "target_query": null,
+                    "reschedule_requested": false
+                  },
+                  "memory": {
+                    "interaction": "save_request",
+                    "query_fields": [],
+                    "prohibited_categories": [],
+                    "issues": [],
+                    "original_text": "Hãy nhớ tôi thích sưu tầm bản đồ sao cổ.",
+                    "summary": null,
+                    "storage_policy": "CONSENT_REQUIRED",
+                    "requires_clarification": false,
+                    "first_person_subject_evidence": null
+                  },
+                  "calendar_update": null,
+                  "calendar_delete": null,
+                  "planning": null,
+                  "depends_on": [],
+                  "missing_fields": [],
+                  "questions": [],
+                  "target_resolution": "not_needed",
+                  "confirmation_required": true,
+                  "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Hãy nhớ tôi thích sưu tầm bản đồ sao cổ?",
+                  "constraints": [],
+                  "state": "awaiting_confirmation"
+                }
+              ],
+              "unhandled": [],
+              "schema_version": "1.0",
+              "mode": "analysis_only",
+              "raw_input": "Hãy nhớ tôi thích sưu tầm bản đồ sao cổ.",
+              "reference_time": "2026-12-12T04:09:55.618461+07:00",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+              "executed": false
+            }
+          },
+          "after": {
+            "normalized": {
+              "scope": "pa",
+              "operations": [
+                {
+                  "id": "op1",
+                  "intent": "Hãy nhớ tôi thích sưu tầm bản đồ sao cổ.",
+                  "feature": "PA-04",
+                  "action": "create",
+                  "source_text": "Hãy nhớ tôi thích sưu tầm bản đồ sao cổ.",
+                  "entities": {
+                    "title": null,
+                    "content": "sưu tầm bản đồ sao cổ",
+                    "goal": null,
+                    "start": null,
+                    "end": null,
+                    "deadline": null,
+                    "duration_minutes": null,
+                    "deadline_warning_minutes": null,
+                    "deadline_warning_enabled": null,
+                    "reminder_action": null,
+                    "reminder_offset_minutes": null,
+                    "priority": null,
+                    "recurrence": null,
+                    "category": "preference",
+                    "sessions_per_week": null,
+                    "session_count": null,
+                    "preferred_period": null,
+                    "habit_period": null,
+                    "habit_time": null,
+                    "habit_frequency": null,
+                    "habit_recurrence": null,
+                    "status": null,
+                    "target_query": null,
+                    "reschedule_requested": false
+                  },
+                  "memory": {
+                    "interaction": "save_request",
+                    "query_fields": [],
+                    "prohibited_categories": [],
+                    "issues": [],
+                    "original_text": "Hãy nhớ tôi thích sưu tầm bản đồ sao cổ.",
+                    "summary": null,
+                    "storage_policy": "CONSENT_REQUIRED",
+                    "requires_clarification": false,
+                    "first_person_subject_evidence": null
+                  },
+                  "calendar_update": null,
+                  "calendar_delete": null,
+                  "planning": null,
+                  "depends_on": [],
+                  "missing_fields": [],
+                  "questions": [],
+                  "target_resolution": "not_needed",
+                  "confirmation_required": true,
+                  "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Hãy nhớ tôi thích sưu tầm bản đồ sao cổ?",
+                  "constraints": [],
+                  "state": "awaiting_confirmation"
+                }
+              ],
+              "unhandled": [],
+              "schema_version": "1.0",
+              "mode": "analysis_only",
+              "raw_input": "Hãy nhớ tôi thích sưu tầm bản đồ sao cổ.",
+              "reference_time": "2026-12-12T04:09:55.638407+07:00",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+              "executed": false
+            }
+          }
+        }
+      ],
+      "legacy_byte_estimate": 29177,
+      "reserved_token_budget": "34525",
+      "ttft_ms": 2654.031699999905,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=5080, output_tokens=37, total_tokens=5117)",
+      "workflow_results": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn có đồng ý để tôi lưu sở thích “sưu tầm bản đồ sao cổ” không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "http_trace": [],
+      "fixture_consent_reply": "Tôi đã ghi nhớ thông tin bạn yêu cầu.",
+      "workflow_state": "COMPLETED",
+      "receipts": [
+        {
+          "execution_id": "device-memory-ack-b4795f8981ae8ad62331d65a6b3ca39ce0831355474f28653dfdd2c93484872c",
+          "tool_id": "memory.create",
+          "operation_id": "op1"
+        }
+      ],
+      "total_ms": 2760.53740000134
+    }
+  ],
+  "fixture_marker": "31L36-20261211210952",
+  "fixture_preference": "sưu tầm bản đồ sao cổ"
+}

@@ -1,0 +1,26 @@
+﻿[
+    {
+        "LocalPort":  8081,
+        "OwningProcess":  10412
+    },
+    {
+        "LocalPort":  8002,
+        "OwningProcess":  23504
+    },
+    {
+        "LocalPort":  8001,
+        "OwningProcess":  3776
+    },
+    {
+        "LocalPort":  8000,
+        "OwningProcess":  1152
+    },
+    {
+        "LocalPort":  3100,
+        "OwningProcess":  4840
+    },
+    {
+        "LocalPort":  3000,
+        "OwningProcess":  23136
+    }
+]

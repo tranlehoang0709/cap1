@@ -1,0 +1,38 @@
+﻿[
+    {
+        "Port":  8081,
+        "PID":  6836,
+        "V7":  false,
+        "Command":  "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_robot_gateway.py"
+    },
+    {
+        "Port":  8002,
+        "PID":  24292,
+        "V7":  false,
+        "Command":  "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_local.py"
+    },
+    {
+        "Port":  8001,
+        "PID":  396,
+        "V7":  false,
+        "Command":  "[Gemma parameters redacted]"
+    },
+    {
+        "Port":  8000,
+        "PID":  1968,
+        "V7":  false,
+        "Command":  "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_dev.py"
+    },
+    {
+        "Port":  3100,
+        "PID":  17236,
+        "V7":  false,
+        "Command":  "\"C:\\Program Files\\nodejs\\node.exe\" E:\\learn\\AI_Project\\cap1\\frontend\\next-app\\node_modules\\next\\dist\\server\\lib\\start-server.js"
+    },
+    {
+        "Port":  3000,
+        "PID":  16400,
+        "V7":  false,
+        "Command":  "node  --enable-source-maps E:\\learn\\AI_Project\\cap1\\BE\\dist\\main"
+    }
+]

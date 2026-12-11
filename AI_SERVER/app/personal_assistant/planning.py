@@ -500,13 +500,21 @@ def format_draft(draft: PlanningDraft, *, max_slots=None):
         return f'{left:%d/%m %H:%M}–{right:{end_format}}'
 
     scheduled = sum(not slot.activity.optional for slot in allocation.slots)
-    lines = [f'{goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']
+    if max_slots == 0:
+        start = allocation.period.start.astimezone(zone) if allocation.period else None
+        end = (allocation.period.end - timedelta(microseconds=1)).astimezone(zone) if allocation.period else None
+        period = f' từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}' if start and end else ''
+        durations = {slot.duration_minutes for slot in allocation.slots if not slot.activity.optional}
+        duration = f', mỗi buổi {next(iter(durations))} phút' if len(durations) == 1 else ', thời lượng theo từng hoạt động'
+        lines = [f'Bạn muốn {entities.title or goal}{period}, gồm {scheduled}/{allocation.required} buổi{duration}.']
+    else:
+        lines = [f'{entities.title or goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']
     for slot in allocation.slots[:max_slots]:
         duration_note = ' đề xuất' if slot.proposed_duration else ''
         optional = ' (tùy chọn)' if slot.activity.optional else ''
         lines.append(f'{hours(slot.interval)} · {slot.activity.title}{optional} '
                      f'({slot.duration_minutes} phút{duration_note})')
-    if max_slots is not None and len(allocation.slots)>max_slots:
+    if max_slots and len(allocation.slots)>max_slots:
         lines.append(f'Còn {len(allocation.slots)-max_slots} buổi trong phương án.')
     if draft.schedule.planning_type == 'free_time':
         lines.extend(hours(interval) for interval in allocation.free)
@@ -533,5 +541,5 @@ def format_draft(draft: PlanningDraft, *, max_slots=None):
     elif draft.dialogue.confirmation == 'CONFIRMED':
         lines.append('Bạn đã xác nhận bản dự thảo này.')
     else:
-        lines.append('Bạn có đồng ý với toàn bộ bản dự thảo này không?')
+        lines.append('Bạn có muốn lưu kế hoạch này không?' if max_slots == 0 else 'Bạn có đồng ý với toàn bộ bản dự thảo này không?')
     return '\n'.join(lines)

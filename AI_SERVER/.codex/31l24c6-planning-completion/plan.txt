@@ -1,0 +1,6 @@
+V9 only; reuse Provider/Registry/PlanningSemantic/PlanningEngine/Memory reader.
+1. TDD: relative durations with omitted native period; bound-preserving partial/full awake windows; explicit justified overnight; preferences not hard constraints.
+2. Extend existing date normalization and interval windows; no new router, model, database schema, credentials or engine.
+3. Run exact real Gemma utterance; retain actual draft and request missing bedtime; no invented habit or duplicate-goal permission.
+4. Only confirm accurate feasible proposal after missing user facts are supplied. Commit through existing workflow, retain new data, SQL readback. Preserve plans84/85.
+5. Targeted regressions; preserve two legacy failures and explain changed acceptance for removed calendar-only fallback.

@@ -486,6 +486,7 @@ export class ToolExecutionController {
         if (changes.priority) return service.updateTaskPriority(user.id, id, { priority: changes.priority }, version);
         switch (changes.transition) {
           case 'complete': return service.completeTask(user.id, id, undefined, version);
+          case 'not_completed': return service.confirmTaskResult(user.id, id, false, undefined, version);
           case 'reopen': return service.reopenTask(user.id, id, undefined, version);
           case 'cancel': return service.cancelTask(user.id, id, undefined, version);
           default: return service.updateTask(user.id, id, changes, version);
@@ -503,7 +504,7 @@ export class ToolExecutionController {
     if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
     if (!this.personalAssistant) throw new ServiceUnavailableException('Task reads unavailable');
     try {
-      const match = await this.personalAssistant.resolveTaskReference(user.id, body.reference, true);
+      const match = await this.personalAssistant.resolveTaskReference(user.id, body.reference, true,body);
       const task = await this.personalAssistant.getTask(user.id, match.id);
       return { items: [task], total: 1 };
     } catch (error) {

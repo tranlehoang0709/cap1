@@ -1,0 +1,50 @@
+[
+  {
+    "id": "confirm-audio-final",
+    "actual_model_arguments": {
+      "evidence": "Xác nhận.",
+      "kind": "confirm"
+    },
+    "live_selection": true,
+    "model_rerun": false,
+    "decision": "confirm",
+    "entities": {}
+  },
+  {
+    "id": "cancel-text-final",
+    "actual_model_arguments": {
+      "evidence": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+      "kind": "cancel"
+    },
+    "live_selection": true,
+    "model_rerun": false,
+    "decision": "cancel",
+    "entities": {}
+  },
+  {
+    "id": "title-audio-final",
+    "actual_model_arguments": {
+      "evidence": "Tạp thể yếu",
+      "kind": "supplement",
+      "title": "tập thể dục"
+    },
+    "live_selection": true,
+    "model_rerun": false,
+    "validation_error": "UnderstandingError",
+    "reason": "ungrounded_semantic_span"
+  },
+  {
+    "id": "title-text-final",
+    "actual_model_arguments": {
+      "evidence": "Tên lịch là tập thể dục.",
+      "kind": "supplement",
+      "title": "tập thể dục"
+    },
+    "live_selection": true,
+    "model_rerun": false,
+    "decision": "supplement",
+    "entities": {
+      "title": "tập thể dục"
+    }
+  }
+]

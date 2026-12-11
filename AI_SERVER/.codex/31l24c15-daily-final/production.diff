@@ -1,0 +1,61 @@
+--- before/BE/src/modules/calendar/deadline-warning.ts
++++ BE/src/modules/calendar/deadline-warning.ts
+@@ -12,7 +12,7 @@
+ export const taskReviewExpiresSql = "IF(r.event_id IS NULL AND r.title LIKE '%[PA-DAILY:%',CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(r.remind_at,'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00'),NULL)";
+ const DEFAULT_WARNING_MINUTES=[4320,1440];
+ export function dailyReviewDue(task:Record<string,any>,now:Date,
+-  reviewClock=process.env.TASK_DAILY_REVIEW_TIME):boolean {
++  reviewClock=process.env.TASK_DAILY_REVIEW_TIME ?? '22:30'):boolean {
+   if (!reviewClock) return false;
+   const [hour,minute]=reviewClock.split(':').map(Number);
+   if (!Number.isInteger(hour)||!Number.isInteger(minute)||hour<0||hour>22||minute<0||minute>59)
+@@ -23,6 +23,13 @@
+   if (localDate(task.event_session_start ?? task.due_at,zone)!==day) return false;
+   const midnight=localDateStart(day,zone).getTime();
+   return now.getTime()>=midnight+(hour*60+minute)*60000 && now.getTime()<midnight+23*3600000;
++}
++export function dailyCompletionDue(task:Record<string,any>,now:Date):boolean {
++  if (task.deleted_at || ['completed','cancelled'].includes(task.status) || task.daily_outcome ||
++      task.result?.daily_completion?.outcome || !(task.event_session_start ?? task.due_at)) return false;
++  const zone='Asia/Ho_Chi_Minh',day=localDate(now,zone);
++  return localDate(task.event_session_start ?? task.due_at,zone)===day &&
++    now.getTime()>=localDateStart(day,zone).getTime()+23*3600000;
+ }
+ export type DeadlineConfig = {enabled:boolean; minutes:number[]; revision:number; timezone:string};
+ export function deadlineMinutes(value:unknown):number[] {
+--- before/BE/src/modules/personal-assistant/personal-assistant.repository.ts
++++ BE/src/modules/personal-assistant/personal-assistant.repository.ts
+@@ -1,5 +1,5 @@
+ import { eventReminderChanges, cancelEventReminders } from '../calendar/reminder-storage';
+-import { taskReviewExpiresSql, taskReviewNoticeSql, dailyReviewDue, deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, syncPlanDeadlineWarnings, warningDisplayMessage, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG, PLAN_DEADLINE } from '../calendar/deadline-warning';
++import { taskReviewExpiresSql, taskReviewNoticeSql, dailyReviewDue, dailyCompletionDue, deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, syncPlanDeadlineWarnings, warningDisplayMessage, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG, PLAN_DEADLINE } from '../calendar/deadline-warning';
+ import { executeCalendarDelete,eventVersionSql } from '../calendar/voice-mutation';
+ import { hasEquivalentReminder, insertScheduledReminder, reminderTitle, boundReminderEvent, reminderBindingSql, reminderStartSql, reminderOccurrenceActiveSql } from '../calendar/reminder-storage';
+ import { deadlineReceiptTargets, recordReminderReceipt } from '../calendar/reminder-receipt';
+@@ -562,7 +562,7 @@
+   async sweepTaskAlerts(now: Date, daily?:{enabled:boolean;reviewTime:string;ownerId?:string;taskIds?:string[]}): Promise<void> {
+     const schema=await this.taskPlanSchema();
+     const enabled=daily?.enabled ?? process.env.TASK_DAILY_COMPLETION_ENABLED==='true';
+-    const reviewTime=daily?.reviewTime ?? process.env.TASK_DAILY_REVIEW_TIME;
++    const reviewTime=daily?.reviewTime ?? process.env.TASK_DAILY_REVIEW_TIME ?? '22:30';
+     const scope=daily?.taskIds?.length ? daily.taskIds : null;
+     const marks=scope?.map(()=>'?').join(',');
+     const [users] = await this.pool.execute<RowDataPacket[]>(
+@@ -582,6 +582,17 @@
+           `SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t
+             LEFT JOIN personal_events ev ON ev.id=${taskEventLinkSql(schema.taskHasEventId)} AND ev.user_id=t.user_id AND ev.deleted_at IS NULL
+             WHERE t.user_id=? ${scope ? `AND t.id IN (${marks})` : ''} FOR UPDATE`, [userId,...(scope ?? [])]);
++        // Owner/task locks make daily finalization and alert creation one atomic decision.
++        if (enabled) {
++          const affectedPlans=new Set<string>();
++          for (const task of tasks) {
++            if (!dailyCompletionDue(task,now)) continue;
++            const settled=await this.markTaskNotCompleted(conn,String(task.id));
++            Object.assign(task,settled);
++            if (task.plan_id) affectedPlans.add(String(task.plan_id));
++          }
++          for (const planId of affectedPlans) await this.syncPlanCompletionStatus(conn,planId);
++        }
+         for(const task of tasks) await syncDeadlineWarnings(conn,userId,task,now);
+         const unconfirmed=enabled ? tasks.filter(task=>dailyReviewDue(task,now,reviewTime)) : [];
+         const reviewLabel=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);

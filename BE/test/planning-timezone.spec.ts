@@ -29,8 +29,8 @@ describe('Planning date-only boundaries and UTC storage',()=>{
     tasks[4].status='cancelled';
     expect(await read()).toMatchObject({total_sessions:5,completed_sessions:2,cancelled_sessions:1,progress_percent:40});
   });
-  it('warns after three consecutive overdue sessions, not two or interrupted sessions',async()=>{
-    const tasks=Array.from({length:3},(_,i)=>({id:String(i+1),plan_id:'1',session_number:i+1,status:'pending'}));
+  it('warns after three consecutive confirmed negative sessions, not two or interrupted sessions',async()=>{
+    const tasks=Array.from({length:3},(_,i)=>({id:String(i+1),plan_id:'1',session_number:i+1,status:'pending',daily_outcome:'not_completed'}));
     const missedRepo=new PersonalAssistantRepository({execute:async()=>[tasks]} as any);
     (missedRepo as any).taskPlanSchema=async()=>({planHasDeletedAt:false,taskOrderCol:'step_order'});
     expect(await missedRepo.getMissedPlanSessions('9',new Date())).toMatchObject([{consecutive_missed_sessions:3}]);

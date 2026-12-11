@@ -1,0 +1,56 @@
+[
+  {
+    "file": "xiaozhi-esp32/main/application.cc",
+    "added": 27,
+    "deleted": 1,
+    "sha256": "fe1e615015faa446f8f300f438b5959cff741de77dca30051b24485d043c09ce"
+  },
+  {
+    "file": "xiaozhi-esp32/main/application.h",
+    "added": 2,
+    "deleted": 0,
+    "sha256": "f17a528bf4c075f0af7472685b38efc020d6f951fdf7081923de55cd02c8c6d2"
+  },
+  {
+    "file": "xiaozhi-esp32/main/audio/audio_service.cc",
+    "added": 38,
+    "deleted": 0,
+    "sha256": "8e472c8f262dce815cc640f385f65ef9fbad2b9cd5479d244915f66d993db5cb"
+  },
+  {
+    "file": "xiaozhi-esp32/main/audio/audio_service.h",
+    "added": 5,
+    "deleted": 0,
+    "sha256": "56597549f8fc5054cd8d4e8760fa7efd148c47fe5e75c2ed9b4756aeb772fc61"
+  },
+  {
+    "file": "xiaozhi-esp32/main/audio/audio_debugger.cc",
+    "added": 13,
+    "deleted": 1,
+    "sha256": "c72351378cd43dcf8dae8b6a23fb1c7f653433aa3074b777a1f05521025f6d0b"
+  },
+  {
+    "file": "xiaozhi-esp32/main/audio/audio_debugger.h",
+    "added": 1,
+    "deleted": 0,
+    "sha256": "f15b68202edb293ab725c6eeff67788d6d0a6fe4dec3db776e0943e52c585b1a"
+  },
+  {
+    "file": "xiaozhi-esp32/scripts/audio_debug_server.py",
+    "added": 58,
+    "deleted": 8,
+    "sha256": "fd0255b9ae8c4dc02c21c0ab0734890d30ae1d38dc9cfdf20530d0e597c2a4c3"
+  },
+  {
+    "file": "AI_SERVER/app/services/robot_transport.py",
+    "added": 10,
+    "deleted": 0,
+    "sha256": "0018ced0a3970647af58d90021f91b69e4712ba1f2a08ef4d556ebc5747e116f"
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 5,
+    "deleted": 1,
+    "sha256": "26c4894c84e6d96467518ea81c0e076e21df380434d79a13e9c7f5dc582c4518"
+  }
+]

@@ -1,0 +1,79 @@
+{
+  "database": "aiva_iot:3306",
+  "mutated": false,
+  "queries": [
+    {
+      "sql": "SELECT id,user_id,title,start_at,end_at,status,voice_mutation_receipts FROM personal_events WHERE user_id=? AND title IN (?,?) ORDER BY id",
+      "params": [
+        2,
+        "đặc biệt là tập thể yếu",
+        "tập thể dục"
+      ]
+    },
+    {
+      "sql": "SELECT id,actor_user_id,action,entity_id,occurred_at,JSON_UNQUOTE(JSON_EXTRACT(metadata,'$.operation_id')) AS operation_id FROM audit_logs WHERE actor_user_id=? AND occurred_at BETWEEN ? AND ? ORDER BY id",
+      "params": [
+        2,
+        "2026-12-11 16:12:00",
+        "2026-12-11 16:17:00"
+      ]
+    }
+  ],
+  "tables": 37,
+  "events": [
+    {
+      "id": 51,
+      "user_id": 2,
+      "title": "tập thể dục",
+      "start_at": "2027-03-15T23:00:00.000Z",
+      "end_at": "2027-03-16T00:00:00.000Z",
+      "status": "scheduled",
+      "voice_mutation_receipts": {
+        "11499b6c0e79a7336ddb349e4226a02828fb47ec1a002c1d525c9f0d1eb3c495": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "create",
+          "session_id": "b50b3137bbc946dd94da9c69885e9ac5",
+          "payload_hash": "065f9a9ac74e5f5e51716b492c8d2e9c69653f241bce63e5899f9edc26dbf936"
+        },
+        "15b0086cfd40f9807d3a4fd734c8c0522f67a7d96a25ff89547dee83583698be": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "update",
+          "session_id": "f40edbae1e214e1986ab7fa19f4de5db",
+          "payload_hash": "0a81452b10d17bb98df5f3a3127ff5c7c3b2bf3b1d06db418cccc9fb949b15d1"
+        },
+        "6031f1efdd2170d61749804f14722c4524f34328f97fe59ae71e2bf849177bf9": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "delete",
+          "session_id": "f40edbae1e214e1986ab7fa19f4de5db",
+          "payload_hash": "9f0f8de65bb0c2a4918908632b894415d2b1bd7fc3183f675920f858b5137d9a",
+          "queued_deliveries": 0
+        }
+      }
+    },
+    {
+      "id": 683,
+      "user_id": 2,
+      "title": "đặc biệt là tập thể yếu",
+      "start_at": "2026-12-12T06:00:00.000Z",
+      "end_at": "2026-12-12T08:00:00.000Z",
+      "status": "scheduled",
+      "voice_mutation_receipts": {
+        "d20f9694ecb2c0ac6940acfd3a73ff5fdabbf5dea6abb57f63ac9433134dc7ab": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "create",
+          "session_id": "55bfb6959f3646718be0577224a09c0c",
+          "payload_hash": "4ee14cf6ccfec736af1c4d035f852de4d1f030d86cb7d94a958005a40084e85c"
+        }
+      }
+    }
+  ],
+  "audit": []
+}

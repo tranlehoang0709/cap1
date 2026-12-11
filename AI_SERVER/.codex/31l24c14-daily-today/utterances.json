@@ -1,0 +1,7 @@
+{
+ "early":"Tôi đã hoàn thành buổi thứ ba của kế hoạch luyện ghi nhớ tiếng Bồ Đào Nha.",
+ "negative":"Tôi xác nhận không hoàn thành buổi luyện ghi nhớ tiếng Bồ Đào Nha ngày {day} lúc {clock}.",
+ "progress":"Tiến độ kế hoạch luyện ghi nhớ tiếng Bồ Đào Nha là bao nhiêu?",
+ "unfinished":"Kế hoạch luyện ghi nhớ tiếng Bồ Đào Nha còn những công việc nào chưa hoàn thành?",
+ "standalone":"Tạo công việc đọc ghi chú kiểm thử cuối ngày, hạn 23:00 ngày {day}."
+}

@@ -1,0 +1,278 @@
+[
+  {
+    "case": "short_cancel",
+    "seconds": 1.02,
+    "text": "",
+    "ms": 588.4498000000349,
+    "before": {
+      "text": "Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+      "ms": 287.3757000002115
+    },
+    "expected": "hủy",
+    "quality": {
+      "duration_seconds": 1.02,
+      "vad_duration_seconds": 0.78,
+      "no_speech_threshold": 0.6,
+      "log_prob_threshold": -1.0,
+      "rejected_segments": [
+        {
+          "reason": "unsupported_word_alignment",
+          "words": 15,
+          "aligned_words": 4,
+          "no_speech_prob": 0.45458984375,
+          "avg_logprob": -0.29861110228079335
+        }
+      ],
+      "segments": []
+    },
+    "accuracy": "FAIL",
+    "alignment_rejection": true
+  },
+  {
+    "case": "short_agree",
+    "seconds": 1.46,
+    "text": "Đồng Ây",
+    "ms": 161.45649999998568,
+    "before": {
+      "text": "Đồng Ây",
+      "ms": 152.35460000030798
+    },
+    "expected": "đồng ý",
+    "quality": {
+      "duration_seconds": 1.46,
+      "vad_duration_seconds": 1.06,
+      "no_speech_threshold": 0.6,
+      "log_prob_threshold": -1.0,
+      "rejected_segments": [],
+      "segments": [
+        {
+          "start": 0.4,
+          "end": 1.28,
+          "no_speech_prob": 0.55615234375,
+          "avg_logprob": -0.53662109375,
+          "compression_ratio": 0.5789473684210527
+        }
+      ]
+    },
+    "accuracy": "FAIL",
+    "alignment_rejection": false
+  },
+  {
+    "case": "silence",
+    "seconds": 3.0,
+    "text": "",
+    "ms": 6.161300000258052,
+    "before": {
+      "text": "",
+      "ms": 5.463800000143237
+    },
+    "expected": "",
+    "quality": null,
+    "accuracy": "PASS",
+    "alignment_rejection": false
+  },
+  {
+    "case": "noise_white",
+    "seconds": 3.0,
+    "text": "",
+    "ms": 14.506399999845598,
+    "before": {
+      "text": "",
+      "ms": 12.346900000011374
+    },
+    "expected": "",
+    "quality": {
+      "duration_seconds": 3.0,
+      "vad_duration_seconds": 0.0,
+      "no_speech_threshold": 0.6,
+      "log_prob_threshold": -1.0,
+      "rejected_segments": [],
+      "segments": []
+    },
+    "accuracy": "PASS",
+    "alignment_rejection": false
+  },
+  {
+    "case": "noise_low",
+    "seconds": 3.0,
+    "text": "",
+    "ms": 6.678499999907217,
+    "before": {
+      "text": "",
+      "ms": 5.612100000234932
+    },
+    "expected": "",
+    "quality": null,
+    "accuracy": "PASS",
+    "alignment_rejection": false
+  },
+  {
+    "case": "noise_hum",
+    "seconds": 3.0,
+    "text": "",
+    "ms": 14.579400000002352,
+    "before": {
+      "text": "",
+      "ms": 12.069800000062969
+    },
+    "expected": "",
+    "quality": {
+      "duration_seconds": 3.0,
+      "vad_duration_seconds": 0.0,
+      "no_speech_threshold": 0.6,
+      "log_prob_threshold": -1.0,
+      "rejected_segments": [],
+      "segments": []
+    },
+    "accuracy": "PASS",
+    "alignment_rejection": false
+  },
+  {
+    "case": "real_vietnamese",
+    "seconds": 6.84,
+    "text": "Hello? Lúc 8h đến 9h sáng",
+    "ms": 264.212999999927,
+    "before": {
+      "text": "Hello? Lúc 8h đến 9h sáng",
+      "ms": 185.68110000023808
+    },
+    "expected": null,
+    "quality": {
+      "duration_seconds": 6.84,
+      "vad_duration_seconds": 4.032,
+      "no_speech_threshold": 0.6,
+      "log_prob_threshold": -1.0,
+      "rejected_segments": [],
+      "segments": [
+        {
+          "start": 0.98,
+          "end": 1.54,
+          "no_speech_prob": 0.07696533203125,
+          "avg_logprob": -0.5034179426729679,
+          "compression_ratio": 0.7692307692307693
+        },
+        {
+          "start": 2.52,
+          "end": 4.52,
+          "no_speech_prob": 0.07696533203125,
+          "avg_logprob": -0.5034179426729679,
+          "compression_ratio": 0.7692307692307693
+        }
+      ]
+    },
+    "alignment_rejection": false
+  },
+  {
+    "case": "incident",
+    "seconds": 9.66,
+    "text": "Nghe nhạc ngày mai từ 10h đến 11h sáng.",
+    "ms": 516.9574000001376,
+    "before": {
+      "text": "Nghe nhạc ngày mai từ 10h đến 11h sáng.",
+      "ms": 493.2616000000962
+    },
+    "expected": null,
+    "quality": {
+      "duration_seconds": 9.66,
+      "vad_duration_seconds": 7.92,
+      "no_speech_threshold": 0.6,
+      "log_prob_threshold": -1.0,
+      "rejected_segments": [],
+      "segments": [
+        {
+          "start": 3.6,
+          "end": 7.42,
+          "no_speech_prob": 0.0963134765625,
+          "avg_logprob": -0.4568256516205637,
+          "compression_ratio": 0.8135593220338984
+        }
+      ]
+    },
+    "alignment_rejection": false
+  },
+  {
+    "case": "archive_short_0",
+    "seconds": 0.42,
+    "text": "Đồng ý.",
+    "ms": 124.97940000002927,
+    "before": null,
+    "expected": "Đồng ý.",
+    "quality": {
+      "duration_seconds": 0.42,
+      "vad_duration_seconds": 0.42,
+      "no_speech_threshold": 0.6,
+      "log_prob_threshold": -1.0,
+      "rejected_segments": [],
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 0.32,
+          "no_speech_prob": 0.51123046875,
+          "avg_logprob": -0.6132812670298985,
+          "compression_ratio": 0.55
+        }
+      ]
+    },
+    "accuracy": "PASS",
+    "alignment_rejection": false
+  },
+  {
+    "case": "archive_short_13",
+    "seconds": 0.48,
+    "text": "Đồng ý.",
+    "ms": 106.52780000009443,
+    "before": null,
+    "expected": "Đồng ý.",
+    "quality": {
+      "duration_seconds": 0.48,
+      "vad_duration_seconds": 0.48,
+      "no_speech_threshold": 0.6,
+      "log_prob_threshold": -1.0,
+      "rejected_segments": [],
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 0.4,
+          "no_speech_prob": 0.4287109375,
+          "avg_logprob": -0.5253906420298985,
+          "compression_ratio": 0.55
+        }
+      ]
+    },
+    "accuracy": "PASS",
+    "alignment_rejection": false
+  },
+  {
+    "case": "archive_short_25",
+    "seconds": 6.3,
+    "text": "Hello? Đồng ý.",
+    "ms": 190.68049999987124,
+    "before": null,
+    "expected": "Hello? Đồng ý.",
+    "quality": {
+      "duration_seconds": 6.3,
+      "vad_duration_seconds": 3.808,
+      "no_speech_threshold": 0.6,
+      "log_prob_threshold": -1.0,
+      "rejected_segments": [],
+      "segments": [
+        {
+          "start": 0.75,
+          "end": 1.37,
+          "no_speech_prob": 0.338134765625,
+          "avg_logprob": -0.6967329437082465,
+          "compression_ratio": 0.6666666666666666
+        },
+        {
+          "start": 2.95,
+          "end": 3.97,
+          "no_speech_prob": 0.338134765625,
+          "avg_logprob": -0.6967329437082465,
+          "compression_ratio": 0.6666666666666666
+        }
+      ]
+    },
+    "accuracy": "PASS",
+    "alignment_rejection": false
+  }
+]

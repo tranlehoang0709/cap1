@@ -1,0 +1,26 @@
+{
+  "command": [
+    "E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe",
+    "-X",
+    "utf8",
+    "-m",
+    "pytest",
+    "tests/test_planning_v9_31l24c2.py",
+    "tests/test_planning_engine.py",
+    "tests/test_native_planning_31l10d.py",
+    "tests/test_native_planning_31l10d2.py",
+    "tests/test_native_planning_read_31l10d4.py",
+    "tests/test_saved_plan_update.py",
+    "tests/test_voice_correctness_31l12a.py",
+    "tests/test_continuous_operation_31l15.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.codex\\31l24c2-planning-v9\\pytest-regression",
+    "--junitxml=E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.codex\\31l24c2-planning-v9\\regression.xml"
+  ],
+  "exit": 1,
+  "seconds": 2.724452200000087,
+  "stdout": "....................................................................F... [ 52%]\n........F.........................................................       [100%]\n================================== FAILURES ===================================\n_ test_required_pending_planning_patch_reuses_native_grounding_and_cannot_patch_other_domains _\n\n    def test_required_pending_planning_patch_reuses_native_grounding_and_cannot_patch_other_domains():\n        from app.personal_assistant.tool_registry import native_pending_turn\n        pending={'domain':'planning','operation':'plan.create','state':'PLANNING_DRAFT','revision':1,\n            'fields':{'goal':'Python'},'missing':['duration_minutes']}\n        request=LLMRequest(ConversationKey('9','fixture','6'),'turn','Mỗi buổi 45 phút','System',(),LLMSettings(),\n            tools=native_tool_definitions(ALLOWED,proposals=True,controls=True,pending=pending),tool_choice='required')\n        call=NativeToolCall('patch','pending_response',json.dumps({'kind':'supplement',\n            'planning_arguments':{'duration_minutes':45}}))\n        turn=native_pending_turn(call,request,pending)\n        assert turn.operations[0].entities.duration_minutes==45\n        with pytest.raises(Exception):native_pending_turn(call,request,{**pending,'domain':'calendar'})\n        invented=NativeToolCall('patch','pending_response',json.dumps({'kind':'supplement',\n            'planning_arguments':{'duration_minutes':300}}))\n>       with pytest.raises(Exception):native_pending_turn(invented,request,pending)\n             ^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE Exception\n\ntests\\test_native_planning_31l10d.py:188: Failed\n____ test_sparse_contract_still_rejects_invented_or_unquoted_facts[args1] _____\n\nargs = {'sessions_per_week': 1}\n\n    @pytest.mark.parametrize('args', [\n        {'start': 'ngày 29/12/2026'},\n        {'sessions_per_week': 1},\n        {'start': {'date': '28/12/2026'}},\n    ])\n    def test_sparse_contract_still_rejects_invented_or_unquoted_facts(args):\n>       with pytest.raises(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE Exception\n\ntests\\test_native_planning_31l10d2.py:34: Failed\n=========================== short test summary info ===========================\nFAILED tests/test_native_planning_31l10d.py::test_required_pending_planning_patch_reuses_native_grounding_and_cannot_patch_other_domains\nFAILED tests/test_native_planning_31l10d2.py::test_sparse_contract_still_rejects_invented_or_unquoted_facts[args1]\n2 failed, 136 passed in 1.85s\n",
+  "stderr": ""
+}

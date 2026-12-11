@@ -1,0 +1,2934 @@
+{
+  "status": "TWO_NATURAL_CASES_PASS_INTEGRATION; NOT_XIAOZHI_E2E",
+  "database": "aiva_iot:3306",
+  "tables": 37,
+  "context_before_fix": {
+    "file": "E:\\learn\\AI_Project\\cap1\\AI_SERVER\\app\\clients\\local\\llama.py",
+    "line": 186,
+    "limit": 8192,
+    "estimated_tokens_with_output": 8339,
+    "max_output_tokens": 768,
+    "actual_tokenizer_counts": {
+      "messages": 684,
+      "tools": 7661
+    },
+    "llama_context": 16384,
+    "apply_template_status": 200,
+    "rendered_prompt_tokens": 5724,
+    "character_counts": {
+      "messages": 2374,
+      "tools": 27911
+    },
+    "history_messages_remaining_after_trimming": 4,
+    "tool_count": 24,
+    "generation_request_sent": false
+  },
+  "context_root_cause": "Provider character-based preflight overestimated 8339 > 8192, before HTTP. Rendered prompt is 5724 tokens and llama.cpp capacity is 16384. Pending duplicated tool schemas; scoped existing catalog removes unrelated mutation schemas without raising limits.",
+  "title_root_cause": "Raw model sometimes abbreviated names or added category/decorations. Registry preferred shorter target_query over a fuller quoted query; draft display used goal. Full grounded query is retained; unsupported decorations may be dropped only in favor of another validated user-grounded alias; distinct supplied titles are preserved.",
+  "fixes": [
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+      "added": 26,
+      "deleted": 4,
+      "sha256": "bf83f12a7bfd9d4b6b67152548884dc5833cdf72d819529a642c32b0ea0c193d"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning_semantic.py",
+      "added": 10,
+      "deleted": 1,
+      "sha256": "390e2fd8da6831c8e3e311bd324ca5d04f48f099df7a8e1e1d13074787a3dc27"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning_engine.py",
+      "added": 1,
+      "deleted": 1,
+      "sha256": "f73fb863c2dd40f3efdea0d7d5cea75b1b379cbb357f7fa7e6376bbe7b088470"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning.py",
+      "added": 1,
+      "deleted": 1,
+      "sha256": "bdb0ced5c513a982105b8aa4cdcb55da11e98177699edb07de8a17bcc93d8ce7"
+    },
+    {
+      "file": "AI_SERVER/tests/test_planning_v9_31l24c3.py",
+      "added": 69,
+      "deleted": 0,
+      "new_tests": 8
+    }
+  ],
+  "business_results": [
+    {
+      "case": "Python",
+      "level": "PASS_INTEGRATION_REAL_GEMMA_NOT_DEVICE_E2E",
+      "plan_id": 84,
+      "title": "học Python",
+      "task_ids": [
+        328,
+        329,
+        330,
+        331,
+        332,
+        333,
+        334,
+        335
+      ],
+      "event_ids": [
+        645,
+        646,
+        647,
+        648,
+        649,
+        650,
+        651,
+        652
+      ],
+      "audit_receipt_id": 918,
+      "owner": "2",
+      "device": "3",
+      "session": "f9958bb1c35942d99ca4cf975350711c",
+      "actual_context": {
+        "events": 32,
+        "tasks": 52,
+        "plans": 4,
+        "occurrences": 6,
+        "blockers": 0
+      },
+      "overlaps_with_backend_expanded_busy": [],
+      "initial_progress": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "duration_minutes": 90,
+      "allocated_local_hours": [
+        "14:00",
+        "14:00",
+        "14:00",
+        "14:00",
+        "14:00",
+        "14:00",
+        "14:45",
+        "14:00"
+      ],
+      "local_start": "2027-01-01T00:00:00+07:00",
+      "local_end_exclusive": "2027-02-01T00:00:00+07:00",
+      "confirmation": "Đồng ý lưu.",
+      "final_response": "Đã lưu kế hoạch. Mã kế hoạch là 84.",
+      "inferences": 4,
+      "turn_latencies_ms": [
+        1334.34,
+        1854.72,
+        1844.48,
+        2069.95,
+        570.37
+      ],
+      "binding_matches": true,
+      "receipt_backend_confirmed": true
+    },
+    {
+      "case": "TOEIC",
+      "level": "PASS_INTEGRATION_REAL_GEMMA_NOT_DEVICE_E2E",
+      "plan_id": 85,
+      "title": "học TOEIC",
+      "task_ids": [
+        336,
+        337,
+        338,
+        339,
+        340,
+        341
+      ],
+      "event_ids": [
+        653,
+        654,
+        655,
+        656,
+        657,
+        658
+      ],
+      "audit_receipt_id": 919,
+      "owner": "2",
+      "device": "3",
+      "session": "78bcd5a7285743469e2376d647ab2f86",
+      "actual_context": {
+        "events": 40,
+        "tasks": 60,
+        "plans": 5,
+        "occurrences": 5,
+        "blockers": 0
+      },
+      "overlaps_with_backend_expanded_busy": [],
+      "initial_progress": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "duration_minutes": 60,
+      "allocated_local_hours": [
+        "18:00",
+        "18:00",
+        "18:00",
+        "18:00",
+        "18:00",
+        "18:00"
+      ],
+      "local_start": "2026-12-10T00:00:00+07:00",
+      "local_end_exclusive": "2026-12-24T00:00:00+07:00",
+      "confirmation": "Đồng ý lưu.",
+      "final_response": "Đã lưu kế hoạch. Mã kế hoạch là 85.",
+      "inferences": 1,
+      "turn_latencies_ms": [
+        1938.75,
+        575.77
+      ],
+      "binding_matches": true,
+      "receipt_backend_confirmed": true
+    }
+  ],
+  "conversations": [
+    {
+      "id": "MULTI-1",
+      "input": "Lập cho tôi kế hoạch học Python trong tháng sau.",
+      "path": "REQUIRED_NATIVE",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "goal": "Học Python",
+            "planning": {
+              "planning_type": "date_range"
+            },
+            "start": "tháng sau",
+            "target_query": "Kế hoạch học Python"
+          }
+        }
+      ],
+      "normalized": [
+        {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập cho tôi kế hoạch học Python trong tháng sau.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập cho tôi kế hoạch học Python trong tháng sau.",
+              "entities": {
+                "title": "học Python",
+                "content": null,
+                "goal": "học Python",
+                "start": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-01",
+                  "time": null
+                },
+                "end": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-31",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": null,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "sessions_per_week",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập cho tôi kế hoạch học Python trong tháng sau?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập cho tôi kế hoạch học Python trong tháng sau.",
+          "reference_time": "2026-12-10T12:22:06.333989+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        }
+      ],
+      "pending_snapshot": null,
+      "draft_before": null,
+      "draft_after": {
+        "revision": 1,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập cho tôi kế hoạch học Python trong tháng sau.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập cho tôi kế hoạch học Python trong tháng sau.",
+              "entities": {
+                "title": "học Python",
+                "content": null,
+                "goal": "học Python",
+                "start": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-01",
+                  "time": null
+                },
+                "end": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-31",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": null,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "sessions_per_week",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập cho tôi kế hoạch học Python trong tháng sau?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập cho tôi kế hoạch học Python trong tháng sau.",
+          "reference_time": "2026-12-10T12:22:06.337933+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "sleep_time",
+          "session_count"
+        ],
+        "feasible": false,
+        "slots": [],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "reply": "Bạn thường đi ngủ lúc mấy giờ? Bạn muốn tổng cộng bao nhiêu buổi hoặc bao nhiêu buổi mỗi tuần?",
+      "error": null,
+      "inference_count": 1,
+      "ttft_ms": 305.22,
+      "usage": "Usage(input_tokens=4854, output_tokens=51, total_tokens=4905)",
+      "gemma_ms": 941.27,
+      "workflow_ms": 226.25,
+      "total_ms": 1334.34
+    },
+    {
+      "id": "MULTI-2",
+      "input": "Tổng cộng 8 buổi.",
+      "path": "REQUIRED_NATIVE",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "goal": "Học Python",
+            "planning": {
+              "planning_type": "date_range"
+            },
+            "session_count": 8,
+            "start": "tháng sau",
+            "target_query": "Kế hoạch học Python"
+          }
+        }
+      ],
+      "normalized": [
+        {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Tổng cộng 8 buổi.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Tổng cộng 8 buổi.",
+              "entities": {
+                "title": null,
+                "content": null,
+                "goal": null,
+                "start": null,
+                "end": null,
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 8,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "title",
+                "goal",
+                "start.date",
+                "end.date",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Bạn muốn đặt tên là gì?",
+                "Mục tiêu kế hoạch là gì?",
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Tổng cộng 8 buổi?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Tổng cộng 8 buổi.",
+          "reference_time": "2026-12-10T12:22:08.349784+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        }
+      ],
+      "pending_snapshot": {
+        "domain": "planning",
+        "operation": "plan.create",
+        "pending_id": "529feb9ae2ef4d0b808aa57f4d73a2b6",
+        "revision": 1,
+        "state": "PLANNING_DRAFT",
+        "confirmation": "UNCONFIRMED",
+        "fields": {
+          "title": "học Python",
+          "goal": "học Python",
+          "start": {
+            "raw": "tháng sau",
+            "date": "2027-01-01"
+          },
+          "end": {
+            "raw": "tháng sau",
+            "date": "2027-01-31"
+          },
+          "required_period": null
+        },
+        "missing": [
+          "sleep_time",
+          "session_count"
+        ]
+      },
+      "draft_before": {
+        "revision": 1,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập cho tôi kế hoạch học Python trong tháng sau.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập cho tôi kế hoạch học Python trong tháng sau.",
+              "entities": {
+                "title": "học Python",
+                "content": null,
+                "goal": "học Python",
+                "start": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-01",
+                  "time": null
+                },
+                "end": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-31",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": null,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "sessions_per_week",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập cho tôi kế hoạch học Python trong tháng sau?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập cho tôi kế hoạch học Python trong tháng sau.",
+          "reference_time": "2026-12-10T12:22:06.337933+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "sleep_time",
+          "session_count"
+        ],
+        "feasible": false,
+        "slots": [],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "draft_after": {
+        "revision": 2,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Tổng cộng 8 buổi.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.",
+              "entities": {
+                "title": "học Python",
+                "content": null,
+                "goal": "học Python",
+                "start": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-01",
+                  "time": null
+                },
+                "end": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-31",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 8,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "title",
+                "goal",
+                "start.date",
+                "end.date",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Bạn muốn đặt tên là gì?",
+                "Mục tiêu kế hoạch là gì?",
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Tổng cộng 8 buổi?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.",
+          "reference_time": "2026-12-10T12:22:08.351002+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "sleep_time"
+        ],
+        "feasible": false,
+        "slots": [],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "reply": "Bạn thường đi ngủ lúc mấy giờ?",
+      "error": null,
+      "inference_count": 1,
+      "ttft_ms": 761.41,
+      "usage": "Usage(input_tokens=3486, output_tokens=57, total_tokens=3543)",
+      "gemma_ms": 1470.85,
+      "workflow_ms": 221.55,
+      "total_ms": 1854.72
+    },
+    {
+      "id": "MULTI-3",
+      "input": "Mỗi buổi 90 phút.",
+      "path": "REQUIRED_NATIVE",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 90,
+            "goal": "Học Python",
+            "planning": {
+              "planning_type": "date_range"
+            },
+            "start": "tháng sau",
+            "target_query": "Kế hoạch học Python"
+          }
+        }
+      ],
+      "normalized": [
+        {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Mỗi buổi 90 phút.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Mỗi buổi 90 phút.",
+              "entities": {
+                "title": null,
+                "content": null,
+                "goal": null,
+                "start": null,
+                "end": null,
+                "deadline": null,
+                "duration_minutes": 90,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": null,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "title",
+                "goal",
+                "start.date",
+                "end.date",
+                "sessions_per_week"
+              ],
+              "questions": [
+                "Bạn muốn đặt tên là gì?",
+                "Mục tiêu kế hoạch là gì?",
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Mỗi buổi 90 phút?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Mỗi buổi 90 phút.",
+          "reference_time": "2026-12-10T12:22:10.355218+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        }
+      ],
+      "pending_snapshot": {
+        "domain": "planning",
+        "operation": "plan.create",
+        "pending_id": "529feb9ae2ef4d0b808aa57f4d73a2b6",
+        "revision": 2,
+        "state": "PLANNING_DRAFT",
+        "confirmation": "UNCONFIRMED",
+        "fields": {
+          "title": "học Python",
+          "goal": "học Python",
+          "start": {
+            "raw": "tháng sau",
+            "date": "2027-01-01"
+          },
+          "end": {
+            "raw": "tháng sau",
+            "date": "2027-01-31"
+          },
+          "session_count": 8,
+          "required_period": null
+        },
+        "missing": [
+          "sleep_time"
+        ]
+      },
+      "draft_before": {
+        "revision": 2,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Tổng cộng 8 buổi.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.",
+              "entities": {
+                "title": "học Python",
+                "content": null,
+                "goal": "học Python",
+                "start": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-01",
+                  "time": null
+                },
+                "end": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-31",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 8,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "title",
+                "goal",
+                "start.date",
+                "end.date",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Bạn muốn đặt tên là gì?",
+                "Mục tiêu kế hoạch là gì?",
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Tổng cộng 8 buổi?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.",
+          "reference_time": "2026-12-10T12:22:08.351002+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "sleep_time"
+        ],
+        "feasible": false,
+        "slots": [],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "draft_after": {
+        "revision": 3,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Mỗi buổi 90 phút.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.\nMỗi buổi 90 phút.",
+              "entities": {
+                "title": "học Python",
+                "content": null,
+                "goal": "học Python",
+                "start": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-01",
+                  "time": null
+                },
+                "end": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-31",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": 90,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 8,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "title",
+                "goal",
+                "start.date",
+                "end.date",
+                "sessions_per_week"
+              ],
+              "questions": [
+                "Bạn muốn đặt tên là gì?",
+                "Mục tiêu kế hoạch là gì?",
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Mỗi buổi 90 phút?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.\nMỗi buổi 90 phút.",
+          "reference_time": "2026-12-10T12:22:10.356288+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "sleep_time"
+        ],
+        "feasible": false,
+        "slots": [],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "reply": "Bạn thường đi ngủ lúc mấy giờ?",
+      "error": null,
+      "inference_count": 1,
+      "ttft_ms": 734.03,
+      "usage": "Usage(input_tokens=3620, output_tokens=58, total_tokens=3678)",
+      "gemma_ms": 1462.62,
+      "workflow_ms": 221.01,
+      "total_ms": 1844.48
+    },
+    {
+      "id": "MULTI-4",
+      "input": "Ưu tiên buổi chiều.",
+      "path": "REQUIRED_NATIVE",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "goal": "Học Python",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "Ưu tiên buổi chiều"
+            },
+            "start": "tháng sau",
+            "target_query": "Kế hoạch học Python"
+          }
+        }
+      ],
+      "normalized": [
+        {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Ưu tiên buổi chiều.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Ưu tiên buổi chiều.",
+              "entities": {
+                "title": null,
+                "content": null,
+                "goal": null,
+                "start": null,
+                "end": null,
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": null,
+                "preferred_period": "AFTERNOON",
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "title",
+                "goal",
+                "start.date",
+                "end.date",
+                "sessions_per_week",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Bạn muốn đặt tên là gì?",
+                "Mục tiêu kế hoạch là gì?",
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Ưu tiên buổi chiều?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Ưu tiên buổi chiều.",
+          "reference_time": "2026-12-10T12:22:12.595515+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        }
+      ],
+      "pending_snapshot": {
+        "domain": "planning",
+        "operation": "plan.create",
+        "pending_id": "529feb9ae2ef4d0b808aa57f4d73a2b6",
+        "revision": 3,
+        "state": "PLANNING_DRAFT",
+        "confirmation": "UNCONFIRMED",
+        "fields": {
+          "title": "học Python",
+          "goal": "học Python",
+          "start": {
+            "raw": "tháng sau",
+            "date": "2027-01-01"
+          },
+          "end": {
+            "raw": "tháng sau",
+            "date": "2027-01-31"
+          },
+          "duration_minutes": 90,
+          "session_count": 8,
+          "required_period": null
+        },
+        "missing": [
+          "sleep_time"
+        ]
+      },
+      "draft_before": {
+        "revision": 3,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Mỗi buổi 90 phút.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.\nMỗi buổi 90 phút.",
+              "entities": {
+                "title": "học Python",
+                "content": null,
+                "goal": "học Python",
+                "start": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-01",
+                  "time": null
+                },
+                "end": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-31",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": 90,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 8,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "title",
+                "goal",
+                "start.date",
+                "end.date",
+                "sessions_per_week"
+              ],
+              "questions": [
+                "Bạn muốn đặt tên là gì?",
+                "Mục tiêu kế hoạch là gì?",
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Mỗi buổi 90 phút?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.\nMỗi buổi 90 phút.",
+          "reference_time": "2026-12-10T12:22:10.356288+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "sleep_time"
+        ],
+        "feasible": false,
+        "slots": [],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "draft_after": {
+        "revision": 4,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Ưu tiên buổi chiều.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.\nMỗi buổi 90 phút.\nƯu tiên buổi chiều.",
+              "entities": {
+                "title": "học Python",
+                "content": null,
+                "goal": "học Python",
+                "start": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-01",
+                  "time": null
+                },
+                "end": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-31",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": 90,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 8,
+                "preferred_period": "AFTERNOON",
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "title",
+                "goal",
+                "start.date",
+                "end.date",
+                "sessions_per_week",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Bạn muốn đặt tên là gì?",
+                "Mục tiêu kế hoạch là gì?",
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Ưu tiên buổi chiều?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.\nMỗi buổi 90 phút.\nƯu tiên buổi chiều.",
+          "reference_time": "2026-12-10T12:22:12.596466+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [],
+        "feasible": true,
+        "slots": [
+          {
+            "activity": {
+              "key": "session-1",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-01 07:00:00+00:00",
+              "end": "2027-01-01 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-31 17:00:00+00:00",
+              "end": "2027-01-11 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-6",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-02 07:00:00+00:00",
+              "end": "2027-01-02 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-01 08:30:00+00:00",
+              "end": "2027-01-04 07:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-2",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-04 07:00:00+00:00",
+              "end": "2027-01-04 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-01 08:30:00+00:00",
+              "end": "2027-01-11 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-7",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-05 07:00:00+00:00",
+              "end": "2027-01-05 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-04 08:30:00+00:00",
+              "end": "2027-01-11 07:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-3",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-11 07:00:00+00:00",
+              "end": "2027-01-11 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-04 08:30:00+00:00",
+              "end": "2027-01-11 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-8",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-12 07:00:00+00:00",
+              "end": "2027-01-12 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-11 13:00:00+00:00",
+              "end": "2027-01-18 07:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-4",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-18 07:45:00+00:00",
+              "end": "2027-01-18 09:15:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-18 07:45:00+00:00",
+              "end": "2027-01-18 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-5",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-25 07:00:00+00:00",
+              "end": "2027-01-25 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-20 07:45:00+00:00",
+              "end": "2027-01-25 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          }
+        ],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "reply": "học Python · Bản dự thảo 4 · 8/8 buổi\n01/01 14:00–15:30 · học Python (90 phút)\n02/01 14:00–15:30 · học Python (90 phút)\n04/01 14:00–15:30 · học Python (90 phút)\n05/01 14:00–15:30 · học Python (90 phút)\n11/01 14:00–15:30 · học Python (90 phút)\nCòn 3 buổi trong phương án.\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+      "error": null,
+      "inference_count": 1,
+      "ttft_ms": 709.72,
+      "usage": "Usage(input_tokens=3765, output_tokens=75, total_tokens=3840)",
+      "gemma_ms": 1685.57,
+      "workflow_ms": 224.51,
+      "total_ms": 2069.95
+    },
+    {
+      "id": "MULTI-CONFIRM",
+      "input": "Đồng ý lưu.",
+      "path": "DIRECT_PENDING_CONTROL",
+      "calls": null,
+      "normalized": null,
+      "pending_snapshot": null,
+      "draft_before": {
+        "revision": 4,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Ưu tiên buổi chiều.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.\nMỗi buổi 90 phút.\nƯu tiên buổi chiều.",
+              "entities": {
+                "title": "học Python",
+                "content": null,
+                "goal": "học Python",
+                "start": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-01",
+                  "time": null
+                },
+                "end": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-31",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": 90,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 8,
+                "preferred_period": "AFTERNOON",
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "title",
+                "goal",
+                "start.date",
+                "end.date",
+                "sessions_per_week",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Bạn muốn đặt tên là gì?",
+                "Mục tiêu kế hoạch là gì?",
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Ưu tiên buổi chiều?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.\nMỗi buổi 90 phút.\nƯu tiên buổi chiều.",
+          "reference_time": "2026-12-10T12:22:12.596466+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [],
+        "feasible": true,
+        "slots": [
+          {
+            "activity": {
+              "key": "session-1",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-01 07:00:00+00:00",
+              "end": "2027-01-01 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-31 17:00:00+00:00",
+              "end": "2027-01-11 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-6",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-02 07:00:00+00:00",
+              "end": "2027-01-02 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-01 08:30:00+00:00",
+              "end": "2027-01-04 07:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-2",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-04 07:00:00+00:00",
+              "end": "2027-01-04 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-01 08:30:00+00:00",
+              "end": "2027-01-11 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-7",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-05 07:00:00+00:00",
+              "end": "2027-01-05 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-04 08:30:00+00:00",
+              "end": "2027-01-11 07:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-3",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-11 07:00:00+00:00",
+              "end": "2027-01-11 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-04 08:30:00+00:00",
+              "end": "2027-01-11 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-8",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-12 07:00:00+00:00",
+              "end": "2027-01-12 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-11 13:00:00+00:00",
+              "end": "2027-01-18 07:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-4",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-18 07:45:00+00:00",
+              "end": "2027-01-18 09:15:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-18 07:45:00+00:00",
+              "end": "2027-01-18 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-5",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-25 07:00:00+00:00",
+              "end": "2027-01-25 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-20 07:45:00+00:00",
+              "end": "2027-01-25 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          }
+        ],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "draft_after": {
+        "revision": 4,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Ưu tiên buổi chiều.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.\nMỗi buổi 90 phút.\nƯu tiên buổi chiều.",
+              "entities": {
+                "title": "học Python",
+                "content": null,
+                "goal": "học Python",
+                "start": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-01",
+                  "time": null
+                },
+                "end": {
+                  "raw": "tháng sau",
+                  "date": "2027-01-31",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": 90,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 8,
+                "preferred_period": "AFTERNOON",
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "title",
+                "goal",
+                "start.date",
+                "end.date",
+                "sessions_per_week",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Bạn muốn đặt tên là gì?",
+                "Mục tiêu kế hoạch là gì?",
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Ưu tiên buổi chiều?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập cho tôi kế hoạch học Python trong tháng sau.\nTổng cộng 8 buổi.\nMỗi buổi 90 phút.\nƯu tiên buổi chiều.",
+          "reference_time": "2026-12-10T12:22:12.596466+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "CONFIRMED",
+        "missing": [],
+        "feasible": true,
+        "slots": [
+          {
+            "activity": {
+              "key": "session-1",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-01 07:00:00+00:00",
+              "end": "2027-01-01 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-31 17:00:00+00:00",
+              "end": "2027-01-11 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-6",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-02 07:00:00+00:00",
+              "end": "2027-01-02 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-01 08:30:00+00:00",
+              "end": "2027-01-04 07:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-2",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-04 07:00:00+00:00",
+              "end": "2027-01-04 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-01 08:30:00+00:00",
+              "end": "2027-01-11 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-7",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-05 07:00:00+00:00",
+              "end": "2027-01-05 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-04 08:30:00+00:00",
+              "end": "2027-01-11 07:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-3",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-11 07:00:00+00:00",
+              "end": "2027-01-11 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-04 08:30:00+00:00",
+              "end": "2027-01-11 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-8",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-12 07:00:00+00:00",
+              "end": "2027-01-12 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-11 13:00:00+00:00",
+              "end": "2027-01-18 07:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-4",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-18 07:45:00+00:00",
+              "end": "2027-01-18 09:15:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-18 07:45:00+00:00",
+              "end": "2027-01-18 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-5",
+              "title": "học Python",
+              "duration_minutes": 90,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-25 07:00:00+00:00",
+              "end": "2027-01-25 08:30:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-20 07:45:00+00:00",
+              "end": "2027-01-25 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          }
+        ],
+        "saved_id": "84",
+        "pending_commit_present": true
+      },
+      "reply": "Đã lưu kế hoạch. Mã kế hoạch là 84.",
+      "error": null,
+      "inference_count": 0,
+      "ttft_ms": null,
+      "usage": null,
+      "gemma_ms": null,
+      "workflow_ms": null,
+      "total_ms": 570.37
+    },
+    {
+      "id": "FULL",
+      "input": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+      "path": "REQUIRED_NATIVE",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 60,
+            "period_text": "hai tuần tới",
+            "preferred_period": "EVENING",
+            "session_count": 6,
+            "target_query": "học TOEIC",
+            "title": "Kế hoạch học TOEIC"
+          }
+        }
+      ],
+      "normalized": [
+        {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "entities": {
+                "title": "học TOEIC",
+                "content": null,
+                "goal": "học TOEIC",
+                "start": {
+                  "raw": "hai tuần tới",
+                  "date": "2026-12-10",
+                  "time": null
+                },
+                "end": {
+                  "raw": "hai tuần tới",
+                  "date": "2026-12-23",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": 60,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 6,
+                "preferred_period": "EVENING",
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [],
+              "questions": [],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "awaiting_confirmation"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+          "reference_time": "2026-12-10T12:24:06.673638+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        }
+      ],
+      "pending_snapshot": null,
+      "draft_before": null,
+      "draft_after": {
+        "revision": 1,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "entities": {
+                "title": "học TOEIC",
+                "content": null,
+                "goal": "học TOEIC",
+                "start": {
+                  "raw": "hai tuần tới",
+                  "date": "2026-12-10",
+                  "time": null
+                },
+                "end": {
+                  "raw": "hai tuần tới",
+                  "date": "2026-12-23",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": 60,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 6,
+                "preferred_period": "EVENING",
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [],
+              "questions": [],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "awaiting_confirmation"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+          "reference_time": "2026-12-10T12:24:06.677840+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [],
+        "feasible": true,
+        "slots": [
+          {
+            "activity": {
+              "key": "session-1",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-10 11:00:00+00:00",
+              "end": "2026-12-10 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-10 11:00:00+00:00",
+              "end": "2026-12-10 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-4",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-11 11:00:00+00:00",
+              "end": "2026-12-11 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-10 13:00:00+00:00",
+              "end": "2026-12-14 11:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-2",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-14 11:00:00+00:00",
+              "end": "2026-12-14 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-10 13:00:00+00:00",
+              "end": "2026-12-23 17:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-5",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-15 11:00:00+00:00",
+              "end": "2026-12-15 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-14 12:00:00+00:00",
+              "end": "2026-12-21 11:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-3",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-21 11:00:00+00:00",
+              "end": "2026-12-21 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-14 12:00:00+00:00",
+              "end": "2026-12-23 17:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-6",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-22 11:00:00+00:00",
+              "end": "2026-12-22 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-21 12:00:00+00:00",
+              "end": "2026-12-23 17:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          }
+        ],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "reply": "học TOEIC · Bản dự thảo 1 · 6/6 buổi\n10/12 18:00–19:00 · học TOEIC (60 phút)\n11/12 18:00–19:00 · học TOEIC (60 phút)\n14/12 18:00–19:00 · học TOEIC (60 phút)\n15/12 18:00–19:00 · học TOEIC (60 phút)\n21/12 18:00–19:00 · học TOEIC (60 phút)\nCòn 1 buổi trong phương án.\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+      "error": null,
+      "inference_count": 1,
+      "ttft_ms": 507.79,
+      "usage": "Usage(input_tokens=4872, output_tokens=64, total_tokens=4936)",
+      "gemma_ms": 1528.15,
+      "workflow_ms": 232.35,
+      "total_ms": 1938.75
+    },
+    {
+      "id": "FULL-CONFIRM",
+      "input": "Đồng ý lưu.",
+      "path": "DIRECT_PENDING_CONTROL",
+      "calls": null,
+      "normalized": null,
+      "pending_snapshot": null,
+      "draft_before": {
+        "revision": 1,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "entities": {
+                "title": "học TOEIC",
+                "content": null,
+                "goal": "học TOEIC",
+                "start": {
+                  "raw": "hai tuần tới",
+                  "date": "2026-12-10",
+                  "time": null
+                },
+                "end": {
+                  "raw": "hai tuần tới",
+                  "date": "2026-12-23",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": 60,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 6,
+                "preferred_period": "EVENING",
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [],
+              "questions": [],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "awaiting_confirmation"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+          "reference_time": "2026-12-10T12:24:06.677840+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [],
+        "feasible": true,
+        "slots": [
+          {
+            "activity": {
+              "key": "session-1",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-10 11:00:00+00:00",
+              "end": "2026-12-10 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-10 11:00:00+00:00",
+              "end": "2026-12-10 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-4",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-11 11:00:00+00:00",
+              "end": "2026-12-11 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-10 13:00:00+00:00",
+              "end": "2026-12-14 11:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-2",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-14 11:00:00+00:00",
+              "end": "2026-12-14 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-10 13:00:00+00:00",
+              "end": "2026-12-23 17:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-5",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-15 11:00:00+00:00",
+              "end": "2026-12-15 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-14 12:00:00+00:00",
+              "end": "2026-12-21 11:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-3",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-21 11:00:00+00:00",
+              "end": "2026-12-21 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-14 12:00:00+00:00",
+              "end": "2026-12-23 17:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-6",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-22 11:00:00+00:00",
+              "end": "2026-12-22 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-21 12:00:00+00:00",
+              "end": "2026-12-23 17:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          }
+        ],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "draft_after": {
+        "revision": 1,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "entities": {
+                "title": "học TOEIC",
+                "content": null,
+                "goal": "học TOEIC",
+                "start": {
+                  "raw": "hai tuần tới",
+                  "date": "2026-12-10",
+                  "time": null
+                },
+                "end": {
+                  "raw": "hai tuần tới",
+                  "date": "2026-12-23",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": 60,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 6,
+                "preferred_period": "EVENING",
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [],
+              "questions": [],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "awaiting_confirmation"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập kế hoạch học TOEIC trong hai tuần tới, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+          "reference_time": "2026-12-10T12:24:06.677840+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "CONFIRMED",
+        "missing": [],
+        "feasible": true,
+        "slots": [
+          {
+            "activity": {
+              "key": "session-1",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-10 11:00:00+00:00",
+              "end": "2026-12-10 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-10 11:00:00+00:00",
+              "end": "2026-12-10 12:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-4",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-11 11:00:00+00:00",
+              "end": "2026-12-11 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-10 13:00:00+00:00",
+              "end": "2026-12-14 11:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-2",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-14 11:00:00+00:00",
+              "end": "2026-12-14 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-10 13:00:00+00:00",
+              "end": "2026-12-23 17:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-5",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-15 11:00:00+00:00",
+              "end": "2026-12-15 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-14 12:00:00+00:00",
+              "end": "2026-12-21 11:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-3",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-21 11:00:00+00:00",
+              "end": "2026-12-21 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-14 12:00:00+00:00",
+              "end": "2026-12-23 17:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-6",
+              "title": "học TOEIC",
+              "duration_minutes": 60,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2026-12-22 11:00:00+00:00",
+              "end": "2026-12-22 12:00:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2026-12-21 12:00:00+00:00",
+              "end": "2026-12-23 17:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          }
+        ],
+        "saved_id": "85",
+        "pending_commit_present": true
+      },
+      "reply": "Đã lưu kế hoạch. Mã kế hoạch là 85.",
+      "error": null,
+      "inference_count": 0,
+      "ttft_ms": null,
+      "usage": null,
+      "gemma_ms": null,
+      "workflow_ms": null,
+      "total_ms": 575.77
+    }
+  ],
+  "tests": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "2",
+    "skipped": "0",
+    "tests": "149",
+    "time": "2.609",
+    "timestamp": "2026-12-10T15:40:38.891464+07:00",
+    "hostname": "DESKTOP-M27LEUA"
+  },
+  "baseline_failures": [
+    "test_required_pending_planning_patch_reuses_native_grounding_and_cannot_patch_other_domains: expects exception; V9 returns no operation/patch for invented 300 minutes. Unchanged legacy test remains FAIL.",
+    "test_sparse_contract_still_rejects_invented_or_unquoted_facts[args1]: expects exception; ungrounded weekly frequency is removed while preserving grounded total. Unchanged legacy test remains FAIL."
+  ],
+  "limitations": [
+    "Automated approved test consent, not user/device voice confirmation; no PASS_XIAOZHI_E2E claim.",
+    "Named period hai tuần tới is interpreted as the upcoming 14-day rolling window including reference date; full bounds are recorded above.",
+    "Stored titles preserve original user casing (học TOEIC / học Python).",
+    "Pending Planning catalog retains reads, conversation controls and Planning create; unrelated mutation tools are omitted until that pending is resolved.",
+    "Initial runner substitution error reran old approved fixture and created plan 83; disclosed immediately, retained, and excluded from TOEIC/Python acceptance.",
+    "General Chat profile, model, credentials, Backend and schema unchanged. Three previously tracked free-text safety xfails were not reclassified or resolved here."
+  ],
+  "runtime": {
+    "ai_port": 8002,
+    "pid": 23036,
+    "ready": "READY",
+    "source": "E:/learn/AI_Project/cap1",
+    "branch": "tichhopv9",
+    "other_services_restarted": false,
+    "command": "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_local.py"
+  }
+}

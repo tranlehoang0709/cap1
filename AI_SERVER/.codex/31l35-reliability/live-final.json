@@ -1,0 +1,151 @@
+{
+  "level": "REAL_GEMMA_SELECTION_AND_VALIDATION_ONLY; no business execution",
+  "cases": [
+    {
+      "id": "confirm-audio-final",
+      "text": "Hello Ava. Xác nhận.",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "WAITING_CONFIRMATION",
+        "missing": [],
+        "fields": {
+          "title": "tập thể dục",
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Xác nhận.",
+            "kind": "confirm"
+          },
+          "before": {
+            "decision": "clarify"
+          },
+          "after": {
+            "decision": "confirm"
+          }
+        }
+      ],
+      "ttft_ms": 1467.844700000569,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2485, output_tokens=24, total_tokens=2509)",
+      "total_ms": 1474.267099998542
+    },
+    {
+      "id": "cancel-text-final",
+      "text": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "WAITING_CONFIRMATION",
+        "missing": [],
+        "fields": {
+          "title": "tập thể dục",
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+            "kind": "cancel"
+          },
+          "before": {
+            "decision": "cancel"
+          },
+          "after": {
+            "decision": "clarify"
+          }
+        }
+      ],
+      "ttft_ms": 1292.122400001972,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2492, output_tokens=33, total_tokens=2525)",
+      "total_ms": 1294.8669000033988
+    },
+    {
+      "id": "title-audio-final",
+      "text": "Tạp thể yếu",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "COLLECTING_INFO",
+        "missing": [
+          "title"
+        ],
+        "fields": {
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Tạp thể yếu",
+            "kind": "supplement",
+            "title": "tập thể dục"
+          },
+          "before": {
+            "validation_error": "UnderstandingError",
+            "reason": "ungrounded_time"
+          },
+          "after": {
+            "validation_error": "UnderstandingError",
+            "reason": "ungrounded_semantic_span"
+          }
+        }
+      ],
+      "ttft_ms": 1182.6266000025498,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2475, output_tokens=33, total_tokens=2508)",
+      "total_ms": 1185.4784000024665
+    },
+    {
+      "id": "title-text-final",
+      "text": "Tên lịch là tập thể dục.",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "COLLECTING_INFO",
+        "missing": [
+          "title"
+        ],
+        "fields": {
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Tên lịch là tập thể dục.",
+            "kind": "supplement",
+            "title": "tập thể dục"
+          },
+          "before": {
+            "decision": "supplement"
+          },
+          "after": {
+            "decision": "supplement"
+          }
+        }
+      ],
+      "ttft_ms": 1382.6155999995535,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2479, output_tokens=37, total_tokens=2516)",
+      "total_ms": 1393.7055000023975
+    }
+  ]
+}

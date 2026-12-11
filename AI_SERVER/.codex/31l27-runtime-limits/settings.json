@@ -1,0 +1,222 @@
+{
+  "evidence_level": "RECONSTRUCTED_USING_LAUNCHER_ENV_PRECEDENCE_NOT_RUNNING_PROCESS",
+  "settings": {
+    "LocalLLMSettings": {
+      "timeout_seconds": {
+        "default": 90,
+        "configured": 90.0
+      },
+      "connect_timeout_seconds": {
+        "default": 5,
+        "configured": 5.0
+      },
+      "max_retries": {
+        "default": 1,
+        "configured": 1
+      },
+      "max_output_tokens": {
+        "default": 256,
+        "configured": 256
+      },
+      "voice_chat_max_output_tokens": {
+        "default": 768,
+        "configured": 768
+      },
+      "voice_chat_max_output_chars": {
+        "default": 2400,
+        "configured": 2400
+      },
+      "max_output_chars": {
+        "default": 8000,
+        "configured": 8000
+      },
+      "max_context_tokens": {
+        "default": 8192,
+        "configured": 8192
+      },
+      "max_sessions": {
+        "default": 64,
+        "configured": 64
+      },
+      "max_turns": {
+        "default": 20,
+        "configured": 20
+      },
+      "session_ttl_seconds": {
+        "default": 3600,
+        "configured": 3600
+      }
+    },
+    "RobotSettings": {
+      "enabled": {
+        "default": false,
+        "configured": true
+      },
+      "energy_threshold": {
+        "default": null,
+        "configured": 300
+      },
+      "min_silence_ms": {
+        "default": 700,
+        "configured": 700
+      },
+      "transcript_stability_ms": {
+        "default": 300,
+        "configured": 300
+      },
+      "max_turn_duration_ms": {
+        "default": 15000,
+        "configured": 15000
+      },
+      "max_sessions": {
+        "default": 2,
+        "configured": 2
+      },
+      "max_output_audio_bytes": {
+        "default": 5000000,
+        "configured": 5000000
+      },
+      "max_total_audio_memory_bytes": {
+        "default": 256000000,
+        "configured": 256000000
+      },
+      "deadline_seconds": {
+        "default": 30,
+        "configured": 90.0
+      },
+      "voice_chat_generation_seconds": {
+        "default": 90,
+        "configured": 90.0
+      },
+      "voice_chat_playback_seconds": {
+        "default": 180,
+        "configured": 180.0
+      },
+      "business_response_seconds": {
+        "default": 20,
+        "configured": 20.0
+      },
+      "business_inference_cutoff_seconds": {
+        "default": 15,
+        "configured": 15.0
+      },
+      "business_simple_seconds": {
+        "default": 5,
+        "configured": 5.0
+      },
+      "business_ambiguous_seconds": {
+        "default": 8,
+        "configured": 8.0
+      },
+      "business_complex_seconds": {
+        "default": 12,
+        "configured": 12.0
+      }
+    },
+    "BackendSettings": {
+      "timeout_seconds": {
+        "default": 5,
+        "configured": 5.0
+      },
+      "max_connections": {
+        "default": 10,
+        "configured": 10
+      },
+      "max_response_bytes": {
+        "default": 65536,
+        "configured": 65536
+      },
+      "allow_local_http": {
+        "default": false,
+        "configured": true
+      }
+    },
+    "LocalSTTSettings": {
+      "beam_size": {
+        "default": 5,
+        "configured": 5
+      },
+      "timeout_seconds": {
+        "default": 30,
+        "configured": 30.0
+      },
+      "max_audio_bytes": {
+        "default": 5000000,
+        "configured": 5000000
+      },
+      "max_duration_seconds": {
+        "default": 120,
+        "configured": 120.0
+      },
+      "silence_rms_threshold": {
+        "default": 80,
+        "configured": 80
+      },
+      "vad_min_silence_ms": {
+        "default": 2000,
+        "configured": 2000
+      }
+    },
+    "LocalTTSSettings": {
+      "source_sample_rate_hz": {
+        "default": 22050,
+        "configured": 22050
+      },
+      "target_sample_rate_hz": {
+        "default": 16000,
+        "configured": 16000
+      },
+      "frame_duration_ms": {
+        "default": 60,
+        "configured": 60
+      },
+      "max_text_chars": {
+        "default": 1000,
+        "configured": 1000
+      },
+      "max_audio_seconds": {
+        "default": 120,
+        "configured": 120.0
+      },
+      "timeout_seconds": {
+        "default": 45,
+        "configured": 45.0
+      }
+    },
+    "LLMSettings": {
+      "max_output_tokens": {
+        "default": 256,
+        "configured": 256
+      },
+      "max_output_chars": {
+        "default": 500,
+        "configured": 500
+      },
+      "max_concurrent_requests": {
+        "default": 5,
+        "configured": 5
+      },
+      "voice_chat_streaming": {
+        "default": false,
+        "configured": false
+      }
+    },
+    "UnderstandingSettings": {
+      "timeout_seconds": {
+        "default": 300,
+        "configured": 300.0
+      },
+      "max_output_tokens": {
+        "default": 2048,
+        "configured": 2048
+      }
+    }
+  },
+  "BackendEnv": {
+    "DB_CONNECTION_LIMIT": "10",
+    "HEARTBEAT_TIMEOUT_SECONDS": "60",
+    "AI_USAGE_REPORT_TIMEOUT_SECONDS": "30",
+    "HEARTBEAT_SWEEPER_ENABLED": "UNSET",
+    "TASK_DAILY_COMPLETION_ENABLED": "UNSET"
+  }
+}

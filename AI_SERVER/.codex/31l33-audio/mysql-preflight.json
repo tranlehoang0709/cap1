@@ -1,0 +1,13 @@
+{
+  "time_utc": "2026-12-11T15:41:26.633Z",
+  "mode": "READ_ONLY",
+  "database": {
+    "db": "aiva_iot",
+    "port": 3306,
+    "tables_count": 37
+  },
+  "audit_cursor": {
+    "latest_audit_id": 1062
+  },
+  "no_business_mutation": true
+}

@@ -1,0 +1,17 @@
+{
+  "source": "current device COM3 NVS, read-only",
+  "private_file": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\official\\31l24c2-20261210-120532\\planning-v9-proof.json",
+  "uid": "sd2-chIbX1ynCZf_yV1Y",
+  "proof_present": true,
+  "partition": {
+    "type": 1,
+    "subtype": 2,
+    "offset": 36864,
+    "size": 16384,
+    "label": "nvs",
+    "flags": 0
+  },
+  "read_sha256": "2e7fca8815f923a2ef47357ee91e19feb98de8ae234363e65bf3cc2b3b43b528",
+  "flash_or_nvs_written": false,
+  "credential_issued": false
+}

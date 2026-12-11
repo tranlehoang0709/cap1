@@ -19,6 +19,7 @@ import {
   AcknowledgeReminderDto,
   CancelTaskDto,
   CompleteActionDto,
+  TaskResultDto,
   CreateEventDto,
   CreateMemoryDto,
   CreatePlanDto,
@@ -80,7 +81,7 @@ export class PersonalAssistantController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Resolve a personal task by ID or title reference, detecting ambiguity (PA-10)' })
   resolveTask(@CurrentUser() user: AuthenticatedUser, @Body() dto: ResolveTaskReferenceDto) {
-    return this.pa.resolveTaskReference(user.id, dto.reference);
+    return this.pa.resolveTaskReference(user.id, dto.reference,false,dto);
   }
 
   @Get('user/tasks/:id')
@@ -129,6 +130,13 @@ export class PersonalAssistantController {
     @Body() dto: CompleteActionDto
   ) {
     return this.pa.completeTask(user.id, id, dto);
+  }
+
+  @Post('user/tasks/:id/result')
+  @Roles('USER')
+  @HttpCode(HttpStatus.OK)
+  confirmTaskResult(@CurrentUser() user:AuthenticatedUser,@Param('id') id:string,@Body() dto:TaskResultDto) {
+    return this.pa.confirmTaskResult(user.id,id,dto.completed,dto);
   }
 
   @Post('user/tasks/:id/reopen')

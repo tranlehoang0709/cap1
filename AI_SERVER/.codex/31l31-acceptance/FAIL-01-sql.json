@@ -1,0 +1,24 @@
+{
+  "time_utc": "2026-12-11T12:39:46.286Z",
+  "mode": "READ_ONLY_CURRENT_SQL_NOT_HISTORICAL_RESPONSE",
+  "sql": "SELECT id,user_id,title,start_at,end_at,timezone,status,created_at,updated_at FROM personal_events WHERE user_id=? AND deleted_at IS NULL AND status='scheduled' AND recurrence_rule IS NULL AND start_at < ? AND end_at > ? ORDER BY start_at,id",
+  "params": [
+    2,
+    "2026-12-12 03:00:00",
+    "2026-12-12 01:00:00"
+  ],
+  "direct_nonrecurring_overlaps": [
+    {
+      "id": 681,
+      "user_id": 2,
+      "title": "hợp",
+      "start_at": "2026-12-12 01:00:00",
+      "end_at": "2026-12-12 02:00:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "status": "scheduled",
+      "created_at": "2026-12-11 04:39:03",
+      "updated_at": "2026-12-11 04:39:03"
+    }
+  ],
+  "recurring_occurrences_not_expanded": true
+}

@@ -107,6 +107,10 @@ struct DebugStatistics {
     uint32_t encode_count = 0;
     uint32_t playback_count = 0;
     uint32_t encode_drop_count = 0;
+    uint32_t send_drop_count = 0;
+    uint32_t decode_reject_count = 0;
+    uint32_t decode_queue_peak = 0;
+    int64_t output_write_max_us = 0;
 };
 
 class AudioService {
@@ -140,6 +144,7 @@ public:
     void PlaySound(const std::string_view& sound);
     bool ReadAudioData(std::vector<int16_t>& data, int sample_rate, int samples);
     void ResetDecoder();
+    void LogAudioDiagnostics();
     void SetModelsList(srmodel_list_t* models_list);
 
 private:

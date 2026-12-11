@@ -1,0 +1,45 @@
+--- before/AI_SERVER/app/personal_assistant/tool_registry.py
++++ AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -477,6 +477,11 @@
+     fast=classify_confirmation(request.transcript)
+     if args.kind in ('confirm','confirm_conflict') and fast in (ConfirmationKind.REJECT,ConfirmationKind.CANCEL):
+         raise ValueError('Native decision contradicts explicit refusal')
++    if args.kind in ('confirm','confirm_conflict') and fast == ConfirmationKind.OTHER:
++        # A model disposition is not the user's write authorization. Preserve
++        # the pending and request clarification for an unresolved reply instead
++        # of turning an uncertain STT word into confirmation proof.
++        return RecoveryTurn(kind='clarify')
+     if args.kind not in ('correct','supplement'):
+         if args.title is not None:
+             verified=snapshot.get('fields',{}).get('title')
+--- before/AI_SERVER/app/core/logging.py
++++ AI_SERVER/app/core/logging.py
+@@ -34,6 +34,7 @@
+     'confirmation.direct', 'confirmation.fallback', 'gemma.request', 'gemma.generation',
+     'playback.stop', 'playback.ack_received', 'playback.ack_wait_end', 'playback.disconnect',
+     'stt.input_start', 'stt.pcm', 'gemma.shape',
++    'native.call', 'native.validation', 'native.pending_result',
+ })
+ _HANDLER_MARKER = "_ai_server_console_handler"
+ _FILE_HANDLER_MARKER = "_ai_server_file_handler"
+--- before/AI_SERVER/app/services/live_local.py
++++ AI_SERVER/app/services/live_local.py
+@@ -2323,6 +2323,9 @@
+         audio_context.check()
+         if not session.valid or session.key != request.key:
+             raise ValueError('Native session changed')
++        pa01_delete_diagnostic('native.call',tool=call.name,
++            arguments=json.loads(call.arguments),transcript=request.transcript,
++            tool_choice=request.tool_choice)
+         analysis = None
+         if (planning_flow is not None and call.name in (
+                 'plan_create_proposal', 'plan_update_proposal', 'plan_delete_proposal', 'planning_query')):
+@@ -2340,6 +2343,8 @@
+                     status='accepted',decision=turn.kind,domain=snapshot['domain'])
+                 before=getattr(session,'calendar_execution',None)
+                 reply=await dispatch(turn)
++                pa01_delete_diagnostic('native.pending_result',domain=snapshot['domain'],
++                    decision=turn.kind,response=reply)
+                 after=getattr(session,'calendar_execution',None)
+                 mutated=bool(after is not before and after and after.get('status')=='SUCCESS' and after.get('backend'))
+                 results.append({'status':'workflow_pending_result','reply':reply,'terminal':True,'mutated':mutated})

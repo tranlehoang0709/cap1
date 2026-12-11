@@ -1,0 +1,489 @@
+--- before/AI_SERVER/app/api/lan_robot.py
++++ after/AI_SERVER/app/api/lan_robot.py
+@@ -223,6 +223,9 @@
+                           session_id=session_id, http_status=error.status,
+                           reason=error.reason or error.code.value)
+                 return {'type':'heartbeat','session_id':session_id,'accepted':False}
++            log_event(logger, logging.INFO, 'robot.heartbeat.result',
++                      'Backend heartbeat result', session_id=session_id,
++                      status='accepted' if result.accepted else 'not_accepted')
+             return {'type':'heartbeat','session_id':session_id,'accepted':result.accepted}
+         while True:
+             if heartbeat_task is not None and heartbeat_task.done():
+--- before/AI_SERVER/app/core/logging.py
++++ after/AI_SERVER/app/core/logging.py
+@@ -35,6 +35,7 @@
+     'playback.stop', 'playback.ack_received', 'playback.ack_wait_end', 'playback.disconnect',
+     'stt.input_start', 'stt.pcm', 'gemma.shape',
+     'native.call', 'native.validation', 'native.pending_result',
++    'calendar.conflict',
+ })
+ _HANDLER_MARKER = "_ai_server_console_handler"
+ _FILE_HANDLER_MARKER = "_ai_server_file_handler"
+--- before/AI_SERVER/app/services/robot_transport.py
++++ after/AI_SERVER/app/services/robot_transport.py
+@@ -180,6 +180,10 @@
+         self.progress_enabled = False
+         self.played_chunks = 0
+         self._ack_update = asyncio.Event()
++        self._last_frame_sent = None
++        self._frame_gap_count = 0
++        self._frame_gap_sum = self._frame_gap_max = 0.0
++        self._frame_gap_min = None
+ 
+     async def json(self, value):
+         started = time.monotonic()
+@@ -241,6 +245,10 @@
+             self._playback_context = context
+             self.played_chunks = 0
+             self._ack_update.clear()
++            self._last_frame_sent = None
++            self._frame_gap_count = 0
++            self._frame_gap_sum = self._frame_gap_max = 0.0
++            self._frame_gap_min = None
+             self.ready.clear()
+             self.complete.clear()
+             await self.json(self.control("start"))
+@@ -292,7 +300,19 @@
+                         raise ValueError("Stale audio after transport wait")
+                     try:
+                         await self.ws.send_bytes(packet)
+-                        self.next_packet_at = max(self.next_packet_at, loop.time()) + .06
++                        sent_at = loop.time()
++                        if self._last_frame_sent is not None:
++                            gap = (sent_at - self._last_frame_sent) * 1000
++                            self._frame_gap_count += 1
++                            self._frame_gap_sum += gap
++                            self._frame_gap_max = max(self._frame_gap_max, gap)
++                            self._frame_gap_min = gap if self._frame_gap_min is None else min(self._frame_gap_min, gap)
++                        self._last_frame_sent = sent_at
++                        # Pace against the media clock, not send completion:
++                        # transport overhead must not stretch every audio frame.
++                        self.next_packet_at = max(
++                            self.next_packet_at + OPUS_FORMAT.metadata.frame_duration_ms / 1000,
++                            loop.time())
+                     finally:
+                         if contended:
+                             release_started = time.monotonic()
+@@ -336,6 +356,7 @@
+         await self.json(self.control("stop") | {"audio_chunks": self.count})
+         pa01_delete_diagnostic('playback.stop', generation=scope.generation, audio_frames=self.count,
+                                frame_ms=OPUS_FORMAT.metadata.frame_duration_ms,
++                               frame_timing=self._frame_timing(),
+                                last_frame_at=self.next_packet_at - OPUS_FORMAT.metadata.frame_duration_ms / 1000)
+         trace_event("websocket.audio_response", "END", started_at=self.audio_started,
+                     request_id=getattr(scope, "turn_id", None),
+@@ -432,7 +453,15 @@
+             raise ValueError("Unexpected playback event")
+         return True
+ 
++    def _frame_timing(self):
++        # One bounded summary per terminal event, no per-frame log I/O.
++        return {'intervals': self._frame_gap_count, 'min_gap_ms': self._frame_gap_min,
++                'max_gap_ms': self._frame_gap_max,
++                'mean_gap_ms': self._frame_gap_sum / self._frame_gap_count if self._frame_gap_count else None}
++
+     async def abort(self, scope):
+         if self.scope == scope:
+             self.aborted = True
++            pa01_delete_diagnostic('playback.stop', generation=scope.generation,
++                                   status='aborted', audio_frames=self.count, frame_timing=self._frame_timing())
+             await asyncio.wait_for(self.json(self.control("abort")), _PLAYBACK_ACK_GRACE_SECONDS)
+--- before/AI_SERVER/app/services/calendar_voice.py
++++ after/AI_SERVER/app/services/calendar_voice.py
+@@ -3177,8 +3177,12 @@
+         if updating:
+             candidate['date'] = candidate['starts_at'][:10]
+         changes = {}
+-        if initial:
++        if initial or turn.kind == 'correct':
++            # A grounded semantic edit may omit period_text. Parse only this
++            # user's reply with the same temporal validator as initial input.
+             parsed = self._parse(transcript, partial=True)
++            if (parsed.get('invalid') and not parsed.get('verified_fields')) or parsed.get('unclear_time'):
++                return 'Ngày giờ mới chưa rõ. Bạn hãy nói rõ giờ bắt đầu, kết thúc và buổi; bản nháp được giữ nguyên.'
+             verified = parsed.get('verified_fields', parsed)
+             if (not parsed.get('invalid') or parsed.get('verified_fields')) and not parsed.get('negated'):
+                 changes.update({field: verified[field] for field in (
+@@ -3187,6 +3191,18 @@
+                                 if verified.get(field)})
+                 if parsed.get('unresolved_fields'):
+                     changes['unresolved_fields'] = parsed['unresolved_fields']
++                if not verified.get('date') and candidate.get('date'):
++                    # A time-only correction keeps the selected draft day.
++                    # Parser timestamps use today's date merely as an anchor.
++                    anchor = verified.get('starts_at') or verified.get('ends_at')
++                    if anchor:
++                        anchor_day = datetime.fromisoformat(anchor).date()
++                        for field in ('starts_at', 'ends_at'):
++                            if changes.get(field):
++                                stamp = datetime.fromisoformat(changes[field])
++                                selected = datetime.fromisoformat(candidate['date']).date()
++                                selected += stamp.date() - anchor_day
++                                changes[field] = stamp.replace(year=selected.year, month=selected.month, day=selected.day).isoformat()
+         if entities.title is not None:
+             if not entities.title.strip() or entities.title not in transcript:
+                 return None
+@@ -3285,6 +3301,37 @@
+                 or turn is None or turn.uncertain):
+             return None
+         draft = self._drafts[self._key(context)]
++        if turn.kind == 'explain' and turn.detail == 'conflicts':
++            if draft.get('recurrence_rule'):
++                checked = await self._conflict(draft, context, adapter, request_context)
++                if checked is False:
++                    return 'Lần kiểm tra hiện tại không còn lịch trùng. Bản nháp chưa lưu; bạn có thể yêu cầu đọc lại đề xuất.'
++                if checked is not True:
++                    return 'Chưa kiểm tra lại được lịch trùng. Bản nháp được giữ nguyên, chưa lưu.'
++            elif await self._read_conflict_items(draft, context, adapter, request_context) is None:
++                return 'Chưa đọc được danh sách lịch trùng hiện tại. Bản nháp được giữ nguyên, chưa lưu.'
++            return self._conflict_description(draft) + ' Bản nháp chưa lưu.'
++        if turn.kind == 'explain' and turn.detail == 'availability':
++            from app.personal_assistant.planning_engine import Interval, subtract
++            day = datetime.fromisoformat(draft['starts_at']).replace(hour=0, minute=0, second=0, microsecond=0)
++            limit = day + timedelta(days=1)
++            try:
++                reply = await self._saved_tool(adapter, 'event.query', SimpleNamespace(
++                    from_iso=day.isoformat(), to_iso=limit.isoformat()), context, request_context)
++            except (PermissionError, HTTPError, TimeoutError, BackendError):
++                return 'Chưa xác minh được giờ trống. Bản nháp được giữ nguyên.'
++            if reply.status != 'SUCCESS' or not isinstance(reply.data, dict) or not isinstance(reply.data.get('items'), list):
++                return 'Chưa xác minh được giờ trống. Bản nháp được giữ nguyên.'
++            try:
++                busy = [Interval(self._event_time(row, 'starts_at'), self._event_time(row, 'ends_at'))
++                        for row in reply.data['items'] if row.get('status', 'scheduled') == 'scheduled']
++                free = subtract((Interval(day, limit),), busy)
++            except (KeyError, TypeError, ValueError):
++                return 'Dữ liệu lịch bận chưa hợp lệ. Bản nháp được giữ nguyên.'
++            return ('Các khoảng không có lịch trong ngày, chưa áp dụng giờ sinh hoạt: ' + '; '.join(
++                self._spoken_slot(slot.start.astimezone(ZoneInfo(self.timezone)), slot.end.astimezone(ZoneInfo(self.timezone)))
++                for slot in free) + '. Bạn muốn đổi sang khung giờ nào?' if free else
++                'Ngày này đã kín lịch. Bạn muốn đổi sang ngày nào?')
+         if turn.kind in ('continue', 'explain'):
+             start = datetime.fromisoformat(draft['starts_at'])
+             end = datetime.fromisoformat(draft['ends_at'])
+@@ -3737,6 +3784,8 @@
+                                blockers=blockers)
+         result = {'title': title, 'starts_at': start.isoformat() if start else None,
+                   'ends_at': end.isoformat() if end else None, 'timezone': self.timezone, **recurrence}
++        if partial and endpoints and (start_clock is None or end_clock is None):
++            result['unclear_time'] = True
+         if any(role.role == 'NEGATION' for role in representation.roles):
+             result['negated'] = True
+         if partial:
+@@ -3762,11 +3811,65 @@
+             return 'INVALID'
+         draft['conflict_version'] = version
+         draft['has_conflict'] = data['has_conflict']
++        draft.pop('conflict_items', None)
++        metadata = data.get('conflicts')
++        if isinstance(metadata, list):
++            try:
++                for item in metadata:
++                    if not isinstance(item, dict) or not isinstance(item.get('title'), str) or not item['title'].strip():
++                        raise ValueError('Invalid conflict title')
++                    left, right, proposed_left, proposed_right = (
++                        self._event_time(item, field) for field in
++                        ('starts_at', 'ends_at', 'proposed_starts_at', 'proposed_ends_at'))
++                    if not (left < right and proposed_left < proposed_right and left < proposed_right and right > proposed_left):
++                        raise ValueError('Invalid conflict interval')
++                if bool(metadata) != data['has_conflict']:
++                    raise ValueError('Inconsistent conflict metadata')
++                draft['conflict_items'] = metadata
++            except (KeyError, TypeError, ValueError):
++                pass  # Detail is not execution authority; keep the conflict gate.
++        if data['has_conflict'] and 'conflict_items' not in draft and not draft.get('recurrence_rule'):
++            await self._read_conflict_items(draft, context, adapter, request_context)
+         if draft.get('recurrence_rule'):
+             draft['total_occurrences'] = data.get('total_occurrences')
+             draft['conflicting_occurrences'] = data.get('conflicting_occurrences')
+             draft['suggest_alternative'] = data.get('suggest_alternative')
++        pa01_delete_diagnostic('calendar.conflict', has_conflict=data['has_conflict'],
++                               conflicts=draft.get('conflict_items'), conflict_version=version,
++                               total_occurrences=data.get('total_occurrences'),
++                               conflicting_occurrences=data.get('conflicting_occurrences'))
+         return data['has_conflict']
++
++    async def _read_conflict_items(self, draft, context, adapter, request_context):
++        """Read effective occurrences using the authoritative Calendar reader."""
++        try:
++            reply = await self._saved_tool(adapter, 'event.query', SimpleNamespace(
++                from_iso=draft['starts_at'], to_iso=draft['ends_at']), context, request_context)
++        except (PermissionError, HTTPError, TimeoutError, BackendError):
++            return None
++        if reply.status != 'SUCCESS' or not isinstance(reply.data, dict):
++            return None
++        rows = reply.data.get('items')
++        if not isinstance(rows, list):
++            return None
++        try:
++            start, end = (datetime.fromisoformat(draft[f]) for f in ('starts_at', 'ends_at'))
++            hits = [row for row in rows if row.get('title')
++                    and self._event_time(row, 'starts_at') < end
++                    and self._event_time(row, 'ends_at') > start
++                    and row.get('status', 'scheduled') == 'scheduled']
++        except (KeyError, TypeError, ValueError):
++            return None
++        draft['conflict_items'] = hits
++        return hits
++
++    def _conflict_description(self, draft):
++        items = draft.get('conflict_items')
++        if not items:
++            return 'Chưa lấy được danh sách chi tiết lịch trùng.'
++        return 'Trùng với: ' + '; '.join(
++            f"{row['title']}, {self._spoken_slot(self._event_time(row, 'starts_at'), self._event_time(row, 'ends_at'))}"
++            for row in items) + '.'
+ 
+     @staticmethod
+     def _create_payload(draft):
+@@ -3804,6 +3907,7 @@
+         start = datetime.fromisoformat(draft['starts_at'])
+         end = datetime.fromisoformat(draft['ends_at'])
+         notice = 'Danh sách lịch trùng đã thay đổi.' if changed else 'Khung giờ này trùng lịch.'
++        notice += ' ' + self._conflict_description(draft)
+         if draft.get('recurrence_rule'):
+             notice += (f" Có {draft['conflicting_occurrences']}/{draft['total_occurrences']} buổi trùng."
+                        f" Chuỗi kết thúc ngày {draft['repeat_until']}.")
+--- before/AI_SERVER/app/personal_assistant/tool_registry.py
++++ after/AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -390,7 +390,9 @@
+                     'The proposal supplies the target and state, never the user action evidence. '
+                     'confirm=authorize now, reject=decline, cancel=withdraw, '
+                     'When selection_count is present, an ordinal chooses a candidate using correct/supplement; it never authorizes the mutation. Confirmation comes after the selected candidate is prepared. '
+-                    'correct=edit draft, supplement=fill missing fields, explain=read proposal, clarify=uncertain. '
++                    'correct=edit draft, supplement=fill missing fields, explain=read proposal, '
++                    + ('explain_conflicts=read actual overlapping events, explain_availability=read free time on the proposed day, '
++                       if pending.get('domain') == 'calendar' else '') + 'clarify=uncertain. '
+                     'confirm_conflict requires explicit acceptance of overlap. Questions, quoted or conditional consent are never confirm. '
+                     'Quote the shortest complete user evidence; do not omit negation. This tool grants no write authority.'),
+                 'parameters':{'type':'object','properties':{
+@@ -401,6 +403,10 @@
+                             'Omit this optional field if no exact quote can be supplied; do not invent one.'},
+                     'title':{'type':'string','maxLength':255},'period_text':{'type':'string','maxLength':500}},
+                     'required':['kind'],'additionalProperties':False}}})
++            if pending.get('domain') == 'calendar':
++                function = tools[-1]['function']
++                function['parameters']['properties']['kind']['enum'][-1:-1] = [
++                    'explain_conflicts', 'explain_availability']
+             if pending.get('domain')=='planning':
+                 proposal=next((t for t in tools if t['function']['name']=='plan_create_proposal'),None)
+                 if proposal:
+@@ -423,12 +429,17 @@
+     from app.personal_assistant.schema import Temporal
+     class Arguments(BaseModel):
+         model_config=ConfigDict(extra='forbid',strict=True)
+-        kind:Literal['confirm','confirm_conflict','reject','cancel','correct','supplement','explain','clarify']
++        kind:Literal['confirm','confirm_conflict','reject','cancel','correct','supplement','explain','explain_conflicts','explain_availability','clarify']
+         evidence:str|None=Field(default=None,min_length=1,max_length=500)
+         title:str|None=Field(default=None,max_length=255)
+         period_text:str|None=Field(default=None,max_length=500)
+         planning_arguments:dict|None=None
+     args=Arguments.model_validate_json(call.arguments)
++    detail = {'explain_conflicts':'conflicts', 'explain_availability':'availability'}.get(args.kind, 'proposal')
++    if detail != 'proposal':
++        if snapshot.get('domain') != 'calendar':
++            raise ValueError('Calendar lookup requires a Calendar draft')
++        args.kind = 'explain'
+     if request.tool_choice!='required' or not any(t['function']['name']=='pending_response' for t in request.tools):
+         raise ValueError('Pending tool not offered')
+     if snapshot.get('domain')=='task' and snapshot.get('selection_count'):
+@@ -490,7 +501,7 @@
+             # Repeated verified target is descriptive metadata, never a patch.
+             args.title=None
+         if args.period_text is not None:raise ValueError('Control cannot patch proposal')
+-    turn=RecoveryTurn(kind=args.kind,conflict_evidence=evidence if args.kind=='confirm_conflict' else None)
++    turn=RecoveryTurn(kind=args.kind,detail=detail,conflict_evidence=evidence if args.kind=='confirm_conflict' else None)
+     if args.planning_arguments is not None:
+         if snapshot.get('domain')!='planning' or args.kind not in ('correct','supplement'):
+             raise ValueError('Planning patch requires the current Planning draft')
+--- before/AI_SERVER/app/personal_assistant/dialogue.py
++++ after/AI_SERVER/app/personal_assistant/dialogue.py
+@@ -60,6 +60,7 @@
+     kind: Literal['continue', 'supplement', 'correct', 'confirm', 'confirm_conflict', 'reject',
+                   'cancel', 'decline_option', 'new', 'query', 'chat', 'clarify', 'explain']
+     conflict_evidence: str | None = Field(default=None, min_length=1, max_length=500)
++    detail: Literal['proposal', 'conflicts', 'availability'] = 'proposal'
+     feature: Feature | None = None
+     action: Action | None = None
+     source_text: str | None = Field(default=None, min_length=1, max_length=16000)
+--- before/AI_SERVER/app/personal_assistant/planning.py
++++ after/AI_SERVER/app/personal_assistant/planning.py
+@@ -500,13 +500,21 @@
+         return f'{left:%d/%m %H:%M}–{right:{end_format}}'
+ 
+     scheduled = sum(not slot.activity.optional for slot in allocation.slots)
+-    lines = [f'{entities.title or goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']
++    if max_slots == 0:
++        start = allocation.period.start.astimezone(zone) if allocation.period else None
++        end = (allocation.period.end - timedelta(microseconds=1)).astimezone(zone) if allocation.period else None
++        period = f' từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}' if start and end else ''
++        durations = {slot.duration_minutes for slot in allocation.slots if not slot.activity.optional}
++        duration = f', mỗi buổi {next(iter(durations))} phút' if len(durations) == 1 else ', thời lượng theo từng hoạt động'
++        lines = [f'Bạn muốn {entities.title or goal}{period}, gồm {scheduled}/{allocation.required} buổi{duration}.']
++    else:
++        lines = [f'{entities.title or goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']
+     for slot in allocation.slots[:max_slots]:
+         duration_note = ' đề xuất' if slot.proposed_duration else ''
+         optional = ' (tùy chọn)' if slot.activity.optional else ''
+         lines.append(f'{hours(slot.interval)} · {slot.activity.title}{optional} '
+                      f'({slot.duration_minutes} phút{duration_note})')
+-    if max_slots is not None and len(allocation.slots)>max_slots:
++    if max_slots and len(allocation.slots)>max_slots:
+         lines.append(f'Còn {len(allocation.slots)-max_slots} buổi trong phương án.')
+     if draft.schedule.planning_type == 'free_time':
+         lines.extend(hours(interval) for interval in allocation.free)
+@@ -533,5 +541,5 @@
+     elif draft.dialogue.confirmation == 'CONFIRMED':
+         lines.append('Bạn đã xác nhận bản dự thảo này.')
+     else:
+-        lines.append('Bạn có đồng ý với toàn bộ bản dự thảo này không?')
++        lines.append('Bạn có muốn lưu kế hoạch này không?' if max_slots == 0 else 'Bạn có đồng ý với toàn bộ bản dự thảo này không?')
+     return '\n'.join(lines)
+--- before/AI_SERVER/app/services/planning_voice.py
++++ after/AI_SERVER/app/services/planning_voice.py
+@@ -170,7 +170,7 @@
+                         'consider_conflicts':'conflict_evidence'}[k] in patch})
+             updated=await self.engine.propose(incoming,schedule,request_context=context,
+                 expected_revision=current.revision if current else None)
+-            return format_draft(updated,max_slots=5)
++            return format_draft(updated,max_slots=0)
+         if not self.calendar or not adapter.supports('planning.commit'):
+             return 'Phiên này chưa có quyền thay đổi kế hoạch.'
+         entities=operation.entities
+@@ -365,8 +365,8 @@
+                     expected_revision=draft.revision if draft else None)
+                 if reminder_offset is not None:
+                     self.engine.set_reminder_offset(updated.revision, reminder_offset)
+-                    return format_draft(updated,max_slots=3) + f' Nhắc trước mỗi buổi {reminder_offset} phút, với xác nhận riêng sau khi lưu.'
+-                return format_draft(updated,max_slots=3)
++                    return format_draft(updated,max_slots=0) + f' Nhắc trước mỗi buổi {reminder_offset} phút, với xác nhận riêng sau khi lưu.'
++                return format_draft(updated,max_slots=0)
+             decision = native_decision or planning_control(text)
+             accepts_conflict = bool(draft.conflict_proposal and planning_conflict_consent(text))
+             if decision == ConfirmationKind.CONFIRM and draft.conflict_proposal and not accepts_conflict:
+@@ -402,7 +402,7 @@
+             else:
+                 updated = await self.engine.revise_plan_from_text(
+                     draft.revision, text, reference_time=now, request_context=context)
+-            return format_draft(updated,max_slots=3)
++            return format_draft(updated,max_slots=0)
+         except PlanningCommitError as error:
+             if error.status in ('CONFLICT','INVALID','FORBIDDEN','NOT_FOUND') and getattr(context,'business_result',None):
+                 context.business_result.update(status='FAILED')
+--- before/AI_SERVER/app/services/live_local.py
++++ after/AI_SERVER/app/services/live_local.py
+@@ -903,7 +903,7 @@
+                     old=retry_pending[0]
+                     updated=await planning_flow.engine.propose(old.dialogue.analysis.model_copy(
+                         update={'reference_time':planning_flow.clock()}),old.schedule,request_context=audio_context)
+-                    reply=format_draft(updated,max_slots=3)
++                    reply=format_draft(updated,max_slots=0)
+                 elif operation.depends_on:
+                     parent=by_id[operation.depends_on[0]] if len(operation.depends_on)==1 else None
+                     offset=operation.entities.reminder_offset_minutes
+@@ -1179,7 +1179,7 @@
+                 if error.status=='CONFLICT' and retry:
+                     updated=await engine.propose(draft.dialogue.analysis,draft.schedule,request_context=audio_context,
+                                                  expected_revision=draft.revision)
+-                    return await handled('planning',format_draft(updated,max_slots=3))
++                    return await handled('planning',format_draft(updated,max_slots=0))
+                 return await handled('planning','Kết quả kế hoạch chưa được xác minh. Tôi không gửi lại mutation.')
+         return await handled('compound_request','Chưa có execution context đáng tin cậy để tiếp tục. Tôi chưa gửi lại thao tác nào.')
+ 
+@@ -1311,7 +1311,7 @@
+                     if domain=='planning':
+                         if turn.kind=='explain':
+                             from app.personal_assistant.planning import format_draft
+-                            return format_draft(planning_flow.engine.current,max_slots=5)
++                            return format_draft(planning_flow.engine.current)
+                         if turn.kind in ('correct','supplement') and turn.operations:
+                             from app.personal_assistant.schema import Analysis
+                             analysis=Analysis(raw_input=transcript,scope='pa',operations=turn.operations,
+@@ -1365,7 +1365,7 @@
+                                 updated = await planning_flow.engine.propose(
+                                     new_ana, new_sched, request_context=audio_context,
+                                     expected_revision=draft_cur.revision)
+-                                return await handled('planning', format_draft(updated, max_slots=3))
++                                return await handled('planning', format_draft(updated, max_slots=0))
+                             reply = await planning_flow.handle(
+                                 transcript, audio_context, tool_context=context, adapter=schedule)
+                             return await handled('planning', reply or 'Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?')
+@@ -2375,7 +2375,7 @@
+                         new_ana, draft_cur.schedule, request_context=audio_context,
+                         expected_revision=draft_cur.revision)
+                     from app.personal_assistant.planning import format_draft
+-                    results.append({'status': 'workflow_proposal', 'reply': format_draft(updated, max_slots=3),
++                    results.append({'status': 'workflow_proposal', 'reply': format_draft(updated, max_slots=0),
+                                     'terminal': True, 'mutated': False})
+                     continue
+             reply = await handle_local_voice_transcript(session, analysis.raw_input, audio_context,
+@@ -2428,7 +2428,7 @@
+                                 new_ana, new_sched, request_context=audio_context,
+                                 expected_revision=draft_cur.revision)
+                             from app.personal_assistant.planning import format_draft
+-                            recovery = format_draft(updated, max_slots=3)
++                            recovery = format_draft(updated, max_slots=0)
+                     if recovery is None and draft_cur is not None:
+                         import re as _re_sup
+                         from app.services.calendar_voice import CalendarVoiceWorkflow as _CVW
+@@ -2451,7 +2451,7 @@
+                                 new_ana, new_sched, request_context=audio_context,
+                                 expected_revision=draft_cur.revision)
+                             from app.personal_assistant.planning import format_draft
+-                            recovery = format_draft(updated, max_slots=3)
++                            recovery = format_draft(updated, max_slots=0)
+                     if recovery is None:
+                         direct = planning_flow.direct_plan(request.transcript, planning_flow.clock())
+                         if direct is not None:
+@@ -2459,7 +2459,7 @@
+                                 direct[0], direct[1], request_context=audio_context,
+                                 expected_revision=draft_cur.revision)
+                             from app.personal_assistant.planning import format_draft
+-                            recovery = format_draft(updated, max_slots=3)
++                            recovery = format_draft(updated, max_slots=0)
+                     if recovery is None:
+                         recovery = await planning_flow.handle(
+                             request.transcript, audio_context, tool_context=ctx_pend, adapter=schedule)
+--- before/xiaozhi-esp32/main/application.cc
++++ after/xiaozhi-esp32/main/application.cc
+@@ -139,8 +139,8 @@
+             return;
+         }
+         voice_playback_.Played(id, success);
+-        // Reuse the main-loop playback event; callbacks never send on the socket.
+-        xEventGroupSetBits(event_group_, MAIN_EVENT_PLAYBACK_DRAINED);
++        // Output accounting is polled by the clock and actual drain event.
++        // Waking the main loop for every frame competes with audio output.
+     };
+     audio_service_.SetCallbacks(callbacks);
+ 
+@@ -380,6 +380,7 @@
+             if (lan_network_ready_ && activation_task_handle_ == nullptr && now >= lan_next_action_us_) {
+                 if (protocol_ && protocol_->IsAudioChannelOpened()) {
+                     protocol_->SendDeviceHeartbeat();
++                    lan_next_action_us_ = now + 15000000LL;
+                 } else if (GetDeviceState() == kDeviceStateIdle) {
+                     // Re-enter bootstrap on the existing activation worker;
+                     // never block the main loop with DNS/connect/hello waits.
+--- before/BE/src/modules/calendar/voice-mutation.ts
++++ after/BE/src/modules/calendar/voice-mutation.ts
+@@ -160,11 +160,15 @@
+     if (!proposed.length || proposed.some((slot,index)=>index>0 && slot.startMs<proposed[index-1].endMs))
+       throw new ConflictException('Invalid or overlapping proposed occurrences');
+   }
+-  const hits = proposed.map(slot=>overlappingOccurrences(rows,new Date(slot.startMs),new Date(slot.endMs))
+-    .map(o=>({id:o.occurrence_id,version:rows.find(row=>String(row.id)===o.id)!.version})));
++  const overlaps = proposed.map(slot=>overlappingOccurrences(rows,new Date(slot.startMs),new Date(slot.endMs)));
++  const hits = overlaps.map(matches=>matches.map(o=>({id:o.occurrence_id,version:rows.find(row=>String(row.id)===o.id)!.version})));
++  const conflicts = overlaps.flatMap((matches,index)=>matches.map(o=>({
++    event_id:o.id,occurrence_id:o.occurrence_id,title:o.title,starts_at:o.start_at,ends_at:o.end_at,timezone:o.timezone,
++    proposed_starts_at:new Date(proposed[index].startMs).toISOString(),
++    proposed_ends_at:new Date(proposed[index].endMs).toISOString()})));
+   const count = hits.filter(matches=>matches.length>0).length;
+   const ratio = count/proposed.length;
+-  return {has_conflict:count>0,conflicting_occurrences:count,total_occurrences:proposed.length,
++  return {conflicts,has_conflict:count>0,conflicting_occurrences:count,total_occurrences:proposed.length,
+     conflict_ratio:ratio,suggest_alternative:ratio>0.3,
+     conflict_version:recurrenceRule === undefined ? conflictVersion(hits[0]) :
+       createHash('sha256').update(JSON.stringify([recurrenceRule,timezone,proposed,hits])).digest('hex')};

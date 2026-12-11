@@ -1,0 +1,15 @@
+const fs=require('fs'),path=require('path');const root=path.resolve(__dirname,'../..');
+require(path.join(root,'BE/node_modules/dotenv')).config({path:path.join(root,'BE/.env'),quiet:true});
+const mysql=require(path.join(root,'BE/node_modules/mysql2/promise'));
+(async()=>{if(process.env.DB_NAME!=='aiva_iot'||Number(process.env.DB_PORT)!==3306)throw Error('Official DB required');
+const db=await mysql.createConnection({host:process.env.DB_HOST,port:3306,user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:'aiva_iot',timezone:'Z'});
+try{await db.query("SET time_zone='+00:00'");const [tables]=await db.query('SHOW TABLES');
+const [owners]=await db.query('SELECT device_id,user_id FROM device_assignments WHERE device_id=3');
+if(owners.length!==1)throw Error('Owner not unique');const owner=String(owners[0].user_id);
+const [plans]=await db.query('SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? ORDER BY id DESC LIMIT 10',[owner]);
+const ids=plans.map(p=>p.id);const tasks=ids.length?(await db.query("SELECT id,plan_id,title,status,progress_percent,due_at,JSON_UNQUOTE(JSON_EXTRACT(result,'$.pa06_event_id')) AS event_id FROM personal_tasks WHERE user_id=? AND plan_id IN (?) ORDER BY id",[owner,ids]))[0]:[];
+const eventIds=tasks.map(t=>t.event_id).filter(x=>x&&/^\d+$/.test(x));const events=eventIds.length?(await db.query('SELECT id,user_id,title,start_at,end_at,status,deleted_at FROM personal_events WHERE user_id=? AND id IN (?) ORDER BY id',[owner,eventIds]))[0]:[];
+const [credentials]=await db.query("SELECT device_id,status,created_at,revoked_at,expires_at FROM device_credentials WHERE device_id=3 AND status='active' AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>CURRENT_TIMESTAMP)");
+const out={database:'aiva_iot',port:3306,tables:tables.length,read_connection_timezone:'UTC only for this connection',device:'3',owner,active_credential_metadata:credentials,level:'READ_ONLY_SQL_INVENTORY_NOT_GEMMA_OR_E2E',created_by_this_test:false,plans,tasks,events,mutation:false};
+fs.writeFileSync(path.join(__dirname,'official-db-readback.json'),JSON.stringify(out,null,2));console.log(JSON.stringify({database:out.database,tables:out.tables,owner,device:'3',existing_plans:plans.map(p=>({id:p.id,title:p.title,status:p.status})),active_credential_count:credentials.length,mutation:false}));
+}finally{await db.end();}})().catch(e=>{console.error(e.code||e.name);process.exitCode=1});

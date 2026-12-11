@@ -1,0 +1,85 @@
+[
+  {
+    "id": "FULL",
+    "origin": "Validation replay of captured REAL Gemma call; NOT live workflow",
+    "entities": {
+      "title": "PA06 kiểm chứng 10-12 A",
+      "content": null,
+      "goal": "luyện giao tiếp tiếng Anh",
+      "start": {
+        "raw": "18/01/2027",
+        "date": "2027-01-18",
+        "time": null
+      },
+      "end": {
+        "raw": "ngày 22/01/2027",
+        "date": "2027-01-22",
+        "time": null
+      },
+      "deadline": null,
+      "duration_minutes": 45,
+      "deadline_warning_minutes": null,
+      "deadline_warning_enabled": null,
+      "reminder_action": null,
+      "reminder_offset_minutes": null,
+      "priority": null,
+      "recurrence": null,
+      "category": null,
+      "sessions_per_week": null,
+      "session_count": 3,
+      "preferred_period": null,
+      "habit_period": null,
+      "habit_time": null,
+      "habit_frequency": null,
+      "habit_recurrence": null,
+      "status": null,
+      "target_query": null,
+      "reschedule_requested": false
+    },
+    "planning": {
+      "planning_type": "date_range",
+      "required_period": "AFTERNOON",
+      "required_period_evidence": "chỉ buổi chiều"
+    },
+    "missing_fields": []
+  },
+  {
+    "id": "MULTI-1",
+    "origin": "Validation replay of captured REAL Gemma call; NOT live workflow",
+    "entities": {
+      "title": "PA06",
+      "content": null,
+      "goal": "luyện đọc sách",
+      "start": null,
+      "end": null,
+      "deadline": null,
+      "duration_minutes": null,
+      "deadline_warning_minutes": null,
+      "deadline_warning_enabled": null,
+      "reminder_action": null,
+      "reminder_offset_minutes": null,
+      "priority": null,
+      "recurrence": null,
+      "category": null,
+      "sessions_per_week": null,
+      "session_count": null,
+      "preferred_period": null,
+      "habit_period": null,
+      "habit_time": null,
+      "habit_frequency": null,
+      "habit_recurrence": null,
+      "status": null,
+      "target_query": null,
+      "reschedule_requested": false
+    },
+    "planning": {
+      "planning_type": "deadline"
+    },
+    "missing_fields": [
+      "start.date",
+      "end.date",
+      "sessions_per_week",
+      "duration_minutes"
+    ]
+  }
+]

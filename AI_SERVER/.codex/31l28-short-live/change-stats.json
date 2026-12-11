@@ -1,0 +1,17 @@
+[
+  {
+    "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "added": 5,
+    "deleted": 0
+  },
+  {
+    "file": "AI_SERVER/app/core/logging.py",
+    "added": 1,
+    "deleted": 0
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "added": 5,
+    "deleted": 0
+  }
+]

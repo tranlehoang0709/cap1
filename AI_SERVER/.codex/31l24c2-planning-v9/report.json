@@ -1,0 +1,314 @@
+{
+  "milestone": "31L.24C.2",
+  "status": "PARTIAL_WAITING_FOR_CURRENT_CREDENTIAL_FILE_PATH",
+  "root": "E:\\learn\\AI_Project\\cap1",
+  "branch": "tichhopv9",
+  "base_commit": "32e0f084",
+  "application_files": [
+    {
+      "file": "AI_SERVER\\app\\personal_assistant\\tool_registry.py",
+      "added": 44,
+      "removed": 5,
+      "functions": [
+        {
+          "function": "native_tool_definitions",
+          "line": 237,
+          "end_line": 394
+        },
+        {
+          "function": "native_tool_analysis",
+          "line": 500,
+          "end_line": 1298
+        }
+      ],
+      "sha256": "9b5cf38d882bb3af6b8162bb9a58fd75f80f9fef12bdd64b6a92376450150b45"
+    }
+  ],
+  "changes": [
+    "Planning-only date-range normalization restores an omitted grammatical from prefix through the existing Calendar resolver; grounded date order and evidence checks remain.",
+    "Reuse evidence projection to exclude verified title text from temporal inference; original complete range can supply an omitted endpoint when model period_text is not temporal.",
+    "Preserve a grounded new-plan name alias separately from goal.",
+    "Clarify existing Planning CREATE versus saved-plan READ tool descriptions; no keyword router or new engine."
+  ],
+  "tests": {
+    "new_tests_passed": 10,
+    "targeted_total": 141,
+    "targeted_passed": 139,
+    "targeted_failed": 2,
+    "existing_v9_failures": [
+      "test_required_pending_planning_patch_reuses_native_grounding_and_cannot_patch_other_domains",
+      "test_sparse_contract_still_rejects_invented_or_unquoted_facts[args1]"
+    ],
+    "kind": "Python unit/in-process mock regression; NOT real Backend E2E"
+  },
+  "actual_gemma_selection": [
+    {
+      "id": "FULL",
+      "transcript": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+      "tool_calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 45,
+            "goal": "luyện giao tiếp tiếng Anh",
+            "period_text": "tổng cộng 3 buổi",
+            "planning": {
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "session_count": 3,
+            "start": "18/01/2027",
+            "target_query": "PA06",
+            "title": "PA06 kiểm chứng 10-12 A"
+          }
+        }
+      ],
+      "grounding_validator": "ACCEPTED",
+      "validation_error": null,
+      "ttft_ms": 1153.37,
+      "gemma_ms": 2994.79
+    },
+    {
+      "id": "MULTI-1",
+      "transcript": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+      "tool_calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "goal": "Luyện đọc sách",
+            "planning": {
+              "planning_type": "deadline"
+            },
+            "target_query": "PA06"
+          }
+        }
+      ],
+      "grounding_validator": "ACCEPTED",
+      "validation_error": null,
+      "ttft_ms": 326.9,
+      "gemma_ms": 811.89
+    },
+    {
+      "id": "READ-CONTROL",
+      "transcript": "Cho t?i xem nh?ng k? ho?ch ?? l?u.",
+      "tool_calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "query": "kế hoạch lưu"
+          }
+        }
+      ],
+      "grounding_validator": "ACCEPTED",
+      "validation_error": null,
+      "ttft_ms": 258.27,
+      "gemma_ms": 431.8
+    }
+  ],
+  "captured_call_validation_after_latest_normalization": [
+    {
+      "id": "FULL",
+      "origin": "Validation replay of captured REAL Gemma call; NOT live workflow",
+      "entities": {
+        "title": "PA06 kiểm chứng 10-12 A",
+        "content": null,
+        "goal": "luyện giao tiếp tiếng Anh",
+        "start": {
+          "raw": "18/01/2027",
+          "date": "2027-01-18",
+          "time": null
+        },
+        "end": {
+          "raw": "ngày 22/01/2027",
+          "date": "2027-01-22",
+          "time": null
+        },
+        "deadline": null,
+        "duration_minutes": 45,
+        "deadline_warning_minutes": null,
+        "deadline_warning_enabled": null,
+        "reminder_action": null,
+        "reminder_offset_minutes": null,
+        "priority": null,
+        "recurrence": null,
+        "category": null,
+        "sessions_per_week": null,
+        "session_count": 3,
+        "preferred_period": null,
+        "habit_period": null,
+        "habit_time": null,
+        "habit_frequency": null,
+        "habit_recurrence": null,
+        "status": null,
+        "target_query": null,
+        "reschedule_requested": false
+      },
+      "planning": {
+        "planning_type": "date_range",
+        "required_period": "AFTERNOON",
+        "required_period_evidence": "chỉ buổi chiều"
+      },
+      "missing_fields": []
+    },
+    {
+      "id": "MULTI-1",
+      "origin": "Validation replay of captured REAL Gemma call; NOT live workflow",
+      "entities": {
+        "title": "PA06",
+        "content": null,
+        "goal": "luyện đọc sách",
+        "start": null,
+        "end": null,
+        "deadline": null,
+        "duration_minutes": null,
+        "deadline_warning_minutes": null,
+        "deadline_warning_enabled": null,
+        "reminder_action": null,
+        "reminder_offset_minutes": null,
+        "priority": null,
+        "recurrence": null,
+        "category": null,
+        "sessions_per_week": null,
+        "session_count": null,
+        "preferred_period": null,
+        "habit_period": null,
+        "habit_time": null,
+        "habit_frequency": null,
+        "habit_recurrence": null,
+        "status": null,
+        "target_query": null,
+        "reschedule_requested": false
+      },
+      "planning": {
+        "planning_type": "deadline"
+      },
+      "missing_fields": [
+        "start.date",
+        "end.date",
+        "sessions_per_week",
+        "duration_minutes"
+      ]
+    }
+  ],
+  "validation_replay_is_not_live_e2e": true,
+  "contract_parity": {
+    "same_tool_names": true,
+    "same_argument_schemas": true,
+    "description_changes": [
+      "planning_query",
+      "plan_create_proposal"
+    ],
+    "inference_parameters": {
+      "model": {
+        "before": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+        "after": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+        "same": true
+      },
+      "tool_choice": {
+        "before": "required",
+        "after": "required",
+        "same": true
+      },
+      "temperature": {
+        "before": 0.7,
+        "after": 0.7,
+        "same": true
+      },
+      "top_p": {
+        "before": 0.95,
+        "after": 0.95,
+        "same": true
+      },
+      "top_k": {
+        "before": 64,
+        "after": 64,
+        "same": true
+      },
+      "max_tokens": {
+        "before": 768,
+        "after": 768,
+        "same": true
+      },
+      "stream": {
+        "before": true,
+        "after": true,
+        "same": true
+      },
+      "chat_template_kwargs": {
+        "before": {
+          "enable_thinking": false
+        },
+        "after": {
+          "enable_thinking": false
+        },
+        "same": true
+      }
+    }
+  },
+  "authentication": {
+    "status": "Current configured proof still rejected; user selected providing current file, exact file path not received",
+    "credential_issued_or_changed": false,
+    "bypass": false
+  },
+  "real_authenticated_draft": "NOT_TESTED",
+  "confirmation": "NOT_SENT_NO_AUTHENTICATED_PENDING",
+  "backend_mutation": false,
+  "new_plan_ids": [],
+  "new_task_ids": [],
+  "new_event_ids": [],
+  "sql_readback": {
+    "database": "aiva_iot:3306",
+    "timezone": "UTC connection",
+    "owner": "2",
+    "fixture_titles": [
+      "PA06 kiểm chứng 10-12 A",
+      "PA06 kiểm chứng 10-12 B"
+    ],
+    "mutated": false,
+    "queries": [
+      {
+        "name": "plans",
+        "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+        "params": [
+          "2",
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ]
+      },
+      {
+        "name": "tasks",
+        "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+        "params": [
+          "2",
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ]
+      },
+      {
+        "name": "events",
+        "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+        "params": [
+          "2",
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ]
+      }
+    ],
+    "tables": 37,
+    "plans": [],
+    "tasks": [],
+    "events": []
+  },
+  "deployment": "Not restarted AI 8002 for this unverified change. Tests/probes imported official cap1 V9 source in fresh processes.",
+  "remaining": [
+    "Need user-provided path to the current valid credential file; do not invent/reissue a device proof.",
+    "Actual draft continuation, fixture confirmation, mutation, receipt and SQL readback for both scenarios remain unverified.",
+    "The recorded MULTI-1 call supplies only PA06 as its name alias; the complete name is not proven preserved in a real workflow. Do not automatically confirm an incorrect name.",
+    "Two pre-existing V9 test failures remain recorded, not hidden or asserted PASS."
+  ],
+  "unchanged": [
+    "Model, Required choice, runtime inference parameters, Conversation Profile, argument schemas and MySQL schema",
+    "Backend implementation, endpoint/device credentials, firmware/STT/TTS/VAD",
+    "No worktree code copied; no commit or push"
+  ]
+}

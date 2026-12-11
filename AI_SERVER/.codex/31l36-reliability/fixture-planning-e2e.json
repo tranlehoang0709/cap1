@@ -1,0 +1,335 @@
+{
+  "level": "REAL_NATIVE_GEMMA_WORKFLOW_BACKEND_MYSQL_FIXTURE; synthetic authorized fixture consent, NOT physical Xiaozhi E2E",
+  "cases": [
+    {
+      "id": "memory-text-31L36-20261211210832",
+      "text": "Hãy nhớ tôi thích đọc sách thiên văn 31L36-20261211210832.",
+      "pending": null,
+      "calls": [
+        {
+          "name": "memory_create_proposal",
+          "arguments": {
+            "category": "preference",
+            "content": "Thích đọc sách về thiên văn.",
+            "period_text": "31/12/2026 21:08:32"
+          },
+          "before": {
+            "validation_error": "UnderstandingError",
+            "reason": "ungrounded_time"
+          },
+          "after": {
+            "validation_error": "UnderstandingError",
+            "reason": "ungrounded_native_value"
+          }
+        }
+      ],
+      "legacy_byte_estimate": 29191,
+      "reserved_token_budget": "34525",
+      "ttft_ms": 2378.2854999990377,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=5099, output_tokens=56, total_tokens=5155)",
+      "workflow_results": [
+        {
+          "status": "validation_error",
+          "reply": "Tôi chưa chắc nội dung bạn muốn ghi nhớ là “Thích đọc sách về thiên văn.”. Bạn hãy nói rõ lại nội dung này; chưa có thông tin nào được lưu.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "http_trace": [],
+      "error": "AssertionError",
+      "error_code": "",
+      "total_ms": 2454.705500000273
+    },
+    {
+      "id": "planning-text-31L36-20261211210832",
+      "text": "Lập kế hoạch học tiếng Nhật 31L36-20261211210832 từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+      "pending": null,
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "deadline": "25 tháng 2 năm 2027",
+            "duration_minutes": 60,
+            "end": "25 tháng 2 năm 2027",
+            "goal": "học tiếng Nhật 31L36-20261211210832",
+            "period_text": "từ ngày 10 tháng 2 năm 2027",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "EVENING",
+              "required_period_evidence": "ưu tiên buổi tối"
+            },
+            "session_count": 6,
+            "start": "10 tháng 2 năm 2027",
+            "title": "Học tiếng Nhật 31L36-20261211210832"
+          },
+          "before": {
+            "normalized": {
+              "scope": "pa",
+              "operations": [
+                {
+                  "id": "op1",
+                  "intent": "Lập kế hoạch học tiếng Nhật 31L36-20261211210832 từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+                  "feature": "PA-06",
+                  "action": "create",
+                  "source_text": "Lập kế hoạch học tiếng Nhật 31L36-20261211210832 từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+                  "entities": {
+                    "title": "học tiếng Nhật 31L36-20261211210832",
+                    "content": null,
+                    "goal": "học tiếng Nhật 31L36-20261211210832",
+                    "start": {
+                      "raw": "10 tháng 2 năm 2027",
+                      "date": "2027-02-10",
+                      "time": null
+                    },
+                    "end": {
+                      "raw": "25 tháng 2 năm 2027",
+                      "date": "2027-02-25",
+                      "time": null
+                    },
+                    "deadline": null,
+                    "duration_minutes": 60,
+                    "deadline_warning_minutes": null,
+                    "deadline_warning_enabled": null,
+                    "reminder_action": null,
+                    "reminder_offset_minutes": null,
+                    "priority": null,
+                    "recurrence": null,
+                    "category": null,
+                    "sessions_per_week": null,
+                    "session_count": 6,
+                    "preferred_period": "EVENING",
+                    "habit_period": null,
+                    "habit_time": null,
+                    "habit_frequency": null,
+                    "habit_recurrence": null,
+                    "status": null,
+                    "target_query": null,
+                    "reschedule_requested": false
+                  },
+                  "memory": null,
+                  "calendar_update": null,
+                  "calendar_delete": null,
+                  "planning": {
+                    "planning_type": "date_range"
+                  },
+                  "depends_on": [],
+                  "missing_fields": [],
+                  "questions": [],
+                  "target_resolution": "not_needed",
+                  "confirmation_required": true,
+                  "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch học tiếng Nhật 31L36-20261211210832 từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối?",
+                  "constraints": [
+                    "preserve_existing_schedule"
+                  ],
+                  "state": "awaiting_confirmation"
+                }
+              ],
+              "unhandled": [],
+              "schema_version": "1.0",
+              "mode": "analysis_only",
+              "raw_input": "Lập kế hoạch học tiếng Nhật 31L36-20261211210832 từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "reference_time": "2026-12-12T04:08:39.788249+07:00",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+              "executed": false
+            }
+          },
+          "after": {
+            "normalized": {
+              "scope": "pa",
+              "operations": [
+                {
+                  "id": "op1",
+                  "intent": "Lập kế hoạch học tiếng Nhật 31L36-20261211210832 từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+                  "feature": "PA-06",
+                  "action": "create",
+                  "source_text": "Lập kế hoạch học tiếng Nhật 31L36-20261211210832 từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+                  "entities": {
+                    "title": "học tiếng Nhật 31L36-20261211210832",
+                    "content": null,
+                    "goal": "học tiếng Nhật 31L36-20261211210832",
+                    "start": {
+                      "raw": "10 tháng 2 năm 2027",
+                      "date": "2027-02-10",
+                      "time": null
+                    },
+                    "end": {
+                      "raw": "25 tháng 2 năm 2027",
+                      "date": "2027-02-25",
+                      "time": null
+                    },
+                    "deadline": null,
+                    "duration_minutes": 60,
+                    "deadline_warning_minutes": null,
+                    "deadline_warning_enabled": null,
+                    "reminder_action": null,
+                    "reminder_offset_minutes": null,
+                    "priority": null,
+                    "recurrence": null,
+                    "category": null,
+                    "sessions_per_week": null,
+                    "session_count": 6,
+                    "preferred_period": "EVENING",
+                    "habit_period": null,
+                    "habit_time": null,
+                    "habit_frequency": null,
+                    "habit_recurrence": null,
+                    "status": null,
+                    "target_query": null,
+                    "reschedule_requested": false
+                  },
+                  "memory": null,
+                  "calendar_update": null,
+                  "calendar_delete": null,
+                  "planning": {
+                    "planning_type": "date_range"
+                  },
+                  "depends_on": [],
+                  "missing_fields": [],
+                  "questions": [],
+                  "target_resolution": "not_needed",
+                  "confirmation_required": true,
+                  "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch học tiếng Nhật 31L36-20261211210832 từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối?",
+                  "constraints": [
+                    "preserve_existing_schedule"
+                  ],
+                  "state": "awaiting_confirmation"
+                }
+              ],
+              "unhandled": [],
+              "schema_version": "1.0",
+              "mode": "analysis_only",
+              "raw_input": "Lập kế hoạch học tiếng Nhật 31L36-20261211210832 từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "reference_time": "2026-12-12T04:08:39.831879+07:00",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+              "executed": false
+            }
+          }
+        }
+      ],
+      "legacy_byte_estimate": 29322,
+      "reserved_token_budget": "34525",
+      "ttft_ms": 4973.8995999978215,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=5144, output_tokens=187, total_tokens=5331)",
+      "workflow_results": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn thường đi ngủ lúc mấy giờ?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "http_trace": [
+        [
+          "planning.context",
+          200
+        ]
+      ],
+      "supplement_calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "00:00",
+            "kind": "supplement",
+            "planning_arguments": {
+              "sleep_evidence": "00:00"
+            }
+          }
+        }
+      ],
+      "sleep_reply": [
+        {
+          "status": "workflow_pending_result",
+          "reply": "Bạn muốn học tiếng Nhật 31L36-20261211210832 từ 10/02/2027 đến 25/02/2027, gồm 6/6 buổi, mỗi buổi 60 phút.\nBạn có muốn lưu kế hoạch này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "draft_before_confirmation": {
+        "revision": 2,
+        "entities": {
+          "title": "học tiếng Nhật 31L36-20261211210832",
+          "content": null,
+          "goal": "học tiếng Nhật 31L36-20261211210832",
+          "start": {
+            "raw": "10 tháng 2 năm 2027",
+            "date": "2027-02-10",
+            "time": null
+          },
+          "end": {
+            "raw": "25 tháng 2 năm 2027",
+            "date": "2027-02-25",
+            "time": null
+          },
+          "deadline": null,
+          "duration_minutes": 60,
+          "deadline_warning_minutes": null,
+          "deadline_warning_enabled": null,
+          "reminder_action": null,
+          "reminder_offset_minutes": null,
+          "priority": null,
+          "recurrence": null,
+          "category": null,
+          "sessions_per_week": null,
+          "session_count": 6,
+          "preferred_period": "EVENING",
+          "habit_period": null,
+          "habit_time": null,
+          "habit_frequency": null,
+          "habit_recurrence": null,
+          "status": null,
+          "target_query": null,
+          "reschedule_requested": false
+        },
+        "slots": 6,
+        "missing": [],
+        "feasible": true
+      },
+      "fixture_confirmation_reply": "Đã lưu kế hoạch. Mã kế hoạch là 91.",
+      "saved_plan_id": "91",
+      "saved_events": [
+        {
+          "id": "686",
+          "title": "học tiếng Nhật 31L36-20261211210832",
+          "starts_at": "2027-02-10T11:00:00.000Z",
+          "ends_at": "2027-02-10T12:00:00.000Z"
+        },
+        {
+          "id": "687",
+          "title": "học tiếng Nhật 31L36-20261211210832",
+          "starts_at": "2027-02-11T11:00:00.000Z",
+          "ends_at": "2027-02-11T12:00:00.000Z"
+        },
+        {
+          "id": "688",
+          "title": "học tiếng Nhật 31L36-20261211210832",
+          "starts_at": "2027-02-15T11:00:00.000Z",
+          "ends_at": "2027-02-15T12:00:00.000Z"
+        },
+        {
+          "id": "689",
+          "title": "học tiếng Nhật 31L36-20261211210832",
+          "starts_at": "2027-02-16T11:00:00.000Z",
+          "ends_at": "2027-02-16T12:00:00.000Z"
+        },
+        {
+          "id": "690",
+          "title": "học tiếng Nhật 31L36-20261211210832",
+          "starts_at": "2027-02-22T11:00:00.000Z",
+          "ends_at": "2027-02-22T12:00:00.000Z"
+        },
+        {
+          "id": "691",
+          "title": "học tiếng Nhật 31L36-20261211210832",
+          "starts_at": "2027-02-23T11:00:00.000Z",
+          "ends_at": "2027-02-23T12:00:00.000Z"
+        }
+      ],
+      "total_ms": 8656.092599998374
+    }
+  ],
+  "fixture_marker": "31L36-20261211210832"
+}

@@ -127,7 +127,7 @@ _CANCEL_PREFIX = re.compile(r'^(?:huy|thoi)\b')
 _REJECT = {'khong'}
 
 _PENDING_TARGET = (
-    r'(?:ban nhap|ban du thao|yeu cau (?:dang cho|nay)|'
+    r'(?:ban nhap(?: nay)?|ban du thao(?: nay)?|yeu cau (?:dang cho|nay)|'
     r'(?:lich|cong viec|ke hoach) (?:nhap|dang cho)|'
     r'(?:ban nhap|ban du thao|yeu cau) (?:tao |sua |cap nhat |xoa |luu )?'
     r'(?:lich|cong viec|ke hoach|ghi nho)(?: (?:nay|dang cho))?)'
@@ -144,7 +144,7 @@ def pending_stop_control(text):
     if re.fullmatch(
         rf'(?:khong dong y|tu choi|thoi khong can (?:luu|tao|ghi nho)(?: nua)?'
         rf'|khong can (?:luu|tao|ghi nho) nua'
-        rf'|(?:khong|dung) (?:luu|tao|ghi nho))(?: (?:{_PENDING_TARGET}))?(?: (?:nhe|nha|a))?',
+        rf'|(?:khong|dung) (?:luu|tao|ghi nho))(?: (?:{_PENDING_TARGET}))?(?: nua)?(?: (?:nhe|nha|a))?',
         normalized,
     ):
         return ConfirmationKind.REJECT
@@ -198,3 +198,46 @@ def confirmation_scope(text: str, *, classified: ConfirmationKind | None = None)
     if calendar == memory:
         return None
     return 'calendar' if calendar else 'memory'
+
+
+def grounded_pending_control(text: str, evidence: str) -> ConfirmationKind:
+    """Validate a native action quote, with whole-utterance safety vetoes.
+
+    This grants no authority: the caller must still bind the current proposal,
+    revision and authenticated session. Reuse the explicit control recognizer
+    on the grounded action, rather than requiring greetings/context to be commands.
+    """
+    from app.personal_assistant.semantic_roles import grounded_native_value, _CALENDAR_NEGATION
+    from app.personal_assistant.understanding import UnderstandingError
+    try:
+        quote = grounded_native_value(evidence, text)
+    except UnderstandingError:
+        return ConfirmationKind.OTHER
+    if (has_explicit_question_or_conditional_form(text)
+            or evidence_is_quoted(text, quote)):
+        return ConfirmationKind.OTHER
+    # Reuse the existing contrast and negation safety rules on the full reply;
+    # a model may not authorize by quoting only the affirmative part.
+    if re.search(r'\b(?:nhung|thay vao do|doi sang|chuyen sang|ma hay)\b', normalize_confirmation(text)):
+        return ConfirmationKind.OTHER
+    whole = classify_confirmation(text)
+    action = classify_confirmation(quote)
+    if action == ConfirmationKind.OTHER:
+        # A grounded full reply may include a discourse clause before the
+        # actual control. Reuse the same recognizer on comma-delimited clauses;
+        # competing decisions remain ambiguous, never majority-voted.
+        controls = [(part.strip(), classify_confirmation(part.strip()))
+                    for part in quote.split(',')]
+        controls = [(part, kind) for part, kind in controls if kind != ConfirmationKind.OTHER]
+        if len(controls) != 1:
+            return ConfirmationKind.OTHER
+        quote, action = controls[0]
+    start = text.casefold().find(quote.casefold())
+    if start < 0 or text.casefold().count(quote.casefold()) != 1:
+        return ConfirmationKind.OTHER
+    for negative in re.finditer(_CALENDAR_NEGATION, text, re.I):
+        if not (start <= negative.start() and negative.end() <= start + len(quote)):
+            return ConfirmationKind.OTHER
+    if whole != ConfirmationKind.OTHER and whole != action:
+        return ConfirmationKind.OTHER
+    return action

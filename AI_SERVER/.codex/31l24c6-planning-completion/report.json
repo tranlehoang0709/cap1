@@ -1,0 +1,213 @@
+{
+  "status": "IMPLEMENTED_AND_TARGETED_TESTED; SAVE_BLOCKED_BY_EXISTING_GOAL_POLICY",
+  "source": "E:/learn/AI_Project/cap1; tichhopv9",
+  "authorization": {
+    "owner": "2",
+    "device": "3",
+    "session": "b8b51241da944aa798df749d9fbf6608",
+    "source": "approved current-device NVS",
+    "credential_changed": "[REDACTED]"
+  },
+  "implemented": [
+    "Original Planning date normalizer recovers relative day/week/calendar-month duration even if native arguments omit it or label planning subtype goal/daily. Calendar month is [reference date, same day next month), clamped to valid month length.",
+    "Allocator no longer erases known wake/sleep bounds. A soft time-of-day preference cannot open a 24-hour awake window. Missing required bounds are clarified. Explicit windows still intersect every known bound.",
+    "Existing Planning clock reader supports midnight evidence including the user reply 12g tối; noon remains distinct.",
+    "Pending clock-only supplementation is bound to the single missing habit field, keeps original user evidence and rejects mismatched/negated/unknown-field data. Dispatcher reuses Planning clock normalization.",
+    "Registry normalizes plan_type alias to the existing nested contract, rejecting conflicts; grounds selectors before title promotion and separates a Calendar lookup selector from an explicit plan name."
+  ],
+  "memory": {
+    "wake": "06:00",
+    "source": "real Backend Memory",
+    "sleep": "00:00",
+    "sleep_source": "user reply 12g tối in this chat, applied only to the test draft",
+    "memory_written": false,
+    "habit_vs_preference_tests": "Habit entries supply daily bounds; preference items do not. Conflicting wake habits stay unresolved. Full semantic activity-habit matching was not added."
+  },
+  "live_evidence": {
+    "request": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+    "turns": [
+      {
+        "id": "NATURAL-MONTH-AUDIT",
+        "input": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+        "path": "REQUIRED_NATIVE",
+        "calls": [
+          {
+            "name": "plan_create_proposal",
+            "arguments": {
+              "duration_minutes": 60,
+              "goal": "Học TOEIC",
+              "planning": {
+                "planning_type": "deadline"
+              },
+              "session_count": 10,
+              "target_query": "Lịch rảnh của tôi"
+            }
+          }
+        ],
+        "reply": "Bạn thường đi ngủ lúc mấy giờ?",
+        "usage": "Usage(input_tokens=4877, output_tokens=57, total_tokens=4934)",
+        "ttft_ms": 592.92,
+        "total_ms": 2584.88
+      },
+      {
+        "id": "USER-BEDTIME",
+        "input": "12g tối",
+        "path": "REQUIRED_NATIVE",
+        "calls": [
+          {
+            "name": "pending_response",
+            "arguments": {
+              "evidence": "đi ngủ lúc 12g tối",
+              "kind": "supplement",
+              "planning_arguments": {
+                "sleep_evidence": "đi ngủ lúc 12g tối"
+              }
+            }
+          }
+        ],
+        "reply": "học TOEIC · Bản dự thảo 2 · 10/10 buổi\n10/12 20:00–21:00 · học TOEIC (60 phút)\n11/12 06:00–07:00 · học TOEIC (60 phút)\n14/12 06:00–07:00 · học TOEIC (60 phút)\nCòn 7 buổi trong phương án.\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+        "usage": "Usage(input_tokens=3515, output_tokens=47, total_tokens=3562)",
+        "ttft_ms": 1290.58,
+        "total_ms": 2828.12
+      },
+      {
+        "id": "TOEIC-CONFIRM",
+        "input": "Đồng ý lưu.",
+        "path": "DIRECT_PENDING_CONTROL",
+        "calls": null,
+        "reply": "Backend từ chối lưu vì dữ liệu lịch hoặc kế hoạch đã đổi. Bạn muốn chỉnh bản dự thảo thế nào?",
+        "usage": null,
+        "ttft_ms": null,
+        "total_ms": 830.72
+      }
+    ],
+    "draft_revision": 2,
+    "verified_slots": [
+      {
+        "start": "2026-12-10T20:00:00+07:00",
+        "end": "2026-12-10T21:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "start": "2026-12-11T06:00:00+07:00",
+        "end": "2026-12-11T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "start": "2026-12-14T06:00:00+07:00",
+        "end": "2026-12-14T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "start": "2026-12-15T06:00:00+07:00",
+        "end": "2026-12-15T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "start": "2026-12-21T06:00:00+07:00",
+        "end": "2026-12-21T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "start": "2026-12-22T06:00:00+07:00",
+        "end": "2026-12-22T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "start": "2026-12-28T06:00:00+07:00",
+        "end": "2026-12-28T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "start": "2026-12-29T06:00:00+07:00",
+        "end": "2026-12-29T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "start": "2027-01-04T06:00:00+07:00",
+        "end": "2027-01-04T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "start": "2027-01-05T06:00:00+07:00",
+        "end": "2027-01-05T07:00:00+07:00",
+        "duration_minutes": 60
+      }
+    ],
+    "busy_occurrence_count": 15,
+    "overlaps": 0,
+    "confirmation_kind": "automated approved fixture confirmation; not Xiaozhi voice consent",
+    "commit_http": 409,
+    "backend_message": "A matching active plan already exists",
+    "new_plan_ids": [],
+    "new_task_ids": [],
+    "new_event_ids": [],
+    "new_receipt": null,
+    "plans84_85_unchanged": true,
+    "mysql_tables": 37
+  },
+  "duplicate_policy_decision_pending": {
+    "current_rule": "Both AI and Backend prohibit another active plan with the same goal, regardless of date range. Plan85 already has học TOEIC.",
+    "diagnostic": "A scope-aware allocator check temporarily allowed the 10-session draft; Backend still correctly enforced its unchanged rule. No insert occurred. The allocator change was restored to the official rule before final regression.",
+    "choices": [
+      "Approve matching goal only when period scope is also identical, with matching Backend change and tests.",
+      "Keep the current rule and supply a distinct new test goal."
+    ],
+    "proposed_code_saved_not_applied": "proposed-duplicate-scope.txt; proposed-duplicate-scope-tests.txt"
+  },
+  "source_changes": [
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning_engine.py",
+      "added": 10,
+      "deleted": 14,
+      "sha256": "ca44544ebc47d8f8d8177babb58e403e7fd2d5dec1159ffb312126d0b5d4e9f6"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning_semantic.py",
+      "added": 23,
+      "deleted": 4,
+      "sha256": "d053807ce0e89a75f3238079fdeed638293487cfa106fcb78c4f0216fe591041"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+      "added": 43,
+      "deleted": 11,
+      "sha256": "50653562e1b5b5bd8f35a42d9d2150808926afc8f8089db9e4296ee83612cd04"
+    },
+    {
+      "file": "AI_SERVER/app/services/live_local.py",
+      "added": 6,
+      "deleted": 16,
+      "sha256": "693b1078dd3baeb1b526472388c1998f30b626936f089155cd5430f53e74407d"
+    },
+    {
+      "file": "AI_SERVER/tests/test_planning_v9_31l24c3.py",
+      "added": 5,
+      "deleted": 3,
+      "sha256": "8ab126382a5b8715cc71269e7b3ba6b95a7bab1f9c3e0a848000710e7ce2cf4b"
+    },
+    {
+      "file": "AI_SERVER/tests/test_planning_v9_31l24c6.py",
+      "added": 168,
+      "deleted": 0,
+      "new_cases": 28
+    }
+  ],
+  "targeted_tests": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "2",
+    "skipped": "0",
+    "tests": "177",
+    "time": "3.456",
+    "timestamp": "2026-12-10T16:12:00.780591+07:00",
+    "hostname": "DESKTOP-M27LEUA"
+  },
+  "baseline_failures": [
+    "Legacy pending duration test expects exception, current V9 returns empty patch for unsupported duration.",
+    "Legacy frequency test expects exception, current V9 drops unsupported frequency and retains grounded total."
+  ],
+  "changed_test_criterion": "Only the old 24C.3 soft-preference-with-missing-bedtime expectation was updated because 24C.6 explicitly forbids that unsafe behavior. Before snapshot and new negative tests retained.",
+  "runtime": "Not reloaded in 24C.6 while the business duplicate-policy decision is pending. Authenticated runner imported and tested edited source. Backend, credentials, model and schema unchanged.",
+  "safety": "No PASS_XIAOZHI_E2E or complete CREATE PASS claimed; no new mutation receipt/readback exists. Three unrelated text-only safety xfails remain unresolved."
+}

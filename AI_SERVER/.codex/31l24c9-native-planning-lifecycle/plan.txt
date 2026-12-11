@@ -1,0 +1,4 @@
+Native Required only; preserve original Backend and compatibility workflow implementations.
+TDD mapping completed/reopen/cancel status to existing transitions, selection snapshot/ordinal grounding to existing task-selection handler with no implicit confirmation, user-timezone deadline labels.
+Clarify existing tool descriptions for plan READ/progress vs UPDATE/deadline vs individual Task actions; no transcript-specific routing or model/system-prompt changes.
+Live native create own fixture, query, completion + selection + confirmation, duplicate completion, plan deadline update, auto goal completion; SQL readback and protect plans84-87. No compatibility-mode acceptance.

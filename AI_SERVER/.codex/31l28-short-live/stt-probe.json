@@ -1,0 +1,116 @@
+[
+  {
+    "beam": 5,
+    "audio_seconds": 5.82,
+    "vad_seconds": 3.104,
+    "segments": [
+      {
+        "text": " Hello",
+        "start": 0.94,
+        "end": 1.6,
+        "no_speech_prob": 0.1025390625,
+        "avg_logprob": -0.938281238079071,
+        "words": [
+          {
+            "word": " Hello",
+            "start": 0.94,
+            "end": 1.6,
+            "p": 0.50927734375
+          }
+        ]
+      },
+      {
+        "text": " Hỡi",
+        "start": 2.82,
+        "end": 3.52,
+        "no_speech_prob": 0.1025390625,
+        "avg_logprob": -0.938281238079071,
+        "words": [
+          {
+            "word": " Hỡi",
+            "start": 2.82,
+            "end": 3.52,
+            "p": 0.33575439453125
+          }
+        ]
+      }
+    ],
+    "ms": 433.60500000017055
+  },
+  {
+    "beam": 1,
+    "audio_seconds": 5.82,
+    "vad_seconds": 3.104,
+    "segments": [
+      {
+        "text": " Hello",
+        "start": 0.94,
+        "end": 1.6,
+        "no_speech_prob": 0.1025390625,
+        "avg_logprob": -0.9956016838550568,
+        "words": [
+          {
+            "word": " Hello",
+            "start": 0.94,
+            "end": 1.6,
+            "p": 0.50927734375
+          }
+        ]
+      },
+      {
+        "text": " Hồi",
+        "start": 2.68,
+        "end": 3.38,
+        "no_speech_prob": 0.1025390625,
+        "avg_logprob": -0.9956016838550568,
+        "words": [
+          {
+            "word": " Hồi",
+            "start": 2.68,
+            "end": 3.38,
+            "p": 0.126708984375
+          }
+        ]
+      }
+    ],
+    "ms": 122.76209999981802
+  },
+  {
+    "beam": 10,
+    "audio_seconds": 5.82,
+    "vad_seconds": 3.104,
+    "segments": [
+      {
+        "text": " Hello",
+        "start": 0.94,
+        "end": 1.58,
+        "no_speech_prob": 0.1025390625,
+        "avg_logprob": -0.9592013888888888,
+        "words": [
+          {
+            "word": " Hello",
+            "start": 0.94,
+            "end": 1.58,
+            "p": 0.50927734375
+          }
+        ]
+      },
+      {
+        "text": " Hợi",
+        "start": 2.76,
+        "end": 3.46,
+        "no_speech_prob": 0.1025390625,
+        "avg_logprob": -0.9592013888888888,
+        "words": [
+          {
+            "word": " Hợi",
+            "start": 2.76,
+            "end": 3.46,
+            "p": 0.3538970947265625
+          }
+        ]
+      }
+    ],
+    "ms": 245.65369999982067
+  }
+]

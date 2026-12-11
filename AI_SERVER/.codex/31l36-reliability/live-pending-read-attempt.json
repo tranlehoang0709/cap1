@@ -1,0 +1,45 @@
+{
+  "level": "REAL_GEMMA_SELECTION_AND_VALIDATION_ONLY; no business execution",
+  "cases": [
+    {
+      "id": "pending-conflict",
+      "text": "Có bị trùng lịch nào không?",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "WAITING_CONFIRMATION",
+        "missing": [],
+        "fields": {
+          "title": "tập thể dục",
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "schedule_query",
+          "arguments": {
+            "period_text": "ngày mai",
+            "query": "lịch tập thể dục",
+            "target_query": "tập thể dục"
+          },
+          "before": {
+            "validation_error": "UnderstandingError",
+            "reason": "ungrounded_time"
+          },
+          "after": {
+            "validation_error": "UnderstandingError",
+            "reason": "ungrounded_time"
+          }
+        }
+      ],
+      "legacy_byte_estimate": 10196,
+      "reserved_token_budget": "34525",
+      "ttft_ms": 2289.19870000027,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2543, output_tokens=39, total_tokens=2582)",
+      "total_ms": 2379.566600000544
+    }
+  ]
+}

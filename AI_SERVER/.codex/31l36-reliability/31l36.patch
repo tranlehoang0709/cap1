@@ -1,0 +1,449 @@
+--- before/services/backend_execution.py
++++ app/services/backend_execution.py
+@@ -221,7 +221,10 @@
+                 raise BackendError(BackendCode.BINDING)
+         elif request.turn_id in self._attempted:
+             raise BackendError(BackendCode.DUPLICATE)
+-        if not self.mock_only and (len(request.system_prompt.encode()) + len(request.transcript.encode())
++        # Local Provider owns template/token accounting and sliding history.
++        # Comparing UTF-8 bytes to reserved tokens here prevented that trimming
++        # from running, even when the real model context would fit.
++        if not self.mock_only and self.expected_provider_code != 'LOCAL' and (len(request.system_prompt.encode()) + len(request.transcript.encode())
+                 + (len(json.dumps(request.tools).encode()) if request.tools else 0)
+                 + sum(len(m.text.encode()) + sum(len(c.arguments.encode()) for c in m.tool_calls)
+                       for m in request.history) + request.config.max_output_tokens > int(self.budget)):
+--- before/services/llm.py
++++ app/services/llm.py
+@@ -235,6 +235,8 @@
+                      max_tool_rounds=2, tool_choice='auto', pending_context=None) -> AsyncIterator[TextChunk | LLMResult]:
+         stream = None
+         acquired = False
++        output = None
++        rounds = 0
+         try:
+             context.check()
+             if context is not turn.audio.context:
+@@ -384,6 +386,12 @@
+         except LLMError as error:
+             log_event(logger, logging.WARNING, "llm.runner_error", "LLM runner failed",
+                       error_code=error.code.value, stage="llm")
++            if (error.code == LLMErrorCode.CONTEXT_LIMIT and rounds == 0
++                    and output is not None and not output.parts):
++                text = 'Tôi chưa xử lý được lượt này vì giới hạn ngữ cảnh. Bản nháp chưa được xác nhận vẫn được giữ; bạn có thể tiếp tục hoặc hủy yêu cầu.'
++                yield TextChunk(0, text, True)
++                yield LLMResult(text, True, 'completed', None)
++                return
+             raise
+         except AudioError as error:
+             raise LLMError(LLMErrorCode.CANCELLED if error.code == ErrorCode.CANCELLED else LLMErrorCode.TIMEOUT) from None
+@@ -395,6 +403,12 @@
+                           "Backend operation failed after LLM stream",
+                           error_code=backend_code, http_status=backend_status,
+                           stage="backend")
++            if (backend_code == 'backend_resource_limit' and rounds == 0
++                    and (output is None or not output.parts)):
++                text = 'Tôi chưa xử lý được lượt này vì giới hạn tài nguyên. Chưa xác minh có thay đổi dữ liệu; bản nháp vẫn được giữ. Bạn có thể tiếp tục sau.'
++                yield TextChunk(0, text, True)
++                yield LLMResult(text, True, 'completed', None)
++                return
+             log_event(logger, logging.WARNING, "llm.runner_error", "LLM runner unexpected failure",
+                       error_code="PROVIDER_ERROR", error_type=type(error).__name__, stage="llm")
+             raise LLMError(LLMErrorCode.PROVIDER_ERROR) from None
+--- before/services/reminder_voice.py
++++ app/services/reminder_voice.py
+@@ -464,9 +464,36 @@
+         self._pending[key] = {
+             'created': self.calendar._now(), 'state': 'WAITING_CONFIRMATION', 'offset': offset,
+             'pending_id': prepared['pending_id'], 'series_rows': expected, 'both': both,
+-            'question': question,
++            'question': question, 'series_from': start, 'series_to': end,
+         }
+         return question
++
++    async def _revise_series(self, draft, offset, context, adapter, request_context):
++        """Replace only the confirmed occurrence scope, never reuse old offset proof."""
++        if self.pending(context) is not draft or draft['state'] == 'RECONCILING':
++            return 'Kết quả nhắc cả chuỗi chưa rõ. Chưa gửi lại thao tác.'
++        events = list(draft['series_rows'].values())
++        old_pending = draft.get('pending_id')
++        # Invalidate local confirmation immediately: a failed revision must not
++        # silently leave the previous default eligible for a later "OK".
++        draft.update(state='COLLECTING_INFO', offset=offset)
++        try:
++            result = await adapter.reminder_exchange('series-reject',
++                {'pending_id':old_pending}, context, request_context)
++            if self.pending(context) is not draft:
++                return 'Đề xuất nhắc đã thay đổi. Chưa sửa đề xuất mới.'
++            if not result or result.get('rejected') is not True:
++                return 'Chưa xác minh được việc thay đề xuất cũ. Mức nhắc mới chưa được chuẩn bị; chưa lưu nhắc nhở.'
++            draft['pending_id'] = None
++            self.disconnect(context)
++            start = draft.get('series_from') or min(r['original_start_at'] for r in events)
++            end = draft.get('series_to') or max(r['ends_at'] for r in events)
++            reply = await self.offer_series(events,context,adapter,request_context,start,end,offset)
++            if self.pending(context) is None:
++                self._pending[self.calendar._key(context)] = draft
++            return reply
++        except (BackendError, HTTPError, TimeoutError, ValueError, KeyError, TypeError):
++            return 'Chưa chuẩn bị được mức nhắc mới. Đề xuất cũ chưa được xác nhận; chưa lưu nhắc nhở.'
+ 
+     async def _confirm_series(self, draft, context, adapter, request_context):
+         draft['state'] = 'RECONCILING'
+@@ -647,6 +674,8 @@
+                 if draft['state'] == 'RECONCILING':
+                     return ('Chưa rõ kết quả nhắc cả chuỗi.')
+                 if decision == ConfirmationKind.CONFIRM:
++                    if draft['state'] != 'WAITING_CONFIRMATION':
++                        return 'Mức nhắc mới chưa có đề xuất hợp lệ. Chưa lưu nhắc nhở.'
+                     return await self._confirm_series(draft, context, adapter, request_context)
+                 return await self._reject(draft, context, adapter, request_context)
+         if draft and 'plan_reminder_queue' in draft and not other_pending:
+@@ -704,6 +733,8 @@
+                 r'(?: nhe| nha| a)?', text)
+             if (correction and offset is not None and draft and not draft.get('change_action')
+                     and draft['state']=='WAITING_CONFIRMATION' and not other_pending and not conditional):
++                if 'series_rows' in draft:
++                    return await self._revise_series(draft,offset,context,adapter,request_context)
+                 return await self._prepare(draft['row'], offset, context, adapter,
+                                            request_context, replacing=draft)
+             if mutation and not conditional and not (draft and mutation[1] == 'huy' and not mutation[2]):
+@@ -748,7 +779,9 @@
+             offset_reply = relative if relative and relative[1] else None
+             if draft and draft.get('change_action') and other_pending and relative and 'nhac' not in text:
+                 return 'Bạn muốn đổi giờ nhắc hay bổ sung cho bản nháp khác?'
+-            if draft and draft['state'] in ('WAITING_CONFIRMATION','COLLECTING_INFO') and not conditional and not other_pending:
++            if (draft and 'series_rows' not in draft
++                    and draft['state'] in ('WAITING_CONFIRMATION','COLLECTING_INFO')
++                    and not conditional and not other_pending):
+                 if relative:
+                     minutes = int(relative[2]) * (60 if relative[3] == 'gio' else 1)
+                     if draft.get('change_action'):
+@@ -800,6 +833,8 @@
+                             return 'Bạn hãy nói rõ giờ nhắc.'
+                     return await self._prepare(row, selected_offset, context, adapter, request_context, replacing=draft)
+                 if offset_reply:
++                    if 'series_rows' in draft:
++                        return await self._revise_series(draft,offset,context,adapter,request_context)
+                     if draft.get('change_action'):
+                         if draft['change_action'] != 'update': return 'Bạn muốn đổi giờ nhắc hay tiếp tục yêu cầu đang chờ?'
+                         return await self._prepare_change(draft['row'],'update',offset,None,context,adapter,request_context,replacing=draft)
+@@ -826,6 +861,8 @@
+                         return await self._reject(draft,context,adapter,request_context)
+                     if turn.kind in ('correct', 'supplement'):
+                         if offset is not None and turn.entities.reminder_offset_minutes == offset:
++                            if 'series_rows' in draft:
++                                return await self._revise_series(draft,offset,context,adapter,request_context)
+                             if draft.get('change_action'):
+                                 if draft['change_action'] != 'update': return 'Bạn muốn đổi giờ nhắc hay tiếp tục yêu cầu đang chờ?'
+                                 return await self._prepare_change(draft['row'],'update',offset,None,context,adapter,request_context,replacing=draft)
+--- before/services/calendar_voice.py
++++ app/services/calendar_voice.py
+@@ -1610,10 +1610,10 @@
+             return 'Bạn muốn xem lịch tên gì?'
+         timing = calendar_query_tail(original)
+         attribute = timing.lastgroup if timing else None
+-        if title_filter and not query_period and (timing or re.match(r'^tim\s+', command)):
++        if title_filter and not query_period:
+             start = self._local_now()
+-            end = start + timedelta(days=30)
+-            label = 'Trong 30 ng\u00e0y t\u1edbi'
++            end = start + timedelta(days=365)
++            label = 'Trong 365 ngày tới'
+         return await self._read_schedule(start, end, label, title_filter, context, adapter, request_context,
+                                          attribute=attribute)
+ 
+@@ -1637,7 +1637,7 @@
+                                    read_args={'title_filter': title_filter, 'window': (start, end, label),
+                                               'attribute': attribute})
+         if not items and title_filter:
+-            return f'Không tìm thấy lịch {title_filter}. Phạm vi đã kiểm tra: {label}.'
++            return f'Chưa tìm thấy lịch {title_filter} trong phạm vi đã kiểm tra: {label}. Bạn muốn tìm trong khoảng thời gian nào khác?'
+         if not items:
+             return f'{label} bạn chưa có lịch.' if label else 'Bạn chưa có lịch hôm nay.'
+         zone = ZoneInfo(self.timezone)
+@@ -3302,14 +3302,19 @@
+             return None
+         draft = self._drafts[self._key(context)]
+         if turn.kind == 'explain' and turn.detail == 'conflicts':
++            draft = dict(draft)  # A read must not revise the pending/proof.
+             if draft.get('recurrence_rule'):
+                 checked = await self._conflict(draft, context, adapter, request_context)
+                 if checked is False:
+                     return 'Lần kiểm tra hiện tại không còn lịch trùng. Bản nháp chưa lưu; bạn có thể yêu cầu đọc lại đề xuất.'
+                 if checked is not True:
+                     return 'Chưa kiểm tra lại được lịch trùng. Bản nháp được giữ nguyên, chưa lưu.'
+-            elif await self._read_conflict_items(draft, context, adapter, request_context) is None:
+-                return 'Chưa đọc được danh sách lịch trùng hiện tại. Bản nháp được giữ nguyên, chưa lưu.'
++            else:
++                items = await self._read_conflict_items(draft, context, adapter, request_context)
++                if items is None:
++                    return 'Chưa đọc được danh sách lịch trùng hiện tại. Bản nháp được giữ nguyên, chưa lưu.'
++                if not items:
++                    return 'Không thấy lịch trùng với khung giờ của bản nháp hiện tại. Bản nháp chưa lưu.'
+             return self._conflict_description(draft) + ' Bản nháp chưa lưu.'
+         if turn.kind == 'explain' and turn.detail == 'availability':
+             from app.personal_assistant.planning_engine import Interval, subtract
+--- before/services/live_local.py
++++ app/services/live_local.py
+@@ -815,6 +815,12 @@
+     def pending_routes():
+         targets = {domain: snapshot for domain in ('calendar', 'task')
+                    if (snapshot := calendar_workflow.stop_snapshot(context, domain))}
++        reminder = calendar_workflow.reminders.pending(context)
++        if reminder and 'series_rows' in reminder:
++            targets['reminder'] = {'domain':'reminder','operation':'reminder.create',
++                'state':reminder['state'],'pending_id':reminder.get('pending_id'),
++                'revision':reminder['created'],'fields':{'offset':reminder['offset']},
++                'question':reminder.get('question')}
+         if memory_active:
+             targets['memory'] = {
+                 'domain': 'memory', 'operation': ','.join(op.intent for op in pending.analysis.operations),
+@@ -1247,7 +1253,8 @@
+                 return await handle_local_voice_transcript(session, transcript, audio_context, schedule,
+                     calendar_workflow, voice_session_id, memory_dialogue, memory_sessions, planning_flow,
+                     understanding=understanding, history=history, native_mode=True)
+-            if domain == 'calendar' and calendar_workflow.collection_recovery_context(context):
++            if domain == 'calendar' and (calendar_workflow.collection_recovery_context(context)
++                    or snapshot['state'] == 'COLLECTING_UPDATE'):
+                 # Preserve the proven temporal supplement path, without letting
+                 # a domain parser rewrite a draft before semantic cancellation.
+                 parsed = calendar_workflow._parse(transcript, partial=True)
+@@ -1272,6 +1279,12 @@
+                 async def apply_native_pending(turn):
+                     audio_context.check()
+                     if not still_current():return 'Đề xuất hoặc phiên đã thay đổi. Chưa thực hiện thao tác.'
++                    if domain == 'reminder':
++                        draft = calendar_workflow.reminders.pending(context)
++                        if turn.kind == 'explain':return draft['question']
++                        if turn.kind in ('correct','supplement') and turn.entities.reminder_offset_minutes is not None:
++                            return await handled('reminder',await calendar_workflow.reminders._revise_series(
++                                draft,turn.entities.reminder_offset_minutes,context,schedule,audio_context))
+                     if domain=='task' and snapshot.get('selection_count'):
+                         if turn.kind=='correct' and turn.source_text==transcript:
+                             reply=await calendar_workflow.continue_task_creation(
+@@ -1284,6 +1297,14 @@
+                         fresh=await memory_sessions.pending(*memory_key,**memory_device)
+                         if _memory_confirmation_revision(fresh)!=_memory_confirmation_revision(pending):
+                             return 'Đề xuất ghi nhớ đã thay đổi. Chưa thực hiện thao tác.'
++                        if turn.kind in ('correct','supplement') and turn.entities.content is not None:
++                            if len(pending.analysis.operations)!=1:
++                                return 'Bạn muốn bổ sung thông tin nào trong đề xuất ghi nhớ?'
++                            turn.operation_id=pending.analysis.operations[0].id
++                            audio_context.native_pending_patch=('memory',turn,still_current)
++                            return await handle_local_voice_transcript(session,transcript,audio_context,schedule,
++                                calendar_workflow,voice_session_id,memory_dialogue,memory_sessions,planning_flow,
++                                understanding=understanding,history=history,native_mode=True)
+                     if turn.kind in ('reject','cancel') and domain in ('calendar','task'):
+                         reference=(calendar_workflow._drafts if domain=='calendar' else calendar_workflow._task_drafts).get(calendar_workflow._key(context))
+                         if not calendar_workflow.stop_draft(context,snapshot):
+@@ -2411,6 +2432,8 @@
+                             'reply': reply or 'Bạn hãy làm rõ yêu cầu.',
+                             'terminal': write or request.tool_choice == 'required', 'mutated': False})
+         except (ValueError, UnderstandingError) as error:
++            pa01_delete_diagnostic('native.validation',tool=call.name,status='rejected',
++                error_type=type(error).__name__,reason_code=str(error)[:160])
+             recovery = None
+             snap_pend = getattr(audio_context, 'native_pending_snapshot', None)
+             if (snap_pend and snap_pend.get('domain') == 'planning'
+@@ -2517,6 +2540,59 @@
+             if call.name=='pending_response' and snap_pend:
+                 recovery='Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa hay hủy đề xuất?'
+                 pa01_delete_diagnostic('native.validation',tool=call.name,status='rejected',error_type=type(error).__name__)
++            if call.name == 'memory_create_proposal':
++                recovery = 'Tôi chưa xác minh được chính xác nội dung cần ghi nhớ. Bạn hãy nói rõ thông tin hoặc sở thích muốn lưu; chưa có dữ liệu nào được ghi.'
++                if memory_dialogue is not None and memory_sessions is not None:
++                    args_partial=json.loads(call.arguments)
++                    candidate=args_partial.get('content')
++                    if isinstance(candidate,str) and 0<len(candidate)<=1000:
++                        from app.personal_assistant.schema import Interpretation,Operation,Entities
++                        from app.personal_assistant.understanding import guard
++                        from datetime import datetime
++                        from zoneinfo import ZoneInfo
++                        try:
++                            partial=guard(Interpretation(scope='pa',operations=[Operation(id='op1',
++                                intent='memory.create',feature='PA-04',action='create',source_text=request.transcript,
++                                entities=Entities(category=args_partial.get('category')))]),request.transcript,
++                                datetime.now(ZoneInfo('Asia/Ho_Chi_Minh')),'Asia/Ho_Chi_Minh',request.config.model)
++                            mk=(session.key.user_id,session.key.session_id);md={'device_id':session.key.device_id}
++                            await memory_sessions.claim(*mk,**md)
++                            try:
++                                if await memory_sessions.pending(*mk,**md) is None:
++                                    pending_partial=await memory_dialogue.turn(request.transcript,key=session.key,
++                                        timezone='Asia/Ho_Chi_Minh',context=audio_context,analysis=partial)
++                                    pending_partial.uncertain=True
++                                    recovery=f'Tôi chưa chắc nội dung bạn muốn ghi nhớ là “{candidate}”. Bạn hãy nói rõ lại nội dung này; chưa có thông tin nào được lưu.'
++                                    pending_partial.questions=[recovery]
++                                    await memory_sessions.save_pending(*mk,pending_partial,**md)
++                            finally:
++                                await memory_sessions.finish(*mk,request.transcript,None,**md)
++                        except (UnderstandingError,ValueError,BackendError,PermissionError):
++                            pass
++            if call.name == 'plan_create_proposal':
++                recovery = 'Tên hoặc thông tin kế hoạch chưa khớp với lời bạn nói. Bạn hãy cho biết đúng tên mục tiêu; ngày, số buổi và thời lượng trong lời bạn đã cung cấp vẫn có thể dùng để làm rõ, chưa có kế hoạch nào được lưu.'
++                if (planning_flow is not None and planning_flow.engine.current is None
++                        and str(error) in ('ungrounded_semantic_span','ungrounded_native_value','ungrounded_goal_or_title')):
++                    # Validate the remaining user fields afresh, through the
++                    # same Registry/Bridge. The existing Planning draft can
++                    # retain dates/count/duration with a missing goal; no guessed
++                    # name or confirmation authority is introduced.
++                    partial = json.loads(call.arguments)
++                    for field in ('title','goal','target_query','query'):
++                        partial.pop(field,None)
++                    try:
++                        from app.models.llm import NativeToolCall
++                        verified = native_tool_analysis(NativeToolCall(call.id,call.name,json.dumps(partial)),
++                            request,allowed_tools,proposals=proposals,controls=controls)
++                        ctx_partial=TrustedToolContext(session.key.user_id,session.key.session_id,
++                            voice_session_id,device_id=session.key.device_id,dialogue_ready=True,
++                            delegation_token=getattr(session,'delegation_token',None))
++                        recovery=await planning_flow.native_operation(verified,audio_context,
++                            tool_context=ctx_partial,adapter=schedule)
++                    except (UnderstandingError,ValueError,BackendError,PermissionError):
++                        pass
++            if call.name == 'event_delete_proposal' and str(error) == 'unclear_calendar_delete_action':
++                recovery = 'Bạn muốn sửa hay xóa buổi lịch này? Nếu sửa, bạn muốn đổi thông tin nào? Chưa có lịch nào bị xóa.'
+             if (analysis is None and controls and proposals and call.name == 'event_create_proposal'
+                     and 'event.create' in allowed_tools):
+                 context = TrustedToolContext(session.key.user_id, session.key.session_id,
+--- before/personal_assistant/tool_registry.py
++++ app/personal_assistant/tool_registry.py
+@@ -243,6 +243,16 @@
+     for name, (tool_id, feature, action, fields) in _NATIVE.items():
+         if tool_id not in allowed_tools or (action != 'query' and not proposals):
+             continue
++        if (pending and pending.get('state') in ('WAITING_CONFIRMATION','WAITING_CONFLICT_CONFIRMATION')
++                and action != 'query'):
++            # Bound confirmation/edit/explain belongs to pending_response;
++            # exposing unrelated writes here lets a read of the draft become
++            # a fresh destructive proposal. Collecting drafts retain their tools.
++            continue
++        if (pending and pending.get('domain') in ('calendar','reminder')
++                and pending.get('state') in ('WAITING_CONFIRMATION','WAITING_CONFLICT_CONFIRMATION')
++                and action == 'query'):
++            continue  # Bound proposal reads use pending_response's existing read dispositions.
+         if (pending and pending.get('domain')=='planning' and action!='query'
+                 and name!='plan_create_proposal'):
+             # The active draft uses pending_response; unrelated mutation schemas
+@@ -411,6 +421,14 @@
+                 function = tools[-1]['function']
+                 function['parameters']['properties']['kind']['enum'][-1:-1] = [
+                     'explain_conflicts', 'explain_availability']
++            if pending.get('domain') == 'reminder':
++                tools[-1]['function']['parameters']['properties']['reminder_offset_minutes']={
++                    'type':'integer','minimum':0,'maximum':10080,
++                    'description':'For correct/supplement: the new advance minutes quoted in the current user reply. Server retains the existing occurrence scope and requires confirmation again.'}
++            if pending.get('domain') == 'memory':
++                tools[-1]['function']['parameters']['properties']['content']={
++                    'type':'string','maxLength':1000,
++                    'description':'For supplement/correct: quote the user-provided Memory content. Do not repair an uncertain name. Existing category and consent remain Server-owned.'}
+             if pending.get('domain')=='planning':
+                 proposal=next((t for t in tools if t['function']['name']=='plan_create_proposal'),None)
+                 if proposal:
+@@ -438,6 +456,8 @@
+         title:str|None=Field(default=None,max_length=255)
+         period_text:str|None=Field(default=None,max_length=500)
+         planning_arguments:dict|None=None
++        reminder_offset_minutes:int|None=Field(default=None,ge=0,le=10080)
++        content:str|None=Field(default=None,min_length=1,max_length=1000)
+     args=Arguments.model_validate_json(call.arguments)
+     detail = {'explain_conflicts':'conflicts', 'explain_availability':'availability'}.get(args.kind, 'proposal')
+     if detail != 'proposal':
+@@ -507,6 +527,18 @@
+             args.title=None
+         if args.period_text is not None:raise ValueError('Control cannot patch proposal')
+     turn=RecoveryTurn(kind=args.kind,detail=detail,conflict_evidence=evidence if args.kind=='confirm_conflict' else None)
++    if args.content is not None:
++        if snapshot.get('domain')!='memory' or args.kind not in ('correct','supplement'):
++            raise UnderstandingError('invalid_memory_pending_patch')
++        from app.personal_assistant.semantic_roles import grounded_semantic_span
++        turn.entities.content=grounded_semantic_span(args.content,request.transcript)
++    if args.reminder_offset_minutes is not None:
++        from app.services.reminder_voice import ReminderVoiceFlow
++        from app.personal_assistant.confirmation import normalize_confirmation
++        if (snapshot.get('domain')!='reminder' or args.kind not in ('correct','supplement')
++                or ReminderVoiceFlow._offset(normalize_confirmation(request.transcript))!=args.reminder_offset_minutes):
++            raise UnderstandingError('ungrounded_reminder_offset')
++        turn.entities.reminder_offset_minutes=args.reminder_offset_minutes
+     if args.planning_arguments is not None:
+         if snapshot.get('domain')!='planning' or args.kind not in ('correct','supplement'):
+             raise ValueError('Planning patch requires the current Planning draft')
+@@ -613,6 +645,20 @@
+     if definition is None:
+         raise ValueError('Tool is not authorized for this session')
+     args = json.loads(call.arguments)
++    if call.name == 'event_delete_proposal':
++        from app.services.calendar_voice import CalendarVoiceWorkflow
++        from app.personal_assistant.semantic_roles import _CALENDAR_NEGATION,has_explicit_question_or_conditional_form
++        import re
++        # Reuse the existing action admission as a destructive-operation veto,
++        # not as a router: a tool label cannot turn an unclear/edit utterance
++        # into authorization to propose deletion.
++        flow=CalendarVoiceWorkflow()
++        source=flow.routing_source(request.transcript)
++        removal=flow._removal_action(flow._command(source))
++        if (not removal or flow._calendar_intent(request.transcript)=='update'
++                or has_explicit_question_or_conditional_form(source)
++                or re.search(_CALENDAR_NEGATION,source[:removal.end()],re.I)):
++            raise UnderstandingError('unclear_calendar_delete_action')
+     import re as _re
+     permitted = definition['function']['parameters']['properties']
+     if call.name=='plan_create_proposal':
+@@ -1119,7 +1165,19 @@
+         try:
+             values['goal'] = quoted_span(values['goal'], source)
+         except UnderstandingError:
+-            values['goal'] = grounded_semantic_span(values['goal'], source)
++            try:
++                values['goal'] = grounded_semantic_span(values['goal'], source)
++            except UnderstandingError:
++                # Locate a unique existing user span, never write the model's
++                # repaired spelling. Proposal readback retains the user's words.
++                values['goal'] = grounded_native_value(values['goal'],source,approximate_title=True)
++                original_goal = args.get('goal')
++                if isinstance(values.get('title'),str) and isinstance(original_goal,str):
++                    try:
++                        if grounded_semantic_span(values['title'],original_goal) == original_goal:
++                            values['title'] = values['goal']
++                    except UnderstandingError:
++                        pass
+     for field in ('target_query', 'title', 'content'):
+         if field in values:
+             value = values[field]
+@@ -1195,6 +1253,9 @@
+                     elif (call.name in ('memory_update_proposal', 'memory_create_proposal') and field == 'content'
+                             and args.get('category') == 'personal_information'):
+                         quote = grounded_selector_span(value, source)
++                        semantic_grounded = True
++                    elif call.name == 'memory_create_proposal' and field == 'content':
++                        quote = grounded_native_value(value,source,approximate_title=True)
+                         semantic_grounded = True
+                     elif not (call.name == 'memory_update_proposal' and field == 'content'
+                               and args.get('category') == 'habit'):
+--- before/personal_assistant/dialogue.py
++++ app/personal_assistant/dialogue.py
+@@ -635,7 +635,12 @@
+                         state.questions = [re.sub(r'^Phạm vi: [^;]+; ', '', question) for question in wf.questions]
+                         state.status = 'AWAITING_CONFIRMATION'
+                         return state
+-                turn = await self.resolve(content, pending, key, context, history=history)
++                native_patch=getattr(context,'native_pending_patch',None)
++                if (native_patch and native_patch[0]=='memory' and native_patch[2]()
++                        and native_patch[1].kind in ('correct','supplement')):
++                    turn=native_patch[1]
++                else:
++                    turn = await self.resolve(content, pending, key, context, history=history)
+                 if turn is None:
+                     return pending.model_copy(update={
+                         'questions': ['Tôi chưa đọc đủ phần thay đổi. Bạn hãy nói rõ một phần mỗi lượt nhé.'],
+@@ -779,6 +784,11 @@
+                 target.source_text = content if target.feature == 'PA-04' and 'content' in patch else raw
+                 if target.feature == 'PA-04' and getattr(target, 'memory', None) and 'content' in patch:
+                     target.memory.issues = []
++                    # These are derived validation results for the old missing
++                    # content. Recompute them from the merged data below;
++                    # retaining them keeps a valid supplement permanently stuck.
++                    target.missing_fields = []
++                    target.questions = []
+                 target.confirmation_prompt = None
+                 # Old relative dates are already anchored; only this turn's patch was resolved above.
+                 candidate = guard(interpretation, raw, state.analysis.reference_time, timezone,

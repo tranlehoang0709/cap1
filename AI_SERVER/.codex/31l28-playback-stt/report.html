@@ -1,0 +1,222 @@
+<html><meta charset="utf-8"><title>31L.28 playback/STT fix</title><style>body{font:15px system-ui;max-width:1200px;margin:32px}pre{white-space:pre-wrap}</style><h1>31L.28 - Playback recovery and STT hallucination fix</h1><pre>{
+  &quot;milestone&quot;: &quot;31L.28 - playback disconnect and STT fix&quot;,
+  &quot;status&quot;: &quot;IMPLEMENTED_DEPLOYED_TARGETED_AND_REAL_RUNTIME_PASS; PHYSICAL_FAILED_ACK_ACCEPTANCE_NOT_REPEATED&quot;,
+  &quot;playback&quot;: {
+    &quot;first_proven_failure&quot;: &quot;Matching device playback state failed was not supported by acknowledge; ValueError escaped and LAN handler closed1008.&quot;,
+    &quot;fix&quot;: &quot;RobotAudioOutput binds the existing AudioContext to the playback. A correctly bound failed ACK cancels that context, rejects completion evidence and ignores duplicate/retired ACKs. LAN handler awaits turn cleanup and reuses recover_failed_turn before reading the next request.&quot;,
+    &quot;guards_preserved&quot;: [
+      &quot;session/turn/playback identity checks&quot;,
+      &quot;malformed state/count remains protocol error&quot;,
+      &quot;failed count bounded by sent count plus one possibly in-flight packet&quot;,
+      &quot;complete still requires finished stream and matching count&quot;,
+      &quot;cancelled playback does not create receipt/evidence of success&quot;
+    ],
+    &quot;targeted_tests&quot;: &quot;20 PASS across new tests and narrow existing pacing/STT tests&quot;,
+    &quot;same_socket_runtime&quot;: {
+      &quot;status&quot;: &quot;PASS_REAL_SOCKET_FAILED_THEN_COMPLETE_SAME_SESSION_NOT_DEVICE_E2E&quot;,
+      &quot;server_session&quot;: &quot;f2dee843eada4adf85790ce5062fdd9f&quot;,
+      &quot;turns&quot;: [
+        {
+          &quot;turn_id&quot;: &quot;647887932969456bb1d1518b689d46b5&quot;,
+          &quot;terminal&quot;: &quot;cancelled&quot;,
+          &quot;received_frames&quot;: 3,
+          &quot;total_ms&quot;: 2331.1232999999447
+        },
+        {
+          &quot;turn_id&quot;: &quot;4fb2ee2a55d5467489b8691392304ee6&quot;,
+          &quot;terminal&quot;: &quot;complete&quot;,
+          &quot;received_frames&quot;: 34,
+          &quot;total_ms&quot;: 3116.634900000008
+        }
+      ],
+      &quot;heartbeat_accepted_after_recovery&quot;: true,
+      &quot;scope&quot;: &quot;Real STT/Gemma/TTS via current authenticated V9 server; playback ready/failed/complete ACKs simulated by client, not physical speaker proof.&quot;
+    }
+  },
+  &quot;stt&quot;: {
+    &quot;source&quot;: &quot;Original captured PCM16 mono16000Hz WAV,9.66seconds&quot;,
+    &quot;pcm_sha256&quot;: &quot;3cc52df60285d50cec600e394338c804b386250d01916a7cd4957b192db7c961&quot;,
+    &quot;evidence&quot;: &quot;RMS3379.76 passed the existing80 threshold. Silero retained7.92s, so energy or VAD alone did not reject this speech-containing sample. Existing adapter disabled optional word alignment/hallucination-silence handling.&quot;,
+    &quot;fix&quot;: &quot;Enable faster-whisper built-in word_timestamps and hallucination_silence_threshold using existing VAD2000ms/1000. Keep same model, beam5, languagevi, temperature defaults, VADfilter, condition_on_previous_text=False, input limits and30s timeout. No transcript blacklist, new classifier or model.&quot;,
+    &quot;paired_same_pcm&quot;: [
+      {
+        &quot;case&quot;: &quot;before&quot;,
+        &quot;decode_passes&quot;: [
+          {
+            &quot;raw_text&quot;: &quot; Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn&quot;,
+            &quot;no_speech_prob&quot;: 0.2100830078125
+          }
+        ],
+        &quot;segments&quot;: [
+          {
+            &quot;text&quot;: &quot; Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn&quot;,
+            &quot;start&quot;: 0.0,
+            &quot;end&quot;: 8.0
+          }
+        ],
+        &quot;ms&quot;: 477.7939000000515
+      },
+      {
+        &quot;case&quot;: &quot;after&quot;,
+        &quot;decode_passes&quot;: [
+          {
+            &quot;raw_text&quot;: &quot; Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn&quot;,
+            &quot;no_speech_prob&quot;: 0.2100830078125
+          },
+          {
+            &quot;raw_text&quot;: &quot; Nghe nhạc ngày mai từ 10h đến 11h sáng.&quot;,
+            &quot;no_speech_prob&quot;: 0.0963134765625
+          }
+        ],
+        &quot;segments&quot;: [
+          {
+            &quot;text&quot;: &quot; Nghe nhạc ngày mai từ 10h đến 11h sáng.&quot;,
+            &quot;start&quot;: 3.6,
+            &quot;end&quot;: 7.42
+          }
+        ],
+        &quot;ms&quot;: 547.4976000000424
+      }
+    ],
+    &quot;user_ground_truth&quot;: {
+      &quot;initial_report&quot;: &quot;User was quiet while waiting for the response, without TV/video.&quot;,
+      &quot;clarification&quot;: &quot;User explicitly confirmed that the immediately preceding utterance was listening to music tomorrow10-11AM.&quot;,
+      &quot;accepted_corrected_transcript&quot;: &quot;Nghe nhạc ngày mai từ 10h đến 11h sáng.&quot;
+    },
+    &quot;real_adapter_cases&quot;: [
+      {
+        &quot;case&quot;: &quot;incident&quot;,
+        &quot;text&quot;: &quot;Nghe nhạc ngày mai từ 10h đến 11h sáng.&quot;,
+        &quot;total_ms&quot;: 2013.1788999999571,
+        &quot;is_final&quot;: true,
+        &quot;criterion&quot;: &quot;Same aligned replay result through public adapter; human word accuracy not independently accepted&quot;
+      },
+      {
+        &quot;case&quot;: &quot;real_cancel_speech&quot;,
+        &quot;text&quot;: &quot;Hello? Tôi đợi ý rồi, đừng lưu bạn giáp này nữa.&quot;,
+        &quot;total_ms&quot;: 390.56689999983973,
+        &quot;is_final&quot;: true
+      },
+      {
+        &quot;case&quot;: &quot;real_clock_speech&quot;,
+        &quot;text&quot;: &quot;Hello? Lúc 8h đến 9h sáng&quot;,
+        &quot;total_ms&quot;: 269.17439999988346,
+        &quot;is_final&quot;: true
+      },
+      {
+        &quot;case&quot;: &quot;silence&quot;,
+        &quot;text&quot;: &quot;&quot;,
+        &quot;total_ms&quot;: 5.740600000081031,
+        &quot;is_final&quot;: true
+      },
+      {
+        &quot;case&quot;: &quot;noise&quot;,
+        &quot;text&quot;: &quot;&quot;,
+        &quot;total_ms&quot;: 12.23840000011478,
+        &quot;is_final&quot;: true
+      }
+    ],
+    &quot;latency&quot;: {
+      &quot;paired_before_ms&quot;: 477.7939000000515,
+      &quot;paired_after_ms&quot;: 547.4976000000424,
+      &quot;added_ms&quot;: 69.70369999999093,
+      &quot;scope&quot;: &quot;Single paired warm request on exact same PCM; not a universal throughput guarantee. Cold public-adapter run includes model startup.&quot;
+    }
+  },
+  &quot;runtime&quot;: {
+    &quot;processes&quot;: [
+      {
+        &quot;Port&quot;: 3000,
+        &quot;Pid&quot;: 5520,
+        &quot;StartedUtc&quot;: &quot;2026-12-11T04:35:29.1436870Z&quot;
+      },
+      {
+        &quot;Port&quot;: 8001,
+        &quot;Pid&quot;: 19484,
+        &quot;StartedUtc&quot;: &quot;2026-12-11T04:35:18.8313440Z&quot;
+      },
+      {
+        &quot;Port&quot;: 8002,
+        &quot;Pid&quot;: 19500,
+        &quot;StartedUtc&quot;: &quot;2026-12-11T04:58:35.1344610Z&quot;
+      },
+      {
+        &quot;Port&quot;: 8081,
+        &quot;Pid&quot;: 9236,
+        &quot;StartedUtc&quot;: &quot;2026-12-11T04:35:18.9608580Z&quot;
+      }
+    ],
+    &quot;ai_ready_http&quot;: 200,
+    &quot;ai_pid&quot;: 19500,
+    &quot;xiaozhi_session_ref&quot;: &quot;cb341a97b46b1912&quot;,
+    &quot;voice_admission&quot;: &quot;enabled/ready&quot;,
+    &quot;capture&quot;: &quot;Existing device-scoped official-live capture retained&quot;,
+    &quot;restarted&quot;: &quot;Only AI8002; Backend5520, Gemma19484, Gateway9236 unchanged&quot;
+  },
+  &quot;changes&quot;: [
+    {
+      &quot;file&quot;: &quot;AI_SERVER/app/api/lan_robot.py&quot;,
+      &quot;added&quot;: 3,
+      &quot;deleted&quot;: 2,
+      &quot;functions&quot;: [
+        {
+          &quot;name&quot;: &quot;robot&quot;,
+          &quot;line&quot;: 62
+        }
+      ],
+      &quot;sha256&quot;: &quot;1337b0f8aedeeea12d0fe9b4fae0f0178f9c1bc29dad2fe206276d7ff16434e7&quot;
+    },
+    {
+      &quot;file&quot;: &quot;AI_SERVER/app/services/robot_transport.py&quot;,
+      &quot;added&quot;: 14,
+      &quot;deleted&quot;: 0,
+      &quot;functions&quot;: [
+        {
+          &quot;name&quot;: &quot;__init__&quot;,
+          &quot;line&quot;: 167
+        },
+        {
+          &quot;name&quot;: &quot;start&quot;,
+          &quot;line&quot;: 228
+        },
+        {
+          &quot;name&quot;: &quot;acknowledge&quot;,
+          &quot;line&quot;: 375
+        }
+      ],
+      &quot;sha256&quot;: &quot;a309b77f2dad174ffe567440df5163bcb4bb848bad8a5034f6d2a74199e49076&quot;
+    },
+    {
+      &quot;file&quot;: &quot;AI_SERVER/app/clients/local/stt.py&quot;,
+      &quot;added&quot;: 2,
+      &quot;deleted&quot;: 1,
+      &quot;functions&quot;: [
+        {
+          &quot;name&quot;: &quot;_transcribe_sync&quot;,
+          &quot;line&quot;: 127
+        }
+      ],
+      &quot;sha256&quot;: &quot;d5e9870f038bba2a68c18bffe4e9b67d3ddc64241a18cc9b4c39ae812b7edc2f&quot;
+    },
+    {
+      &quot;file&quot;: &quot;AI_SERVER/tests/test_playback_stt_31l28.py&quot;,
+      &quot;added&quot;: 183,
+      &quot;deleted&quot;: 0,
+      &quot;category&quot;: &quot;test&quot;
+    }
+  ],
+  &quot;preserved&quot;: [
+    &quot;No firmware flash&quot;,
+    &quot;No model, schema or Conversation Profile change&quot;,
+    &quot;No Gemma optimizations changed&quot;,
+    &quot;No Backend/business workflow change&quot;,
+    &quot;No commit/push/reset&quot;,
+    &quot;No full regression/114test/105turn rerun&quot;
+  ],
+  &quot;remaining_limits&quot;: [
+    &quot;Physical spontaneous playback failure not deliberately triggered or accepted again; real socket client proves Server recovery.&quot;,
+    &quot;Firmware root cause of failed ACK remains unproven without UART/decode telemetry.&quot;,
+    &quot;STT can still misrecognize words; two existing speech replays preserve their previous imperfect transcript, not claimed fully corrected.&quot;,
+    &quot;Three pre-existing text-only safety XFAIL unchanged and not rerun for this narrow change.&quot;
+  ]
+}</pre></html>

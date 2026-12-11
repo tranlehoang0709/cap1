@@ -1,0 +1,37 @@
+[
+  {
+    "file": "AI_SERVER/app/clients/local/voice.py",
+    "identical_text_to_v9": true,
+    "sha256": "46fa988f27808dbf0cbbbdbfc74f3948e9d0ad0a203bab88aa88bc0063ccdcc5"
+  },
+  {
+    "file": "AI_SERVER/app/services/opus_codec.py",
+    "identical_text_to_v9": true,
+    "sha256": "008a0a944e654897f1c62b070cbe17b70c468f01bc7eea0176de47816936a0a3"
+  },
+  {
+    "file": "AI_SERVER/app/services/playback.py",
+    "identical_text_to_v9": true,
+    "sha256": "231323c8393c1af439c44b4f2dbd9a0ce5e2524d13942d9f93e6f14f0174f22a"
+  },
+  {
+    "file": "xiaozhi-esp32/main/audio/audio_service.cc",
+    "identical_text_to_v9": true,
+    "sha256": "0f5f5c3eb052d48c9f4c17bc439460627bbe14117fcd0f391979aba3365efeab"
+  },
+  {
+    "file": "xiaozhi-esp32/main/audio/audio_codec.cc",
+    "identical_text_to_v9": true,
+    "sha256": "963993addd13c030e1453cd9d4437c314a9b40a781712ef6eb67b6a7d00b8ae8"
+  },
+  {
+    "file": "xiaozhi-esp32/main/audio/codecs/no_audio_codec.cc",
+    "identical_text_to_v9": true,
+    "sha256": "200a4f53295f49d35cf2d38365610544f33afde3c01d665522c1ef73477ddfba"
+  },
+  {
+    "file": "xiaozhi-esp32/main/audio/i2s_tx_drain_fence.h",
+    "identical_text_to_v9": true,
+    "sha256": "c417bfc60d9a1238f5dad28f857eb1c9d05c8ed520db6f33a382f72a6cf31136"
+  }
+]

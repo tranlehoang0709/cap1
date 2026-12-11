@@ -1,0 +1,21 @@
+{
+  "status": "FLASH_AND_VERIFY_PASS",
+  "active_partition": "ota_0",
+  "written_offsets": [
+    "0x20000",
+    "0x800000"
+  ],
+  "whole_flash_erase": false,
+  "protected_0_to_0x20000_unchanged": true,
+  "protected_sha256": "24882cdbee8ded642839f2236037dfd97c300f322c087018bd6c004bca34cb65",
+  "artifact_hashes": {
+    "xiaozhi.bin": {
+      "bytes": 3433056,
+      "sha256": "c77dcfc2a25f9f42f239bea8e1fec16f99b6b7229e00f8e1583fc8ee5c38f343"
+    },
+    "generated_assets.bin": {
+      "bytes": 3550740,
+      "sha256": "f20e69ea026c3fc2acfacf2c0329f40c7ec39ad54ab9d7e2e2a135d739c6729b"
+    }
+  }
+}

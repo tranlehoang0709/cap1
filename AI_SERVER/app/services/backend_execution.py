@@ -221,7 +221,10 @@ class QuotaLLMAdapter:
                 raise BackendError(BackendCode.BINDING)
         elif request.turn_id in self._attempted:
             raise BackendError(BackendCode.DUPLICATE)
-        if not self.mock_only and (len(request.system_prompt.encode()) + len(request.transcript.encode())
+        # Local Provider owns template/token accounting and sliding history.
+        # Comparing UTF-8 bytes to reserved tokens here prevented that trimming
+        # from running, even when the real model context would fit.
+        if not self.mock_only and self.expected_provider_code != 'LOCAL' and (len(request.system_prompt.encode()) + len(request.transcript.encode())
                 + (len(json.dumps(request.tools).encode()) if request.tools else 0)
                 + sum(len(m.text.encode()) + sum(len(c.arguments.encode()) for c in m.tool_calls)
                       for m in request.history) + request.config.max_output_tokens > int(self.budget)):

@@ -1,0 +1,39 @@
+{
+  "level": "REAL_GEMMA_LOCAL_WORKFLOW; RAM test session, not physical device or Backend E2E",
+  "cases": [
+    {
+      "input": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "đọc sách vào 2026-12-07T13:00:00+07:00",
+            "kind": "cancel"
+          }
+        }
+      ],
+      "total_ms": 1608.542400000033,
+      "first_valid_output_ms": 1608.2128000000466,
+      "usage": "Usage(input_tokens=5677, output_tokens=50, total_tokens=5727)",
+      "pending_before": true,
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa hay hủy đề xuất?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "pending_after": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "WAITING_CONFIRMATION",
+        "pending_id": "pending-1",
+        "revision": "cc9ff64722b2e953c54d553e77ddcb399af8ab749968829b5c4d8e8b7612fb56"
+      },
+      "adapter_calls": [
+        "event.check_conflict"
+      ]
+    }
+  ]
+}

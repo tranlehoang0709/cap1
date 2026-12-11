@@ -1,0 +1,44 @@
+[
+  {
+    "object": "audio/codecs/no_audio_codec.cc.obj",
+    "section": ".text._ZN22NoAudioCodecSimplexPdm4ReadEPsi",
+    "old_sha256": "ce7cf81a6c0e57ed2e249f21136b97fc787420e6d15e28b3a2daecbfcfadfe83",
+    "new_sha256": "ce7cf81a6c0e57ed2e249f21136b97fc787420e6d15e28b3a2daecbfcfadfe83",
+    "identical": true
+  },
+  {
+    "object": "audio/codecs/no_audio_codec.cc.obj",
+    "section": ".text._ZN12NoAudioCodec5WriteEPKsi",
+    "old_sha256": "08afc61a7969443a53271f9220567cff042353f4cfd202b4c3d0188a2a72f056",
+    "new_sha256": "08afc61a7969443a53271f9220567cff042353f4cfd202b4c3d0188a2a72f056",
+    "identical": true
+  },
+  {
+    "object": "audio/codecs/no_audio_codec.cc.obj",
+    "section": ".text._ZN12NoAudioCodec4ReadEPsi",
+    "old_sha256": "065e6c98acab94786b05b519ad7ba2c3f9b32a8d1910135e616e3583b5e1d3e6",
+    "new_sha256": "065e6c98acab94786b05b519ad7ba2c3f9b32a8d1910135e616e3583b5e1d3e6",
+    "identical": true
+  },
+  {
+    "object": "audio/audio_codec.cc.obj",
+    "section": ".text._ZN10AudioCodec10OutputDataERSt6vectorIsSaIsEE",
+    "old_sha256": "6d5af7e70ec949d5d96c76485afa7b26ea299c0bfd35db1f10a4919f5d2e5996",
+    "new_sha256": "6d5af7e70ec949d5d96c76485afa7b26ea299c0bfd35db1f10a4919f5d2e5996",
+    "identical": true
+  },
+  {
+    "object": "audio/audio_codec.cc.obj",
+    "section": ".text._ZN10AudioCodec17OutputDataCheckedERSt6vectorIsSaIsEE",
+    "old_sha256": "613a24730216ddd12e8097a5d33699cee61db01c7d13b61289ad17901c1f7f25",
+    "new_sha256": "613a24730216ddd12e8097a5d33699cee61db01c7d13b61289ad17901c1f7f25",
+    "identical": true
+  },
+  {
+    "object": "audio/audio_codec.cc.obj",
+    "section": ".text._ZN10AudioCodec9InputDataERSt6vectorIsSaIsEE",
+    "old_sha256": "2e9bf1aada99075f83562581315a6c55d416dfcfd308d306011849d069817901",
+    "new_sha256": "2e9bf1aada99075f83562581315a6c55d416dfcfd308d306011849d069817901",
+    "identical": true
+  }
+]

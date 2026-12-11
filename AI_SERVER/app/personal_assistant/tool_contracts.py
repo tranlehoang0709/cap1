@@ -42,11 +42,17 @@ class TaskQueryArgs(StrictModel):
     priority: Literal['LOW','MEDIUM','HIGH'] | None = None
     reference: str | None = Field(default=None, min_length=1, max_length=500)
     task_id: str | None = Field(default=None, pattern=r'^[1-9]\d{0,18}$')
+    start_at: str | None = Field(default=None, max_length=64, pattern=r'.+T.+(?:Z|[+-]\d{2}:\d{2})$')
+    end_at: str | None = Field(default=None, max_length=64, pattern=r'.+T.+(?:Z|[+-]\d{2}:\d{2})$')
+    start_time: str | None = Field(default=None, pattern=r'^(?:[01]\d|2[0-3]):[0-5]\d$')
+    session_number: int | None = Field(default=None,ge=1,le=365)
 
     @model_validator(mode='after')
     def single_selector(self):
         if self.reference is not None and self.task_id is not None:
             raise ValueError('Task query accepts one selector')
+        if any((self.start_at,self.end_at,self.start_time,self.session_number)) and self.reference is None:
+            raise ValueError('Temporal task lookup requires a task name')
         return self
 
 
@@ -142,7 +148,7 @@ class PlanChanges(EventChanges):
 
 
 class TaskChanges(EventChanges):
-    transition: Literal["complete", "reopen", "cancel", "delete"] | None = None
+    transition: Literal["complete", "not_completed", "reopen", "cancel", "delete"] | None = None
     deadline: Deadline | None = None
     priority: Literal['low', 'medium', 'high', 'urgent'] | None = None
 
@@ -361,6 +367,7 @@ class TaskReadRecord(RecordOutput):
     parent_task_id: str | None = None
     parent_task_title: str | None = None
     due_at: str | None = None
+    daily_outcome: Literal['completed','not_completed'] | None = None
     version: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
     priority: Literal['LOW','MEDIUM','HIGH'] | None = None
     progress_percent: int | None = Field(default=None, ge=0, le=100)

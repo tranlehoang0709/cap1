@@ -1,0 +1,454 @@
+[
+  {
+    "turn": "910d7fade7e28d19",
+    "tool": "event_update_proposal",
+    "transcript": "Đỡ trên lịch hợp đoán ngày mai thành Học Triến Anh.",
+    "arguments": {
+      "changes": {
+        "title": "Học Triển Anh"
+      },
+      "target_selector": {
+        "date_text": "ngày mai",
+        "time_text": "13 giờ"
+      }
+    },
+    "error_type": "UnderstandingError",
+    "error": "ungrounded_time"
+  },
+  {
+    "turn": "76c864c58c8c1b53",
+    "tool": "event_update_proposal",
+    "transcript": "tôi muốn đổi lịch học đoán, đổi tên lịch học đoán ngày mai thành tên lịch học tiếng Anh.",
+    "arguments": {
+      "changes": {
+        "title": "Học Tiếng Anh"
+      },
+      "target_selector": {
+        "date_text": "ngày mai",
+        "time_text": "13 giờ"
+      }
+    },
+    "analysis": {
+      "scope": "pa",
+      "operations": [
+        {
+          "id": "op1",
+          "intent": "tôi muốn đổi lịch học đoán, đổi tên lịch học đoán ngày mai thành tên lịch học tiếng Anh.",
+          "feature": "PA-01",
+          "action": "update",
+          "source_text": "tôi muốn đổi lịch học đoán, đổi tên lịch học đoán ngày mai thành tên lịch học tiếng Anh.",
+          "entities": {
+            "title": null,
+            "content": null,
+            "goal": null,
+            "start": null,
+            "end": null,
+            "deadline": null,
+            "duration_minutes": null,
+            "deadline_warning_minutes": null,
+            "deadline_warning_enabled": null,
+            "reminder_action": null,
+            "reminder_offset_minutes": null,
+            "priority": null,
+            "recurrence": null,
+            "category": null,
+            "sessions_per_week": null,
+            "session_count": null,
+            "preferred_period": null,
+            "habit_period": null,
+            "habit_time": null,
+            "habit_frequency": null,
+            "habit_recurrence": null,
+            "status": null,
+            "target_query": null,
+            "reschedule_requested": false
+          },
+          "memory": null,
+          "calendar_update": {
+            "intent": "calendar.update",
+            "entities": {
+              "reference_text": null
+            },
+            "target_selector": {
+              "title": null,
+              "date_text": "ngày mai",
+              "time_text": null
+            },
+            "changes": {
+              "title": "học tiếng Anh"
+            },
+            "ambiguities": [],
+            "evidence": []
+          },
+          "calendar_delete": null,
+          "planning": null,
+          "depends_on": [],
+          "missing_fields": [
+            "target_query"
+          ],
+          "questions": [
+            "Bạn muốn thao tác với mục nào?"
+          ],
+          "target_resolution": "lookup_required",
+          "confirmation_required": true,
+          "confirmation_prompt": "Bạn có đồng ý với yêu cầu: tôi muốn đổi lịch học đoán, đổi tên lịch học đoán ngày mai thành tên lịch học tiếng Anh?",
+          "constraints": [
+            "check_conflicts_in_backend",
+            "never_overwrite_existing_events"
+          ],
+          "state": "missing_information"
+        }
+      ],
+      "unhandled": [],
+      "schema_version": "1.0",
+      "mode": "analysis_only",
+      "raw_input": "tôi muốn đổi lịch học đoán, đổi tên lịch học đoán ngày mai thành tên lịch học tiếng Anh.",
+      "reference_time": "2026-12-12T03:48:17.700682+07:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "model": "gpt-6-luna",
+      "executed": false
+    }
+  },
+  {
+    "turn": "a13b25c9c497eb41",
+    "tool": "plan_create_proposal",
+    "transcript": "Tạo lên học đàn guitar vào thứ 2 hàng tuần từ ngày 11 tháng 10 năm 2027 lúc 7 giờ tối đến 8 giờ tối tóm cộng 10 buổi.",
+    "arguments": {
+      "goal": "học đàn guitar",
+      "planning": {
+        "planning_type": "weekly",
+        "required_period": "EVENING",
+        "required_period_evidence": "thứ 2 hàng tuần"
+      },
+      "session_count": 10,
+      "start": "11 tháng 10 năm 2027",
+      "target_query": "học đàn guitar"
+    },
+    "error_type": "UnderstandingError",
+    "error": "ungrounded_required_period"
+  },
+  {
+    "turn": "fb4df8e42254a097",
+    "tool": "event_delete_proposal",
+    "transcript": "Đỗ riêng buổi tập đàn guitar vào ngày 11 tháng 10, năm 2027, lúc",
+    "arguments": {
+      "occurrence_scope": "single",
+      "target_selector": {
+        "date_text": "11 tháng 10 năm 2027",
+        "time_text": "19:00:00",
+        "title": "Đàn guitar"
+      }
+    },
+    "error_type": "UnderstandingError",
+    "error": "unclear_calendar_delete_action"
+  },
+  {
+    "turn": "ee59c33386b3e1dd",
+    "tool": "event_delete_proposal",
+    "transcript": "Đối riêng buổi tập đàn guitar vào ngày 11 tháng 1 năm 2027 lúc 7 giờ đến 8 giờ tối",
+    "arguments": {
+      "occurrence_scope": "single",
+      "target_selector": {
+        "date_text": "11 tháng 1 năm 2027",
+        "time_text": "19:00:00",
+        "title": "Đàn guitar"
+      }
+    },
+    "error_type": "UnderstandingError",
+    "error": "unclear_calendar_delete_action"
+  },
+  {
+    "turn": "58fcd155c004500e",
+    "tool": "memory_create_proposal",
+    "transcript": "Nhúp tàu đi nhớ, tàu rất thích tập thể dục.",
+    "arguments": {
+      "category": "personal_information",
+      "content": "Nhúp tàu thích tập thể dục.",
+      "query": "Nhúp tàu"
+    },
+    "analysis": {
+      "scope": "pa",
+      "operations": [
+        {
+          "id": "op1",
+          "intent": "Nhúp tàu đi nhớ, tàu rất thích tập thể dục.",
+          "feature": "PA-04",
+          "action": "create",
+          "source_text": "Nhúp tàu đi nhớ, tàu rất thích tập thể dục.",
+          "entities": {
+            "title": null,
+            "content": "Nhúp tàu đi nhớ, tàu rất thích tập thể dục",
+            "goal": null,
+            "start": null,
+            "end": null,
+            "deadline": null,
+            "duration_minutes": null,
+            "deadline_warning_minutes": null,
+            "deadline_warning_enabled": null,
+            "reminder_action": null,
+            "reminder_offset_minutes": null,
+            "priority": null,
+            "recurrence": null,
+            "category": "personal_information",
+            "sessions_per_week": null,
+            "session_count": null,
+            "preferred_period": null,
+            "habit_period": null,
+            "habit_time": null,
+            "habit_frequency": null,
+            "habit_recurrence": null,
+            "status": null,
+            "target_query": null,
+            "reschedule_requested": false
+          },
+          "memory": {
+            "interaction": "save_request",
+            "query_fields": [],
+            "prohibited_categories": [],
+            "issues": [],
+            "original_text": "Nhúp tàu đi nhớ, tàu rất thích tập thể dục.",
+            "summary": null,
+            "storage_policy": "CONSENT_REQUIRED",
+            "requires_clarification": false,
+            "first_person_subject_evidence": null
+          },
+          "calendar_update": null,
+          "calendar_delete": null,
+          "planning": null,
+          "depends_on": [],
+          "missing_fields": [],
+          "questions": [],
+          "target_resolution": "not_needed",
+          "confirmation_required": true,
+          "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Nhúp tàu đi nhớ, tàu rất thích tập thể dục?",
+          "constraints": [],
+          "state": "awaiting_confirmation"
+        }
+      ],
+      "unhandled": [],
+      "schema_version": "1.0",
+      "mode": "analysis_only",
+      "raw_input": "Nhúp tàu đi nhớ, tàu rất thích tập thể dục.",
+      "reference_time": "2026-12-12T03:48:17.871025+07:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "model": "gpt-6-luna",
+      "executed": false
+    }
+  },
+  {
+    "turn": "409067071be5492e",
+    "tool": "memory_create_proposal",
+    "transcript": "Gì nhớ giúp tôi là tôi thích tập thể dụng",
+    "arguments": {
+      "category": "preference",
+      "content": "Tôi thích tập thể dục",
+      "query": "Tôi"
+    },
+    "error_type": "UnderstandingError",
+    "error": "ungrounded_native_value"
+  },
+  {
+    "turn": "df8b51e26c6c834a",
+    "tool": "memory_create_proposal",
+    "transcript": "Gì nhớ cho tôi là tôi thích đập thể dục.",
+    "arguments": {
+      "category": "preference",
+      "content": "Tôi thích tập thể dục",
+      "query": "Tôi"
+    },
+    "analysis": {
+      "scope": "pa",
+      "operations": [
+        {
+          "id": "op1",
+          "intent": "Gì nhớ cho tôi là tôi thích đập thể dục.",
+          "feature": "PA-04",
+          "action": "create",
+          "source_text": "Gì nhớ cho tôi là tôi thích đập thể dục.",
+          "entities": {
+            "title": null,
+            "content": "tôi thích đập thể dục",
+            "goal": null,
+            "start": null,
+            "end": null,
+            "deadline": null,
+            "duration_minutes": null,
+            "deadline_warning_minutes": null,
+            "deadline_warning_enabled": null,
+            "reminder_action": null,
+            "reminder_offset_minutes": null,
+            "priority": null,
+            "recurrence": null,
+            "category": "preference",
+            "sessions_per_week": null,
+            "session_count": null,
+            "preferred_period": null,
+            "habit_period": null,
+            "habit_time": null,
+            "habit_frequency": null,
+            "habit_recurrence": null,
+            "status": null,
+            "target_query": null,
+            "reschedule_requested": false
+          },
+          "memory": {
+            "interaction": "save_request",
+            "query_fields": [],
+            "prohibited_categories": [],
+            "issues": [],
+            "original_text": "Gì nhớ cho tôi là tôi thích đập thể dục.",
+            "summary": null,
+            "storage_policy": "CONSENT_REQUIRED",
+            "requires_clarification": false,
+            "first_person_subject_evidence": null
+          },
+          "calendar_update": null,
+          "calendar_delete": null,
+          "planning": null,
+          "depends_on": [],
+          "missing_fields": [],
+          "questions": [],
+          "target_resolution": "not_needed",
+          "confirmation_required": true,
+          "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Gì nhớ cho tôi là tôi thích đập thể dục?",
+          "constraints": [],
+          "state": "awaiting_confirmation"
+        }
+      ],
+      "unhandled": [],
+      "schema_version": "1.0",
+      "mode": "analysis_only",
+      "raw_input": "Gì nhớ cho tôi là tôi thích đập thể dục.",
+      "reference_time": "2026-12-12T03:48:17.951009+07:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "model": "gpt-6-luna",
+      "executed": false
+    }
+  },
+  {
+    "turn": "0682fd8d94a51768",
+    "tool": "memory_create_proposal",
+    "transcript": "Gì nhớ, tao ra khách tập hay dục",
+    "arguments": {
+      "category": "habit",
+      "content": "Ra khách tập thể dục",
+      "query": "Tôi"
+    },
+    "error_type": "UnderstandingError",
+    "error": "ungrounded_native_value"
+  },
+  {
+    "turn": "a3985d26ca486c82",
+    "tool": "plan_create_proposal",
+    "transcript": "Lập kế hoạch ồn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 Đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+    "arguments": {
+      "deadline": "25 tháng 2 năm 2027",
+      "duration_minutes": 60,
+      "end": "25 tháng 2 năm 2027",
+      "goal": "Ôn thi chứng chỉ của quốc gục làu",
+      "period_text": "từ ngày 10 tháng 2 năm 2027",
+      "planning": {
+        "planning_type": "date_range",
+        "required_period": "EVENING",
+        "required_period_evidence": "ưu tiên buổi tối"
+      },
+      "session_count": 6,
+      "start": "10 tháng 2 năm 2027",
+      "target_query": "Ôn thi chứng chỉ của quốc gục làu",
+      "title": "Ôn thi chứng chỉ quốc gục làu"
+    },
+    "analysis": {
+      "scope": "pa",
+      "operations": [
+        {
+          "id": "op1",
+          "intent": "Lập kế hoạch ồn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 Đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+          "feature": "PA-06",
+          "action": "create",
+          "source_text": "Lập kế hoạch ồn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 Đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+          "entities": {
+            "title": "ồn thi chứng chỉ của quốc gục làu",
+            "content": null,
+            "goal": "ồn thi chứng chỉ của quốc gục làu",
+            "start": {
+              "raw": "10 tháng 2 năm 2027",
+              "date": "2027-02-10",
+              "time": null
+            },
+            "end": {
+              "raw": "25 tháng 2 năm 2027",
+              "date": "2027-02-25",
+              "time": null
+            },
+            "deadline": null,
+            "duration_minutes": 60,
+            "deadline_warning_minutes": null,
+            "deadline_warning_enabled": null,
+            "reminder_action": null,
+            "reminder_offset_minutes": null,
+            "priority": null,
+            "recurrence": null,
+            "category": null,
+            "sessions_per_week": null,
+            "session_count": 6,
+            "preferred_period": "EVENING",
+            "habit_period": null,
+            "habit_time": null,
+            "habit_frequency": null,
+            "habit_recurrence": null,
+            "status": null,
+            "target_query": null,
+            "reschedule_requested": false
+          },
+          "memory": null,
+          "calendar_update": null,
+          "calendar_delete": null,
+          "planning": {
+            "planning_type": "date_range"
+          },
+          "depends_on": [],
+          "missing_fields": [],
+          "questions": [],
+          "target_resolution": "not_needed",
+          "confirmation_required": true,
+          "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch ồn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 Đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối?",
+          "constraints": [
+            "preserve_existing_schedule"
+          ],
+          "state": "awaiting_confirmation"
+        }
+      ],
+      "unhandled": [],
+      "schema_version": "1.0",
+      "mode": "analysis_only",
+      "raw_input": "Lập kế hoạch ồn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 Đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+      "reference_time": "2026-12-12T03:48:18.033547+07:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "model": "gpt-6-luna",
+      "executed": false
+    }
+  },
+  {
+    "turn": "23aa38e4a4b570fa",
+    "tool": "plan_create_proposal",
+    "transcript": "Lập kế hoạch ồn thi chứng chỉ của cực cờ lào từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027 Tổng cộng 6 buổi mỗi buổi 1 tiếng. U tiên buổi tối",
+    "arguments": {
+      "deadline": "25 tháng 2 năm 2027",
+      "duration_minutes": 60,
+      "end": "25 tháng 2 năm 2027",
+      "goal": "Ôn thi chứng chỉ của cực cờ lào",
+      "period_text": "từ ngày 10 tháng 2 năm 2027",
+      "planning": {
+        "planning_type": "date_range",
+        "required_period": "EVENING",
+        "required_period_evidence": "Ưu tiên buổi tối"
+      },
+      "session_count": 6,
+      "start": "10 tháng 2 năm 2027",
+      "target_query": "Ôn thi chứng chỉ của cực cờ lào",
+      "title": "Ôn thi chứng chỉ cực cờ lào"
+    },
+    "error_type": "UnderstandingError",
+    "error": "ungrounded_required_period"
+  }
+]

@@ -1,0 +1,389 @@
+[
+  {
+    "file": "AI_SERVER/app/api/lan_robot.py",
+    "category": "production",
+    "added": 42,
+    "deleted": 15,
+    "changed_lines": [
+      [
+        89,
+        89
+      ],
+      [
+        212,
+        223
+      ],
+      [
+        225,
+        228
+      ],
+      [
+        239,
+        241
+      ],
+      [
+        243,
+        243
+      ],
+      [
+        281,
+        283
+      ],
+      [
+        297,
+        312
+      ],
+      [
+        402,
+        404
+      ]
+    ],
+    "functions": [
+      {
+        "function": "robot",
+        "line": 62
+      },
+      {
+        "function": "record_heartbeat",
+        "line": 212
+      }
+    ],
+    "sha256": "e1239ef453ae7b3eb77865417e33ade153e10a8a0d2d261c2236220def22d906"
+  },
+  {
+    "file": "AI_SERVER/app/clients/backend.py",
+    "category": "production",
+    "added": 9,
+    "deleted": 1,
+    "changed_lines": [
+      [
+        40,
+        47
+      ],
+      [
+        139,
+        139
+      ]
+    ],
+    "functions": [
+      {
+        "function": "transient",
+        "line": 42
+      },
+      {
+        "function": "_post",
+        "line": 116
+      },
+      {
+        "function": "exchange",
+        "line": 123
+      }
+    ],
+    "sha256": "093abb37dc2f598197c6a3be69b83f91eabd1e3233a7d8af64789820507787bd"
+  },
+  {
+    "file": "AI_SERVER/app/clients/local/llama.py",
+    "category": "production",
+    "added": 32,
+    "deleted": 1,
+    "changed_lines": [
+      [
+        186,
+        217
+      ]
+    ],
+    "functions": [
+      {
+        "function": "stream",
+        "line": 117
+      }
+    ],
+    "sha256": "7b445ab60d50189cfb4bf758d67e2350ed9aa0d1a3b9631c9c3028c13ce7884d"
+  },
+  {
+    "file": "AI_SERVER/app/personal_assistant/dialogue.py",
+    "category": "production",
+    "added": 0,
+    "deleted": 3,
+    "changed_lines": [
+      [
+        584,
+        584
+      ]
+    ],
+    "functions": [
+      {
+        "function": "turn",
+        "line": 571
+      }
+    ],
+    "sha256": "deffbfe1069c84d0fa778ee61bfa5392dbd7c070a7a8248b63128a74efefec2b"
+  },
+  {
+    "file": "AI_SERVER/app/services/calendar_voice.py",
+    "category": "production",
+    "added": 17,
+    "deleted": 3,
+    "changed_lines": [
+      [
+        2771,
+        2772
+      ],
+      [
+        3329,
+        3336
+      ],
+      [
+        3338,
+        3338
+      ],
+      [
+        4157,
+        4162
+      ]
+    ],
+    "functions": [
+      {
+        "function": "continue_task_creation",
+        "line": 2684
+      },
+      {
+        "function": "stop_draft",
+        "line": 3320
+      },
+      {
+        "function": "_handle",
+        "line": 3921
+      }
+    ],
+    "sha256": "544411feada5bdd36cd969b3d585a6ffa43240f04513326327d754effef09099"
+  },
+  {
+    "file": "AI_SERVER/app/services/device_auth.py",
+    "category": "production",
+    "added": 6,
+    "deleted": 4,
+    "changed_lines": [
+      [
+        65,
+        67
+      ],
+      [
+        115,
+        117
+      ]
+    ],
+    "functions": [
+      {
+        "function": "resolve",
+        "line": 55
+      },
+      {
+        "function": "heartbeat_received",
+        "line": 97
+      }
+    ],
+    "sha256": "2ae322345e3dac42d6bcab31e04d10e23ce41eec3a589df0f7670a18f852876e"
+  },
+  {
+    "file": "AI_SERVER/app/services/live_local.py",
+    "category": "production",
+    "added": 17,
+    "deleted": 6,
+    "changed_lines": [
+      [
+        1230,
+        1240
+      ],
+      [
+        1267,
+        1272
+      ]
+    ],
+    "functions": [
+      {
+        "function": "handle_local_voice_transcript",
+        "line": 171
+      },
+      {
+        "function": "apply_native_pending",
+        "line": 1252
+      }
+    ],
+    "sha256": "6dcc1d8b99b1858097f0bc5e49b966857d0ca939e5dfa6b9cc1dbc3f54b9d1c8"
+  },
+  {
+    "file": "AI_SERVER/tests/test_exact_context_31l28.py",
+    "category": "test",
+    "added": 43,
+    "deleted": 0,
+    "changed_lines": [
+      [
+        1,
+        43
+      ]
+    ],
+    "functions": [
+      {
+        "function": "test_exact_token_check_preserves_catalog_pending_and_fixed_budget",
+        "line": 12
+      },
+      {
+        "function": "response",
+        "line": 14
+      },
+      {
+        "function": "run",
+        "line": 27
+      }
+    ],
+    "sha256": "ea39ab34bc4190011c1a04e595868af8acaedb06356076a5e053dfb8e60eba04"
+  },
+  {
+    "file": "AI_SERVER/tests/test_lan_bootstrap.py",
+    "category": "test",
+    "added": 6,
+    "deleted": 3,
+    "changed_lines": [
+      [
+        306,
+        306
+      ],
+      [
+        313,
+        317
+      ]
+    ],
+    "functions": [
+      {
+        "function": "test_quiet_authenticated_peer_stays_connected_and_disconnect_releases_capacity",
+        "line": 306
+      }
+    ],
+    "sha256": "fb12aaaf1aae6abe5a05d5f41c24271ac942e833221c29331bbd41695b35f0a5"
+  },
+  {
+    "file": "AI_SERVER/tests/test_pa_dialogue.py",
+    "category": "test",
+    "added": 4,
+    "deleted": 4,
+    "changed_lines": [
+      [
+        241,
+        241
+      ],
+      [
+        248,
+        250
+      ]
+    ],
+    "functions": [
+      {
+        "function": "test_relative_dates_remain_anchored_and_resource_budget_is_enforced",
+        "line": 239
+      },
+      {
+        "function": "run",
+        "line": 240
+      }
+    ],
+    "sha256": "9a6d1bc6ff8dea180666b38cab8b3e18f4d457f5bc1825e0e2105dcc5a038b4a"
+  },
+  {
+    "file": "AI_SERVER/tests/test_stability_31l28.py",
+    "category": "test",
+    "added": 173,
+    "deleted": 0,
+    "changed_lines": [
+      [
+        1,
+        173
+      ]
+    ],
+    "functions": [
+      {
+        "function": "test_transient_heartbeat_keeps_same_socket_then_recovers",
+        "line": 22
+      },
+      {
+        "function": "test_idle_over_45_seconds_processing_does_not_close_valid_socket",
+        "line": 35
+      },
+      {
+        "function": "test_natural_cancel_collecting_draft_clears_state_without_business_mutation",
+        "line": 56
+      },
+      {
+        "function": "test_cancelled_chain_and_clarification_cannot_resurrect_draft",
+        "line": 80
+      },
+      {
+        "function": "test_draft_over_100_turns_keeps_revision_and_can_cancel",
+        "line": 98
+      },
+      {
+        "function": "test_transient_config_refresh_rejects_only_turn_not_authenticated_session",
+        "line": 113
+      },
+      {
+        "function": "test_slow_heartbeat_does_not_block_turn_admission",
+        "line": 129
+      },
+      {
+        "function": "test_cancelled_draft_does_not_return_after_disconnect_or_new_session",
+        "line": 151
+      },
+      {
+        "function": "test_cancel_cannot_discard_inflight_or_uncertain_execution",
+        "line": 166
+      },
+      {
+        "function": "wait",
+        "line": 40
+      },
+      {
+        "function": "run",
+        "line": 57
+      },
+      {
+        "function": "run",
+        "line": 81
+      },
+      {
+        "function": "run",
+        "line": 100
+      },
+      {
+        "function": "slow",
+        "line": 134
+      },
+      {
+        "function": "run",
+        "line": 152
+      },
+      {
+        "function": "run",
+        "line": 167
+      }
+    ],
+    "sha256": "230e315799c5775b573d14b44578a7b21a1e779593871c0787b3743ba8d06d52"
+  },
+  {
+    "file": "xiaozhi-esp32/main/application.cc",
+    "category": "production",
+    "added": 2,
+    "deleted": 3,
+    "changed_lines": [
+      [
+        378,
+        378
+      ],
+      [
+        381,
+        381
+      ]
+    ],
+    "functions": [],
+    "sha256": "ab9927cdf40a90a074a75b11c79becb6c2f7645a1b1f5ac925c8cc1083a3d31c"
+  }
+]

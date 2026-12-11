@@ -1,0 +1,3755 @@
+{
+  "started_at": "2026-12-10T05:10:57.450003+00:00",
+  "source": "cap1/tichhopv9",
+  "level": "REAL_GEMMA_WORKFLOW_BACKEND_MYSQL; synthetic approved fixture consent; NOT Xiaozhi voice E2E",
+  "turns": [
+    {
+      "id": "FULL",
+      "input": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+      "context_user_history": [],
+      "draft_before": null,
+      "fixture_confirmation": false,
+      "mysql_before": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [],
+        "tasks": [],
+        "events": []
+      },
+      "inference_count": 1,
+      "pending_snapshot": null,
+      "ttft_ms": 613.53,
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4837, output_tokens=114, total_tokens=4951)",
+      "gemma_ms": 2373.05,
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 45,
+            "goal": "luyện giao tiếp tiếng Anh",
+            "period_text": "từ ngày 18/01/2027 đến ngày 22/01/2027",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "session_count": 3,
+            "target_query": "PA06"
+          }
+        }
+      ],
+      "normalized": [
+        {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+              "entities": {
+                "title": "PA06",
+                "content": null,
+                "goal": "luyện giao tiếp tiếng Anh",
+                "start": {
+                  "raw": "ngày 18/01/2027",
+                  "date": "2027-01-18",
+                  "time": null
+                },
+                "end": {
+                  "raw": "ngày 22/01/2027",
+                  "date": "2027-01-22",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": 45,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 3,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range",
+                "required_period": "AFTERNOON",
+                "required_period_evidence": "chỉ buổi chiều"
+              },
+              "depends_on": [],
+              "missing_fields": [],
+              "questions": [],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "awaiting_confirmation"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+          "reference_time": "2026-12-10T12:11:00.480259+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        }
+      ],
+      "grounding_validation_ms": 23.735800000395102,
+      "backend": [
+        {
+          "method": "POST",
+          "path": "/internal/devices/personal-memory",
+          "status": 200,
+          "input": {
+            "deviceUid": "sd2-chIbX1ynCZf_yV1Y",
+            "credential": "[REDACTED]",
+            "expectedOwner": "2"
+          },
+          "output": {
+            "saved": false,
+            "name": "Hoàng",
+            "residence": "Đà Nẵng",
+            "items": [
+              {
+                "key": "preference.item.b3165e5df2e309ba",
+                "value": "uống cà phê đen",
+                "id": "151",
+                "updated_at": "2026-12-09T10:03:34.000Z"
+              },
+              {
+                "key": "habit.item.4534f30ca70ea44e",
+                "value": "thiền lúc 6 giờ sáng hằng ngày",
+                "id": "15",
+                "updated_at": "2026-12-09T05:44:38.000Z"
+              },
+              {
+                "key": "preference.item.86fe160bb9d3c34e",
+                "value": "uống trà matcha",
+                "id": "10",
+                "updated_at": "2026-12-09T04:56:24.000Z"
+              },
+              {
+                "key": "habit.item.d9661062f1517a6f",
+                "value": "thức dậy lúc 6 giờ sáng",
+                "id": "9",
+                "updated_at": "2026-12-04T05:54:47.000Z"
+              },
+              {
+                "key": "preference.item.5cd08d71bc824f7f",
+                "value": "chơi Cầu Lâm",
+                "id": "8",
+                "updated_at": "2026-12-04T05:40:31.000Z"
+              },
+              {
+                "key": "profile.name",
+                "value": "Hoàng",
+                "id": "2",
+                "updated_at": "2026-11-29T18:22:53.000Z"
+              },
+              {
+                "key": "habit.item.0e9be2a4e9cc2d95",
+                "value": "uống cà phê vào mẫu sáng",
+                "id": "7",
+                "updated_at": "2026-11-27T13:04:55.000Z"
+              },
+              {
+                "key": "preference.item.8d23ad3a34e63b7b",
+                "value": "uống cà phê",
+                "id": "6",
+                "updated_at": "2026-11-27T12:39:20.000Z"
+              },
+              {
+                "key": "habit.item.e957285fb45f15cd",
+                "value": "đọc sách PA04 runtime 20261127",
+                "id": "4",
+                "updated_at": "2026-11-27T11:28:16.000Z"
+              },
+              {
+                "key": "preference.item.cdaeecdfc93b35df",
+                "value": "uống trà xanh PA04 runtime 20261127",
+                "id": "3",
+                "updated_at": "2026-11-27T11:28:16.000Z"
+              },
+              {
+                "key": "profile.residence",
+                "value": "Đà Nẵng",
+                "id": "1",
+                "updated_at": "2026-11-20T11:16:16.000Z"
+              }
+            ],
+            "habitMetadata": {
+              "habit.item.4534f30ca70ea44e": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.d9661062f1517a6f": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.0e9be2a4e9cc2d95": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.e957285fb45f15cd": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              }
+            }
+          },
+          "ms": 14.58
+        },
+        {
+          "method": "POST",
+          "path": "/auth/tool-delegations/device",
+          "status": 200,
+          "input": {
+            "device_uid": "sd2-chIbX1ynCZf_yV1Y",
+            "credential": "[REDACTED]",
+            "session_id": "7459c6fdf923485183c5fb261238ac8b",
+            "proof_nonce": "[REDACTED]",
+            "scope": "schedule.query",
+            "expected_owner": "2"
+          },
+          "output": {
+            "delegation_token": "[REDACTED]",
+            "token_type": "Bearer",
+            "expires_in": 60,
+            "scope": "schedule.query",
+            "session_id": "7459c6fdf923485183c5fb261238ac8b",
+            "device_id": "3"
+          },
+          "ms": 2.43
+        },
+        {
+          "method": "GET",
+          "path": "/internal/tool-execution/planning-context",
+          "status": 200,
+          "input": null,
+          "output": {
+            "events": [
+              {
+                "id": "23",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2007-03-10T12:00:00.000Z",
+                "ends_at": "2007-03-10T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "13",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-11-27T00:00:00.000Z",
+                "ends_at": "2026-11-27T01:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": "2026-11-25T18:47:17.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "14",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-11-27T02:00:00.000Z",
+                "ends_at": "2026-11-27T03:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": "2026-12-01T21:00:45.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "15",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-11-27T06:00:00.000Z",
+                "ends_at": "2026-11-27T08:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": "2026-12-01T21:00:45.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "16",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-11-28T00:00:00.000Z",
+                "ends_at": "2026-11-28T01:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": "2026-12-01T21:00:45.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "17",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-01T00:00:00.000Z",
+                "ends_at": "2026-12-01T01:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": "2026-12-01T21:00:45.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "18",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-02T12:00:00.000Z",
+                "ends_at": "2026-12-02T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "20",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-05T02:00:00.000Z",
+                "ends_at": "2026-12-05T03:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "19",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-05T12:00:00.000Z",
+                "ends_at": "2026-12-05T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "cancelled",
+                "deleted_at": "2026-12-04T02:44:24.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "640",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-09T23:00:00.000Z",
+                "ends_at": "2026-12-10T00:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "639",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-10T00:00:00.000Z",
+                "ends_at": "2026-12-10T01:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "27",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-10T06:00:00.000Z",
+                "ends_at": "2026-12-10T07:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "26",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-10T10:00:00.000Z",
+                "ends_at": "2026-12-10T11:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "25",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-10T12:00:00.000Z",
+                "ends_at": "2026-12-10T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "641",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-01-10T12:00:00.000Z",
+                "ends_at": "2027-01-10T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270206T165959Z",
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "33",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-03-15T12:00:00.000Z",
+                "ends_at": "2027-03-15T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270411T165959Z",
+                "recurrence_exceptions": {
+                  "version": 1,
+                  "bindings": {
+                    "7": {
+                      "delivery_ids": [
+                        "10"
+                      ],
+                      "original_start_at": "2027-03-15T12:00:00.000Z"
+                    },
+                    "8": {
+                      "delivery_ids": [
+                        "11"
+                      ],
+                      "original_start_at": "2027-03-22T12:00:00.000Z"
+                    },
+                    "9": {
+                      "delivery_ids": [
+                        "12"
+                      ],
+                      "original_start_at": "2027-03-29T12:00:00.000Z"
+                    },
+                    "10": {
+                      "delivery_ids": [
+                        "13"
+                      ],
+                      "original_start_at": "2027-04-05T12:00:00.000Z"
+                    }
+                  },
+                  "overrides": {}
+                }
+              },
+              {
+                "id": "51",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-03-15T23:00:00.000Z",
+                "ends_at": "2027-03-16T00:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=TU;UNTIL=20270412T165959Z",
+                "recurrence_exceptions": {
+                  "version": 1,
+                  "overrides": {
+                    "2027-03-22T23:00:00.000Z": {
+                      "title": "tập thể dục",
+                      "end_at": "2027-03-23T01:00:00.000Z",
+                      "start_at": "2027-03-23T00:00:00.000Z"
+                    },
+                    "2027-03-29T23:00:00.000Z": {
+                      "end_at": "2027-03-30T00:00:00.000Z",
+                      "start_at": "2027-03-29T23:00:00.000Z",
+                      "cancelled": true
+                    }
+                  }
+                }
+              },
+              {
+                "id": "177",
+                "user_id": "2",
+                "plan_id": "13",
+                "starts_at": "2027-05-10T11:00:00.000Z",
+                "ends_at": "2027-05-10T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "178",
+                "user_id": "2",
+                "plan_id": "13",
+                "starts_at": "2027-05-11T11:00:00.000Z",
+                "ends_at": "2027-05-11T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "179",
+                "user_id": "2",
+                "plan_id": "13",
+                "starts_at": "2027-05-17T11:00:00.000Z",
+                "ends_at": "2027-05-17T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "180",
+                "user_id": "2",
+                "plan_id": "13",
+                "starts_at": "2027-05-24T11:00:00.000Z",
+                "ends_at": "2027-05-24T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "173",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-07-12T12:00:00.000Z",
+                "ends_at": "2027-07-12T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "cancelled",
+                "deleted_at": "2026-12-09T06:27:42.000Z",
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270808T165959Z",
+                "recurrence_exceptions": {
+                  "series": {
+                    "end_at": "2027-07-12T13:00:00.000Z",
+                    "start_at": "2027-07-12T12:00:00.000Z"
+                  },
+                  "version": 1,
+                  "overrides": {}
+                }
+              },
+              {
+                "id": "176",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-07-19T23:00:00.000Z",
+                "ends_at": "2027-07-20T00:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=TU;UNTIL=20270816T165959Z",
+                "recurrence_exceptions": {
+                  "version": 1,
+                  "overrides": {
+                    "2027-07-26T23:00:00.000Z": {
+                      "title": "tập yoga",
+                      "end_at": "2027-07-27T01:00:00.000Z",
+                      "start_at": "2027-07-27T00:00:00.000Z"
+                    },
+                    "2027-08-02T23:00:00.000Z": {
+                      "end_at": "2027-08-03T00:00:00.000Z",
+                      "start_at": "2027-08-02T23:00:00.000Z",
+                      "cancelled": true
+                    }
+                  }
+                }
+              },
+              {
+                "id": "637",
+                "user_id": "2",
+                "plan_id": "81",
+                "starts_at": "2027-08-12T12:00:00.000Z",
+                "ends_at": "2027-08-12T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "630",
+                "user_id": "2",
+                "plan_id": "81",
+                "starts_at": "2027-08-12T13:00:00.000Z",
+                "ends_at": "2027-08-12T14:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "631",
+                "user_id": "2",
+                "plan_id": "81",
+                "starts_at": "2027-08-13T11:00:00.000Z",
+                "ends_at": "2027-08-13T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "632",
+                "user_id": "2",
+                "plan_id": "81",
+                "starts_at": "2027-08-18T11:00:00.000Z",
+                "ends_at": "2027-08-18T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "626",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-10-11T12:00:00.000Z",
+                "ends_at": "2027-10-11T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "cancelled",
+                "deleted_at": "2026-12-09T09:07:06.000Z",
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20271107T165959Z",
+                "recurrence_exceptions": {
+                  "series": {
+                    "end_at": "2027-10-11T13:00:00.000Z",
+                    "start_at": "2027-10-11T12:00:00.000Z"
+                  },
+                  "version": 1,
+                  "overrides": {}
+                }
+              },
+              {
+                "id": "629",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-10-18T23:00:00.000Z",
+                "ends_at": "2027-10-19T00:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=TU;UNTIL=20271115T165959Z",
+                "recurrence_exceptions": {
+                  "version": 1,
+                  "overrides": {
+                    "2027-10-25T23:00:00.000Z": {
+                      "title": "tập pilates",
+                      "end_at": "2027-10-26T01:00:00.000Z",
+                      "start_at": "2027-10-26T00:00:00.000Z"
+                    },
+                    "2027-11-01T23:00:00.000Z": {
+                      "end_at": "2027-11-02T00:00:00.000Z",
+                      "start_at": "2027-11-01T23:00:00.000Z",
+                      "cancelled": true
+                    }
+                  }
+                }
+              }
+            ],
+            "tasks": [
+              {
+                "id": "21",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "25",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "32",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "42",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "46",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "50",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "54",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "58",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "62",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": "13",
+                "event_id": "177",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "22",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "26",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "33",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "43",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "47",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "51",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "55",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "59",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "63",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": "13",
+                "event_id": "178",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "23",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "27",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "34",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "44",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "48",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "52",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "56",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "60",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "64",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": "13",
+                "event_id": "179",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "24",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "28",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "35",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "45",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "49",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "53",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "57",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "61",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "65",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": "13",
+                "event_id": "180",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "29",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "36",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "39",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "30",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "37",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "40",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "31",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "38",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "41",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "324",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "plan_id": "81",
+                "event_id": "637",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-08-12T13:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "317",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "plan_id": "81",
+                "event_id": "630",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-08-12T14:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "318",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "plan_id": "81",
+                "event_id": "631",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-08-13T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "319",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "plan_id": "81",
+                "event_id": "632",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-08-18T12:00:00.000Z",
+                "remaining_minutes": null
+              }
+            ],
+            "plans": [
+              {
+                "id": "13",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "goal": "ôn thi chứng chỉ AWS",
+                "status": "active",
+                "start_at": "2027-05-09T17:00:00.000Z",
+                "target_end_at": "2027-05-25T17:00:00.000Z"
+              },
+              {
+                "id": "81",
+                "user_id": "2",
+                "title": "ôn thi Google Cloud Architect",
+                "goal": "ôn thi chứng chỉ Google Cloud",
+                "status": "active",
+                "start_at": "2027-08-11T17:00:00.000Z",
+                "target_end_at": "2027-08-30T17:00:00.000Z"
+              },
+              {
+                "id": "82",
+                "user_id": "2",
+                "title": "viết báo cáo thực tập",
+                "goal": "viết báo cáo thực tập",
+                "status": "cancelled",
+                "start_at": "2027-08-31T17:00:00.000Z",
+                "target_end_at": "2027-09-20T17:00:00.000Z"
+              }
+            ],
+            "occurrences": [
+              {
+                "key": "641@2027-01-18T12:00:00.000Z",
+                "starts_at": "2027-01-18T12:00:00.000Z",
+                "ends_at": "2027-01-18T13:00:00.000Z"
+              }
+            ],
+            "blockers": [],
+            "version": "71ee89c5d54b9e2baa41594b42bb549ab898dd976dfd066233bee7475f109789"
+          },
+          "ms": 28.29
+        }
+      ],
+      "adapter_receipts": [
+        {
+          "tool": "planning.context",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "receipt": {
+            "execution_id": "schedule-op1",
+            "tool_id": "planning.context",
+            "operation_id": "op1"
+          },
+          "data": {
+            "events": [
+              {
+                "id": "23",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2007-03-10T12:00:00.000Z",
+                "ends_at": "2007-03-10T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "13",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-11-27T00:00:00.000Z",
+                "ends_at": "2026-11-27T01:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": "2026-11-25T18:47:17.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "14",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-11-27T02:00:00.000Z",
+                "ends_at": "2026-11-27T03:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": "2026-12-01T21:00:45.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "15",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-11-27T06:00:00.000Z",
+                "ends_at": "2026-11-27T08:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": "2026-12-01T21:00:45.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "16",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-11-28T00:00:00.000Z",
+                "ends_at": "2026-11-28T01:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": "2026-12-01T21:00:45.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "17",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-01T00:00:00.000Z",
+                "ends_at": "2026-12-01T01:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": "2026-12-01T21:00:45.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "18",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-02T12:00:00.000Z",
+                "ends_at": "2026-12-02T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "20",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-05T02:00:00.000Z",
+                "ends_at": "2026-12-05T03:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "19",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-05T12:00:00.000Z",
+                "ends_at": "2026-12-05T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "cancelled",
+                "deleted_at": "2026-12-04T02:44:24.000Z",
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "640",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-09T23:00:00.000Z",
+                "ends_at": "2026-12-10T00:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "639",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-10T00:00:00.000Z",
+                "ends_at": "2026-12-10T01:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "27",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-10T06:00:00.000Z",
+                "ends_at": "2026-12-10T07:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "26",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-10T10:00:00.000Z",
+                "ends_at": "2026-12-10T11:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "25",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2026-12-10T12:00:00.000Z",
+                "ends_at": "2026-12-10T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "641",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-01-10T12:00:00.000Z",
+                "ends_at": "2027-01-10T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270206T165959Z",
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "33",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-03-15T12:00:00.000Z",
+                "ends_at": "2027-03-15T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270411T165959Z",
+                "recurrence_exceptions": {
+                  "version": 1,
+                  "bindings": {
+                    "7": {
+                      "delivery_ids": [
+                        "10"
+                      ],
+                      "original_start_at": "2027-03-15T12:00:00.000Z"
+                    },
+                    "8": {
+                      "delivery_ids": [
+                        "11"
+                      ],
+                      "original_start_at": "2027-03-22T12:00:00.000Z"
+                    },
+                    "9": {
+                      "delivery_ids": [
+                        "12"
+                      ],
+                      "original_start_at": "2027-03-29T12:00:00.000Z"
+                    },
+                    "10": {
+                      "delivery_ids": [
+                        "13"
+                      ],
+                      "original_start_at": "2027-04-05T12:00:00.000Z"
+                    }
+                  },
+                  "overrides": {}
+                }
+              },
+              {
+                "id": "51",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-03-15T23:00:00.000Z",
+                "ends_at": "2027-03-16T00:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=TU;UNTIL=20270412T165959Z",
+                "recurrence_exceptions": {
+                  "version": 1,
+                  "overrides": {
+                    "2027-03-22T23:00:00.000Z": {
+                      "title": "tập thể dục",
+                      "end_at": "2027-03-23T01:00:00.000Z",
+                      "start_at": "2027-03-23T00:00:00.000Z"
+                    },
+                    "2027-03-29T23:00:00.000Z": {
+                      "end_at": "2027-03-30T00:00:00.000Z",
+                      "start_at": "2027-03-29T23:00:00.000Z",
+                      "cancelled": true
+                    }
+                  }
+                }
+              },
+              {
+                "id": "177",
+                "user_id": "2",
+                "plan_id": "13",
+                "starts_at": "2027-05-10T11:00:00.000Z",
+                "ends_at": "2027-05-10T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "178",
+                "user_id": "2",
+                "plan_id": "13",
+                "starts_at": "2027-05-11T11:00:00.000Z",
+                "ends_at": "2027-05-11T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "179",
+                "user_id": "2",
+                "plan_id": "13",
+                "starts_at": "2027-05-17T11:00:00.000Z",
+                "ends_at": "2027-05-17T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "180",
+                "user_id": "2",
+                "plan_id": "13",
+                "starts_at": "2027-05-24T11:00:00.000Z",
+                "ends_at": "2027-05-24T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "173",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-07-12T12:00:00.000Z",
+                "ends_at": "2027-07-12T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "cancelled",
+                "deleted_at": "2026-12-09T06:27:42.000Z",
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270808T165959Z",
+                "recurrence_exceptions": {
+                  "series": {
+                    "end_at": "2027-07-12T13:00:00.000Z",
+                    "start_at": "2027-07-12T12:00:00.000Z"
+                  },
+                  "version": 1,
+                  "overrides": {}
+                }
+              },
+              {
+                "id": "176",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-07-19T23:00:00.000Z",
+                "ends_at": "2027-07-20T00:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=TU;UNTIL=20270816T165959Z",
+                "recurrence_exceptions": {
+                  "version": 1,
+                  "overrides": {
+                    "2027-07-26T23:00:00.000Z": {
+                      "title": "tập yoga",
+                      "end_at": "2027-07-27T01:00:00.000Z",
+                      "start_at": "2027-07-27T00:00:00.000Z"
+                    },
+                    "2027-08-02T23:00:00.000Z": {
+                      "end_at": "2027-08-03T00:00:00.000Z",
+                      "start_at": "2027-08-02T23:00:00.000Z",
+                      "cancelled": true
+                    }
+                  }
+                }
+              },
+              {
+                "id": "637",
+                "user_id": "2",
+                "plan_id": "81",
+                "starts_at": "2027-08-12T12:00:00.000Z",
+                "ends_at": "2027-08-12T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "630",
+                "user_id": "2",
+                "plan_id": "81",
+                "starts_at": "2027-08-12T13:00:00.000Z",
+                "ends_at": "2027-08-12T14:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "631",
+                "user_id": "2",
+                "plan_id": "81",
+                "starts_at": "2027-08-13T11:00:00.000Z",
+                "ends_at": "2027-08-13T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "632",
+                "user_id": "2",
+                "plan_id": "81",
+                "starts_at": "2027-08-18T11:00:00.000Z",
+                "ends_at": "2027-08-18T12:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": null,
+                "recurrence_exceptions": null
+              },
+              {
+                "id": "626",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-10-11T12:00:00.000Z",
+                "ends_at": "2027-10-11T13:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "cancelled",
+                "deleted_at": "2026-12-09T09:07:06.000Z",
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20271107T165959Z",
+                "recurrence_exceptions": {
+                  "series": {
+                    "end_at": "2027-10-11T13:00:00.000Z",
+                    "start_at": "2027-10-11T12:00:00.000Z"
+                  },
+                  "version": 1,
+                  "overrides": {}
+                }
+              },
+              {
+                "id": "629",
+                "user_id": "2",
+                "plan_id": null,
+                "starts_at": "2027-10-18T23:00:00.000Z",
+                "ends_at": "2027-10-19T00:00:00.000Z",
+                "timezone": "Asia/Ho_Chi_Minh",
+                "status": "scheduled",
+                "deleted_at": null,
+                "recurrence_rule": "FREQ=WEEKLY;BYDAY=TU;UNTIL=20271115T165959Z",
+                "recurrence_exceptions": {
+                  "version": 1,
+                  "overrides": {
+                    "2027-10-25T23:00:00.000Z": {
+                      "title": "tập pilates",
+                      "end_at": "2027-10-26T01:00:00.000Z",
+                      "start_at": "2027-10-26T00:00:00.000Z"
+                    },
+                    "2027-11-01T23:00:00.000Z": {
+                      "end_at": "2027-11-02T00:00:00.000Z",
+                      "start_at": "2027-11-01T23:00:00.000Z",
+                      "cancelled": true
+                    }
+                  }
+                }
+              }
+            ],
+            "tasks": [
+              {
+                "id": "21",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "25",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "32",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "42",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "46",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "50",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "54",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "58",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "62",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": "13",
+                "event_id": "177",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "22",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "26",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "33",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "43",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "47",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "51",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "55",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "59",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "63",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": "13",
+                "event_id": "178",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "23",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "27",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "34",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "44",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "48",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "52",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "56",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "60",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "64",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": "13",
+                "event_id": "179",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "24",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "28",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "35",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "45",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "49",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "53",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "57",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "61",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "65",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "plan_id": "13",
+                "event_id": "180",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "29",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "36",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "39",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "30",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "37",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "40",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "31",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "38",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "41",
+                "user_id": "2",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "plan_id": null,
+                "event_id": null,
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "324",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "plan_id": "81",
+                "event_id": "637",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-08-12T13:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "317",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "plan_id": "81",
+                "event_id": "630",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-08-12T14:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "318",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "plan_id": "81",
+                "event_id": "631",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-08-13T12:00:00.000Z",
+                "remaining_minutes": null
+              },
+              {
+                "id": "319",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "plan_id": "81",
+                "event_id": "632",
+                "priority": "MEDIUM",
+                "status": "pending",
+                "progress_percent": 0,
+                "due_at": "2027-08-18T12:00:00.000Z",
+                "remaining_minutes": null
+              }
+            ],
+            "plans": [
+              {
+                "id": "13",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "goal": "ôn thi chứng chỉ AWS",
+                "status": "active",
+                "start_at": "2027-05-09T17:00:00.000Z",
+                "target_end_at": "2027-05-25T17:00:00.000Z"
+              },
+              {
+                "id": "81",
+                "user_id": "2",
+                "title": "ôn thi Google Cloud Architect",
+                "goal": "ôn thi chứng chỉ Google Cloud",
+                "status": "active",
+                "start_at": "2027-08-11T17:00:00.000Z",
+                "target_end_at": "2027-08-30T17:00:00.000Z"
+              },
+              {
+                "id": "82",
+                "user_id": "2",
+                "title": "viết báo cáo thực tập",
+                "goal": "viết báo cáo thực tập",
+                "status": "cancelled",
+                "start_at": "2027-08-31T17:00:00.000Z",
+                "target_end_at": "2027-09-20T17:00:00.000Z"
+              }
+            ],
+            "occurrences": [
+              {
+                "key": "641@2027-01-18T12:00:00.000Z",
+                "starts_at": "2027-01-18T12:00:00.000Z",
+                "ends_at": "2027-01-18T13:00:00.000Z"
+              }
+            ],
+            "blockers": [],
+            "version": "71ee89c5d54b9e2baa41594b42bb549ab898dd976dfd066233bee7475f109789"
+          }
+        }
+      ],
+      "workflow_ms": 258.37,
+      "results": [
+        {
+          "status": "workflow_proposal",
+          "reply": "luyện giao tiếp tiếng Anh · Bản dự thảo 1 · 3/3 buổi\n18/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\n19/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\n20/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "path": "REQUIRED_NATIVE",
+      "reply": "luyện giao tiếp tiếng Anh · Bản dự thảo 1 · 3/3 buổi\n18/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\n19/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\n20/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+      "status": "RECORDED",
+      "draft_after": {
+        "revision": 1,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+              "entities": {
+                "title": "PA06",
+                "content": null,
+                "goal": "luyện giao tiếp tiếng Anh",
+                "start": {
+                  "raw": "ngày 18/01/2027",
+                  "date": "2027-01-18",
+                  "time": null
+                },
+                "end": {
+                  "raw": "ngày 22/01/2027",
+                  "date": "2027-01-22",
+                  "time": null
+                },
+                "deadline": null,
+                "duration_minutes": 45,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 3,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range",
+                "required_period": "AFTERNOON",
+                "required_period_evidence": "chỉ buổi chiều"
+              },
+              "depends_on": [],
+              "missing_fields": [],
+              "questions": [],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "awaiting_confirmation"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+          "reference_time": "2026-12-10T12:11:00.484637+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [],
+        "feasible": true,
+        "slots": [
+          {
+            "activity": {
+              "key": "session-1",
+              "title": "luyện giao tiếp tiếng Anh",
+              "duration_minutes": 45,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-18 07:00:00+00:00",
+              "end": "2027-01-18 07:45:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-18 07:00:00+00:00",
+              "end": "2027-01-18 11:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-2",
+              "title": "luyện giao tiếp tiếng Anh",
+              "duration_minutes": 45,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-19 07:00:00+00:00",
+              "end": "2027-01-19 07:45:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-19 07:00:00+00:00",
+              "end": "2027-01-19 11:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          },
+          {
+            "activity": {
+              "key": "session-3",
+              "title": "luyện giao tiếp tiếng Anh",
+              "duration_minutes": 45,
+              "deadline": null,
+              "priority": "medium",
+              "required_window": null,
+              "preferred_period": null,
+              "optional": false,
+              "excluded_dates": "frozenset()"
+            },
+            "interval": {
+              "start": "2027-01-20 07:00:00+00:00",
+              "end": "2027-01-20 07:45:00+00:00"
+            },
+            "source_free_interval": {
+              "start": "2027-01-20 07:00:00+00:00",
+              "end": "2027-01-20 11:00:00+00:00"
+            },
+            "preference_match": true,
+            "proposed_duration": false,
+            "constraint_validation": "VALID"
+          }
+        ],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "mysql_after": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [],
+        "tasks": [],
+        "events": []
+      },
+      "total_ms": 2804.52
+    },
+    {
+      "id": "MULTI-1",
+      "input": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+      "context_user_history": [],
+      "draft_before": null,
+      "fixture_confirmation": false,
+      "mysql_before": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [],
+        "tasks": [],
+        "events": []
+      },
+      "inference_count": 1,
+      "pending_snapshot": null,
+      "ttft_ms": 304.94,
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4792, output_tokens=47, total_tokens=4839)",
+      "gemma_ms": 870.02,
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "goal": "luyện đọc sách",
+            "query": "PA06 kiểm chứng 10-12 B",
+            "target_query": "PA06"
+          }
+        }
+      ],
+      "normalized": [
+        {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+              "entities": {
+                "title": "PA06",
+                "content": null,
+                "goal": "luyện đọc sách",
+                "start": null,
+                "end": null,
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": null,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "start.date",
+                "end.date",
+                "sessions_per_week",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+          "reference_time": "2026-12-10T12:11:01.936523+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        }
+      ],
+      "grounding_validation_ms": 19.53019999928074,
+      "backend": [
+        {
+          "method": "POST",
+          "path": "/internal/devices/personal-memory",
+          "status": 200,
+          "input": {
+            "deviceUid": "sd2-chIbX1ynCZf_yV1Y",
+            "credential": "[REDACTED]",
+            "expectedOwner": "2"
+          },
+          "output": {
+            "saved": false,
+            "name": "Hoàng",
+            "residence": "Đà Nẵng",
+            "items": [
+              {
+                "key": "preference.item.b3165e5df2e309ba",
+                "value": "uống cà phê đen",
+                "id": "151",
+                "updated_at": "2026-12-09T10:03:34.000Z"
+              },
+              {
+                "key": "habit.item.4534f30ca70ea44e",
+                "value": "thiền lúc 6 giờ sáng hằng ngày",
+                "id": "15",
+                "updated_at": "2026-12-09T05:44:38.000Z"
+              },
+              {
+                "key": "preference.item.86fe160bb9d3c34e",
+                "value": "uống trà matcha",
+                "id": "10",
+                "updated_at": "2026-12-09T04:56:24.000Z"
+              },
+              {
+                "key": "habit.item.d9661062f1517a6f",
+                "value": "thức dậy lúc 6 giờ sáng",
+                "id": "9",
+                "updated_at": "2026-12-04T05:54:47.000Z"
+              },
+              {
+                "key": "preference.item.5cd08d71bc824f7f",
+                "value": "chơi Cầu Lâm",
+                "id": "8",
+                "updated_at": "2026-12-04T05:40:31.000Z"
+              },
+              {
+                "key": "profile.name",
+                "value": "Hoàng",
+                "id": "2",
+                "updated_at": "2026-11-29T18:22:53.000Z"
+              },
+              {
+                "key": "habit.item.0e9be2a4e9cc2d95",
+                "value": "uống cà phê vào mẫu sáng",
+                "id": "7",
+                "updated_at": "2026-11-27T13:04:55.000Z"
+              },
+              {
+                "key": "preference.item.8d23ad3a34e63b7b",
+                "value": "uống cà phê",
+                "id": "6",
+                "updated_at": "2026-11-27T12:39:20.000Z"
+              },
+              {
+                "key": "habit.item.e957285fb45f15cd",
+                "value": "đọc sách PA04 runtime 20261127",
+                "id": "4",
+                "updated_at": "2026-11-27T11:28:16.000Z"
+              },
+              {
+                "key": "preference.item.cdaeecdfc93b35df",
+                "value": "uống trà xanh PA04 runtime 20261127",
+                "id": "3",
+                "updated_at": "2026-11-27T11:28:16.000Z"
+              },
+              {
+                "key": "profile.residence",
+                "value": "Đà Nẵng",
+                "id": "1",
+                "updated_at": "2026-11-20T11:16:16.000Z"
+              }
+            ],
+            "habitMetadata": {
+              "habit.item.4534f30ca70ea44e": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.d9661062f1517a6f": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.0e9be2a4e9cc2d95": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.e957285fb45f15cd": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              }
+            }
+          },
+          "ms": 5.18
+        }
+      ],
+      "workflow_ms": 26.25,
+      "results": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Kế hoạch bắt đầu ngày nào? Kế hoạch kết thúc ngày nào? Bạn thường đi ngủ lúc mấy giờ? Bạn muốn tổng cộng bao nhiêu buổi hoặc bao nhiêu buổi mỗi tuần?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "path": "REQUIRED_NATIVE",
+      "reply": "Kế hoạch bắt đầu ngày nào? Kế hoạch kết thúc ngày nào? Bạn thường đi ngủ lúc mấy giờ? Bạn muốn tổng cộng bao nhiêu buổi hoặc bao nhiêu buổi mỗi tuần?",
+      "status": "RECORDED",
+      "draft_after": {
+        "revision": 1,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+              "entities": {
+                "title": "PA06",
+                "content": null,
+                "goal": "luyện đọc sách",
+                "start": null,
+                "end": null,
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": null,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "start.date",
+                "end.date",
+                "sessions_per_week",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+          "reference_time": "2026-12-10T12:11:01.937173+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "start_date",
+          "end_date",
+          "sleep_time",
+          "session_count"
+        ],
+        "feasible": false,
+        "slots": [],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "mysql_after": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [],
+        "tasks": [],
+        "events": []
+      },
+      "total_ms": 1066.1
+    },
+    {
+      "id": "MULTI-2",
+      "input": "Kế hoạch này có 2 buổi, mỗi buổi 30 phút, chỉ buổi sáng, từ ngày 25/01/2027 đến ngày 29/01/2027.",
+      "context_user_history": [
+        "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách."
+      ],
+      "draft_before": {
+        "revision": 1,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+              "entities": {
+                "title": "PA06",
+                "content": null,
+                "goal": "luyện đọc sách",
+                "start": null,
+                "end": null,
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": null,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "start.date",
+                "end.date",
+                "sessions_per_week",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+          "reference_time": "2026-12-10T12:11:01.937173+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "start_date",
+          "end_date",
+          "sleep_time",
+          "session_count"
+        ],
+        "feasible": false,
+        "slots": [],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "fixture_confirmation": false,
+      "mysql_before": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [],
+        "tasks": [],
+        "events": []
+      },
+      "inference_count": 0,
+      "pending_snapshot": {
+        "domain": "planning",
+        "operation": "plan.create",
+        "pending_id": "01d096707de34412ba990ade1cb3c582",
+        "revision": 1,
+        "state": "PLANNING_DRAFT",
+        "confirmation": "UNCONFIRMED",
+        "fields": {
+          "title": "PA06",
+          "goal": "luyện đọc sách",
+          "required_period": null
+        },
+        "missing": [
+          "start_date",
+          "end_date",
+          "sleep_time",
+          "session_count"
+        ]
+      },
+      "status": "ERROR",
+      "error": "LLMError: context_limit",
+      "draft_after": {
+        "revision": 1,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+              "entities": {
+                "title": "PA06",
+                "content": null,
+                "goal": "luyện đọc sách",
+                "start": null,
+                "end": null,
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": null,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "date_range"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "start.date",
+                "end.date",
+                "sessions_per_week",
+                "duration_minutes"
+              ],
+              "questions": [
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?",
+                "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                "Mỗi buổi kéo dài bao lâu?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+          "reference_time": "2026-12-10T12:11:01.937173+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "start_date",
+          "end_date",
+          "sleep_time",
+          "session_count"
+        ],
+        "feasible": false,
+        "slots": [],
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "mysql_after": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "PA06 kiểm chứng 10-12 A",
+              "PA06 kiểm chứng 10-12 B"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [],
+        "tasks": [],
+        "events": []
+      },
+      "total_ms": 172.65
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "FULL",
+      "execution": {
+        "status": "NOT_CONFIRMED_INCOMPLETE_OR_MISMATCHED_PROPOSAL",
+        "actual": {
+          "revision": 1,
+          "analysis": {
+            "scope": "pa",
+            "operations": [
+              {
+                "id": "op1",
+                "intent": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+                "feature": "PA-06",
+                "action": "create",
+                "source_text": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+                "entities": {
+                  "title": "PA06",
+                  "content": null,
+                  "goal": "luyện giao tiếp tiếng Anh",
+                  "start": {
+                    "raw": "ngày 18/01/2027",
+                    "date": "2027-01-18",
+                    "time": null
+                  },
+                  "end": {
+                    "raw": "ngày 22/01/2027",
+                    "date": "2027-01-22",
+                    "time": null
+                  },
+                  "deadline": null,
+                  "duration_minutes": 45,
+                  "deadline_warning_minutes": null,
+                  "deadline_warning_enabled": null,
+                  "reminder_action": null,
+                  "reminder_offset_minutes": null,
+                  "priority": null,
+                  "recurrence": null,
+                  "category": null,
+                  "sessions_per_week": null,
+                  "session_count": 3,
+                  "preferred_period": null,
+                  "habit_period": null,
+                  "habit_time": null,
+                  "habit_frequency": null,
+                  "habit_recurrence": null,
+                  "status": null,
+                  "target_query": null,
+                  "reschedule_requested": false
+                },
+                "memory": null,
+                "calendar_update": null,
+                "calendar_delete": null,
+                "planning": {
+                  "planning_type": "date_range",
+                  "required_period": "AFTERNOON",
+                  "required_period_evidence": "chỉ buổi chiều"
+                },
+                "depends_on": [],
+                "missing_fields": [],
+                "questions": [],
+                "target_resolution": "not_needed",
+                "confirmation_required": true,
+                "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027?",
+                "constraints": [
+                  "preserve_existing_schedule"
+                ],
+                "state": "awaiting_confirmation"
+              }
+            ],
+            "unhandled": [],
+            "schema_version": "1.0",
+            "mode": "analysis_only",
+            "raw_input": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+            "reference_time": "2026-12-10T12:11:00.484637+07:00",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+            "executed": false
+          },
+          "confirmation": "UNCONFIRMED",
+          "missing": [],
+          "feasible": true,
+          "slots": [
+            {
+              "activity": {
+                "key": "session-1",
+                "title": "luyện giao tiếp tiếng Anh",
+                "duration_minutes": 45,
+                "deadline": null,
+                "priority": "medium",
+                "required_window": null,
+                "preferred_period": null,
+                "optional": false,
+                "excluded_dates": "frozenset()"
+              },
+              "interval": {
+                "start": "2027-01-18 07:00:00+00:00",
+                "end": "2027-01-18 07:45:00+00:00"
+              },
+              "source_free_interval": {
+                "start": "2027-01-18 07:00:00+00:00",
+                "end": "2027-01-18 11:00:00+00:00"
+              },
+              "preference_match": true,
+              "proposed_duration": false,
+              "constraint_validation": "VALID"
+            },
+            {
+              "activity": {
+                "key": "session-2",
+                "title": "luyện giao tiếp tiếng Anh",
+                "duration_minutes": 45,
+                "deadline": null,
+                "priority": "medium",
+                "required_window": null,
+                "preferred_period": null,
+                "optional": false,
+                "excluded_dates": "frozenset()"
+              },
+              "interval": {
+                "start": "2027-01-19 07:00:00+00:00",
+                "end": "2027-01-19 07:45:00+00:00"
+              },
+              "source_free_interval": {
+                "start": "2027-01-19 07:00:00+00:00",
+                "end": "2027-01-19 11:00:00+00:00"
+              },
+              "preference_match": true,
+              "proposed_duration": false,
+              "constraint_validation": "VALID"
+            },
+            {
+              "activity": {
+                "key": "session-3",
+                "title": "luyện giao tiếp tiếng Anh",
+                "duration_minutes": 45,
+                "deadline": null,
+                "priority": "medium",
+                "required_window": null,
+                "preferred_period": null,
+                "optional": false,
+                "excluded_dates": "frozenset()"
+              },
+              "interval": {
+                "start": "2027-01-20 07:00:00+00:00",
+                "end": "2027-01-20 07:45:00+00:00"
+              },
+              "source_free_interval": {
+                "start": "2027-01-20 07:00:00+00:00",
+                "end": "2027-01-20 11:00:00+00:00"
+              },
+              "preference_match": true,
+              "proposed_duration": false,
+              "constraint_validation": "VALID"
+            }
+          ],
+          "saved_id": null,
+          "pending_commit_present": false
+        }
+      }
+    },
+    {
+      "name": "MULTI",
+      "execution": {
+        "status": "NOT_CONFIRMED_INCOMPLETE_OR_MISMATCHED_PROPOSAL",
+        "actual": {
+          "revision": 1,
+          "analysis": {
+            "scope": "pa",
+            "operations": [
+              {
+                "id": "op1",
+                "intent": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+                "feature": "PA-06",
+                "action": "create",
+                "source_text": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+                "entities": {
+                  "title": "PA06",
+                  "content": null,
+                  "goal": "luyện đọc sách",
+                  "start": null,
+                  "end": null,
+                  "deadline": null,
+                  "duration_minutes": null,
+                  "deadline_warning_minutes": null,
+                  "deadline_warning_enabled": null,
+                  "reminder_action": null,
+                  "reminder_offset_minutes": null,
+                  "priority": null,
+                  "recurrence": null,
+                  "category": null,
+                  "sessions_per_week": null,
+                  "session_count": null,
+                  "preferred_period": null,
+                  "habit_period": null,
+                  "habit_time": null,
+                  "habit_frequency": null,
+                  "habit_recurrence": null,
+                  "status": null,
+                  "target_query": null,
+                  "reschedule_requested": false
+                },
+                "memory": null,
+                "calendar_update": null,
+                "calendar_delete": null,
+                "planning": {
+                  "planning_type": "date_range"
+                },
+                "depends_on": [],
+                "missing_fields": [
+                  "start.date",
+                  "end.date",
+                  "sessions_per_week",
+                  "duration_minutes"
+                ],
+                "questions": [
+                  "Kế hoạch bắt đầu ngày nào?",
+                  "Kế hoạch kết thúc ngày nào?",
+                  "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+                  "Mỗi buổi kéo dài bao lâu?"
+                ],
+                "target_resolution": "not_needed",
+                "confirmation_required": true,
+                "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách?",
+                "constraints": [
+                  "preserve_existing_schedule"
+                ],
+                "state": "missing_information"
+              }
+            ],
+            "unhandled": [],
+            "schema_version": "1.0",
+            "mode": "analysis_only",
+            "raw_input": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+            "reference_time": "2026-12-10T12:11:01.937173+07:00",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+            "executed": false
+          },
+          "confirmation": "UNCONFIRMED",
+          "missing": [
+            "start_date",
+            "end_date",
+            "sleep_time",
+            "session_count"
+          ],
+          "feasible": false,
+          "slots": [],
+          "saved_id": null,
+          "pending_commit_present": false
+        }
+      }
+    }
+  ],
+  "sql_before": {
+    "database": "aiva_iot:3306",
+    "timezone": "UTC connection",
+    "owner": "2",
+    "fixture_titles": [
+      "PA06 kiểm chứng 10-12 A",
+      "PA06 kiểm chứng 10-12 B"
+    ],
+    "mutated": false,
+    "queries": [
+      {
+        "name": "plans",
+        "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+        "params": [
+          "2",
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ]
+      },
+      {
+        "name": "tasks",
+        "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+        "params": [
+          "2",
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ]
+      },
+      {
+        "name": "events",
+        "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+        "params": [
+          "2",
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ]
+      }
+    ],
+    "tables": 37,
+    "plans": [],
+    "tasks": [],
+    "events": []
+  },
+  "preflight_http": [
+    {
+      "method": "POST",
+      "path": "/internal/devices/authorize",
+      "status": 200,
+      "input": {
+        "deviceUid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]"
+      },
+      "output": {
+        "allowed": true,
+        "deviceId": "3",
+        "ownerUserId": "2"
+      },
+      "ms": 33.84
+    },
+    {
+      "method": "POST",
+      "path": "/auth/tool-delegations/device",
+      "status": 200,
+      "input": {
+        "device_uid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]",
+        "session_id": "7459c6fdf923485183c5fb261238ac8b",
+        "proof_nonce": "[REDACTED]",
+        "scope": "schedule.query"
+      },
+      "output": {
+        "delegation_token": "[REDACTED]",
+        "token_type": "Bearer",
+        "expires_in": 60,
+        "scope": "schedule.query",
+        "session_id": "7459c6fdf923485183c5fb261238ac8b",
+        "device_id": "3"
+      },
+      "ms": 2.59
+    },
+    {
+      "method": "POST",
+      "path": "/internal/ai/resolve-config",
+      "status": 200,
+      "input": {
+        "userId": "2",
+        "deviceId": "3",
+        "providerId": "1",
+        "modelId": "2"
+      },
+      "output": {
+        "userId": "2",
+        "userDisplayName": "hoang",
+        "provider": {
+          "id": "1",
+          "code": "LOCAL",
+          "name": "Local AI"
+        },
+        "model": {
+          "id": "2",
+          "modelCode": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "capability": "llm"
+        },
+        "profile": {
+          "assistantName": null,
+          "systemPrompt": "mày là xiaozhi",
+          "preferredProviderId": "3",
+          "preferredLlmModelId": "1",
+          "languageCode": null,
+          "voiceCode": null
+        },
+        "credentialScope": "[REDACTED]",
+        "credentialSource": "[REDACTED]",
+        "credentialReference": "[REDACTED]"
+      },
+      "ms": 3.93
+    }
+  ],
+  "auth": {
+    "owner": "2",
+    "device": "3",
+    "session": "7459c6fdf923485183c5fb261238ac8b",
+    "source": "approved current-device NVS",
+    "credential_changed": "[REDACTED]"
+  },
+  "sql_after": {
+    "database": "aiva_iot:3306",
+    "timezone": "UTC connection",
+    "owner": "2",
+    "fixture_titles": [
+      "PA06 kiểm chứng 10-12 A",
+      "PA06 kiểm chứng 10-12 B"
+    ],
+    "mutated": false,
+    "queries": [
+      {
+        "name": "plans",
+        "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+        "params": [
+          "2",
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ]
+      },
+      {
+        "name": "tasks",
+        "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+        "params": [
+          "2",
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ]
+      },
+      {
+        "name": "events",
+        "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+        "params": [
+          "2",
+          "PA06 kiểm chứng 10-12 A",
+          "PA06 kiểm chứng 10-12 B"
+        ]
+      }
+    ],
+    "tables": 37,
+    "plans": [],
+    "tasks": [],
+    "events": []
+  },
+  "finished_at": "2026-12-10T05:11:02.588101+00:00"
+}

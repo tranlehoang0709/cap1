@@ -1,0 +1,1 @@
+Real-time waiting stopped. Scheduler tested with explicit clock injection at 22:29,22:30,22:59,23:00,23:01 VN. Daily feature disabled by default pending approved review/unknown-result policy. Actual notification delivery acceptance remains separate and NOT TESTED.

@@ -1,0 +1,12 @@
+{
+  "application": {
+    "file": "AI_SERVER\\.codex\\31l30-playback\\xiaozhi-31l30.bin",
+    "bytes": 3433712,
+    "sha256": "acce8910043f65a47035c68427a1b094b493ca365f76e53a4657ea2d3399b3d1",
+    "offset": "0x20000"
+  },
+  "assets_sha256": "f20e69ea026c3fc2acfacf2c0329f40c7ec39ad54ab9d7e2e2a135d739c6729b",
+  "flashed": true,
+  "deployment_result": "deployment-result.json",
+  "physical_session_ref": "0fdc8fb3b92d935d"
+}

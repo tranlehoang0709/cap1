@@ -1,0 +1,27 @@
+--- before/tool_registry.py
++++ after/tool_registry.py
+@@ -422,10 +422,10 @@
+     args=Arguments.model_validate_json(call.arguments)
+     if request.tool_choice!='required' or not any(t['function']['name']=='pending_response' for t in request.tools):
+         raise ValueError('Pending tool not offered')
+-    if snapshot.get('domain')=='planning' and args.kind=='supplement' and args.planning_arguments:
++    if snapshot.get('domain')=='planning' and args.kind=='supplement':
+         from app.personal_assistant.planning_semantic import _CLOCK,_clock
+         raw=request.transcript.strip().rstrip('.!?')
+-        pa=args.planning_arguments
++        pa=args.planning_arguments or {}
+         details=pa.get('planning',pa)
+         if isinstance(details,dict) and _CLOCK.fullmatch(raw):
+             missing=snapshot.get('missing',())
+@@ -434,8 +434,9 @@
+                 field=targets[0]+'_evidence'
+                 allowed={field,'planning_type'}
+                 if (('planning' not in pa or set(pa)=={'planning'})
+-                        and set(details)<=allowed and isinstance(details.get(field),str)
+-                        and _clock(details[field])==_clock(raw)):
++                        and set(details)<=allowed
++                        and (field not in details or (isinstance(details[field],str)
++                             and _clock(details[field])==_clock(raw)))):
+                     # Trusted pending supplies the field role; user supplies
+                     # the clock. Do not accept the model's invented wording/name.
+                     args.evidence=request.transcript

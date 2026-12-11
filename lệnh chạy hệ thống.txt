@@ -46,3 +46,64 @@ cd /d E:\learn\AI_Project\cap1\AI_SERVER
 e:
 cd E:\learn\AI_Project\cap1
 run.bat
+
+. Chat (2 ca)
+CHAT-01: Xin chào, bạn là ai?
+CHAT-02: Hôm nay là thứ mấy?
+2. Calendar (15 ca)
+CAL-01 (Tạo lịch đơn): Tạo lịch học tiếng Đức vào ngày 10 tháng 10 năm 2027 từ 19 giờ đến 20 giờ. → Đồng ý lưu.
+CAL-06 (Đổi tên lịch): Đổi tên lịch học tiếng Đức ngày 10 tháng 10 năm 2027 lúc 19 giờ thành học Goethe. → Đồng ý.
+CAL-07 (Dời giờ lịch): Dời lịch học Goethe ngày 10 tháng 10 năm 2027 lúc 19 giờ sang 20 giờ. → Đồng ý.
+CAL-03 (Tạo lịch lặp): Tạo lịch học violin vào thứ Hai hằng tuần từ ngày 11 tháng 10 năm 2027 lúc 19 giờ, kéo dài 1 tiếng, tổng cộng 4 buổi. → Đồng ý lưu.
+CAL-08 (Đổi tên chuỗi lặp): Đổi tên toàn bộ chuỗi lịch học violin ngày 11 tháng 10 năm 2027 thành học cello. → Đồng ý.
+CAL-10 (Xóa chuỗi lặp): Xóa toàn bộ chuỗi lịch học cello ngày 11 tháng 10 năm 2027. → Đồng ý xóa.
+CAL-04 (Đọc theo ngày): Ngày 10 tháng 3 năm 2027 tôi có lịch gì?
+CAL-11 (Đọc theo tuần): Tuần này tôi có lịch gì?
+CAL-02 (Tạo lịch nhiều lượt): Tạo lịch đi họp giao ban vào ngày 14 tháng 10 năm 2027. → Lúc 9 giờ sáng. → Kết thúc lúc 10 giờ sáng. → Đồng ý lưu.
+CAL-05 (Đọc lịch vừa tạo): Ngày 14 tháng 10 năm 2027 tôi có lịch gì?
+CAL-09 (Xóa lịch đơn): Xóa lịch họp giao ban ngày 14 tháng 10 năm 2027. → Đồng ý xóa.
+CAL-REC-NAME (Bổ sung tên lịch): Tạo lịch vào ngày 18 tháng 10 năm 2027 lúc 8 giờ sáng đến 9 giờ sáng. → Họp tổng kết năm. → Đồng ý lưu.
+CAL-REC-CREATE (Tạo chuỗi lặp thứ Ba): Tạo lịch tập pilates vào thứ Ba hằng tuần từ ngày 19 tháng 10 năm 2027 lúc 6 giờ sáng, kéo dài 1 tiếng, tổng cộng 4 buổi. → Đồng ý lưu.
+CAL-12 (Sửa 1 buổi chuỗi lặp): Đổi riêng buổi tập pilates ngày 26 tháng 10 năm 2027 lúc 6 giờ sáng sang 7 giờ sáng. → Sửa một buổi. → Đồng ý cập nhật.
+CAL-13 (Xóa 1 buổi chuỗi lặp): Xóa riêng buổi tập pilates ngày 2 tháng 11 năm 2027. → Xóa một buổi. → Đồng ý xóa.
+3. Memory PA-04 (16 ca)
+MEM-01 (Lưu sở thích): Ghi nhớ giúp tôi là tôi thích uống trà sen. → Đồng ý lưu.
+MEM-02 (Đọc sở thích): Tôi thích uống gì?
+MEM-03 (Chặn sửa sở thích): Đổi sở thích uống trà sen thành trà đào. (Hệ thống từ chối sửa sở thích, giữ an toàn)
+MEM-04 (Xóa sở thích): Xóa sở thích uống trà sen giúp tôi. → Đồng ý xóa.
+MEM-05 (Lưu thông tin cá nhân): Ghi nhớ giúp tôi là tôi học ngành Công nghệ thông tin. → Đồng ý lưu.
+MEM-06 (Đọc ngành học): Tôi học ngành gì?
+MEM-07 (Sửa ngành học): Cập nhật ngành học của tôi thành Trí tuệ nhân tạo. → Thay thế. → Đồng ý cập nhật.
+MEM-09 (Sửa ngành học lần 2): Cập nhật ngành học của tôi thành Khoa học máy tính. → Thay thế. → Đồng ý cập nhật.
+MEM-10 (Xóa ngành học): Xóa thông tin ngành học của tôi giúp tôi. → Đồng ý xóa.
+MEM-08 (Đọc nơi sống): Tôi đang sống ở đâu?
+MEM-11 (Lưu thói quen): Ghi nhớ giúp tôi là tôi thường đọc báo lúc 6 giờ sáng hằng ngày. → Đồng ý lưu.
+MEM-12 (Đọc thói quen): Tôi có thói quen gì?
+MEM-13 (Sửa thói quen): Cập nhật thói quen đọc báo của tôi thành đọc báo lúc 7 giờ sáng hằng ngày. → Thay thế. → Đồng ý cập nhật.
+MEM-14 (Xóa thói quen): Xóa thói quen đọc báo giúp tôi. → Đồng ý xóa.
+MEM-15 (Từ chối consent): Ghi nhớ giúp tôi là tôi thích ăn bánh mì. → Không đồng ý.
+MEM-16 (Đọc tổng hợp): Bạn biết những gì về tôi?
+4. Planning PA-06 (12 ca)
+PLN-01 (Tạo kế hoạch đầy đủ): Lập kế hoạch ôn thi chứng chỉ Google Cloud từ ngày 10 tháng 8 năm 2027 đến ngày 25 tháng 8 năm 2027, tổng cộng 4 buổi, mỗi buổi 60 phút, ưu tiên buổi tối. → Tôi thường đi ngủ lúc 23 giờ. → Đồng ý lưu.
+PLN-02 (Tạo kế hoạch nhiều lượt): Lập kế hoạch viết báo cáo thực tập từ ngày 1 tháng 9 năm 2027 đến ngày 20 tháng 9 năm 2027. → Tổng cộng 3 buổi, mỗi buổi 60 phút. → Tôi thường đi ngủ lúc 23 giờ. → Đồng ý lưu.
+PLN-03 (Đọc danh sách/tổng quan): Tôi đang có những kế hoạch nào?
+PLN-04 (Đọc các buổi): Kế hoạch ôn thi chứng chỉ Google Cloud có những buổi nào?
+PLN-05 (Đọc deadline): Hạn chót của kế hoạch ôn thi chứng chỉ Google Cloud là ngày nào?
+PLN-06 (Đổi tên kế hoạch): Đổi tên kế hoạch ôn thi chứng chỉ Google Cloud thành ôn thi Google Cloud Architect. → Đồng ý cập nhật.
+PLN-07 (Đổi ngày bắt đầu): Đổi ngày bắt đầu kế hoạch ôn thi Google Cloud Architect sang ngày 12 tháng 8 năm 2027. → Đồng ý lưu.
+PLN-08 (Đổi deadline): Đổi ngày kết thúc kế hoạch ôn thi Google Cloud Architect sang ngày 30 tháng 8 năm 2027. → Đồng ý lưu.
+PLN-09 (Đổi số buổi): Đổi số buổi của kế hoạch ôn thi Google Cloud Architect thành 5 buổi. → Đồng ý lưu.
+PLN-10 (Dời 1 buổi): Dời buổi 1 của kế hoạch ôn thi Google Cloud Architect sang ngày 12 tháng 8 năm 2027 từ 20 giờ đến 21 giờ. → Đồng ý lưu.
+PLN-11 (Hủy 1 buổi): Hủy buổi 4 của kế hoạch ôn thi Google Cloud Architect. → Đồng ý hủy.
+PLN-12 (Hủy phần còn lại): Hủy phần còn lại của kế hoạch viết báo cáo thực tập. → Đồng ý hủy.
+5. Reminder (5 ca)
+REM-03 (Tạo lịch + đặt nhắc nhở): Tạo lịch họp ngân sách mới ngày 26 tháng 10 năm 2027 từ 14 giờ đến 15 giờ. → Đồng ý lưu. → Đồng ý.
+REM-04 (Đổi giờ nhắc): Đổi nhắc nhở lịch họp ngân sách mới ngày 26 tháng 10 năm 2027 sang trước 15 phút. → Đồng ý.
+REM-05 (Tắt nhắc nhở): Tắt nhắc nhở lịch họp ngân sách mới ngày 26 tháng 10 năm 2027. → Đồng ý.
+REM-01 (Không tự tạo lịch khi đặt nhắc cho lịch chưa có): Đặt nhắc nhở lịch khám sức khỏe ngày 25 tháng 10 năm 2027 trước 10 phút.
+REM-02 (Đọc nhắc nhở): Ngày 26 tháng 10 năm 2027 tôi có nhắc nhở gì?
+6. Context Guard (2 ca)
+CTX-01 (Hủy bản nháp): Tạo lịch đi bơi vào ngày 28 tháng 10 năm 2027 từ 17 giờ đến 18 giờ. → Hủy đi.
+CTX-02 (Ngắt bản nháp khi đổi yêu cầu): Tạo lịch đi chạy bộ vào ngày 29 tháng 10 năm 2027 từ 6 giờ sáng đến 7 giờ sáng. → Đổi tên lịch học IELTS ngày 10 tháng 3 năm 2027 thành học TOEIC. → Hủy đi.
+
+(Lưu ý nhỏ: Vì dữ liệu Run 3 của 31L.23 đang được giữ lại trong MySQL aiva_iot như học Goethe ngày 10/10/2027, tập pilates từ 19/10/2027, ôn thi Google Cloud Architect và họp ngân sách mới ngày 26/10/2027, nếu bạn nói trùng giờ đó Xiaozhi sẽ hỏi xác nhận trùng lịch hoặc bạn có thể đổi sang ngày khác / xóa các bản ghi đó trước.)

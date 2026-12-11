@@ -211,6 +211,8 @@ private:
     void CheckAssetsVersion();
     void CheckNewVersion();
     VoicePlaybackGuard voice_playback_;
+    std::atomic<uint32_t> playback_wire_frames_{0};
+    std::atomic<uint32_t> playback_ignored_frames_{0};
     void CheckVoicePlayback();
     bool InitializeProtocol();
     void ShowActivationCode(const std::string& code, const std::string& message);

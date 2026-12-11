@@ -1,0 +1,11 @@
+{
+  "device": "3",
+  "owner": "2",
+  "active_unique": true,
+  "project_artifact_files_scanned": 907,
+  "candidate_strings_compared": 24177,
+  "active_matches": [],
+  "credential_issued": false,
+  "credential_changed": false,
+  "authentication_bypassed": false
+}

@@ -16,6 +16,7 @@ public:
 
 private:
     int udp_sockfd_ = -1;
+    uint32_t sequence_ = 0;
     struct sockaddr_in udp_server_addr_;
 };
 

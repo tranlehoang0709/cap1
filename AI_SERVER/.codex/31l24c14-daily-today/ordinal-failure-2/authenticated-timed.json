@@ -1,0 +1,4879 @@
+{
+  "started_at": "2026-12-10T14:28:29.148938+00:00",
+  "source": "cap1/tichhopv9",
+  "level": "REAL_GEMMA_WORKFLOW_BACKEND_MYSQL; synthetic approved fixture consent; NOT Xiaozhi voice E2E",
+  "turns": [
+    {
+      "id": "TODAY-EARLY",
+      "input": "Tôi đã hoàn thành buổi thứ ba của kế hoạch luyện ghi nhớ tiếng Bồ Đào Nha.",
+      "context_user_history": [],
+      "draft_before": null,
+      "fixture_confirmation": false,
+      "mysql_before": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "học TOEIC",
+          "học Python",
+          "học tiếng Nhật",
+          "luyện nghe tiếng Hàn",
+          "luyện nói tiếng Đức",
+          "luyện phát âm tiếng Tây Ban Nha",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND goal IN (?,?,?,?,?,?,?) ORDER BY id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python",
+              "học tiếng Nhật",
+              "luyện nghe tiếng Hàn",
+              "luyện nói tiếng Đức",
+              "luyện phát âm tiếng Tây Ban Nha",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent,t.completed_at,t.updated_at,t.result FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.goal IN (?,?,?,?,?,?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python",
+              "học tiếng Nhật",
+              "luyện nghe tiếng Hàn",
+              "luyện nói tiếng Đức",
+              "luyện phát âm tiếng Tây Ban Nha",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.goal IN (?,?,?,?,?,?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python",
+              "học tiếng Nhật",
+              "luyện nghe tiếng Hàn",
+              "luyện nói tiếng Đức",
+              "luyện phát âm tiếng Tây Ban Nha",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "receipts",
+            "sql": "SELECT a.id,a.entity_id,a.action,a.occurred_at,JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.operation_id')) AS operation_id,JSON_EXTRACT(a.metadata,'$.event_ids') AS event_ids,JSON_EXTRACT(a.metadata,'$.binding.deviceId') AS device_id,JSON_EXTRACT(a.metadata,'$.binding.sessionId') AS session_id FROM audit_logs a JOIN personal_plans p ON p.id=a.entity_id AND p.user_id=a.actor_user_id WHERE a.actor_user_id=? AND p.goal IN (?,?,?,?,?,?,?) AND a.action='pa06.plan.commit' ORDER BY a.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python",
+              "học tiếng Nhật",
+              "luyện nghe tiếng Hàn",
+              "luyện nói tiếng Đức",
+              "luyện phát âm tiếng Tây Ban Nha",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "reminders",
+            "sql": "SELECT r.id,r.user_id,r.task_id,r.event_id,r.title,r.remind_at,r.advance_minutes,r.status FROM personal_reminders r WHERE r.user_id=? AND EXISTS (SELECT 1 FROM personal_plans p LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id WHERE p.user_id=r.user_id AND p.goal=? AND (r.task_id=t.id OR r.event_id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) OR r.title LIKE CONCAT('[PA-06:deadline:',p.id,':%'))) ORDER BY r.id",
+            "params": [
+              "2",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "deliveries",
+            "sql": "SELECT d.id,d.reminder_id,d.device_id,d.delivery_channel,d.status,d.attempt_count FROM reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id WHERE r.user_id=? AND EXISTS (SELECT 1 FROM personal_plans p LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id WHERE p.user_id=r.user_id AND p.goal=? AND (r.task_id=t.id OR r.event_id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) OR r.title LIKE CONCAT('[PA-06:deadline:',p.id,':%'))) ORDER BY d.id",
+            "params": [
+              "2",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "weekly_report_sql",
+            "sql": "SELECT id,user_id,plan_id,title,status,due_at,completed_at FROM personal_tasks WHERE user_id=? AND deleted_at IS NULL AND due_at>=? AND due_at<? ORDER BY due_at,id",
+            "params": [
+              "2",
+              "2026-12-06 17:00:00",
+              "2026-12-13 17:00:00"
+            ]
+          },
+          {
+            "name": "elapsed_unfinished_fixture_sessions",
+            "sql": "SELECT t.id,t.plan_id,t.status,t.due_at FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE t.user_id=? AND p.goal=? AND t.due_at<UTC_TIMESTAMP() AND t.status IN ('pending','in_progress','partial') ORDER BY t.id",
+            "params": [
+              "2",
+              "luyện nói tiếng Đức"
+            ]
+          },
+          {
+            "name": "standalone_fixture",
+            "sql": "SELECT id,user_id,title,status,progress_percent,due_at,completed_at,updated_at,result FROM personal_tasks WHERE user_id=? AND title=? AND deleted_at IS NULL ORDER BY id",
+            "params": [
+              "2",
+              "đọc ghi chú kiểm thử cuối ngày"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [
+          {
+            "id": 84,
+            "user_id": 2,
+            "title": "học Python",
+            "goal": "học Python",
+            "status": "active",
+            "start_at": "2026-12-31T17:00:00.000Z",
+            "target_end_at": "2027-01-31T17:00:00.000Z"
+          },
+          {
+            "id": 85,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "goal": "học TOEIC",
+            "status": "active",
+            "start_at": "2026-12-09T17:00:00.000Z",
+            "target_end_at": "2026-12-23T17:00:00.000Z"
+          },
+          {
+            "id": 86,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "goal": "học tiếng Nhật",
+            "status": "active",
+            "start_at": "2026-12-09T17:00:00.000Z",
+            "target_end_at": "2027-01-09T17:00:00.000Z"
+          },
+          {
+            "id": 87,
+            "user_id": 2,
+            "title": "luyện nghe tiếng Hàn",
+            "goal": "luyện nghe tiếng Hàn",
+            "status": "completed",
+            "start_at": "2026-12-10T17:00:00.000Z",
+            "target_end_at": "2026-12-19T17:00:00.000Z"
+          },
+          {
+            "id": 88,
+            "user_id": 2,
+            "title": "luyện nói tiếng Đức",
+            "goal": "luyện nói tiếng Đức",
+            "status": "completed",
+            "start_at": "2026-12-10T17:00:00.000Z",
+            "target_end_at": "2026-12-19T17:00:00.000Z"
+          },
+          {
+            "id": 89,
+            "user_id": 2,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "goal": "luyện phát âm tiếng Tây Ban Nha",
+            "status": "active",
+            "start_at": "2026-12-10T17:00:00.000Z",
+            "target_end_at": "2026-12-17T17:00:00.000Z"
+          },
+          {
+            "id": 90,
+            "user_id": 2,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "goal": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "status": "active",
+            "start_at": "2026-12-09T17:00:00.000Z",
+            "target_end_at": "2026-12-10T17:00:00.000Z"
+          }
+        ],
+        "tasks": [
+          {
+            "id": 328,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-01T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "645"
+            }
+          },
+          {
+            "id": 329,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-02T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "646"
+            }
+          },
+          {
+            "id": 330,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-04T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "647"
+            }
+          },
+          {
+            "id": 331,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-05T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "648"
+            }
+          },
+          {
+            "id": 332,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-11T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "649"
+            }
+          },
+          {
+            "id": 333,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-12T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "650"
+            }
+          },
+          {
+            "id": 334,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-18T09:15:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "651"
+            }
+          },
+          {
+            "id": 335,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-25T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "652"
+            }
+          },
+          {
+            "id": 336,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-10T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "653"
+            }
+          },
+          {
+            "id": 337,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-11T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "654"
+            }
+          },
+          {
+            "id": 338,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-14T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "655"
+            }
+          },
+          {
+            "id": 339,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-15T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "656"
+            }
+          },
+          {
+            "id": 340,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-21T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "657"
+            }
+          },
+          {
+            "id": 341,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-22T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "658"
+            }
+          },
+          {
+            "id": 342,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-10T14:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "659"
+            }
+          },
+          {
+            "id": 343,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-11T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "660"
+            }
+          },
+          {
+            "id": 344,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-14T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "661"
+            }
+          },
+          {
+            "id": 345,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-15T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "662"
+            }
+          },
+          {
+            "id": 346,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-21T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "663"
+            }
+          },
+          {
+            "id": 347,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-22T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "664"
+            }
+          },
+          {
+            "id": 348,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-28T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "665"
+            }
+          },
+          {
+            "id": 349,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-29T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "666"
+            }
+          },
+          {
+            "id": 350,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2027-01-04T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "667"
+            }
+          },
+          {
+            "id": 351,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2027-01-05T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "668"
+            }
+          },
+          {
+            "id": 352,
+            "plan_id": 87,
+            "title": "luyện nghe tiếng Hàn",
+            "status": "completed",
+            "due_at": "2026-12-11T00:30:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:42:24.000Z",
+            "updated_at": "2026-12-10T09:42:24.000Z",
+            "result": {
+              "pa06_event_id": "669"
+            }
+          },
+          {
+            "id": 353,
+            "plan_id": 87,
+            "title": "luyện nghe tiếng Hàn",
+            "status": "completed",
+            "due_at": "2026-12-11T23:30:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:42:34.000Z",
+            "updated_at": "2026-12-10T09:42:34.000Z",
+            "result": {
+              "pa06_event_id": "670"
+            }
+          },
+          {
+            "id": 354,
+            "plan_id": 87,
+            "title": "luyện nghe tiếng Hàn",
+            "status": "completed",
+            "due_at": "2026-12-14T00:30:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:42:38.000Z",
+            "updated_at": "2026-12-10T09:42:38.000Z",
+            "result": {
+              "pa06_event_id": "671"
+            }
+          },
+          {
+            "id": 355,
+            "plan_id": 88,
+            "title": "luyện nói tiếng Đức",
+            "status": "completed",
+            "due_at": "2026-12-11T01:00:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:55:28.000Z",
+            "updated_at": "2026-12-10T09:55:28.000Z",
+            "result": {
+              "pa06_event_id": "672"
+            }
+          },
+          {
+            "id": 356,
+            "plan_id": 88,
+            "title": "luyện nói tiếng Đức",
+            "status": "completed",
+            "due_at": "2026-12-12T00:00:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:55:53.000Z",
+            "updated_at": "2026-12-10T09:55:53.000Z",
+            "result": {
+              "pa06_event_id": "673"
+            }
+          },
+          {
+            "id": 357,
+            "plan_id": 88,
+            "title": "luyện nói tiếng Đức",
+            "status": "completed",
+            "due_at": "2026-12-14T01:00:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:56:05.000Z",
+            "updated_at": "2026-12-10T09:56:05.000Z",
+            "result": {
+              "pa06_event_id": "674"
+            }
+          },
+          {
+            "id": 358,
+            "plan_id": 89,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "status": "completed",
+            "due_at": "2026-12-11T01:30:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T14:06:35.000Z",
+            "updated_at": "2026-12-10T14:06:35.000Z",
+            "result": {
+              "pa06_event_id": "675",
+              "daily_completion": {
+                "outcome": "completed",
+                "confirmed_at": "2026-12-10 14:06:35.697000"
+              }
+            }
+          },
+          {
+            "id": 359,
+            "plan_id": 89,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "status": "pending",
+            "due_at": "2026-12-12T00:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T14:01:50.000Z",
+            "result": {
+              "pa06_event_id": "676"
+            }
+          },
+          {
+            "id": 360,
+            "plan_id": 89,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "status": "pending",
+            "due_at": "2026-12-14T01:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T14:01:50.000Z",
+            "result": {
+              "pa06_event_id": "677"
+            }
+          },
+          {
+            "id": 361,
+            "plan_id": 90,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "status": "pending",
+            "due_at": "2026-12-10T14:31:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T14:15:40.000Z",
+            "result": {
+              "pa06_event_id": "678"
+            }
+          },
+          {
+            "id": 362,
+            "plan_id": 90,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "status": "pending",
+            "due_at": "2026-12-10T14:46:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T14:15:40.000Z",
+            "result": {
+              "pa06_event_id": "679"
+            }
+          },
+          {
+            "id": 363,
+            "plan_id": 90,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "status": "pending",
+            "due_at": "2026-12-10T15:01:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T14:15:40.000Z",
+            "result": {
+              "pa06_event_id": "680"
+            }
+          }
+        ],
+        "events": [
+          {
+            "id": 645,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-01T07:00:00.000Z",
+            "end_at": "2027-01-01T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 646,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-02T07:00:00.000Z",
+            "end_at": "2027-01-02T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 647,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-04T07:00:00.000Z",
+            "end_at": "2027-01-04T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 648,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-05T07:00:00.000Z",
+            "end_at": "2027-01-05T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 649,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-11T07:00:00.000Z",
+            "end_at": "2027-01-11T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 650,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-12T07:00:00.000Z",
+            "end_at": "2027-01-12T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 651,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-18T07:45:00.000Z",
+            "end_at": "2027-01-18T09:15:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 652,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-25T07:00:00.000Z",
+            "end_at": "2027-01-25T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 653,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-10T11:00:00.000Z",
+            "end_at": "2026-12-10T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 654,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-11T11:00:00.000Z",
+            "end_at": "2026-12-11T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 655,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-14T11:00:00.000Z",
+            "end_at": "2026-12-14T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 656,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-15T11:00:00.000Z",
+            "end_at": "2026-12-15T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 657,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-21T11:00:00.000Z",
+            "end_at": "2026-12-21T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 658,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-22T11:00:00.000Z",
+            "end_at": "2026-12-22T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 659,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-10T13:00:00.000Z",
+            "end_at": "2026-12-10T14:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 660,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-10T23:00:00.000Z",
+            "end_at": "2026-12-11T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 661,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-13T23:00:00.000Z",
+            "end_at": "2026-12-14T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 662,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-14T23:00:00.000Z",
+            "end_at": "2026-12-15T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 663,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-20T23:00:00.000Z",
+            "end_at": "2026-12-21T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 664,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-21T23:00:00.000Z",
+            "end_at": "2026-12-22T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 665,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-27T23:00:00.000Z",
+            "end_at": "2026-12-28T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 666,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-28T23:00:00.000Z",
+            "end_at": "2026-12-29T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 667,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2027-01-03T23:00:00.000Z",
+            "end_at": "2027-01-04T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 668,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2027-01-04T23:00:00.000Z",
+            "end_at": "2027-01-05T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 669,
+            "user_id": 2,
+            "title": "luyện nghe tiếng Hàn",
+            "start_at": "2026-12-11T00:00:00.000Z",
+            "end_at": "2026-12-11T00:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 670,
+            "user_id": 2,
+            "title": "luyện nghe tiếng Hàn",
+            "start_at": "2026-12-11T23:00:00.000Z",
+            "end_at": "2026-12-11T23:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 671,
+            "user_id": 2,
+            "title": "luyện nghe tiếng Hàn",
+            "start_at": "2026-12-14T00:00:00.000Z",
+            "end_at": "2026-12-14T00:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 672,
+            "user_id": 2,
+            "title": "luyện nói tiếng Đức",
+            "start_at": "2026-12-11T00:30:00.000Z",
+            "end_at": "2026-12-11T01:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 673,
+            "user_id": 2,
+            "title": "luyện nói tiếng Đức",
+            "start_at": "2026-12-11T23:30:00.000Z",
+            "end_at": "2026-12-12T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 674,
+            "user_id": 2,
+            "title": "luyện nói tiếng Đức",
+            "start_at": "2026-12-14T00:30:00.000Z",
+            "end_at": "2026-12-14T01:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 675,
+            "user_id": 2,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "start_at": "2026-12-11T01:00:00.000Z",
+            "end_at": "2026-12-11T01:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 676,
+            "user_id": 2,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "start_at": "2026-12-12T00:00:00.000Z",
+            "end_at": "2026-12-12T00:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 677,
+            "user_id": 2,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "start_at": "2026-12-14T01:00:00.000Z",
+            "end_at": "2026-12-14T01:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 678,
+            "user_id": 2,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "start_at": "2026-12-10T14:16:00.000Z",
+            "end_at": "2026-12-10T14:31:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 679,
+            "user_id": 2,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "start_at": "2026-12-10T14:31:00.000Z",
+            "end_at": "2026-12-10T14:46:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 680,
+            "user_id": 2,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "start_at": "2026-12-10T14:46:00.000Z",
+            "end_at": "2026-12-10T15:01:00.000Z",
+            "status": "scheduled"
+          }
+        ],
+        "receipts": [
+          {
+            "id": 918,
+            "entity_id": "84",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:22:13.000Z",
+            "operation_id": "529feb9ae2ef4d0b808aa57f4d73a2b6-4",
+            "event_ids": [
+              "645",
+              "646",
+              "647",
+              "648",
+              "649",
+              "650",
+              "651",
+              "652"
+            ],
+            "device_id": "3",
+            "session_id": "f9958bb1c35942d99ca4cf975350711c"
+          },
+          {
+            "id": 919,
+            "entity_id": "85",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:24:07.000Z",
+            "operation_id": "121dfb925a00415f87333e100d62d536-1",
+            "event_ids": [
+              "653",
+              "654",
+              "655",
+              "656",
+              "657",
+              "658"
+            ],
+            "device_id": "3",
+            "session_id": "78bcd5a7285743469e2376d647ab2f86"
+          },
+          {
+            "id": 920,
+            "entity_id": "86",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T09:18:45.000Z",
+            "operation_id": "b8cad8a118da421a93bcc37be0cc783f-2",
+            "event_ids": [
+              "659",
+              "660",
+              "661",
+              "662",
+              "663",
+              "664",
+              "665",
+              "666",
+              "667",
+              "668"
+            ],
+            "device_id": "3",
+            "session_id": "fbd3f0bea1b74489ad08f0230a09b68d"
+          },
+          {
+            "id": 921,
+            "entity_id": "87",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T09:39:31.000Z",
+            "operation_id": "93e67e9ae8864310996c6684041c04c1-2",
+            "event_ids": [
+              "669",
+              "670",
+              "671"
+            ],
+            "device_id": "3",
+            "session_id": "2ea0ab7254784bf0a88f5dfd8e399619"
+          },
+          {
+            "id": 922,
+            "entity_id": "88",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T09:55:13.000Z",
+            "operation_id": "fbc8dd8e0f56488298cbdd0343964db8-2",
+            "event_ids": [
+              "672",
+              "673",
+              "674"
+            ],
+            "device_id": "3",
+            "session_id": "ad3c07b73c6441318e5c2764730ef45b"
+          },
+          {
+            "id": 923,
+            "entity_id": "89",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T14:01:50.000Z",
+            "operation_id": "e8d8c98e5cb747279f15fac8fc9c7709-2",
+            "event_ids": [
+              "675",
+              "676",
+              "677"
+            ],
+            "device_id": "3",
+            "session_id": "851b45abdfe8413c9f746341b3598458"
+          },
+          {
+            "id": 924,
+            "entity_id": "90",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T14:15:40.000Z",
+            "operation_id": "4731191651354fd7a4e048515676e42a-2",
+            "event_ids": [
+              "678",
+              "679",
+              "680"
+            ],
+            "device_id": "3",
+            "session_id": "cef456fbde0f4065bd89fb4b9a02e59e"
+          }
+        ],
+        "reminders": [],
+        "deliveries": [],
+        "weekly_report_sql": {
+          "from": "2026-12-06T17:00:00.000Z",
+          "to_exclusive": "2026-12-13T17:00:00.000Z",
+          "rows": [
+            {
+              "id": 336,
+              "user_id": 2,
+              "plan_id": 85,
+              "title": "học TOEIC",
+              "status": "pending",
+              "due_at": "2026-12-10T12:00:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 342,
+              "user_id": 2,
+              "plan_id": 86,
+              "title": "học tiếng Nhật",
+              "status": "pending",
+              "due_at": "2026-12-10T14:00:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 361,
+              "user_id": 2,
+              "plan_id": 90,
+              "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+              "status": "pending",
+              "due_at": "2026-12-10T14:31:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 362,
+              "user_id": 2,
+              "plan_id": 90,
+              "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+              "status": "pending",
+              "due_at": "2026-12-10T14:46:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 363,
+              "user_id": 2,
+              "plan_id": 90,
+              "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+              "status": "pending",
+              "due_at": "2026-12-10T15:01:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 343,
+              "user_id": 2,
+              "plan_id": 86,
+              "title": "học tiếng Nhật",
+              "status": "pending",
+              "due_at": "2026-12-11T00:00:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 352,
+              "user_id": 2,
+              "plan_id": 87,
+              "title": "luyện nghe tiếng Hàn",
+              "status": "completed",
+              "due_at": "2026-12-11T00:30:00.000Z",
+              "completed_at": "2026-12-10T09:42:24.000Z"
+            },
+            {
+              "id": 355,
+              "user_id": 2,
+              "plan_id": 88,
+              "title": "luyện nói tiếng Đức",
+              "status": "completed",
+              "due_at": "2026-12-11T01:00:00.000Z",
+              "completed_at": "2026-12-10T09:55:28.000Z"
+            },
+            {
+              "id": 358,
+              "user_id": 2,
+              "plan_id": 89,
+              "title": "luyện phát âm tiếng Tây Ban Nha",
+              "status": "completed",
+              "due_at": "2026-12-11T01:30:00.000Z",
+              "completed_at": "2026-12-10T14:06:35.000Z"
+            },
+            {
+              "id": 337,
+              "user_id": 2,
+              "plan_id": 85,
+              "title": "học TOEIC",
+              "status": "pending",
+              "due_at": "2026-12-11T12:00:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 353,
+              "user_id": 2,
+              "plan_id": 87,
+              "title": "luyện nghe tiếng Hàn",
+              "status": "completed",
+              "due_at": "2026-12-11T23:30:00.000Z",
+              "completed_at": "2026-12-10T09:42:34.000Z"
+            },
+            {
+              "id": 356,
+              "user_id": 2,
+              "plan_id": 88,
+              "title": "luyện nói tiếng Đức",
+              "status": "completed",
+              "due_at": "2026-12-12T00:00:00.000Z",
+              "completed_at": "2026-12-10T09:55:53.000Z"
+            },
+            {
+              "id": 359,
+              "user_id": 2,
+              "plan_id": 89,
+              "title": "luyện phát âm tiếng Tây Ban Nha",
+              "status": "pending",
+              "due_at": "2026-12-12T00:30:00.000Z",
+              "completed_at": null
+            }
+          ]
+        },
+        "elapsed_unfinished_fixture_sessions": [],
+        "standalone_fixture": []
+      },
+      "inference_count": 1,
+      "pending_snapshot": null,
+      "ttft_ms": 1871.39,
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=5096, output_tokens=52, total_tokens=5148)",
+      "gemma_ms": 3257.98,
+      "calls": [
+        {
+          "name": "task_update_proposal",
+          "arguments": {
+            "period_text": "hôm nay",
+            "session_number": 3,
+            "status": "completed",
+            "target_query": "kế hoạch luyện ghi nhớ tiếng Bồ Đào Nha"
+          }
+        }
+      ],
+      "validation_errors": [
+        "ValueError: Missing native tool selector"
+      ],
+      "grounding_validation_ms": 25.682100000267383,
+      "workflow_ms": 25.71,
+      "results": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "path": "REQUIRED_NATIVE",
+      "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+      "status": "RECORDED",
+      "draft_after": null,
+      "mysql_after": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "học TOEIC",
+          "học Python",
+          "học tiếng Nhật",
+          "luyện nghe tiếng Hàn",
+          "luyện nói tiếng Đức",
+          "luyện phát âm tiếng Tây Ban Nha",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND goal IN (?,?,?,?,?,?,?) ORDER BY id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python",
+              "học tiếng Nhật",
+              "luyện nghe tiếng Hàn",
+              "luyện nói tiếng Đức",
+              "luyện phát âm tiếng Tây Ban Nha",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent,t.completed_at,t.updated_at,t.result FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.goal IN (?,?,?,?,?,?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python",
+              "học tiếng Nhật",
+              "luyện nghe tiếng Hàn",
+              "luyện nói tiếng Đức",
+              "luyện phát âm tiếng Tây Ban Nha",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.goal IN (?,?,?,?,?,?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python",
+              "học tiếng Nhật",
+              "luyện nghe tiếng Hàn",
+              "luyện nói tiếng Đức",
+              "luyện phát âm tiếng Tây Ban Nha",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "receipts",
+            "sql": "SELECT a.id,a.entity_id,a.action,a.occurred_at,JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.operation_id')) AS operation_id,JSON_EXTRACT(a.metadata,'$.event_ids') AS event_ids,JSON_EXTRACT(a.metadata,'$.binding.deviceId') AS device_id,JSON_EXTRACT(a.metadata,'$.binding.sessionId') AS session_id FROM audit_logs a JOIN personal_plans p ON p.id=a.entity_id AND p.user_id=a.actor_user_id WHERE a.actor_user_id=? AND p.goal IN (?,?,?,?,?,?,?) AND a.action='pa06.plan.commit' ORDER BY a.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python",
+              "học tiếng Nhật",
+              "luyện nghe tiếng Hàn",
+              "luyện nói tiếng Đức",
+              "luyện phát âm tiếng Tây Ban Nha",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "reminders",
+            "sql": "SELECT r.id,r.user_id,r.task_id,r.event_id,r.title,r.remind_at,r.advance_minutes,r.status FROM personal_reminders r WHERE r.user_id=? AND EXISTS (SELECT 1 FROM personal_plans p LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id WHERE p.user_id=r.user_id AND p.goal=? AND (r.task_id=t.id OR r.event_id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) OR r.title LIKE CONCAT('[PA-06:deadline:',p.id,':%'))) ORDER BY r.id",
+            "params": [
+              "2",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "deliveries",
+            "sql": "SELECT d.id,d.reminder_id,d.device_id,d.delivery_channel,d.status,d.attempt_count FROM reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id WHERE r.user_id=? AND EXISTS (SELECT 1 FROM personal_plans p LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id WHERE p.user_id=r.user_id AND p.goal=? AND (r.task_id=t.id OR r.event_id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) OR r.title LIKE CONCAT('[PA-06:deadline:',p.id,':%'))) ORDER BY d.id",
+            "params": [
+              "2",
+              "luyện ghi nhớ tiếng Bồ Đào Nha"
+            ]
+          },
+          {
+            "name": "weekly_report_sql",
+            "sql": "SELECT id,user_id,plan_id,title,status,due_at,completed_at FROM personal_tasks WHERE user_id=? AND deleted_at IS NULL AND due_at>=? AND due_at<? ORDER BY due_at,id",
+            "params": [
+              "2",
+              "2026-12-06 17:00:00",
+              "2026-12-13 17:00:00"
+            ]
+          },
+          {
+            "name": "elapsed_unfinished_fixture_sessions",
+            "sql": "SELECT t.id,t.plan_id,t.status,t.due_at FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE t.user_id=? AND p.goal=? AND t.due_at<UTC_TIMESTAMP() AND t.status IN ('pending','in_progress','partial') ORDER BY t.id",
+            "params": [
+              "2",
+              "luyện nói tiếng Đức"
+            ]
+          },
+          {
+            "name": "standalone_fixture",
+            "sql": "SELECT id,user_id,title,status,progress_percent,due_at,completed_at,updated_at,result FROM personal_tasks WHERE user_id=? AND title=? AND deleted_at IS NULL ORDER BY id",
+            "params": [
+              "2",
+              "đọc ghi chú kiểm thử cuối ngày"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [
+          {
+            "id": 84,
+            "user_id": 2,
+            "title": "học Python",
+            "goal": "học Python",
+            "status": "active",
+            "start_at": "2026-12-31T17:00:00.000Z",
+            "target_end_at": "2027-01-31T17:00:00.000Z"
+          },
+          {
+            "id": 85,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "goal": "học TOEIC",
+            "status": "active",
+            "start_at": "2026-12-09T17:00:00.000Z",
+            "target_end_at": "2026-12-23T17:00:00.000Z"
+          },
+          {
+            "id": 86,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "goal": "học tiếng Nhật",
+            "status": "active",
+            "start_at": "2026-12-09T17:00:00.000Z",
+            "target_end_at": "2027-01-09T17:00:00.000Z"
+          },
+          {
+            "id": 87,
+            "user_id": 2,
+            "title": "luyện nghe tiếng Hàn",
+            "goal": "luyện nghe tiếng Hàn",
+            "status": "completed",
+            "start_at": "2026-12-10T17:00:00.000Z",
+            "target_end_at": "2026-12-19T17:00:00.000Z"
+          },
+          {
+            "id": 88,
+            "user_id": 2,
+            "title": "luyện nói tiếng Đức",
+            "goal": "luyện nói tiếng Đức",
+            "status": "completed",
+            "start_at": "2026-12-10T17:00:00.000Z",
+            "target_end_at": "2026-12-19T17:00:00.000Z"
+          },
+          {
+            "id": 89,
+            "user_id": 2,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "goal": "luyện phát âm tiếng Tây Ban Nha",
+            "status": "active",
+            "start_at": "2026-12-10T17:00:00.000Z",
+            "target_end_at": "2026-12-17T17:00:00.000Z"
+          },
+          {
+            "id": 90,
+            "user_id": 2,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "goal": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "status": "active",
+            "start_at": "2026-12-09T17:00:00.000Z",
+            "target_end_at": "2026-12-10T17:00:00.000Z"
+          }
+        ],
+        "tasks": [
+          {
+            "id": 328,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-01T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "645"
+            }
+          },
+          {
+            "id": 329,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-02T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "646"
+            }
+          },
+          {
+            "id": 330,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-04T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "647"
+            }
+          },
+          {
+            "id": 331,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-05T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "648"
+            }
+          },
+          {
+            "id": 332,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-11T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "649"
+            }
+          },
+          {
+            "id": 333,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-12T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "650"
+            }
+          },
+          {
+            "id": 334,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-18T09:15:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "651"
+            }
+          },
+          {
+            "id": 335,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-25T08:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:22:13.000Z",
+            "result": {
+              "pa06_event_id": "652"
+            }
+          },
+          {
+            "id": 336,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-10T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "653"
+            }
+          },
+          {
+            "id": 337,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-11T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "654"
+            }
+          },
+          {
+            "id": 338,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-14T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "655"
+            }
+          },
+          {
+            "id": 339,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-15T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "656"
+            }
+          },
+          {
+            "id": 340,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-21T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "657"
+            }
+          },
+          {
+            "id": 341,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-22T12:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T05:24:07.000Z",
+            "result": {
+              "pa06_event_id": "658"
+            }
+          },
+          {
+            "id": 342,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-10T14:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "659"
+            }
+          },
+          {
+            "id": 343,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-11T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "660"
+            }
+          },
+          {
+            "id": 344,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-14T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "661"
+            }
+          },
+          {
+            "id": 345,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-15T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "662"
+            }
+          },
+          {
+            "id": 346,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-21T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "663"
+            }
+          },
+          {
+            "id": 347,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-22T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "664"
+            }
+          },
+          {
+            "id": 348,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-28T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "665"
+            }
+          },
+          {
+            "id": 349,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2026-12-29T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "666"
+            }
+          },
+          {
+            "id": 350,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2027-01-04T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "667"
+            }
+          },
+          {
+            "id": 351,
+            "plan_id": 86,
+            "title": "học tiếng Nhật",
+            "status": "pending",
+            "due_at": "2027-01-05T00:00:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T09:18:45.000Z",
+            "result": {
+              "pa06_event_id": "668"
+            }
+          },
+          {
+            "id": 352,
+            "plan_id": 87,
+            "title": "luyện nghe tiếng Hàn",
+            "status": "completed",
+            "due_at": "2026-12-11T00:30:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:42:24.000Z",
+            "updated_at": "2026-12-10T09:42:24.000Z",
+            "result": {
+              "pa06_event_id": "669"
+            }
+          },
+          {
+            "id": 353,
+            "plan_id": 87,
+            "title": "luyện nghe tiếng Hàn",
+            "status": "completed",
+            "due_at": "2026-12-11T23:30:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:42:34.000Z",
+            "updated_at": "2026-12-10T09:42:34.000Z",
+            "result": {
+              "pa06_event_id": "670"
+            }
+          },
+          {
+            "id": 354,
+            "plan_id": 87,
+            "title": "luyện nghe tiếng Hàn",
+            "status": "completed",
+            "due_at": "2026-12-14T00:30:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:42:38.000Z",
+            "updated_at": "2026-12-10T09:42:38.000Z",
+            "result": {
+              "pa06_event_id": "671"
+            }
+          },
+          {
+            "id": 355,
+            "plan_id": 88,
+            "title": "luyện nói tiếng Đức",
+            "status": "completed",
+            "due_at": "2026-12-11T01:00:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:55:28.000Z",
+            "updated_at": "2026-12-10T09:55:28.000Z",
+            "result": {
+              "pa06_event_id": "672"
+            }
+          },
+          {
+            "id": 356,
+            "plan_id": 88,
+            "title": "luyện nói tiếng Đức",
+            "status": "completed",
+            "due_at": "2026-12-12T00:00:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:55:53.000Z",
+            "updated_at": "2026-12-10T09:55:53.000Z",
+            "result": {
+              "pa06_event_id": "673"
+            }
+          },
+          {
+            "id": 357,
+            "plan_id": 88,
+            "title": "luyện nói tiếng Đức",
+            "status": "completed",
+            "due_at": "2026-12-14T01:00:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T09:56:05.000Z",
+            "updated_at": "2026-12-10T09:56:05.000Z",
+            "result": {
+              "pa06_event_id": "674"
+            }
+          },
+          {
+            "id": 358,
+            "plan_id": 89,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "status": "completed",
+            "due_at": "2026-12-11T01:30:00.000Z",
+            "progress_percent": 100,
+            "completed_at": "2026-12-10T14:06:35.000Z",
+            "updated_at": "2026-12-10T14:06:35.000Z",
+            "result": {
+              "pa06_event_id": "675",
+              "daily_completion": {
+                "outcome": "completed",
+                "confirmed_at": "2026-12-10 14:06:35.697000"
+              }
+            }
+          },
+          {
+            "id": 359,
+            "plan_id": 89,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "status": "pending",
+            "due_at": "2026-12-12T00:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T14:01:50.000Z",
+            "result": {
+              "pa06_event_id": "676"
+            }
+          },
+          {
+            "id": 360,
+            "plan_id": 89,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "status": "pending",
+            "due_at": "2026-12-14T01:30:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T14:01:50.000Z",
+            "result": {
+              "pa06_event_id": "677"
+            }
+          },
+          {
+            "id": 361,
+            "plan_id": 90,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "status": "pending",
+            "due_at": "2026-12-10T14:31:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T14:15:40.000Z",
+            "result": {
+              "pa06_event_id": "678"
+            }
+          },
+          {
+            "id": 362,
+            "plan_id": 90,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "status": "pending",
+            "due_at": "2026-12-10T14:46:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T14:15:40.000Z",
+            "result": {
+              "pa06_event_id": "679"
+            }
+          },
+          {
+            "id": 363,
+            "plan_id": 90,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "status": "pending",
+            "due_at": "2026-12-10T15:01:00.000Z",
+            "progress_percent": 0,
+            "completed_at": null,
+            "updated_at": "2026-12-10T14:15:40.000Z",
+            "result": {
+              "pa06_event_id": "680"
+            }
+          }
+        ],
+        "events": [
+          {
+            "id": 645,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-01T07:00:00.000Z",
+            "end_at": "2027-01-01T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 646,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-02T07:00:00.000Z",
+            "end_at": "2027-01-02T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 647,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-04T07:00:00.000Z",
+            "end_at": "2027-01-04T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 648,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-05T07:00:00.000Z",
+            "end_at": "2027-01-05T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 649,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-11T07:00:00.000Z",
+            "end_at": "2027-01-11T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 650,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-12T07:00:00.000Z",
+            "end_at": "2027-01-12T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 651,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-18T07:45:00.000Z",
+            "end_at": "2027-01-18T09:15:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 652,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-25T07:00:00.000Z",
+            "end_at": "2027-01-25T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 653,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-10T11:00:00.000Z",
+            "end_at": "2026-12-10T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 654,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-11T11:00:00.000Z",
+            "end_at": "2026-12-11T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 655,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-14T11:00:00.000Z",
+            "end_at": "2026-12-14T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 656,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-15T11:00:00.000Z",
+            "end_at": "2026-12-15T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 657,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-21T11:00:00.000Z",
+            "end_at": "2026-12-21T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 658,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-22T11:00:00.000Z",
+            "end_at": "2026-12-22T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 659,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-10T13:00:00.000Z",
+            "end_at": "2026-12-10T14:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 660,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-10T23:00:00.000Z",
+            "end_at": "2026-12-11T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 661,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-13T23:00:00.000Z",
+            "end_at": "2026-12-14T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 662,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-14T23:00:00.000Z",
+            "end_at": "2026-12-15T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 663,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-20T23:00:00.000Z",
+            "end_at": "2026-12-21T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 664,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-21T23:00:00.000Z",
+            "end_at": "2026-12-22T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 665,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-27T23:00:00.000Z",
+            "end_at": "2026-12-28T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 666,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2026-12-28T23:00:00.000Z",
+            "end_at": "2026-12-29T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 667,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2027-01-03T23:00:00.000Z",
+            "end_at": "2027-01-04T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 668,
+            "user_id": 2,
+            "title": "học tiếng Nhật",
+            "start_at": "2027-01-04T23:00:00.000Z",
+            "end_at": "2027-01-05T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 669,
+            "user_id": 2,
+            "title": "luyện nghe tiếng Hàn",
+            "start_at": "2026-12-11T00:00:00.000Z",
+            "end_at": "2026-12-11T00:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 670,
+            "user_id": 2,
+            "title": "luyện nghe tiếng Hàn",
+            "start_at": "2026-12-11T23:00:00.000Z",
+            "end_at": "2026-12-11T23:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 671,
+            "user_id": 2,
+            "title": "luyện nghe tiếng Hàn",
+            "start_at": "2026-12-14T00:00:00.000Z",
+            "end_at": "2026-12-14T00:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 672,
+            "user_id": 2,
+            "title": "luyện nói tiếng Đức",
+            "start_at": "2026-12-11T00:30:00.000Z",
+            "end_at": "2026-12-11T01:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 673,
+            "user_id": 2,
+            "title": "luyện nói tiếng Đức",
+            "start_at": "2026-12-11T23:30:00.000Z",
+            "end_at": "2026-12-12T00:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 674,
+            "user_id": 2,
+            "title": "luyện nói tiếng Đức",
+            "start_at": "2026-12-14T00:30:00.000Z",
+            "end_at": "2026-12-14T01:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 675,
+            "user_id": 2,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "start_at": "2026-12-11T01:00:00.000Z",
+            "end_at": "2026-12-11T01:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 676,
+            "user_id": 2,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "start_at": "2026-12-12T00:00:00.000Z",
+            "end_at": "2026-12-12T00:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 677,
+            "user_id": 2,
+            "title": "luyện phát âm tiếng Tây Ban Nha",
+            "start_at": "2026-12-14T01:00:00.000Z",
+            "end_at": "2026-12-14T01:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 678,
+            "user_id": 2,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "start_at": "2026-12-10T14:16:00.000Z",
+            "end_at": "2026-12-10T14:31:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 679,
+            "user_id": 2,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "start_at": "2026-12-10T14:31:00.000Z",
+            "end_at": "2026-12-10T14:46:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 680,
+            "user_id": 2,
+            "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+            "start_at": "2026-12-10T14:46:00.000Z",
+            "end_at": "2026-12-10T15:01:00.000Z",
+            "status": "scheduled"
+          }
+        ],
+        "receipts": [
+          {
+            "id": 918,
+            "entity_id": "84",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:22:13.000Z",
+            "operation_id": "529feb9ae2ef4d0b808aa57f4d73a2b6-4",
+            "event_ids": [
+              "645",
+              "646",
+              "647",
+              "648",
+              "649",
+              "650",
+              "651",
+              "652"
+            ],
+            "device_id": "3",
+            "session_id": "f9958bb1c35942d99ca4cf975350711c"
+          },
+          {
+            "id": 919,
+            "entity_id": "85",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:24:07.000Z",
+            "operation_id": "121dfb925a00415f87333e100d62d536-1",
+            "event_ids": [
+              "653",
+              "654",
+              "655",
+              "656",
+              "657",
+              "658"
+            ],
+            "device_id": "3",
+            "session_id": "78bcd5a7285743469e2376d647ab2f86"
+          },
+          {
+            "id": 920,
+            "entity_id": "86",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T09:18:45.000Z",
+            "operation_id": "b8cad8a118da421a93bcc37be0cc783f-2",
+            "event_ids": [
+              "659",
+              "660",
+              "661",
+              "662",
+              "663",
+              "664",
+              "665",
+              "666",
+              "667",
+              "668"
+            ],
+            "device_id": "3",
+            "session_id": "fbd3f0bea1b74489ad08f0230a09b68d"
+          },
+          {
+            "id": 921,
+            "entity_id": "87",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T09:39:31.000Z",
+            "operation_id": "93e67e9ae8864310996c6684041c04c1-2",
+            "event_ids": [
+              "669",
+              "670",
+              "671"
+            ],
+            "device_id": "3",
+            "session_id": "2ea0ab7254784bf0a88f5dfd8e399619"
+          },
+          {
+            "id": 922,
+            "entity_id": "88",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T09:55:13.000Z",
+            "operation_id": "fbc8dd8e0f56488298cbdd0343964db8-2",
+            "event_ids": [
+              "672",
+              "673",
+              "674"
+            ],
+            "device_id": "3",
+            "session_id": "ad3c07b73c6441318e5c2764730ef45b"
+          },
+          {
+            "id": 923,
+            "entity_id": "89",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T14:01:50.000Z",
+            "operation_id": "e8d8c98e5cb747279f15fac8fc9c7709-2",
+            "event_ids": [
+              "675",
+              "676",
+              "677"
+            ],
+            "device_id": "3",
+            "session_id": "851b45abdfe8413c9f746341b3598458"
+          },
+          {
+            "id": 924,
+            "entity_id": "90",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T14:15:40.000Z",
+            "operation_id": "4731191651354fd7a4e048515676e42a-2",
+            "event_ids": [
+              "678",
+              "679",
+              "680"
+            ],
+            "device_id": "3",
+            "session_id": "cef456fbde0f4065bd89fb4b9a02e59e"
+          }
+        ],
+        "reminders": [],
+        "deliveries": [],
+        "weekly_report_sql": {
+          "from": "2026-12-06T17:00:00.000Z",
+          "to_exclusive": "2026-12-13T17:00:00.000Z",
+          "rows": [
+            {
+              "id": 336,
+              "user_id": 2,
+              "plan_id": 85,
+              "title": "học TOEIC",
+              "status": "pending",
+              "due_at": "2026-12-10T12:00:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 342,
+              "user_id": 2,
+              "plan_id": 86,
+              "title": "học tiếng Nhật",
+              "status": "pending",
+              "due_at": "2026-12-10T14:00:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 361,
+              "user_id": 2,
+              "plan_id": 90,
+              "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+              "status": "pending",
+              "due_at": "2026-12-10T14:31:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 362,
+              "user_id": 2,
+              "plan_id": 90,
+              "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+              "status": "pending",
+              "due_at": "2026-12-10T14:46:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 363,
+              "user_id": 2,
+              "plan_id": 90,
+              "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+              "status": "pending",
+              "due_at": "2026-12-10T15:01:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 343,
+              "user_id": 2,
+              "plan_id": 86,
+              "title": "học tiếng Nhật",
+              "status": "pending",
+              "due_at": "2026-12-11T00:00:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 352,
+              "user_id": 2,
+              "plan_id": 87,
+              "title": "luyện nghe tiếng Hàn",
+              "status": "completed",
+              "due_at": "2026-12-11T00:30:00.000Z",
+              "completed_at": "2026-12-10T09:42:24.000Z"
+            },
+            {
+              "id": 355,
+              "user_id": 2,
+              "plan_id": 88,
+              "title": "luyện nói tiếng Đức",
+              "status": "completed",
+              "due_at": "2026-12-11T01:00:00.000Z",
+              "completed_at": "2026-12-10T09:55:28.000Z"
+            },
+            {
+              "id": 358,
+              "user_id": 2,
+              "plan_id": 89,
+              "title": "luyện phát âm tiếng Tây Ban Nha",
+              "status": "completed",
+              "due_at": "2026-12-11T01:30:00.000Z",
+              "completed_at": "2026-12-10T14:06:35.000Z"
+            },
+            {
+              "id": 337,
+              "user_id": 2,
+              "plan_id": 85,
+              "title": "học TOEIC",
+              "status": "pending",
+              "due_at": "2026-12-11T12:00:00.000Z",
+              "completed_at": null
+            },
+            {
+              "id": 353,
+              "user_id": 2,
+              "plan_id": 87,
+              "title": "luyện nghe tiếng Hàn",
+              "status": "completed",
+              "due_at": "2026-12-11T23:30:00.000Z",
+              "completed_at": "2026-12-10T09:42:34.000Z"
+            },
+            {
+              "id": 356,
+              "user_id": 2,
+              "plan_id": 88,
+              "title": "luyện nói tiếng Đức",
+              "status": "completed",
+              "due_at": "2026-12-12T00:00:00.000Z",
+              "completed_at": "2026-12-10T09:55:53.000Z"
+            },
+            {
+              "id": 359,
+              "user_id": 2,
+              "plan_id": 89,
+              "title": "luyện phát âm tiếng Tây Ban Nha",
+              "status": "pending",
+              "due_at": "2026-12-12T00:30:00.000Z",
+              "completed_at": null
+            }
+          ]
+        },
+        "elapsed_unfinished_fixture_sessions": [],
+        "standalone_fixture": []
+      },
+      "total_ms": 3509.33,
+      "task_pending_after": null
+    }
+  ],
+  "scenarios": [],
+  "sql_before": {
+    "database": "aiva_iot:3306",
+    "timezone": "UTC connection",
+    "owner": "2",
+    "fixture_titles": [
+      "học TOEIC",
+      "học Python",
+      "học tiếng Nhật",
+      "luyện nghe tiếng Hàn",
+      "luyện nói tiếng Đức",
+      "luyện phát âm tiếng Tây Ban Nha",
+      "luyện ghi nhớ tiếng Bồ Đào Nha"
+    ],
+    "mutated": false,
+    "queries": [
+      {
+        "name": "plans",
+        "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND goal IN (?,?,?,?,?,?,?) ORDER BY id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python",
+          "học tiếng Nhật",
+          "luyện nghe tiếng Hàn",
+          "luyện nói tiếng Đức",
+          "luyện phát âm tiếng Tây Ban Nha",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "tasks",
+        "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent,t.completed_at,t.updated_at,t.result FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.goal IN (?,?,?,?,?,?,?) ORDER BY t.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python",
+          "học tiếng Nhật",
+          "luyện nghe tiếng Hàn",
+          "luyện nói tiếng Đức",
+          "luyện phát âm tiếng Tây Ban Nha",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "events",
+        "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.goal IN (?,?,?,?,?,?,?) ORDER BY e.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python",
+          "học tiếng Nhật",
+          "luyện nghe tiếng Hàn",
+          "luyện nói tiếng Đức",
+          "luyện phát âm tiếng Tây Ban Nha",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "receipts",
+        "sql": "SELECT a.id,a.entity_id,a.action,a.occurred_at,JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.operation_id')) AS operation_id,JSON_EXTRACT(a.metadata,'$.event_ids') AS event_ids,JSON_EXTRACT(a.metadata,'$.binding.deviceId') AS device_id,JSON_EXTRACT(a.metadata,'$.binding.sessionId') AS session_id FROM audit_logs a JOIN personal_plans p ON p.id=a.entity_id AND p.user_id=a.actor_user_id WHERE a.actor_user_id=? AND p.goal IN (?,?,?,?,?,?,?) AND a.action='pa06.plan.commit' ORDER BY a.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python",
+          "học tiếng Nhật",
+          "luyện nghe tiếng Hàn",
+          "luyện nói tiếng Đức",
+          "luyện phát âm tiếng Tây Ban Nha",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "reminders",
+        "sql": "SELECT r.id,r.user_id,r.task_id,r.event_id,r.title,r.remind_at,r.advance_minutes,r.status FROM personal_reminders r WHERE r.user_id=? AND EXISTS (SELECT 1 FROM personal_plans p LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id WHERE p.user_id=r.user_id AND p.goal=? AND (r.task_id=t.id OR r.event_id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) OR r.title LIKE CONCAT('[PA-06:deadline:',p.id,':%'))) ORDER BY r.id",
+        "params": [
+          "2",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "deliveries",
+        "sql": "SELECT d.id,d.reminder_id,d.device_id,d.delivery_channel,d.status,d.attempt_count FROM reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id WHERE r.user_id=? AND EXISTS (SELECT 1 FROM personal_plans p LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id WHERE p.user_id=r.user_id AND p.goal=? AND (r.task_id=t.id OR r.event_id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) OR r.title LIKE CONCAT('[PA-06:deadline:',p.id,':%'))) ORDER BY d.id",
+        "params": [
+          "2",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "weekly_report_sql",
+        "sql": "SELECT id,user_id,plan_id,title,status,due_at,completed_at FROM personal_tasks WHERE user_id=? AND deleted_at IS NULL AND due_at>=? AND due_at<? ORDER BY due_at,id",
+        "params": [
+          "2",
+          "2026-12-06 17:00:00",
+          "2026-12-13 17:00:00"
+        ]
+      },
+      {
+        "name": "elapsed_unfinished_fixture_sessions",
+        "sql": "SELECT t.id,t.plan_id,t.status,t.due_at FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE t.user_id=? AND p.goal=? AND t.due_at<UTC_TIMESTAMP() AND t.status IN ('pending','in_progress','partial') ORDER BY t.id",
+        "params": [
+          "2",
+          "luyện nói tiếng Đức"
+        ]
+      },
+      {
+        "name": "standalone_fixture",
+        "sql": "SELECT id,user_id,title,status,progress_percent,due_at,completed_at,updated_at,result FROM personal_tasks WHERE user_id=? AND title=? AND deleted_at IS NULL ORDER BY id",
+        "params": [
+          "2",
+          "đọc ghi chú kiểm thử cuối ngày"
+        ]
+      }
+    ],
+    "tables": 37,
+    "plans": [
+      {
+        "id": 84,
+        "user_id": 2,
+        "title": "học Python",
+        "goal": "học Python",
+        "status": "active",
+        "start_at": "2026-12-31T17:00:00.000Z",
+        "target_end_at": "2027-01-31T17:00:00.000Z"
+      },
+      {
+        "id": 85,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "goal": "học TOEIC",
+        "status": "active",
+        "start_at": "2026-12-09T17:00:00.000Z",
+        "target_end_at": "2026-12-23T17:00:00.000Z"
+      },
+      {
+        "id": 86,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "goal": "học tiếng Nhật",
+        "status": "active",
+        "start_at": "2026-12-09T17:00:00.000Z",
+        "target_end_at": "2027-01-09T17:00:00.000Z"
+      },
+      {
+        "id": 87,
+        "user_id": 2,
+        "title": "luyện nghe tiếng Hàn",
+        "goal": "luyện nghe tiếng Hàn",
+        "status": "completed",
+        "start_at": "2026-12-10T17:00:00.000Z",
+        "target_end_at": "2026-12-19T17:00:00.000Z"
+      },
+      {
+        "id": 88,
+        "user_id": 2,
+        "title": "luyện nói tiếng Đức",
+        "goal": "luyện nói tiếng Đức",
+        "status": "completed",
+        "start_at": "2026-12-10T17:00:00.000Z",
+        "target_end_at": "2026-12-19T17:00:00.000Z"
+      },
+      {
+        "id": 89,
+        "user_id": 2,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "goal": "luyện phát âm tiếng Tây Ban Nha",
+        "status": "active",
+        "start_at": "2026-12-10T17:00:00.000Z",
+        "target_end_at": "2026-12-17T17:00:00.000Z"
+      },
+      {
+        "id": 90,
+        "user_id": 2,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "goal": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "status": "active",
+        "start_at": "2026-12-09T17:00:00.000Z",
+        "target_end_at": "2026-12-10T17:00:00.000Z"
+      }
+    ],
+    "tasks": [
+      {
+        "id": 328,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-01T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "645"
+        }
+      },
+      {
+        "id": 329,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-02T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "646"
+        }
+      },
+      {
+        "id": 330,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-04T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "647"
+        }
+      },
+      {
+        "id": 331,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-05T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "648"
+        }
+      },
+      {
+        "id": 332,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-11T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "649"
+        }
+      },
+      {
+        "id": 333,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-12T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "650"
+        }
+      },
+      {
+        "id": 334,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-18T09:15:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "651"
+        }
+      },
+      {
+        "id": 335,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-25T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "652"
+        }
+      },
+      {
+        "id": 336,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-10T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "653"
+        }
+      },
+      {
+        "id": 337,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-11T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "654"
+        }
+      },
+      {
+        "id": 338,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-14T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "655"
+        }
+      },
+      {
+        "id": 339,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-15T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "656"
+        }
+      },
+      {
+        "id": 340,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-21T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "657"
+        }
+      },
+      {
+        "id": 341,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-22T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "658"
+        }
+      },
+      {
+        "id": 342,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-10T14:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "659"
+        }
+      },
+      {
+        "id": 343,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-11T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "660"
+        }
+      },
+      {
+        "id": 344,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-14T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "661"
+        }
+      },
+      {
+        "id": 345,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-15T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "662"
+        }
+      },
+      {
+        "id": 346,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-21T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "663"
+        }
+      },
+      {
+        "id": 347,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-22T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "664"
+        }
+      },
+      {
+        "id": 348,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-28T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "665"
+        }
+      },
+      {
+        "id": 349,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-29T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "666"
+        }
+      },
+      {
+        "id": 350,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2027-01-04T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "667"
+        }
+      },
+      {
+        "id": 351,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2027-01-05T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "668"
+        }
+      },
+      {
+        "id": 352,
+        "plan_id": 87,
+        "title": "luyện nghe tiếng Hàn",
+        "status": "completed",
+        "due_at": "2026-12-11T00:30:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:42:24.000Z",
+        "updated_at": "2026-12-10T09:42:24.000Z",
+        "result": {
+          "pa06_event_id": "669"
+        }
+      },
+      {
+        "id": 353,
+        "plan_id": 87,
+        "title": "luyện nghe tiếng Hàn",
+        "status": "completed",
+        "due_at": "2026-12-11T23:30:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:42:34.000Z",
+        "updated_at": "2026-12-10T09:42:34.000Z",
+        "result": {
+          "pa06_event_id": "670"
+        }
+      },
+      {
+        "id": 354,
+        "plan_id": 87,
+        "title": "luyện nghe tiếng Hàn",
+        "status": "completed",
+        "due_at": "2026-12-14T00:30:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:42:38.000Z",
+        "updated_at": "2026-12-10T09:42:38.000Z",
+        "result": {
+          "pa06_event_id": "671"
+        }
+      },
+      {
+        "id": 355,
+        "plan_id": 88,
+        "title": "luyện nói tiếng Đức",
+        "status": "completed",
+        "due_at": "2026-12-11T01:00:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:55:28.000Z",
+        "updated_at": "2026-12-10T09:55:28.000Z",
+        "result": {
+          "pa06_event_id": "672"
+        }
+      },
+      {
+        "id": 356,
+        "plan_id": 88,
+        "title": "luyện nói tiếng Đức",
+        "status": "completed",
+        "due_at": "2026-12-12T00:00:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:55:53.000Z",
+        "updated_at": "2026-12-10T09:55:53.000Z",
+        "result": {
+          "pa06_event_id": "673"
+        }
+      },
+      {
+        "id": 357,
+        "plan_id": 88,
+        "title": "luyện nói tiếng Đức",
+        "status": "completed",
+        "due_at": "2026-12-14T01:00:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:56:05.000Z",
+        "updated_at": "2026-12-10T09:56:05.000Z",
+        "result": {
+          "pa06_event_id": "674"
+        }
+      },
+      {
+        "id": 358,
+        "plan_id": 89,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "status": "completed",
+        "due_at": "2026-12-11T01:30:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T14:06:35.000Z",
+        "updated_at": "2026-12-10T14:06:35.000Z",
+        "result": {
+          "pa06_event_id": "675",
+          "daily_completion": {
+            "outcome": "completed",
+            "confirmed_at": "2026-12-10 14:06:35.697000"
+          }
+        }
+      },
+      {
+        "id": 359,
+        "plan_id": 89,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "status": "pending",
+        "due_at": "2026-12-12T00:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T14:01:50.000Z",
+        "result": {
+          "pa06_event_id": "676"
+        }
+      },
+      {
+        "id": 360,
+        "plan_id": 89,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "status": "pending",
+        "due_at": "2026-12-14T01:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T14:01:50.000Z",
+        "result": {
+          "pa06_event_id": "677"
+        }
+      },
+      {
+        "id": 361,
+        "plan_id": 90,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "status": "pending",
+        "due_at": "2026-12-10T14:31:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T14:15:40.000Z",
+        "result": {
+          "pa06_event_id": "678"
+        }
+      },
+      {
+        "id": 362,
+        "plan_id": 90,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "status": "pending",
+        "due_at": "2026-12-10T14:46:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T14:15:40.000Z",
+        "result": {
+          "pa06_event_id": "679"
+        }
+      },
+      {
+        "id": 363,
+        "plan_id": 90,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "status": "pending",
+        "due_at": "2026-12-10T15:01:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T14:15:40.000Z",
+        "result": {
+          "pa06_event_id": "680"
+        }
+      }
+    ],
+    "events": [
+      {
+        "id": 645,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-01T07:00:00.000Z",
+        "end_at": "2027-01-01T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 646,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-02T07:00:00.000Z",
+        "end_at": "2027-01-02T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 647,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-04T07:00:00.000Z",
+        "end_at": "2027-01-04T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 648,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-05T07:00:00.000Z",
+        "end_at": "2027-01-05T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 649,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-11T07:00:00.000Z",
+        "end_at": "2027-01-11T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 650,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-12T07:00:00.000Z",
+        "end_at": "2027-01-12T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 651,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-18T07:45:00.000Z",
+        "end_at": "2027-01-18T09:15:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 652,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-25T07:00:00.000Z",
+        "end_at": "2027-01-25T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 653,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-10T11:00:00.000Z",
+        "end_at": "2026-12-10T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 654,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-11T11:00:00.000Z",
+        "end_at": "2026-12-11T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 655,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-14T11:00:00.000Z",
+        "end_at": "2026-12-14T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 656,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-15T11:00:00.000Z",
+        "end_at": "2026-12-15T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 657,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-21T11:00:00.000Z",
+        "end_at": "2026-12-21T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 658,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-22T11:00:00.000Z",
+        "end_at": "2026-12-22T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 659,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-10T13:00:00.000Z",
+        "end_at": "2026-12-10T14:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 660,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-10T23:00:00.000Z",
+        "end_at": "2026-12-11T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 661,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-13T23:00:00.000Z",
+        "end_at": "2026-12-14T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 662,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-14T23:00:00.000Z",
+        "end_at": "2026-12-15T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 663,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-20T23:00:00.000Z",
+        "end_at": "2026-12-21T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 664,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-21T23:00:00.000Z",
+        "end_at": "2026-12-22T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 665,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-27T23:00:00.000Z",
+        "end_at": "2026-12-28T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 666,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-28T23:00:00.000Z",
+        "end_at": "2026-12-29T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 667,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2027-01-03T23:00:00.000Z",
+        "end_at": "2027-01-04T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 668,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2027-01-04T23:00:00.000Z",
+        "end_at": "2027-01-05T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 669,
+        "user_id": 2,
+        "title": "luyện nghe tiếng Hàn",
+        "start_at": "2026-12-11T00:00:00.000Z",
+        "end_at": "2026-12-11T00:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 670,
+        "user_id": 2,
+        "title": "luyện nghe tiếng Hàn",
+        "start_at": "2026-12-11T23:00:00.000Z",
+        "end_at": "2026-12-11T23:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 671,
+        "user_id": 2,
+        "title": "luyện nghe tiếng Hàn",
+        "start_at": "2026-12-14T00:00:00.000Z",
+        "end_at": "2026-12-14T00:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 672,
+        "user_id": 2,
+        "title": "luyện nói tiếng Đức",
+        "start_at": "2026-12-11T00:30:00.000Z",
+        "end_at": "2026-12-11T01:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 673,
+        "user_id": 2,
+        "title": "luyện nói tiếng Đức",
+        "start_at": "2026-12-11T23:30:00.000Z",
+        "end_at": "2026-12-12T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 674,
+        "user_id": 2,
+        "title": "luyện nói tiếng Đức",
+        "start_at": "2026-12-14T00:30:00.000Z",
+        "end_at": "2026-12-14T01:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 675,
+        "user_id": 2,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "start_at": "2026-12-11T01:00:00.000Z",
+        "end_at": "2026-12-11T01:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 676,
+        "user_id": 2,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "start_at": "2026-12-12T00:00:00.000Z",
+        "end_at": "2026-12-12T00:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 677,
+        "user_id": 2,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "start_at": "2026-12-14T01:00:00.000Z",
+        "end_at": "2026-12-14T01:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 678,
+        "user_id": 2,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "start_at": "2026-12-10T14:16:00.000Z",
+        "end_at": "2026-12-10T14:31:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 679,
+        "user_id": 2,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "start_at": "2026-12-10T14:31:00.000Z",
+        "end_at": "2026-12-10T14:46:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 680,
+        "user_id": 2,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "start_at": "2026-12-10T14:46:00.000Z",
+        "end_at": "2026-12-10T15:01:00.000Z",
+        "status": "scheduled"
+      }
+    ],
+    "receipts": [
+      {
+        "id": 918,
+        "entity_id": "84",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T05:22:13.000Z",
+        "operation_id": "529feb9ae2ef4d0b808aa57f4d73a2b6-4",
+        "event_ids": [
+          "645",
+          "646",
+          "647",
+          "648",
+          "649",
+          "650",
+          "651",
+          "652"
+        ],
+        "device_id": "3",
+        "session_id": "f9958bb1c35942d99ca4cf975350711c"
+      },
+      {
+        "id": 919,
+        "entity_id": "85",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T05:24:07.000Z",
+        "operation_id": "121dfb925a00415f87333e100d62d536-1",
+        "event_ids": [
+          "653",
+          "654",
+          "655",
+          "656",
+          "657",
+          "658"
+        ],
+        "device_id": "3",
+        "session_id": "78bcd5a7285743469e2376d647ab2f86"
+      },
+      {
+        "id": 920,
+        "entity_id": "86",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T09:18:45.000Z",
+        "operation_id": "b8cad8a118da421a93bcc37be0cc783f-2",
+        "event_ids": [
+          "659",
+          "660",
+          "661",
+          "662",
+          "663",
+          "664",
+          "665",
+          "666",
+          "667",
+          "668"
+        ],
+        "device_id": "3",
+        "session_id": "fbd3f0bea1b74489ad08f0230a09b68d"
+      },
+      {
+        "id": 921,
+        "entity_id": "87",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T09:39:31.000Z",
+        "operation_id": "93e67e9ae8864310996c6684041c04c1-2",
+        "event_ids": [
+          "669",
+          "670",
+          "671"
+        ],
+        "device_id": "3",
+        "session_id": "2ea0ab7254784bf0a88f5dfd8e399619"
+      },
+      {
+        "id": 922,
+        "entity_id": "88",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T09:55:13.000Z",
+        "operation_id": "fbc8dd8e0f56488298cbdd0343964db8-2",
+        "event_ids": [
+          "672",
+          "673",
+          "674"
+        ],
+        "device_id": "3",
+        "session_id": "ad3c07b73c6441318e5c2764730ef45b"
+      },
+      {
+        "id": 923,
+        "entity_id": "89",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T14:01:50.000Z",
+        "operation_id": "e8d8c98e5cb747279f15fac8fc9c7709-2",
+        "event_ids": [
+          "675",
+          "676",
+          "677"
+        ],
+        "device_id": "3",
+        "session_id": "851b45abdfe8413c9f746341b3598458"
+      },
+      {
+        "id": 924,
+        "entity_id": "90",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T14:15:40.000Z",
+        "operation_id": "4731191651354fd7a4e048515676e42a-2",
+        "event_ids": [
+          "678",
+          "679",
+          "680"
+        ],
+        "device_id": "3",
+        "session_id": "cef456fbde0f4065bd89fb4b9a02e59e"
+      }
+    ],
+    "reminders": [],
+    "deliveries": [],
+    "weekly_report_sql": {
+      "from": "2026-12-06T17:00:00.000Z",
+      "to_exclusive": "2026-12-13T17:00:00.000Z",
+      "rows": [
+        {
+          "id": 336,
+          "user_id": 2,
+          "plan_id": 85,
+          "title": "học TOEIC",
+          "status": "pending",
+          "due_at": "2026-12-10T12:00:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 342,
+          "user_id": 2,
+          "plan_id": 86,
+          "title": "học tiếng Nhật",
+          "status": "pending",
+          "due_at": "2026-12-10T14:00:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 361,
+          "user_id": 2,
+          "plan_id": 90,
+          "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+          "status": "pending",
+          "due_at": "2026-12-10T14:31:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 362,
+          "user_id": 2,
+          "plan_id": 90,
+          "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+          "status": "pending",
+          "due_at": "2026-12-10T14:46:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 363,
+          "user_id": 2,
+          "plan_id": 90,
+          "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+          "status": "pending",
+          "due_at": "2026-12-10T15:01:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 343,
+          "user_id": 2,
+          "plan_id": 86,
+          "title": "học tiếng Nhật",
+          "status": "pending",
+          "due_at": "2026-12-11T00:00:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 352,
+          "user_id": 2,
+          "plan_id": 87,
+          "title": "luyện nghe tiếng Hàn",
+          "status": "completed",
+          "due_at": "2026-12-11T00:30:00.000Z",
+          "completed_at": "2026-12-10T09:42:24.000Z"
+        },
+        {
+          "id": 355,
+          "user_id": 2,
+          "plan_id": 88,
+          "title": "luyện nói tiếng Đức",
+          "status": "completed",
+          "due_at": "2026-12-11T01:00:00.000Z",
+          "completed_at": "2026-12-10T09:55:28.000Z"
+        },
+        {
+          "id": 358,
+          "user_id": 2,
+          "plan_id": 89,
+          "title": "luyện phát âm tiếng Tây Ban Nha",
+          "status": "completed",
+          "due_at": "2026-12-11T01:30:00.000Z",
+          "completed_at": "2026-12-10T14:06:35.000Z"
+        },
+        {
+          "id": 337,
+          "user_id": 2,
+          "plan_id": 85,
+          "title": "học TOEIC",
+          "status": "pending",
+          "due_at": "2026-12-11T12:00:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 353,
+          "user_id": 2,
+          "plan_id": 87,
+          "title": "luyện nghe tiếng Hàn",
+          "status": "completed",
+          "due_at": "2026-12-11T23:30:00.000Z",
+          "completed_at": "2026-12-10T09:42:34.000Z"
+        },
+        {
+          "id": 356,
+          "user_id": 2,
+          "plan_id": 88,
+          "title": "luyện nói tiếng Đức",
+          "status": "completed",
+          "due_at": "2026-12-12T00:00:00.000Z",
+          "completed_at": "2026-12-10T09:55:53.000Z"
+        },
+        {
+          "id": 359,
+          "user_id": 2,
+          "plan_id": 89,
+          "title": "luyện phát âm tiếng Tây Ban Nha",
+          "status": "pending",
+          "due_at": "2026-12-12T00:30:00.000Z",
+          "completed_at": null
+        }
+      ]
+    },
+    "elapsed_unfinished_fixture_sessions": [],
+    "standalone_fixture": []
+  },
+  "preflight_http": [
+    {
+      "method": "POST",
+      "path": "/internal/devices/authorize",
+      "status": 200,
+      "input": {
+        "deviceUid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]"
+      },
+      "output": {
+        "allowed": true,
+        "deviceId": "3",
+        "ownerUserId": "2"
+      },
+      "ms": 40.73
+    },
+    {
+      "method": "POST",
+      "path": "/auth/tool-delegations/device",
+      "status": 200,
+      "input": {
+        "device_uid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]",
+        "session_id": "92340c96b8d64aec940a172184ab3b6b",
+        "proof_nonce": "[REDACTED]",
+        "scope": "schedule.query"
+      },
+      "output": {
+        "delegation_token": "[REDACTED]",
+        "token_type": "Bearer",
+        "expires_in": 60,
+        "scope": "schedule.query",
+        "session_id": "92340c96b8d64aec940a172184ab3b6b",
+        "device_id": "3"
+      },
+      "ms": 3.41
+    },
+    {
+      "method": "POST",
+      "path": "/internal/ai/resolve-config",
+      "status": 200,
+      "input": {
+        "userId": "2",
+        "deviceId": "3",
+        "providerId": "1",
+        "modelId": "2"
+      },
+      "output": {
+        "userId": "2",
+        "userDisplayName": "hoang",
+        "provider": {
+          "id": "1",
+          "code": "LOCAL",
+          "name": "Local AI"
+        },
+        "model": {
+          "id": "2",
+          "modelCode": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "capability": "llm"
+        },
+        "profile": {
+          "assistantName": null,
+          "systemPrompt": "mày là xiaozhi",
+          "preferredProviderId": "3",
+          "preferredLlmModelId": "1",
+          "languageCode": null,
+          "voiceCode": null
+        },
+        "credentialScope": "[REDACTED]",
+        "credentialSource": "[REDACTED]",
+        "credentialReference": "[REDACTED]"
+      },
+      "ms": 5.2
+    }
+  ],
+  "auth": {
+    "owner": "2",
+    "device": "3",
+    "session": "92340c96b8d64aec940a172184ab3b6b",
+    "source": "approved current-device NVS",
+    "credential_changed": "[REDACTED]"
+  },
+  "early_confirmation_before_start": true,
+  "sql_after": {
+    "database": "aiva_iot:3306",
+    "timezone": "UTC connection",
+    "owner": "2",
+    "fixture_titles": [
+      "học TOEIC",
+      "học Python",
+      "học tiếng Nhật",
+      "luyện nghe tiếng Hàn",
+      "luyện nói tiếng Đức",
+      "luyện phát âm tiếng Tây Ban Nha",
+      "luyện ghi nhớ tiếng Bồ Đào Nha"
+    ],
+    "mutated": false,
+    "queries": [
+      {
+        "name": "plans",
+        "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND goal IN (?,?,?,?,?,?,?) ORDER BY id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python",
+          "học tiếng Nhật",
+          "luyện nghe tiếng Hàn",
+          "luyện nói tiếng Đức",
+          "luyện phát âm tiếng Tây Ban Nha",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "tasks",
+        "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent,t.completed_at,t.updated_at,t.result FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.goal IN (?,?,?,?,?,?,?) ORDER BY t.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python",
+          "học tiếng Nhật",
+          "luyện nghe tiếng Hàn",
+          "luyện nói tiếng Đức",
+          "luyện phát âm tiếng Tây Ban Nha",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "events",
+        "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.goal IN (?,?,?,?,?,?,?) ORDER BY e.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python",
+          "học tiếng Nhật",
+          "luyện nghe tiếng Hàn",
+          "luyện nói tiếng Đức",
+          "luyện phát âm tiếng Tây Ban Nha",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "receipts",
+        "sql": "SELECT a.id,a.entity_id,a.action,a.occurred_at,JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.operation_id')) AS operation_id,JSON_EXTRACT(a.metadata,'$.event_ids') AS event_ids,JSON_EXTRACT(a.metadata,'$.binding.deviceId') AS device_id,JSON_EXTRACT(a.metadata,'$.binding.sessionId') AS session_id FROM audit_logs a JOIN personal_plans p ON p.id=a.entity_id AND p.user_id=a.actor_user_id WHERE a.actor_user_id=? AND p.goal IN (?,?,?,?,?,?,?) AND a.action='pa06.plan.commit' ORDER BY a.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python",
+          "học tiếng Nhật",
+          "luyện nghe tiếng Hàn",
+          "luyện nói tiếng Đức",
+          "luyện phát âm tiếng Tây Ban Nha",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "reminders",
+        "sql": "SELECT r.id,r.user_id,r.task_id,r.event_id,r.title,r.remind_at,r.advance_minutes,r.status FROM personal_reminders r WHERE r.user_id=? AND EXISTS (SELECT 1 FROM personal_plans p LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id WHERE p.user_id=r.user_id AND p.goal=? AND (r.task_id=t.id OR r.event_id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) OR r.title LIKE CONCAT('[PA-06:deadline:',p.id,':%'))) ORDER BY r.id",
+        "params": [
+          "2",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "deliveries",
+        "sql": "SELECT d.id,d.reminder_id,d.device_id,d.delivery_channel,d.status,d.attempt_count FROM reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id WHERE r.user_id=? AND EXISTS (SELECT 1 FROM personal_plans p LEFT JOIN personal_tasks t ON t.plan_id=p.id AND t.user_id=p.user_id WHERE p.user_id=r.user_id AND p.goal=? AND (r.task_id=t.id OR r.event_id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) OR r.title LIKE CONCAT('[PA-06:deadline:',p.id,':%'))) ORDER BY d.id",
+        "params": [
+          "2",
+          "luyện ghi nhớ tiếng Bồ Đào Nha"
+        ]
+      },
+      {
+        "name": "weekly_report_sql",
+        "sql": "SELECT id,user_id,plan_id,title,status,due_at,completed_at FROM personal_tasks WHERE user_id=? AND deleted_at IS NULL AND due_at>=? AND due_at<? ORDER BY due_at,id",
+        "params": [
+          "2",
+          "2026-12-06 17:00:00",
+          "2026-12-13 17:00:00"
+        ]
+      },
+      {
+        "name": "elapsed_unfinished_fixture_sessions",
+        "sql": "SELECT t.id,t.plan_id,t.status,t.due_at FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE t.user_id=? AND p.goal=? AND t.due_at<UTC_TIMESTAMP() AND t.status IN ('pending','in_progress','partial') ORDER BY t.id",
+        "params": [
+          "2",
+          "luyện nói tiếng Đức"
+        ]
+      },
+      {
+        "name": "standalone_fixture",
+        "sql": "SELECT id,user_id,title,status,progress_percent,due_at,completed_at,updated_at,result FROM personal_tasks WHERE user_id=? AND title=? AND deleted_at IS NULL ORDER BY id",
+        "params": [
+          "2",
+          "đọc ghi chú kiểm thử cuối ngày"
+        ]
+      }
+    ],
+    "tables": 37,
+    "plans": [
+      {
+        "id": 84,
+        "user_id": 2,
+        "title": "học Python",
+        "goal": "học Python",
+        "status": "active",
+        "start_at": "2026-12-31T17:00:00.000Z",
+        "target_end_at": "2027-01-31T17:00:00.000Z"
+      },
+      {
+        "id": 85,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "goal": "học TOEIC",
+        "status": "active",
+        "start_at": "2026-12-09T17:00:00.000Z",
+        "target_end_at": "2026-12-23T17:00:00.000Z"
+      },
+      {
+        "id": 86,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "goal": "học tiếng Nhật",
+        "status": "active",
+        "start_at": "2026-12-09T17:00:00.000Z",
+        "target_end_at": "2027-01-09T17:00:00.000Z"
+      },
+      {
+        "id": 87,
+        "user_id": 2,
+        "title": "luyện nghe tiếng Hàn",
+        "goal": "luyện nghe tiếng Hàn",
+        "status": "completed",
+        "start_at": "2026-12-10T17:00:00.000Z",
+        "target_end_at": "2026-12-19T17:00:00.000Z"
+      },
+      {
+        "id": 88,
+        "user_id": 2,
+        "title": "luyện nói tiếng Đức",
+        "goal": "luyện nói tiếng Đức",
+        "status": "completed",
+        "start_at": "2026-12-10T17:00:00.000Z",
+        "target_end_at": "2026-12-19T17:00:00.000Z"
+      },
+      {
+        "id": 89,
+        "user_id": 2,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "goal": "luyện phát âm tiếng Tây Ban Nha",
+        "status": "active",
+        "start_at": "2026-12-10T17:00:00.000Z",
+        "target_end_at": "2026-12-17T17:00:00.000Z"
+      },
+      {
+        "id": 90,
+        "user_id": 2,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "goal": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "status": "active",
+        "start_at": "2026-12-09T17:00:00.000Z",
+        "target_end_at": "2026-12-10T17:00:00.000Z"
+      }
+    ],
+    "tasks": [
+      {
+        "id": 328,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-01T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "645"
+        }
+      },
+      {
+        "id": 329,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-02T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "646"
+        }
+      },
+      {
+        "id": 330,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-04T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "647"
+        }
+      },
+      {
+        "id": 331,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-05T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "648"
+        }
+      },
+      {
+        "id": 332,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-11T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "649"
+        }
+      },
+      {
+        "id": 333,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-12T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "650"
+        }
+      },
+      {
+        "id": 334,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-18T09:15:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "651"
+        }
+      },
+      {
+        "id": 335,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-25T08:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:22:13.000Z",
+        "result": {
+          "pa06_event_id": "652"
+        }
+      },
+      {
+        "id": 336,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-10T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "653"
+        }
+      },
+      {
+        "id": 337,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-11T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "654"
+        }
+      },
+      {
+        "id": 338,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-14T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "655"
+        }
+      },
+      {
+        "id": 339,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-15T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "656"
+        }
+      },
+      {
+        "id": 340,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-21T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "657"
+        }
+      },
+      {
+        "id": 341,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-22T12:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T05:24:07.000Z",
+        "result": {
+          "pa06_event_id": "658"
+        }
+      },
+      {
+        "id": 342,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-10T14:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "659"
+        }
+      },
+      {
+        "id": 343,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-11T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "660"
+        }
+      },
+      {
+        "id": 344,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-14T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "661"
+        }
+      },
+      {
+        "id": 345,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-15T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "662"
+        }
+      },
+      {
+        "id": 346,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-21T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "663"
+        }
+      },
+      {
+        "id": 347,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-22T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "664"
+        }
+      },
+      {
+        "id": 348,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-28T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "665"
+        }
+      },
+      {
+        "id": 349,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2026-12-29T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "666"
+        }
+      },
+      {
+        "id": 350,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2027-01-04T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "667"
+        }
+      },
+      {
+        "id": 351,
+        "plan_id": 86,
+        "title": "học tiếng Nhật",
+        "status": "pending",
+        "due_at": "2027-01-05T00:00:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T09:18:45.000Z",
+        "result": {
+          "pa06_event_id": "668"
+        }
+      },
+      {
+        "id": 352,
+        "plan_id": 87,
+        "title": "luyện nghe tiếng Hàn",
+        "status": "completed",
+        "due_at": "2026-12-11T00:30:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:42:24.000Z",
+        "updated_at": "2026-12-10T09:42:24.000Z",
+        "result": {
+          "pa06_event_id": "669"
+        }
+      },
+      {
+        "id": 353,
+        "plan_id": 87,
+        "title": "luyện nghe tiếng Hàn",
+        "status": "completed",
+        "due_at": "2026-12-11T23:30:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:42:34.000Z",
+        "updated_at": "2026-12-10T09:42:34.000Z",
+        "result": {
+          "pa06_event_id": "670"
+        }
+      },
+      {
+        "id": 354,
+        "plan_id": 87,
+        "title": "luyện nghe tiếng Hàn",
+        "status": "completed",
+        "due_at": "2026-12-14T00:30:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:42:38.000Z",
+        "updated_at": "2026-12-10T09:42:38.000Z",
+        "result": {
+          "pa06_event_id": "671"
+        }
+      },
+      {
+        "id": 355,
+        "plan_id": 88,
+        "title": "luyện nói tiếng Đức",
+        "status": "completed",
+        "due_at": "2026-12-11T01:00:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:55:28.000Z",
+        "updated_at": "2026-12-10T09:55:28.000Z",
+        "result": {
+          "pa06_event_id": "672"
+        }
+      },
+      {
+        "id": 356,
+        "plan_id": 88,
+        "title": "luyện nói tiếng Đức",
+        "status": "completed",
+        "due_at": "2026-12-12T00:00:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:55:53.000Z",
+        "updated_at": "2026-12-10T09:55:53.000Z",
+        "result": {
+          "pa06_event_id": "673"
+        }
+      },
+      {
+        "id": 357,
+        "plan_id": 88,
+        "title": "luyện nói tiếng Đức",
+        "status": "completed",
+        "due_at": "2026-12-14T01:00:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:56:05.000Z",
+        "updated_at": "2026-12-10T09:56:05.000Z",
+        "result": {
+          "pa06_event_id": "674"
+        }
+      },
+      {
+        "id": 358,
+        "plan_id": 89,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "status": "completed",
+        "due_at": "2026-12-11T01:30:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T14:06:35.000Z",
+        "updated_at": "2026-12-10T14:06:35.000Z",
+        "result": {
+          "pa06_event_id": "675",
+          "daily_completion": {
+            "outcome": "completed",
+            "confirmed_at": "2026-12-10 14:06:35.697000"
+          }
+        }
+      },
+      {
+        "id": 359,
+        "plan_id": 89,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "status": "pending",
+        "due_at": "2026-12-12T00:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T14:01:50.000Z",
+        "result": {
+          "pa06_event_id": "676"
+        }
+      },
+      {
+        "id": 360,
+        "plan_id": 89,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "status": "pending",
+        "due_at": "2026-12-14T01:30:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T14:01:50.000Z",
+        "result": {
+          "pa06_event_id": "677"
+        }
+      },
+      {
+        "id": 361,
+        "plan_id": 90,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "status": "pending",
+        "due_at": "2026-12-10T14:31:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T14:15:40.000Z",
+        "result": {
+          "pa06_event_id": "678"
+        }
+      },
+      {
+        "id": 362,
+        "plan_id": 90,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "status": "pending",
+        "due_at": "2026-12-10T14:46:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T14:15:40.000Z",
+        "result": {
+          "pa06_event_id": "679"
+        }
+      },
+      {
+        "id": 363,
+        "plan_id": 90,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "status": "pending",
+        "due_at": "2026-12-10T15:01:00.000Z",
+        "progress_percent": 0,
+        "completed_at": null,
+        "updated_at": "2026-12-10T14:15:40.000Z",
+        "result": {
+          "pa06_event_id": "680"
+        }
+      }
+    ],
+    "events": [
+      {
+        "id": 645,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-01T07:00:00.000Z",
+        "end_at": "2027-01-01T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 646,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-02T07:00:00.000Z",
+        "end_at": "2027-01-02T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 647,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-04T07:00:00.000Z",
+        "end_at": "2027-01-04T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 648,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-05T07:00:00.000Z",
+        "end_at": "2027-01-05T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 649,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-11T07:00:00.000Z",
+        "end_at": "2027-01-11T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 650,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-12T07:00:00.000Z",
+        "end_at": "2027-01-12T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 651,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-18T07:45:00.000Z",
+        "end_at": "2027-01-18T09:15:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 652,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-25T07:00:00.000Z",
+        "end_at": "2027-01-25T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 653,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-10T11:00:00.000Z",
+        "end_at": "2026-12-10T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 654,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-11T11:00:00.000Z",
+        "end_at": "2026-12-11T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 655,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-14T11:00:00.000Z",
+        "end_at": "2026-12-14T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 656,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-15T11:00:00.000Z",
+        "end_at": "2026-12-15T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 657,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-21T11:00:00.000Z",
+        "end_at": "2026-12-21T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 658,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-22T11:00:00.000Z",
+        "end_at": "2026-12-22T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 659,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-10T13:00:00.000Z",
+        "end_at": "2026-12-10T14:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 660,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-10T23:00:00.000Z",
+        "end_at": "2026-12-11T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 661,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-13T23:00:00.000Z",
+        "end_at": "2026-12-14T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 662,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-14T23:00:00.000Z",
+        "end_at": "2026-12-15T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 663,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-20T23:00:00.000Z",
+        "end_at": "2026-12-21T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 664,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-21T23:00:00.000Z",
+        "end_at": "2026-12-22T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 665,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-27T23:00:00.000Z",
+        "end_at": "2026-12-28T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 666,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2026-12-28T23:00:00.000Z",
+        "end_at": "2026-12-29T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 667,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2027-01-03T23:00:00.000Z",
+        "end_at": "2027-01-04T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 668,
+        "user_id": 2,
+        "title": "học tiếng Nhật",
+        "start_at": "2027-01-04T23:00:00.000Z",
+        "end_at": "2027-01-05T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 669,
+        "user_id": 2,
+        "title": "luyện nghe tiếng Hàn",
+        "start_at": "2026-12-11T00:00:00.000Z",
+        "end_at": "2026-12-11T00:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 670,
+        "user_id": 2,
+        "title": "luyện nghe tiếng Hàn",
+        "start_at": "2026-12-11T23:00:00.000Z",
+        "end_at": "2026-12-11T23:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 671,
+        "user_id": 2,
+        "title": "luyện nghe tiếng Hàn",
+        "start_at": "2026-12-14T00:00:00.000Z",
+        "end_at": "2026-12-14T00:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 672,
+        "user_id": 2,
+        "title": "luyện nói tiếng Đức",
+        "start_at": "2026-12-11T00:30:00.000Z",
+        "end_at": "2026-12-11T01:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 673,
+        "user_id": 2,
+        "title": "luyện nói tiếng Đức",
+        "start_at": "2026-12-11T23:30:00.000Z",
+        "end_at": "2026-12-12T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 674,
+        "user_id": 2,
+        "title": "luyện nói tiếng Đức",
+        "start_at": "2026-12-14T00:30:00.000Z",
+        "end_at": "2026-12-14T01:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 675,
+        "user_id": 2,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "start_at": "2026-12-11T01:00:00.000Z",
+        "end_at": "2026-12-11T01:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 676,
+        "user_id": 2,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "start_at": "2026-12-12T00:00:00.000Z",
+        "end_at": "2026-12-12T00:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 677,
+        "user_id": 2,
+        "title": "luyện phát âm tiếng Tây Ban Nha",
+        "start_at": "2026-12-14T01:00:00.000Z",
+        "end_at": "2026-12-14T01:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 678,
+        "user_id": 2,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "start_at": "2026-12-10T14:16:00.000Z",
+        "end_at": "2026-12-10T14:31:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 679,
+        "user_id": 2,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "start_at": "2026-12-10T14:31:00.000Z",
+        "end_at": "2026-12-10T14:46:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 680,
+        "user_id": 2,
+        "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+        "start_at": "2026-12-10T14:46:00.000Z",
+        "end_at": "2026-12-10T15:01:00.000Z",
+        "status": "scheduled"
+      }
+    ],
+    "receipts": [
+      {
+        "id": 918,
+        "entity_id": "84",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T05:22:13.000Z",
+        "operation_id": "529feb9ae2ef4d0b808aa57f4d73a2b6-4",
+        "event_ids": [
+          "645",
+          "646",
+          "647",
+          "648",
+          "649",
+          "650",
+          "651",
+          "652"
+        ],
+        "device_id": "3",
+        "session_id": "f9958bb1c35942d99ca4cf975350711c"
+      },
+      {
+        "id": 919,
+        "entity_id": "85",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T05:24:07.000Z",
+        "operation_id": "121dfb925a00415f87333e100d62d536-1",
+        "event_ids": [
+          "653",
+          "654",
+          "655",
+          "656",
+          "657",
+          "658"
+        ],
+        "device_id": "3",
+        "session_id": "78bcd5a7285743469e2376d647ab2f86"
+      },
+      {
+        "id": 920,
+        "entity_id": "86",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T09:18:45.000Z",
+        "operation_id": "b8cad8a118da421a93bcc37be0cc783f-2",
+        "event_ids": [
+          "659",
+          "660",
+          "661",
+          "662",
+          "663",
+          "664",
+          "665",
+          "666",
+          "667",
+          "668"
+        ],
+        "device_id": "3",
+        "session_id": "fbd3f0bea1b74489ad08f0230a09b68d"
+      },
+      {
+        "id": 921,
+        "entity_id": "87",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T09:39:31.000Z",
+        "operation_id": "93e67e9ae8864310996c6684041c04c1-2",
+        "event_ids": [
+          "669",
+          "670",
+          "671"
+        ],
+        "device_id": "3",
+        "session_id": "2ea0ab7254784bf0a88f5dfd8e399619"
+      },
+      {
+        "id": 922,
+        "entity_id": "88",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T09:55:13.000Z",
+        "operation_id": "fbc8dd8e0f56488298cbdd0343964db8-2",
+        "event_ids": [
+          "672",
+          "673",
+          "674"
+        ],
+        "device_id": "3",
+        "session_id": "ad3c07b73c6441318e5c2764730ef45b"
+      },
+      {
+        "id": 923,
+        "entity_id": "89",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T14:01:50.000Z",
+        "operation_id": "e8d8c98e5cb747279f15fac8fc9c7709-2",
+        "event_ids": [
+          "675",
+          "676",
+          "677"
+        ],
+        "device_id": "3",
+        "session_id": "851b45abdfe8413c9f746341b3598458"
+      },
+      {
+        "id": 924,
+        "entity_id": "90",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T14:15:40.000Z",
+        "operation_id": "4731191651354fd7a4e048515676e42a-2",
+        "event_ids": [
+          "678",
+          "679",
+          "680"
+        ],
+        "device_id": "3",
+        "session_id": "cef456fbde0f4065bd89fb4b9a02e59e"
+      }
+    ],
+    "reminders": [],
+    "deliveries": [],
+    "weekly_report_sql": {
+      "from": "2026-12-06T17:00:00.000Z",
+      "to_exclusive": "2026-12-13T17:00:00.000Z",
+      "rows": [
+        {
+          "id": 336,
+          "user_id": 2,
+          "plan_id": 85,
+          "title": "học TOEIC",
+          "status": "pending",
+          "due_at": "2026-12-10T12:00:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 342,
+          "user_id": 2,
+          "plan_id": 86,
+          "title": "học tiếng Nhật",
+          "status": "pending",
+          "due_at": "2026-12-10T14:00:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 361,
+          "user_id": 2,
+          "plan_id": 90,
+          "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+          "status": "pending",
+          "due_at": "2026-12-10T14:31:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 362,
+          "user_id": 2,
+          "plan_id": 90,
+          "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+          "status": "pending",
+          "due_at": "2026-12-10T14:46:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 363,
+          "user_id": 2,
+          "plan_id": 90,
+          "title": "luyện ghi nhớ tiếng Bồ Đào Nha",
+          "status": "pending",
+          "due_at": "2026-12-10T15:01:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 343,
+          "user_id": 2,
+          "plan_id": 86,
+          "title": "học tiếng Nhật",
+          "status": "pending",
+          "due_at": "2026-12-11T00:00:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 352,
+          "user_id": 2,
+          "plan_id": 87,
+          "title": "luyện nghe tiếng Hàn",
+          "status": "completed",
+          "due_at": "2026-12-11T00:30:00.000Z",
+          "completed_at": "2026-12-10T09:42:24.000Z"
+        },
+        {
+          "id": 355,
+          "user_id": 2,
+          "plan_id": 88,
+          "title": "luyện nói tiếng Đức",
+          "status": "completed",
+          "due_at": "2026-12-11T01:00:00.000Z",
+          "completed_at": "2026-12-10T09:55:28.000Z"
+        },
+        {
+          "id": 358,
+          "user_id": 2,
+          "plan_id": 89,
+          "title": "luyện phát âm tiếng Tây Ban Nha",
+          "status": "completed",
+          "due_at": "2026-12-11T01:30:00.000Z",
+          "completed_at": "2026-12-10T14:06:35.000Z"
+        },
+        {
+          "id": 337,
+          "user_id": 2,
+          "plan_id": 85,
+          "title": "học TOEIC",
+          "status": "pending",
+          "due_at": "2026-12-11T12:00:00.000Z",
+          "completed_at": null
+        },
+        {
+          "id": 353,
+          "user_id": 2,
+          "plan_id": 87,
+          "title": "luyện nghe tiếng Hàn",
+          "status": "completed",
+          "due_at": "2026-12-11T23:30:00.000Z",
+          "completed_at": "2026-12-10T09:42:34.000Z"
+        },
+        {
+          "id": 356,
+          "user_id": 2,
+          "plan_id": 88,
+          "title": "luyện nói tiếng Đức",
+          "status": "completed",
+          "due_at": "2026-12-12T00:00:00.000Z",
+          "completed_at": "2026-12-10T09:55:53.000Z"
+        },
+        {
+          "id": 359,
+          "user_id": 2,
+          "plan_id": 89,
+          "title": "luyện phát âm tiếng Tây Ban Nha",
+          "status": "pending",
+          "due_at": "2026-12-12T00:30:00.000Z",
+          "completed_at": null
+        }
+      ]
+    },
+    "elapsed_unfinished_fixture_sessions": [],
+    "standalone_fixture": []
+  },
+  "finished_at": "2026-12-10T14:28:34.036412+00:00"
+}

@@ -1,0 +1,15 @@
+{
+  "status": "PASS_BUILD_ASSET_CONTRACT_NOT_PHYSICAL_DETECTION",
+  "multinet_model": {
+    "language": "en",
+    "duration": 3000,
+    "threshold": 0.2,
+    "commands": [
+      {
+        "command": "hello aiva",
+        "text": "Hello AIVA",
+        "action": "wake"
+      }
+    ]
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "level": "REAL_V9_SERVER_SOCKET_STT_GEMMA_TTS; SIMULATED_CLIENT_ACK_NOT_DEVICE_E2E",
+  "input": "Existing recorded Hello greeting; no business confirmation or write request",
+  "turns": [
+    {
+      "simulated_ack_mode": "failed",
+      "received_frames": 3,
+      "controls": [
+        {
+          "type": "status",
+          "state": "processing",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "1d3f910f7bbb499bb8af2c4cf8c193b3"
+        },
+        {
+          "type": "tts",
+          "state": "start",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "1d3f910f7bbb499bb8af2c4cf8c193b3",
+          "playback_id": "c8eed187cf7b4b88801024b615d1463c"
+        },
+        {
+          "type": "tts",
+          "state": "abort",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "1d3f910f7bbb499bb8af2c4cf8c193b3",
+          "playback_id": "c8eed187cf7b4b88801024b615d1463c"
+        },
+        {
+          "type": "status",
+          "state": "cancelled",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "1d3f910f7bbb499bb8af2c4cf8c193b3"
+        }
+      ],
+      "turn_id": "1d3f910f7bbb499bb8af2c4cf8c193b3",
+      "terminal": "cancelled",
+      "total_ms": 2288.4076999998797
+    },
+    {
+      "simulated_ack_mode": "timeout",
+      "received_frames": 36,
+      "controls": [
+        {
+          "type": "status",
+          "state": "processing",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "bb40631b943c419f9c95c442cd3072bb"
+        },
+        {
+          "type": "tts",
+          "state": "start",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "bb40631b943c419f9c95c442cd3072bb",
+          "playback_id": "974ffd983b2840ff8c09a09848593c52"
+        },
+        {
+          "type": "tts",
+          "state": "stop",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "bb40631b943c419f9c95c442cd3072bb",
+          "playback_id": "974ffd983b2840ff8c09a09848593c52",
+          "audio_chunks": 36
+        },
+        {
+          "type": "tts",
+          "state": "abort",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "bb40631b943c419f9c95c442cd3072bb",
+          "playback_id": "974ffd983b2840ff8c09a09848593c52"
+        },
+        {
+          "type": "status",
+          "state": "cancelled",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "bb40631b943c419f9c95c442cd3072bb"
+        }
+      ],
+      "turn_id": "bb40631b943c419f9c95c442cd3072bb",
+      "terminal": "cancelled",
+      "total_ms": 9201.170500000444
+    },
+    {
+      "simulated_ack_mode": "delayed_complete",
+      "received_frames": 38,
+      "controls": [
+        {
+          "type": "status",
+          "state": "processing",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "1f66989102c946b7a6ba52072cd2b410"
+        },
+        {
+          "type": "tts",
+          "state": "start",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "1f66989102c946b7a6ba52072cd2b410",
+          "playback_id": "d40eb5205465485a8538a667924fb53e"
+        },
+        {
+          "type": "tts",
+          "state": "stop",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "1f66989102c946b7a6ba52072cd2b410",
+          "playback_id": "d40eb5205465485a8538a667924fb53e",
+          "audio_chunks": 38
+        },
+        {
+          "type": "status",
+          "state": "complete",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "1f66989102c946b7a6ba52072cd2b410"
+        }
+      ],
+      "turn_id": "1f66989102c946b7a6ba52072cd2b410",
+      "terminal": "complete",
+      "total_ms": 6366.451399999278
+    },
+    {
+      "simulated_ack_mode": "complete",
+      "received_frames": 36,
+      "controls": [
+        {
+          "type": "status",
+          "state": "processing",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "5f62e9804118412f94acd9b7cfd7028b"
+        },
+        {
+          "type": "tts",
+          "state": "start",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "5f62e9804118412f94acd9b7cfd7028b",
+          "playback_id": "eb8d9e92295743d2aa3c0f525749c958"
+        },
+        {
+          "type": "tts",
+          "state": "stop",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "5f62e9804118412f94acd9b7cfd7028b",
+          "playback_id": "eb8d9e92295743d2aa3c0f525749c958",
+          "audio_chunks": 36
+        },
+        {
+          "type": "status",
+          "state": "complete",
+          "session_id": "3d094b34e09c453fa739ea87e5762a33",
+          "turn_id": "5f62e9804118412f94acd9b7cfd7028b"
+        }
+      ],
+      "turn_id": "5f62e9804118412f94acd9b7cfd7028b",
+      "terminal": "complete",
+      "total_ms": 4236.7426000000705
+    }
+  ],
+  "server_session": "3d094b34e09c453fa739ea87e5762a33",
+  "heartbeat_after_second_turn": {
+    "type": "heartbeat",
+    "session_id": "3d094b34e09c453fa739ea87e5762a33",
+    "accepted": true
+  },
+  "status": "PASS_REAL_SOCKET_FAILED_TIMEOUT_PROGRESS_COMPLETE_SAME_SESSION_NOT_DEVICE_E2E"
+}

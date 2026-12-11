@@ -1,0 +1,43 @@
+{
+  "pcm_sha256": "3cc52df60285d50cec600e394338c804b386250d01916a7cd4957b192db7c961",
+  "cases": [
+    {
+      "case": "before",
+      "decode_passes": [
+        {
+          "raw_text": " Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+          "no_speech_prob": 0.2100830078125
+        }
+      ],
+      "segments": [
+        {
+          "text": " Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+          "start": 0.0,
+          "end": 8.0
+        }
+      ],
+      "ms": 477.7939000000515
+    },
+    {
+      "case": "after",
+      "decode_passes": [
+        {
+          "raw_text": " Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+          "no_speech_prob": 0.2100830078125
+        },
+        {
+          "raw_text": " Nghe nhạc ngày mai từ 10h đến 11h sáng.",
+          "no_speech_prob": 0.0963134765625
+        }
+      ],
+      "segments": [
+        {
+          "text": " Nghe nhạc ngày mai từ 10h đến 11h sáng.",
+          "start": 3.6,
+          "end": 7.42
+        }
+      ],
+      "ms": 547.4976000000424
+    }
+  ]
+}

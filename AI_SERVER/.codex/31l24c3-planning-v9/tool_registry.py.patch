@@ -1,0 +1,76 @@
+--- before/tool_registry.py
++++ after/tool_registry.py
+@@ -243,6 +243,11 @@
+     for name, (tool_id, feature, action, fields) in _NATIVE.items():
+         if tool_id not in allowed_tools or (action != 'query' and not proposals):
+             continue
++        if (pending and pending.get('domain')=='planning' and action!='query'
++                and name!='plan_create_proposal'):
++            # The active draft uses pending_response; unrelated mutation schemas
++            # must not crowd its context. Reads and a new Planning request remain.
++            continue
+         # The original transcript already belongs to the request. Do not ask
+         # the model to regenerate it as an argument or make it authoritative.
+         args = {'query': dict(c.QueryArgs.model_json_schema()['properties']['query'])}
+@@ -290,6 +295,8 @@
+                 args['goal']['description'] = 'Quote the requested activity or objective. Omit when only supplementing an existing draft.'
+             if 'sessions_per_week' in args:
+                 args['sessions_per_week']['description'] = 'Only an explicitly stated number of sessions EACH WEEK. Omit when only a total session count was stated.'
++            if 'preferred_period' in args:
++                args['preferred_period']['description']='Soft preferred time of day explicitly requested by the user; MORNING, NOON, AFTERNOON or EVENING. Keep preferences separate from required_period.'
+         if name=='plan_create_proposal':
+             from app.personal_assistant.planning_semantic import _PlanningDetails
+             details=_PlanningDetails.model_json_schema()
+@@ -996,6 +1003,13 @@
+     if call.name == 'plan_create_proposal' and 'target_query' in values and values.get('goal'):
+         if not values.get('title'):
+             values['title'] = quoted_span(values['target_query'], source)
++            candidate=args.get('query')
++            if isinstance(candidate,str) and values['title'].casefold() in candidate.casefold():
++                try:
++                    full=quoted_span(candidate,source)
++                    if full.casefold()==candidate.casefold():values['title']=full
++                except UnderstandingError:
++                    pass
+         values.pop('target_query', None)
+     for field in ('target_query', 'title', 'content'):
+         if field in values:
+@@ -1049,7 +1063,7 @@
+                             quote = grounded_semantic_span(value, source)
+                             semantic_grounded = True
+                         except UnderstandingError:
+-                            if call.name == 'plan_create_proposal' and values.get('goal'):
++                            if call.name == 'plan_create_proposal' and (values.get('goal') or values.get('target_query')):
+                                 values.pop(field, None)
+                                 continue
+                             raise
+@@ -1124,8 +1138,10 @@
+                 raise ValueError('Non-contiguous temporal evidence')
+             period = quote
+     if call.name == 'plan_create_proposal' and values.get('session_count') is not None and 'sessions_per_week' in values:
+-        from app.services.calendar_voice import CalendarVoiceWorkflow
+-        if 'tuan' not in CalendarVoiceWorkflow._fold(source):
++        from app.personal_assistant.planning_semantic import _verify_count
++        counts=Entities()
++        _verify_count(counts,source.casefold())
++        if counts.session_count==values['session_count'] and counts.sessions_per_week is None:
+             values.pop('sessions_per_week', None)
+     entities = Entities.model_validate(values)
+     if call.name=='plan_update_proposal':
+@@ -1140,9 +1156,15 @@
+                     setattr(entities,field,Temporal(raw=source,date=parsed['date'],time=parsed[name][11:16]))
+     if call.name=='plan_create_proposal':
+         if entities.target_query:
+-            if entities.goal and entities.title is None:entities.title=entities.target_query
++            if entities.title is None:entities.title=entities.target_query
+             entities.goal=entities.goal or entities.target_query
+             entities=Entities.model_validate(entities.model_dump(exclude_none=True,exclude_defaults=True,exclude={'target_query'}))
++        if entities.title and entities.goal:
++            # Reuse the saved-plan category normalization, without changing a
++            # user-supplied distinct name or substituting invented model text.
++            normalized=entities.title.removeprefix('kế hoạch ').removeprefix('Kế hoạch ')
++            if normalized.casefold()==entities.goal.casefold():
++                entities.title=quoted_span(entities.goal,source)
+         if entities.start is None or entities.end is None:
+             from app.services.calendar_voice import CalendarVoiceWorkflow
+             from app.personal_assistant.semantic_roles import calendar_evidence_projection

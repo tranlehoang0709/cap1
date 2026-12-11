@@ -1,0 +1,26 @@
+{
+  "milestone": "31L.24C.15",
+  "policy": "22:30 review;23:00 unconfirmed becomes not_completed; no completion on event expiry",
+  "tests": {
+    "targeted_backend": "44 PASS",
+    "mysql_clock_integration": "5/5 PASS; new fixture361-364 rollback only; three automatic negative outcomes produce plan90 streak3",
+    "build": "PASS",
+    "actual_delivery": "NOT_TESTED"
+  },
+  "idempotency": "Repeated ticks preserve task rows and WEB/VOICE notification rows. Owner row lock serializes transactions.",
+  "preservation": "All MySQL clock-test writes rolled back; no schema or Windows clock changes; no old task date changes.",
+  "activation": "Existing TASK_DAILY_COMPLETION_ENABLED flag retained; currently not enabled. Implementation/integration complete; live proactive broadcast not activated by this test.",
+  "safety": "Three prior safety XFAIL unchanged.",
+  "changes": [
+    {
+      "file": "BE/src/modules/calendar/deadline-warning.ts",
+      "added": 8,
+      "deleted": 1
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+      "added": 13,
+      "deleted": 2
+    }
+  ]
+}

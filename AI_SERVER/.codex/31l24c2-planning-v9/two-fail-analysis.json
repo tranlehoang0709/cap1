@@ -1,0 +1,11 @@
+{
+  "invented_duration": {
+    "operations": 0,
+    "patch": null
+  },
+  "invented_frequency": {
+    "total": 3,
+    "weekly": null
+  },
+  "existing_tests": "2 FAIL: expect exception; V9 drops these unsupported values. This inspection performs no Backend mutation."
+}

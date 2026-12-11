@@ -1,0 +1,331 @@
+{
+  "started_at": "2026-12-10T16:35:11.617549+00:00",
+  "source": "cap1/tichhopv9",
+  "level": "REAL_GEMMA_WORKFLOW_BACKEND_MYSQL; synthetic approved fixture consent; NOT Xiaozhi voice E2E",
+  "turns": [
+    {
+      "id": "CREATE-2",
+      "input": "Tạo công việc Ôn tập tiếng Anh, deadline ngày 11/12/2026 lúc 23:00.",
+      "context_user_history": [],
+      "draft_before": null,
+      "fixture_confirmation": false,
+      "mysql_before": {},
+      "inference_count": 1,
+      "pending_snapshot": null,
+      "ttft_ms": 761.7,
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=5101, output_tokens=57, total_tokens=5158)",
+      "gemma_ms": 2028.01,
+      "calls": [
+        {
+          "name": "task_create_proposal",
+          "arguments": {
+            "period_text": "ngày 11/12/2026 lúc 23:00",
+            "query": "Ôn tập tiếng Anh",
+            "title": "Ôn tập tiếng Anh"
+          }
+        }
+      ],
+      "normalized": [
+        {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Tạo công việc Ôn tập tiếng Anh, deadline ngày 11/12/2026 lúc 23:00.",
+              "feature": "PA-10",
+              "action": "create",
+              "source_text": "Tạo công việc Ôn tập tiếng Anh, deadline ngày 11/12/2026 lúc 23:00.",
+              "entities": {
+                "title": "Ôn tập tiếng Anh",
+                "content": null,
+                "goal": null,
+                "start": {
+                  "raw": "ngày 11/12/2026 lúc 23:00",
+                  "date": "2026-12-11",
+                  "time": null
+                },
+                "end": null,
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": null,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": null,
+              "depends_on": [],
+              "missing_fields": [
+                "deadline"
+              ],
+              "questions": [
+                "Deadline của công việc là ngày nào?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Tạo công việc Ôn tập tiếng Anh, deadline ngày 11/12/2026 lúc 23:00?",
+              "constraints": [],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Tạo công việc Ôn tập tiếng Anh, deadline ngày 11/12/2026 lúc 23:00.",
+          "reference_time": "2026-12-10T23:35:14.078036+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        }
+      ],
+      "grounding_validation_ms": 22.362300005625002,
+      "backend": [
+        {
+          "method": "POST",
+          "path": "/auth/tool-delegations/device",
+          "status": 200,
+          "input": {
+            "device_uid": "sd2-chIbX1ynCZf_yV1Y",
+            "credential": "[REDACTED]",
+            "session_id": "5d7e68d41bde43428821b8febcab42e8",
+            "proof_nonce": "[REDACTED]",
+            "scope": "task.create",
+            "expected_owner": "2"
+          },
+          "output": {
+            "delegation_token": "[REDACTED]",
+            "token_type": "Bearer",
+            "expires_in": 60,
+            "scope": "task.create",
+            "session_id": "5d7e68d41bde43428821b8febcab42e8",
+            "device_id": "3"
+          },
+          "ms": 3.38
+        },
+        {
+          "method": "POST",
+          "path": "/internal/tool-execution/tasks/create-prepare",
+          "status": 200,
+          "input": {
+            "title": "Ôn tập tiếng Anh",
+            "due_at": "2026-12-11T23:00:00+07:00"
+          },
+          "output": {
+            "pending_id": "b0424e5d-a5dc-414c-a609-54f79b09c7b8",
+            "payload_hash": "731851228e7e3950151c80135c81a4d2dff43df79281e37bf9611be1da13028f",
+            "expires_at": "2026-12-10T16:40:14.325Z"
+          },
+          "ms": 4.54
+        }
+      ],
+      "workflow_ms": 271.33,
+      "results": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Tạo công việc Ôn tập tiếng Anh, hạn 2026-12-11 lúc 23:00. Bạn có đồng ý tạo công việc này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "path": "REQUIRED_NATIVE",
+      "reply": "Tạo công việc Ôn tập tiếng Anh, hạn 2026-12-11 lúc 23:00. Bạn có đồng ý tạo công việc này không?",
+      "status": "RECORDED",
+      "draft_after": null,
+      "mysql_after": {},
+      "total_ms": 2324.77,
+      "task_pending_after": {
+        "created": 45394.8997059,
+        "title": "Ôn tập tiếng Anh",
+        "deadline": {
+          "raw": "ngày 11/12/2026 lúc 23:00",
+          "date": "2026-12-11",
+          "time": "23:00"
+        },
+        "parent": null,
+        "child": false,
+        "content": null,
+        "priority": null,
+        "source_text": "Tạo công việc Ôn tập tiếng Anh, deadline ngày 11/12/2026 lúc 23:00.",
+        "source_operation": {
+          "id": "op1",
+          "intent": "Tạo công việc Ôn tập tiếng Anh, deadline ngày 11/12/2026 lúc 23:00.",
+          "feature": "PA-10",
+          "action": "create",
+          "source_text": "Tạo công việc Ôn tập tiếng Anh, deadline ngày 11/12/2026 lúc 23:00.",
+          "entities": {
+            "title": "Ôn tập tiếng Anh",
+            "content": null,
+            "goal": null,
+            "start": {
+              "raw": "ngày 11/12/2026 lúc 23:00",
+              "date": "2026-12-11",
+              "time": null
+            },
+            "end": null,
+            "deadline": null,
+            "duration_minutes": null,
+            "deadline_warning_minutes": null,
+            "deadline_warning_enabled": null,
+            "reminder_action": null,
+            "reminder_offset_minutes": null,
+            "priority": null,
+            "recurrence": null,
+            "category": null,
+            "sessions_per_week": null,
+            "session_count": null,
+            "preferred_period": null,
+            "habit_period": null,
+            "habit_time": null,
+            "habit_frequency": null,
+            "habit_recurrence": null,
+            "status": null,
+            "target_query": null,
+            "reschedule_requested": false
+          },
+          "memory": null,
+          "calendar_update": null,
+          "calendar_delete": null,
+          "planning": null,
+          "depends_on": [],
+          "missing_fields": [
+            "deadline"
+          ],
+          "questions": [
+            "Deadline của công việc là ngày nào?"
+          ],
+          "target_resolution": "not_needed",
+          "confirmation_required": true,
+          "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Tạo công việc Ôn tập tiếng Anh, deadline ngày 11/12/2026 lúc 23:00?",
+          "constraints": [],
+          "state": "missing_information"
+        },
+        "args": {
+          "timezone": "Asia/Ho_Chi_Minh",
+          "title": "Ôn tập tiếng Anh",
+          "deadline": {
+            "raw": "ngày 11/12/2026 lúc 23:00",
+            "date": "2026-12-11",
+            "time": "23:00"
+          },
+          "content": null,
+          "priority": null,
+          "parent_task_id": null,
+          "pending_id": "b0424e5d-a5dc-414c-a609-54f79b09c7b8"
+        }
+      }
+    }
+  ],
+  "scenarios": [],
+  "sql_before": {},
+  "preflight_http": [
+    {
+      "method": "POST",
+      "path": "/internal/devices/authorize",
+      "status": 200,
+      "input": {
+        "deviceUid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]"
+      },
+      "output": {
+        "allowed": true,
+        "deviceId": "3",
+        "ownerUserId": "2"
+      },
+      "ms": 42.1
+    },
+    {
+      "method": "POST",
+      "path": "/auth/tool-delegations/device",
+      "status": 200,
+      "input": {
+        "device_uid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]",
+        "session_id": "5d7e68d41bde43428821b8febcab42e8",
+        "proof_nonce": "[REDACTED]",
+        "scope": "schedule.query"
+      },
+      "output": {
+        "delegation_token": "[REDACTED]",
+        "token_type": "Bearer",
+        "expires_in": 60,
+        "scope": "schedule.query",
+        "session_id": "5d7e68d41bde43428821b8febcab42e8",
+        "device_id": "3"
+      },
+      "ms": 3.22
+    },
+    {
+      "method": "POST",
+      "path": "/internal/ai/resolve-config",
+      "status": 200,
+      "input": {
+        "userId": "2",
+        "deviceId": "3",
+        "providerId": "1",
+        "modelId": "2"
+      },
+      "output": {
+        "userId": "2",
+        "userDisplayName": "hoang",
+        "provider": {
+          "id": "1",
+          "code": "LOCAL",
+          "name": "Local AI"
+        },
+        "model": {
+          "id": "2",
+          "modelCode": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "capability": "llm"
+        },
+        "profile": {
+          "assistantName": null,
+          "systemPrompt": "mày là xiaozhi",
+          "preferredProviderId": "3",
+          "preferredLlmModelId": "1",
+          "languageCode": null,
+          "voiceCode": null
+        },
+        "credentialScope": "[REDACTED]",
+        "credentialSource": "[REDACTED]",
+        "credentialReference": "[REDACTED]"
+      },
+      "ms": 5.75
+    }
+  ],
+  "auth": {
+    "owner": "2",
+    "device": "3",
+    "session": "5d7e68d41bde43428821b8febcab42e8",
+    "source": "approved current-device NVS",
+    "credential_changed": "[REDACTED]"
+  },
+  "proposals": [
+    {
+      "title": "Ôn tập tiếng Anh",
+      "deadline": {
+        "raw": "ngày 11/12/2026 lúc 23:00",
+        "date": "2026-12-11",
+        "time": "23:00"
+      },
+      "pending_id": "b0424e5d-a5dc-414c-a609-54f79b09c7b8",
+      "reply": "Tạo công việc Ôn tập tiếng Anh, hạn 2026-12-11 lúc 23:00. Bạn có đồng ý tạo công việc này không?"
+    }
+  ],
+  "finished_at": "2026-12-10T16:39:04.120683+00:00"
+}

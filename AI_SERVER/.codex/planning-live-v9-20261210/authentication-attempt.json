@@ -1,0 +1,14 @@
+[
+  {
+    "method": "POST",
+    "path": "/internal/devices/authorize",
+    "status": 401,
+    "response": {
+      "statusCode": 401,
+      "code": "HTTP_ERROR",
+      "message": "An unexpected error occurred",
+      "path": "/internal/devices/authorize",
+      "timestamp": "2026-12-10T04:11:28.477Z"
+    }
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "xiaozhi.bin": {
+    "bytes": 3433056,
+    "sha256": "c77dcfc2a25f9f42f239bea8e1fec16f99b6b7229e00f8e1583fc8ee5c38f343"
+  },
+  "xiaozhi.elf": {
+    "bytes": 39883696,
+    "sha256": "fa5643d307560932fc26edbd0eddc5f8499ded5a9ff436608b2a644c2c582747"
+  },
+  "generated_assets.bin": {
+    "bytes": 3550740,
+    "sha256": "f20e69ea026c3fc2acfacf2c0329f40c7ec39ad54ab9d7e2e2a135d739c6729b"
+  },
+  "bootloader/bootloader.bin": {
+    "bytes": 16752,
+    "sha256": "f94c3e896e1c1d7617ca80da68cff2a123723c0a45ecfb01b02c2f4f77575dc6"
+  },
+  "partition_table/partition-table.bin": {
+    "bytes": 3072,
+    "sha256": "4811619cacae08ef2e0e71b7220c6033a346ca5da7ca179082408c963ef530b5"
+  }
+}

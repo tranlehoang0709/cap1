@@ -1,0 +1,37 @@
+[
+  {
+    "file": "xiaozhi-esp32/main/audio/wake_words/custom_wake_word.cc",
+    "added": 15,
+    "deleted": 8
+  },
+  {
+    "file": "xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/config.json",
+    "added": 4,
+    "deleted": 4
+  },
+  {
+    "file": "xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/config.h",
+    "added": 3,
+    "deleted": 2
+  },
+  {
+    "file": "xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/aiva_iot_s3_board.cc",
+    "added": 2,
+    "deleted": 0
+  },
+  {
+    "file": "xiaozhi-esp32/scripts/tests/test_build.py",
+    "added": 1,
+    "deleted": 1
+  },
+  {
+    "file": "xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/README.md",
+    "added": 11,
+    "deleted": 6
+  },
+  {
+    "file": "xiaozhi-esp32/scripts/tests/test_secure_wifi_provisioning.py",
+    "added": 2,
+    "deleted": 2
+  }
+]

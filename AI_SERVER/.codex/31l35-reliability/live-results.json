@@ -1,0 +1,404 @@
+{
+  "level": "REAL_GEMMA_SELECTION_AND_VALIDATION_ONLY; no business execution",
+  "cases": [
+    {
+      "id": "confirm-audio",
+      "text": "Hello Ava. Xác nhận.",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "WAITING_CONFIRMATION",
+        "missing": [],
+        "fields": {
+          "title": "tập thể dục",
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "kind": "confirm",
+            "title": "tập thể dục"
+          },
+          "before": {
+            "decision": "clarify"
+          },
+          "after": {
+            "decision": "clarify"
+          }
+        }
+      ],
+      "ttft_ms": 2112.0689999988826,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2474, output_tokens=24, total_tokens=2498)",
+      "total_ms": 2116.8173999976716
+    },
+    {
+      "id": "confirm-text",
+      "text": "Xác nhận.",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "WAITING_CONFIRMATION",
+        "missing": [],
+        "fields": {
+          "title": "tập thể dục",
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Xác nhận.",
+            "kind": "confirm"
+          },
+          "before": {
+            "decision": "confirm"
+          },
+          "after": {
+            "decision": "confirm"
+          }
+        }
+      ],
+      "ttft_ms": 933.7426999991294,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2472, output_tokens=24, total_tokens=2496)",
+      "total_ms": 937.0525999984238
+    },
+    {
+      "id": "unclear-audio",
+      "text": "Sạc nhạm!",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "WAITING_CONFIRMATION",
+        "missing": [],
+        "fields": {
+          "title": "tập thể dục",
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Sạc nhạm!",
+            "kind": "reject"
+          },
+          "before": {
+            "decision": "reject"
+          },
+          "after": {
+            "decision": "clarify"
+          }
+        }
+      ],
+      "ttft_ms": 941.9475000031525,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2473, output_tokens=25, total_tokens=2498)",
+      "total_ms": 944.4500000026892
+    },
+    {
+      "id": "cancel-text",
+      "text": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "WAITING_CONFIRMATION",
+        "missing": [],
+        "fields": {
+          "title": "tập thể dục",
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "kind": "cancel"
+          },
+          "before": {
+            "decision": "cancel"
+          },
+          "after": {
+            "decision": "clarify"
+          }
+        }
+      ],
+      "ttft_ms": 684.8078000002715,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2481, output_tokens=15, total_tokens=2496)",
+      "total_ms": 687.1605000014824
+    },
+    {
+      "id": "title-audio",
+      "text": "Tạp thể yếu",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "COLLECTING_INFO",
+        "missing": [
+          "title"
+        ],
+        "fields": {
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Tạp thể yếu",
+            "kind": "supplement"
+          },
+          "before": {
+            "decision": "supplement"
+          },
+          "after": {
+            "decision": "supplement"
+          }
+        }
+      ],
+      "ttft_ms": 937.7647000001161,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2464, output_tokens=24, total_tokens=2488)",
+      "total_ms": 940.3146999975434
+    },
+    {
+      "id": "title-text",
+      "text": "Tên lịch là tập thể dục.",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "COLLECTING_INFO",
+        "missing": [
+          "title"
+        ],
+        "fields": {
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Tên lịch là tập thể dục.",
+            "kind": "supplement"
+          },
+          "before": {
+            "decision": "supplement"
+          },
+          "after": {
+            "decision": "supplement"
+          }
+        }
+      ],
+      "ttft_ms": 962.4383000009402,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2468, output_tokens=28, total_tokens=2496)",
+      "total_ms": 964.4153000008373
+    },
+    {
+      "id": "create-audio",
+      "text": "Tạo nên tập hay dục ngày mai từ 1h chiều đến 3h chiều.",
+      "pending": null,
+      "calls": [
+        {
+          "name": "event_create_proposal",
+          "arguments": {
+            "period_text": "ngày mai từ 1h chiều đến 3h chiều",
+            "query": "tập thể dục",
+            "title": "Tập thể dục"
+          },
+          "before": {
+            "validation_error": "UnderstandingError",
+            "reason": "ungrounded_native_value"
+          },
+          "after": {
+            "validation_error": "UnderstandingError",
+            "reason": "ungrounded_native_value"
+          }
+        }
+      ],
+      "ttft_ms": 1997.6258000024245,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=1949, output_tokens=48, total_tokens=1997)",
+      "total_ms": 2021.822599999723
+    },
+    {
+      "id": "create-text",
+      "text": "Tạo lịch tập thể dục ngày mai từ 1h chiều đến 3h chiều.",
+      "pending": null,
+      "calls": [
+        {
+          "name": "event_create_proposal",
+          "arguments": {
+            "period_text": "ngày mai từ 1h chiều đến 3h chiều",
+            "query": "Tập thể dục",
+            "title": "Tập thể dục"
+          },
+          "before": {
+            "normalized": {
+              "scope": "pa",
+              "operations": [
+                {
+                  "id": "op1",
+                  "intent": "Tạo lịch tập thể dục ngày mai từ 1h chiều đến 3h chiều.",
+                  "feature": "PA-01",
+                  "action": "create",
+                  "source_text": "Tạo lịch tập thể dục ngày mai từ 1h chiều đến 3h chiều.",
+                  "entities": {
+                    "title": "tập thể dục",
+                    "content": null,
+                    "goal": null,
+                    "start": null,
+                    "end": null,
+                    "deadline": null,
+                    "duration_minutes": null,
+                    "deadline_warning_minutes": null,
+                    "deadline_warning_enabled": null,
+                    "reminder_action": null,
+                    "reminder_offset_minutes": null,
+                    "priority": null,
+                    "recurrence": null,
+                    "category": null,
+                    "sessions_per_week": null,
+                    "session_count": null,
+                    "preferred_period": null,
+                    "habit_period": null,
+                    "habit_time": null,
+                    "habit_frequency": null,
+                    "habit_recurrence": null,
+                    "status": null,
+                    "target_query": null,
+                    "reschedule_requested": false
+                  },
+                  "memory": null,
+                  "calendar_update": null,
+                  "calendar_delete": null,
+                  "planning": null,
+                  "depends_on": [],
+                  "missing_fields": [
+                    "start.date",
+                    "start.time",
+                    "end.time_or_duration"
+                  ],
+                  "questions": [
+                    "Bạn muốn tạo lịch ngày nào?",
+                    "Bạn muốn bắt đầu lúc mấy giờ?",
+                    "Bạn muốn kết thúc lúc mấy giờ hoặc kéo dài bao lâu?"
+                  ],
+                  "target_resolution": "not_needed",
+                  "confirmation_required": true,
+                  "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Tạo lịch tập thể dục ngày mai từ 1h chiều đến 3h chiều?",
+                  "constraints": [
+                    "check_conflicts_in_backend",
+                    "never_overwrite_existing_events"
+                  ],
+                  "state": "missing_information"
+                }
+              ],
+              "unhandled": [],
+              "schema_version": "1.0",
+              "mode": "analysis_only",
+              "raw_input": "Tạo lịch tập thể dục ngày mai từ 1h chiều đến 3h chiều.",
+              "reference_time": "2026-12-12T02:32:27.115150+07:00",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+              "executed": false
+            }
+          },
+          "after": {
+            "normalized": {
+              "scope": "pa",
+              "operations": [
+                {
+                  "id": "op1",
+                  "intent": "Tạo lịch tập thể dục ngày mai từ 1h chiều đến 3h chiều.",
+                  "feature": "PA-01",
+                  "action": "create",
+                  "source_text": "Tạo lịch tập thể dục ngày mai từ 1h chiều đến 3h chiều.",
+                  "entities": {
+                    "title": "tập thể dục",
+                    "content": null,
+                    "goal": null,
+                    "start": null,
+                    "end": null,
+                    "deadline": null,
+                    "duration_minutes": null,
+                    "deadline_warning_minutes": null,
+                    "deadline_warning_enabled": null,
+                    "reminder_action": null,
+                    "reminder_offset_minutes": null,
+                    "priority": null,
+                    "recurrence": null,
+                    "category": null,
+                    "sessions_per_week": null,
+                    "session_count": null,
+                    "preferred_period": null,
+                    "habit_period": null,
+                    "habit_time": null,
+                    "habit_frequency": null,
+                    "habit_recurrence": null,
+                    "status": null,
+                    "target_query": null,
+                    "reschedule_requested": false
+                  },
+                  "memory": null,
+                  "calendar_update": null,
+                  "calendar_delete": null,
+                  "planning": null,
+                  "depends_on": [],
+                  "missing_fields": [
+                    "start.date",
+                    "start.time",
+                    "end.time_or_duration"
+                  ],
+                  "questions": [
+                    "Bạn muốn tạo lịch ngày nào?",
+                    "Bạn muốn bắt đầu lúc mấy giờ?",
+                    "Bạn muốn kết thúc lúc mấy giờ hoặc kéo dài bao lâu?"
+                  ],
+                  "target_resolution": "not_needed",
+                  "confirmation_required": true,
+                  "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Tạo lịch tập thể dục ngày mai từ 1h chiều đến 3h chiều?",
+                  "constraints": [
+                    "check_conflicts_in_backend",
+                    "never_overwrite_existing_events"
+                  ],
+                  "state": "missing_information"
+                }
+              ],
+              "unhandled": [],
+              "schema_version": "1.0",
+              "mode": "analysis_only",
+              "raw_input": "Tạo lịch tập thể dục ngày mai từ 1h chiều đến 3h chiều.",
+              "reference_time": "2026-12-12T02:32:27.133788+07:00",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+              "executed": false
+            }
+          }
+        }
+      ],
+      "ttft_ms": 1433.1426999997348,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=1949, output_tokens=48, total_tokens=1997)",
+      "total_ms": 1470.407000000705
+    }
+  ]
+}

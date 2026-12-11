@@ -132,6 +132,7 @@ class LocalSTTAdapter:
             samples, language=self.settings.language, task="transcribe",
             beam_size=self.settings.beam_size, vad_filter=True,
             vad_parameters={"min_silence_duration_ms": self.settings.vad_min_silence_ms},
-            condition_on_previous_text=False)
+            condition_on_previous_text=False, word_timestamps=True,
+            hallucination_silence_threshold=self.settings.vad_min_silence_ms / 1000)
         return " ".join(segment.text.strip() for segment in segments
                         if isinstance(segment.text, str) and segment.text.strip()).strip()

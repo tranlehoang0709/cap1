@@ -464,9 +464,36 @@ class ReminderVoiceFlow:
         self._pending[key] = {
             'created': self.calendar._now(), 'state': 'WAITING_CONFIRMATION', 'offset': offset,
             'pending_id': prepared['pending_id'], 'series_rows': expected, 'both': both,
-            'question': question,
+            'question': question, 'series_from': start, 'series_to': end,
         }
         return question
+
+    async def _revise_series(self, draft, offset, context, adapter, request_context):
+        """Replace only the confirmed occurrence scope, never reuse old offset proof."""
+        if self.pending(context) is not draft or draft['state'] == 'RECONCILING':
+            return 'Kết quả nhắc cả chuỗi chưa rõ. Chưa gửi lại thao tác.'
+        events = list(draft['series_rows'].values())
+        old_pending = draft.get('pending_id')
+        # Invalidate local confirmation immediately: a failed revision must not
+        # silently leave the previous default eligible for a later "OK".
+        draft.update(state='COLLECTING_INFO', offset=offset)
+        try:
+            result = await adapter.reminder_exchange('series-reject',
+                {'pending_id':old_pending}, context, request_context)
+            if self.pending(context) is not draft:
+                return 'Đề xuất nhắc đã thay đổi. Chưa sửa đề xuất mới.'
+            if not result or result.get('rejected') is not True:
+                return 'Chưa xác minh được việc thay đề xuất cũ. Mức nhắc mới chưa được chuẩn bị; chưa lưu nhắc nhở.'
+            draft['pending_id'] = None
+            self.disconnect(context)
+            start = draft.get('series_from') or min(r['original_start_at'] for r in events)
+            end = draft.get('series_to') or max(r['ends_at'] for r in events)
+            reply = await self.offer_series(events,context,adapter,request_context,start,end,offset)
+            if self.pending(context) is None:
+                self._pending[self.calendar._key(context)] = draft
+            return reply
+        except (BackendError, HTTPError, TimeoutError, ValueError, KeyError, TypeError):
+            return 'Chưa chuẩn bị được mức nhắc mới. Đề xuất cũ chưa được xác nhận; chưa lưu nhắc nhở.'
 
     async def _confirm_series(self, draft, context, adapter, request_context):
         draft['state'] = 'RECONCILING'
@@ -647,6 +674,8 @@ class ReminderVoiceFlow:
                 if draft['state'] == 'RECONCILING':
                     return ('Chưa rõ kết quả nhắc cả chuỗi.')
                 if decision == ConfirmationKind.CONFIRM:
+                    if draft['state'] != 'WAITING_CONFIRMATION':
+                        return 'Mức nhắc mới chưa có đề xuất hợp lệ. Chưa lưu nhắc nhở.'
                     return await self._confirm_series(draft, context, adapter, request_context)
                 return await self._reject(draft, context, adapter, request_context)
         if draft and 'plan_reminder_queue' in draft and not other_pending:
@@ -704,6 +733,8 @@ class ReminderVoiceFlow:
                 r'(?: nhe| nha| a)?', text)
             if (correction and offset is not None and draft and not draft.get('change_action')
                     and draft['state']=='WAITING_CONFIRMATION' and not other_pending and not conditional):
+                if 'series_rows' in draft:
+                    return await self._revise_series(draft,offset,context,adapter,request_context)
                 return await self._prepare(draft['row'], offset, context, adapter,
                                            request_context, replacing=draft)
             if mutation and not conditional and not (draft and mutation[1] == 'huy' and not mutation[2]):
@@ -748,7 +779,9 @@ class ReminderVoiceFlow:
             offset_reply = relative if relative and relative[1] else None
             if draft and draft.get('change_action') and other_pending and relative and 'nhac' not in text:
                 return 'Bạn muốn đổi giờ nhắc hay bổ sung cho bản nháp khác?'
-            if draft and draft['state'] in ('WAITING_CONFIRMATION','COLLECTING_INFO') and not conditional and not other_pending:
+            if (draft and 'series_rows' not in draft
+                    and draft['state'] in ('WAITING_CONFIRMATION','COLLECTING_INFO')
+                    and not conditional and not other_pending):
                 if relative:
                     minutes = int(relative[2]) * (60 if relative[3] == 'gio' else 1)
                     if draft.get('change_action'):
@@ -800,6 +833,8 @@ class ReminderVoiceFlow:
                             return 'Bạn hãy nói rõ giờ nhắc.'
                     return await self._prepare(row, selected_offset, context, adapter, request_context, replacing=draft)
                 if offset_reply:
+                    if 'series_rows' in draft:
+                        return await self._revise_series(draft,offset,context,adapter,request_context)
                     if draft.get('change_action'):
                         if draft['change_action'] != 'update': return 'Bạn muốn đổi giờ nhắc hay tiếp tục yêu cầu đang chờ?'
                         return await self._prepare_change(draft['row'],'update',offset,None,context,adapter,request_context,replacing=draft)
@@ -826,6 +861,8 @@ class ReminderVoiceFlow:
                         return await self._reject(draft,context,adapter,request_context)
                     if turn.kind in ('correct', 'supplement'):
                         if offset is not None and turn.entities.reminder_offset_minutes == offset:
+                            if 'series_rows' in draft:
+                                return await self._revise_series(draft,offset,context,adapter,request_context)
                             if draft.get('change_action'):
                                 if draft['change_action'] != 'update': return 'Bạn muốn đổi giờ nhắc hay tiếp tục yêu cầu đang chờ?'
                                 return await self._prepare_change(draft['row'],'update',offset,None,context,adapter,request_context,replacing=draft)
@@ -931,8 +968,17 @@ class ReminderNotifyConsumer:
         if not response or not response.get('item') or not self.available():
             return
         row, grant = response['item'], response['grant']
-        start = datetime.fromisoformat(row['starts_at'].replace('Z', '+00:00'))
-        seconds_until = (start - datetime.now(timezone.utc)).total_seconds()
+        notice = row.get('kind')=='task_result'
+        expiry = datetime.fromisoformat(row['expires_at'].replace('Z','+00:00')) if notice and row.get('expires_at') else None
+        if expiry and expiry<=datetime.now(timezone.utc):return
+        if notice:
+            if row.get('starts_at') is not None or not isinstance(row.get('message'),str) or not row['message'].strip():
+                return
+            start = None
+        else:
+            if not isinstance(row.get('starts_at'),str):return
+            start = datetime.fromisoformat(row['starts_at'].replace('Z', '+00:00'))
+        seconds_until = (start - datetime.now(timezone.utc)).total_seconds() if start else 0
         if seconds_until < -900:
             return
         minutes = math.ceil(seconds_until / 60)
@@ -964,14 +1010,18 @@ class ReminderNotifyConsumer:
         if not ready or not ready.get('item') or not self.available():
             return
         current = ready['item']
-        if current['starts_at'] != row['starts_at'] or current['title'] != row['title']:
+        if (current['starts_at'] != row['starts_at'] or current['title'] != row['title']
+                or current.get('kind')!=row.get('kind') or current.get('message')!=row.get('message')
+                or current.get('expires_at')!=row.get('expires_at')):
             return
-        if not self.available() or (start - datetime.now(timezone.utc)).total_seconds() < -900:
+        if (not self.available() or (start and (start - datetime.now(timezone.utc)).total_seconds() < -900)
+                or (expiry and expiry<=datetime.now(timezone.utc))):
             return
         result = asyncio.get_running_loop().create_future()
         self.current = row['delivery_id'], key, result
         _NOTIFY_AUDIO[key] = (audio, time.monotonic() + 25,
-                              lambda: self.available() and (start - datetime.now(timezone.utc)).total_seconds() >= -900)
+                              lambda: self.available() and (not expiry or expiry>datetime.now(timezone.utc))
+                                and (start is None or (start - datetime.now(timezone.utc)).total_seconds() >= -900))
         try:
             await self.output.json({'type': 'notify', 'session_id': self.context.correlation_id,
                                     'delivery_id': row['delivery_id'], 'attempt': key,

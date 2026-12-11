@@ -1,0 +1,338 @@
+--- before/BE/test/deadline-warning.spec.ts
++++ BE/test/deadline-warning.spec.ts
+@@ -17,7 +17,7 @@
+       if(sql.startsWith('SELECT DISTINCT user_id')) return [[{user_id:'7'}]];
+       if(sql.startsWith('SELECT t.id, t.plan_id')||sql.startsWith('SELECT r.id, r.task_id'))return [[]];
+       if(sql.startsWith('SELECT id FROM users')) return [[{id:p[0]}]];
+-      if(sql.startsWith('SELECT * FROM personal_tasks')) return [[task]];
++      if(sql.startsWith('SELECT * FROM personal_tasks')||sql.startsWith('SELECT t.*,ev.start_at')) return [[task]];
+       if(sql.startsWith('SELECT * FROM personal_plans')) return [[]];
+       if(sql.startsWith('SELECT * FROM personal_reminders')) {
+         if(sql.includes('task_id IS NULL'))return [reminders.filter(r=>r.user_id===p[0]&&r.task_id===null&&r.title.startsWith(p[1].slice(0,-1)))];
+--- before/BE/test/planning-timezone.spec.ts
++++ BE/test/planning-timezone.spec.ts
+@@ -29,8 +29,8 @@
+     tasks[4].status='cancelled';
+     expect(await read()).toMatchObject({total_sessions:5,completed_sessions:2,cancelled_sessions:1,progress_percent:40});
+   });
+-  it('warns after three consecutive overdue sessions, not two or interrupted sessions',async()=>{
+-    const tasks=Array.from({length:3},(_,i)=>({id:String(i+1),plan_id:'1',session_number:i+1,status:'pending'}));
++  it('warns after three consecutive confirmed negative sessions, not two or interrupted sessions',async()=>{
++    const tasks=Array.from({length:3},(_,i)=>({id:String(i+1),plan_id:'1',session_number:i+1,status:'pending',daily_outcome:'not_completed'}));
+     const missedRepo=new PersonalAssistantRepository({execute:async()=>[tasks]} as any);
+     (missedRepo as any).taskPlanSchema=async()=>({planHasDeletedAt:false,taskOrderCol:'step_order'});
+     expect(await missedRepo.getMissedPlanSessions('9',new Date())).toMatchObject([{consecutive_missed_sessions:3}]);
+--- before/frontend/next-app/tests/personal-assistant.test.tsx
++++ frontend/next-app/tests/personal-assistant.test.tsx
+@@ -21,11 +21,11 @@
+ } from '../src/lib/personal-assistant';
+ import { PersonalAssistantWorkspaceView } from '../src/components/user/PersonalAssistantTasks';
+ 
+-test('PA BFF preserves consent, partial progress and session schedules', () => {
++test('PA BFF preserves consent, binary result writes and session schedules', () => {
+   assert.throws(() => validateBody('personalMemoryCreate', { memory_key: 'habit', memory_value: 'Study' }));
+   assert.throws(() => validateBody('personalMemoryUpdate', { memory_value: 'Study', consent: false }));
+   assert.equal(validateBody('personalMemoryCreate', { memory_key: 'habit', memory_value: 'Study', consent: true }).consent, true);
+-  assert.equal(validateBody('personalTaskUpdate', { progress_percent: 60 }).progress_percent, 60);
++  assert.throws(() => validateBody('personalTaskUpdate', { progress_percent: 60 }));
+   assert.throws(() => validateBody('personalTaskUpdate', { progress_percent: 100 }));
+   assert.equal(validateBody('personalTaskUpdate', { event_id: null }).event_id, null);
+   const sessions = [{ title: 'Session 1', due_at: '2026-11-16T09:00:00Z' }];
+@@ -280,11 +280,15 @@
+   assert.throws(() => resolveOperation('personalTaskReopen', 'ADMIN', { id: '42' }), /FORBIDDEN/);
+ 
+   assert.equal(
+-    validateBody('personalTaskReopen', { status: 'in_progress', progress_percent: 40 }).progress_percent,
+-    40
++    validateBody('personalTaskReopen', { status: 'pending', progress_percent: 0 }).progress_percent,
++    0
+   );
+   assert.throws(() => validateBody('personalTaskReopen', { status: 'completed' as unknown as string }));
+   assert.throws(() => validateBody('personalTaskReopen', { progress_percent: 100 }));
++  assert.throws(() => validateBody('personalTaskReopen', {status:'in_progress',progress_percent:40}));
++  assert.equal(resolveOperation('personalTaskResult','USER',{id:'42'}).path,'/user/tasks/42/result');
++  assert.equal(validateBody('personalTaskResult',{completed:false}).completed,false);
++  assert.throws(()=>validateBody('personalTaskResult',{completed:'false'}));
+ 
+   const childPayload = validateBody('personalTaskCreate', {
+     title: 'Việc con hợp lệ',
+@@ -294,7 +298,7 @@
+   assert.equal(childPayload.parent_task_id, '10');
+   assert.equal(childPayload.event_id, '5');
+   assert.equal(validateBody('personalTaskUpdate', { parent_task_id: null }).parent_task_id, null);
+-  assert.equal(validateBody('personalTaskUpdate', { status: 'partial', progress_percent: 55 }).status, 'partial');
++  assert.throws(() => validateBody('personalTaskUpdate', { status: 'partial', progress_percent: 55 }));
+ 
+   // Hierarchy ordering & pagination metadata
+   const tasksData = {
+--- /dev/null
++++ BE/test/daily-scheduler-clock.spec.ts
+@@ -0,0 +1,26 @@
++import { ReminderSchedulerService } from '../src/modules/personal-assistant/reminder-scheduler.service';
++import { dailyReviewDue } from '../src/modules/calendar/deadline-warning';
++
++describe('Daily review clock injection; no system time change',()=>{
++  it.each([
++    ['22:29','2026-12-10T15:29:00Z',false],
++    ['22:30','2026-12-10T15:30:00Z',true],
++    ['22:59','2026-12-10T15:59:00Z',true],
++    ['23:00','2026-12-10T16:00:00Z',false],
++    ['23:01','2026-12-10T16:01:00Z',false],
++  ])('passes the injected Vietnam %s clock through the existing Scheduler',async(_,iso,expected)=>{
++    const now=new Date(iso as string);
++    const task:any={id:'1',status:'pending',due_at:new Date('2026-12-10T13:00:00Z')};
++    const before=JSON.stringify(task);
++    const sweep=jest.fn(async(clock:Date)=>{
++      expect(dailyReviewDue(task,clock,'22:30')).toBe(expected);
++      expect(dailyReviewDue({...task,result:{daily_completion:{outcome:'not_completed'}}},clock,'22:30')).toBe(false);
++    });
++    const process=jest.fn(async()=>({processed:0,delivered:0,retried:0}));
++    const scheduler=new ReminderSchedulerService({sweepTaskAlerts:sweep,processDueWebReminders:process} as any);
++    await scheduler.tick(50,now);
++    expect(sweep).toHaveBeenCalledWith(now);
++    expect(process).toHaveBeenCalledTimes(1);
++    expect(JSON.stringify(task)).toBe(before);
++  });
++});
+--- /dev/null
++++ BE/test/daily-task-result.spec.ts
+@@ -0,0 +1,111 @@
++import { PersonalAssistantService } from '../src/modules/personal-assistant/personal-assistant.service';
++import { PersonalAssistantRepository } from '../src/modules/personal-assistant/personal-assistant.repository';
++import { UpdateTaskDto, ReopenTaskDto } from '../src/modules/personal-assistant/dto/personal-assistant.dto';
++import { plainToInstance } from 'class-transformer';
++import { validate } from 'class-validator';
++import * as deadline from '../src/modules/calendar/deadline-warning';
++
++function fixture(owner='2') {
++  let row:any={id:'1',user_id:owner,plan_id:'8',title:'Session',status:'pending',progress_percent:0,
++    updated_at:'2026-12-10T10:00:00Z',daily_outcome:null};
++  const repo:any={withTransaction:async(fn:any)=>fn({}),findTaskByIdRaw:async()=>row,
++    markTaskNotCompleted:jest.fn(async()=>row={...row,daily_outcome:'not_completed'}),
++    syncPlanCompletionStatus:jest.fn()};
++  return {repo,service:new PersonalAssistantService(repo),row:()=>row};
++}
++
++it('records explicit non-completion through the shared task service and is idempotent',async()=>{
++  const f=fixture();
++  const first=await (f.service as any).confirmTaskResult('2','1',false);
++  expect(first.daily_outcome).toBe('not_completed');
++  await (f.service as any).confirmTaskResult('2','1',false);
++  expect(f.repo.markTaskNotCompleted).toHaveBeenCalledTimes(1);
++  expect(f.repo.syncPlanCompletionStatus).toHaveBeenCalledWith(expect.anything(),'8');
++});
++it('rejects another owner and stale versions before a result write',async()=>{
++  const f=fixture('99');
++  await expect((f.service as any).confirmTaskResult('2','1',false)).rejects.toThrow();
++  expect(f.repo.markTaskNotCompleted).not.toHaveBeenCalled();
++  const own=fixture();
++  await expect((own.service as any).confirmTaskResult('2','1',false,undefined,'stale')).rejects.toThrow();
++  expect(own.repo.markTaskNotCompleted).not.toHaveBeenCalled();
++});
++it('stores negative result without overwriting task/event identity in JSON',async()=>{
++  const calls:any[]=[];
++  const repo=new PersonalAssistantRepository({} as any);
++  (repo as any).findTaskByIdRaw=async()=>({id:'1',user_id:'2',daily_outcome:'not_completed'});
++  const conn:any={execute:async(sql:string,args:any[])=>{calls.push([sql,args]);return [[]];}};
++  await (repo as any).markTaskNotCompleted(conn,'1');
++  expect(calls[0][0]).toContain('JSON_SET');
++  expect(calls[0][0]).toContain('COALESCE(result');
++  expect(calls[0][0]).toContain('not_completed');
++});
++it.each([UpdateTaskDto,ReopenTaskDto])('rejects partial result writes in %p',async(dto)=>{
++  expect(await validate(plainToInstance(dto,{status:'partial',progress_percent:50}))).not.toHaveLength(0);
++});
++it('filters the owned task lookup by linked event start before ambiguity resolution',async()=>{
++  const calls:any[]=[];
++  const repo=new PersonalAssistantRepository({execute:async(sql:string,args:any[])=>{calls.push([sql,args]);return [[]];}} as any);
++  (repo as any).taskPlanSchema=async()=>({taskHasEventId:false,planHasDeletedAt:false});
++  await (repo as any).findTasksByTitleReference('2','Session',{
++    start_at:'2026-12-10T17:00:00Z',end_at:'2026-12-11T17:00:00Z',start_time:'07:00'});
++  expect(calls[0][0]).toContain('ev.start_at');
++  expect(calls[0][0]).toContain('CONVERT_TZ');
++  expect(calls[0][1]).toContain('07:00');
++  expect(calls[0][1][0]).toBe('2');
++  expect(calls[0][0]).toContain('OR ? LIKE CONCAT');
++});
++it('does not count unanswered sessions as missed; counts confirmed negative results',async()=>{
++  let rows:any[]=Array.from({length:3},(_,i)=>({id:String(i+1),plan_id:'8',session_number:i+1,status:'pending',daily_outcome:null}));
++  const repo=new PersonalAssistantRepository({execute:async()=>[rows]} as any);
++  (repo as any).taskPlanSchema=async()=>({taskHasEventId:false,planHasDeletedAt:false,taskOrderCol:'step_order'});
++  expect(await repo.getMissedPlanSessions('2',new Date())).toEqual([]);
++  rows=rows.map(r=>({...r,daily_outcome:'not_completed'}));
++  expect(await repo.getMissedPlanSessions('2',new Date())).toMatchObject([{consecutive_missed_sessions:3}]);
++});
++it('asks at the configured Vietnam review time, before23:00, only for unconfirmed tasks of that day',()=>{
++  const task:any={id:'1',user_id:'2',title:'Session',status:'pending',due_at:new Date('2026-12-10T13:00:00Z')};
++  const due=(deadline as any).dailyReviewDue;
++  expect(typeof due).toBe('function');
++  expect(due(task,new Date('2026-12-10T15:29:00Z'),'22:30')).toBe(false);
++  expect(due(task,new Date('2026-12-10T15:30:00Z'),'22:30')).toBe(true);
++  expect(due(task,new Date('2026-12-10T16:00:00Z'),'22:30')).toBe(false);
++  expect(due({...task,result:{daily_completion:{outcome:'not_completed'}}},new Date('2026-12-10T15:30:00Z'),'22:30')).toBe(false);
++  expect(due({...task,status:'completed'},new Date('2026-12-10T15:30:00Z'),'22:30')).toBe(false);
++  expect(due(task,new Date('2026-12-11T15:30:00Z'),'22:30')).toBe(false);
++});
++it('reuses the owner-locked reminder sweep and emits one BOTH review per task/day without changing task results',async()=>{
++  const task:any={id:'1234567890123456789',user_id:'2',title:'T'.repeat(100),status:'pending',due_at:new Date('2026-12-10T13:00:00Z')};
++  const reminders:any[]=[];const writes:any[]=[];
++  const execute=async(sql:string,p:any[]=[])=>{
++    const text=sql.trim();
++    if (text.startsWith('SELECT DISTINCT user_id')) return [[{user_id:'2'}]];
++    if (text.startsWith('SELECT id FROM users')) return [[{id:'2'}]];
++    if (text.startsWith('SELECT t.*,ev.start_at')) return [[task]];
++    if (text.startsWith('SELECT id FROM personal_reminders'))return [reminders.filter(r=>r.user_id===p[0]&&r.task_id===p[1]&&r.message.endsWith(p[2].slice(1)))];
++    if (text.startsWith('SELECT'))return [[]];
++    writes.push(text);return [{affectedRows:0}];
++  };
++  const repo=new PersonalAssistantRepository({execute} as any);
++  (repo as any).taskPlanSchema=async()=>({taskHasEventId:false,taskOrderCol:'step_order'});
++  (repo as any).withTransaction=async(fn:any)=>fn({execute});
++  (repo as any).getMissedPlanSessions=async()=>[];
++  (repo as any).insertReminder=async(_:any,input:any)=>{reminders.push({...input,id:'1'});return input;};
++  const now=new Date('2026-12-10T15:30:00Z');
++  await repo.sweepTaskAlerts(now,{enabled:false,reviewTime:'22:30'});
++  expect(reminders).toHaveLength(0);
++  const review={enabled:true,reviewTime:'22:30'};
++  await repo.sweepTaskAlerts(now,review);await repo.sweepTaskAlerts(now,review);
++  expect(reminders).toHaveLength(1);
++  expect(reminders[0].channel).toBe('BOTH');
++  expect([...reminders[0].message].length).toBeLessThanOrEqual(200);
++  expect(reminders[0].message).toContain('1 việc chưa xác nhận');
++  expect(writes.every(sql=>!sql.includes('UPDATE personal_tasks'))).toBe(true);
++  task.result={daily_completion:{outcome:'not_completed'}};
++  await repo.sweepTaskAlerts(now,review);expect(reminders).toHaveLength(1);
++});
++it('preserves accent-insensitive owned title lookup when validating reverse references',async()=>{
++  const row:any={id:'1',user_id:'2',title:'Luyện đàn',status:'pending'};
++  const service=new PersonalAssistantService({findTasksByTitleReference:async()=>[row]} as any);
++  expect((await service.resolveTaskReference('2','luyen dan',true)).id).toBe('1');
++});
+--- /dev/null
++++ AI_SERVER/tests/test_daily_task_result_31l24c14.py
+@@ -0,0 +1,125 @@
++import json
++import pytest
++from app.models.llm import LLMRequest, NativeToolCall, ConversationKey
++from app.core.llm_config import LLMSettings
++from app.personal_assistant.tool_registry import native_tool_analysis
++from app.personal_assistant.tool_contracts import TaskChanges
++
++
++def test_native_negative_result_uses_status_workflow_not_general_update():
++    request=LLMRequest(ConversationKey('2','fixture','3'),'t',
++        'Tôi xác nhận không hoàn thành buổi luyện đàn hôm nay.','System',(),LLMSettings())
++    result=native_tool_analysis(NativeToolCall('q','task_update_proposal',json.dumps({
++        'target_query':'luyện đàn','status':'not_completed','period_text':'hôm nay'})),
++        request,{'task.update'},proposals=True,controls=True)
++    op=result.operations[0]
++    assert op.action=='set_status' and op.entities.status=='not_completed'
++    assert op.entities.start.raw=='hôm nay'
++
++
++def test_negative_result_reuses_existing_confirmed_task_changes_contract():
++    assert TaskChanges(transition='not_completed').transition=='not_completed'
++
++
++@pytest.mark.parametrize('period_text',['ngày 11/12/2026 lúc 08:00','ngày 11/12/2026'])
++def test_named_task_day_and_clock_are_independent_lookup_constraints(period_text):
++    import asyncio
++    from types import SimpleNamespace
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    async def run():
++        text='Tôi đã hoàn thành buổi luyện đàn ngày 11/12/2026 lúc 08:00.'
++        request=LLMRequest(ConversationKey('2','fixture','3'),'t',text,'System',(),LLMSettings())
++        op=native_tool_analysis(NativeToolCall('q','task_update_proposal',json.dumps({
++            'target_query':'luyện đàn','status':'completed','period_text':period_text})),
++            request,{'task.update'},proposals=True,controls=True).operations[0]
++        workflow=CalendarVoiceWorkflow()
++        seen=[]
++        async def read(args,*rest):
++            seen.append(args)
++            return SimpleNamespace(status='NOT_FOUND',data={})
++        workflow._read_task_tool=read
++        await workflow.start_task_update(text,SimpleNamespace(user_id='2',device_id='3',session_id='fixture'),
++            SimpleNamespace(supports=lambda _:True),None,operation=op)
++        assert len(seen)==1 and seen[0].start_time=='08:00'
++        assert seen[0].start_at.startswith('2026-12-11T00:00:00')
++    asyncio.run(run())
++
++
++def test_progress_reference_can_contain_the_exact_owned_plan_title():
++    import asyncio
++    from types import SimpleNamespace
++    from app.services.calendar_voice import CalendarVoiceWorkflow
++    from app.services.planning_voice import PlanningVoiceFlow
++    text='Tiến độ kế hoạch luyện đàn là bao nhiêu?'
++    request=LLMRequest(ConversationKey('2','fixture','3'),'t',text,'System',(),LLMSettings())
++    op=native_tool_analysis(NativeToolCall('q','planning_query',json.dumps({
++        'query':'tiến độ kế hoạch luyện đàn'})),request,{'plan.query'},controls=True)
++    class Adapter:
++        async def execute(self,*args,**kw):
++            return SimpleNamespace(status='SUCCESS',data={'plans':[{
++                'id':'1','user_id':'2','title':'luyện đàn','status':'active','total_sessions':3,'completed_sessions':1,'progress_percent':33}]})
++    flow=PlanningVoiceFlow(SimpleNamespace(current=None),calendar=CalendarVoiceWorkflow())
++    reply=asyncio.run(flow.native_operation(op,None,
++        tool_context=SimpleNamespace(user_id='2',device_id='3',session_id='fixture'),adapter=Adapter()))
++    assert '1/3' in reply and '33%' in reply
++
++
++def test_task_review_delivery_uses_backend_question_without_an_event_start():
++    import asyncio
++    from types import SimpleNamespace
++    from app.services.reminder_voice import ReminderNotifyConsumer
++    async def run():
++        requests=[]
++        async def synthesize(request,context):
++            requests.append(request)
++            if False: yield
++        class Adapter:
++            async def reminder_exchange(self,*args):
++                return {'item':{'delivery_id':'1','title':'Task','kind':'task_result',
++                    'message':'Bạn đã hoàn thành công việc này chưa?','starts_at':None},'grant':'unit-grant'}
++        session=SimpleNamespace(valid=True,key=ConversationKey('2','fixture','3'))
++        orch=SimpleNamespace(reminder_adapter=Adapter(),tts=SimpleNamespace(synthesize=synthesize),tts_config=SimpleNamespace())
++        consumer=ReminderNotifyConsumer(session,orch,None,SimpleNamespace(correlation_id='t'),'',lambda:True)
++        await consumer._one()
++        assert len(requests)==1 and requests[0].text=='Bạn đã hoàn thành công việc này chưa?'
++    asyncio.run(run())
++
++
++def test_task_session_number_reuses_grounded_session_contract():
++    request=LLMRequest(ConversationKey('2','fixture','3'),'t',
++        'Tôi hoàn thành buổi thứ hai kế hoạch luyện đàn.','System',(),LLMSettings())
++    result=native_tool_analysis(NativeToolCall('q','task_update_proposal',json.dumps({
++        'target_query':'luyện đàn','status':'completed','session_number':2,'session_evidence':'buổi thứ hai'})),
++        request,{'task.update'},proposals=True,controls=True)
++    assert result.operations[0].planning['session_number']==2
++
++
++def test_sparse_ordinal_uses_user_words_and_never_a_model_invented_day():
++    text='Tôi hoàn thành buổi thứ ba kế hoạch luyện đàn.'
++    request=LLMRequest(ConversationKey('2','fixture','3'),'t',text,'System',(),LLMSettings())
++    result=native_tool_analysis(NativeToolCall('q','task_update_proposal',json.dumps({
++        'status':'completed','session_number':3,'period_text':'hôm nay'})),
++        request,{'task.update'},proposals=True,controls=True)
++    op=result.operations[0]
++    assert op.planning['session_number']==3 and op.planning['lookup_from_source']
++    assert op.entities.start.raw==text and 'hôm nay' not in op.entities.start.raw
++    assert op.entities.target_query in text
++
++
++def test_weekday_or_total_count_cannot_become_a_session_ordinal():
++    import pytest
++    for text in ('Tôi hoàn thành luyện đàn thứ ba.','Kế hoạch luyện đàn có tổng cộng ba buổi.'):
++        request=LLMRequest(ConversationKey('2','fixture','3'),'t',text,'System',(),LLMSettings())
++        with pytest.raises(ValueError):
++            native_tool_analysis(NativeToolCall('q','task_update_proposal',json.dumps({
++                'target_query':'luyện đàn','status':'completed','session_number':3})),request,{'task.update'},proposals=True,controls=True)
++
++
++def test_task_query_alias_and_ordinal_share_existing_lookup_contract():
++    text='Tôi đã hoàn thành buổi thứ ba của kế hoạch luyện đàn.'
++    request=LLMRequest(ConversationKey('2','fixture','3'),'t',text,'System',(),LLMSettings())
++    result=native_tool_analysis(NativeToolCall('q','task_update_proposal',json.dumps({
++        'query':'buổi thứ ba của kế hoạch luyện đàn','status':'completed'})),
++        request,{'task.update'},proposals=True,controls=True)
++    assert result.operations[0].planning['session_number']==3
++    assert result.operations[0].entities.target_query=='buổi thứ ba của kế hoạch luyện đàn'

@@ -1,0 +1,34 @@
+﻿[
+    {
+        "directory":  "build",
+        "sha256":  "F0668A71DB2FA7504C0340A6CB02CF381C4FD59768E229B4CBF08E666C4BDFA4"
+    },
+    {
+        "directory":  "build-ag02-20261202",
+        "sha256":  "3AD89398B4F3F79542003EBEE440AC340E73DC11543E4A387413BC5FF1F4DDFE"
+    },
+    {
+        "directory":  "build-ag02-functional-20261203",
+        "sha256":  "6D65C1CA593BE41A86DA92637E3D957A94DFAABB14CFCF4549927D695541260A"
+    },
+    {
+        "directory":  "build-clean",
+        "sha256":  "280A6AA59E6E35489F98ED0363430814239B9598A5E08F071AC5F3C6AD17F488"
+    },
+    {
+        "directory":  "build-diagnostic",
+        "sha256":  "847E14ADA07DA3EF48F52AC55D24081A615F34D63B95C940F76E12304E95CB03"
+    },
+    {
+        "directory":  "build-dual-final",
+        "sha256":  "68F631DDFF03A0C97F62C19E1433D18A8F99DBAE7F929683017FD68ACB6A2312"
+    },
+    {
+        "directory":  "build-dual-noccache",
+        "sha256":  "50112109526249CCFC1545EEBB8575BDB343618E8FC18C90BC8A8C32607F5295"
+    },
+    {
+        "directory":  "build-prompt17e-20261202-120017",
+        "sha256":  "ABEED9CFDB40DFBE6581E2FF2976758CE07064A27A1E11F8E2CCCF8CAAFF5920"
+    }
+]

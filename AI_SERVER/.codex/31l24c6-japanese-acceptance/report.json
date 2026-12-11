@@ -1,0 +1,288 @@
+{
+  "status": "PASS_INTEGRATION_REAL_GEMMA_WORKFLOW_BACKEND_MYSQL; NOT_XIAOZHI_DEVICE_E2E",
+  "runtime": {
+    "pid": 1876,
+    "port": 8002,
+    "source": "E:/learn/AI_Project/cap1",
+    "branch": "tichhopv9",
+    "ready": "READY",
+    "command": "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_local.py",
+    "backend_changed": false,
+    "duplicate_guard_changed": false
+  },
+  "source_commit": "32e0f084 + recorded uncommitted V9 Planning fixes",
+  "request": "Lập kế hoạch học tiếng Nhật trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+  "bedtime_reply": "00:00",
+  "authorization": {
+    "owner": "2",
+    "device": "3",
+    "session": "fbd3f0bea1b74489ad08f0230a09b68d",
+    "source": "approved current-device NVS",
+    "credential_changed": "[REDACTED]"
+  },
+  "plan": {
+    "id": 86,
+    "user_id": 2,
+    "title": "học tiếng Nhật",
+    "goal": "học tiếng Nhật",
+    "status": "active",
+    "start_at": "2026-12-09T17:00:00.000Z",
+    "target_end_at": "2027-01-09T17:00:00.000Z"
+  },
+  "task_ids": [
+    342,
+    343,
+    344,
+    345,
+    346,
+    347,
+    348,
+    349,
+    350,
+    351
+  ],
+  "event_ids": [
+    659,
+    660,
+    661,
+    662,
+    663,
+    664,
+    665,
+    666,
+    667,
+    668
+  ],
+  "receipt": {
+    "id": 920,
+    "entity_id": "86",
+    "action": "pa06.plan.commit",
+    "occurred_at": "2026-12-10T09:18:45.000Z",
+    "operation_id": "b8cad8a118da421a93bcc37be0cc783f-2",
+    "event_ids": [
+      "659",
+      "660",
+      "661",
+      "662",
+      "663",
+      "664",
+      "665",
+      "666",
+      "667",
+      "668"
+    ],
+    "device_id": "3",
+    "session_id": "fbd3f0bea1b74489ad08f0230a09b68d"
+  },
+  "backend_commit_http": 201,
+  "adapter_receipt": {
+    "execution_id": "schedule-op1",
+    "tool_id": "planning.commit",
+    "operation_id": "op1"
+  },
+  "readback": {
+    "database": "aiva_iot:3306",
+    "tables": 37,
+    "count": 10,
+    "duration_minutes": 60,
+    "wake_time": "06:00 from actual Memory",
+    "sleep_time": "00:00 supplied for this draft; no Memory write",
+    "expanded_busy_occurrences_checked": 15,
+    "overlaps": 0,
+    "local_period_start": "2026-12-10T00:00:00+07:00",
+    "local_period_end_exclusive": "2027-01-10T00:00:00+07:00",
+    "progress_percent": 0,
+    "old_plans_tasks_events_receipts_unchanged": true,
+    "slots": [
+      {
+        "event_id": 659,
+        "start": "2026-12-10T20:00:00+07:00",
+        "end": "2026-12-10T21:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "event_id": 660,
+        "start": "2026-12-11T06:00:00+07:00",
+        "end": "2026-12-11T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "event_id": 661,
+        "start": "2026-12-14T06:00:00+07:00",
+        "end": "2026-12-14T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "event_id": 662,
+        "start": "2026-12-15T06:00:00+07:00",
+        "end": "2026-12-15T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "event_id": 663,
+        "start": "2026-12-21T06:00:00+07:00",
+        "end": "2026-12-21T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "event_id": 664,
+        "start": "2026-12-22T06:00:00+07:00",
+        "end": "2026-12-22T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "event_id": 665,
+        "start": "2026-12-28T06:00:00+07:00",
+        "end": "2026-12-28T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "event_id": 666,
+        "start": "2026-12-29T06:00:00+07:00",
+        "end": "2026-12-29T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "event_id": 667,
+        "start": "2027-01-04T06:00:00+07:00",
+        "end": "2027-01-04T07:00:00+07:00",
+        "duration_minutes": 60
+      },
+      {
+        "event_id": 668,
+        "start": "2027-01-05T06:00:00+07:00",
+        "end": "2027-01-05T07:00:00+07:00",
+        "duration_minutes": 60
+      }
+    ]
+  },
+  "turns": [
+    {
+      "id": "JAPANESE-REQUEST",
+      "input": "Lập kế hoạch học tiếng Nhật trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+      "path": "REQUIRED_NATIVE",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 60,
+            "goal": "học tiếng Nhật",
+            "planning": {
+              "planning_type": "date_range"
+            },
+            "session_count": 10,
+            "target_query": "kế hoạch học tiếng Nhật"
+          }
+        }
+      ],
+      "reply": "Bạn thường đi ngủ lúc mấy giờ?",
+      "draft_revision": 1,
+      "pending_snapshot": null,
+      "fixture_confirmation": false,
+      "inference_count": 1,
+      "ttft_ms": 1749.52,
+      "gemma_ms": 3243.42,
+      "workflow_ms": 326.04,
+      "total_ms": 3811.34,
+      "usage": "Usage(input_tokens=4877, output_tokens=58, total_tokens=4935)"
+    },
+    {
+      "id": "USER-BEDTIME",
+      "input": "00:00",
+      "path": "REQUIRED_NATIVE",
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "00:00",
+            "kind": "supplement",
+            "planning_arguments": {
+              "sleep_evidence": "đi ngủ lúc 00:00"
+            },
+            "target_query": "kế hoạch học tiếng Nhật"
+          }
+        }
+      ],
+      "reply": "học tiếng Nhật · Bản dự thảo 2 · 10/10 buổi\n10/12 20:00–21:00 · học tiếng Nhật (60 phút)\n11/12 06:00–07:00 · học tiếng Nhật (60 phút)\n14/12 06:00–07:00 · học tiếng Nhật (60 phút)\nCòn 7 buổi trong phương án.\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+      "draft_revision": 2,
+      "pending_snapshot": {
+        "domain": "planning",
+        "operation": "plan.create",
+        "pending_id": "b8cad8a118da421a93bcc37be0cc783f",
+        "revision": 1,
+        "state": "PLANNING_DRAFT",
+        "confirmation": "UNCONFIRMED",
+        "fields": {
+          "title": "học tiếng Nhật",
+          "goal": "học tiếng Nhật",
+          "start": {
+            "raw": "trong một tháng",
+            "date": "2026-12-10"
+          },
+          "end": {
+            "raw": "trong một tháng",
+            "date": "2027-01-09"
+          },
+          "duration_minutes": 60,
+          "session_count": 10,
+          "required_period": null
+        },
+        "missing": [
+          "sleep_time"
+        ]
+      },
+      "fixture_confirmation": false,
+      "inference_count": 1,
+      "ttft_ms": 1377.72,
+      "gemma_ms": 2663.76,
+      "workflow_ms": 341.92,
+      "total_ms": 3245.09,
+      "usage": "Usage(input_tokens=3517, output_tokens=58, total_tokens=3575)"
+    },
+    {
+      "id": "JAPANESE-CONFIRM",
+      "input": "Đồng ý lưu.",
+      "path": "DIRECT_PENDING_CONTROL",
+      "calls": null,
+      "reply": "Đã lưu kế hoạch. Mã kế hoạch là 86.",
+      "draft_revision": 2,
+      "pending_snapshot": null,
+      "fixture_confirmation": true,
+      "inference_count": 0,
+      "ttft_ms": null,
+      "gemma_ms": null,
+      "workflow_ms": null,
+      "total_ms": 860.64,
+      "usage": null
+    }
+  ],
+  "targeted_tests": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "47",
+    "time": "0.938",
+    "timestamp": "2026-12-10T16:18:31.143430+07:00",
+    "hostname": "DESKTOP-M27LEUA"
+  },
+  "full_regression_rerun": false,
+  "minimal_followup_fix": {
+    "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "function": "native_pending_turn",
+    "added": 5,
+    "deleted": 4,
+    "reason": "Gemma emitted supplement with no planning_arguments. Trusted pending names a single missing clock field; complete user clock is parsed by existing normalizer. No invented model evidence or confirmation is accepted.",
+    "sha256": "c9ac05ee161a8baecb176b9afebe10914e2dcf333228a6ac0240cac6da2dd9d2"
+  },
+  "preserved": [
+    "Official duplicate-goal guard on AI and Backend",
+    "Backend source/config/process",
+    "Credential, endpoint, model, schema37",
+    "Plans84/85 and existing linked task/event/receipt data"
+  ],
+  "limitations": [
+    "Confirmation was the automated test input explicitly authorized in this task, not Xiaozhi spoken confirmation.",
+    "Two previously documented legacy regression failures and three unrelated free-text safety xfails were not reclassified; full regression was not rerun."
+  ]
+}

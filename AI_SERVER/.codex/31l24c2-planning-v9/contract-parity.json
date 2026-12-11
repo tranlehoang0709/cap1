@@ -1,0 +1,54 @@
+{
+  "same_tool_names": true,
+  "same_argument_schemas": true,
+  "description_changes": [
+    "planning_query",
+    "plan_create_proposal"
+  ],
+  "inference_parameters": {
+    "model": {
+      "before": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "after": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+      "same": true
+    },
+    "tool_choice": {
+      "before": "required",
+      "after": "required",
+      "same": true
+    },
+    "temperature": {
+      "before": 0.7,
+      "after": 0.7,
+      "same": true
+    },
+    "top_p": {
+      "before": 0.95,
+      "after": 0.95,
+      "same": true
+    },
+    "top_k": {
+      "before": 64,
+      "after": 64,
+      "same": true
+    },
+    "max_tokens": {
+      "before": 768,
+      "after": 768,
+      "same": true
+    },
+    "stream": {
+      "before": true,
+      "after": true,
+      "same": true
+    },
+    "chat_template_kwargs": {
+      "before": {
+        "enable_thinking": false
+      },
+      "after": {
+        "enable_thinking": false
+      },
+      "same": true
+    }
+  }
+}

@@ -235,6 +235,8 @@ class LLMRunner:
                      max_tool_rounds=2, tool_choice='auto', pending_context=None) -> AsyncIterator[TextChunk | LLMResult]:
         stream = None
         acquired = False
+        output = None
+        rounds = 0
         try:
             context.check()
             if context is not turn.audio.context:
@@ -384,6 +386,12 @@ class LLMRunner:
         except LLMError as error:
             log_event(logger, logging.WARNING, "llm.runner_error", "LLM runner failed",
                       error_code=error.code.value, stage="llm")
+            if (error.code == LLMErrorCode.CONTEXT_LIMIT and rounds == 0
+                    and output is not None and not output.parts):
+                text = 'Tôi chưa xử lý được lượt này vì giới hạn ngữ cảnh. Bản nháp chưa được xác nhận vẫn được giữ; bạn có thể tiếp tục hoặc hủy yêu cầu.'
+                yield TextChunk(0, text, True)
+                yield LLMResult(text, True, 'completed', None)
+                return
             raise
         except AudioError as error:
             raise LLMError(LLMErrorCode.CANCELLED if error.code == ErrorCode.CANCELLED else LLMErrorCode.TIMEOUT) from None
@@ -395,6 +403,12 @@ class LLMRunner:
                           "Backend operation failed after LLM stream",
                           error_code=backend_code, http_status=backend_status,
                           stage="backend")
+            if (backend_code == 'backend_resource_limit' and rounds == 0
+                    and (output is None or not output.parts)):
+                text = 'Tôi chưa xử lý được lượt này vì giới hạn tài nguyên. Chưa xác minh có thay đổi dữ liệu; bản nháp vẫn được giữ. Bạn có thể tiếp tục sau.'
+                yield TextChunk(0, text, True)
+                yield LLMResult(text, True, 'completed', None)
+                return
             log_event(logger, logging.WARNING, "llm.runner_error", "LLM runner unexpected failure",
                       error_code="PROVIDER_ERROR", error_type=type(error).__name__, stage="llm")
             raise LLMError(LLMErrorCode.PROVIDER_ERROR) from None

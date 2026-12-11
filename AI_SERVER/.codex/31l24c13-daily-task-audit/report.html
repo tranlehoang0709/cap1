@@ -1,0 +1,260 @@
+<meta charset="utf-8"><title>31L.24C.13 Daily task completion audit</title><style>body{font:15px system-ui;margin:30px}td,th{border:1px solid #aaa;padding:9px;vertical-align:top}table{border-collapse:collapse}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>V9 - daily task completion audit before fix</h1><p>0 source edits / no business mutation. 6 PASS with stated source/previous integration levels,3 FAIL,3 MISSING. Not device E2E.</p><p><a href="sql-readback.json">MySQL read-only</a> | <a href="readback.sql">SQL SELECT</a> | <a href="report.json">Complete findings</a></p><table><tr><th>Business</th><th>Status</th><th>Evidence</th><th>Finding</th></tr><tr><td>automatic_completion</td><td>PASS</td><td>SOURCE</td><td>Scheduler sweeps alerts and reminders, never marks Task completed because event.end_at elapsed. Completion APIs require explicit mutation; Calendar end_at is not evidence of work completion.</td></tr><tr><td>early_confirmation_native</td><td>PASS</td><td>PREVIOUS_PASS_NATIVE_INTEGRATION_NOT_DEVICE_E2E</td><td>Real Required Native fixture plan88 tasks355-357 completed before their future event starts; SQL completed_at and event times retained. Explicit user confirmation fast path bound real pending. No new mutation in this audit.</td></tr><tr><td>website_before_after_event</td><td>PASS</td><td>SOURCE_ONLY_UI_NOT_EXERCISED</td><td>Website Complete button sends authenticated personalTaskComplete or personalPlanSessionComplete with updated_at. Backend checks owner/status/version, not current event clock.</td></tr><tr><td>late_confirmation_native</td><td>PASS</td><td>SOURCE_ONLY_NOT_RUNTIME</td><td>completeTask does not reject an overdue or already-ended task by clock; date/time must not be confused with confirmation. No overdue task exists for this owner now, so new after-end device E2E cannot be claimed.</td></tr><tr><td>native_named_task_selection</td><td>PASS</td><td>PREVIOUS_PASS_NATIVE_INTEGRATION</td><td>task_update_proposal completed maps to set_status; same-title candidates require a choice then separate confirmation. Plan88 selection and receipt/readback proven previously.</td></tr><tr><td>native_date_time_target</td><td>FAIL</td><td>CONTRACT_AND_MAPPING</td><td>TaskQueryArgs supports task_id/reference/priority only. Completion path resolves target_query as title reference; no existing-event date/time selector is passed. Date/time labels on candidate list do not prove automatic selection by date/hour. A date-decorated reference may fail title lookup or require ordinal choice.</td></tr><tr><td>daily_review_before_23</td><td>MISSING</td><td>SOURCE_AUDIT</td><td>No daily review/confirmation job at 23:00 Asia/Ho_Chi_Minh was found. On-demand reports and general reminders are not a scheduled daily confirmation workflow. 23:00 Vietnam is16:00 UTC; allocator EVENING ending23 is unrelated.</td></tr><tr><td>unconfirmed_at_cutoff</td><td>MISSING</td><td>SOURCE_SCHEMA_AUDIT</td><td>No day-bound pending-result finalization or explicit policy distinguishing unanswered from confirmed-not-completed at23:00. Task remains pending/in_progress/partial and is evaluated for overdue by due_at.</td></tr><tr><td>explicit_not_completed_result</td><td>MISSING</td><td>SOURCE_AUDIT</td><td>There is no dedicated authenticated binary not-completed result workflow distinct from leaving pending/reopening. Task transition guard rejects negative/partial phrasing rather than recording a daily negative result. Cancellation is not non-completion.</td></tr><tr><td>binary_result_contract</td><td>FAIL</td><td>SOURCE_WEBSITE_API</td><td>Website exposes partial and numeric progress, Backend accepts in_progress/partial and0..99 on update/reopen. Current plan percentage counts completed sessions only, but that does not make the entire result-entry contract binary.</td></tr><tr><td>duplicate_completion</td><td>PASS</td><td>PREVIOUS_PASS_NATIVE_INTEGRATION_PLUS_SOURCE</td><td>completeTask and completePlanSession return already_completed; completed count is derived by unique task/session identity. Recorded duplicate fixture confirmation did not change any Task row/timestamp.</td></tr><tr><td>three_consecutive_missed_daily_policy</td><td>FAIL</td><td>ALGORITHM_PASS_TEST_BUT_CUTOFF_NOT_IMPLEMENTED</td><td>Current algorithm counts consecutive unfinished tasks as soon as due_at&lt;now, not after end-of-day confirmation cutoff. Scheduler sweep inserts idempotent PA-15 WEB reminder bound first missed task. A user could therefore receive a missed-streak alert before23:00 while confirmation remains outstanding. Real positive warning untested: owner2 has zero overdue sessions.</td></tr></table><pre>{
+  &quot;milestone&quot;: &quot;31L.24C.13&quot;,
+  &quot;source&quot;: &quot;cap1/tichhopv9&quot;,
+  &quot;mode&quot;: &quot;AUDIT BEFORE FIX; READ ONLY&quot;,
+  &quot;application_diff&quot;: &quot;+0/-0&quot;,
+  &quot;protected_plans_84_to_88&quot;: {
+    &quot;plans&quot;: true,
+    &quot;tasks&quot;: true,
+    &quot;events&quot;: true,
+    &quot;receipts&quot;: true,
+    &quot;reminders&quot;: true,
+    &quot;deliveries&quot;: true
+  },
+  &quot;schema_tables&quot;: 37,
+  &quot;counts&quot;: {
+    &quot;PASS&quot;: 6,
+    &quot;FAIL&quot;: 3,
+    &quot;MISSING&quot;: 3
+  },
+  &quot;count_caveat&quot;: &quot;PASS includes explicitly labeled SOURCE and previous Native integration evidence; it is NOT6 new Xiaozhi/Website E2E passes. No new Gemma call or confirmation/mutation was performed.&quot;,
+  &quot;clock&quot;: [
+    {
+      &quot;utc_now&quot;: &quot;2026-12-10T10:44:57.000Z&quot;,
+      &quot;vietnam_now&quot;: &quot;2026-12-10T17:44:57.000Z&quot;,
+      &quot;daily_cutoff_utc&quot;: &quot;2026-12-10T16:00:00.000Z&quot;
+    }
+  ],
+  &quot;sql&quot;: {
+    &quot;task_statuses&quot;: [
+      {
+        &quot;status&quot;: &quot;cancelled&quot;,
+        &quot;count&quot;: 4,
+        &quot;min_progress&quot;: 0,
+        &quot;max_progress&quot;: 0
+      },
+      {
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;count&quot;: 6,
+        &quot;min_progress&quot;: 100,
+        &quot;max_progress&quot;: 100
+      },
+      {
+        &quot;status&quot;: &quot;pending&quot;,
+        &quot;count&quot;: 76,
+        &quot;min_progress&quot;: 0,
+        &quot;max_progress&quot;: 0
+      }
+    ],
+    &quot;completed_before_after&quot;: [
+      {
+        &quot;task_id&quot;: 352,
+        &quot;plan_id&quot;: 87,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;completed_at&quot;: &quot;2026-12-10T09:42:24.000Z&quot;,
+        &quot;event_id&quot;: 669,
+        &quot;start_at&quot;: &quot;2026-12-11T00:00:00.000Z&quot;,
+        &quot;end_at&quot;: &quot;2026-12-11T00:30:00.000Z&quot;,
+        &quot;event_status&quot;: &quot;scheduled&quot;,
+        &quot;completion_timing&quot;: &quot;before_start&quot;
+      },
+      {
+        &quot;task_id&quot;: 353,
+        &quot;plan_id&quot;: 87,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;completed_at&quot;: &quot;2026-12-10T09:42:34.000Z&quot;,
+        &quot;event_id&quot;: 670,
+        &quot;start_at&quot;: &quot;2026-12-11T23:00:00.000Z&quot;,
+        &quot;end_at&quot;: &quot;2026-12-11T23:30:00.000Z&quot;,
+        &quot;event_status&quot;: &quot;scheduled&quot;,
+        &quot;completion_timing&quot;: &quot;before_start&quot;
+      },
+      {
+        &quot;task_id&quot;: 354,
+        &quot;plan_id&quot;: 87,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;completed_at&quot;: &quot;2026-12-10T09:42:38.000Z&quot;,
+        &quot;event_id&quot;: 671,
+        &quot;start_at&quot;: &quot;2026-12-14T00:00:00.000Z&quot;,
+        &quot;end_at&quot;: &quot;2026-12-14T00:30:00.000Z&quot;,
+        &quot;event_status&quot;: &quot;scheduled&quot;,
+        &quot;completion_timing&quot;: &quot;before_start&quot;
+      },
+      {
+        &quot;task_id&quot;: 355,
+        &quot;plan_id&quot;: 88,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;completed_at&quot;: &quot;2026-12-10T09:55:28.000Z&quot;,
+        &quot;event_id&quot;: 672,
+        &quot;start_at&quot;: &quot;2026-12-11T00:30:00.000Z&quot;,
+        &quot;end_at&quot;: &quot;2026-12-11T01:00:00.000Z&quot;,
+        &quot;event_status&quot;: &quot;scheduled&quot;,
+        &quot;completion_timing&quot;: &quot;before_start&quot;
+      },
+      {
+        &quot;task_id&quot;: 356,
+        &quot;plan_id&quot;: 88,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;completed_at&quot;: &quot;2026-12-10T09:55:53.000Z&quot;,
+        &quot;event_id&quot;: 673,
+        &quot;start_at&quot;: &quot;2026-12-11T23:30:00.000Z&quot;,
+        &quot;end_at&quot;: &quot;2026-12-12T00:00:00.000Z&quot;,
+        &quot;event_status&quot;: &quot;scheduled&quot;,
+        &quot;completion_timing&quot;: &quot;before_start&quot;
+      },
+      {
+        &quot;task_id&quot;: 357,
+        &quot;plan_id&quot;: 88,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;completed_at&quot;: &quot;2026-12-10T09:56:05.000Z&quot;,
+        &quot;event_id&quot;: 674,
+        &quot;start_at&quot;: &quot;2026-12-14T00:30:00.000Z&quot;,
+        &quot;end_at&quot;: &quot;2026-12-14T01:00:00.000Z&quot;,
+        &quot;event_status&quot;: &quot;scheduled&quot;,
+        &quot;completion_timing&quot;: &quot;before_start&quot;
+      }
+    ],
+    &quot;elapsed_sessions&quot;: [],
+    &quot;pa15_alerts&quot;: [],
+    &quot;result_columns&quot;: [
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_events&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;conflict_status&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;varchar(30)&quot;
+      },
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_events&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;conflict_confirmed_at&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;datetime&quot;
+      },
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_events&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;status&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;varchar(20)&quot;
+      },
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_plans&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;status&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;varchar(24)&quot;
+      },
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_plans&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;confirmed_at&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;datetime&quot;
+      },
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_tasks&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;status&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;varchar(20)&quot;
+      },
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_tasks&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;completed_at&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;datetime&quot;
+      },
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_tasks&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;execution_status&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;varchar(24)&quot;
+      },
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_tasks&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;requires_confirmation&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;tinyint(1)&quot;
+      },
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_tasks&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;confirmed_at&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;datetime&quot;
+      },
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_tasks&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;execution_completed_at&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;datetime&quot;
+      },
+      {
+        &quot;TABLE_NAME&quot;: &quot;personal_tasks&quot;,
+        &quot;COLUMN_NAME&quot;: &quot;result&quot;,
+        &quot;COLUMN_TYPE&quot;: &quot;json&quot;
+      }
+    ]
+  },
+  &quot;source_evidence&quot;: [
+    {
+      &quot;file&quot;: &quot;BE/src/modules/personal-assistant/reminder-scheduler.service.ts&quot;,
+      &quot;lines&quot;: [
+        21,
+        47
+      ],
+      &quot;finding&quot;: &quot;30s default tick calls sweepTaskAlerts and processDueWebReminders&quot;
+    },
+    {
+      &quot;file&quot;: &quot;BE/src/modules/personal-assistant/personal-assistant.repository.ts&quot;,
+      &quot;lines&quot;: [
+        478,
+        551,
+        584,
+        594,
+        823,
+        979,
+        1228
+      ],
+      &quot;finding&quot;: &quot;missed due_at, reminder sweep/WEB insertion, completion persistence and unique progress&quot;
+    },
+    {
+      &quot;file&quot;: &quot;BE/src/modules/personal-assistant/personal-assistant.service.ts&quot;,
+      &quot;lines&quot;: [
+        439,
+        564,
+        588,
+        610,
+        626,
+        738,
+        1267
+      ],
+      &quot;finding&quot;: &quot;partial API, explicit complete, replay protection, no event-time restriction, title-only resolver&quot;
+    },
+    {
+      &quot;file&quot;: &quot;AI_SERVER/app/services/calendar_voice.py&quot;,
+      &quot;lines&quot;: [
+        2357,
+        2366,
+        2465,
+        2489
+      ],
+      &quot;finding&quot;: &quot;native status mapping, negative guard, title reference lookup, actual prepare&quot;
+    },
+    {
+      &quot;file&quot;: &quot;AI_SERVER/app/personal_assistant/tool_contracts.py&quot;,
+      &quot;lines&quot;: [
+        41
+      ],
+      &quot;finding&quot;: &quot;TaskQueryArgs has no date/hour selector&quot;
+    },
+    {
+      &quot;file&quot;: &quot;frontend/next-app/src/components/user/PersonalAssistantTasks.tsx&quot;,
+      &quot;lines&quot;: [
+        168,
+        432,
+        531,
+        1285,
+        3004
+      ],
+      &quot;finding&quot;: &quot;partial entry, explicit Complete actions and missed warning panel&quot;
+    }
+  ],
+  &quot;correction_to_31l24c11&quot;: &quot;Previous query-only description of missed alerts was incomplete: sweepTaskAlerts DOES persist a PA-15 reminder through insertTaskAlertIfAbsent; input channel WEB is preserved by shared reminder storage. Xiaozhi can read missed_plans on query, but this scheduler insertion does not itself request VOICE delivery.&quot;,
+  &quot;preserved_safety&quot;: &quot;Existing owner/device/session, pending/revision/proof, confirmation/idempotency and3 text-only safety XFAIL unchanged. No global safety claim.&quot;,
+  &quot;reused_evidence&quot;: [
+    &quot;../31l24c9-native-planning-lifecycle/authenticated-run.json&quot;,
+    &quot;../31l24c10-finalize/targeted.xml&quot;,
+    &quot;../31l24c11-synchronization/safety.xml&quot;,
+    &quot;BE/test/planning-timezone.spec.ts&quot;
+  ],
+  &quot;next_work_not_implemented&quot;: [
+    &quot;Agree on definition of confirmed-not-completed versus unanswered and23:00 cutoff semantics before implementation.&quot;,
+    &quot;Extend existing Task result/pending and scheduler workflow only if authorized; no new engine/schema.&quot;,
+    &quot;Reuse native selector/grounding to bind correct task by verified event date/hour, rather than title-only query.&quot;,
+    &quot;Align result-entry UI/API with binary-result policy without interpreting cancel/reopen as a completed daily negative result.&quot;
+  ]
+}</pre>

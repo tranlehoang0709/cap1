@@ -1,0 +1,374 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>Planning V9 real trace</title><style>body{font:15px system-ui;margin:30px}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:9px;vertical-align:top}h2{margin-top:32px}</style><h1>Planning V9 — BLOCKED AUTHENTICATION, chưa E2E PASS</h1><p>Runtime chính thức: cap1 / tichhopv9 / 32e0f084. Backend 3000, Gemma 8001, AI 8002, Gateway 8081, MySQL aiva_iot:3306. Không sửa application code.</p><p>Đường runtime dừng tại xác thực HTTP 401 trước khi tạo AuthorizedSession. Ba request Gemma/Registry bên dưới là chẩn đoán thật, tách khỏi workflow có quyền ghi. Không có mock, pending giả, confirmation hoặc mutation.</p><p><a href="report.json">Report JSON</a> · <a href="trace.json">Trace đầy đủ</a> · <a href="readback.sql">SQL SELECT</a> · <a href="sql-readback.json">SQL readback thật</a> · <a href="credential-evidence.json">Credential metadata</a></p><h2>Bước lỗi đầu tiên của runtime</h2><pre>{
+  &quot;stage&quot;: &quot;Device authentication before transcript admission&quot;,
+  &quot;http&quot;: 401,
+  &quot;cause&quot;: &quot;Configured AI_SERVER/.env proof has no matching credential record for this UID in official database. Device service token matches Backend. No valid execution session exists.&quot;,
+  &quot;files&quot;: [
+    {
+      &quot;file&quot;: &quot;AI_SERVER/app/services/device_auth.py&quot;,
+      &quot;line&quot;: 120
+    },
+    {
+      &quot;file&quot;: &quot;BE/src/modules/devices/ownership.service.ts&quot;,
+      &quot;line&quot;: 232
+    },
+    {
+      &quot;file&quot;: &quot;BE/src/modules/devices/ownership.repository.ts&quot;,
+      &quot;line&quot;: 237
+    }
+  ]
+}</pre><h2>Kết quả chẩn đoán độc lập</h2><pre>[
+  {
+    &quot;case&quot;: &quot;FULL&quot;,
+    &quot;stage&quot;: &quot;Registry temporal normalization/validation&quot;,
+    &quot;file&quot;: &quot;AI_SERVER/app/personal_assistant/tool_registry.py&quot;,
+    &quot;line&quot;: 1143,
+    &quot;callee&quot;: &quot;AI_SERVER/app/services/calendar_voice.py:352&quot;,
+    &quot;cause&quot;: &quot;Gemma period_text omits leading từ; shared query-window parser requires a from/to range even though original user date range is complete.&quot;
+  },
+  {
+    &quot;case&quot;: &quot;MULTI-1&quot;,
+    &quot;stage&quot;: &quot;Gemma tool selection&quot;,
+    &quot;observed&quot;: &quot;planning_query selected for an explicit new Planning request&quot;,
+    &quot;underlying_model_or_prompt_cause&quot;: &quot;NOT_ESTABLISHED; no prompt/model changes or A/B probes performed.&quot;
+  },
+  {
+    &quot;case&quot;: &quot;MULTI-2&quot;,
+    &quot;stage&quot;: &quot;Registry result&quot;,
+    &quot;observed&quot;: &quot;Schema/grounding accepted; normalized entities still miss title and goal, questions ask for both. There is no real pending draft due auth failure. This does not prove workflow context recovery works.&quot;
+  }
+]</pre><h2>FULL</h2><p>Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.</p><p><a href="FULL-request.json">Actual request</a> · <a href="FULL-sse.txt">Raw SSE</a></p><table><tr><th>Tầng</th><th>Input/output/trạng thái</th></tr><tr><td>Transcript</td><td><pre>{
+  &quot;stage&quot;: &quot;Transcript&quot;,
+  &quot;input&quot;: &quot;Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.&quot;,
+  &quot;status&quot;: &quot;RECORDED_TEST_TEXT&quot;
+}</pre></td></tr><tr><td>Context</td><td><pre>{
+  &quot;stage&quot;: &quot;Context&quot;,
+  &quot;input&quot;: [],
+  &quot;status&quot;: &quot;USER_ONLY_DIAGNOSTIC; no authenticated pending&quot;
+}</pre></td></tr><tr><td>Gemma</td><td><pre>{
+  &quot;stage&quot;: &quot;Gemma&quot;,
+  &quot;status&quot;: &quot;REAL_PROVIDER_REQUEST&quot;,
+  &quot;output&quot;: &quot;&quot;,
+  &quot;ttft_ms&quot;: 1533.82,
+  &quot;total_ms&quot;: 3549.59,
+  &quot;usage&quot;: &quot;Usage(input_tokens=4809, output_tokens=132, total_tokens=4941)&quot;
+}</pre></td></tr><tr><td>Tool Calling / Arguments</td><td><pre>{
+  &quot;stage&quot;: &quot;Tool Calling / Arguments&quot;,
+  &quot;status&quot;: &quot;ACTUAL_MODEL_OUTPUT&quot;,
+  &quot;output&quot;: [
+    {
+      &quot;name&quot;: &quot;plan_create_proposal&quot;,
+      &quot;arguments&quot;: {
+        &quot;deadline&quot;: &quot;22/01/2027&quot;,
+        &quot;duration_minutes&quot;: 45,
+        &quot;goal&quot;: &quot;luyện giao tiếp tiếng Anh&quot;,
+        &quot;planning&quot;: {
+          &quot;planning_type&quot;: &quot;date_range&quot;,
+          &quot;required_period&quot;: &quot;AFTERNOON&quot;,
+          &quot;required_period_evidence&quot;: &quot;chỉ buổi chiều&quot;
+        },
+        &quot;period_text&quot;: &quot;18/01/2027 đến ngày 22/01/2027&quot;,
+        &quot;query&quot;: &quot;PA06 kiểm chứng 10-12 A&quot;,
+        &quot;session_count&quot;: 3
+      }
+    }
+  ]
+}</pre></td></tr><tr><td>Grounding / Validator</td><td><pre>{
+  &quot;stage&quot;: &quot;Grounding / Validator&quot;,
+  &quot;status&quot;: &quot;REJECTED&quot;,
+  &quot;error&quot;: &quot;ValueError: Bạn hãy nói rõ cả ngày bắt đầu và ngày kết thúc khoảng cần xem.&quot;,
+  &quot;output&quot;: null
+}</pre></td></tr><tr><td>Planning Workflow</td><td><pre>{
+  &quot;stage&quot;: &quot;Planning Workflow&quot;,
+  &quot;status&quot;: &quot;NOT_REACHED_AUTH_401&quot;,
+  &quot;draft&quot;: null,
+  &quot;pending&quot;: null
+}</pre></td></tr><tr><td>Confirmation</td><td><pre>{
+  &quot;stage&quot;: &quot;Confirmation&quot;,
+  &quot;status&quot;: &quot;NOT_REACHED_NO_VALID_PENDING&quot;
+}</pre></td></tr><tr><td>Backend business mutation</td><td><pre>{
+  &quot;stage&quot;: &quot;Backend business mutation&quot;,
+  &quot;status&quot;: &quot;NOT_CALLED&quot;
+}</pre></td></tr><tr><td>MySQL readback</td><td><pre>{
+  &quot;stage&quot;: &quot;MySQL readback&quot;,
+  &quot;status&quot;: &quot;REAL_SELECT_NO_FIXTURE_ROWS&quot;,
+  &quot;plan_ids&quot;: [],
+  &quot;task_ids&quot;: [],
+  &quot;event_ids&quot;: []
+}</pre></td></tr><tr><td>Response</td><td><pre>{
+  &quot;stage&quot;: &quot;Response&quot;,
+  &quot;status&quot;: &quot;NO_WORKFLOW_REPLY_OR_TTS&quot;,
+  &quot;raw_gemma_text&quot;: &quot;&quot;,
+  &quot;server_response&quot;: null
+}</pre></td></tr></table><h2>MULTI-1</h2><p>Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.</p><p><a href="MULTI-1-request.json">Actual request</a> · <a href="MULTI-1-sse.txt">Raw SSE</a></p><table><tr><th>Tầng</th><th>Input/output/trạng thái</th></tr><tr><td>Transcript</td><td><pre>{
+  &quot;stage&quot;: &quot;Transcript&quot;,
+  &quot;input&quot;: &quot;Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.&quot;,
+  &quot;status&quot;: &quot;RECORDED_TEST_TEXT&quot;
+}</pre></td></tr><tr><td>Context</td><td><pre>{
+  &quot;stage&quot;: &quot;Context&quot;,
+  &quot;input&quot;: [],
+  &quot;status&quot;: &quot;USER_ONLY_DIAGNOSTIC; no authenticated pending&quot;
+}</pre></td></tr><tr><td>Gemma</td><td><pre>{
+  &quot;stage&quot;: &quot;Gemma&quot;,
+  &quot;status&quot;: &quot;REAL_PROVIDER_REQUEST&quot;,
+  &quot;output&quot;: &quot;&quot;,
+  &quot;ttft_ms&quot;: 278.02,
+  &quot;total_ms&quot;: 651.0,
+  &quot;usage&quot;: &quot;Usage(input_tokens=4764, output_tokens=32, total_tokens=4796)&quot;
+}</pre></td></tr><tr><td>Tool Calling / Arguments</td><td><pre>{
+  &quot;stage&quot;: &quot;Tool Calling / Arguments&quot;,
+  &quot;status&quot;: &quot;ACTUAL_MODEL_OUTPUT&quot;,
+  &quot;output&quot;: [
+    {
+      &quot;name&quot;: &quot;planning_query&quot;,
+      &quot;arguments&quot;: {
+        &quot;target_query&quot;: &quot;PA06 kiểm chứng 10-12 B để luyện đọc sách&quot;
+      }
+    }
+  ]
+}</pre></td></tr><tr><td>Grounding / Validator</td><td><pre>{
+  &quot;stage&quot;: &quot;Grounding / Validator&quot;,
+  &quot;status&quot;: &quot;ACCEPTED&quot;,
+  &quot;error&quot;: null,
+  &quot;output&quot;: {
+    &quot;scope&quot;: &quot;pa&quot;,
+    &quot;operations&quot;: [
+      {
+        &quot;id&quot;: &quot;op1&quot;,
+        &quot;intent&quot;: &quot;Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.&quot;,
+        &quot;feature&quot;: &quot;PA-06&quot;,
+        &quot;action&quot;: &quot;query&quot;,
+        &quot;source_text&quot;: &quot;Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.&quot;,
+        &quot;entities&quot;: {
+          &quot;title&quot;: null,
+          &quot;content&quot;: null,
+          &quot;goal&quot;: null,
+          &quot;start&quot;: null,
+          &quot;end&quot;: null,
+          &quot;deadline&quot;: null,
+          &quot;duration_minutes&quot;: null,
+          &quot;deadline_warning_minutes&quot;: null,
+          &quot;deadline_warning_enabled&quot;: null,
+          &quot;reminder_action&quot;: null,
+          &quot;reminder_offset_minutes&quot;: null,
+          &quot;priority&quot;: null,
+          &quot;recurrence&quot;: null,
+          &quot;category&quot;: null,
+          &quot;sessions_per_week&quot;: null,
+          &quot;session_count&quot;: null,
+          &quot;preferred_period&quot;: null,
+          &quot;habit_period&quot;: null,
+          &quot;habit_time&quot;: null,
+          &quot;habit_frequency&quot;: null,
+          &quot;habit_recurrence&quot;: null,
+          &quot;status&quot;: null,
+          &quot;target_query&quot;: &quot;PA06 kiểm chứng 10-12 B để luyện đọc sách&quot;,
+          &quot;reschedule_requested&quot;: false
+        },
+        &quot;memory&quot;: null,
+        &quot;calendar_update&quot;: null,
+        &quot;calendar_delete&quot;: null,
+        &quot;planning&quot;: {},
+        &quot;depends_on&quot;: [],
+        &quot;missing_fields&quot;: [],
+        &quot;questions&quot;: [],
+        &quot;target_resolution&quot;: &quot;not_needed&quot;,
+        &quot;confirmation_required&quot;: false,
+        &quot;confirmation_prompt&quot;: null,
+        &quot;constraints&quot;: [
+          &quot;preserve_existing_schedule&quot;
+        ],
+        &quot;state&quot;: &quot;proposed&quot;
+      }
+    ],
+    &quot;unhandled&quot;: [],
+    &quot;schema_version&quot;: &quot;1.0&quot;,
+    &quot;mode&quot;: &quot;analysis_only&quot;,
+    &quot;raw_input&quot;: &quot;Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.&quot;,
+    &quot;reference_time&quot;: &quot;2026-12-10T11:09:36.495987+07:00&quot;,
+    &quot;timezone&quot;: &quot;Asia/Ho_Chi_Minh&quot;,
+    &quot;model&quot;: &quot;ggml-org/gemma-4-e4b-it-GGUF:Q4_0&quot;,
+    &quot;executed&quot;: false
+  }
+}</pre></td></tr><tr><td>Planning Workflow</td><td><pre>{
+  &quot;stage&quot;: &quot;Planning Workflow&quot;,
+  &quot;status&quot;: &quot;NOT_REACHED_AUTH_401&quot;,
+  &quot;draft&quot;: null,
+  &quot;pending&quot;: null
+}</pre></td></tr><tr><td>Confirmation</td><td><pre>{
+  &quot;stage&quot;: &quot;Confirmation&quot;,
+  &quot;status&quot;: &quot;NOT_REACHED_NO_VALID_PENDING&quot;
+}</pre></td></tr><tr><td>Backend business mutation</td><td><pre>{
+  &quot;stage&quot;: &quot;Backend business mutation&quot;,
+  &quot;status&quot;: &quot;NOT_CALLED&quot;
+}</pre></td></tr><tr><td>MySQL readback</td><td><pre>{
+  &quot;stage&quot;: &quot;MySQL readback&quot;,
+  &quot;status&quot;: &quot;REAL_SELECT_NO_FIXTURE_ROWS&quot;,
+  &quot;plan_ids&quot;: [],
+  &quot;task_ids&quot;: [],
+  &quot;event_ids&quot;: []
+}</pre></td></tr><tr><td>Response</td><td><pre>{
+  &quot;stage&quot;: &quot;Response&quot;,
+  &quot;status&quot;: &quot;NO_WORKFLOW_REPLY_OR_TTS&quot;,
+  &quot;raw_gemma_text&quot;: &quot;&quot;,
+  &quot;server_response&quot;: null
+}</pre></td></tr></table><h2>MULTI-2</h2><p>Kế hoạch này có 2 buổi, mỗi buổi 30 phút, chỉ buổi sáng, từ ngày 25/01/2027 đến ngày 29/01/2027.</p><p><a href="MULTI-2-request.json">Actual request</a> · <a href="MULTI-2-sse.txt">Raw SSE</a></p><table><tr><th>Tầng</th><th>Input/output/trạng thái</th></tr><tr><td>Transcript</td><td><pre>{
+  &quot;stage&quot;: &quot;Transcript&quot;,
+  &quot;input&quot;: &quot;Kế hoạch này có 2 buổi, mỗi buổi 30 phút, chỉ buổi sáng, từ ngày 25/01/2027 đến ngày 29/01/2027.&quot;,
+  &quot;status&quot;: &quot;RECORDED_TEST_TEXT&quot;
+}</pre></td></tr><tr><td>Context</td><td><pre>{
+  &quot;stage&quot;: &quot;Context&quot;,
+  &quot;input&quot;: [
+    {
+      &quot;role&quot;: &quot;user&quot;,
+      &quot;text&quot;: &quot;Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.&quot;
+    }
+  ],
+  &quot;status&quot;: &quot;USER_ONLY_DIAGNOSTIC; no authenticated pending&quot;
+}</pre></td></tr><tr><td>Gemma</td><td><pre>{
+  &quot;stage&quot;: &quot;Gemma&quot;,
+  &quot;status&quot;: &quot;REAL_PROVIDER_REQUEST&quot;,
+  &quot;output&quot;: &quot;&quot;,
+  &quot;ttft_ms&quot;: 311.64,
+  &quot;total_ms&quot;: 2041.79,
+  &quot;usage&quot;: &quot;Usage(input_tokens=4816, output_tokens=125, total_tokens=4941)&quot;
+}</pre></td></tr><tr><td>Tool Calling / Arguments</td><td><pre>{
+  &quot;stage&quot;: &quot;Tool Calling / Arguments&quot;,
+  &quot;status&quot;: &quot;ACTUAL_MODEL_OUTPUT&quot;,
+  &quot;output&quot;: [
+    {
+      &quot;name&quot;: &quot;plan_create_proposal&quot;,
+      &quot;arguments&quot;: {
+        &quot;deadline&quot;: &quot;29/01/2027&quot;,
+        &quot;duration_minutes&quot;: 30,
+        &quot;goal&quot;: &quot;luyện đọc sách&quot;,
+        &quot;period_text&quot;: &quot;từ ngày 25/01/2027 đến ngày 29/01/2027&quot;,
+        &quot;planning&quot;: {
+          &quot;required_period&quot;: &quot;MORNING&quot;
+        },
+        &quot;query&quot;: &quot;PA06 kiểm chứng 10-12 B&quot;,
+        &quot;session_count&quot;: 2,
+        &quot;start&quot;: &quot;25/01/2027&quot;
+      }
+    }
+  ]
+}</pre></td></tr><tr><td>Grounding / Validator</td><td><pre>{
+  &quot;stage&quot;: &quot;Grounding / Validator&quot;,
+  &quot;status&quot;: &quot;ACCEPTED&quot;,
+  &quot;error&quot;: null,
+  &quot;output&quot;: {
+    &quot;scope&quot;: &quot;pa&quot;,
+    &quot;operations&quot;: [
+      {
+        &quot;id&quot;: &quot;op1&quot;,
+        &quot;intent&quot;: &quot;Kế hoạch này có 2 buổi, mỗi buổi 30 phút, chỉ buổi sáng, từ ngày 25/01/2027 đến ngày 29/01/2027.&quot;,
+        &quot;feature&quot;: &quot;PA-06&quot;,
+        &quot;action&quot;: &quot;create&quot;,
+        &quot;source_text&quot;: &quot;Kế hoạch này có 2 buổi, mỗi buổi 30 phút, chỉ buổi sáng, từ ngày 25/01/2027 đến ngày 29/01/2027.&quot;,
+        &quot;entities&quot;: {
+          &quot;title&quot;: null,
+          &quot;content&quot;: null,
+          &quot;goal&quot;: null,
+          &quot;start&quot;: {
+            &quot;raw&quot;: &quot;25/01/2027&quot;,
+            &quot;date&quot;: &quot;2027-01-25&quot;,
+            &quot;time&quot;: null
+          },
+          &quot;end&quot;: {
+            &quot;raw&quot;: &quot;ngày 29/01/2027&quot;,
+            &quot;date&quot;: &quot;2027-01-29&quot;,
+            &quot;time&quot;: null
+          },
+          &quot;deadline&quot;: null,
+          &quot;duration_minutes&quot;: 30,
+          &quot;deadline_warning_minutes&quot;: null,
+          &quot;deadline_warning_enabled&quot;: null,
+          &quot;reminder_action&quot;: null,
+          &quot;reminder_offset_minutes&quot;: null,
+          &quot;priority&quot;: null,
+          &quot;recurrence&quot;: null,
+          &quot;category&quot;: null,
+          &quot;sessions_per_week&quot;: null,
+          &quot;session_count&quot;: 2,
+          &quot;preferred_period&quot;: null,
+          &quot;habit_period&quot;: null,
+          &quot;habit_time&quot;: null,
+          &quot;habit_frequency&quot;: null,
+          &quot;habit_recurrence&quot;: null,
+          &quot;status&quot;: null,
+          &quot;target_query&quot;: null,
+          &quot;reschedule_requested&quot;: false
+        },
+        &quot;memory&quot;: null,
+        &quot;calendar_update&quot;: null,
+        &quot;calendar_delete&quot;: null,
+        &quot;planning&quot;: {
+          &quot;planning_type&quot;: &quot;date_range&quot;,
+          &quot;required_period&quot;: &quot;MORNING&quot;,
+          &quot;required_period_evidence&quot;: &quot;Kế hoạch này có 2 buổi, mỗi buổi 30 phút, chỉ buổi sáng, từ ngày 25/01/2027 đến ngày 29/01/2027.&quot;
+        },
+        &quot;depends_on&quot;: [],
+        &quot;missing_fields&quot;: [
+          &quot;title&quot;,
+          &quot;goal&quot;
+        ],
+        &quot;questions&quot;: [
+          &quot;Bạn muốn đặt tên là gì?&quot;,
+          &quot;Mục tiêu kế hoạch là gì?&quot;
+        ],
+        &quot;target_resolution&quot;: &quot;not_needed&quot;,
+        &quot;confirmation_required&quot;: true,
+        &quot;confirmation_prompt&quot;: &quot;Bạn có đồng ý với yêu cầu: Kế hoạch này có 2 buổi, mỗi buổi 30 phút, chỉ buổi sáng, từ ngày 25/01/2027 đến ngày 29/01/2027?&quot;,
+        &quot;constraints&quot;: [
+          &quot;preserve_existing_schedule&quot;
+        ],
+        &quot;state&quot;: &quot;missing_information&quot;
+      }
+    ],
+    &quot;unhandled&quot;: [],
+    &quot;schema_version&quot;: &quot;1.0&quot;,
+    &quot;mode&quot;: &quot;analysis_only&quot;,
+    &quot;raw_input&quot;: &quot;Kế hoạch này có 2 buổi, mỗi buổi 30 phút, chỉ buổi sáng, từ ngày 25/01/2027 đến ngày 29/01/2027.&quot;,
+    &quot;reference_time&quot;: &quot;2026-12-10T11:09:38.558394+07:00&quot;,
+    &quot;timezone&quot;: &quot;Asia/Ho_Chi_Minh&quot;,
+    &quot;model&quot;: &quot;ggml-org/gemma-4-e4b-it-GGUF:Q4_0&quot;,
+    &quot;executed&quot;: false
+  }
+}</pre></td></tr><tr><td>Planning Workflow</td><td><pre>{
+  &quot;stage&quot;: &quot;Planning Workflow&quot;,
+  &quot;status&quot;: &quot;NOT_REACHED_AUTH_401&quot;,
+  &quot;draft&quot;: null,
+  &quot;pending&quot;: null
+}</pre></td></tr><tr><td>Confirmation</td><td><pre>{
+  &quot;stage&quot;: &quot;Confirmation&quot;,
+  &quot;status&quot;: &quot;NOT_REACHED_NO_VALID_PENDING&quot;
+}</pre></td></tr><tr><td>Backend business mutation</td><td><pre>{
+  &quot;stage&quot;: &quot;Backend business mutation&quot;,
+  &quot;status&quot;: &quot;NOT_CALLED&quot;
+}</pre></td></tr><tr><td>MySQL readback</td><td><pre>{
+  &quot;stage&quot;: &quot;MySQL readback&quot;,
+  &quot;status&quot;: &quot;REAL_SELECT_NO_FIXTURE_ROWS&quot;,
+  &quot;plan_ids&quot;: [],
+  &quot;task_ids&quot;: [],
+  &quot;event_ids&quot;: []
+}</pre></td></tr><tr><td>Response</td><td><pre>{
+  &quot;stage&quot;: &quot;Response&quot;,
+  &quot;status&quot;: &quot;NO_WORKFLOW_REPLY_OR_TTS&quot;,
+  &quot;raw_gemma_text&quot;: &quot;&quot;,
+  &quot;server_response&quot;: null
+}</pre></td></tr></table><h2>SQL SELECT</h2><pre>-- plans
+SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=&#x27;2&#x27; AND title IN (&#x27;PA06 kiểm chứng 10-12 A&#x27;,&#x27;PA06 kiểm chứng 10-12 B&#x27;) ORDER BY id;
+
+-- tasks
+SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=&#x27;2&#x27; AND p.title IN (&#x27;PA06 kiểm chứng 10-12 A&#x27;,&#x27;PA06 kiểm chứng 10-12 B&#x27;) ORDER BY t.id;
+
+-- events
+SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,&#x27;$.pa06_event_id&#x27;)) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=&#x27;2&#x27; AND p.title IN (&#x27;PA06 kiểm chứng 10-12 A&#x27;,&#x27;PA06 kiểm chứng 10-12 B&#x27;) ORDER BY e.id;
+</pre><h2>Giới hạn</h2><pre>[
+  &quot;No mock model or Backend used.&quot;,
+  &quot;Raw Gemma outputs came from actual Provider/SSE.&quot;,
+  &quot;With invalid auth, model/Registry calls were separate diagnostics, NOT production authenticated Planning turns.&quot;,
+  &quot;MULTI-2 used user-only history; no fabricated assistant tool result, pending, proof or confirmation.&quot;,
+  &quot;Only Backend authorization and configuration APIs were called; no business mutation endpoint was invoked.&quot;,
+  &quot;SQL SELECT readback is evidence, not a replacement for Gemma/workflow execution.&quot;,
+  &quot;No valid credential was reissued, changed or guessed; no authorization bypass.&quot;
+]</pre></html>

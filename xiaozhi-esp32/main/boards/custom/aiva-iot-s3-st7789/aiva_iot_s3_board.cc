@@ -134,6 +134,8 @@ private:
                 EnterWifiConfigMode();
                 return;
             }
+            // Single-click starts the existing VAD-ended conversation;
+            // release is not a push-to-talk stop signal.
             app.ToggleChatState();
         });
     }

@@ -1,0 +1,8 @@
+﻿{
+    "backup_file":  "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\official\\31l24c2-20261210-120532\\partition-nvs-readonly.bin",
+    "size":  "0x8000",
+    "restart":  "hard-reset",
+    "private_directory":  "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\official\\31l24c2-20261210-120532",
+    "operation":  "read-flash only",
+    "address":  "0x8000"
+}

@@ -53,8 +53,20 @@ AudioDebugger::~AudioDebugger() {
 void AudioDebugger::Feed(const std::vector<int16_t>& data) {
 #if CONFIG_USE_AUDIO_DEBUGGER
     if (udp_sockfd_ >= 0) {
-        ssize_t sent = sendto(udp_sockfd_, data.data(), data.size() * sizeof(int16_t), 0,
+#if CONFIG_AIVA_DEV_VOICE
+        // Capture-only framing identifies a missing diagnostic datagram;
+        // legacy boards retain their raw-PCM debugger wire format.
+        const uint32_t header[] = {htonl(0x41495641), htonl(sequence_++),
+                                   htonl(16000), htonl(data.size())};
+        std::vector<uint8_t> packet(sizeof(header) + data.size() * sizeof(int16_t));
+        memcpy(packet.data(), header, sizeof(header));
+        memcpy(packet.data() + sizeof(header), data.data(), data.size() * sizeof(int16_t));
+        ssize_t sent = sendto(udp_sockfd_, packet.data(), packet.size(), MSG_DONTWAIT,
             reinterpret_cast<struct sockaddr*>(&udp_server_addr_), sizeof(udp_server_addr_));
+#else
+        ssize_t sent = sendto(udp_sockfd_, data.data(), data.size() * sizeof(int16_t), MSG_DONTWAIT,
+            reinterpret_cast<struct sockaddr*>(&udp_server_addr_), sizeof(udp_server_addr_));
+#endif
         if (sent < 0) {
             ESP_LOGW(TAG, "Failed to send audio data to %s: %d", CONFIG_AUDIO_DEBUG_UDP_SERVER, errno);
         } else {

@@ -1,0 +1,58 @@
+--- before/app/personal_assistant/planning_engine.py
++++ after/app/personal_assistant/planning_engine.py
+@@ -221,13 +221,13 @@
+ 
+ def _windows(period, reference, wake, sleep, zone):
+     day = period.start.astimezone(zone).date()
+-    if sleep < wake:
++    if sleep is not None and wake is not None and sleep < wake:
+         day -= timedelta(days=1)
+     while _at(day, time.min, zone) < period.end:
+-        overnight = wake > sleep
+-        end_day = day + timedelta(days=int(overnight))
+-        left = max(_at(day, wake, zone), period.start, reference)
+-        right = min(_at(end_day, sleep, zone), period.end)
++        overnight = wake is not None and sleep is not None and wake > sleep
++        end_day = day + timedelta(days=1 if sleep is None else int(overnight))
++        left = max(_at(day, wake or time.min, zone), period.start, reference)
++        right = min(_at(end_day, sleep or time.min, zone), period.end)
+         if left < right:
+             yield Interval(left, right)
+         day += timedelta(days=1)
+@@ -296,13 +296,10 @@
+         and bool(
+             schedule.required_period
+             or schedule.required_window
+-            or (operation.entities.preferred_period and (wake is None or sleep is None))
+         )
+     )
+-    # A calendar query has no lifestyle prerequisite. Explicit windows also
+-    # take precedence over saved daily availability for a new proposal.
+-    if calendar_only:
+-        wake = sleep = None
++    # Explicit windows can supply missing bounds, but never erase known habits.
++    # A soft preference cannot authorize an unrestricted 24-hour planning day.
+     if wake is None and not calendar_only:
+         missing += ('wake_time',)
+     if sleep is None and not calendar_only:
+@@ -315,7 +312,8 @@
+         missing += ('constraints',)
+     if missing or context.blockers:
+         return Allocation(period=period, missing=missing, blockers=context.blockers)
+-    if not calendar_only and (wake == sleep or wake.tzinfo is not None or sleep.tzinfo is not None):
++    if ((wake is not None and sleep is not None and wake == sleep)
++            or any(clock is not None and clock.tzinfo is not None for clock in (wake,sleep))):
+         raise ValueError('Invalid wake/sleep window')
+     preferred = operation.entities.preferred_period
+     if preferred is not None and preferred not in PERIODS:
+@@ -335,9 +333,7 @@
+                                    row.get('deadline'), row.get('priority') or 'medium')
+                           for row in pending_tasks)
+             schedule = replace(schedule, activities=tasks)
+-    windows = ((Interval(max(period.start, reference), period.end),)
+-               if calendar_only and reference < period.end else
+-               () if calendar_only else tuple(_windows(period, reference, wake, sleep, zone)))
++    windows = tuple(_windows(period, reference, wake, sleep, zone))
+     if schedule.excluded_weekdays or schedule.earliest_time is not None:
+         allowed = []
+         day = period.start.astimezone(zone).date()

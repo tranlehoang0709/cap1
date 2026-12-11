@@ -7,6 +7,11 @@
 #include <esp_mn_iface.h>
 #include <esp_mn_models.h>
 #include <esp_mn_speech_commands.h>
+#if CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8
+extern "C" {
+#include <flite_g2p.h>
+}
+#endif
 #include <cJSON.h>
 #include <esp_timer.h>
 
@@ -149,21 +154,23 @@ bool CustomWakeWord::Initialize(AudioCodec* codec, srmodel_list_t* models_list) 
     }
     for (int i = 0; i < commands_.size(); i++) {
 #if CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8
-        // ESP-SR 2.4.x MultiNet5 Q8 consumes phoneme tokens. These are the
-        // official multinet_g2p.py mapping for "hello" (HH AH0 L OW1).
-        if (commands_[i].command != "hello") {
-            ESP_LOGE(TAG, "MultiNet5 Q8 needs a verified phoneme mapping; unsupported phrase=%s",
+        // MultiNet5 Q8 consumes phonemes, not text. Reuse ESP-SR's G2P
+        // for the complete configured phrase; do not register its prefix.
+        char* phonemes = flite_g2p(commands_[i].command.c_str(), 1);
+        if (phonemes == nullptr || phonemes[0] == '\0') {
+            free(phonemes);
+            ESP_LOGE(TAG, "MultiNet5 Q8 phoneme conversion failed: phrase=%s",
                 commands_[i].command.c_str());
             return false;
         }
-        constexpr char kHelloPhonemes[] = "hcLb";
         const esp_err_t add_result = esp_mn_commands_phoneme_add(
-            i + 1, commands_[i].command.c_str(), kHelloPhonemes);
+            i + 1, commands_[i].command.c_str(), phonemes);
         const int tokenized = multinet_->check_speech_command(
-            multinet_model_data_, kHelloPhonemes);
+            multinet_model_data_, phonemes);
         ESP_LOGI(TAG, "Wake phrase registration: command_id=%d phrase=%s phonemes=%s add=%s supported=%s",
-            i + 1, commands_[i].command.c_str(), kHelloPhonemes,
+            i + 1, commands_[i].command.c_str(), phonemes,
             esp_err_to_name(add_result), tokenized != 0 ? "yes" : "no");
+        free(phonemes);
 #else
         const esp_err_t add_result = esp_mn_commands_add(i + 1, commands_[i].command.c_str());
         const int tokenized = multinet_->check_speech_command(

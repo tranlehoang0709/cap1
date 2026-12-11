@@ -1,0 +1,12 @@
+{
+  "plans": "84-88",
+  "checks": {
+    "plans": true,
+    "tasks": true,
+    "events": true,
+    "receipts": true,
+    "reminders": true,
+    "deliveries": true
+  },
+  "schema_tables": 37
+}

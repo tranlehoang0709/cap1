@@ -1,0 +1,15 @@
+INFO:     Started server process [920]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-11T21:16:47.597983+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-11T21:16:47.629308+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=920 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
+{"timestamp":"2026-12-11T21:17:07.301512+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:60504 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-11T21:17:07.962340+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:17:08.011127+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","notify_capable":true,"reason_code":"ready","status":"enabled","notify_origin_valid":true,"provider":"local","session_ref":"80182b5943368099","device_ref":"4e07408562bedb8b"}
+{"timestamp":"2026-12-11T21:17:24.261769+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:17:40.052299+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:17:55.052305+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:18:10.056222+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}

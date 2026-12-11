@@ -1,0 +1,1703 @@
+{
+  "level": "REAL_GEMMA_RUNNER_WORKFLOW; simulated device session/read adapter; NO Backend/MySQL/physical device E2E",
+  "mutation_allowed": false,
+  "cases": [
+    {
+      "case": "cancel",
+      "input": "Tôi muốn bỏ đề xuất đang soạn, chuyển sang chuyện khác.",
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "kind": "cancel"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_pending_result",
+          "reply": "Đã hủy bản nháp. Dữ liệu đã lưu được giữ nguyên.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "cleared": true,
+      "first_output_ms": 541.8842999999924,
+      "total_ms": 543.8646000000062,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=5610, output_tokens=15, total_tokens=5625)",
+      "history_input_messages": 0
+    },
+    {
+      "case": "cancel_full_context",
+      "input": "Thôi đừng lưu bản nháp này nữa, tôi đổi ý rồi.",
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Thôi đừng lưu bản nháp này nữa, tôi đổi ý rồi.",
+            "kind": "cancel"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_pending_result",
+          "reply": "Đã hủy bản nháp. Dữ liệu đã lưu được giữ nguyên.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "cleared": true,
+      "first_output_ms": 779.2695000000549,
+      "total_ms": 780.7066999999961,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=5613, output_tokens=35, total_tokens=5648)",
+      "history_input_messages": 210
+    },
+    {
+      "case": "edit",
+      "input": "Giữ đề xuất này nhưng đổi tên thành buổi đọc truyện.",
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "kind": "correct",
+            "period_text": "2026-12-07T13:00:00+07:00",
+            "title": "buổi đọc truyện"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "validation_error",
+          "reply": "Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa hay hủy đề xuất?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "cleared": false,
+      "first_output_ms": 1711.6273999999976,
+      "total_ms": 1713.459299999954,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=5677, output_tokens=56, total_tokens=5733)",
+      "history_input_messages": 0
+    },
+    {
+      "case": "read_proposal",
+      "input": "Bạn đọc lại nội dung đề xuất đang chờ giúp tôi.",
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "kind": "explain"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_pending_result",
+          "reply": "Giữ bản nháp đọc sách, ngày kia, từ 13 giờ đến 14 giờ. Chưa lưu lịch. Bạn muốn xác nhận, sửa hay hủy đề xuất?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "cleared": false,
+      "first_output_ms": 559.8032999999987,
+      "total_ms": 561.7323999999826,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=5676, output_tokens=15, total_tokens=5691)",
+      "history_input_messages": 0
+    }
+  ],
+  "long_conversation": [
+    {
+      "turn": 1,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật vui và nhiều năng lượng nhé!"
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật vui và nhiều năng lượng nhé!",
+      "first_output_ms": 2452.19469999995,
+      "total_ms": 2452.299299999936,
+      "history_messages": 4
+    },
+    {
+      "turn": 2,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày mới tốt lành và mọi điều suôn sẻ!"
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày mới tốt lành và mọi điều suôn sẻ!",
+      "first_output_ms": 574.2508000000726,
+      "total_ms": 574.3601000000353,
+      "history_messages": 8
+    },
+    {
+      "turn": 3,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong rằng bạn sẽ có một khoảng thời gian thật thư giãn và hiệu quả hôm nay."
+          }
+        }
+      ],
+      "reply": "Mong rằng bạn sẽ có một khoảng thời gian thật thư giãn và hiệu quả hôm nay.",
+      "first_output_ms": 623.1930000000148,
+      "total_ms": 623.2925000000478,
+      "history_messages": 12
+    },
+    {
+      "turn": 4,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn giữ được tinh thần lạc quan và làm được những điều mình mong muốn nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn giữ được tinh thần lạc quan và làm được những điều mình mong muốn nhé.",
+      "first_output_ms": 707.7122999999119,
+      "total_ms": 707.8167999999323,
+      "history_messages": 16
+    },
+    {
+      "turn": 5,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật vui vẻ và mọi việc đều suôn sẻ."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật vui vẻ và mọi việc đều suôn sẻ.",
+      "first_output_ms": 615.8066999998937,
+      "total_ms": 615.904799999953,
+      "history_messages": 20
+    },
+    {
+      "turn": 6,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong rằng bạn sẽ có một buổi tối thật thư giãn và thoải mái."
+          }
+        }
+      ],
+      "reply": "Mong rằng bạn sẽ có một buổi tối thật thư giãn và thoải mái.",
+      "first_output_ms": 648.1440999999677,
+      "total_ms": 648.2889000000114,
+      "history_messages": 24
+    },
+    {
+      "turn": 7,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn giữ được năng lượng tích cực trong mọi hoạt động."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn giữ được năng lượng tích cực trong mọi hoạt động.",
+      "first_output_ms": 605.4665000000341,
+      "total_ms": 605.5713000000651,
+      "history_messages": 28
+    },
+    {
+      "turn": 8,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày mới tràn đầy niềm vui nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày mới tràn đầy niềm vui nhé.",
+      "first_output_ms": 550.6180000000995,
+      "total_ms": 550.7678000000169,
+      "history_messages": 32
+    },
+    {
+      "turn": 9,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong rằng mọi điều bạn làm hôm nay đều thật suôn sẻ."
+          }
+        }
+      ],
+      "reply": "Mong rằng mọi điều bạn làm hôm nay đều thật suôn sẻ.",
+      "first_output_ms": 578.492899999901,
+      "total_ms": 578.615599999921,
+      "history_messages": 36
+    },
+    {
+      "turn": 10,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn giữ được tinh thần tích cực trong mọi hoạt động."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn giữ được tinh thần tích cực trong mọi hoạt động.",
+      "first_output_ms": 635.856600000011,
+      "total_ms": 635.9615000000076,
+      "history_messages": 40
+    },
+    {
+      "turn": 11,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật vui vẻ và nhiều năng lượng tích cực nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật vui vẻ và nhiều năng lượng tích cực nhé.",
+      "first_output_ms": 600.1148000000285,
+      "total_ms": 600.2243000000362,
+      "history_messages": 44
+    },
+    {
+      "turn": 12,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong mọi điều bạn mong muốn đều trở thành hiện thực trong thời gian tới."
+          }
+        }
+      ],
+      "reply": "Mong mọi điều bạn mong muốn đều trở thành hiện thực trong thời gian tới.",
+      "first_output_ms": 637.3268999999482,
+      "total_ms": 637.4600999999984,
+      "history_messages": 48
+    },
+    {
+      "turn": 13,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn giữ được sự bình an và niềm vui trong cuộc sống."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn giữ được sự bình an và niềm vui trong cuộc sống.",
+      "first_output_ms": 619.4338000000243,
+      "total_ms": 619.6131000000378,
+      "history_messages": 52
+    },
+    {
+      "turn": 14,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Hy vọng bạn sẽ có một ngày thật tuyệt vời và tràn đầy năng lượng."
+          }
+        }
+      ],
+      "reply": "Hy vọng bạn sẽ có một ngày thật tuyệt vời và tràn đầy năng lượng.",
+      "first_output_ms": 608.30349999992,
+      "total_ms": 608.4214999999631,
+      "history_messages": 56
+    },
+    {
+      "turn": 15,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn mọi điều tốt đẹp và một sự khởi đầu thật suôn sẻ."
+          }
+        }
+      ],
+      "reply": "Chúc bạn mọi điều tốt đẹp và một sự khởi đầu thật suôn sẻ.",
+      "first_output_ms": 634.8103999999921,
+      "total_ms": 634.9310000000514,
+      "history_messages": 60
+    },
+    {
+      "turn": 16,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày làm việc thật hiệu quả và vui vẻ."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày làm việc thật hiệu quả và vui vẻ.",
+      "first_output_ms": 591.2889999999607,
+      "total_ms": 591.4463000000296,
+      "history_messages": 64
+    },
+    {
+      "turn": 17,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn luôn giữ được tinh thần lạc quan và hạnh phúc trong mọi khoảnh khắc."
+          }
+        }
+      ],
+      "reply": "Mong bạn luôn giữ được tinh thần lạc quan và hạnh phúc trong mọi khoảnh khắc.",
+      "first_output_ms": 658.1387999999606,
+      "total_ms": 658.2496999999421,
+      "history_messages": 64
+    },
+    {
+      "turn": 18,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một buổi tối thật thư giãn và an lành nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một buổi tối thật thư giãn và an lành nhé.",
+      "first_output_ms": 597.2007000000303,
+      "total_ms": 597.3318999999719,
+      "history_messages": 64
+    },
+    {
+      "turn": 19,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một ngày làm việc thật hiệu quả và tràn đầy năng lượng."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một ngày làm việc thật hiệu quả và tràn đầy năng lượng.",
+      "first_output_ms": 637.1867000000293,
+      "total_ms": 637.362899999971,
+      "history_messages": 64
+    },
+    {
+      "turn": 20,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn luôn giữ được tinh thần lạc quan và vui vẻ mỗi ngày."
+          }
+        }
+      ],
+      "reply": "Mong bạn luôn giữ được tinh thần lạc quan và vui vẻ mỗi ngày.",
+      "first_output_ms": 616.9270000000324,
+      "total_ms": 617.0700000000124,
+      "history_messages": 64
+    },
+    {
+      "turn": 21,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một buổi tối thật thư giãn và ấm áp bên những điều yêu thích."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một buổi tối thật thư giãn và ấm áp bên những điều yêu thích.",
+      "first_output_ms": 691.7531000000281,
+      "total_ms": 691.8960000000425,
+      "history_messages": 64
+    },
+    {
+      "turn": 22,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một đêm ngon giấc và tràn đầy năng lượng cho ngày mai nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một đêm ngon giấc và tràn đầy năng lượng cho ngày mai nhé.",
+      "first_output_ms": 632.3681999999735,
+      "total_ms": 632.4826999999686,
+      "history_messages": 64
+    },
+    {
+      "turn": 23,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày mới an lành và mọi việc hanh thông."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày mới an lành và mọi việc hanh thông.",
+      "first_output_ms": 603.7185999999792,
+      "total_ms": 603.8536999999451,
+      "history_messages": 64
+    },
+    {
+      "turn": 24,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một buổi tối thư giãn và ấm áp."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một buổi tối thư giãn và ấm áp.",
+      "first_output_ms": 551.6000999999733,
+      "total_ms": 551.7257999999856,
+      "history_messages": 64
+    },
+    {
+      "turn": 25,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong rằng ngày mai sẽ mang đến cho bạn nhiều điều tốt lành."
+          }
+        }
+      ],
+      "reply": "Mong rằng ngày mai sẽ mang đến cho bạn nhiều điều tốt lành.",
+      "first_output_ms": 622.7523999999676,
+      "total_ms": 622.8770000000168,
+      "history_messages": 64
+    },
+    {
+      "turn": 26,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có những phút giây thật vui vẻ hôm nay."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có những phút giây thật vui vẻ hôm nay.",
+      "first_output_ms": 572.3287999999229,
+      "total_ms": 572.4521999999297,
+      "history_messages": 64
+    },
+    {
+      "turn": 27,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày mới thật nhiều năng lượng và thành công."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày mới thật nhiều năng lượng và thành công.",
+      "first_output_ms": 580.7575999999699,
+      "total_ms": 580.8816999999635,
+      "history_messages": 64
+    },
+    {
+      "turn": 28,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn luôn giữ được tinh thần tích cực nhé."
+          }
+        }
+      ],
+      "reply": "Mong bạn luôn giữ được tinh thần tích cực nhé.",
+      "first_output_ms": 535.9233000000359,
+      "total_ms": 536.0376000000997,
+      "history_messages": 64
+    },
+    {
+      "turn": 29,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn mọi điều tốt đẹp nhất hôm nay."
+          }
+        }
+      ],
+      "reply": "Chúc bạn mọi điều tốt đẹp nhất hôm nay.",
+      "first_output_ms": 580.1936000000296,
+      "total_ms": 580.3174999999783,
+      "history_messages": 64
+    },
+    {
+      "turn": 30,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một ngày thật vui vẻ và hiệu quả."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một ngày thật vui vẻ và hiệu quả.",
+      "first_output_ms": 556.1679999999569,
+      "total_ms": 556.287999999995,
+      "history_messages": 64
+    },
+    {
+      "turn": 31,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn tràn đầy năng lượng và niềm vui."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn tràn đầy năng lượng và niềm vui.",
+      "first_output_ms": 568.2507000000214,
+      "total_ms": 568.3782999999494,
+      "history_messages": 64
+    },
+    {
+      "turn": 32,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong mọi điều tốt đẹp sẽ đến với bạn."
+          }
+        }
+      ],
+      "reply": "Mong mọi điều tốt đẹp sẽ đến với bạn.",
+      "first_output_ms": 529.8705000000155,
+      "total_ms": 529.9921000000722,
+      "history_messages": 64
+    },
+    {
+      "turn": 33,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một ngày thật tuyệt vời nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một ngày thật tuyệt vời nhé.",
+      "first_output_ms": 542.3181999999542,
+      "total_ms": 542.4381000000267,
+      "history_messages": 64
+    },
+    {
+      "turn": 34,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn vui vẻ và thành công."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn vui vẻ và thành công.",
+      "first_output_ms": 555.8790000000045,
+      "total_ms": 555.996499999992,
+      "history_messages": 64
+    },
+    {
+      "turn": 35,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày mới an lành."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày mới an lành.",
+      "first_output_ms": 529.5955000000276,
+      "total_ms": 529.7156000000314,
+      "history_messages": 64
+    },
+    {
+      "turn": 36,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn có một buổi tối thật thư giãn."
+          }
+        }
+      ],
+      "reply": "Mong bạn có một buổi tối thật thư giãn.",
+      "first_output_ms": 537.4766999999565,
+      "total_ms": 537.593099999981,
+      "history_messages": 64
+    },
+    {
+      "turn": 37,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn giữ được năng lượng tích cực nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn giữ được năng lượng tích cực nhé.",
+      "first_output_ms": 534.4829000000573,
+      "total_ms": 534.601500000008,
+      "history_messages": 64
+    },
+    {
+      "turn": 38,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một ngày thật vui vẻ."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một ngày thật vui vẻ.",
+      "first_output_ms": 533.6968999999954,
+      "total_ms": 533.8267999999289,
+      "history_messages": 64
+    },
+    {
+      "turn": 39,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong mọi việc của bạn suôn sẻ."
+          }
+        }
+      ],
+      "reply": "Mong mọi việc của bạn suôn sẻ.",
+      "first_output_ms": 524.3811999999934,
+      "total_ms": 524.5887999999468,
+      "history_messages": 64
+    },
+    {
+      "turn": 40,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn giữ được tinh thần tích cực nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn giữ được tinh thần tích cực nhé.",
+      "first_output_ms": 599.4481000000178,
+      "total_ms": 599.6223000000782,
+      "history_messages": 64
+    },
+    {
+      "turn": 41,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật vui vẻ."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật vui vẻ.",
+      "first_output_ms": 505.407200000036,
+      "total_ms": 505.5288000000928,
+      "history_messages": 64
+    },
+    {
+      "turn": 42,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn mọi điều tốt đẹp trong hôm nay."
+          }
+        }
+      ],
+      "reply": "Chúc bạn mọi điều tốt đẹp trong hôm nay.",
+      "first_output_ms": 519.4700999999213,
+      "total_ms": 519.5924999999306,
+      "history_messages": 64
+    },
+    {
+      "turn": 43,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn tràn đầy năng lượng."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn tràn đầy năng lượng.",
+      "first_output_ms": 505.96039999993536,
+      "total_ms": 506.07609999997294,
+      "history_messages": 64
+    },
+    {
+      "turn": 44,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật vui vẻ và ý nghĩa."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật vui vẻ và ý nghĩa.",
+      "first_output_ms": 538.6839000000236,
+      "total_ms": 538.7991000000056,
+      "history_messages": 64
+    },
+    {
+      "turn": 45,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn mọi điều tốt đẹp nhất."
+          }
+        }
+      ],
+      "reply": "Chúc bạn mọi điều tốt đẹp nhất.",
+      "first_output_ms": 507.941800000026,
+      "total_ms": 508.0631999999241,
+      "history_messages": 64
+    },
+    {
+      "turn": 46,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn luôn giữ được tinh thần vui vẻ nhé."
+          }
+        }
+      ],
+      "reply": "Mong bạn luôn giữ được tinh thần vui vẻ nhé.",
+      "first_output_ms": 535.271600000101,
+      "total_ms": 535.3908000000729,
+      "history_messages": 64
+    },
+    {
+      "turn": 47,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật nhiều năng lượng."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật nhiều năng lượng.",
+      "first_output_ms": 524.5624000000362,
+      "total_ms": 524.6811000000662,
+      "history_messages": 64
+    },
+    {
+      "turn": 48,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày làm việc hiệu quả."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày làm việc hiệu quả.",
+      "first_output_ms": 512.6919999999018,
+      "total_ms": 512.8301999999394,
+      "history_messages": 64
+    },
+    {
+      "turn": 49,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong mọi điều tốt đẹp sẽ đến với bạn."
+          }
+        }
+      ],
+      "reply": "Mong mọi điều tốt đẹp sẽ đến với bạn.",
+      "first_output_ms": 542.8137999999763,
+      "total_ms": 542.9288999999926,
+      "history_messages": 64
+    },
+    {
+      "turn": 50,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn vui vẻ và tràn đầy năng lượng."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn vui vẻ và tràn đầy năng lượng.",
+      "first_output_ms": 541.2256999999272,
+      "total_ms": 541.3401999999223,
+      "history_messages": 64
+    },
+    {
+      "turn": 51,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật an lành."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật an lành.",
+      "first_output_ms": 521.9455999999809,
+      "total_ms": 522.1144999999296,
+      "history_messages": 64
+    },
+    {
+      "turn": 52,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn có những giây phút thư giãn tuyệt vời."
+          }
+        }
+      ],
+      "reply": "Mong bạn có những giây phút thư giãn tuyệt vời.",
+      "first_output_ms": 572.201199999995,
+      "total_ms": 572.3868999999695,
+      "history_messages": 64
+    },
+    {
+      "turn": 53,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn mọi điều tốt đẹp trong ngày hôm nay."
+          }
+        }
+      ],
+      "reply": "Chúc bạn mọi điều tốt đẹp trong ngày hôm nay.",
+      "first_output_ms": 540.3124999999136,
+      "total_ms": 540.4345999999123,
+      "history_messages": 64
+    },
+    {
+      "turn": 54,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày mới tràn đầy năng lượng."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày mới tràn đầy năng lượng.",
+      "first_output_ms": 538.7286000000131,
+      "total_ms": 538.8943000000381,
+      "history_messages": 64
+    },
+    {
+      "turn": 55,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật vui vẻ và ý nghĩa."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật vui vẻ và ý nghĩa.",
+      "first_output_ms": 540.7663999999386,
+      "total_ms": 540.8810999999787,
+      "history_messages": 64
+    },
+    {
+      "turn": 56,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn bình an và mọi điều tốt đẹp sẽ đến với bạn."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn bình an và mọi điều tốt đẹp sẽ đến với bạn.",
+      "first_output_ms": 613.4982999999465,
+      "total_ms": 613.6107999999467,
+      "history_messages": 64
+    },
+    {
+      "turn": 57,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một buổi tối thật thư giãn nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một buổi tối thật thư giãn nhé.",
+      "first_output_ms": 542.083899999966,
+      "total_ms": 542.1980999999505,
+      "history_messages": 64
+    },
+    {
+      "turn": 58,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày mới tràn đầy năng lượng."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày mới tràn đầy năng lượng.",
+      "first_output_ms": 557.1441000000732,
+      "total_ms": 557.2682000000668,
+      "history_messages": 64
+    },
+    {
+      "turn": 59,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn vui vẻ và gặp nhiều điều tốt đẹp."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn vui vẻ và gặp nhiều điều tốt đẹp.",
+      "first_output_ms": 569.2015000000765,
+      "total_ms": 569.6209000000181,
+      "history_messages": 64
+    },
+    {
+      "turn": 60,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một buổi tối thật thư giãn."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một buổi tối thật thư giãn.",
+      "first_output_ms": 531.5753000000996,
+      "total_ms": 531.6908000000922,
+      "history_messages": 64
+    },
+    {
+      "turn": 61,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn luôn giữ được năng lượng tích cực nhé."
+          }
+        }
+      ],
+      "reply": "Mong bạn luôn giữ được năng lượng tích cực nhé.",
+      "first_output_ms": 555.1341999999977,
+      "total_ms": 555.3240000000415,
+      "history_messages": 64
+    },
+    {
+      "turn": 62,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn mọi điều tốt đẹp sẽ đến."
+          }
+        }
+      ],
+      "reply": "Chúc bạn mọi điều tốt đẹp sẽ đến.",
+      "first_output_ms": 525.5174000000125,
+      "total_ms": 525.7012000000714,
+      "history_messages": 64
+    },
+    {
+      "turn": 63,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một ngày thật vui vẻ và ý nghĩa."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một ngày thật vui vẻ và ý nghĩa.",
+      "first_output_ms": 576.6423999999688,
+      "total_ms": 576.777600000014,
+      "history_messages": 64
+    },
+    {
+      "turn": 64,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn giữ được năng lượng tích cực trong cuộc sống."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn giữ được năng lượng tích cực trong cuộc sống.",
+      "first_output_ms": 571.9192000000248,
+      "total_ms": 572.033499999975,
+      "history_messages": 64
+    },
+    {
+      "turn": 65,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong mọi điều tốt đẹp sẽ đến với bạn."
+          }
+        }
+      ],
+      "reply": "Mong mọi điều tốt đẹp sẽ đến với bạn.",
+      "first_output_ms": 538.7307999999393,
+      "total_ms": 538.8470999999981,
+      "history_messages": 64
+    },
+    {
+      "turn": 66,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật vui vẻ và nhiều thành công nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật vui vẻ và nhiều thành công nhé.",
+      "first_output_ms": 581.8257000000813,
+      "total_ms": 581.9490000000087,
+      "history_messages": 64
+    },
+    {
+      "turn": 67,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một ngày thật an yên và trọn vẹn."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một ngày thật an yên và trọn vẹn.",
+      "first_output_ms": 591.3174999999455,
+      "total_ms": 591.4437000000135,
+      "history_messages": 64
+    },
+    {
+      "turn": 68,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn luôn giữ được tinh thần lạc quan và hứng khởi."
+          }
+        }
+      ],
+      "reply": "Mong bạn luôn giữ được tinh thần lạc quan và hứng khởi.",
+      "first_output_ms": 588.3248999999751,
+      "total_ms": 588.4421999999176,
+      "history_messages": 64
+    },
+    {
+      "turn": 69,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn mọi điều tốt đẹp sẽ đến với mình."
+          }
+        }
+      ],
+      "reply": "Chúc bạn mọi điều tốt đẹp sẽ đến với mình.",
+      "first_output_ms": 542.8411000000324,
+      "total_ms": 542.9874000000154,
+      "history_messages": 64
+    },
+    {
+      "turn": 70,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một ngày thật vui vẻ và hiệu quả."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một ngày thật vui vẻ và hiệu quả.",
+      "first_output_ms": 569.6852000000945,
+      "total_ms": 569.7983000000022,
+      "history_messages": 64
+    },
+    {
+      "turn": 71,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn mọi việc suôn sẻ và gặp nhiều may mắn nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn mọi việc suôn sẻ và gặp nhiều may mắn nhé.",
+      "first_output_ms": 596.8298999999888,
+      "total_ms": 596.9536000000062,
+      "history_messages": 64
+    },
+    {
+      "turn": 72,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong rằng bạn luôn giữ được năng lượng tích cực trong mọi hoạt động."
+          }
+        }
+      ],
+      "reply": "Mong rằng bạn luôn giữ được năng lượng tích cực trong mọi hoạt động.",
+      "first_output_ms": 604.9371999999948,
+      "total_ms": 605.0879000000577,
+      "history_messages": 64
+    },
+    {
+      "turn": 73,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một ngày thật vui và hiệu quả nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một ngày thật vui và hiệu quả nhé.",
+      "first_output_ms": 571.703599999978,
+      "total_ms": 571.8290999999454,
+      "history_messages": 64
+    },
+    {
+      "turn": 74,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Hy vọng bạn sẽ có những phút giây thật thư giãn và dễ chịu."
+          }
+        }
+      ],
+      "reply": "Hy vọng bạn sẽ có những phút giây thật thư giãn và dễ chịu.",
+      "first_output_ms": 628.1371000000036,
+      "total_ms": 628.258399999936,
+      "history_messages": 64
+    },
+    {
+      "turn": 75,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong mọi điều tốt đẹp sẽ đến với bạn hôm nay."
+          }
+        }
+      ],
+      "reply": "Mong mọi điều tốt đẹp sẽ đến với bạn hôm nay.",
+      "first_output_ms": 567.1173999999155,
+      "total_ms": 567.2395000000279,
+      "history_messages": 64
+    },
+    {
+      "turn": 76,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật nhiều năng lượng và vui vẻ nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật nhiều năng lượng và vui vẻ nhé.",
+      "first_output_ms": 594.0523999998959,
+      "total_ms": 594.1742999999633,
+      "history_messages": 64
+    },
+    {
+      "turn": 77,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn bình an và mọi việc suôn sẻ."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn bình an và mọi việc suôn sẻ.",
+      "first_output_ms": 555.272500000001,
+      "total_ms": 555.3922999999941,
+      "history_messages": 64
+    },
+    {
+      "turn": 78,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn có một ngày thật nhiều niềm vui."
+          }
+        }
+      ],
+      "reply": "Mong bạn có một ngày thật nhiều niềm vui.",
+      "first_output_ms": 539.7881999999754,
+      "total_ms": 539.9108999999953,
+      "history_messages": 64
+    },
+    {
+      "turn": 79,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn mọi điều tốt đẹp nhất nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn mọi điều tốt đẹp nhất nhé.",
+      "first_output_ms": 507.87239999999656,
+      "total_ms": 507.9918000000134,
+      "history_messages": 64
+    },
+    {
+      "turn": 80,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn vui vẻ và tràn đầy năng lượng."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn vui vẻ và tràn đầy năng lượng.",
+      "first_output_ms": 549.8613999999407,
+      "total_ms": 550.0299999999925,
+      "history_messages": 64
+    },
+    {
+      "turn": 81,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày mới thật nhiều niềm vui."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày mới thật nhiều niềm vui.",
+      "first_output_ms": 541.6126000000077,
+      "total_ms": 541.7337000000089,
+      "history_messages": 64
+    },
+    {
+      "turn": 82,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn luôn bình an và đạt được mọi điều mong muốn."
+          }
+        }
+      ],
+      "reply": "Mong bạn luôn bình an và đạt được mọi điều mong muốn.",
+      "first_output_ms": 564.8640999999088,
+      "total_ms": 564.9856999999656,
+      "history_messages": 64
+    },
+    {
+      "turn": 83,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật tuyệt vời nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật tuyệt vời nhé.",
+      "first_output_ms": 528.1188000000157,
+      "total_ms": 528.2518000000209,
+      "history_messages": 64
+    },
+    {
+      "turn": 84,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày làm việc hiệu quả."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày làm việc hiệu quả.",
+      "first_output_ms": 508.37219999993977,
+      "total_ms": 508.49089999996977,
+      "history_messages": 64
+    },
+    {
+      "turn": 85,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn mọi điều tốt đẹp trong hôm nay."
+          }
+        }
+      ],
+      "reply": "Chúc bạn mọi điều tốt đẹp trong hôm nay.",
+      "first_output_ms": 541.3309000000481,
+      "total_ms": 541.5110000000141,
+      "history_messages": 64
+    },
+    {
+      "turn": 86,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong rằng mọi thứ sẽ suôn sẻ với bạn."
+          }
+        }
+      ],
+      "reply": "Mong rằng mọi thứ sẽ suôn sẻ với bạn.",
+      "first_output_ms": 533.0169000000069,
+      "total_ms": 533.1511000000546,
+      "history_messages": 64
+    },
+    {
+      "turn": 87,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có một ngày thật vui vẻ."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có một ngày thật vui vẻ.",
+      "first_output_ms": 523.4686999999667,
+      "total_ms": 523.6692999999377,
+      "history_messages": 64
+    },
+    {
+      "turn": 88,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một buổi tối an lành."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một buổi tối an lành.",
+      "first_output_ms": 491.1979999999403,
+      "total_ms": 491.31739999995716,
+      "history_messages": 64
+    },
+    {
+      "turn": 89,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn mạnh mẽ và thành công trong mọi việc."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn mạnh mẽ và thành công trong mọi việc.",
+      "first_output_ms": 569.8626000000786,
+      "total_ms": 569.9895999999853,
+      "history_messages": 64
+    },
+    {
+      "turn": 90,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn có một ngày thật vui vẻ và ý nghĩa."
+          }
+        }
+      ],
+      "reply": "Mong bạn có một ngày thật vui vẻ và ý nghĩa.",
+      "first_output_ms": 565.955899999949,
+      "total_ms": 566.0785999999689,
+      "history_messages": 64
+    },
+    {
+      "turn": 91,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn mọi điều tốt đẹp nhất nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn mọi điều tốt đẹp nhất nhé.",
+      "first_output_ms": 510.0678000000016,
+      "total_ms": 510.1841999999124,
+      "history_messages": 64
+    },
+    {
+      "turn": 92,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Hy vọng hôm nay của bạn sẽ tràn ngập niềm vui."
+          }
+        }
+      ],
+      "reply": "Hy vọng hôm nay của bạn sẽ tràn ngập niềm vui.",
+      "first_output_ms": 580.1778000000013,
+      "total_ms": 580.3027000000611,
+      "history_messages": 64
+    },
+    {
+      "turn": 93,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày thật hiệu quả và thư thái."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày thật hiệu quả và thư thái.",
+      "first_output_ms": 541.4475000000039,
+      "total_ms": 541.5656000000126,
+      "history_messages": 64
+    },
+    {
+      "turn": 94,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn giữ được năng lượng tích cực nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn giữ được năng lượng tích cực nhé.",
+      "first_output_ms": 569.0059999999448,
+      "total_ms": 569.1216999999824,
+      "history_messages": 64
+    },
+    {
+      "turn": 95,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn có những khoảnh khắc thật vui vẻ trong ngày hôm nay."
+          }
+        }
+      ],
+      "reply": "Chúc bạn có những khoảnh khắc thật vui vẻ trong ngày hôm nay.",
+      "first_output_ms": 601.3261000000512,
+      "total_ms": 601.4919000000418,
+      "history_messages": 64
+    },
+    {
+      "turn": 96,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn luôn bình an và mọi điều tốt lành sẽ đến với bạn."
+          }
+        }
+      ],
+      "reply": "Mong bạn luôn bình an và mọi điều tốt lành sẽ đến với bạn.",
+      "first_output_ms": 616.0840000000007,
+      "total_ms": 616.2034000000176,
+      "history_messages": 64
+    },
+    {
+      "turn": 97,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày làm việc thật hiệu quả và tràn đầy năng lượng."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày làm việc thật hiệu quả và tràn đầy năng lượng.",
+      "first_output_ms": 613.0229999999983,
+      "total_ms": 613.1772999999612,
+      "history_messages": 64
+    },
+    {
+      "turn": 98,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn giữ được tinh thần vui vẻ và lạc quan nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn giữ được tinh thần vui vẻ và lạc quan nhé.",
+      "first_output_ms": 596.9938000000639,
+      "total_ms": 597.1412999999757,
+      "history_messages": 64
+    },
+    {
+      "turn": 99,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong bạn luôn có những giây phút thư giãn thật ý nghĩa trong ngày hôm nay."
+          }
+        }
+      ],
+      "reply": "Mong bạn luôn có những giây phút thư giãn thật ý nghĩa trong ngày hôm nay.",
+      "first_output_ms": 685.7056000000057,
+      "total_ms": 685.8201000000008,
+      "history_messages": 64
+    },
+    {
+      "turn": 100,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày mới thật nhiều năng lượng và thành công trong mọi việc."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày mới thật nhiều năng lượng và thành công trong mọi việc.",
+      "first_output_ms": 674.5877000000746,
+      "total_ms": 674.7110000000021,
+      "history_messages": 64
+    },
+    {
+      "turn": 101,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một buổi chiều thật dễ chịu và tràn đầy niềm vui."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một buổi chiều thật dễ chịu và tràn đầy niềm vui.",
+      "first_output_ms": 589.3418000000565,
+      "total_ms": 589.4696999999951,
+      "history_messages": 64
+    },
+    {
+      "turn": 102,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong rằng mọi việc của bạn hôm nay đều suôn sẻ và đạt được kết quả tốt."
+          }
+        }
+      ],
+      "reply": "Mong rằng mọi việc của bạn hôm nay đều suôn sẻ và đạt được kết quả tốt.",
+      "first_output_ms": 710.4410000000598,
+      "total_ms": 710.6158000000278,
+      "history_messages": 64
+    },
+    {
+      "turn": 103,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn luôn giữ được năng lượng tích cực và có những khoảnh khắc thật ý nghĩa."
+          }
+        }
+      ],
+      "reply": "Chúc bạn luôn giữ được năng lượng tích cực và có những khoảnh khắc thật ý nghĩa.",
+      "first_output_ms": 717.9687000000285,
+      "total_ms": 718.0822000000262,
+      "history_messages": 64
+    },
+    {
+      "turn": 104,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Chúc bạn một ngày mới thật tươi sáng và tràn đầy niềm vui nhé."
+          }
+        }
+      ],
+      "reply": "Chúc bạn một ngày mới thật tươi sáng và tràn đầy niềm vui nhé.",
+      "first_output_ms": 600.1165000000128,
+      "total_ms": 600.2399999999852,
+      "history_messages": 64
+    },
+    {
+      "turn": 105,
+      "tools": [
+        {
+          "name": "conversation_reply",
+          "arguments": {
+            "text": "Mong mọi điều bạn mong muốn đều sẽ trở thành hiện thực trong thời gian tới."
+          }
+        }
+      ],
+      "reply": "Mong mọi điều bạn mong muốn đều sẽ trở thành hiện thực trong thời gian tới.",
+      "first_output_ms": 650.5889999999681,
+      "total_ms": 650.7107999999562,
+      "history_messages": 64
+    }
+  ],
+  "settings": {
+    "context": 8192,
+    "output_tokens": 768,
+    "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+    "tool_catalog": 23,
+    "profile": "Existing foundation Conversation Profile via local_voice_prompt; not fetched Backend personal profile"
+  },
+  "summary": {
+    "real_gemma_turns": 105,
+    "median_ms": 569.7983000000022,
+    "p95_ms": 674.7110000000021,
+    "status": "PASS_GEMMA_RUNTIME_NOT_DEVICE_E2E"
+  }
+}

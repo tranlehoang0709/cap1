@@ -1,0 +1,329 @@
+{
+  "pid": 10036,
+  "status": "STOPPED",
+  "started_utc": "2026-12-11T12:20:40.821417+00:00",
+  "duration_seconds": 14400,
+  "private_log": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\firmware-backups\\v9-31l30-20261211-190353\\uart-live.log",
+  "markers": [
+    {
+      "utc": "2026-12-11T13:35:13.734904+00:00",
+      "line": "Guru Meditation Error: Core  0 panic'ed (IllegalInstruction). Exception was unhandled."
+    },
+    {
+      "utc": "2026-12-11T13:35:13.736142+00:00",
+      "line": "Backtrace: 0x4003b1de:0x3fcdf0a0 0x421d519a:0x3fcdf0c0 0x4003b0d5:0x3fcdf0e0 0x421d5641:0x3fcdf100 0x421d6acb:0x3fcdf130 0x421d6b99:0x3fcdf160 0x421d4f75:0x3fcdf190"
+    },
+    {
+      "utc": "2026-12-11T13:35:13.736745+00:00",
+      "line": "ELF file SHA256: 86ea46ab2"
+    },
+    {
+      "utc": "2026-12-11T13:35:13.737330+00:00",
+      "line": "rst:0xc (RTC_SW_CPU_RST),boot:0xb (SPI_FAST_FLASH_BOOT)"
+    },
+    {
+      "utc": "2026-12-11T13:35:13.738827+00:00",
+      "line": "I (46) app_init: ELF file SHA256:  86ea46ab2..."
+    },
+    {
+      "utc": "2026-12-11T13:35:29.275583+00:00",
+      "line": "I (15560) CustomWakeWord: Wake detector ready: model=mn5q8_en language=en rate_hz=16000 chunk_samples=512 threshold=0.20 duration_ms=3000"
+    },
+    {
+      "utc": "2026-12-11T13:35:29.276300+00:00",
+      "line": "I (15570) CustomWakeWord: Wake phrase registration: command_id=1 phrase=hello aiva phonemes=hcLb Vc add=ESP_OK supported=yes"
+    },
+    {
+      "utc": "2026-12-11T13:35:29.276758+00:00",
+      "line": "I (15580) CustomWakeWord: MultiNet command list updated: commands=1 command_id=1 phrase=hello aiva"
+    },
+    {
+      "utc": "2026-12-11T13:38:10.249663+00:00",
+      "line": "Guru Meditation Error: Core  0 panic'ed (IllegalInstruction). Exception was unhandled."
+    },
+    {
+      "utc": "2026-12-11T13:38:10.250870+00:00",
+      "line": "Backtrace: 0x4003b570:0x3fcdf0d0 0x42173931:0x3fcdf0f0 0x421d6976:0x3fcdf110 0x421d53c9:0x3fcdf140 0x421d4e27:0x3fcdf170 0x421d4f29:0x3fcdf190"
+    },
+    {
+      "utc": "2026-12-11T13:38:10.251505+00:00",
+      "line": "ELF file SHA256: 86ea46ab2"
+    },
+    {
+      "utc": "2026-12-11T13:38:10.252068+00:00",
+      "line": "rst:0xc (RTC_SW_CPU_RST),boot:0xb (SPI_FAST_FLASH_BOOT)"
+    },
+    {
+      "utc": "2026-12-11T13:38:10.253554+00:00",
+      "line": "I (46) app_init: ELF file SHA256:  86ea46ab2..."
+    },
+    {
+      "utc": "2026-12-11T13:38:25.605558+00:00",
+      "line": "I (15460) CustomWakeWord: Wake detector ready: model=mn5q8_en language=en rate_hz=16000 chunk_samples=512 threshold=0.20 duration_ms=3000"
+    },
+    {
+      "utc": "2026-12-11T13:38:25.606208+00:00",
+      "line": "I (15470) CustomWakeWord: Wake phrase registration: command_id=1 phrase=hello aiva phonemes=hcLb Vc add=ESP_OK supported=yes"
+    },
+    {
+      "utc": "2026-12-11T13:38:25.606654+00:00",
+      "line": "I (15470) CustomWakeWord: MultiNet command list updated: commands=1 command_id=1 phrase=hello aiva"
+    },
+    {
+      "utc": "2026-12-11T14:06:36.770128+00:00",
+      "line": "Guru Meditation Error: Core  0 panic'ed (IllegalInstruction). Exception was unhandled."
+    },
+    {
+      "utc": "2026-12-11T14:06:36.771366+00:00",
+      "line": "Backtrace: 0x4009c66d:0x3fcdf0c0 |<-CORRUPTED"
+    },
+    {
+      "utc": "2026-12-11T14:06:36.772211+00:00",
+      "line": "ELF file SHA256: 86ea46ab2"
+    },
+    {
+      "utc": "2026-12-11T14:06:36.773197+00:00",
+      "line": "rst:0xc (RTC_SW_CPU_RST),boot:0xb (SPI_FAST_FLASH_BOOT)"
+    },
+    {
+      "utc": "2026-12-11T14:06:36.775320+00:00",
+      "line": "I (46) app_init: ELF file SHA256:  86ea46ab2..."
+    },
+    {
+      "utc": "2026-12-11T14:06:52.724473+00:00",
+      "line": "I (16120) CustomWakeWord: Wake detector ready: model=mn5q8_en language=en rate_hz=16000 chunk_samples=512 threshold=0.20 duration_ms=3000"
+    },
+    {
+      "utc": "2026-12-11T14:06:52.725289+00:00",
+      "line": "I (16130) CustomWakeWord: Wake phrase registration: command_id=1 phrase=hello aiva phonemes=hcLb Vc add=ESP_OK supported=yes"
+    },
+    {
+      "utc": "2026-12-11T14:06:52.725844+00:00",
+      "line": "I (16130) CustomWakeWord: MultiNet command list updated: commands=1 command_id=1 phrase=hello aiva"
+    },
+    {
+      "utc": "2026-12-11T14:08:10.145246+00:00",
+      "line": "Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled."
+    },
+    {
+      "utc": "2026-12-11T14:08:10.146663+00:00",
+      "line": "Backtrace: 0x400396be:0x3fcdb260 0x421d5d4b:0x3fcdb280 0x421d5e52:0x3fcdb2c0 0x42125021:0x3fcdb2e0 0x4211d591:0x3fcdb300 0x4211d9d5:0x3fcdb330 0x42119c8d:0x3fcdb350 0x42115354:0x3fcdb370 0x421155e3:0x3fcdb3a0 0x421162c2:0x3fcdb3d0 0x421162fc:0x3fcdb410 0x42116323:0x3fcdb440 0x42112a8b:0x3fcdb470 0x4211b21e:0x3fcdb4b0 0x4211be2e:0x3fcdb4e0 0x4210c058:0x3fcdb500"
+    },
+    {
+      "utc": "2026-12-11T14:08:10.147405+00:00",
+      "line": "ELF file SHA256: 86ea46ab2"
+    },
+    {
+      "utc": "2026-12-11T14:08:10.148156+00:00",
+      "line": "rst:0xc (RTC_SW_CPU_RST),boot:0xb (SPI_FAST_FLASH_BOOT)"
+    },
+    {
+      "utc": "2026-12-11T14:08:10.150368+00:00",
+      "line": "I (46) app_init: ELF file SHA256:  86ea46ab2..."
+    },
+    {
+      "utc": "2026-12-11T14:08:25.484326+00:00",
+      "line": "I (15370) CustomWakeWord: Wake detector ready: model=mn5q8_en language=en rate_hz=16000 chunk_samples=512 threshold=0.20 duration_ms=3000"
+    },
+    {
+      "utc": "2026-12-11T14:08:25.485045+00:00",
+      "line": "I (15370) CustomWakeWord: Wake phrase registration: command_id=1 phrase=hello aiva phonemes=hcLb Vc add=ESP_OK supported=yes"
+    },
+    {
+      "utc": "2026-12-11T14:08:25.485516+00:00",
+      "line": "I (15370) CustomWakeWord: MultiNet command list updated: commands=1 command_id=1 phrase=hello aiva"
+    },
+    {
+      "utc": "2026-12-11T14:12:21.972167+00:00",
+      "line": "Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled."
+    },
+    {
+      "utc": "2026-12-11T14:12:21.973320+00:00",
+      "line": "Backtrace: 0x4003713f:0x3fcdf0c0 0x421d42b2:0x3fcdf0e0 0x421d45cb:0x3fcdf140 0x421d4f35:0x3fcdf190"
+    },
+    {
+      "utc": "2026-12-11T14:12:21.973910+00:00",
+      "line": "ELF file SHA256: 86ea46ab2"
+    },
+    {
+      "utc": "2026-12-11T14:12:21.974482+00:00",
+      "line": "rst:0xc (RTC_SW_CPU_RST),boot:0xb (SPI_FAST_FLASH_BOOT)"
+    },
+    {
+      "utc": "2026-12-11T14:12:21.976186+00:00",
+      "line": "I (46) app_init: ELF file SHA256:  86ea46ab2..."
+    },
+    {
+      "utc": "2026-12-11T14:12:37.313957+00:00",
+      "line": "I (15290) CustomWakeWord: Wake detector ready: model=mn5q8_en language=en rate_hz=16000 chunk_samples=512 threshold=0.20 duration_ms=3000"
+    },
+    {
+      "utc": "2026-12-11T14:12:37.314685+00:00",
+      "line": "I (15300) CustomWakeWord: Wake phrase registration: command_id=1 phrase=hello aiva phonemes=hcLb Vc add=ESP_OK supported=yes"
+    },
+    {
+      "utc": "2026-12-11T14:12:37.315244+00:00",
+      "line": "I (15300) CustomWakeWord: MultiNet command list updated: commands=1 command_id=1 phrase=hello aiva"
+    },
+    {
+      "utc": "2026-12-11T14:29:23.570960+00:00",
+      "line": "Guru Meditation Error: Core  0 panic'ed (IllegalInstruction). Exception was unhandled."
+    },
+    {
+      "utc": "2026-12-11T14:29:23.572494+00:00",
+      "line": "Backtrace: 0x4003b1de:0x3fcdf0a0 0x421d519a:0x3fcdf0c0 0x4003b0d5:0x3fcdf0e0 0x421d5641:0x3fcdf100 0x421d6acb:0x3fcdf130 0x421d6b99:0x3fcdf160 0x421d4f75:0x3fcdf190"
+    },
+    {
+      "utc": "2026-12-11T14:29:23.573612+00:00",
+      "line": "ELF file SHA256: 86ea46ab2"
+    },
+    {
+      "utc": "2026-12-11T14:29:23.574406+00:00",
+      "line": "rst:0xc (RTC_SW_CPU_RST),boot:0xb (SPI_FAST_FLASH_BOOT)"
+    },
+    {
+      "utc": "2026-12-11T14:29:23.576530+00:00",
+      "line": "I (46) app_init: ELF file SHA256:  86ea46ab2..."
+    },
+    {
+      "utc": "2026-12-11T14:29:39.302994+00:00",
+      "line": "I (15880) CustomWakeWord: Wake detector ready: model=mn5q8_en language=en rate_hz=16000 chunk_samples=512 threshold=0.20 duration_ms=3000"
+    },
+    {
+      "utc": "2026-12-11T14:29:39.303604+00:00",
+      "line": "I (15890) CustomWakeWord: Wake phrase registration: command_id=1 phrase=hello aiva phonemes=hcLb Vc add=ESP_OK supported=yes"
+    },
+    {
+      "utc": "2026-12-11T14:29:39.304041+00:00",
+      "line": "I (15890) CustomWakeWord: MultiNet command list updated: commands=1 command_id=1 phrase=hello aiva"
+    },
+    {
+      "utc": "2026-12-11T14:31:02.984548+00:00",
+      "line": "Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled."
+    },
+    {
+      "utc": "2026-12-11T14:31:02.986045+00:00",
+      "line": "Backtrace: 0x4003713f:0x3fcdf0c0 0x421d42b2:0x3fcdf0e0 0x421d45cb:0x3fcdf140 0x421d4f35:0x3fcdf190"
+    },
+    {
+      "utc": "2026-12-11T14:31:02.986688+00:00",
+      "line": "ELF file SHA256: 86ea46ab2"
+    },
+    {
+      "utc": "2026-12-11T14:31:02.987376+00:00",
+      "line": "rst:0xc (RTC_SW_CPU_RST),boot:0xb (SPI_FAST_FLASH_BOOT)"
+    },
+    {
+      "utc": "2026-12-11T14:31:02.989217+00:00",
+      "line": "I (46) app_init: ELF file SHA256:  86ea46ab2..."
+    },
+    {
+      "utc": "2026-12-11T14:31:18.329426+00:00",
+      "line": "I (15360) CustomWakeWord: Wake detector ready: model=mn5q8_en language=en rate_hz=16000 chunk_samples=512 threshold=0.20 duration_ms=3000"
+    },
+    {
+      "utc": "2026-12-11T14:31:18.330383+00:00",
+      "line": "I (15360) CustomWakeWord: Wake phrase registration: command_id=1 phrase=hello aiva phonemes=hcLb Vc add=ESP_OK supported=yes"
+    },
+    {
+      "utc": "2026-12-11T14:31:18.330972+00:00",
+      "line": "I (15370) CustomWakeWord: MultiNet command list updated: commands=1 command_id=1 phrase=hello aiva"
+    },
+    {
+      "utc": "2026-12-11T14:34:35.949392+00:00",
+      "line": "Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled."
+    },
+    {
+      "utc": "2026-12-11T14:34:35.950760+00:00",
+      "line": "Backtrace: 0x4003d771:0x3fcdf120 0x421d45f9:0x3fcdf140 0x421d4f35:0x3fcdf190"
+    },
+    {
+      "utc": "2026-12-11T14:34:35.951460+00:00",
+      "line": "ELF file SHA256: 86ea46ab2"
+    },
+    {
+      "utc": "2026-12-11T14:34:35.952262+00:00",
+      "line": "rst:0xc (RTC_SW_CPU_RST),boot:0xb (SPI_FAST_FLASH_BOOT)"
+    },
+    {
+      "utc": "2026-12-11T14:34:35.954039+00:00",
+      "line": "I (46) app_init: ELF file SHA256:  86ea46ab2..."
+    },
+    {
+      "utc": "2026-12-11T14:34:51.704358+00:00",
+      "line": "I (15900) CustomWakeWord: Wake detector ready: model=mn5q8_en language=en rate_hz=16000 chunk_samples=512 threshold=0.20 duration_ms=3000"
+    },
+    {
+      "utc": "2026-12-11T14:34:51.705002+00:00",
+      "line": "I (15900) CustomWakeWord: Wake phrase registration: command_id=1 phrase=hello aiva phonemes=hcLb Vc add=ESP_OK supported=yes"
+    },
+    {
+      "utc": "2026-12-11T14:34:51.705510+00:00",
+      "line": "I (15910) CustomWakeWord: MultiNet command list updated: commands=1 command_id=1 phrase=hello aiva"
+    },
+    {
+      "utc": "2026-12-11T14:40:38.793201+00:00",
+      "line": "Guru Meditation Error: Core  0 panic'ed (IllegalInstruction). Exception was unhandled."
+    },
+    {
+      "utc": "2026-12-11T14:40:38.794325+00:00",
+      "line": "Backtrace: 0x4003a18d:0x3fcdf0c0 0x421d42b2:0x3fcdf0e0 0x421d45cb:0x3fcdf140 0x421d4f35:0x3fcdf190"
+    },
+    {
+      "utc": "2026-12-11T14:40:38.795066+00:00",
+      "line": "ELF file SHA256: 86ea46ab2"
+    },
+    {
+      "utc": "2026-12-11T14:40:38.795844+00:00",
+      "line": "rst:0xc (RTC_SW_CPU_RST),boot:0xb (SPI_FAST_FLASH_BOOT)"
+    },
+    {
+      "utc": "2026-12-11T14:40:38.797915+00:00",
+      "line": "I (46) app_init: ELF file SHA256:  86ea46ab2..."
+    },
+    {
+      "utc": "2026-12-11T14:40:54.145281+00:00",
+      "line": "I (15420) CustomWakeWord: Wake detector ready: model=mn5q8_en language=en rate_hz=16000 chunk_samples=512 threshold=0.20 duration_ms=3000"
+    },
+    {
+      "utc": "2026-12-11T14:40:54.145962+00:00",
+      "line": "I (15430) CustomWakeWord: Wake phrase registration: command_id=1 phrase=hello aiva phonemes=hcLb Vc add=ESP_OK supported=yes"
+    },
+    {
+      "utc": "2026-12-11T14:40:54.146427+00:00",
+      "line": "I (15430) CustomWakeWord: MultiNet command list updated: commands=1 command_id=1 phrase=hello aiva"
+    },
+    {
+      "utc": "2026-12-11T14:43:23.531125+00:00",
+      "line": "Guru Meditation Error: Core  0 panic'ed (LoadProhibited). Exception was unhandled."
+    },
+    {
+      "utc": "2026-12-11T14:43:23.532763+00:00",
+      "line": "Backtrace: 0x4003713f:0x3fcdf070 0x42150ad3:0x3fcdf090 0x42150b25:0x3fcdf0d0 0x4216c383:0x3fcdf0f0 0x4216c9b6:0x3fcdf110 0x4216ce3f:0x3fcdf130 0x42174fde:0x3fcdf150 0x421d83c2:0x3fcdf170 0x421d4f06:0x3fcdf190"
+    },
+    {
+      "utc": "2026-12-11T14:43:23.533393+00:00",
+      "line": "ELF file SHA256: 86ea46ab2"
+    },
+    {
+      "utc": "2026-12-11T14:43:23.534007+00:00",
+      "line": "rst:0xc (RTC_SW_CPU_RST),boot:0xb (SPI_FAST_FLASH_BOOT)"
+    },
+    {
+      "utc": "2026-12-11T14:43:23.536103+00:00",
+      "line": "I (46) app_init: ELF file SHA256:  86ea46ab2..."
+    },
+    {
+      "utc": "2026-12-11T14:43:39.077771+00:00",
+      "line": "I (15620) CustomWakeWord: Wake detector ready: model=mn5q8_en language=en rate_hz=16000 chunk_samples=512 threshold=0.20 duration_ms=3000"
+    },
+    {
+      "utc": "2026-12-11T14:43:39.078591+00:00",
+      "line": "I (15630) CustomWakeWord: Wake phrase registration: command_id=1 phrase=hello aiva phonemes=hcLb Vc add=ESP_OK supported=yes"
+    },
+    {
+      "utc": "2026-12-11T14:43:39.079220+00:00",
+      "line": "I (15630) CustomWakeWord: MultiNet command list updated: commands=1 command_id=1 phrase=hello aiva"
+    }
+  ]
+}

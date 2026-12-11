@@ -1,0 +1,65 @@
+--- before/app/personal_assistant/planning_semantic.py
++++ after/app/personal_assistant/planning_semantic.py
+@@ -25,7 +25,7 @@
+ 
+ PlanningType = Literal['daily', 'weekly', 'date_range', 'goal', 'deadline', 'free_time']
+ _NUMBERS = dict(zip(('một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín', 'mười'), range(1, 11)))
+-_CLOCK = re.compile(r'\b([01]?\d|2[0-3])(?::([0-5]\d)|\s*(?:giờ|h)(?:\s*([0-5]\d)\s*(?:phút)?)?)(?:\s*(sáng|trưa|chiều|tối))?\b', re.I)
++_CLOCK = re.compile(r'\b([01]?\d|2[0-3])(?::([0-5]\d)|\s*(?:giờ|h|g)(?:\s*([0-5]\d)\s*(?:phút)?)?)(?:\s*(sáng|trưa|chiều|tối|đêm))?\b', re.I)
+ 
+ 
+ class _WindowEvidence(StrictModel):
+@@ -89,7 +89,8 @@
+                               transcript, re.IGNORECASE)):
+         return 'planning_patch_compact'
+     return 'planning_patch'
+-_NAMED_PERIOD = re.compile(r'\b(?:(?:\d+|'+'|'.join(_NUMBERS)+r')\s+)?(?:tuần|tháng)\s+(?:này|sau|tới)\b', re.I)
++_RELATIVE_PERIOD = re.compile(r'\b(?:trong|vòng)\s+(\d+|'+'|'.join(_NUMBERS)+r')\s+(ngày|tuần|tháng)(?:\s+tới)?\b', re.I)
++_NAMED_PERIOD = re.compile(_RELATIVE_PERIOD.pattern+r'|\b(?:(?:\d+|'+'|'.join(_NUMBERS)+r')\s+)?(?:tuần|tháng)\s+(?:này|sau|tới)\b', re.I)
+ _DEADLINE = re.compile(r'\btrước\s+(?P<day>' + _WEEKDAY.removesuffix(r'\b')
+                        + r'(?:\s+tuần\s+(?:này|sau|tới))?\b)', re.I)
+ _LIMIT = re.compile(r'\b(?:chỉ|trừ|tránh|đừng|không|bắt buộc|sau)\b|\b(?:từ|đến)\s+\d')
+@@ -110,8 +111,12 @@
+         return None
+     hour, colon, minute, period = matches[0].groups()
+     hour = int(hour)
+-    if period in ('chiều', 'tối') and hour < 12:
++    if period in ('tối','đêm') and hour==12:
++        hour=0
++    elif period in ('chiều', 'tối') and hour < 12:
+         hour += 12
++    elif period=='đêm' and hour in (10,11):
++        hour+=12
+     if period == 'trưa' and hour == 1:
+         hour = 13
+     return time(hour, int(colon or minute or 0))
+@@ -158,6 +163,20 @@
+     raw = temporal.raw.casefold()
+     result = absolute_date(raw)
+     day = reference.date()
++    relative=list(_RELATIVE_PERIOD.finditer(raw))
++    if len(relative)>1:
++        raise UnderstandingError('ambiguous_planning_period')
++    if result is None and relative:
++        count=_number(relative[0][1])
++        if count<1:raise UnderstandingError('invalid_planning_period')
++        unit=relative[0][2]
++        if unit=='tháng':
++            shifted=day.year*12+day.month-1+count
++            year,month=divmod(shifted,12);month+=1
++            boundary=date(year,month,min(day.day,monthrange(year,month)[1]))
++        else:
++            boundary=day+timedelta(days=count*(7 if unit=='tuần' else 1))
++        result=((boundary-timedelta(days=1)) if is_end else day).isoformat()
+     if result is None and 'ngày mai' in raw:
+         result = (day + timedelta(days=1)).isoformat()
+     if result is None and 'hôm nay' in raw:
+@@ -332,7 +351,7 @@
+         deadline = _DEADLINE.search(operation.source_text)
+         if entities.deadline is None and deadline:
+             entities.deadline = Temporal(raw=deadline.group('day'))
+-        if len(named) == 1 and details.planning_type in ('weekly', 'date_range') and entities.deadline is None:
++        if len(named) == 1 and entities.deadline is None:
+             span = named[0].group()
+             entities.start = entities.start or Temporal(raw=span)
+             entities.end = entities.end or Temporal(raw=span)

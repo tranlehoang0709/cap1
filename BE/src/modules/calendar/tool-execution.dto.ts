@@ -162,7 +162,7 @@ export class ToolTaskCommitDto {
 
 export class ToolTaskUpdateDto {
   @IsOptional() @IsIn(['LOW','MEDIUM','HIGH']) priority?: 'LOW'|'MEDIUM'|'HIGH';
-  @IsOptional() @IsIn(['complete','reopen','cancel']) transition?: 'complete'|'reopen'|'cancel';
+  @IsOptional() @IsIn(['complete','not_completed','reopen','cancel']) transition?: 'complete'|'not_completed'|'reopen'|'cancel';
   @IsOptional() @IsIn(['delete']) action?: 'delete';
   @Matches(/^[1-9]\d{0,18}$/) task_id!: string;
   @Matches(/^[0-9a-f]{64}$/) expected_version!: string;

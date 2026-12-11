@@ -1,0 +1,14 @@
+{
+  "Backend": {
+    "http_status": 200
+  },
+  "Gemma": {
+    "http_status": 200
+  },
+  "AI Local": {
+    "http_status": 200
+  },
+  "Frontend": {
+    "http_status": 200
+  }
+}

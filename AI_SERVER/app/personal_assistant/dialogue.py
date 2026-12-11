@@ -60,6 +60,7 @@ class RecoveryTurn(DialogueTurn):
     kind: Literal['continue', 'supplement', 'correct', 'confirm', 'confirm_conflict', 'reject',
                   'cancel', 'decline_option', 'new', 'query', 'chat', 'clarify', 'explain']
     conflict_evidence: str | None = Field(default=None, min_length=1, max_length=500)
+    detail: Literal['proposal', 'conflicts', 'availability'] = 'proposal'
     feature: Feature | None = None
     action: Action | None = None
     source_text: str | None = Field(default=None, min_length=1, max_length=16000)
@@ -581,9 +582,6 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
         terminal = pending is not None and pending.status == 'CANCELLED'
         if terminal and classify_confirmation(content) != ConfirmationKind.OTHER:
             return pending
-        if pending and not terminal and pending.turns >= self.max_turns:
-            from app.models.llm import LLMError, LLMErrorCode
-            raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
         turn = None
         resolved_pending = False
         if pending and not terminal:
@@ -637,7 +635,12 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                         state.questions = [re.sub(r'^Phạm vi: [^;]+; ', '', question) for question in wf.questions]
                         state.status = 'AWAITING_CONFIRMATION'
                         return state
-                turn = await self.resolve(content, pending, key, context, history=history)
+                native_patch=getattr(context,'native_pending_patch',None)
+                if (native_patch and native_patch[0]=='memory' and native_patch[2]()
+                        and native_patch[1].kind in ('correct','supplement')):
+                    turn=native_patch[1]
+                else:
+                    turn = await self.resolve(content, pending, key, context, history=history)
                 if turn is None:
                     return pending.model_copy(update={
                         'questions': ['Tôi chưa đọc đủ phần thay đổi. Bạn hãy nói rõ một phần mỗi lượt nhé.'],
@@ -781,6 +784,11 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                 target.source_text = content if target.feature == 'PA-04' and 'content' in patch else raw
                 if target.feature == 'PA-04' and getattr(target, 'memory', None) and 'content' in patch:
                     target.memory.issues = []
+                    # These are derived validation results for the old missing
+                    # content. Recompute them from the merged data below;
+                    # retaining them keeps a valid supplement permanently stuck.
+                    target.missing_fields = []
+                    target.questions = []
                 target.confirmation_prompt = None
                 # Old relative dates are already anchored; only this turn's patch was resolved above.
                 candidate = guard(interpretation, raw, state.analysis.reference_time, timezone,

@@ -1,0 +1,15 @@
+{
+  "level": "REAL_GEMMA_WORKFLOW_AUTHENTICATED_BACKEND; NOT PHYSICAL DEVICE E2E",
+  "saved_data_mutation": false,
+  "turns": [],
+  "auth": {
+    "owner": "2",
+    "device": "3",
+    "session": "ee5d3d816bf2442f9c342a90c829e28c",
+    "credential_changed": false
+  },
+  "proposal": {
+    "response": "Chưa đủ thông tin để xác định lịch cần xóa. Bạn hãy nêu rõ tên hoạt động hoặc thời gian của lịch.",
+    "snapshot": null
+  }
+}

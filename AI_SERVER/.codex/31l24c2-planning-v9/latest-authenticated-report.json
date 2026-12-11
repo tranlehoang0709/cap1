@@ -1,0 +1,109 @@
+{
+  "status": "AUTH_PASS_PLANNING_NOT_COMPLETE",
+  "auth": {
+    "owner": "2",
+    "device": "3",
+    "session": "7459c6fdf923485183c5fb261238ac8b",
+    "source": "approved current-device NVS",
+    "credential_changed": "[REDACTED]"
+  },
+  "runtime": {
+    "port": 8002,
+    "pid": 6324,
+    "source": "E:/learn/AI_Project/cap1; tichhopv9",
+    "reloaded": true
+  },
+  "credentials": {
+    "source": "approved read-only current device NVS",
+    "reissued": false,
+    "changed": false,
+    "secrets_in_report": false
+  },
+  "cases": [
+    {
+      "id": "FULL",
+      "input": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 45,
+            "goal": "luyện giao tiếp tiếng Anh",
+            "period_text": "từ ngày 18/01/2027 đến ngày 22/01/2027",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "session_count": 3,
+            "target_query": "PA06"
+          }
+        }
+      ],
+      "reply": "luyện giao tiếp tiếng Anh · Bản dự thảo 1 · 3/3 buổi\n18/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\n19/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\n20/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+      "error": null,
+      "ttft_ms": 613.53,
+      "total_ms": 2804.52
+    },
+    {
+      "id": "MULTI-1",
+      "input": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "goal": "luyện đọc sách",
+            "query": "PA06 kiểm chứng 10-12 B",
+            "target_query": "PA06"
+          }
+        }
+      ],
+      "reply": "Kế hoạch bắt đầu ngày nào? Kế hoạch kết thúc ngày nào? Bạn thường đi ngủ lúc mấy giờ? Bạn muốn tổng cộng bao nhiêu buổi hoặc bao nhiêu buổi mỗi tuần?",
+      "error": null,
+      "ttft_ms": 304.94,
+      "total_ms": 1066.1
+    },
+    {
+      "id": "MULTI-2",
+      "input": "Kế hoạch này có 2 buổi, mỗi buổi 30 phút, chỉ buổi sáng, từ ngày 25/01/2027 đến ngày 29/01/2027.",
+      "calls": null,
+      "reply": null,
+      "error": "LLMError: context_limit",
+      "ttft_ms": null,
+      "total_ms": 172.65
+    }
+  ],
+  "execution": {
+    "confirmed": false,
+    "mutation": false,
+    "plan_ids": [],
+    "task_ids": [],
+    "event_ids": []
+  },
+  "tests": {
+    "passed": 139,
+    "failed": 2,
+    "new_tests_passed": 10,
+    "two_fail_analysis": {
+      "invented_duration": {
+        "operations": 0,
+        "patch": null
+      },
+      "invented_frequency": {
+        "total": 3,
+        "weekly": null
+      },
+      "existing_tests": "2 FAIL: expect exception; V9 drops these unsupported values. This inspection performs no Backend mutation."
+    }
+  },
+  "production_diff": {
+    "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "added": 44,
+    "deleted": 5
+  },
+  "remaining": [
+    "FULL: native arguments truncate supplied plan name to PA06; confirmation intentionally withheld.",
+    "MULTI: real draft exists, but supplementary turn fails LLMError context_limit; existing draft unchanged."
+  ],
+  "evidence": "authenticated-run.json; raw live request/SSE; readback.sql; sql-readback.json"
+}

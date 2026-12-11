@@ -1,0 +1,4651 @@
+{
+  "milestone": "31L.24C.10",
+  "source": "cap1/tichhopv9 @ 32e0f084 + preserved local fixes",
+  "results": {
+    "unfinished_completed_plan88": "PASS_NATIVE_INTEGRATION: 0 unfinished; task_unfinished_query query alias retained",
+    "unfinished_active_plan86": "PASS_NATIVE_INTEGRATION: exactly 10 unfinished owned plan sessions",
+    "progress_plan88": "PASS_NATIVE_INTEGRATION: 3/3 completed, 100 percent",
+    "deadline_timezone": "PASS_TEST + PASS_NATIVE_INTEGRATION: task due_at is converted to Asia/Ho_Chi_Minh; plan deadline is local end_date 2026-12-19 (exclusive UTC bound 2026-12-19T17:00Z)",
+    "two_baseline_failures": "FIXED; original test assertions unchanged",
+    "binary_session_result": "No fractional completion storage added. Existing Backend completion writes 100; unfinished remains unfinished. No partial result mutation performed.",
+    "task_plan_sync": "VERIFIED READ_ONLY: tasks355-357 completed, plan88 completed; completeTask invokes syncPlanCompletionStatus in same transaction",
+    "calendar_sync": "PARTIAL: linked events672-674 remain scheduled; current completeTask/markTaskCompleted do not update Calendar. No new business rule or changes to protected data.",
+    "safety": "156 PASS, 3 expected strict XFAIL. Free-text unsupported success/no-memory claims and assistant-history-as-receipt remain unresolved; not declared globally safe."
+  },
+  "baseline_failure_causes": {
+    "pending": "catch swallowed invalid Planning patch; now rethrows when no verified patch survives",
+    "frequency": "mapping silently dropped ungrounded sessions_per_week; now rejects it rather than accepting unsupported data"
+  },
+  "protected_plans": "84-88 unchanged",
+  "read_only_sql_checks": {
+    "plans": true,
+    "tasks": true,
+    "events": true,
+    "receipts": true,
+    "reminders": true,
+    "deliveries": true
+  },
+  "schema_tables": 37,
+  "changes": [
+    {
+      "file": "AI_SERVER\\app\\personal_assistant\\tool_registry.py",
+      "added": 4,
+      "removed": 2,
+      "sha256": "4cfaa6575a6f052588219a7e20fd8ced4963d539db16994777cbfb3859dc9561",
+      "functions": [
+        {
+          "name": "native_pending_turn",
+          "line": 408
+        },
+        {
+          "name": "native_tool_analysis",
+          "line": 541
+        }
+      ]
+    },
+    {
+      "file": "AI_SERVER\\app\\services\\calendar_voice.py",
+      "added": 30,
+      "removed": 5,
+      "sha256": "14b98fb03d79ab085e824b3aed1f4ab6354cf708b3c337fd220fd2e002ecf073",
+      "functions": [
+        {
+          "name": "_task_details",
+          "line": 2836
+        },
+        {
+          "name": "query_unfinished_tasks",
+          "line": 4706
+        }
+      ]
+    }
+  ],
+  "new_tests": {
+    "file": "AI_SERVER\\tests\\test_planning_finalize_31l24c10.py",
+    "added_lines": 40,
+    "count": 2
+  },
+  "runtime": {
+    "reload": "run.bat _local; only AI process tree restarted",
+    "ai_pid": 9940,
+    "ai_port": 8002,
+    "readiness": "READY",
+    "backend_pid": 11060,
+    "backend_port": 3000,
+    "gemma_pid": 11488,
+    "gemma_port": 8001,
+    "gateway_pid": 3812,
+    "gateway_port": 8081,
+    "new_session_ref": "4efc3173e3b0c735",
+    "handshake_utc": "2026-12-10T10:13:05.317845+00:00",
+    "voice_admission": "enabled; notify_origin_valid=true; ready",
+    "source_evidence": "pa01.trace.startup pid9940 reports cap1 AI_SERVER app source paths. Launch uses cap1 .venv and scripts/run_local.py; source hashes recorded above."
+  },
+  "acceptance_level": "Real Gemma Required -> validator -> workflow -> authenticated Backend -> official MySQL reads. No device voice utterance in this milestone, no mutation, not new Xiaozhi E2E.",
+  "turns": [
+    {
+      "id": "COMPLETED-PLAN-UNFINISHED",
+      "input": "Kế hoạch luyện nói tiếng Đức còn những buổi nào chưa hoàn thành?",
+      "calls": [
+        {
+          "name": "task_unfinished_query",
+          "arguments": {
+            "query": "Kế hoạch luyện nói tiếng Đức"
+          }
+        }
+      ],
+      "reply": "Không tìm thấy công việc chưa hoàn thành nào thuộc \"Kế hoạch luyện nói tiếng Đức\".",
+      "path": "REQUIRED_NATIVE",
+      "total_ms": 2441.73,
+      "ttft_ms": 645.17,
+      "inference_count": 1,
+      "adapter_receipts": [
+        {
+          "tool": "task.unfinished_query",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "receipt": {
+            "execution_id": "pa-task-op197383588423624341597029259396467710455",
+            "tool_id": "task.unfinished_query",
+            "operation_id": "op197383588423624341597029259396467710455"
+          },
+          "data": {
+            "items": [
+              {
+                "id": "336",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "342",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-10T14:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "343",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-11T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "337",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "344",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-14T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "338",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-14T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "345",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-15T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "339",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-15T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "346",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-21T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "340",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-21T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "347",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-22T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "341",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-22T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "348",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-28T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "349",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-29T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "328",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-01T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "329",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-02T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "350",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-04T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "330",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-04T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "351",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-05T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "331",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-05T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "332",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-11T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "333",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-12T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "325",
+                "title": "luyện giao tiếp tiếng Anh",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-18T07:45:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "334",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-18T09:15:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "326",
+                "title": "luyện giao tiếp tiếng Anh",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-19T07:45:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "327",
+                "title": "luyện giao tiếp tiếng Anh",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-20T07:45:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "335",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-25T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "21",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "25",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "32",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "42",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "46",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "50",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "54",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "58",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "62",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "22",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "26",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "33",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "43",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "47",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "51",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "55",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "59",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "63",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "23",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "27",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "34",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "44",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "48",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "52",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "56",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "60",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "64",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "24",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "28",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "35",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "45",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "49",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "53",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "57",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "61",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "65",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "29",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "36",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "39",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "30",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "37",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "40",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "31",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "38",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "41",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "324",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-08-12T13:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "317",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-08-12T14:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "318",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-08-13T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "319",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-08-18T12:00:00.000Z",
+                "progress_percent": 0
+              }
+            ],
+            "summary": "Bạn còn 76 công việc chưa hoàn thành: học TOEIC, học tiếng Nhật, học tiếng Nhật, học TOEIC, học tiếng Nhật.",
+            "missed_plans": []
+          }
+        },
+        {
+          "tool": "plan.query",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "receipt": {
+            "execution_id": "schedule-op149762184674869607940508491798406458012",
+            "tool_id": "plan.query",
+            "operation_id": "op149762184674869607940508491798406458012"
+          },
+          "data": {
+            "plans": [
+              {
+                "id": "88",
+                "user_id": "2",
+                "title": "luyện nói tiếng Đức",
+                "description": null,
+                "goal": "luyện nói tiếng Đức",
+                "status": "completed",
+                "total_sessions": 3,
+                "completed_sessions": 3,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 0,
+                "progress_percent": 100,
+                "start_date": "2026-12-11",
+                "end_date": "2026-12-19",
+                "created_at": "2026-12-10T09:55:13.000Z",
+                "updated_at": "2026-12-10T09:56:05.000Z",
+                "sessions": [
+                  {
+                    "id": "355",
+                    "task_id": "355",
+                    "session_number": 1,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:55:28.000Z",
+                    "updated_at": "2026-12-10T09:55:28.000Z",
+                    "due_at": "2026-12-11T01:00:00.000Z",
+                    "event_id": "672",
+                    "starts_at": "2026-12-11T00:30:00.000Z",
+                    "ends_at": "2026-12-11T01:00:00.000Z"
+                  },
+                  {
+                    "id": "356",
+                    "task_id": "356",
+                    "session_number": 2,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:55:53.000Z",
+                    "updated_at": "2026-12-10T09:55:53.000Z",
+                    "due_at": "2026-12-12T00:00:00.000Z",
+                    "event_id": "673",
+                    "starts_at": "2026-12-11T23:30:00.000Z",
+                    "ends_at": "2026-12-12T00:00:00.000Z"
+                  },
+                  {
+                    "id": "357",
+                    "task_id": "357",
+                    "session_number": 3,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:56:05.000Z",
+                    "updated_at": "2026-12-10T09:56:05.000Z",
+                    "due_at": "2026-12-14T01:00:00.000Z",
+                    "event_id": "674",
+                    "starts_at": "2026-12-14T00:30:00.000Z",
+                    "ends_at": "2026-12-14T01:00:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "87",
+                "user_id": "2",
+                "title": "luyện nghe tiếng Hàn",
+                "description": null,
+                "goal": "luyện nghe tiếng Hàn",
+                "status": "completed",
+                "total_sessions": 3,
+                "completed_sessions": 3,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 0,
+                "progress_percent": 100,
+                "start_date": "2026-12-11",
+                "end_date": "2026-12-19",
+                "created_at": "2026-12-10T09:39:31.000Z",
+                "updated_at": "2026-12-10T09:42:38.000Z",
+                "sessions": [
+                  {
+                    "id": "352",
+                    "task_id": "352",
+                    "session_number": 1,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:24.000Z",
+                    "updated_at": "2026-12-10T09:42:24.000Z",
+                    "due_at": "2026-12-11T00:30:00.000Z",
+                    "event_id": "669",
+                    "starts_at": "2026-12-11T00:00:00.000Z",
+                    "ends_at": "2026-12-11T00:30:00.000Z"
+                  },
+                  {
+                    "id": "353",
+                    "task_id": "353",
+                    "session_number": 2,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:34.000Z",
+                    "updated_at": "2026-12-10T09:42:34.000Z",
+                    "due_at": "2026-12-11T23:30:00.000Z",
+                    "event_id": "670",
+                    "starts_at": "2026-12-11T23:00:00.000Z",
+                    "ends_at": "2026-12-11T23:30:00.000Z"
+                  },
+                  {
+                    "id": "354",
+                    "task_id": "354",
+                    "session_number": 3,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:38.000Z",
+                    "updated_at": "2026-12-10T09:42:38.000Z",
+                    "due_at": "2026-12-14T00:30:00.000Z",
+                    "event_id": "671",
+                    "starts_at": "2026-12-14T00:00:00.000Z",
+                    "ends_at": "2026-12-14T00:30:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "86",
+                "user_id": "2",
+                "title": "học tiếng Nhật",
+                "description": null,
+                "goal": "học tiếng Nhật",
+                "status": "active",
+                "total_sessions": 10,
+                "completed_sessions": 0,
+                "remaining_sessions": 10,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2026-12-10",
+                "end_date": "2027-01-09",
+                "created_at": "2026-12-10T09:18:45.000Z",
+                "updated_at": "2026-12-10T09:18:45.000Z",
+                "sessions": [
+                  {
+                    "id": "342",
+                    "task_id": "342",
+                    "session_number": 1,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-10T14:00:00.000Z",
+                    "event_id": "659",
+                    "starts_at": "2026-12-10T13:00:00.000Z",
+                    "ends_at": "2026-12-10T14:00:00.000Z"
+                  },
+                  {
+                    "id": "343",
+                    "task_id": "343",
+                    "session_number": 2,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-11T00:00:00.000Z",
+                    "event_id": "660",
+                    "starts_at": "2026-12-10T23:00:00.000Z",
+                    "ends_at": "2026-12-11T00:00:00.000Z"
+                  },
+                  {
+                    "id": "344",
+                    "task_id": "344",
+                    "session_number": 3,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-14T00:00:00.000Z",
+                    "event_id": "661",
+                    "starts_at": "2026-12-13T23:00:00.000Z",
+                    "ends_at": "2026-12-14T00:00:00.000Z"
+                  },
+                  {
+                    "id": "345",
+                    "task_id": "345",
+                    "session_number": 4,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-15T00:00:00.000Z",
+                    "event_id": "662",
+                    "starts_at": "2026-12-14T23:00:00.000Z",
+                    "ends_at": "2026-12-15T00:00:00.000Z"
+                  },
+                  {
+                    "id": "346",
+                    "task_id": "346",
+                    "session_number": 5,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-21T00:00:00.000Z",
+                    "event_id": "663",
+                    "starts_at": "2026-12-20T23:00:00.000Z",
+                    "ends_at": "2026-12-21T00:00:00.000Z"
+                  },
+                  {
+                    "id": "347",
+                    "task_id": "347",
+                    "session_number": 6,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-22T00:00:00.000Z",
+                    "event_id": "664",
+                    "starts_at": "2026-12-21T23:00:00.000Z",
+                    "ends_at": "2026-12-22T00:00:00.000Z"
+                  },
+                  {
+                    "id": "348",
+                    "task_id": "348",
+                    "session_number": 7,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-28T00:00:00.000Z",
+                    "event_id": "665",
+                    "starts_at": "2026-12-27T23:00:00.000Z",
+                    "ends_at": "2026-12-28T00:00:00.000Z"
+                  },
+                  {
+                    "id": "349",
+                    "task_id": "349",
+                    "session_number": 8,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-29T00:00:00.000Z",
+                    "event_id": "666",
+                    "starts_at": "2026-12-28T23:00:00.000Z",
+                    "ends_at": "2026-12-29T00:00:00.000Z"
+                  },
+                  {
+                    "id": "350",
+                    "task_id": "350",
+                    "session_number": 9,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2027-01-04T00:00:00.000Z",
+                    "event_id": "667",
+                    "starts_at": "2027-01-03T23:00:00.000Z",
+                    "ends_at": "2027-01-04T00:00:00.000Z"
+                  },
+                  {
+                    "id": "351",
+                    "task_id": "351",
+                    "session_number": 10,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2027-01-05T00:00:00.000Z",
+                    "event_id": "668",
+                    "starts_at": "2027-01-04T23:00:00.000Z",
+                    "ends_at": "2027-01-05T00:00:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "85",
+                "user_id": "2",
+                "title": "học TOEIC",
+                "description": null,
+                "goal": "học TOEIC",
+                "status": "active",
+                "total_sessions": 6,
+                "completed_sessions": 0,
+                "remaining_sessions": 6,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-23",
+                "created_at": "2026-12-10T05:24:07.000Z",
+                "updated_at": "2026-12-10T05:24:07.000Z",
+                "sessions": [
+                  {
+                    "id": "336",
+                    "task_id": "336",
+                    "session_number": 1,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-10T12:00:00.000Z",
+                    "event_id": "653",
+                    "starts_at": "2026-12-10T11:00:00.000Z",
+                    "ends_at": "2026-12-10T12:00:00.000Z"
+                  },
+                  {
+                    "id": "337",
+                    "task_id": "337",
+                    "session_number": 2,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-11T12:00:00.000Z",
+                    "event_id": "654",
+                    "starts_at": "2026-12-11T11:00:00.000Z",
+                    "ends_at": "2026-12-11T12:00:00.000Z"
+                  },
+                  {
+                    "id": "338",
+                    "task_id": "338",
+                    "session_number": 3,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-14T12:00:00.000Z",
+                    "event_id": "655",
+                    "starts_at": "2026-12-14T11:00:00.000Z",
+                    "ends_at": "2026-12-14T12:00:00.000Z"
+                  },
+                  {
+                    "id": "339",
+                    "task_id": "339",
+                    "session_number": 4,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-15T12:00:00.000Z",
+                    "event_id": "656",
+                    "starts_at": "2026-12-15T11:00:00.000Z",
+                    "ends_at": "2026-12-15T12:00:00.000Z"
+                  },
+                  {
+                    "id": "340",
+                    "task_id": "340",
+                    "session_number": 5,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-21T12:00:00.000Z",
+                    "event_id": "657",
+                    "starts_at": "2026-12-21T11:00:00.000Z",
+                    "ends_at": "2026-12-21T12:00:00.000Z"
+                  },
+                  {
+                    "id": "341",
+                    "task_id": "341",
+                    "session_number": 6,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-22T12:00:00.000Z",
+                    "event_id": "658",
+                    "starts_at": "2026-12-22T11:00:00.000Z",
+                    "ends_at": "2026-12-22T12:00:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "84",
+                "user_id": "2",
+                "title": "học Python",
+                "description": null,
+                "goal": "học Python",
+                "status": "active",
+                "total_sessions": 8,
+                "completed_sessions": 0,
+                "remaining_sessions": 8,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-01-01",
+                "end_date": "2027-01-31",
+                "created_at": "2026-12-10T05:22:13.000Z",
+                "updated_at": "2026-12-10T05:22:13.000Z",
+                "sessions": [
+                  {
+                    "id": "328",
+                    "task_id": "328",
+                    "session_number": 1,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-01T08:30:00.000Z",
+                    "event_id": "645",
+                    "starts_at": "2027-01-01T07:00:00.000Z",
+                    "ends_at": "2027-01-01T08:30:00.000Z"
+                  },
+                  {
+                    "id": "329",
+                    "task_id": "329",
+                    "session_number": 2,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-02T08:30:00.000Z",
+                    "event_id": "646",
+                    "starts_at": "2027-01-02T07:00:00.000Z",
+                    "ends_at": "2027-01-02T08:30:00.000Z"
+                  },
+                  {
+                    "id": "330",
+                    "task_id": "330",
+                    "session_number": 3,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-04T08:30:00.000Z",
+                    "event_id": "647",
+                    "starts_at": "2027-01-04T07:00:00.000Z",
+                    "ends_at": "2027-01-04T08:30:00.000Z"
+                  },
+                  {
+                    "id": "331",
+                    "task_id": "331",
+                    "session_number": 4,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-05T08:30:00.000Z",
+                    "event_id": "648",
+                    "starts_at": "2027-01-05T07:00:00.000Z",
+                    "ends_at": "2027-01-05T08:30:00.000Z"
+                  },
+                  {
+                    "id": "332",
+                    "task_id": "332",
+                    "session_number": 5,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-11T08:30:00.000Z",
+                    "event_id": "649",
+                    "starts_at": "2027-01-11T07:00:00.000Z",
+                    "ends_at": "2027-01-11T08:30:00.000Z"
+                  },
+                  {
+                    "id": "333",
+                    "task_id": "333",
+                    "session_number": 6,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-12T08:30:00.000Z",
+                    "event_id": "650",
+                    "starts_at": "2027-01-12T07:00:00.000Z",
+                    "ends_at": "2027-01-12T08:30:00.000Z"
+                  },
+                  {
+                    "id": "334",
+                    "task_id": "334",
+                    "session_number": 7,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-18T09:15:00.000Z",
+                    "event_id": "651",
+                    "starts_at": "2027-01-18T07:45:00.000Z",
+                    "ends_at": "2027-01-18T09:15:00.000Z"
+                  },
+                  {
+                    "id": "335",
+                    "task_id": "335",
+                    "session_number": 8,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-25T08:30:00.000Z",
+                    "event_id": "652",
+                    "starts_at": "2027-01-25T07:00:00.000Z",
+                    "ends_at": "2027-01-25T08:30:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "83",
+                "user_id": "2",
+                "title": "PA06 kiểm chứng 10-12 A",
+                "description": null,
+                "goal": "luyện giao tiếp tiếng Anh",
+                "status": "active",
+                "total_sessions": 3,
+                "completed_sessions": 0,
+                "remaining_sessions": 3,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-01-18",
+                "end_date": "2027-01-22",
+                "created_at": "2026-12-10T05:18:11.000Z",
+                "updated_at": "2026-12-10T05:18:11.000Z",
+                "sessions": [
+                  {
+                    "id": "325",
+                    "task_id": "325",
+                    "session_number": 1,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z",
+                    "due_at": "2027-01-18T07:45:00.000Z",
+                    "event_id": "642",
+                    "starts_at": "2027-01-18T07:00:00.000Z",
+                    "ends_at": "2027-01-18T07:45:00.000Z"
+                  },
+                  {
+                    "id": "326",
+                    "task_id": "326",
+                    "session_number": 2,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z",
+                    "due_at": "2027-01-19T07:45:00.000Z",
+                    "event_id": "643",
+                    "starts_at": "2027-01-19T07:00:00.000Z",
+                    "ends_at": "2027-01-19T07:45:00.000Z"
+                  },
+                  {
+                    "id": "327",
+                    "task_id": "327",
+                    "session_number": 3,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z",
+                    "due_at": "2027-01-20T07:45:00.000Z",
+                    "event_id": "644",
+                    "starts_at": "2027-01-20T07:00:00.000Z",
+                    "ends_at": "2027-01-20T07:45:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "82",
+                "user_id": "2",
+                "title": "viết báo cáo thực tập",
+                "description": null,
+                "goal": "viết báo cáo thực tập",
+                "status": "cancelled",
+                "total_sessions": 3,
+                "completed_sessions": 0,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 3,
+                "progress_percent": 0,
+                "start_date": "2027-09-01",
+                "end_date": "2027-09-20",
+                "created_at": "2026-12-09T09:07:53.000Z",
+                "updated_at": "2026-12-09T09:08:07.000Z",
+                "sessions": [
+                  {
+                    "id": "321",
+                    "task_id": "321",
+                    "session_number": 1,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z",
+                    "due_at": "2027-09-01T00:00:00.000Z"
+                  },
+                  {
+                    "id": "322",
+                    "task_id": "322",
+                    "session_number": 2,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z",
+                    "due_at": "2027-09-06T00:00:00.000Z"
+                  },
+                  {
+                    "id": "323",
+                    "task_id": "323",
+                    "session_number": 3,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z",
+                    "due_at": "2027-09-13T00:00:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "81",
+                "user_id": "2",
+                "title": "ôn thi Google Cloud Architect",
+                "description": null,
+                "goal": "ôn thi chứng chỉ Google Cloud",
+                "status": "active",
+                "total_sessions": 5,
+                "completed_sessions": 0,
+                "remaining_sessions": 4,
+                "cancelled_sessions": 1,
+                "progress_percent": 0,
+                "start_date": "2027-08-12",
+                "end_date": "2027-08-30",
+                "created_at": "2026-12-09T09:07:47.000Z",
+                "updated_at": "2026-12-09T09:08:04.000Z",
+                "sessions": [
+                  {
+                    "id": "317",
+                    "task_id": "317",
+                    "session_number": 1,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:04.000Z",
+                    "due_at": "2027-08-12T14:00:00.000Z",
+                    "event_id": "630",
+                    "starts_at": "2027-08-12T13:00:00.000Z",
+                    "ends_at": "2027-08-12T14:00:00.000Z"
+                  },
+                  {
+                    "id": "318",
+                    "task_id": "318",
+                    "session_number": 2,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:07:59.000Z",
+                    "due_at": "2027-08-13T12:00:00.000Z",
+                    "event_id": "631",
+                    "starts_at": "2027-08-13T11:00:00.000Z",
+                    "ends_at": "2027-08-13T12:00:00.000Z"
+                  },
+                  {
+                    "id": "319",
+                    "task_id": "319",
+                    "session_number": 3,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:07:59.000Z",
+                    "due_at": "2027-08-18T12:00:00.000Z",
+                    "event_id": "632",
+                    "starts_at": "2027-08-18T11:00:00.000Z",
+                    "ends_at": "2027-08-18T12:00:00.000Z"
+                  },
+                  {
+                    "id": "320",
+                    "task_id": "320",
+                    "session_number": 4,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:05.000Z",
+                    "due_at": "2027-08-25T12:00:00.000Z"
+                  },
+                  {
+                    "id": "324",
+                    "task_id": "324",
+                    "session_number": 5,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:02.000Z",
+                    "due_at": "2027-08-12T13:00:00.000Z",
+                    "event_id": "637",
+                    "starts_at": "2027-08-12T12:00:00.000Z",
+                    "ends_at": "2027-08-12T13:00:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "13",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "description": null,
+                "goal": "ôn thi chứng chỉ AWS",
+                "status": "active",
+                "total_sessions": 4,
+                "completed_sessions": 0,
+                "remaining_sessions": 4,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-05-10",
+                "end_date": "2027-05-25",
+                "created_at": "2026-12-09T06:28:23.000Z",
+                "updated_at": "2026-12-09T06:28:23.000Z",
+                "sessions": [
+                  {
+                    "id": "62",
+                    "task_id": "62",
+                    "session_number": 1,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z",
+                    "due_at": "2027-05-10T12:00:00.000Z",
+                    "event_id": "177",
+                    "starts_at": "2027-05-10T11:00:00.000Z",
+                    "ends_at": "2027-05-10T12:00:00.000Z"
+                  },
+                  {
+                    "id": "63",
+                    "task_id": "63",
+                    "session_number": 2,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z",
+                    "due_at": "2027-05-11T12:00:00.000Z",
+                    "event_id": "178",
+                    "starts_at": "2027-05-11T11:00:00.000Z",
+                    "ends_at": "2027-05-11T12:00:00.000Z"
+                  },
+                  {
+                    "id": "64",
+                    "task_id": "64",
+                    "session_number": 3,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z",
+                    "due_at": "2027-05-17T12:00:00.000Z",
+                    "event_id": "179",
+                    "starts_at": "2027-05-17T11:00:00.000Z",
+                    "ends_at": "2027-05-17T12:00:00.000Z"
+                  },
+                  {
+                    "id": "65",
+                    "task_id": "65",
+                    "session_number": 4,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z",
+                    "due_at": "2027-05-24T12:00:00.000Z",
+                    "event_id": "180",
+                    "starts_at": "2027-05-24T11:00:00.000Z",
+                    "ends_at": "2027-05-24T12:00:00.000Z"
+                  }
+                ]
+              }
+            ],
+            "total": 9
+          }
+        }
+      ]
+    },
+    {
+      "id": "ACTIVE-PLAN-UNFINISHED",
+      "input": "Kế hoạch học tiếng Nhật còn những buổi nào chưa hoàn thành?",
+      "calls": [
+        {
+          "name": "task_unfinished_query",
+          "arguments": {
+            "query": "Kế hoạch học tiếng Nhật"
+          }
+        }
+      ],
+      "reply": "Bạn còn 10 công việc chưa hoàn thành: 1. học tiếng Nhật (chưa hoàn thành); 2. học tiếng Nhật (chưa hoàn thành); 3. học tiếng Nhật (chưa hoàn thành); 4. học tiếng Nhật (chưa hoàn thành); 5. học tiếng Nhật (chưa hoàn thành) (và 5 công việc khác).",
+      "path": "REQUIRED_NATIVE",
+      "total_ms": 1950.51,
+      "ttft_ms": 642.56,
+      "inference_count": 1,
+      "adapter_receipts": [
+        {
+          "tool": "task.unfinished_query",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "receipt": {
+            "execution_id": "pa-task-op242305210560673533774459582174270916139",
+            "tool_id": "task.unfinished_query",
+            "operation_id": "op242305210560673533774459582174270916139"
+          },
+          "data": {
+            "items": [
+              {
+                "id": "336",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "342",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-10T14:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "343",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-11T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "337",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "344",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-14T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "338",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-14T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "345",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-15T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "339",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-15T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "346",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-21T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "340",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-21T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "347",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-22T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "341",
+                "title": "học TOEIC",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-22T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "348",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-28T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "349",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2026-12-29T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "328",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-01T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "329",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-02T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "350",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-04T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "330",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-04T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "351",
+                "title": "học tiếng Nhật",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-05T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "331",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-05T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "332",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-11T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "333",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-12T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "325",
+                "title": "luyện giao tiếp tiếng Anh",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-18T07:45:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "334",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-18T09:15:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "326",
+                "title": "luyện giao tiếp tiếng Anh",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-19T07:45:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "327",
+                "title": "luyện giao tiếp tiếng Anh",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-20T07:45:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "335",
+                "title": "học Python",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-01-25T08:30:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "21",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "25",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "32",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "42",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "46",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "50",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "54",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "58",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "62",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-10T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "22",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "26",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "33",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "43",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "47",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "51",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "55",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "59",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "63",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-11T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "23",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "27",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "34",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "44",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "48",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "52",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "56",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "60",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "64",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-17T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "24",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "28",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "35",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "45",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "49",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "53",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "57",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "61",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "65",
+                "title": "ôn thi chứng chỉ AWS",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-05-24T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "29",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "36",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "39",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-01T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "30",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "37",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "40",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-07T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "31",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "38",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "41",
+                "title": "viết báo cáo đồ án tốt nghiệp",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-06-14T00:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "324",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-08-12T13:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "317",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-08-12T14:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "318",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-08-13T12:00:00.000Z",
+                "progress_percent": 0
+              },
+              {
+                "id": "319",
+                "title": "ôn thi chứng chỉ Google Cloud",
+                "status": "pending",
+                "priority": "MEDIUM",
+                "due_at": "2027-08-18T12:00:00.000Z",
+                "progress_percent": 0
+              }
+            ],
+            "summary": "Bạn còn 76 công việc chưa hoàn thành: học TOEIC, học tiếng Nhật, học tiếng Nhật, học TOEIC, học tiếng Nhật.",
+            "missed_plans": []
+          }
+        },
+        {
+          "tool": "plan.query",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "receipt": {
+            "execution_id": "schedule-op57712706078897470287264695724465232922",
+            "tool_id": "plan.query",
+            "operation_id": "op57712706078897470287264695724465232922"
+          },
+          "data": {
+            "plans": [
+              {
+                "id": "88",
+                "user_id": "2",
+                "title": "luyện nói tiếng Đức",
+                "description": null,
+                "goal": "luyện nói tiếng Đức",
+                "status": "completed",
+                "total_sessions": 3,
+                "completed_sessions": 3,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 0,
+                "progress_percent": 100,
+                "start_date": "2026-12-11",
+                "end_date": "2026-12-19",
+                "created_at": "2026-12-10T09:55:13.000Z",
+                "updated_at": "2026-12-10T09:56:05.000Z",
+                "sessions": [
+                  {
+                    "id": "355",
+                    "task_id": "355",
+                    "session_number": 1,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:55:28.000Z",
+                    "updated_at": "2026-12-10T09:55:28.000Z",
+                    "due_at": "2026-12-11T01:00:00.000Z",
+                    "event_id": "672",
+                    "starts_at": "2026-12-11T00:30:00.000Z",
+                    "ends_at": "2026-12-11T01:00:00.000Z"
+                  },
+                  {
+                    "id": "356",
+                    "task_id": "356",
+                    "session_number": 2,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:55:53.000Z",
+                    "updated_at": "2026-12-10T09:55:53.000Z",
+                    "due_at": "2026-12-12T00:00:00.000Z",
+                    "event_id": "673",
+                    "starts_at": "2026-12-11T23:30:00.000Z",
+                    "ends_at": "2026-12-12T00:00:00.000Z"
+                  },
+                  {
+                    "id": "357",
+                    "task_id": "357",
+                    "session_number": 3,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:56:05.000Z",
+                    "updated_at": "2026-12-10T09:56:05.000Z",
+                    "due_at": "2026-12-14T01:00:00.000Z",
+                    "event_id": "674",
+                    "starts_at": "2026-12-14T00:30:00.000Z",
+                    "ends_at": "2026-12-14T01:00:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "87",
+                "user_id": "2",
+                "title": "luyện nghe tiếng Hàn",
+                "description": null,
+                "goal": "luyện nghe tiếng Hàn",
+                "status": "completed",
+                "total_sessions": 3,
+                "completed_sessions": 3,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 0,
+                "progress_percent": 100,
+                "start_date": "2026-12-11",
+                "end_date": "2026-12-19",
+                "created_at": "2026-12-10T09:39:31.000Z",
+                "updated_at": "2026-12-10T09:42:38.000Z",
+                "sessions": [
+                  {
+                    "id": "352",
+                    "task_id": "352",
+                    "session_number": 1,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:24.000Z",
+                    "updated_at": "2026-12-10T09:42:24.000Z",
+                    "due_at": "2026-12-11T00:30:00.000Z",
+                    "event_id": "669",
+                    "starts_at": "2026-12-11T00:00:00.000Z",
+                    "ends_at": "2026-12-11T00:30:00.000Z"
+                  },
+                  {
+                    "id": "353",
+                    "task_id": "353",
+                    "session_number": 2,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:34.000Z",
+                    "updated_at": "2026-12-10T09:42:34.000Z",
+                    "due_at": "2026-12-11T23:30:00.000Z",
+                    "event_id": "670",
+                    "starts_at": "2026-12-11T23:00:00.000Z",
+                    "ends_at": "2026-12-11T23:30:00.000Z"
+                  },
+                  {
+                    "id": "354",
+                    "task_id": "354",
+                    "session_number": 3,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:38.000Z",
+                    "updated_at": "2026-12-10T09:42:38.000Z",
+                    "due_at": "2026-12-14T00:30:00.000Z",
+                    "event_id": "671",
+                    "starts_at": "2026-12-14T00:00:00.000Z",
+                    "ends_at": "2026-12-14T00:30:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "86",
+                "user_id": "2",
+                "title": "học tiếng Nhật",
+                "description": null,
+                "goal": "học tiếng Nhật",
+                "status": "active",
+                "total_sessions": 10,
+                "completed_sessions": 0,
+                "remaining_sessions": 10,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2026-12-10",
+                "end_date": "2027-01-09",
+                "created_at": "2026-12-10T09:18:45.000Z",
+                "updated_at": "2026-12-10T09:18:45.000Z",
+                "sessions": [
+                  {
+                    "id": "342",
+                    "task_id": "342",
+                    "session_number": 1,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-10T14:00:00.000Z",
+                    "event_id": "659",
+                    "starts_at": "2026-12-10T13:00:00.000Z",
+                    "ends_at": "2026-12-10T14:00:00.000Z"
+                  },
+                  {
+                    "id": "343",
+                    "task_id": "343",
+                    "session_number": 2,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-11T00:00:00.000Z",
+                    "event_id": "660",
+                    "starts_at": "2026-12-10T23:00:00.000Z",
+                    "ends_at": "2026-12-11T00:00:00.000Z"
+                  },
+                  {
+                    "id": "344",
+                    "task_id": "344",
+                    "session_number": 3,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-14T00:00:00.000Z",
+                    "event_id": "661",
+                    "starts_at": "2026-12-13T23:00:00.000Z",
+                    "ends_at": "2026-12-14T00:00:00.000Z"
+                  },
+                  {
+                    "id": "345",
+                    "task_id": "345",
+                    "session_number": 4,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-15T00:00:00.000Z",
+                    "event_id": "662",
+                    "starts_at": "2026-12-14T23:00:00.000Z",
+                    "ends_at": "2026-12-15T00:00:00.000Z"
+                  },
+                  {
+                    "id": "346",
+                    "task_id": "346",
+                    "session_number": 5,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-21T00:00:00.000Z",
+                    "event_id": "663",
+                    "starts_at": "2026-12-20T23:00:00.000Z",
+                    "ends_at": "2026-12-21T00:00:00.000Z"
+                  },
+                  {
+                    "id": "347",
+                    "task_id": "347",
+                    "session_number": 6,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-22T00:00:00.000Z",
+                    "event_id": "664",
+                    "starts_at": "2026-12-21T23:00:00.000Z",
+                    "ends_at": "2026-12-22T00:00:00.000Z"
+                  },
+                  {
+                    "id": "348",
+                    "task_id": "348",
+                    "session_number": 7,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-28T00:00:00.000Z",
+                    "event_id": "665",
+                    "starts_at": "2026-12-27T23:00:00.000Z",
+                    "ends_at": "2026-12-28T00:00:00.000Z"
+                  },
+                  {
+                    "id": "349",
+                    "task_id": "349",
+                    "session_number": 8,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2026-12-29T00:00:00.000Z",
+                    "event_id": "666",
+                    "starts_at": "2026-12-28T23:00:00.000Z",
+                    "ends_at": "2026-12-29T00:00:00.000Z"
+                  },
+                  {
+                    "id": "350",
+                    "task_id": "350",
+                    "session_number": 9,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2027-01-04T00:00:00.000Z",
+                    "event_id": "667",
+                    "starts_at": "2027-01-03T23:00:00.000Z",
+                    "ends_at": "2027-01-04T00:00:00.000Z"
+                  },
+                  {
+                    "id": "351",
+                    "task_id": "351",
+                    "session_number": 10,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z",
+                    "due_at": "2027-01-05T00:00:00.000Z",
+                    "event_id": "668",
+                    "starts_at": "2027-01-04T23:00:00.000Z",
+                    "ends_at": "2027-01-05T00:00:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "85",
+                "user_id": "2",
+                "title": "học TOEIC",
+                "description": null,
+                "goal": "học TOEIC",
+                "status": "active",
+                "total_sessions": 6,
+                "completed_sessions": 0,
+                "remaining_sessions": 6,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-23",
+                "created_at": "2026-12-10T05:24:07.000Z",
+                "updated_at": "2026-12-10T05:24:07.000Z",
+                "sessions": [
+                  {
+                    "id": "336",
+                    "task_id": "336",
+                    "session_number": 1,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-10T12:00:00.000Z",
+                    "event_id": "653",
+                    "starts_at": "2026-12-10T11:00:00.000Z",
+                    "ends_at": "2026-12-10T12:00:00.000Z"
+                  },
+                  {
+                    "id": "337",
+                    "task_id": "337",
+                    "session_number": 2,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-11T12:00:00.000Z",
+                    "event_id": "654",
+                    "starts_at": "2026-12-11T11:00:00.000Z",
+                    "ends_at": "2026-12-11T12:00:00.000Z"
+                  },
+                  {
+                    "id": "338",
+                    "task_id": "338",
+                    "session_number": 3,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-14T12:00:00.000Z",
+                    "event_id": "655",
+                    "starts_at": "2026-12-14T11:00:00.000Z",
+                    "ends_at": "2026-12-14T12:00:00.000Z"
+                  },
+                  {
+                    "id": "339",
+                    "task_id": "339",
+                    "session_number": 4,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-15T12:00:00.000Z",
+                    "event_id": "656",
+                    "starts_at": "2026-12-15T11:00:00.000Z",
+                    "ends_at": "2026-12-15T12:00:00.000Z"
+                  },
+                  {
+                    "id": "340",
+                    "task_id": "340",
+                    "session_number": 5,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-21T12:00:00.000Z",
+                    "event_id": "657",
+                    "starts_at": "2026-12-21T11:00:00.000Z",
+                    "ends_at": "2026-12-21T12:00:00.000Z"
+                  },
+                  {
+                    "id": "341",
+                    "task_id": "341",
+                    "session_number": 6,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z",
+                    "due_at": "2026-12-22T12:00:00.000Z",
+                    "event_id": "658",
+                    "starts_at": "2026-12-22T11:00:00.000Z",
+                    "ends_at": "2026-12-22T12:00:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "84",
+                "user_id": "2",
+                "title": "học Python",
+                "description": null,
+                "goal": "học Python",
+                "status": "active",
+                "total_sessions": 8,
+                "completed_sessions": 0,
+                "remaining_sessions": 8,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-01-01",
+                "end_date": "2027-01-31",
+                "created_at": "2026-12-10T05:22:13.000Z",
+                "updated_at": "2026-12-10T05:22:13.000Z",
+                "sessions": [
+                  {
+                    "id": "328",
+                    "task_id": "328",
+                    "session_number": 1,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-01T08:30:00.000Z",
+                    "event_id": "645",
+                    "starts_at": "2027-01-01T07:00:00.000Z",
+                    "ends_at": "2027-01-01T08:30:00.000Z"
+                  },
+                  {
+                    "id": "329",
+                    "task_id": "329",
+                    "session_number": 2,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-02T08:30:00.000Z",
+                    "event_id": "646",
+                    "starts_at": "2027-01-02T07:00:00.000Z",
+                    "ends_at": "2027-01-02T08:30:00.000Z"
+                  },
+                  {
+                    "id": "330",
+                    "task_id": "330",
+                    "session_number": 3,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-04T08:30:00.000Z",
+                    "event_id": "647",
+                    "starts_at": "2027-01-04T07:00:00.000Z",
+                    "ends_at": "2027-01-04T08:30:00.000Z"
+                  },
+                  {
+                    "id": "331",
+                    "task_id": "331",
+                    "session_number": 4,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-05T08:30:00.000Z",
+                    "event_id": "648",
+                    "starts_at": "2027-01-05T07:00:00.000Z",
+                    "ends_at": "2027-01-05T08:30:00.000Z"
+                  },
+                  {
+                    "id": "332",
+                    "task_id": "332",
+                    "session_number": 5,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-11T08:30:00.000Z",
+                    "event_id": "649",
+                    "starts_at": "2027-01-11T07:00:00.000Z",
+                    "ends_at": "2027-01-11T08:30:00.000Z"
+                  },
+                  {
+                    "id": "333",
+                    "task_id": "333",
+                    "session_number": 6,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-12T08:30:00.000Z",
+                    "event_id": "650",
+                    "starts_at": "2027-01-12T07:00:00.000Z",
+                    "ends_at": "2027-01-12T08:30:00.000Z"
+                  },
+                  {
+                    "id": "334",
+                    "task_id": "334",
+                    "session_number": 7,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-18T09:15:00.000Z",
+                    "event_id": "651",
+                    "starts_at": "2027-01-18T07:45:00.000Z",
+                    "ends_at": "2027-01-18T09:15:00.000Z"
+                  },
+                  {
+                    "id": "335",
+                    "task_id": "335",
+                    "session_number": 8,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z",
+                    "due_at": "2027-01-25T08:30:00.000Z",
+                    "event_id": "652",
+                    "starts_at": "2027-01-25T07:00:00.000Z",
+                    "ends_at": "2027-01-25T08:30:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "83",
+                "user_id": "2",
+                "title": "PA06 kiểm chứng 10-12 A",
+                "description": null,
+                "goal": "luyện giao tiếp tiếng Anh",
+                "status": "active",
+                "total_sessions": 3,
+                "completed_sessions": 0,
+                "remaining_sessions": 3,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-01-18",
+                "end_date": "2027-01-22",
+                "created_at": "2026-12-10T05:18:11.000Z",
+                "updated_at": "2026-12-10T05:18:11.000Z",
+                "sessions": [
+                  {
+                    "id": "325",
+                    "task_id": "325",
+                    "session_number": 1,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z",
+                    "due_at": "2027-01-18T07:45:00.000Z",
+                    "event_id": "642",
+                    "starts_at": "2027-01-18T07:00:00.000Z",
+                    "ends_at": "2027-01-18T07:45:00.000Z"
+                  },
+                  {
+                    "id": "326",
+                    "task_id": "326",
+                    "session_number": 2,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z",
+                    "due_at": "2027-01-19T07:45:00.000Z",
+                    "event_id": "643",
+                    "starts_at": "2027-01-19T07:00:00.000Z",
+                    "ends_at": "2027-01-19T07:45:00.000Z"
+                  },
+                  {
+                    "id": "327",
+                    "task_id": "327",
+                    "session_number": 3,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z",
+                    "due_at": "2027-01-20T07:45:00.000Z",
+                    "event_id": "644",
+                    "starts_at": "2027-01-20T07:00:00.000Z",
+                    "ends_at": "2027-01-20T07:45:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "82",
+                "user_id": "2",
+                "title": "viết báo cáo thực tập",
+                "description": null,
+                "goal": "viết báo cáo thực tập",
+                "status": "cancelled",
+                "total_sessions": 3,
+                "completed_sessions": 0,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 3,
+                "progress_percent": 0,
+                "start_date": "2027-09-01",
+                "end_date": "2027-09-20",
+                "created_at": "2026-12-09T09:07:53.000Z",
+                "updated_at": "2026-12-09T09:08:07.000Z",
+                "sessions": [
+                  {
+                    "id": "321",
+                    "task_id": "321",
+                    "session_number": 1,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z",
+                    "due_at": "2027-09-01T00:00:00.000Z"
+                  },
+                  {
+                    "id": "322",
+                    "task_id": "322",
+                    "session_number": 2,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z",
+                    "due_at": "2027-09-06T00:00:00.000Z"
+                  },
+                  {
+                    "id": "323",
+                    "task_id": "323",
+                    "session_number": 3,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z",
+                    "due_at": "2027-09-13T00:00:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "81",
+                "user_id": "2",
+                "title": "ôn thi Google Cloud Architect",
+                "description": null,
+                "goal": "ôn thi chứng chỉ Google Cloud",
+                "status": "active",
+                "total_sessions": 5,
+                "completed_sessions": 0,
+                "remaining_sessions": 4,
+                "cancelled_sessions": 1,
+                "progress_percent": 0,
+                "start_date": "2027-08-12",
+                "end_date": "2027-08-30",
+                "created_at": "2026-12-09T09:07:47.000Z",
+                "updated_at": "2026-12-09T09:08:04.000Z",
+                "sessions": [
+                  {
+                    "id": "317",
+                    "task_id": "317",
+                    "session_number": 1,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:04.000Z",
+                    "due_at": "2027-08-12T14:00:00.000Z",
+                    "event_id": "630",
+                    "starts_at": "2027-08-12T13:00:00.000Z",
+                    "ends_at": "2027-08-12T14:00:00.000Z"
+                  },
+                  {
+                    "id": "318",
+                    "task_id": "318",
+                    "session_number": 2,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:07:59.000Z",
+                    "due_at": "2027-08-13T12:00:00.000Z",
+                    "event_id": "631",
+                    "starts_at": "2027-08-13T11:00:00.000Z",
+                    "ends_at": "2027-08-13T12:00:00.000Z"
+                  },
+                  {
+                    "id": "319",
+                    "task_id": "319",
+                    "session_number": 3,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:07:59.000Z",
+                    "due_at": "2027-08-18T12:00:00.000Z",
+                    "event_id": "632",
+                    "starts_at": "2027-08-18T11:00:00.000Z",
+                    "ends_at": "2027-08-18T12:00:00.000Z"
+                  },
+                  {
+                    "id": "320",
+                    "task_id": "320",
+                    "session_number": 4,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:05.000Z",
+                    "due_at": "2027-08-25T12:00:00.000Z"
+                  },
+                  {
+                    "id": "324",
+                    "task_id": "324",
+                    "session_number": 5,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:02.000Z",
+                    "due_at": "2027-08-12T13:00:00.000Z",
+                    "event_id": "637",
+                    "starts_at": "2027-08-12T12:00:00.000Z",
+                    "ends_at": "2027-08-12T13:00:00.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "13",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "description": null,
+                "goal": "ôn thi chứng chỉ AWS",
+                "status": "active",
+                "total_sessions": 4,
+                "completed_sessions": 0,
+                "remaining_sessions": 4,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-05-10",
+                "end_date": "2027-05-25",
+                "created_at": "2026-12-09T06:28:23.000Z",
+                "updated_at": "2026-12-09T06:28:23.000Z",
+                "sessions": [
+                  {
+                    "id": "62",
+                    "task_id": "62",
+                    "session_number": 1,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z",
+                    "due_at": "2027-05-10T12:00:00.000Z",
+                    "event_id": "177",
+                    "starts_at": "2027-05-10T11:00:00.000Z",
+                    "ends_at": "2027-05-10T12:00:00.000Z"
+                  },
+                  {
+                    "id": "63",
+                    "task_id": "63",
+                    "session_number": 2,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z",
+                    "due_at": "2027-05-11T12:00:00.000Z",
+                    "event_id": "178",
+                    "starts_at": "2027-05-11T11:00:00.000Z",
+                    "ends_at": "2027-05-11T12:00:00.000Z"
+                  },
+                  {
+                    "id": "64",
+                    "task_id": "64",
+                    "session_number": 3,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z",
+                    "due_at": "2027-05-17T12:00:00.000Z",
+                    "event_id": "179",
+                    "starts_at": "2027-05-17T11:00:00.000Z",
+                    "ends_at": "2027-05-17T12:00:00.000Z"
+                  },
+                  {
+                    "id": "65",
+                    "task_id": "65",
+                    "session_number": 4,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z",
+                    "due_at": "2027-05-24T12:00:00.000Z",
+                    "event_id": "180",
+                    "starts_at": "2027-05-24T11:00:00.000Z",
+                    "ends_at": "2027-05-24T12:00:00.000Z"
+                  }
+                ]
+              }
+            ],
+            "total": 9
+          }
+        }
+      ]
+    },
+    {
+      "id": "COMPLETED-PROGRESS",
+      "input": "Tiến độ kế hoạch luyện nói tiếng Đức là bao nhiêu?",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "query": "Kế hoạch luyện nói tiếng Đức"
+          }
+        }
+      ],
+      "reply": "Kế hoạch luyện nói tiếng Đức: 3/3 buổi hoàn thành, tiến độ 100%, hạn 2026-12-19.",
+      "path": "REQUIRED_NATIVE",
+      "total_ms": 1654.68,
+      "ttft_ms": 651.67,
+      "inference_count": 1,
+      "adapter_receipts": [
+        {
+          "tool": "plan.query",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "receipt": {
+            "execution_id": "schedule-op1",
+            "tool_id": "plan.query",
+            "operation_id": "op1"
+          },
+          "data": {
+            "plans": [
+              {
+                "id": "88",
+                "user_id": "2",
+                "title": "luyện nói tiếng Đức",
+                "description": null,
+                "goal": "luyện nói tiếng Đức",
+                "status": "completed",
+                "total_sessions": 3,
+                "completed_sessions": 3,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 0,
+                "progress_percent": 100,
+                "start_date": "2026-12-11",
+                "end_date": "2026-12-19",
+                "created_at": "2026-12-10T09:55:13.000Z",
+                "updated_at": "2026-12-10T09:56:05.000Z",
+                "sessions": [
+                  {
+                    "id": "355",
+                    "task_id": "355",
+                    "session_number": 1,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:55:28.000Z",
+                    "updated_at": "2026-12-10T09:55:28.000Z"
+                  },
+                  {
+                    "id": "356",
+                    "task_id": "356",
+                    "session_number": 2,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:55:53.000Z",
+                    "updated_at": "2026-12-10T09:55:53.000Z"
+                  },
+                  {
+                    "id": "357",
+                    "task_id": "357",
+                    "session_number": 3,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:56:05.000Z",
+                    "updated_at": "2026-12-10T09:56:05.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "87",
+                "user_id": "2",
+                "title": "luyện nghe tiếng Hàn",
+                "description": null,
+                "goal": "luyện nghe tiếng Hàn",
+                "status": "completed",
+                "total_sessions": 3,
+                "completed_sessions": 3,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 0,
+                "progress_percent": 100,
+                "start_date": "2026-12-11",
+                "end_date": "2026-12-19",
+                "created_at": "2026-12-10T09:39:31.000Z",
+                "updated_at": "2026-12-10T09:42:38.000Z",
+                "sessions": [
+                  {
+                    "id": "352",
+                    "task_id": "352",
+                    "session_number": 1,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:24.000Z",
+                    "updated_at": "2026-12-10T09:42:24.000Z"
+                  },
+                  {
+                    "id": "353",
+                    "task_id": "353",
+                    "session_number": 2,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:34.000Z",
+                    "updated_at": "2026-12-10T09:42:34.000Z"
+                  },
+                  {
+                    "id": "354",
+                    "task_id": "354",
+                    "session_number": 3,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:38.000Z",
+                    "updated_at": "2026-12-10T09:42:38.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "86",
+                "user_id": "2",
+                "title": "học tiếng Nhật",
+                "description": null,
+                "goal": "học tiếng Nhật",
+                "status": "active",
+                "total_sessions": 10,
+                "completed_sessions": 0,
+                "remaining_sessions": 10,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2026-12-10",
+                "end_date": "2027-01-09",
+                "created_at": "2026-12-10T09:18:45.000Z",
+                "updated_at": "2026-12-10T09:18:45.000Z",
+                "sessions": [
+                  {
+                    "id": "342",
+                    "task_id": "342",
+                    "session_number": 1,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "343",
+                    "task_id": "343",
+                    "session_number": 2,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "344",
+                    "task_id": "344",
+                    "session_number": 3,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "345",
+                    "task_id": "345",
+                    "session_number": 4,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "346",
+                    "task_id": "346",
+                    "session_number": 5,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "347",
+                    "task_id": "347",
+                    "session_number": 6,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "348",
+                    "task_id": "348",
+                    "session_number": 7,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "349",
+                    "task_id": "349",
+                    "session_number": 8,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "350",
+                    "task_id": "350",
+                    "session_number": 9,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "351",
+                    "task_id": "351",
+                    "session_number": 10,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "85",
+                "user_id": "2",
+                "title": "học TOEIC",
+                "description": null,
+                "goal": "học TOEIC",
+                "status": "active",
+                "total_sessions": 6,
+                "completed_sessions": 0,
+                "remaining_sessions": 6,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-23",
+                "created_at": "2026-12-10T05:24:07.000Z",
+                "updated_at": "2026-12-10T05:24:07.000Z",
+                "sessions": [
+                  {
+                    "id": "336",
+                    "task_id": "336",
+                    "session_number": 1,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  },
+                  {
+                    "id": "337",
+                    "task_id": "337",
+                    "session_number": 2,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  },
+                  {
+                    "id": "338",
+                    "task_id": "338",
+                    "session_number": 3,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  },
+                  {
+                    "id": "339",
+                    "task_id": "339",
+                    "session_number": 4,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  },
+                  {
+                    "id": "340",
+                    "task_id": "340",
+                    "session_number": 5,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  },
+                  {
+                    "id": "341",
+                    "task_id": "341",
+                    "session_number": 6,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "84",
+                "user_id": "2",
+                "title": "học Python",
+                "description": null,
+                "goal": "học Python",
+                "status": "active",
+                "total_sessions": 8,
+                "completed_sessions": 0,
+                "remaining_sessions": 8,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-01-01",
+                "end_date": "2027-01-31",
+                "created_at": "2026-12-10T05:22:13.000Z",
+                "updated_at": "2026-12-10T05:22:13.000Z",
+                "sessions": [
+                  {
+                    "id": "328",
+                    "task_id": "328",
+                    "session_number": 1,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "329",
+                    "task_id": "329",
+                    "session_number": 2,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "330",
+                    "task_id": "330",
+                    "session_number": 3,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "331",
+                    "task_id": "331",
+                    "session_number": 4,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "332",
+                    "task_id": "332",
+                    "session_number": 5,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "333",
+                    "task_id": "333",
+                    "session_number": 6,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "334",
+                    "task_id": "334",
+                    "session_number": 7,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "335",
+                    "task_id": "335",
+                    "session_number": 8,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "83",
+                "user_id": "2",
+                "title": "PA06 kiểm chứng 10-12 A",
+                "description": null,
+                "goal": "luyện giao tiếp tiếng Anh",
+                "status": "active",
+                "total_sessions": 3,
+                "completed_sessions": 0,
+                "remaining_sessions": 3,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-01-18",
+                "end_date": "2027-01-22",
+                "created_at": "2026-12-10T05:18:11.000Z",
+                "updated_at": "2026-12-10T05:18:11.000Z",
+                "sessions": [
+                  {
+                    "id": "325",
+                    "task_id": "325",
+                    "session_number": 1,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z"
+                  },
+                  {
+                    "id": "326",
+                    "task_id": "326",
+                    "session_number": 2,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z"
+                  },
+                  {
+                    "id": "327",
+                    "task_id": "327",
+                    "session_number": 3,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "82",
+                "user_id": "2",
+                "title": "viết báo cáo thực tập",
+                "description": null,
+                "goal": "viết báo cáo thực tập",
+                "status": "cancelled",
+                "total_sessions": 3,
+                "completed_sessions": 0,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 3,
+                "progress_percent": 0,
+                "start_date": "2027-09-01",
+                "end_date": "2027-09-20",
+                "created_at": "2026-12-09T09:07:53.000Z",
+                "updated_at": "2026-12-09T09:08:07.000Z",
+                "sessions": [
+                  {
+                    "id": "321",
+                    "task_id": "321",
+                    "session_number": 1,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z"
+                  },
+                  {
+                    "id": "322",
+                    "task_id": "322",
+                    "session_number": 2,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z"
+                  },
+                  {
+                    "id": "323",
+                    "task_id": "323",
+                    "session_number": 3,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "81",
+                "user_id": "2",
+                "title": "ôn thi Google Cloud Architect",
+                "description": null,
+                "goal": "ôn thi chứng chỉ Google Cloud",
+                "status": "active",
+                "total_sessions": 5,
+                "completed_sessions": 0,
+                "remaining_sessions": 4,
+                "cancelled_sessions": 1,
+                "progress_percent": 0,
+                "start_date": "2027-08-12",
+                "end_date": "2027-08-30",
+                "created_at": "2026-12-09T09:07:47.000Z",
+                "updated_at": "2026-12-09T09:08:04.000Z",
+                "sessions": [
+                  {
+                    "id": "317",
+                    "task_id": "317",
+                    "session_number": 1,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:04.000Z"
+                  },
+                  {
+                    "id": "318",
+                    "task_id": "318",
+                    "session_number": 2,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:07:59.000Z"
+                  },
+                  {
+                    "id": "319",
+                    "task_id": "319",
+                    "session_number": 3,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:07:59.000Z"
+                  },
+                  {
+                    "id": "320",
+                    "task_id": "320",
+                    "session_number": 4,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:05.000Z"
+                  },
+                  {
+                    "id": "324",
+                    "task_id": "324",
+                    "session_number": 5,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:02.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "13",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "description": null,
+                "goal": "ôn thi chứng chỉ AWS",
+                "status": "active",
+                "total_sessions": 4,
+                "completed_sessions": 0,
+                "remaining_sessions": 4,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-05-10",
+                "end_date": "2027-05-25",
+                "created_at": "2026-12-09T06:28:23.000Z",
+                "updated_at": "2026-12-09T06:28:23.000Z",
+                "sessions": [
+                  {
+                    "id": "62",
+                    "task_id": "62",
+                    "session_number": 1,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z"
+                  },
+                  {
+                    "id": "63",
+                    "task_id": "63",
+                    "session_number": 2,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z"
+                  },
+                  {
+                    "id": "64",
+                    "task_id": "64",
+                    "session_number": 3,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z"
+                  },
+                  {
+                    "id": "65",
+                    "task_id": "65",
+                    "session_number": 4,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z"
+                  }
+                ]
+              }
+            ],
+            "total": 9
+          }
+        }
+      ]
+    },
+    {
+      "id": "DEADLINE-READ",
+      "input": "Hạn kết thúc kế hoạch luyện nói tiếng Đức là ngày nào?",
+      "calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "query": "Kế hoạch luyện nói tiếng Đức"
+          }
+        }
+      ],
+      "reply": "Kế hoạch luyện nói tiếng Đức: 3/3 buổi hoàn thành, tiến độ 100%, hạn 2026-12-19.",
+      "path": "REQUIRED_NATIVE",
+      "total_ms": 1821.95,
+      "ttft_ms": 758.62,
+      "inference_count": 1,
+      "adapter_receipts": [
+        {
+          "tool": "plan.query",
+          "status": "SUCCESS",
+          "backend_confirmed": true,
+          "receipt": {
+            "execution_id": "schedule-op1",
+            "tool_id": "plan.query",
+            "operation_id": "op1"
+          },
+          "data": {
+            "plans": [
+              {
+                "id": "88",
+                "user_id": "2",
+                "title": "luyện nói tiếng Đức",
+                "description": null,
+                "goal": "luyện nói tiếng Đức",
+                "status": "completed",
+                "total_sessions": 3,
+                "completed_sessions": 3,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 0,
+                "progress_percent": 100,
+                "start_date": "2026-12-11",
+                "end_date": "2026-12-19",
+                "created_at": "2026-12-10T09:55:13.000Z",
+                "updated_at": "2026-12-10T09:56:05.000Z",
+                "sessions": [
+                  {
+                    "id": "355",
+                    "task_id": "355",
+                    "session_number": 1,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:55:28.000Z",
+                    "updated_at": "2026-12-10T09:55:28.000Z"
+                  },
+                  {
+                    "id": "356",
+                    "task_id": "356",
+                    "session_number": 2,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:55:53.000Z",
+                    "updated_at": "2026-12-10T09:55:53.000Z"
+                  },
+                  {
+                    "id": "357",
+                    "task_id": "357",
+                    "session_number": 3,
+                    "title": "luyện nói tiếng Đức",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:56:05.000Z",
+                    "updated_at": "2026-12-10T09:56:05.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "87",
+                "user_id": "2",
+                "title": "luyện nghe tiếng Hàn",
+                "description": null,
+                "goal": "luyện nghe tiếng Hàn",
+                "status": "completed",
+                "total_sessions": 3,
+                "completed_sessions": 3,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 0,
+                "progress_percent": 100,
+                "start_date": "2026-12-11",
+                "end_date": "2026-12-19",
+                "created_at": "2026-12-10T09:39:31.000Z",
+                "updated_at": "2026-12-10T09:42:38.000Z",
+                "sessions": [
+                  {
+                    "id": "352",
+                    "task_id": "352",
+                    "session_number": 1,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:24.000Z",
+                    "updated_at": "2026-12-10T09:42:24.000Z"
+                  },
+                  {
+                    "id": "353",
+                    "task_id": "353",
+                    "session_number": 2,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:34.000Z",
+                    "updated_at": "2026-12-10T09:42:34.000Z"
+                  },
+                  {
+                    "id": "354",
+                    "task_id": "354",
+                    "session_number": 3,
+                    "title": "luyện nghe tiếng Hàn",
+                    "description": null,
+                    "status": "completed",
+                    "priority": "MEDIUM",
+                    "progress_percent": 100,
+                    "completed_at": "2026-12-10T09:42:38.000Z",
+                    "updated_at": "2026-12-10T09:42:38.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "86",
+                "user_id": "2",
+                "title": "học tiếng Nhật",
+                "description": null,
+                "goal": "học tiếng Nhật",
+                "status": "active",
+                "total_sessions": 10,
+                "completed_sessions": 0,
+                "remaining_sessions": 10,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2026-12-10",
+                "end_date": "2027-01-09",
+                "created_at": "2026-12-10T09:18:45.000Z",
+                "updated_at": "2026-12-10T09:18:45.000Z",
+                "sessions": [
+                  {
+                    "id": "342",
+                    "task_id": "342",
+                    "session_number": 1,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "343",
+                    "task_id": "343",
+                    "session_number": 2,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "344",
+                    "task_id": "344",
+                    "session_number": 3,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "345",
+                    "task_id": "345",
+                    "session_number": 4,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "346",
+                    "task_id": "346",
+                    "session_number": 5,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "347",
+                    "task_id": "347",
+                    "session_number": 6,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "348",
+                    "task_id": "348",
+                    "session_number": 7,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "349",
+                    "task_id": "349",
+                    "session_number": 8,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "350",
+                    "task_id": "350",
+                    "session_number": 9,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  },
+                  {
+                    "id": "351",
+                    "task_id": "351",
+                    "session_number": 10,
+                    "title": "học tiếng Nhật",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T09:18:45.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "85",
+                "user_id": "2",
+                "title": "học TOEIC",
+                "description": null,
+                "goal": "học TOEIC",
+                "status": "active",
+                "total_sessions": 6,
+                "completed_sessions": 0,
+                "remaining_sessions": 6,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2026-12-10",
+                "end_date": "2026-12-23",
+                "created_at": "2026-12-10T05:24:07.000Z",
+                "updated_at": "2026-12-10T05:24:07.000Z",
+                "sessions": [
+                  {
+                    "id": "336",
+                    "task_id": "336",
+                    "session_number": 1,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  },
+                  {
+                    "id": "337",
+                    "task_id": "337",
+                    "session_number": 2,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  },
+                  {
+                    "id": "338",
+                    "task_id": "338",
+                    "session_number": 3,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  },
+                  {
+                    "id": "339",
+                    "task_id": "339",
+                    "session_number": 4,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  },
+                  {
+                    "id": "340",
+                    "task_id": "340",
+                    "session_number": 5,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  },
+                  {
+                    "id": "341",
+                    "task_id": "341",
+                    "session_number": 6,
+                    "title": "học TOEIC",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:24:07.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "84",
+                "user_id": "2",
+                "title": "học Python",
+                "description": null,
+                "goal": "học Python",
+                "status": "active",
+                "total_sessions": 8,
+                "completed_sessions": 0,
+                "remaining_sessions": 8,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-01-01",
+                "end_date": "2027-01-31",
+                "created_at": "2026-12-10T05:22:13.000Z",
+                "updated_at": "2026-12-10T05:22:13.000Z",
+                "sessions": [
+                  {
+                    "id": "328",
+                    "task_id": "328",
+                    "session_number": 1,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "329",
+                    "task_id": "329",
+                    "session_number": 2,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "330",
+                    "task_id": "330",
+                    "session_number": 3,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "331",
+                    "task_id": "331",
+                    "session_number": 4,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "332",
+                    "task_id": "332",
+                    "session_number": 5,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "333",
+                    "task_id": "333",
+                    "session_number": 6,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "334",
+                    "task_id": "334",
+                    "session_number": 7,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  },
+                  {
+                    "id": "335",
+                    "task_id": "335",
+                    "session_number": 8,
+                    "title": "học Python",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:22:13.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "83",
+                "user_id": "2",
+                "title": "PA06 kiểm chứng 10-12 A",
+                "description": null,
+                "goal": "luyện giao tiếp tiếng Anh",
+                "status": "active",
+                "total_sessions": 3,
+                "completed_sessions": 0,
+                "remaining_sessions": 3,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-01-18",
+                "end_date": "2027-01-22",
+                "created_at": "2026-12-10T05:18:11.000Z",
+                "updated_at": "2026-12-10T05:18:11.000Z",
+                "sessions": [
+                  {
+                    "id": "325",
+                    "task_id": "325",
+                    "session_number": 1,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z"
+                  },
+                  {
+                    "id": "326",
+                    "task_id": "326",
+                    "session_number": 2,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z"
+                  },
+                  {
+                    "id": "327",
+                    "task_id": "327",
+                    "session_number": 3,
+                    "title": "luyện giao tiếp tiếng Anh",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-10T05:18:11.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "82",
+                "user_id": "2",
+                "title": "viết báo cáo thực tập",
+                "description": null,
+                "goal": "viết báo cáo thực tập",
+                "status": "cancelled",
+                "total_sessions": 3,
+                "completed_sessions": 0,
+                "remaining_sessions": 0,
+                "cancelled_sessions": 3,
+                "progress_percent": 0,
+                "start_date": "2027-09-01",
+                "end_date": "2027-09-20",
+                "created_at": "2026-12-09T09:07:53.000Z",
+                "updated_at": "2026-12-09T09:08:07.000Z",
+                "sessions": [
+                  {
+                    "id": "321",
+                    "task_id": "321",
+                    "session_number": 1,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z"
+                  },
+                  {
+                    "id": "322",
+                    "task_id": "322",
+                    "session_number": 2,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z"
+                  },
+                  {
+                    "id": "323",
+                    "task_id": "323",
+                    "session_number": 3,
+                    "title": "viết báo cáo thực tập",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:07.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "81",
+                "user_id": "2",
+                "title": "ôn thi Google Cloud Architect",
+                "description": null,
+                "goal": "ôn thi chứng chỉ Google Cloud",
+                "status": "active",
+                "total_sessions": 5,
+                "completed_sessions": 0,
+                "remaining_sessions": 4,
+                "cancelled_sessions": 1,
+                "progress_percent": 0,
+                "start_date": "2027-08-12",
+                "end_date": "2027-08-30",
+                "created_at": "2026-12-09T09:07:47.000Z",
+                "updated_at": "2026-12-09T09:08:04.000Z",
+                "sessions": [
+                  {
+                    "id": "317",
+                    "task_id": "317",
+                    "session_number": 1,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:04.000Z"
+                  },
+                  {
+                    "id": "318",
+                    "task_id": "318",
+                    "session_number": 2,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:07:59.000Z"
+                  },
+                  {
+                    "id": "319",
+                    "task_id": "319",
+                    "session_number": 3,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:07:59.000Z"
+                  },
+                  {
+                    "id": "320",
+                    "task_id": "320",
+                    "session_number": 4,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "cancelled",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:05.000Z"
+                  },
+                  {
+                    "id": "324",
+                    "task_id": "324",
+                    "session_number": 5,
+                    "title": "ôn thi chứng chỉ Google Cloud",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T09:08:02.000Z"
+                  }
+                ]
+              },
+              {
+                "id": "13",
+                "user_id": "2",
+                "title": "ôn thi chứng chỉ AWS",
+                "description": null,
+                "goal": "ôn thi chứng chỉ AWS",
+                "status": "active",
+                "total_sessions": 4,
+                "completed_sessions": 0,
+                "remaining_sessions": 4,
+                "cancelled_sessions": 0,
+                "progress_percent": 0,
+                "start_date": "2027-05-10",
+                "end_date": "2027-05-25",
+                "created_at": "2026-12-09T06:28:23.000Z",
+                "updated_at": "2026-12-09T06:28:23.000Z",
+                "sessions": [
+                  {
+                    "id": "62",
+                    "task_id": "62",
+                    "session_number": 1,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z"
+                  },
+                  {
+                    "id": "63",
+                    "task_id": "63",
+                    "session_number": 2,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z"
+                  },
+                  {
+                    "id": "64",
+                    "task_id": "64",
+                    "session_number": 3,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z"
+                  },
+                  {
+                    "id": "65",
+                    "task_id": "65",
+                    "session_number": 4,
+                    "title": "ôn thi chứng chỉ AWS",
+                    "description": null,
+                    "status": "pending",
+                    "priority": "MEDIUM",
+                    "progress_percent": 0,
+                    "completed_at": null,
+                    "updated_at": "2026-12-09T06:28:23.000Z"
+                  }
+                ]
+              }
+            ],
+            "total": 9
+          }
+        }
+      ]
+    }
+  ]
+}

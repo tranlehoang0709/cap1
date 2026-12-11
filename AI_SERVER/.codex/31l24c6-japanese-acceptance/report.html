@@ -1,0 +1,288 @@
+<meta charset="utf-8"><title>Japanese Planning V9 acceptance</title><style>body{font:15px system-ui;margin:30px}pre{white-space:pre-wrap;overflow-wrap:anywhere}td,th{border:1px solid #aaa;padding:8px}table{border-collapse:collapse}</style><h1>Học tiếng Nhật — PASS_INTEGRATION</h1><p>Gemma thật → Required Tool Calling → workflow → confirmation kiểm thử → Backend201 → MySQL readback. Không phải nghiệm thu giọng nói Xiaozhi.</p><p><a href="readback.sql">SQL SELECT</a> · <a href="sql-readback.json">SQL readback</a> · <a href="authenticated-run.json">Full trace</a> · <a href="report.json">Report JSON</a></p><table><tr><th>Event</th><th>Bắt đầu +07</th><th>Kết thúc +07</th></tr><tr><td>659</td><td>2026-12-10T20:00:00+07:00</td><td>2026-12-10T21:00:00+07:00</td></tr><tr><td>660</td><td>2026-12-11T06:00:00+07:00</td><td>2026-12-11T07:00:00+07:00</td></tr><tr><td>661</td><td>2026-12-14T06:00:00+07:00</td><td>2026-12-14T07:00:00+07:00</td></tr><tr><td>662</td><td>2026-12-15T06:00:00+07:00</td><td>2026-12-15T07:00:00+07:00</td></tr><tr><td>663</td><td>2026-12-21T06:00:00+07:00</td><td>2026-12-21T07:00:00+07:00</td></tr><tr><td>664</td><td>2026-12-22T06:00:00+07:00</td><td>2026-12-22T07:00:00+07:00</td></tr><tr><td>665</td><td>2026-12-28T06:00:00+07:00</td><td>2026-12-28T07:00:00+07:00</td></tr><tr><td>666</td><td>2026-12-29T06:00:00+07:00</td><td>2026-12-29T07:00:00+07:00</td></tr><tr><td>667</td><td>2027-01-04T06:00:00+07:00</td><td>2027-01-04T07:00:00+07:00</td></tr><tr><td>668</td><td>2027-01-05T06:00:00+07:00</td><td>2027-01-05T07:00:00+07:00</td></tr></table><pre>{
+  &quot;status&quot;: &quot;PASS_INTEGRATION_REAL_GEMMA_WORKFLOW_BACKEND_MYSQL; NOT_XIAOZHI_DEVICE_E2E&quot;,
+  &quot;runtime&quot;: {
+    &quot;pid&quot;: 1876,
+    &quot;port&quot;: 8002,
+    &quot;source&quot;: &quot;E:/learn/AI_Project/cap1&quot;,
+    &quot;branch&quot;: &quot;tichhopv9&quot;,
+    &quot;ready&quot;: &quot;READY&quot;,
+    &quot;command&quot;: &quot;\&quot;E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\&quot;  -B -X utf8 scripts\\run_local.py&quot;,
+    &quot;backend_changed&quot;: false,
+    &quot;duplicate_guard_changed&quot;: false
+  },
+  &quot;source_commit&quot;: &quot;32e0f084 + recorded uncommitted V9 Planning fixes&quot;,
+  &quot;request&quot;: &quot;Lập kế hoạch học tiếng Nhật trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.&quot;,
+  &quot;bedtime_reply&quot;: &quot;00:00&quot;,
+  &quot;authorization&quot;: {
+    &quot;owner&quot;: &quot;2&quot;,
+    &quot;device&quot;: &quot;3&quot;,
+    &quot;session&quot;: &quot;fbd3f0bea1b74489ad08f0230a09b68d&quot;,
+    &quot;source&quot;: &quot;approved current-device NVS&quot;,
+    &quot;credential_changed&quot;: &quot;[REDACTED]&quot;
+  },
+  &quot;plan&quot;: {
+    &quot;id&quot;: 86,
+    &quot;user_id&quot;: 2,
+    &quot;title&quot;: &quot;học tiếng Nhật&quot;,
+    &quot;goal&quot;: &quot;học tiếng Nhật&quot;,
+    &quot;status&quot;: &quot;active&quot;,
+    &quot;start_at&quot;: &quot;2026-12-09T17:00:00.000Z&quot;,
+    &quot;target_end_at&quot;: &quot;2027-01-09T17:00:00.000Z&quot;
+  },
+  &quot;task_ids&quot;: [
+    342,
+    343,
+    344,
+    345,
+    346,
+    347,
+    348,
+    349,
+    350,
+    351
+  ],
+  &quot;event_ids&quot;: [
+    659,
+    660,
+    661,
+    662,
+    663,
+    664,
+    665,
+    666,
+    667,
+    668
+  ],
+  &quot;receipt&quot;: {
+    &quot;id&quot;: 920,
+    &quot;entity_id&quot;: &quot;86&quot;,
+    &quot;action&quot;: &quot;pa06.plan.commit&quot;,
+    &quot;occurred_at&quot;: &quot;2026-12-10T09:18:45.000Z&quot;,
+    &quot;operation_id&quot;: &quot;b8cad8a118da421a93bcc37be0cc783f-2&quot;,
+    &quot;event_ids&quot;: [
+      &quot;659&quot;,
+      &quot;660&quot;,
+      &quot;661&quot;,
+      &quot;662&quot;,
+      &quot;663&quot;,
+      &quot;664&quot;,
+      &quot;665&quot;,
+      &quot;666&quot;,
+      &quot;667&quot;,
+      &quot;668&quot;
+    ],
+    &quot;device_id&quot;: &quot;3&quot;,
+    &quot;session_id&quot;: &quot;fbd3f0bea1b74489ad08f0230a09b68d&quot;
+  },
+  &quot;backend_commit_http&quot;: 201,
+  &quot;adapter_receipt&quot;: {
+    &quot;execution_id&quot;: &quot;schedule-op1&quot;,
+    &quot;tool_id&quot;: &quot;planning.commit&quot;,
+    &quot;operation_id&quot;: &quot;op1&quot;
+  },
+  &quot;readback&quot;: {
+    &quot;database&quot;: &quot;aiva_iot:3306&quot;,
+    &quot;tables&quot;: 37,
+    &quot;count&quot;: 10,
+    &quot;duration_minutes&quot;: 60,
+    &quot;wake_time&quot;: &quot;06:00 from actual Memory&quot;,
+    &quot;sleep_time&quot;: &quot;00:00 supplied for this draft; no Memory write&quot;,
+    &quot;expanded_busy_occurrences_checked&quot;: 15,
+    &quot;overlaps&quot;: 0,
+    &quot;local_period_start&quot;: &quot;2026-12-10T00:00:00+07:00&quot;,
+    &quot;local_period_end_exclusive&quot;: &quot;2027-01-10T00:00:00+07:00&quot;,
+    &quot;progress_percent&quot;: 0,
+    &quot;old_plans_tasks_events_receipts_unchanged&quot;: true,
+    &quot;slots&quot;: [
+      {
+        &quot;event_id&quot;: 659,
+        &quot;start&quot;: &quot;2026-12-10T20:00:00+07:00&quot;,
+        &quot;end&quot;: &quot;2026-12-10T21:00:00+07:00&quot;,
+        &quot;duration_minutes&quot;: 60
+      },
+      {
+        &quot;event_id&quot;: 660,
+        &quot;start&quot;: &quot;2026-12-11T06:00:00+07:00&quot;,
+        &quot;end&quot;: &quot;2026-12-11T07:00:00+07:00&quot;,
+        &quot;duration_minutes&quot;: 60
+      },
+      {
+        &quot;event_id&quot;: 661,
+        &quot;start&quot;: &quot;2026-12-14T06:00:00+07:00&quot;,
+        &quot;end&quot;: &quot;2026-12-14T07:00:00+07:00&quot;,
+        &quot;duration_minutes&quot;: 60
+      },
+      {
+        &quot;event_id&quot;: 662,
+        &quot;start&quot;: &quot;2026-12-15T06:00:00+07:00&quot;,
+        &quot;end&quot;: &quot;2026-12-15T07:00:00+07:00&quot;,
+        &quot;duration_minutes&quot;: 60
+      },
+      {
+        &quot;event_id&quot;: 663,
+        &quot;start&quot;: &quot;2026-12-21T06:00:00+07:00&quot;,
+        &quot;end&quot;: &quot;2026-12-21T07:00:00+07:00&quot;,
+        &quot;duration_minutes&quot;: 60
+      },
+      {
+        &quot;event_id&quot;: 664,
+        &quot;start&quot;: &quot;2026-12-22T06:00:00+07:00&quot;,
+        &quot;end&quot;: &quot;2026-12-22T07:00:00+07:00&quot;,
+        &quot;duration_minutes&quot;: 60
+      },
+      {
+        &quot;event_id&quot;: 665,
+        &quot;start&quot;: &quot;2026-12-28T06:00:00+07:00&quot;,
+        &quot;end&quot;: &quot;2026-12-28T07:00:00+07:00&quot;,
+        &quot;duration_minutes&quot;: 60
+      },
+      {
+        &quot;event_id&quot;: 666,
+        &quot;start&quot;: &quot;2026-12-29T06:00:00+07:00&quot;,
+        &quot;end&quot;: &quot;2026-12-29T07:00:00+07:00&quot;,
+        &quot;duration_minutes&quot;: 60
+      },
+      {
+        &quot;event_id&quot;: 667,
+        &quot;start&quot;: &quot;2027-01-04T06:00:00+07:00&quot;,
+        &quot;end&quot;: &quot;2027-01-04T07:00:00+07:00&quot;,
+        &quot;duration_minutes&quot;: 60
+      },
+      {
+        &quot;event_id&quot;: 668,
+        &quot;start&quot;: &quot;2027-01-05T06:00:00+07:00&quot;,
+        &quot;end&quot;: &quot;2027-01-05T07:00:00+07:00&quot;,
+        &quot;duration_minutes&quot;: 60
+      }
+    ]
+  },
+  &quot;turns&quot;: [
+    {
+      &quot;id&quot;: &quot;JAPANESE-REQUEST&quot;,
+      &quot;input&quot;: &quot;Lập kế hoạch học tiếng Nhật trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.&quot;,
+      &quot;path&quot;: &quot;REQUIRED_NATIVE&quot;,
+      &quot;calls&quot;: [
+        {
+          &quot;name&quot;: &quot;plan_create_proposal&quot;,
+          &quot;arguments&quot;: {
+            &quot;duration_minutes&quot;: 60,
+            &quot;goal&quot;: &quot;học tiếng Nhật&quot;,
+            &quot;planning&quot;: {
+              &quot;planning_type&quot;: &quot;date_range&quot;
+            },
+            &quot;session_count&quot;: 10,
+            &quot;target_query&quot;: &quot;kế hoạch học tiếng Nhật&quot;
+          }
+        }
+      ],
+      &quot;reply&quot;: &quot;Bạn thường đi ngủ lúc mấy giờ?&quot;,
+      &quot;draft_revision&quot;: 1,
+      &quot;pending_snapshot&quot;: null,
+      &quot;fixture_confirmation&quot;: false,
+      &quot;inference_count&quot;: 1,
+      &quot;ttft_ms&quot;: 1749.52,
+      &quot;gemma_ms&quot;: 3243.42,
+      &quot;workflow_ms&quot;: 326.04,
+      &quot;total_ms&quot;: 3811.34,
+      &quot;usage&quot;: &quot;Usage(input_tokens=4877, output_tokens=58, total_tokens=4935)&quot;
+    },
+    {
+      &quot;id&quot;: &quot;USER-BEDTIME&quot;,
+      &quot;input&quot;: &quot;00:00&quot;,
+      &quot;path&quot;: &quot;REQUIRED_NATIVE&quot;,
+      &quot;calls&quot;: [
+        {
+          &quot;name&quot;: &quot;pending_response&quot;,
+          &quot;arguments&quot;: {
+            &quot;evidence&quot;: &quot;00:00&quot;,
+            &quot;kind&quot;: &quot;supplement&quot;,
+            &quot;planning_arguments&quot;: {
+              &quot;sleep_evidence&quot;: &quot;đi ngủ lúc 00:00&quot;
+            },
+            &quot;target_query&quot;: &quot;kế hoạch học tiếng Nhật&quot;
+          }
+        }
+      ],
+      &quot;reply&quot;: &quot;học tiếng Nhật · Bản dự thảo 2 · 10/10 buổi\n10/12 20:00–21:00 · học tiếng Nhật (60 phút)\n11/12 06:00–07:00 · học tiếng Nhật (60 phút)\n14/12 06:00–07:00 · học tiếng Nhật (60 phút)\nCòn 7 buổi trong phương án.\nBạn có đồng ý với toàn bộ bản dự thảo này không?&quot;,
+      &quot;draft_revision&quot;: 2,
+      &quot;pending_snapshot&quot;: {
+        &quot;domain&quot;: &quot;planning&quot;,
+        &quot;operation&quot;: &quot;plan.create&quot;,
+        &quot;pending_id&quot;: &quot;b8cad8a118da421a93bcc37be0cc783f&quot;,
+        &quot;revision&quot;: 1,
+        &quot;state&quot;: &quot;PLANNING_DRAFT&quot;,
+        &quot;confirmation&quot;: &quot;UNCONFIRMED&quot;,
+        &quot;fields&quot;: {
+          &quot;title&quot;: &quot;học tiếng Nhật&quot;,
+          &quot;goal&quot;: &quot;học tiếng Nhật&quot;,
+          &quot;start&quot;: {
+            &quot;raw&quot;: &quot;trong một tháng&quot;,
+            &quot;date&quot;: &quot;2026-12-10&quot;
+          },
+          &quot;end&quot;: {
+            &quot;raw&quot;: &quot;trong một tháng&quot;,
+            &quot;date&quot;: &quot;2027-01-09&quot;
+          },
+          &quot;duration_minutes&quot;: 60,
+          &quot;session_count&quot;: 10,
+          &quot;required_period&quot;: null
+        },
+        &quot;missing&quot;: [
+          &quot;sleep_time&quot;
+        ]
+      },
+      &quot;fixture_confirmation&quot;: false,
+      &quot;inference_count&quot;: 1,
+      &quot;ttft_ms&quot;: 1377.72,
+      &quot;gemma_ms&quot;: 2663.76,
+      &quot;workflow_ms&quot;: 341.92,
+      &quot;total_ms&quot;: 3245.09,
+      &quot;usage&quot;: &quot;Usage(input_tokens=3517, output_tokens=58, total_tokens=3575)&quot;
+    },
+    {
+      &quot;id&quot;: &quot;JAPANESE-CONFIRM&quot;,
+      &quot;input&quot;: &quot;Đồng ý lưu.&quot;,
+      &quot;path&quot;: &quot;DIRECT_PENDING_CONTROL&quot;,
+      &quot;calls&quot;: null,
+      &quot;reply&quot;: &quot;Đã lưu kế hoạch. Mã kế hoạch là 86.&quot;,
+      &quot;draft_revision&quot;: 2,
+      &quot;pending_snapshot&quot;: null,
+      &quot;fixture_confirmation&quot;: true,
+      &quot;inference_count&quot;: 0,
+      &quot;ttft_ms&quot;: null,
+      &quot;gemma_ms&quot;: null,
+      &quot;workflow_ms&quot;: null,
+      &quot;total_ms&quot;: 860.64,
+      &quot;usage&quot;: null
+    }
+  ],
+  &quot;targeted_tests&quot;: {
+    &quot;name&quot;: &quot;pytest&quot;,
+    &quot;errors&quot;: &quot;0&quot;,
+    &quot;failures&quot;: &quot;0&quot;,
+    &quot;skipped&quot;: &quot;0&quot;,
+    &quot;tests&quot;: &quot;47&quot;,
+    &quot;time&quot;: &quot;0.938&quot;,
+    &quot;timestamp&quot;: &quot;2026-12-10T16:18:31.143430+07:00&quot;,
+    &quot;hostname&quot;: &quot;DESKTOP-M27LEUA&quot;
+  },
+  &quot;full_regression_rerun&quot;: false,
+  &quot;minimal_followup_fix&quot;: {
+    &quot;file&quot;: &quot;AI_SERVER/app/personal_assistant/tool_registry.py&quot;,
+    &quot;function&quot;: &quot;native_pending_turn&quot;,
+    &quot;added&quot;: 5,
+    &quot;deleted&quot;: 4,
+    &quot;reason&quot;: &quot;Gemma emitted supplement with no planning_arguments. Trusted pending names a single missing clock field; complete user clock is parsed by existing normalizer. No invented model evidence or confirmation is accepted.&quot;,
+    &quot;sha256&quot;: &quot;c9ac05ee161a8baecb176b9afebe10914e2dcf333228a6ac0240cac6da2dd9d2&quot;
+  },
+  &quot;preserved&quot;: [
+    &quot;Official duplicate-goal guard on AI and Backend&quot;,
+    &quot;Backend source/config/process&quot;,
+    &quot;Credential, endpoint, model, schema37&quot;,
+    &quot;Plans84/85 and existing linked task/event/receipt data&quot;
+  ],
+  &quot;limitations&quot;: [
+    &quot;Confirmation was the automated test input explicitly authorized in this task, not Xiaozhi spoken confirmation.&quot;,
+    &quot;Two previously documented legacy regression failures and three unrelated free-text safety xfails were not reclassified; full regression was not rerun.&quot;
+  ]
+}</pre>

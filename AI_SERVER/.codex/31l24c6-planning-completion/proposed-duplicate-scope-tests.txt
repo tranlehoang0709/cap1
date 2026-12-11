@@ -1,0 +1,10 @@
+@pytest.mark.parametrize('end,blocked',[
+    ('2026-12-02T00:00:00+07:00',True),
+    ('2026-12-10T00:00:00+07:00',False),
+])
+def test_same_goal_duplicate_check_respects_plan_period(end,blocked):
+    context=replace(CTX,plans=({'id':'existing','status':'active','goal':'Tập piano',
+        'start_at':'2026-12-01T00:00:00+07:00','target_end_at':end},))
+    result=plan(context=context,session_count=1)
+    assert ('matching_existing_plan' in result.blockers)==blocked
+    assert result.feasible is not blocked

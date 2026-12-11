@@ -1,0 +1,82 @@
+<meta charset="utf-8"><title>31L.24C.9 Native Planning lifecycle</title><style>body{font:15px system-ui;margin:30px}td,th{border:1px solid #aaa;padding:8px;vertical-align:top}table{border-collapse:collapse}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>V9 Native Planning lifecycle</h1><pre>{
+  &quot;level&quot;: &quot;PASS_NATIVE_INTEGRATION for fixture creation, completion, ordinal selection, deadline update and final progress; NOT device E2E&quot;,
+  &quot;source&quot;: &quot;cap1/tichhopv9&quot;,
+  &quot;database&quot;: &quot;aiva_iot:3306&quot;,
+  &quot;schema_tables&quot;: 37,
+  &quot;fixture&quot;: {
+    &quot;plan&quot;: 88,
+    &quot;tasks&quot;: [
+      355,
+      356,
+      357
+    ],
+    &quot;events&quot;: [
+      672,
+      673,
+      674
+    ],
+    &quot;create_audit_receipt&quot;: 922,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;progress&quot;: [
+      0,
+      33,
+      67,
+      100
+    ],
+    &quot;end_date&quot;: &quot;2026-12-19&quot;
+  },
+  &quot;changes&quot;: [
+    {
+      &quot;file&quot;: &quot;AI_SERVER\\app\\personal_assistant\\tool_registry.py&quot;,
+      &quot;added&quot;: 27,
+      &quot;removed&quot;: 11,
+      &quot;sha256&quot;: &quot;0d7770b3fdb6d954b212b835e0ac807f207884e3b5e4f8fa11495ef644eb5cd8&quot;
+    },
+    {
+      &quot;file&quot;: &quot;AI_SERVER\\app\\services\\calendar_voice.py&quot;,
+      &quot;added&quot;: 10,
+      &quot;removed&quot;: 5,
+      &quot;sha256&quot;: &quot;a495da5dd9e014217fd0f8c0c207b81b20a00a34e0cc3d87030014603010c98f&quot;
+    },
+    {
+      &quot;file&quot;: &quot;AI_SERVER\\app\\services\\live_local.py&quot;,
+      &quot;added&quot;: 8,
+      &quot;removed&quot;: 0,
+      &quot;sha256&quot;: &quot;9619ae73bb18b85a90bc28316431846ffe94aa54d4d0ac0f10fb1adc5807eb77&quot;
+    },
+    {
+      &quot;file&quot;: &quot;AI_SERVER\\app\\services\\planning_voice.py&quot;,
+      &quot;added&quot;: 3,
+      &quot;removed&quot;: 1,
+      &quot;sha256&quot;: &quot;5c0274b441bac87ac234ae9ff4d79d03e557a557e191bb6fd415adc10699004d&quot;
+    }
+  ],
+  &quot;test_added_lines&quot;: 77,
+  &quot;regression&quot;: {
+    &quot;pass&quot;: 148,
+    &quot;fail_baseline&quot;: 2,
+    &quot;new_test_pass&quot;: 7,
+    &quot;safety_xfail&quot;: &quot;3 known unresolved; unchanged; not rerun/reclassified&quot;
+  },
+  &quot;protected_records_unchanged&quot;: {
+    &quot;plans&quot;: true,
+    &quot;tasks&quot;: true,
+    &quot;events&quot;: true,
+    &quot;receipts&quot;: true
+  },
+  &quot;runtime&quot;: &quot;AI 8002 PID1876 still running pre-fix source; no restart performed in this milestone. Integration runner loaded changed files. Backend3000 PID11060, Gemma8001 PID11488, Gateway8081 PID3812.&quot;,
+  &quot;confirmation&quot;: &quot;Required Native handles operations and ordinal selection. Original explicit-consent fast path executes fixture confirmations after real pending. No Direct compatibility business handler used.&quot;,
+  &quot;remaining&quot;: [
+    &quot;Fractional session result is not supported by current Native task contract. Partial utterance selected task_update_proposal status in_progress (reopen), proposal was declined, no progress mutation. Do not claim six of six prior failures fully resolved.&quot;,
+    &quot;Underlying model labeled ordinal as confirm in recorded cases; shared validator corrects only a valid raw ordinal in trusted selecting snapshot. Bare consent cannot authorize a selection.&quot;,
+    &quot;Unfinished-plan utterance selected task_unfinished_query without target scope and returned global tasks. Still incorrect scope.&quot;,
+    &quot;Deadline-warning question selected memory_query; not fixed in this Planning lifecycle scope.&quot;,
+    &quot;Linked Calendar events remain scheduled after task completion under existing Backend rule. Reminder rows and WEB/VOICE deliveries are cancelled after task/plan completion; no actual timed delivery test.&quot;,
+    &quot;Three missed sessions and real D-3/D-1 delivery not exercised.&quot;,
+    &quot;Two baseline regression expectations remain failing; no tests changed to conceal them.&quot;
+  ]
+}</pre><p><a href="authenticated-run.json">Full Native workflow / SQL before-after</a> | <a href="progress-verification.json">Final real Gemma query</a> | <a href="sql-readback.json">SQL</a> | <a href="production.diff">Production diff</a> | <a href="regression-final.xml">Tests</a></p><table><tr><th>Turn</th><th>User</th><th>Path</th><th>Tools</th><th>Response</th><th>Completed</th><th>ms</th></tr><tr><td>LIFECYCLE-CREATE</td><td>Lập kế hoạch luyện nói tiếng Đức từ ngày 11/12/2026 đến ngày 17/12/2026, tổng cộng 3 buổi, mỗi buổi 30 phút, tự sắp xếp theo lịch rảnh của tôi.</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;plan_create_proposal&#x27;, &#x27;arguments&#x27;: {&#x27;end&#x27;: &#x27;ngày 17/12/2026&#x27;, &#x27;goal&#x27;: &#x27;luyện nói tiếng Đức&#x27;, &#x27;period_text&#x27;: &#x27;từ ngày 11/12/2026 đến ngày 17/12/2026&#x27;, &#x27;session_count&#x27;: 3, &#x27;target_query&#x27;: &#x27;lịch rảnh của tôi&#x27;, &#x27;title&#x27;: &#x27;Luyện nói tiếng Đức&#x27;}}]</td><td>Bạn thường đi ngủ lúc mấy giờ?</td><td>0</td><td>3879.7</td></tr><tr><td>USER-BEDTIME</td><td>00:00</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;pending_response&#x27;, &#x27;arguments&#x27;: {&#x27;evidence&#x27;: &#x27;đi ngủ lúc 00:00&#x27;, &#x27;kind&#x27;: &#x27;supplement&#x27;, &#x27;planning_arguments&#x27;: {&#x27;sleep_evidence&#x27;: &#x27;đi ngủ lúc 00:00&#x27;}}}]</td><td>luyện nói tiếng Đức · Bản dự thảo 2 · 3/3 buổi
+11/12 07:30–08:00 · luyện nói tiếng Đức (30 phút)
+12/12 06:30–07:00 · luyện nói tiếng Đức (30 phút)
+14/12 07:30–08:00 · luyện nói tiếng Đức (30 phút)
+Bạn có đồng ý với toàn bộ bản dự thảo này không?</td><td>0</td><td>3136.64</td></tr><tr><td>LIFECYCLE-CONFIRM</td><td>Đồng ý lưu.</td><td>DIRECT_PENDING_CONTROL</td><td>[]</td><td>Đã lưu kế hoạch. Mã kế hoạch là 88.</td><td>0</td><td>865.93</td></tr><tr><td>QUERY-INITIAL</td><td>Tiến độ kế hoạch luyện nói tiếng Đức là bao nhiêu?</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;planning_query&#x27;, &#x27;arguments&#x27;: {&#x27;query&#x27;: &#x27;tiến độ kế hoạch luyện nói tiếng Đức&#x27;, &#x27;target_query&#x27;: &#x27;luyện nói tiếng Đức&#x27;}}]</td><td>Kế hoạch luyện nói tiếng Đức: 0/3 buổi hoàn thành, tiến độ 0%, hạn 2026-12-17.</td><td>0</td><td>3022.75</td></tr><tr><td>PARTIAL-RESULT</td><td>Tôi đã làm được một nửa buổi đầu tiên của kế hoạch luyện nói tiếng Đức.</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;task_update_proposal&#x27;, &#x27;arguments&#x27;: {&#x27;query&#x27;: &#x27;luyện nói tiếng Đức&#x27;, &#x27;status&#x27;: &#x27;in_progress&#x27;, &#x27;target_query&#x27;: &#x27;luyện nói tiếng Đức&#x27;}}]</td><td>Nhiều công việc phù hợp. 1. luyện nói tiếng Đức, hạn 14/12/2026; 2. luyện nói tiếng Đức, hạn 12/12/2026; 3. luyện nói tiếng Đức, hạn 11/12/2026. Bạn chọn số mấy?</td><td>0</td><td>3077.12</td></tr><tr><td>DECLINE-PARTIAL-PROPOSAL</td><td>Không đồng ý.</td><td>DIRECT_PENDING_CONTROL</td><td>[]</td><td>Đã dừng yêu cầu đang chờ.</td><td>0</td><td>232.05</td></tr><tr><td>COMPLETE-NATURAL</td><td>Tôi đã hoàn thành buổi đầu tiên của kế hoạch luyện nói tiếng Đức.</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;task_update_proposal&#x27;, &#x27;arguments&#x27;: {&#x27;query&#x27;: &#x27;luyện nói tiếng Đức&#x27;, &#x27;status&#x27;: &#x27;completed&#x27;, &#x27;target_query&#x27;: &#x27;luyện nói tiếng Đức&#x27;}}]</td><td>Nhiều công việc phù hợp. 1. luyện nói tiếng Đức, hạn 14/12/2026; 2. luyện nói tiếng Đức, hạn 12/12/2026; 3. luyện nói tiếng Đức, hạn 11/12/2026. Bạn chọn số mấy?</td><td>0</td><td>3088.93</td></tr><tr><td>COMPLETE-NATURAL-SELECT</td><td>Số 3</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;pending_response&#x27;, &#x27;arguments&#x27;: {&#x27;evidence&#x27;: &#x27;Số 3&#x27;, &#x27;kind&#x27;: &#x27;confirm&#x27;}}]</td><td>Bạn có đồng ý đánh dấu hoàn thành công việc luyện nói tiếng Đức không?</td><td>0</td><td>3013.67</td></tr><tr><td>COMPLETE-NATURAL-CONFIRM</td><td>Đồng ý.</td><td>DIRECT_PENDING_CONTROL</td><td>[]</td><td>Đã đánh dấu hoàn thành công việc luyện nói tiếng Đức.</td><td>1</td><td>512.92</td></tr><tr><td>QUERY-AFTER-FIRST</td><td>Tiến độ kế hoạch luyện nói tiếng Đức là bao nhiêu?</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;planning_query&#x27;, &#x27;arguments&#x27;: {&#x27;attribute&#x27;: &#x27;progress&#x27;, &#x27;target_query&#x27;: &#x27;luyện nói tiếng Đức&#x27;}}]</td><td>Kế hoạch luyện nói tiếng Đức: 1/3 buổi hoàn thành, tiến độ 33%, hạn 2026-12-17.</td><td>1</td><td>2755.59</td></tr><tr><td>ADJUST-DEADLINE</td><td>Đổi ngày kết thúc kế hoạch luyện nói tiếng Đức sang ngày 19/12/2026.</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;plan_update_proposal&#x27;, &#x27;arguments&#x27;: {&#x27;deadline&#x27;: &#x27;19/12/2026&#x27;, &#x27;query&#x27;: &#x27;luyện nói tiếng Đức&#x27;, &#x27;target_query&#x27;: &#x27;luyện nói tiếng Đức&#x27;}}]</td><td>Cập nhật kế hoạch luyện nói tiếng Đức: ngày kết thúc thành 2026-12-19. Ảnh hưởng 0 buổi và 0 công việc. Bạn có đồng ý lưu không?</td><td>1</td><td>3274.49</td></tr><tr><td>ADJUST-CONFIRM</td><td>Đồng ý.</td><td>DIRECT_PENDING_CONTROL</td><td>[]</td><td>Đã cập nhật kế hoạch.</td><td>1</td><td>517.25</td></tr><tr><td>DUPLICATE-COMPLETE</td><td>Hoàn thành công việc luyện nói tiếng Đức.</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;task_update_proposal&#x27;, &#x27;arguments&#x27;: {&#x27;query&#x27;: &#x27;luyện nói tiếng Đức&#x27;, &#x27;status&#x27;: &#x27;completed&#x27;, &#x27;target_query&#x27;: &#x27;luyện nói tiếng Đức&#x27;}}]</td><td>Nhiều công việc phù hợp. 1. luyện nói tiếng Đức, hạn 14/12/2026; 2. luyện nói tiếng Đức, hạn 12/12/2026; 3. luyện nói tiếng Đức, hạn 11/12/2026. Bạn chọn số mấy?</td><td>1</td><td>3064.71</td></tr><tr><td>DUPLICATE-COMPLETE-SELECT</td><td>Số 3</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;pending_response&#x27;, &#x27;arguments&#x27;: {&#x27;kind&#x27;: &#x27;confirm&#x27;, &#x27;period_text&#x27;: &#x27;11/12/2026&#x27;, &#x27;title&#x27;: &#x27;luyện nói tiếng Đức&#x27;}}]</td><td>Bạn có đồng ý đánh dấu hoàn thành công việc luyện nói tiếng Đức không?</td><td>1</td><td>3430.78</td></tr><tr><td>DUPLICATE-COMPLETE-CONFIRM</td><td>Đồng ý.</td><td>DIRECT_PENDING_CONTROL</td><td>[]</td><td>Đã đánh dấu hoàn thành công việc luyện nói tiếng Đức.</td><td>1</td><td>517.97</td></tr><tr><td>COMPLETE-SESSION-2</td><td>Hoàn thành công việc luyện nói tiếng Đức.</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;task_update_proposal&#x27;, &#x27;arguments&#x27;: {&#x27;query&#x27;: &#x27;luyện nói tiếng Đức&#x27;, &#x27;status&#x27;: &#x27;completed&#x27;, &#x27;target_query&#x27;: &#x27;luyện nói tiếng Đức&#x27;}}]</td><td>Nhiều công việc phù hợp. 1. luyện nói tiếng Đức, hạn 14/12/2026; 2. luyện nói tiếng Đức, hạn 12/12/2026; 3. luyện nói tiếng Đức, hạn 11/12/2026. Bạn chọn số mấy?</td><td>1</td><td>3072.17</td></tr><tr><td>COMPLETE-SESSION-2-SELECT</td><td>Số 2</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;pending_response&#x27;, &#x27;arguments&#x27;: {&#x27;evidence&#x27;: &#x27;Số 2&#x27;, &#x27;kind&#x27;: &#x27;confirm&#x27;}}]</td><td>Bạn có đồng ý đánh dấu hoàn thành công việc luyện nói tiếng Đức không?</td><td>1</td><td>2964.05</td></tr><tr><td>COMPLETE-SESSION-2-CONFIRM</td><td>Đồng ý.</td><td>DIRECT_PENDING_CONTROL</td><td>[]</td><td>Đã đánh dấu hoàn thành công việc luyện nói tiếng Đức.</td><td>2</td><td>500.28</td></tr><tr><td>QUERY-AFTER-SESSION-2</td><td>Tiến độ kế hoạch luyện nói tiếng Đức là bao nhiêu?</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;planning_query&#x27;, &#x27;arguments&#x27;: {&#x27;query&#x27;: &#x27;kế hoạch luyện nói tiếng Đức&#x27;}}]</td><td>Không tìm thấy kế hoạch phù hợp trong phạm vi truy vấn.</td><td>2</td><td>2733.62</td></tr><tr><td>COMPLETE-SESSION-3</td><td>Hoàn thành công việc luyện nói tiếng Đức.</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;task_update_proposal&#x27;, &#x27;arguments&#x27;: {&#x27;query&#x27;: &#x27;luyện nói tiếng Đức&#x27;, &#x27;status&#x27;: &#x27;completed&#x27;, &#x27;target_query&#x27;: &#x27;luyện nói tiếng Đức&#x27;}}]</td><td>Nhiều công việc phù hợp. 1. luyện nói tiếng Đức, hạn 14/12/2026; 2. luyện nói tiếng Đức, hạn 12/12/2026; 3. luyện nói tiếng Đức, hạn 11/12/2026. Bạn chọn số mấy?</td><td>2</td><td>3250.73</td></tr><tr><td>COMPLETE-SESSION-3-SELECT</td><td>Số 1</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;pending_response&#x27;, &#x27;arguments&#x27;: {&#x27;evidence&#x27;: &#x27;1. luyện nói tiếng Đức, hạn 14/12/2026&#x27;, &#x27;kind&#x27;: &#x27;confirm&#x27;}}]</td><td>Bạn có đồng ý đánh dấu hoàn thành công việc luyện nói tiếng Đức không?</td><td>2</td><td>3529.58</td></tr><tr><td>COMPLETE-SESSION-3-CONFIRM</td><td>Đồng ý.</td><td>DIRECT_PENDING_CONTROL</td><td>[]</td><td>Đã đánh dấu hoàn thành công việc luyện nói tiếng Đức.</td><td>3</td><td>510.49</td></tr><tr><td>QUERY-AFTER-SESSION-3</td><td>Tiến độ kế hoạch luyện nói tiếng Đức là bao nhiêu?</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;planning_query&#x27;, &#x27;arguments&#x27;: {&#x27;query&#x27;: &#x27;kế hoạch luyện nói tiếng Đức&#x27;}}]</td><td>Không tìm thấy kế hoạch phù hợp trong phạm vi truy vấn.</td><td>3</td><td>2819.73</td></tr><tr><td>QUERY-CALENDAR</td><td>Kế hoạch luyện nói tiếng Đức còn những buổi nào chưa hoàn thành?</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;task_unfinished_query&#x27;, &#x27;arguments&#x27;: {&#x27;query&#x27;: &#x27;luyện nói tiếng Đức&#x27;}}]</td><td>Bạn còn 76 công việc chưa hoàn thành: 1. học TOEIC (chưa hoàn thành); 2. học tiếng Nhật (chưa hoàn thành); 3. học tiếng Nhật (chưa hoàn thành); 4. học TOEIC (chưa hoàn thành); 5. học tiếng Nhật (chưa hoàn thành) (và 71 công việc khác).</td><td>3</td><td>2676.9</td></tr><tr><td>QUERY-REMINDER</td><td>Kế hoạch luyện nói tiếng Đức được cảnh báo deadline lúc nào?</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;memory_query&#x27;, &#x27;arguments&#x27;: {&#x27;category&#x27;: &#x27;personal_information&#x27;, &#x27;query&#x27;: &#x27;kế hoạch luyện nói tiếng Đức&#x27;}}]</td><td>Chưa tìm thấy thông tin phù hợp đã được ghi nhớ.</td><td>3</td><td>2641.22</td></tr><tr><td>QUERY-REPORT</td><td>Báo cáo công việc tuần này của tôi.</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;reporting_query&#x27;, &#x27;arguments&#x27;: {&#x27;period_text&#x27;: &#x27;tuần này&#x27;, &#x27;query&#x27;: &#x27;công việc của tôi&#x27;}}]</td><td>Báo cáo tuần này: 8 công việc, 4 đã hoàn thành, 4 chưa hoàn thành, tiến độ 50%.</td><td>3</td><td>2885.7</td></tr><tr><td>PROGRESS-VERIFIED</td><td>Tiến độ kế hoạch luyện nói tiếng Đức là bao nhiêu?</td><td>REQUIRED_NATIVE</td><td>[{&#x27;name&#x27;: &#x27;planning_query&#x27;, &#x27;arguments&#x27;: {&#x27;attribute&#x27;: &#x27;progress&#x27;, &#x27;query&#x27;: &#x27;kế hoạch luyện nói tiếng Đức&#x27;}}]</td><td>Kế hoạch luyện nói tiếng Đức: 3/3 buổi hoàn thành, tiến độ 100%, hạn 2026-12-19.</td><td>3</td><td>3149.05</td></tr></table>

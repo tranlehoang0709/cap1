@@ -1,0 +1,56 @@
+[
+  {
+    "file": "AI_SERVER/tests/test_playback_stt_31l28.py",
+    "added": 32,
+    "deleted": 11,
+    "sha256": "976daa17c9da4fbfa3d94b9ad4bfdd71a4e5e7600123cb4739bd8335bfb898d8"
+  },
+  {
+    "file": "xiaozhi-esp32/main/application.cc",
+    "added": 25,
+    "deleted": 5,
+    "sha256": "ce285f1bd69804acc4c921c4a94fbd0c35c0d5ca83345ef255770fd908ade125"
+  },
+  {
+    "file": "xiaozhi-esp32/scripts/tests/test_voice_playback_guard.py",
+    "added": 24,
+    "deleted": 0,
+    "sha256": "cff186e009cc299ae8adb2f934f6187335c9b7f6112106bd20b21cd745c4888f"
+  },
+  {
+    "file": "xiaozhi-esp32/main/protocols/protocol.cc",
+    "added": 3,
+    "deleted": 1,
+    "sha256": "35f707e733ec5ea2559facb66db604b3fba7985376a5d964757aa8456ca3097b"
+  },
+  {
+    "file": "xiaozhi-esp32/main/protocols/protocol.h",
+    "added": 3,
+    "deleted": 1,
+    "sha256": "4750b4d0ed0fe74b6c35b5e431a871b6c5dcd67ec87fd995be71767d5da6b1f2"
+  },
+  {
+    "file": "xiaozhi-esp32/main/protocols/voice_playback_guard.h",
+    "added": 9,
+    "deleted": 2,
+    "sha256": "e7c2e84eba35a38515030bf7aa798a1a80072ce1e0c4b1d45293244b222a0266"
+  },
+  {
+    "file": "xiaozhi-esp32/main/protocols/websocket_protocol.cc",
+    "added": 2,
+    "deleted": 0,
+    "sha256": "276fd2dbe5d4b35f32c440b6c16ec8516f821c405ba23d505c6707412f963b79"
+  },
+  {
+    "file": "AI_SERVER/app/api/lan_robot.py",
+    "added": 3,
+    "deleted": 0,
+    "sha256": "56818661fd42ca8ad615b78cf371cd87fc48835c1ed05a741de7b8ae5ef62a17"
+  },
+  {
+    "file": "AI_SERVER/app/services/robot_transport.py",
+    "added": 43,
+    "deleted": 12,
+    "sha256": "dc7cfa46851a62da1e96fa261293c8d38da877f07088b722a9579358a2583c68"
+  }
+]

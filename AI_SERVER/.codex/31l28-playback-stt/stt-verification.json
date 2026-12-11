@@ -1,0 +1,33 @@
+[
+  {
+    "case": "incident",
+    "text": "Nghe nhạc ngày mai từ 10h đến 11h sáng.",
+    "total_ms": 2013.1788999999571,
+    "is_final": true,
+    "criterion": "Same aligned replay result through public adapter; human word accuracy not independently accepted"
+  },
+  {
+    "case": "real_cancel_speech",
+    "text": "Hello? Tôi đợi ý rồi, đừng lưu bạn giáp này nữa.",
+    "total_ms": 390.56689999983973,
+    "is_final": true
+  },
+  {
+    "case": "real_clock_speech",
+    "text": "Hello? Lúc 8h đến 9h sáng",
+    "total_ms": 269.17439999988346,
+    "is_final": true
+  },
+  {
+    "case": "silence",
+    "text": "",
+    "total_ms": 5.740600000081031,
+    "is_final": true
+  },
+  {
+    "case": "noise",
+    "text": "",
+    "total_ms": 12.23840000011478,
+    "is_final": true
+  }
+]

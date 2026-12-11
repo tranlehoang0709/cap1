@@ -1,0 +1,557 @@
+{
+  "source": "cap1/tichhopv9; application source unchanged in 31L.24C.4",
+  "cases": [
+    {
+      "case": "Python 84",
+      "source_trace": ".codex\\31l24c3-planning-v9\\python-success-run.json",
+      "context_api": "GET /internal/tool-execution/planning-context",
+      "raw_context_rows": {
+        "events": 32,
+        "tasks": 52,
+        "plans": 4,
+        "occurrences": 6,
+        "blockers": 0
+      },
+      "period": {
+        "start": "2027-01-01T00:00:00+07:00",
+        "end": "2027-02-01T00:00:00+07:00"
+      },
+      "busy_occurrences": [
+        {
+          "event_id": "641",
+          "occurrence_key": "641@2027-01-11T12:00:00.000Z",
+          "current_sql_title": "Ơ? Hello? Tạo lịch học guitar",
+          "start": "2027-01-11T19:00:00+07:00",
+          "end": "2027-01-11T20:00:00+07:00"
+        },
+        {
+          "event_id": "642",
+          "occurrence_key": "642",
+          "current_sql_title": "luyện giao tiếp tiếng Anh",
+          "start": "2027-01-18T14:00:00+07:00",
+          "end": "2027-01-18T14:45:00+07:00"
+        },
+        {
+          "event_id": "641",
+          "occurrence_key": "641@2027-01-18T12:00:00.000Z",
+          "current_sql_title": "Ơ? Hello? Tạo lịch học guitar",
+          "start": "2027-01-18T19:00:00+07:00",
+          "end": "2027-01-18T20:00:00+07:00"
+        },
+        {
+          "event_id": "643",
+          "occurrence_key": "643",
+          "current_sql_title": "luyện giao tiếp tiếng Anh",
+          "start": "2027-01-19T14:00:00+07:00",
+          "end": "2027-01-19T14:45:00+07:00"
+        },
+        {
+          "event_id": "644",
+          "occurrence_key": "644",
+          "current_sql_title": "luyện giao tiếp tiếng Anh",
+          "start": "2027-01-20T14:00:00+07:00",
+          "end": "2027-01-20T14:45:00+07:00"
+        },
+        {
+          "event_id": "641",
+          "occurrence_key": "641@2027-01-25T12:00:00.000Z",
+          "current_sql_title": "Ơ? Hello? Tạo lịch học guitar",
+          "start": "2027-01-25T19:00:00+07:00",
+          "end": "2027-01-25T20:00:00+07:00"
+        }
+      ],
+      "slots": [
+        {
+          "activity": "session-1",
+          "start": "2027-01-01T14:00:00+07:00",
+          "end": "2027-01-01T15:30:00+07:00",
+          "duration_minutes": 90,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2027-01-01T00:00:00+07:00",
+            "end": "2027-01-11T19:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-6",
+          "start": "2027-01-02T14:00:00+07:00",
+          "end": "2027-01-02T15:30:00+07:00",
+          "duration_minutes": 90,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2027-01-01T15:30:00+07:00",
+            "end": "2027-01-04T14:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-2",
+          "start": "2027-01-04T14:00:00+07:00",
+          "end": "2027-01-04T15:30:00+07:00",
+          "duration_minutes": 90,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2027-01-01T15:30:00+07:00",
+            "end": "2027-01-11T19:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-7",
+          "start": "2027-01-05T14:00:00+07:00",
+          "end": "2027-01-05T15:30:00+07:00",
+          "duration_minutes": 90,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2027-01-04T15:30:00+07:00",
+            "end": "2027-01-11T14:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-3",
+          "start": "2027-01-11T14:00:00+07:00",
+          "end": "2027-01-11T15:30:00+07:00",
+          "duration_minutes": 90,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2027-01-04T15:30:00+07:00",
+            "end": "2027-01-11T19:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-8",
+          "start": "2027-01-12T14:00:00+07:00",
+          "end": "2027-01-12T15:30:00+07:00",
+          "duration_minutes": 90,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2027-01-11T20:00:00+07:00",
+            "end": "2027-01-18T14:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-4",
+          "start": "2027-01-18T14:45:00+07:00",
+          "end": "2027-01-18T16:15:00+07:00",
+          "duration_minutes": 90,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2027-01-18T14:45:00+07:00",
+            "end": "2027-01-18T19:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-5",
+          "start": "2027-01-25T14:00:00+07:00",
+          "end": "2027-01-25T15:30:00+07:00",
+          "duration_minutes": 90,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2027-01-20T14:45:00+07:00",
+            "end": "2027-01-25T19:00:00+07:00"
+          }
+        }
+      ],
+      "allocation_reconstructed_exactly": true,
+      "overlap_count": 0,
+      "free_after_allocation": [
+        {
+          "start": "2027-01-01T00:00:00+07:00",
+          "end": "2027-01-01T14:00:00+07:00"
+        },
+        {
+          "start": "2027-01-01T15:30:00+07:00",
+          "end": "2027-01-02T14:00:00+07:00"
+        },
+        {
+          "start": "2027-01-02T15:30:00+07:00",
+          "end": "2027-01-04T14:00:00+07:00"
+        },
+        {
+          "start": "2027-01-04T15:30:00+07:00",
+          "end": "2027-01-05T14:00:00+07:00"
+        },
+        {
+          "start": "2027-01-05T15:30:00+07:00",
+          "end": "2027-01-11T14:00:00+07:00"
+        },
+        {
+          "start": "2027-01-11T15:30:00+07:00",
+          "end": "2027-01-11T19:00:00+07:00"
+        },
+        {
+          "start": "2027-01-11T20:00:00+07:00",
+          "end": "2027-01-12T14:00:00+07:00"
+        },
+        {
+          "start": "2027-01-12T15:30:00+07:00",
+          "end": "2027-01-18T14:00:00+07:00"
+        },
+        {
+          "start": "2027-01-18T16:15:00+07:00",
+          "end": "2027-01-18T19:00:00+07:00"
+        },
+        {
+          "start": "2027-01-18T20:00:00+07:00",
+          "end": "2027-01-19T14:00:00+07:00"
+        },
+        {
+          "start": "2027-01-19T14:45:00+07:00",
+          "end": "2027-01-20T14:00:00+07:00"
+        },
+        {
+          "start": "2027-01-20T14:45:00+07:00",
+          "end": "2027-01-25T14:00:00+07:00"
+        },
+        {
+          "start": "2027-01-25T15:30:00+07:00",
+          "end": "2027-01-25T19:00:00+07:00"
+        },
+        {
+          "start": "2027-01-25T20:00:00+07:00",
+          "end": "2027-02-01T00:00:00+07:00"
+        }
+      ],
+      "memory": {
+        "endpoint": "POST /internal/devices/personal-memory",
+        "item_count": 11,
+        "habit_count": 4,
+        "preference_count": 5,
+        "wake_time": "06:00:00",
+        "sleep_time": null,
+        "applied_habit": null,
+        "optional_preferences": [],
+        "explicit_user_preference": "AFTERNOON",
+        "partial_daily_bounds_used_as_hard_window": false
+      },
+      "missing": [],
+      "unscheduled": [],
+      "preference_misses": []
+    },
+    {
+      "case": "TOEIC 85",
+      "source_trace": ".codex\\31l24c3-planning-v9\\authenticated-run.json",
+      "context_api": "GET /internal/tool-execution/planning-context",
+      "raw_context_rows": {
+        "events": 40,
+        "tasks": 60,
+        "plans": 5,
+        "occurrences": 5,
+        "blockers": 0
+      },
+      "period": {
+        "start": "2026-12-10T00:00:00+07:00",
+        "end": "2026-12-24T00:00:00+07:00"
+      },
+      "busy_occurrences": [
+        {
+          "event_id": "640",
+          "occurrence_key": "640",
+          "current_sql_title": "học thể dục",
+          "start": "2026-12-10T06:00:00+07:00",
+          "end": "2026-12-10T07:00:00+07:00"
+        },
+        {
+          "event_id": "639",
+          "occurrence_key": "639",
+          "current_sql_title": "ăn sáng",
+          "start": "2026-12-10T07:00:00+07:00",
+          "end": "2026-12-10T08:00:00+07:00"
+        },
+        {
+          "event_id": "27",
+          "occurrence_key": "27",
+          "current_sql_title": "học tiếng Anh",
+          "start": "2026-12-10T13:00:00+07:00",
+          "end": "2026-12-10T14:00:00+07:00"
+        },
+        {
+          "event_id": "26",
+          "occurrence_key": "26",
+          "current_sql_title": "Học đón",
+          "start": "2026-12-10T17:00:00+07:00",
+          "end": "2026-12-10T18:00:00+07:00"
+        },
+        {
+          "event_id": "25",
+          "occurrence_key": "25",
+          "current_sql_title": "lộ, tạo lịch học đến Anh",
+          "start": "2026-12-10T19:00:00+07:00",
+          "end": "2026-12-10T20:00:00+07:00"
+        }
+      ],
+      "slots": [
+        {
+          "activity": "session-1",
+          "start": "2026-12-10T18:00:00+07:00",
+          "end": "2026-12-10T19:00:00+07:00",
+          "duration_minutes": 60,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2026-12-10T18:00:00+07:00",
+            "end": "2026-12-10T19:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-4",
+          "start": "2026-12-11T18:00:00+07:00",
+          "end": "2026-12-11T19:00:00+07:00",
+          "duration_minutes": 60,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2026-12-10T20:00:00+07:00",
+            "end": "2026-12-14T18:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-2",
+          "start": "2026-12-14T18:00:00+07:00",
+          "end": "2026-12-14T19:00:00+07:00",
+          "duration_minutes": 60,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2026-12-10T20:00:00+07:00",
+            "end": "2026-12-24T00:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-5",
+          "start": "2026-12-15T18:00:00+07:00",
+          "end": "2026-12-15T19:00:00+07:00",
+          "duration_minutes": 60,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2026-12-14T19:00:00+07:00",
+            "end": "2026-12-21T18:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-3",
+          "start": "2026-12-21T18:00:00+07:00",
+          "end": "2026-12-21T19:00:00+07:00",
+          "duration_minutes": 60,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2026-12-14T19:00:00+07:00",
+            "end": "2026-12-24T00:00:00+07:00"
+          }
+        },
+        {
+          "activity": "session-6",
+          "start": "2026-12-22T18:00:00+07:00",
+          "end": "2026-12-22T19:00:00+07:00",
+          "duration_minutes": 60,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2026-12-21T19:00:00+07:00",
+            "end": "2026-12-24T00:00:00+07:00"
+          }
+        }
+      ],
+      "allocation_reconstructed_exactly": true,
+      "overlap_count": 0,
+      "free_after_allocation": [
+        {
+          "start": "2026-12-10T12:24:06.677840+07:00",
+          "end": "2026-12-10T13:00:00+07:00"
+        },
+        {
+          "start": "2026-12-10T14:00:00+07:00",
+          "end": "2026-12-10T17:00:00+07:00"
+        },
+        {
+          "start": "2026-12-10T20:00:00+07:00",
+          "end": "2026-12-11T18:00:00+07:00"
+        },
+        {
+          "start": "2026-12-11T19:00:00+07:00",
+          "end": "2026-12-14T18:00:00+07:00"
+        },
+        {
+          "start": "2026-12-14T19:00:00+07:00",
+          "end": "2026-12-15T18:00:00+07:00"
+        },
+        {
+          "start": "2026-12-15T19:00:00+07:00",
+          "end": "2026-12-21T18:00:00+07:00"
+        },
+        {
+          "start": "2026-12-21T19:00:00+07:00",
+          "end": "2026-12-22T18:00:00+07:00"
+        },
+        {
+          "start": "2026-12-22T19:00:00+07:00",
+          "end": "2026-12-24T00:00:00+07:00"
+        }
+      ],
+      "memory": {
+        "endpoint": "POST /internal/devices/personal-memory",
+        "item_count": 11,
+        "habit_count": 4,
+        "preference_count": 5,
+        "wake_time": "06:00:00",
+        "sleep_time": null,
+        "applied_habit": null,
+        "optional_preferences": [],
+        "explicit_user_preference": "EVENING",
+        "partial_daily_bounds_used_as_hard_window": false
+      },
+      "missing": [],
+      "unscheduled": [],
+      "preference_misses": []
+    },
+    {
+      "case": "Live busy control",
+      "source_trace": ".codex\\31l24c4-planning-business\\authenticated-run.json",
+      "context_api": "GET /internal/tool-execution/planning-context",
+      "raw_context_rows": {
+        "events": 46,
+        "tasks": 66,
+        "plans": 6,
+        "occurrences": 1,
+        "blockers": 0
+      },
+      "period": {
+        "start": "2027-01-01T00:00:00+07:00",
+        "end": "2027-01-02T00:00:00+07:00"
+      },
+      "busy_occurrences": [
+        {
+          "event_id": "645",
+          "occurrence_key": "645",
+          "current_sql_title": "học Python",
+          "start": "2027-01-01T14:00:00+07:00",
+          "end": "2027-01-01T15:30:00+07:00"
+        }
+      ],
+      "slots": [
+        {
+          "activity": "session-1",
+          "start": "2027-01-01T15:30:00+07:00",
+          "end": "2027-01-01T17:00:00+07:00",
+          "duration_minutes": 90,
+          "preferred_period_match": true,
+          "chosen_from_free_interval": {
+            "start": "2027-01-01T15:30:00+07:00",
+            "end": "2027-01-02T00:00:00+07:00"
+          }
+        }
+      ],
+      "allocation_reconstructed_exactly": true,
+      "overlap_count": 0,
+      "free_after_allocation": [
+        {
+          "start": "2027-01-01T00:00:00+07:00",
+          "end": "2027-01-01T14:00:00+07:00"
+        },
+        {
+          "start": "2027-01-01T17:00:00+07:00",
+          "end": "2027-01-02T00:00:00+07:00"
+        }
+      ],
+      "memory": {
+        "endpoint": "POST /internal/devices/personal-memory",
+        "item_count": 11,
+        "habit_count": 4,
+        "preference_count": 5,
+        "wake_time": "06:00:00",
+        "sleep_time": null,
+        "applied_habit": null,
+        "optional_preferences": [],
+        "explicit_user_preference": "AFTERNOON",
+        "partial_daily_bounds_used_as_hard_window": false
+      },
+      "missing": [],
+      "unscheduled": [],
+      "preference_misses": [],
+      "input": "Lập kế hoạch luyện phát âm tiếng Pháp từ ngày 01/01/2027 đến ngày 01/01/2027, tổng cộng 1 buổi, mỗi buổi 90 phút, ưu tiên buổi chiều.",
+      "native_calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 90,
+            "end": "01/01/2027",
+            "goal": "Luyện phát âm tiếng Pháp",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "buổi chiều"
+            },
+            "query": "Luyện phát âm tiếng Pháp",
+            "session_count": 1,
+            "start": "01/01/2027",
+            "target_query": "Luyện phát âm tiếng Pháp",
+            "title": "Luyện phát âm tiếng Pháp"
+          }
+        }
+      ],
+      "reply": "luyện phát âm tiếng Pháp · Bản dự thảo 1 · 1/1 buổi\n01/01 15:30–17:00 · luyện phát âm tiếng Pháp (90 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?",
+      "total_ms": 4633.31,
+      "ttft_ms": 631.54,
+      "usage": "Usage(input_tokens=4896, output_tokens=134, total_tokens=5030)",
+      "mutation": false,
+      "confirmation": false,
+      "status": "PASS_NATIVE_PROPOSAL_ALLOCATION_ONLY",
+      "existing_python_event645_avoided": true,
+      "plan84_85_unchanged": true
+    }
+  ],
+  "read_only_allocator_diagnostics": {
+    "level": "ALLOCATOR_ONLY_WITH_CAPTURED_REAL_BUSY_CONTEXT; not another Gemma E2E test",
+    "soft_270_minutes": {
+      "feasible": true,
+      "slots": [
+        {
+          "start": "2027-01-01T00:00:00+07:00",
+          "end": "2027-01-01T04:30:00+07:00"
+        }
+      ],
+      "preference_misses": [
+        "session-1"
+      ]
+    },
+    "hard_afternoon_270_minutes": {
+      "feasible": false,
+      "unscheduled": [
+        "session-1"
+      ]
+    },
+    "no_1500_minute_contiguous_slot": {
+      "feasible": false,
+      "unscheduled": [
+        "session-1"
+      ]
+    },
+    "limitation": "With missing bedtime and explicit preference, current calendar-only branch does not enforce the known wake time. Soft preference fallback can allocate at 00:00. No claim of full lifestyle-aware personalization."
+  },
+  "interpretation": [
+    "Calendar data comes from the authenticated aggregate planning-context API, not a separate Calendar HTTP call. It returns raw master metadata and expanded occurrences; only in-range expanded busy occurrences are subtracted.",
+    "Busy titles were not included in historical planning-context responses; displayed titles are annotated from current read-only SQL by matching event IDs.",
+    "Allocator subtracts busy windows, enumerates fitting contiguous candidates, ranks preference match then daily load, weekly load and chronological start. Selected intervals are removed before allocating the next session.",
+    "Soft preference may fall back outside the preferred period, with a warning. Hard period is intersected with free time; insufficient contiguous time remains unscheduled. Existing PlanningEngine can prepare a conflict alternative when explicitly requested; no automatic overlap is saved.",
+    "Memory was read, but no habit matching Python/TOEIC goal was applied and there was no bedtime. Explicit user time-of-day preference took precedence. A habit entry is not automatically converted into a busy Calendar event.",
+    "No application changes, old-data mutation, service restart, model change or regression run in this audit. Live control was not confirmed and created no plan/task/event."
+  ],
+  "application_source_unchanged": [
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+      "same_sha256": true
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning_semantic.py",
+      "same_sha256": true
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning_engine.py",
+      "same_sha256": true
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning.py",
+      "same_sha256": true
+    }
+  ],
+  "source_references": {
+    "planning_context_reader": "AI_SERVER/app/personal_assistant/planning_context.py:96; _memory:43; read:108",
+    "allocation": "AI_SERVER/app/personal_assistant/planning_engine.py:285; subtract:48; _candidates:260; rank:408",
+    "habit_selection": "AI_SERVER/app/personal_assistant/planning.py:284",
+    "user_warning": "AI_SERVER/app/personal_assistant/planning.py:517"
+  }
+}

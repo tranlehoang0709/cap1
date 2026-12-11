@@ -1,0 +1,588 @@
+--- before/AI_SERVER/app/api/lan_robot.py
++++ after/AI_SERVER/app/api/lan_robot.py
+@@ -86,6 +86,7 @@
+     session_id = None
+     codec = orch = None
+     notify = notify_task = None
++    heartbeat_task = None
+     admitting = False
+     acquired = False
+     def context():
+@@ -208,8 +209,23 @@
+             notify_task = asyncio.create_task(notify.run())
+         # Ping/Pong is transport liveness, not device presence. Only direct
+         # heartbeat events invoke BE and revalidate the credential/owner.
+-        last_received = time.monotonic()
++        async def record_heartbeat(telemetry, received_at):
++            try:
++                result = await session.heartbeat_received(context(), telemetry=telemetry, received_at=received_at)
++            except BackendError as error:
++                if not error.transient:
++                    raise
++                log_event(logger, logging.WARNING, 'robot.heartbeat.deferred',
++                          'Heartbeat Backend temporarily unavailable; not accepted',
++                          session_id=session_id, http_status=error.status,
++                          reason=error.reason or error.code.value)
++                return {'type':'heartbeat','session_id':session_id,'accepted':False}
++            return {'type':'heartbeat','session_id':session_id,'accepted':result.accepted}
+         while True:
++            if heartbeat_task is not None and heartbeat_task.done():
++                heartbeat_reply = await heartbeat_task  # Authoritative denial is never swallowed.
++                heartbeat_task = None
++                await ws.send_json(heartbeat_reply)
+             if orch.state == SessionState.ERROR:
+                 if await recover_failed_turn():
+                     continue
+@@ -220,17 +236,10 @@
+             try:
+                 message = await asyncio.wait_for(ws.receive(), min(1, IDLE_TIMEOUT_SECONDS))
+             except TimeoutError:
+-                # An admitted manual turn may legitimately remain quiet while
+-                # the user is thinking or pausing.  VAD/explicit listen.stop
+-                # owns turn completion; the session idle timeout must not
+-                # disconnect an authenticated robot in LISTENING.
+-                if orch.turn is not None and orch.accepting_input:
+-                    last_received = time.monotonic()
+-                    continue
+-                if time.monotonic()-last_received >= IDLE_TIMEOUT_SECONDS:
+-                    raise
++                # Conversation/inference/audio may be quiet longer than45s.
++                # Transport ping/pong and explicit disconnect own liveness;
++                # every business call still requires Backend authorization.
+                 continue
+-            last_received = time.monotonic()
+             if message["type"] == "websocket.disconnect":
+                 pa01_delete_diagnostic('playback.disconnect', session_ref=pa01_voice_session_ref(session_id),
+                                        turn_ref=orch._ref(), close_code=message.get("code"),
+@@ -269,8 +278,9 @@
+                 raise ValueError("Wrong session")
+             if event.get("type") == "heartbeat":
+                 telemetry = Telemetry.model_validate(event["telemetry"]) if "telemetry" in event else None
+-                result = await session.heartbeat_received(context(), telemetry=telemetry)
+-                await ws.send_json({"type": "heartbeat", "session_id": session_id, "accepted": result.accepted})
++                if heartbeat_task is None:
++                    from datetime import datetime, timezone
++                    heartbeat_task = asyncio.create_task(record_heartbeat(telemetry, datetime.now(timezone.utc)))
+             elif event.get('type') == 'notify_ack' and notify is not None:
+                 notify.acknowledge(event)
+             elif event.get("type") == "listen" and event.get("state") == "start":
+@@ -284,8 +294,22 @@
+                 await recover_failed_turn()
+                 if orch.state != SessionState.LISTENING or (orch.task is not None and not orch.task.done()):
+                     raise ValueError('Busy turn')
+-                await session.resolve(context(), include_credential=True,
+-                                      provider_id=provider_id, model_id=model_id)
++                try:
++                    await session.resolve(context(), include_credential=True,
++                                          provider_id=provider_id, model_id=model_id)
++                except BackendError as error:
++                    if not error.transient:
++                        raise
++                    # No turn was admitted. Empty turn id matches only the
++                    # device's pending admission, never an executing request.
++                    admitting = False
++                    log_event(logger, logging.WARNING, 'robot.turn.admission_deferred',
++                              'Backend unavailable; turn not admitted, session retained',
++                              session_id=session_id, http_status=error.status,
++                              reason=error.reason or error.code.value)
++                    await ws.send_json({'type':'status','state':'cancelled',
++                                        'session_id':session_id,'turn_id':''})
++                    continue
+                 if session.config != initial_config:
+                     raise ValueError('Configuration changed; reconnect required')
+                 turn_id = uuid4().hex
+@@ -375,6 +399,9 @@
+         import anyio
+         try:
+             with anyio.CancelScope(shield=True):
++                if heartbeat_task is not None:
++                    heartbeat_task.cancel()
++                    await asyncio.gather(heartbeat_task, return_exceptions=True)
+                 if notify_task is not None:
+                     notify_task.cancel()
+                     await asyncio.gather(notify_task, return_exceptions=True)
+
+--- before/AI_SERVER/app/clients/backend.py
++++ after/AI_SERVER/app/clients/backend.py
+@@ -37,6 +37,14 @@
+     def __init__(self, code: BackendCode, *, status: int | None = None, reason: str | None = None):
+         self.code, self.status, self.reason = code, status, reason
+         super().__init__(code.value)  # Never interpolate backend body or secret.
++
++    @property
++    def transient(self):
++        """A failed control-plane call is not proof that device authority was revoked."""
++        return (self.code in (BackendCode.NETWORK, BackendCode.TIMEOUT)
++                or self.code == BackendCode.HTTP and (
++                    self.status == 429 or self.status is not None and self.status >= 500
++                    or self.status == 409 and self.reason in ('AUTHORIZATION_RETRY', 'HEARTBEAT_CONFLICT')))
+ 
+ 
+ @dataclass(frozen=True)
+@@ -128,7 +136,7 @@
+                                 "DEVICE_ACCESS_DENIED", "AUTHORIZATION_RETRY", "AUTHORIZATION_UNAVAILABLE", "INVALID_INPUT",
+                                 "PROVIDER_UNAVAILABLE", "MODEL_UNAVAILABLE", "PROFILE_NOT_CONFIGURED", "MODEL_REQUIRED",
+                                 "CREDENTIAL_REQUIRED", "CREDENTIAL_UNAVAILABLE", "SYSTEM_SCOPE_NOT_ALLOWED",
+-                                "HEARTBEAT_FROM_FUTURE", "MONITORING_UNAVAILABLE", "QUOTA_BLOCKED", "QUOTA_EXCEEDED",
++                                "HEARTBEAT_FROM_FUTURE", "HEARTBEAT_CONFLICT", "INVALID_HEARTBEAT_TIMEOUT", "MONITORING_UNAVAILABLE", "QUOTA_BLOCKED", "QUOTA_EXCEEDED",
+                                 "QUOTA_POLICY_MISSING", "QUOTA_SCHEMA_NOT_READY", "QUOTA_UNAVAILABLE", "REQUEST_CONTEXT_CONFLICT",
+                                 "TOKEN_RESERVATION_REQUIRED", "USAGE_CONTEXT_CONFLICT", "USAGE_REPORT_CONFLICT",
+                                 "USAGE_REPORT_TIMEOUT_NOT_CONFIGURED", "QUOTA_REQUEST_CONFLICT"}
+
+--- before/AI_SERVER/app/clients/local/llama.py
++++ after/AI_SERVER/app/clients/local/llama.py
+@@ -183,7 +183,38 @@
+                 history_turns.pop(0)
+                 messages, approximate_tokens = _build_and_estimate(history_turns)
+             if approximate_tokens > self.settings.max_context_tokens:
+-                raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
++                # The character estimate is deliberately cheap, but can reject
++                # a valid tool catalog + pending after every old turn is gone.
++                # Verify that last resort with this runtime's own template and
++                # tokenizer; never increase the budget or discard the pending.
++                root = self.settings.base_url.removesuffix('/v1')
++                template = {'messages': messages, 'add_generation_prompt': True,
++                            'chat_template_kwargs': {'enable_thinking': False}}
++                if request.tools:
++                    template.update(tools=list(request.tools), tool_choice=request.tool_choice)
++                try:
++                    formatted = await context.run(lambda: self._http().post(
++                        root + '/apply-template', headers=self._headers(), json=template))
++                    formatted.raise_for_status()
++                    if len(formatted.content) > 1_000_000:
++                        raise ValueError('template_size')
++                    prompt = formatted.json()['prompt']
++                    if not isinstance(prompt, str) or not prompt:
++                        raise ValueError('template_type')
++                    tokenized = await context.run(lambda: self._http().post(
++                        root + '/tokenize', headers=self._headers(), json={
++                            'content': prompt, 'parse_special': True, 'add_special': False}))
++                    tokenized.raise_for_status()
++                    if len(tokenized.content) > 1_000_000:
++                        raise ValueError('token_size')
++                    tokens = tokenized.json()['tokens']
++                    if not isinstance(tokens, list) or not tokens or not all(type(t) is int for t in tokens):
++                        raise ValueError('token_type')
++                    approximate_tokens = len(tokens) + request.config.max_output_tokens
++                except (httpx.HTTPError, ValueError, KeyError, TypeError):
++                    raise LLMError(LLMErrorCode.CONTEXT_LIMIT) from None
++                if approximate_tokens > self.settings.max_context_tokens:
++                    raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
+             client = self._http()
+             # Keep the keyword accepted for existing callers. This Local
+             # adapter always disables thinking, even when the caller omits it.
+
+--- before/AI_SERVER/app/personal_assistant/dialogue.py
++++ after/AI_SERVER/app/personal_assistant/dialogue.py
+@@ -581,9 +581,6 @@
+         terminal = pending is not None and pending.status == 'CANCELLED'
+         if terminal and classify_confirmation(content) != ConfirmationKind.OTHER:
+             return pending
+-        if pending and not terminal and pending.turns >= self.max_turns:
+-            from app.models.llm import LLMError, LLMErrorCode
+-            raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
+         turn = None
+         resolved_pending = False
+         if pending and not terminal:
+
+--- before/AI_SERVER/app/services/calendar_voice.py
++++ after/AI_SERVER/app/services/calendar_voice.py
+@@ -2768,7 +2768,8 @@
+                     await adapter.reject_deadline_configuration(draft['args'].pending_id,context,request_context)
+                 except (BackendError,HTTPError,TimeoutError):
+                     pass
+-            self._task_drafts.pop(key, None)
++            if not self.stop_draft(context, self.stop_snapshot(context, 'task')):
++                return None
+             if request_context is not None:
+                 request_context.business_result = {'reference': draft, 'status': 'REJECTED', 'backend': None}
+             return 'Đã hủy đề xuất cảnh báo deadline.' if warning else 'Đã hủy bản nháp công việc.'
+@@ -3325,8 +3326,16 @@
+         key = self._key(context)
+         drafts = self._task_drafts if domain == 'task' else self._drafts
+         draft = drafts.pop(key)
++        draft['state'] = 'CANCELLED'
++        chain = self._multi_intent.get(key)
++        if chain and chain.get('status') == 'RUNNING':
++            remaining = chain['steps'][chain['index']:]
++            if remaining and remaining[0].get('pending') is draft:
++                for step in remaining:
++                    step['status'] = 'CANCELLED'
++                chain['status'] = 'CANCELLED'
+         recent = self._recent_queries.get(key)
+-        if recent is not None and recent is draft.get('selection'):
++        if recent is not None and (recent is draft.get('selection') or recent[1] == 'create_clarification'):
+             self._recent_queries.pop(key, None)
+         return True
+ 
+@@ -4145,7 +4154,12 @@
+             return 'Câu trả lời này xác nhận yêu cầu ghi nhớ; yêu cầu lịch vẫn đang chờ bạn xác nhận riêng.'
+         if draft and confirmation in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
+             _trace('transition', context, state='CANCELLED', reason='user_rejected')
+-            self._drafts.pop(key, None); return 'Đã hủy lịch nháp, chưa lưu vào hệ thống.'
++            snapshot = self.stop_snapshot(context, 'calendar')
++            if not snapshot or not self.stop_draft(context, snapshot):
++                return 'Bản nháp đã thay đổi; chưa hủy yêu cầu.'
++            if request_context is not None:
++                request_context.business_result = {'reference':draft,'status':'REJECTED','backend':None}
++            return 'Đã hủy lịch nháp, chưa lưu vào hệ thống.'
+         if (draft and draft.get('operation') == 'create'
+                 and draft.get('state') == 'WAITING_CONFLICT_CONFIRMATION'
+                 and (conflict_consent or self._is_conflict_specific_consent(low))):
+
+--- before/AI_SERVER/app/services/device_auth.py
++++ after/AI_SERVER/app/services/device_auth.py
+@@ -62,8 +62,9 @@
+                 providerId=provider_id, modelId=model_id,
+                 includeCredential=True if include_credential else None), context)
+             return self.config
+-        except BackendError:
+-            await self.invalidate()
++        except BackendError as error:
++            if not error.transient:
++                await self.invalidate()
+             raise
+ 
+     async def confirm_reminder_receipt(self, reminder_id, delivery_id, context):
+@@ -111,8 +112,9 @@
+             if result.deviceId != self.key.device_id:
+                 raise BackendError(BackendCode.BINDING)
+             return result
+-        except BackendError:
+-            await self.invalidate()
++        except BackendError as error:
++            if not error.transient:
++                await self.invalidate()
+             raise
+ 
+ 
+
+--- before/AI_SERVER/app/services/live_local.py
++++ after/AI_SERVER/app/services/live_local.py
+@@ -1227,12 +1227,17 @@
+                 return await handle_local_voice_transcript(session, transcript, audio_context, schedule,
+                     calendar_workflow, voice_session_id, memory_dialogue, memory_sessions, planning_flow,
+                     understanding=understanding, history=history, native_mode=True)
+-            if domain=='calendar' and (calendar_workflow.collection_recovery_context(context)
+-                    or snapshot['state'] in ('COLLECTING_UPDATE','COLLECTING_SCOPE','COLLECTING_OCCURRENCE',
+-                                             'COLLECTING_EXCEPTION_POLICY','SELECTING_EVENT','CLARIFYING_UPDATE_TITLE')):
+-                direct=await calendar_workflow.handle(transcript,context,schedule,audio_context)
+-                if calendar_workflow.stop_snapshot(context,'calendar') != snapshot:
+-                    return await handled('calendar_workflow',direct)
++            if domain == 'calendar' and calendar_workflow.collection_recovery_context(context):
++                # Preserve the proven temporal supplement path, without letting
++                # a domain parser rewrite a draft before semantic cancellation.
++                parsed = calendar_workflow._parse(transcript, partial=True)
++                if (calendar_workflow.has_collection_recovery_evidence(transcript)
++                        and not parsed.get('title') and not parsed.get('invalid')
++                        and not parsed.get('negated') and parsed.get('starts_at')):
++                    before = calendar_workflow.stop_snapshot(context, 'calendar')
++                    direct = await calendar_workflow.handle(transcript, context, schedule, audio_context)
++                    if calendar_workflow.stop_snapshot(context, 'calendar') != before:
++                        return await handled('calendar_workflow', direct)
+             if snapshot['state'] not in ('EXECUTING','CONFIRMED','RECONCILING','READY_FOR_EXECUTION'):
+                 saved_key = session.key
+                 public = dict(snapshot)
+@@ -1259,6 +1264,12 @@
+                         fresh=await memory_sessions.pending(*memory_key,**memory_device)
+                         if _memory_confirmation_revision(fresh)!=_memory_confirmation_revision(pending):
+                             return 'Đề xuất ghi nhớ đã thay đổi. Chưa thực hiện thao tác.'
++                    if turn.kind in ('reject','cancel') and domain in ('calendar','task'):
++                        reference=(calendar_workflow._drafts if domain=='calendar' else calendar_workflow._task_drafts).get(calendar_workflow._key(context))
++                        if not calendar_workflow.stop_draft(context,snapshot):
++                            return 'Bản nháp đã thay đổi hoặc đang thực thi. Chưa hủy yêu cầu.'
++                        audio_context.business_result={'reference':reference,'status':'REJECTED','backend':None}
++                        return await handled('pending_stop','Đã hủy bản nháp. Dữ liệu đã lưu được giữ nguyên.')
+                     if turn.kind in ('confirm','confirm_conflict','reject','cancel'):
+                         decision = ConfirmationKind({'confirm':'CONFIRM','confirm_conflict':'CONFIRM',
+                             'reject':'REJECT','cancel':'CANCEL'}[turn.kind])
+
+--- before/AI_SERVER/tests/test_exact_context_31l28.py
++++ after/AI_SERVER/tests/test_exact_context_31l28.py
+@@ -0,0 +1,43 @@
++import asyncio,json,time
++import httpx,pytest
++from pydantic import SecretStr
++from app.clients.local.llama import LlamaServerAdapter
++from app.core.runtime_config import LocalLLMSettings
++from app.core.llm_config import LLMSettings
++from app.models.llm import LLMRequest,ConversationKey,LLMError
++from app.services.audio_context import AudioContext
++
++
++@pytest.mark.parametrize('actual,accepted',[(100,True),(448,True),(449,False),(600,False),('unavailable',False),('malformed',False),('empty',False)])
++def test_exact_token_check_preserves_catalog_pending_and_fixed_budget(actual,accepted):
++    sent=[]
++    def response(req):
++        body=json.loads(req.content) if req.content else {}
++        if req.url.path=='/apply-template':
++            assert body['messages'][-2]['content'].endswith('{"title":"verified draft"}')
++            assert len(body['tools'])==1
++            return httpx.Response(200,json={'prompt':'serialized exact template'})
++        if req.url.path=='/tokenize':
++            if actual=='unavailable':return httpx.Response(503)
++            if actual=='empty':return httpx.Response(200,json={'tokens':[]})
++            if actual=='malformed':return httpx.Response(200,json={'tokens':['invalid']})
++            return httpx.Response(200,json={'tokens':list(range(actual))})
++        sent.append(body)
++        return httpx.Response(200,content=b'data: {"choices":[{"delta":{"content":"OK."},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n')
++    async def run():
++        p=LlamaServerAdapter(LocalLLMSettings(api_key=SecretStr('fixture'),max_context_tokens=512))
++        p._model_id='fixture';p._client=httpx.AsyncClient(transport=httpx.MockTransport(response))
++        tools=({'type':'function','function':{'name':'read','description':'x'*5000,'parameters':{'type':'object','properties':{}}}},)
++        req=LLMRequest(ConversationKey('u','s','d'),'t','hello','system',(),
++            LLMSettings(_env_file=None,model='fixture',max_output_tokens=64),tools=tools,pending_context='{"title":"verified draft"}')
++        try:
++            if accepted:
++                events=[x async for x in p.stream(req,AudioContext(deadline=time.monotonic()+5))]
++                assert events[-1].complete
++                assert sent[0]['tools']==list(tools)
++            else:
++                with pytest.raises(LLMError,match='context_limit'):
++                    _=[x async for x in p.stream(req,AudioContext(deadline=time.monotonic()+5))]
++                assert not sent
++        finally:await p.aclose()
++    asyncio.run(run())
+
+--- before/AI_SERVER/tests/test_lan_bootstrap.py
++++ after/AI_SERVER/tests/test_lan_bootstrap.py
+@@ -303,15 +303,18 @@
+             backend.llm.prepare.assert_not_awaited()
+ 
+ 
+-def test_silent_peer_times_out_and_releases_capacity(configured, monkeypatch):
++def test_quiet_authenticated_peer_stays_connected_and_disconnect_releases_capacity(configured, monkeypatch):
+     from app.api import lan_robot
+     monkeypatch.setattr(lan_robot, 'IDLE_TIMEOUT_SECONDS', .02)
+     app, _ = configured
+     with secure_client(app) as client:
+         for _ in range(3):
+             with client.websocket_connect('wss://testserver/ws/robot', headers=PROOF) as ws:
+-                hello(ws)
+-                assert ws.receive()['code'] == 1008
++                sid=hello(ws)
++                import time
++                time.sleep(.04)
++                ws.send_json({'type':'heartbeat','session_id':sid})
++                assert ws.receive_json()['accepted'] is True
+ 
+ 
+ def test_invalid_hello_does_not_create_session(configured):
+
+--- before/AI_SERVER/tests/test_pa_dialogue.py
++++ after/AI_SERVER/tests/test_pa_dialogue.py
+@@ -238,16 +238,16 @@
+ 
+ def test_relative_dates_remain_anchored_and_resource_budget_is_enforced():
+     async def run():
+-        service = manager(hours())
++        service = manager(hours(), dict(kind='explain'))
+         original = guard(Interpretation.model_validate(initial()), INITIAL,
+                          NOW, 'Asia/Bangkok', 'gemma')
+         from app.personal_assistant.dialogue import DialogueState
+         pending = DialogueState(analysis=original, owner_ref=service._owner(KEY))
+         state = await turn(service, 'Từ 7 giờ đến 9 giờ tối.', pending)
+         assert state.analysis.operations[0].entities.start.date == '2026-11-16'
+-        state.turns = service.max_turns
+-        with pytest.raises(LLMError, match='context_limit'):
+-            await turn(service, 'Đúng rồi.', state)
++        state.turns = 100
++        continued = await turn(service, 'Explain', state)
++        assert continued.analysis.operations[0].entities.title == state.analysis.operations[0].entities.title
+         store = LocalChatSessions(max_sessions=1, max_turns=20, max_history_chars=20, ttl_seconds=10)
+         await store.claim('u', 's')
+         with pytest.raises(LLMError, match='context_limit'):
+
+--- before/AI_SERVER/tests/test_stability_31l28.py
++++ after/AI_SERVER/tests/test_stability_31l28.py
+@@ -0,0 +1,173 @@
++import asyncio
++import json
++from types import SimpleNamespace
++import pytest
++from app.clients.backend import BackendCode, BackendError
++from app.services.orchestrator import SessionState
++from tests.test_lan_bootstrap import configured, secure_client, hello, PROOF
++from tests.test_native_pending_31l10a14 import fixture
++from app.services.audio_context import AudioContext
++from app.services.live_local import handle_local_voice_transcript, handle_native_tool_calls
++from app.personal_assistant.tool_registry import native_tool_definitions
++from app.models.llm import LLMRequest, NativeToolCall
++from app.core.llm_config import LLMSettings
++
++
++@pytest.mark.parametrize('error',[
++    BackendError(BackendCode.NETWORK), BackendError(BackendCode.TIMEOUT),
++    BackendError(BackendCode.HTTP,status=503), BackendError(BackendCode.HTTP,status=429),
++    BackendError(BackendCode.HTTP,status=409,reason='AUTHORIZATION_RETRY'),
++    BackendError(BackendCode.HTTP,status=409,reason='HEARTBEAT_CONFLICT'),
++])
++def test_transient_heartbeat_keeps_same_socket_then_recovers(configured,error):
++    app,backend=configured
++    with secure_client(app) as client:
++        with client.websocket_connect('wss://testserver/ws/robot',headers=PROOF) as ws:
++            sid=hello(ws);backend.fail=error
++            ws.send_json({'type':'heartbeat','session_id':sid})
++            reply=ws.receive_json()
++            assert reply['accepted'] is False and reply['session_id']==sid
++            backend.fail=None
++            ws.send_json({'type':'heartbeat','session_id':sid})
++            assert ws.receive_json()=={'type':'heartbeat','session_id':sid,'accepted':True}
++
++
++def test_idle_over_45_seconds_processing_does_not_close_valid_socket(configured,monkeypatch):
++    from app.api import lan_robot
++    from starlette.websockets import WebSocket
++    app,backend=configured
++    real_wait=asyncio.wait_for;injected=[]
++    async def wait(coro,timeout):
++        if getattr(coro,'__qualname__','')==WebSocket.receive.__qualname__ and timeout==1 and not injected:
++            injected.append(True);coro.close()
++            raise TimeoutError()
++        return await real_wait(coro,timeout)
++    tick=iter([0,100,101,102,103,104,105,106,107,108])
++    monkeypatch.setattr(lan_robot,'time',SimpleNamespace(monotonic=lambda:next(tick,109)))
++    monkeypatch.setattr(asyncio,'wait_for',wait)
++    with secure_client(app) as client:
++        with client.websocket_connect('wss://testserver/ws/robot',headers=PROOF) as ws:
++            sid=hello(ws)
++            ws.send_json({'type':'heartbeat','session_id':sid})
++            assert ws.receive_json()['accepted'] is True
++            assert injected
++
++
++def test_natural_cancel_collecting_draft_clears_state_without_business_mutation():
++    async def run():
++        flow,session,ctx,adapter=await fixture()
++        key=flow._key(ctx)
++        flow._drafts[key]={'operation':'create','state':'COLLECTING_INFO','title':'bản nháp',
++                           'created':flow._now(),'timezone':flow.timezone}
++        text='Tôi muốn bỏ đề xuất đang soạn, chuyển sang chuyện khác.'
++        audio=AudioContext(deadline=None)
++        assert await handle_local_voice_transcript(session,text,audio,adapter,flow,'ws',native_mode=True,native_required=True) is None
++        tools=native_tool_definitions({'event.create'},proposals=True,controls=True,pending=audio.native_pending_snapshot)
++        req=LLMRequest(session.key,'cancel',text,'System',(),LLMSettings(),tools=tools,tool_choice='required')
++        calls=(NativeToolCall('control','pending_response',json.dumps({'kind':'cancel','evidence':text})),)
++        before=list(adapter.calls)
++        result=await handle_native_tool_calls(req,calls,audio,session=session,schedule=adapter,
++            calendar_workflow=flow,voice_session_id='ws',allowed_tools={'event.create'},proposals=True,controls=True)
++        assert flow.stop_snapshot(ctx,'calendar') is None
++        assert adapter.calls==before
++        assert result[0]['mutated'] is False
++        following=AudioContext(deadline=None)
++        await handle_local_voice_transcript(session,'Giải thích cách học ngoại ngữ.',following,adapter,flow,'ws',native_mode=True,native_required=True)
++        assert getattr(following,'native_pending_snapshot',None) is None
++    asyncio.run(run())
++
++
++def test_cancelled_chain_and_clarification_cannot_resurrect_draft():
++    async def run():
++        flow,session,ctx,adapter=await fixture()
++        key=flow._key(ctx);draft=flow._drafts[key]
++        flow._multi_intent[key]={'status':'RUNNING','index':0,'created':flow._now(),
++            'steps':[{'status':'PREPARED','pending':draft},{'status':'NOT_STARTED','pending':None}]}
++        flow._recent_queries[key]=(flow._now(),'create_clarification',[],None,{})
++        snapshot=flow.stop_snapshot(ctx,'calendar')
++        assert flow.stop_draft(ctx,snapshot)
++        assert draft['state']=='CANCELLED'
++        assert flow._multi_intent[key]['status']=='CANCELLED'
++        assert all(x['status']=='CANCELLED' for x in flow._multi_intent[key]['steps'])
++        assert key not in flow._recent_queries
++        assert flow.stop_snapshot(ctx,'calendar') is None
++        assert not flow.stop_draft(ctx,snapshot)
++    asyncio.run(run())
++
++
++def test_draft_over_100_turns_keeps_revision_and_can_cancel():
++    from tests.test_pa_dialogue import manager,initial,turn,INITIAL
++    async def run():
++        service=manager(initial(), *[{'kind':'explain'} for _ in range(105)], {'kind':'cancel'})
++        state=await turn(service,INITIAL)
++        original=state.analysis.model_dump();revision=state.revision
++        for _ in range(105):
++            state=await turn(service,'Explain',state)
++        assert state.turns>100 and state.analysis.model_dump()==original
++        assert state.revision==revision and state.confirmation=='UNCONFIRMED'
++        state=await turn(service,'Cancel',state)
++        assert state.status=='CANCELLED'
++    asyncio.run(run())
++
++
++def test_transient_config_refresh_rejects_only_turn_not_authenticated_session(configured):
++    app,backend=configured
++    with secure_client(app) as client:
++        with client.websocket_connect('wss://testserver/ws/robot',headers=PROOF) as ws:
++            sid=hello(ws);backend.fail=BackendError(BackendCode.NETWORK)
++            ws.send_json({'type':'listen','state':'start','mode':'manual','session_id':sid})
++            reply=ws.receive_json()
++            assert reply['state']=='cancelled' and reply['turn_id']==''
++            backend.llm.prepare.assert_not_awaited()
++            backend.fail=None
++            ws.send_json({'type':'heartbeat','session_id':sid})
++            assert ws.receive_json()['accepted'] is True
++            ws.send_json({'type':'listen','state':'start','mode':'manual','session_id':sid})
++            assert ws.receive_json()['state']=='listening'
++
++
++def test_slow_heartbeat_does_not_block_turn_admission(configured):
++    import threading
++    app,backend=configured
++    entered=threading.Event();release=threading.Event()
++    original=backend.heartbeat
++    async def slow(request,context):
++        entered.set()
++        await asyncio.to_thread(release.wait,3)
++        return await original(request,context)
++    backend.heartbeat=slow
++    with secure_client(app) as client:
++        with client.websocket_connect('wss://testserver/ws/robot',headers=PROOF) as ws:
++            sid=hello(ws)
++            ws.send_json({'type':'heartbeat','session_id':sid})
++            assert entered.wait(2)
++            try:
++                ws.send_json({'type':'listen','state':'start','mode':'manual','session_id':sid})
++                assert ws.receive_json()['state']=='listening'
++            finally:release.set()
++            assert ws.receive_json()['accepted'] is True
++
++
++def test_cancelled_draft_does_not_return_after_disconnect_or_new_session():
++    async def run():
++        flow,session,ctx,adapter=await fixture()
++        snapshot=flow.stop_snapshot(ctx,'calendar')
++        assert flow.stop_draft(ctx,snapshot)
++        flow.disconnect(ctx)
++        assert flow.stop_snapshot(ctx,'calendar') is None
++        from app.personal_assistant.tool_boundary import TrustedToolContext
++        new=TrustedToolContext('9','new-authenticated-session','new-ws',device_id='6',delegation_token='fixture',dialogue_ready=True)
++        assert flow.stop_snapshot(new,'calendar') is None
++        assert not flow._drafts and not flow._multi_intent
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize('state',['EXECUTING','CONFIRMED','RECONCILING'])
++def test_cancel_cannot_discard_inflight_or_uncertain_execution(state):
++    async def run():
++        flow,session,ctx,adapter=await fixture()
++        key=flow._key(ctx);draft=flow._drafts[key];draft['state']=state
++        snapshot=flow.stop_snapshot(ctx,'calendar')
++        assert not flow.stop_draft(ctx,snapshot)
++        assert flow._drafts[key] is draft and draft['state']==state
++    asyncio.run(run())
+
+--- before/xiaozhi-esp32/main/application.cc
++++ after/xiaozhi-esp32/main/application.cc
+@@ -375,11 +375,10 @@
+             }
+ #if CONFIG_AIVA_LAN_BOOTSTRAP
+             const auto now = esp_timer_get_time();
+-            if (lan_network_ready_ && activation_task_handle_ == nullptr &&
+-                GetDeviceState() == kDeviceStateIdle && now >= lan_next_action_us_) {
++            if (lan_network_ready_ && activation_task_handle_ == nullptr && now >= lan_next_action_us_) {
+                 if (protocol_ && protocol_->IsAudioChannelOpened()) {
+                     protocol_->SendDeviceHeartbeat();
+-                } else {
++                } else if (GetDeviceState() == kDeviceStateIdle) {
+                     // Re-enter bootstrap on the existing activation worker;
+                     // never block the main loop with DNS/connect/hello waits.
+                     Board::GetInstance().GetDisplay()->SetStatus("Server: connecting");

@@ -1,0 +1,9 @@
+{
+  "status": "NOT_PROMOTED_ARCHIVED",
+  "reason": "User narrowed acceptance to full real Xiaozhi utterances. Experimental alignment-majority filtering was based on cropped fixtures, not deployed; preserve deployed playback/STT baseline.",
+  "baseline_sha256": {
+    "AI_SERVER/app/clients/local/stt.py": "d5e9870f038bba2a68c18bffe4e9b67d3ddc64241a18cc9b4c39ae812b7edc2f",
+    "AI_SERVER/app/core/local_stt_config.py": "edc4d788aa27c486b88fa29abacf80539664163e0d379b49e54905dce577e2bc",
+    "AI_SERVER/app/core/logging.py": "b06264e49c4c554277acd60c1c20c55f06f59bf5e4f3e3038307d2704b7d378e"
+  }
+}

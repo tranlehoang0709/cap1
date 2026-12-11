@@ -1,0 +1,33 @@
+{
+  "mode": "READ_ONLY",
+  "database": "aiva_iot:3306",
+  "sql": "SELECT id,user_id,title,start_at,end_at,timezone,voice_mutation_receipts,created_at,updated_at,deleted_at FROM personal_events WHERE user_id=? AND title=? ORDER BY id DESC LIMIT 5",
+  "params": [
+    "2",
+    "nghe nhạc"
+  ],
+  "events": [
+    {
+      "id": 682,
+      "user_id": 2,
+      "title": "nghe nhạc",
+      "start_at": "2026-12-12 03:00:00",
+      "end_at": "2026-12-12 04:00:00",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "voice_mutation_receipts": {
+        "196fdba9d22e3e101291b66b84df7a2eb83161d44b9907877a87e4e99d51e048": {
+          "status": "committed",
+          "user_id": "2",
+          "device_id": "3",
+          "operation": "create",
+          "session_id": "76d148b53ac34b0dbdefc77ea5b77444",
+          "payload_hash": "f447d2a38d70e5c8c0cb148b7079647afebe9d4aa1f8ebdea074df3ede4a3aea"
+        }
+      },
+      "created_at": "2026-12-11 05:21:19",
+      "updated_at": "2026-12-11 05:21:19",
+      "deleted_at": null
+    }
+  ],
+  "audit": []
+}

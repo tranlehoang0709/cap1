@@ -34,6 +34,8 @@ _PA01_CAPTURE_STAGES = frozenset({
     'confirmation.direct', 'confirmation.fallback', 'gemma.request', 'gemma.generation',
     'playback.stop', 'playback.ack_received', 'playback.ack_wait_end', 'playback.disconnect',
     'stt.input_start', 'stt.pcm', 'gemma.shape',
+    'native.call', 'native.validation', 'native.pending_result',
+    'calendar.conflict',
 })
 _HANDLER_MARKER = "_ai_server_console_handler"
 _FILE_HANDLER_MARKER = "_ai_server_file_handler"

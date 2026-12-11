@@ -1,0 +1,178 @@
+"""Official V9 Native Planning acceptance with real auth, synthetic approved fixture consent."""
+import asyncio,json,os,sys,time,uuid,subprocess
+from dataclasses import asdict,is_dataclass
+from datetime import datetime,timezone
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT))
+from dotenv import load_dotenv
+load_dotenv(ROOT/'.env.local')
+import httpx
+from app.core.backend_config import BackendSettings
+from app.core.gateway_routing_config import GatewayRoutingSettings
+from app.core.runtime_config import LocalLLMSettings
+from app.core.llm_config import LLMSettings
+from app.clients.local.llama import LlamaServerAdapter
+from app.models.backend import DeviceProof
+from app.models.llm import ConversationKey,LLMRequest,Message,ProviderToolCall,ProviderDone,ProviderDelta
+from app.services.device_auth import authorize_device
+from app.services.audio_context import AudioContext
+from app.services.live_local import local_voice_prompt,handle_native_tool_calls,handle_local_voice_transcript
+from app.services.calendar_voice import CalendarVoiceWorkflow
+from app.services.planning_voice import PlanningVoiceFlow
+from app.personal_assistant.planning import PlanningEngine
+from app.personal_assistant.planning_context import PlanningContextReader
+from app.personal_assistant.planning_semantic import PlanningSemantic
+from app.personal_assistant.backend_schedule import BackendScheduleAdapter
+from app.personal_assistant.tool_registry import native_tool_definitions,native_pending_context
+from app.personal_assistant import tool_registry,understanding
+OUT=Path(__file__).parent
+def safe(v):
+    if is_dataclass(v):v=asdict(v)
+    if hasattr(v,'model_dump'):v=v.model_dump(mode='json')
+    if isinstance(v,dict):return {k:('[REDACTED]' if any(w in k.lower() for w in ('credential','password','secret','proof','authorization','delegation_token')) else safe(x)) for k,x in v.items()}
+    if isinstance(v,(list,tuple)):return [safe(x) for x in v]
+    return v
+def ac(seconds=30):return AudioContext(deadline=time.monotonic()+seconds)
+def sql():
+    r=subprocess.run(['node',str(OUT/'sql-readback.cjs')],cwd=ROOT.parent,capture_output=True,text=True,encoding='utf-8')
+    if r.returncode:raise RuntimeError('Read-only SQL helper failed: '+r.stderr[:300])
+    return json.loads((OUT/'sql-readback.json').read_text())
+report={'started_at':datetime.now(timezone.utc).isoformat(),'source':'cap1/tichhopv9','level':'REAL_GEMMA_WORKFLOW_BACKEND_MYSQL; synthetic approved fixture consent; NOT Xiaozhi voice E2E','turns':[],'scenarios':[]}
+current=None
+def save(): (OUT/'authenticated-run.json').write_text(json.dumps(safe(report),ensure_ascii=False,indent=2,default=str),encoding='utf-8')
+original_send=httpx.AsyncClient.send
+async def send(self,request,*args,**kwargs):
+    start=time.monotonic();response=await original_send(self,request,*args,**kwargs)
+    if request.url.port==3000:
+        await response.aread()
+        try:result=response.json()
+        except ValueError:result=None
+        try:body=json.loads(request.content) if request.content else None
+        except ValueError:body=None
+        record={'method':request.method,'path':request.url.path,'status':response.status_code,'input':safe(body),'output':safe(result),'ms':round((time.monotonic()-start)*1000,2)}
+        if current is not None:current.setdefault('backend',[]).append(record)
+        else:report.setdefault('preflight_http',[]).append(record)
+    if request.url.port==8001 and request.url.path.endswith('/chat/completions') and current is not None:
+        row=current;body=json.loads(request.content);row['inference_count']=row.get('inference_count',0)+1
+        (OUT/(row['id']+'-live-request.json')).write_text(json.dumps(safe(body),ensure_ascii=False,indent=2),encoding='utf-8')
+        original_lines=response.aiter_lines
+        async def lines():
+            with (OUT/(row['id']+'-live-sse.txt')).open('w',encoding='utf-8') as f:
+                async for line in original_lines():
+                    f.write(line+'\n');f.flush()
+                    if line.startswith('data: ') and line!='data: [DONE]':
+                        try:
+                            delta=json.loads(line[6:]).get('choices',[{}])[0].get('delta',{})
+                            if delta.get('content') or delta.get('tool_calls'):row.setdefault('ttft_ms',round((time.monotonic()-start)*1000,2))
+                        except (ValueError,IndexError):pass
+                    yield line
+        response.aiter_lines=lines
+    return response
+httpx.AsyncClient.send=send
+original_analysis=tool_registry.native_tool_analysis
+def analysis(*args,**kwargs):
+    start=time.monotonic()
+    try:
+        result=original_analysis(*args,**kwargs)
+        if current is not None:current.setdefault('normalized',[]).append(safe(result))
+        return result
+    except Exception as e:
+        if current is not None:current.setdefault('validation_errors',[]).append(type(e).__name__+': '+str(e))
+        raise
+    finally:
+        if current is not None:current['grounding_validation_ms']=current.get('grounding_validation_ms',0)+(time.monotonic()-start)*1000
+tool_registry.native_tool_analysis=analysis
+
+async def main():
+    global current
+    metadata=json.loads((OUT/'current-proof-metadata.json').read_text());proof=json.loads(Path(metadata['private_file']).read_text())
+    settings=BackendSettings();assert settings.url.rstrip('/')=='http://127.0.0.1:3000'
+    report['sql_before']=sql();assert not report['sql_before']['plans'],'Fixture name already exists; do not blindly create again'
+    async with settings.create_client() as client:
+        session=await authorize_device(client,DeviceProof(deviceUid=proof['deviceUid'],credential=proof['credential']),ac(),expected_device_id='3')
+        assert session.key.user_id=='2'
+        pid,mid=GatewayRoutingSettings().target_for(proof['deviceUid']);config=await session.resolve(ac(),provider_id=pid,model_id=mid);assert config.provider.code=='LOCAL'
+        report['auth']={'owner':session.key.user_id,'device':session.key.device_id,'session':session.key.session_id,'source':'approved current-device NVS','credential_changed':False}
+        llm_settings=LocalLLMSettings();provider=LlamaServerAdapter(llm_settings)
+        schedule=BackendScheduleAdapter(settings.url,os.getenv('AI_SERVER_BACKEND_TOOL_SERVICE_TOKEN',''),timeout_seconds=settings.timeout_seconds,
+            delegation_provider=session.calendar_delegation,device_service_token=settings.device_token.get_secret_value())
+        original_execute=schedule.execute
+        async def execute(tool,*args,**kwargs):
+            result=await original_execute(tool,*args,**kwargs)
+            if current is not None:current.setdefault('adapter_receipts',[]).append({'tool':tool,'status':result.status,'backend_confirmed':result.backend_confirmed,'receipt':safe(result.receipt),'data':safe(result.data)})
+            return result
+        schedule.execute=execute
+        caps=frozenset(t for t in ('schedule.query','memory.query','task.query','task.unfinished_query','reminder.query','plan.query','report.generate',
+            'memory.create','memory.update','memory.delete','event.create','event.update','event.delete','task.create','task.update','reminder.update','plan.create','plan.update','plan.cancel') if schedule.supports(t))
+        calendar=CalendarVoiceWorkflow(schedule_query_only=os.getenv('CALENDAR_VOICE_WRITES_ENABLED')!='true')
+        if calendar.schedule_query_only:caps-= {'event.create','event.update','event.delete'}
+        prompt=local_voice_prompt(config.profile.systemPrompt or llm_settings.system_prompt,config.userDisplayName,native_tools=True)
+        engine=PlanningEngine(session,PlanningContextReader(schedule,planning_context_api=True),PlanningSemantic(provider))
+        flow=PlanningVoiceFlow(engine,calendar=calendar);history=[]
+        def draft():
+            d=engine.current
+            if d is None:return None
+            return {'revision':d.revision,'analysis':safe(d.dialogue.analysis),'confirmation':d.dialogue.confirmation,
+                'missing':list(d.allocation.missing),'feasible':d.allocation.feasible,'slots':safe(d.allocation.slots),'saved_id':engine._saved,
+                'pending_commit_present':engine._pending_commit is not None}
+        async def turn(case_id,text,*,fixture_confirmation=False):
+            nonlocal history
+            global current
+            row={'id':case_id,'input':text,'context_user_history':[m.text for m in history if m.role=='user'],
+                'draft_before':draft(),'fixture_confirmation':fixture_confirmation,'mysql_before':sql(),'inference_count':0}
+            report['turns'].append(row);current=row;save();start=time.monotonic();context=ac(llm_settings.timeout_seconds);reply=None
+            try:
+                reply=await handle_local_voice_transcript(session,text,context,schedule,calendar,session.key.session_id,
+                    planning_flow=flow,history=tuple(history),native_mode=True,native_required=True)
+                if reply is None:
+                    snapshot=getattr(context,'native_pending_snapshot',None);row['pending_snapshot']=safe(snapshot)
+                    request=LLMRequest(session.key,uuid.uuid4().hex,text,prompt,tuple(history),
+                        LLMSettings(_env_file=None,model=config.model.modelCode,max_output_tokens=llm_settings.voice_chat_max_output_tokens,max_output_chars=llm_settings.voice_chat_max_output_chars,voice_chat_streaming=True),
+                        tools=native_tool_definitions(caps,proposals=True,controls=True,pending=snapshot),tool_choice='required',
+                        pending_context=json.dumps(native_pending_context(snapshot),ensure_ascii=False) if snapshot else None)
+                    calls=[];llm_start=time.monotonic()
+                    async for event in provider.stream(request,context):
+                        if isinstance(event,ProviderToolCall):calls.append(event.call)
+                        elif isinstance(event,ProviderDone):row['finish_reason']=event.reason;row['usage']=str(event.usage)
+                    row['gemma_ms']=round((time.monotonic()-llm_start)*1000,2);row['calls']=[{'name':c.name,'arguments':json.loads(c.arguments)} for c in calls]
+                    workflow_start=time.monotonic()
+                    results=await handle_native_tool_calls(request,tuple(calls),context,session=session,schedule=schedule,calendar_workflow=calendar,
+                        voice_session_id=session.key.session_id,allowed_tools=caps,proposals=True,planning_flow=flow,history=tuple(history),controls=True)
+                    row['workflow_ms']=round((time.monotonic()-workflow_start)*1000,2);row['results']=safe(results)
+                    reply=' '.join(str(r.get('reply') or '') for r in results)
+                    history.extend([Message('user',text),Message('assistant','',tool_calls=tuple(calls))])
+                    history.extend(Message('tool',json.dumps(result,ensure_ascii=False,default=str),tool_call_id=call.id) for call,result in zip(calls,results))
+                    row['path']='REQUIRED_NATIVE'
+                else:history.append(Message('user',text));row['path']='DIRECT_PENDING_CONTROL'
+                history.append(Message('assistant',reply));row['reply']=reply;row['status']='RECORDED'
+            except Exception as error:row['status']='ERROR';row['error']=type(error).__name__+': '+str(error)
+            row['draft_after']=draft();row['mysql_after']=sql();row['total_ms']=round((time.monotonic()-start)*1000,2);save();current=None
+            print(json.dumps({k:row.get(k) for k in ('id','path','calls','reply','status','error','total_ms')},ensure_ascii=False),flush=True)
+            return row
+        async def confirm_if_exact(label,expected_title,count,duration):
+            d=engine.current
+            if d is None:return {'status':'FAIL_NO_DRAFT'}
+            e=d.dialogue.analysis.operations[0].entities
+            if (not d.allocation.feasible or d.allocation.missing or e.title!=expected_title or e.session_count!=count
+                    or any(s.duration_minutes!=duration for s in d.allocation.slots)):
+                return {'status':'NOT_CONFIRMED_INCOMPLETE_OR_MISMATCHED_PROPOSAL','actual':draft()}
+            result=await turn(label+'-CONFIRM','Đồng ý',fixture_confirmation=True)
+            if engine._saved is None:return {'status':'FAIL_NO_VERIFIED_SAVE','confirmation_turn':result['id']}
+            snapshot=sql();p=next((p for p in snapshot['plans'] if str(p['id'])==str(engine._saved)),None)
+            tasks=[t for t in snapshot['tasks'] if str(t['plan_id'])==str(engine._saved)]
+            receipt=any(r['tool']=='planning.commit' and r['status']=='SUCCESS' and r['backend_confirmed'] and r['receipt'] for r in result.get('adapter_receipts',[]))
+            return {'status':'PASS_NATIVE_E2E_FIXTURE' if p and len(tasks)==count and receipt else 'FAIL_UNVERIFIED_READBACK',
+                    'plan_id':str(engine._saved),'task_ids':[str(t['id']) for t in tasks],'receipt_verified':receipt,'readback':snapshot}
+        try:
+            await turn('FULL','Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.')
+            report['scenarios'].append({'name':'FULL','execution':await confirm_if_exact('FULL','PA06 kiểm chứng 10-12 A',3,45)});save()
+            if engine._pending_commit is not None and engine._saved is None:
+                report['stop_reason']='Unresolved execution/pending commit; no blind retry';save();return
+            # A separate newly authenticated workflow context, never reuse a prior pending or confirmation.
+            engine=PlanningEngine(session,PlanningContextReader(schedule,planning_context_api=True),PlanningSemantic(provider));flow=PlanningVoiceFlow(engine,calendar=calendar);history=[]
+            await turn('MULTI-1','Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.')
+            await turn('MULTI-2','Kế hoạch này có 2 buổi, mỗi buổi 30 phút, chỉ buổi sáng, từ ngày 25/01/2027 đến ngày 29/01/2027.')
+            report['scenarios'].append({'name':'MULTI','execution':await confirm_if_exact('MULTI','PA06 kiểm chứng 10-12 B',2,30)});save()
+        finally:await provider.aclose()
+    report['sql_after']=sql();report['finished_at']=datetime.now(timezone.utc).isoformat();save()
+asyncio.run(main())

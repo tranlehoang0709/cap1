@@ -1,0 +1,269 @@
+{
+  "database": "aiva_iot",
+  "port": 3306,
+  "tables": 37,
+  "read_connection_timezone": "UTC only for this connection",
+  "device": "3",
+  "owner": "2",
+  "active_credential_metadata": [
+    {
+      "device_id": 3,
+      "status": "active",
+      "created_at": "2026-12-09T16:59:09.000Z",
+      "revoked_at": null,
+      "expires_at": null
+    }
+  ],
+  "level": "READ_ONLY_SQL_INVENTORY_NOT_GEMMA_OR_E2E",
+  "created_by_this_test": false,
+  "plans": [
+    {
+      "id": 82,
+      "user_id": 2,
+      "title": "viết báo cáo thực tập",
+      "goal": "viết báo cáo thực tập",
+      "status": "cancelled",
+      "start_at": "2027-08-31T17:00:00.000Z",
+      "target_end_at": "2027-09-20T17:00:00.000Z"
+    },
+    {
+      "id": 81,
+      "user_id": 2,
+      "title": "ôn thi Google Cloud Architect",
+      "goal": "ôn thi chứng chỉ Google Cloud",
+      "status": "active",
+      "start_at": "2027-08-11T17:00:00.000Z",
+      "target_end_at": "2027-08-30T17:00:00.000Z"
+    },
+    {
+      "id": 13,
+      "user_id": 2,
+      "title": "ôn thi chứng chỉ AWS",
+      "goal": "ôn thi chứng chỉ AWS",
+      "status": "active",
+      "start_at": "2027-05-09T17:00:00.000Z",
+      "target_end_at": "2027-05-25T17:00:00.000Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": 62,
+      "plan_id": 13,
+      "title": "ôn thi chứng chỉ AWS",
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2027-05-10T12:00:00.000Z",
+      "event_id": "177"
+    },
+    {
+      "id": 63,
+      "plan_id": 13,
+      "title": "ôn thi chứng chỉ AWS",
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2027-05-11T12:00:00.000Z",
+      "event_id": "178"
+    },
+    {
+      "id": 64,
+      "plan_id": 13,
+      "title": "ôn thi chứng chỉ AWS",
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2027-05-17T12:00:00.000Z",
+      "event_id": "179"
+    },
+    {
+      "id": 65,
+      "plan_id": 13,
+      "title": "ôn thi chứng chỉ AWS",
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2027-05-24T12:00:00.000Z",
+      "event_id": "180"
+    },
+    {
+      "id": 317,
+      "plan_id": 81,
+      "title": "ôn thi chứng chỉ Google Cloud",
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2027-08-12T14:00:00.000Z",
+      "event_id": "630"
+    },
+    {
+      "id": 318,
+      "plan_id": 81,
+      "title": "ôn thi chứng chỉ Google Cloud",
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2027-08-13T12:00:00.000Z",
+      "event_id": "631"
+    },
+    {
+      "id": 319,
+      "plan_id": 81,
+      "title": "ôn thi chứng chỉ Google Cloud",
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2027-08-18T12:00:00.000Z",
+      "event_id": "632"
+    },
+    {
+      "id": 320,
+      "plan_id": 81,
+      "title": "ôn thi chứng chỉ Google Cloud",
+      "status": "cancelled",
+      "progress_percent": 0,
+      "due_at": "2027-08-25T12:00:00.000Z",
+      "event_id": "633"
+    },
+    {
+      "id": 321,
+      "plan_id": 82,
+      "title": "viết báo cáo thực tập",
+      "status": "cancelled",
+      "progress_percent": 0,
+      "due_at": "2027-09-01T00:00:00.000Z",
+      "event_id": "634"
+    },
+    {
+      "id": 322,
+      "plan_id": 82,
+      "title": "viết báo cáo thực tập",
+      "status": "cancelled",
+      "progress_percent": 0,
+      "due_at": "2027-09-06T00:00:00.000Z",
+      "event_id": "635"
+    },
+    {
+      "id": 323,
+      "plan_id": 82,
+      "title": "viết báo cáo thực tập",
+      "status": "cancelled",
+      "progress_percent": 0,
+      "due_at": "2027-09-13T00:00:00.000Z",
+      "event_id": "636"
+    },
+    {
+      "id": 324,
+      "plan_id": 81,
+      "title": "ôn thi chứng chỉ Google Cloud",
+      "status": "pending",
+      "progress_percent": 0,
+      "due_at": "2027-08-12T13:00:00.000Z",
+      "event_id": "637"
+    }
+  ],
+  "events": [
+    {
+      "id": 177,
+      "user_id": 2,
+      "title": "ôn thi chứng chỉ AWS",
+      "start_at": "2027-05-10T11:00:00.000Z",
+      "end_at": "2027-05-10T12:00:00.000Z",
+      "status": "scheduled",
+      "deleted_at": null
+    },
+    {
+      "id": 178,
+      "user_id": 2,
+      "title": "ôn thi chứng chỉ AWS",
+      "start_at": "2027-05-11T11:00:00.000Z",
+      "end_at": "2027-05-11T12:00:00.000Z",
+      "status": "scheduled",
+      "deleted_at": null
+    },
+    {
+      "id": 179,
+      "user_id": 2,
+      "title": "ôn thi chứng chỉ AWS",
+      "start_at": "2027-05-17T11:00:00.000Z",
+      "end_at": "2027-05-17T12:00:00.000Z",
+      "status": "scheduled",
+      "deleted_at": null
+    },
+    {
+      "id": 180,
+      "user_id": 2,
+      "title": "ôn thi chứng chỉ AWS",
+      "start_at": "2027-05-24T11:00:00.000Z",
+      "end_at": "2027-05-24T12:00:00.000Z",
+      "status": "scheduled",
+      "deleted_at": null
+    },
+    {
+      "id": 630,
+      "user_id": 2,
+      "title": "ôn thi chứng chỉ Google Cloud",
+      "start_at": "2027-08-12T13:00:00.000Z",
+      "end_at": "2027-08-12T14:00:00.000Z",
+      "status": "scheduled",
+      "deleted_at": null
+    },
+    {
+      "id": 631,
+      "user_id": 2,
+      "title": "ôn thi chứng chỉ Google Cloud",
+      "start_at": "2027-08-13T11:00:00.000Z",
+      "end_at": "2027-08-13T12:00:00.000Z",
+      "status": "scheduled",
+      "deleted_at": null
+    },
+    {
+      "id": 632,
+      "user_id": 2,
+      "title": "ôn thi chứng chỉ Google Cloud",
+      "start_at": "2027-08-18T11:00:00.000Z",
+      "end_at": "2027-08-18T12:00:00.000Z",
+      "status": "scheduled",
+      "deleted_at": null
+    },
+    {
+      "id": 633,
+      "user_id": 2,
+      "title": "ôn thi chứng chỉ Google Cloud",
+      "start_at": "2027-08-25T11:00:00.000Z",
+      "end_at": "2027-08-25T12:00:00.000Z",
+      "status": "cancelled",
+      "deleted_at": null
+    },
+    {
+      "id": 634,
+      "user_id": 2,
+      "title": "viết báo cáo thực tập",
+      "start_at": "2027-08-31T23:00:00.000Z",
+      "end_at": "2027-09-01T00:00:00.000Z",
+      "status": "cancelled",
+      "deleted_at": null
+    },
+    {
+      "id": 635,
+      "user_id": 2,
+      "title": "viết báo cáo thực tập",
+      "start_at": "2027-09-05T23:00:00.000Z",
+      "end_at": "2027-09-06T00:00:00.000Z",
+      "status": "cancelled",
+      "deleted_at": null
+    },
+    {
+      "id": 636,
+      "user_id": 2,
+      "title": "viết báo cáo thực tập",
+      "start_at": "2027-09-12T23:00:00.000Z",
+      "end_at": "2027-09-13T00:00:00.000Z",
+      "status": "cancelled",
+      "deleted_at": null
+    },
+    {
+      "id": 637,
+      "user_id": 2,
+      "title": "ôn thi chứng chỉ Google Cloud",
+      "start_at": "2027-08-12T12:00:00.000Z",
+      "end_at": "2027-08-12T13:00:00.000Z",
+      "status": "scheduled",
+      "deleted_at": null
+    }
+  ],
+  "mutation": false
+}

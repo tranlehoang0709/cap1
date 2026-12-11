@@ -1,0 +1,26 @@
+{
+  "checked_at": "2026-12-11T04:38:27.891361+00:00",
+  "capture_file_exists": true,
+  "stop_capture_present": false,
+  "last_write_utc": "2026-12-11T04:38:16.302390+00:00",
+  "new_transcripts": [
+    {
+      "timestamp": "2026-12-11T04:37:46.651760+00:00",
+      "event": "pa01.delete.diagnostic",
+      "stage": "CP02.stt_final",
+      "session_ref": "c6c40b8b50a60782",
+      "turn_ref": "78d3e37e356d240b",
+      "semantic_request_ref": null,
+      "text": "Hello Tạo lực đọc báo ngày mai"
+    },
+    {
+      "timestamp": "2026-12-11T04:38:08.171470+00:00",
+      "event": "pa01.delete.diagnostic",
+      "stage": "CP02.stt_final",
+      "session_ref": "c6c40b8b50a60782",
+      "turn_ref": "0f2b1e2424c138f7",
+      "semantic_request_ref": null,
+      "text": "Hello? Tôi đợi ý rồi, đừng lưu bạn giáp này nữa."
+    }
+  ]
+}

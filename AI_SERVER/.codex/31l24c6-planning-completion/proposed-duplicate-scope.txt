@@ -1,0 +1,18 @@
+    if operation.action == 'create' and goal:
+        for plan in context.plans:
+            if (plan.get('status') in ('completed','cancelled','canceled') or not any(
+                    str(plan.get(field) or '').strip().casefold()==goal.strip().casefold()
+                    for field in ('title','goal'))):
+                continue
+            try:
+                start=datetime.fromisoformat(str(plan.get('start_at') or plan.get('start_date')).replace('Z','+00:00'))
+                end=datetime.fromisoformat(str(plan.get('target_end_at') or plan.get('end_date')).replace('Z','+00:00'))
+                if start.tzinfo is None:start=start.replace(tzinfo=zone)
+                if end.tzinfo is None:end=end.replace(tzinfo=zone)+timedelta(days=1)
+            except ValueError:
+                return Allocation(period=period,blockers=('matching_existing_plan',))
+            # A shared learning goal does not identify the same plan scope.
+            # Existing sessions still remain busy; exact execution replays are
+            # protected independently by Backend operation IDs and receipts.
+            if start==period.start and end==period.end:
+                return Allocation(period=period,blockers=('matching_existing_plan',))

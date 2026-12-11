@@ -1,0 +1,391 @@
+{
+  "source_root": "E:\\learn\\AI_Project\\cap1",
+  "source": "tichhopv9 32e0f084",
+  "backend": "http://127.0.0.1:3000",
+  "database": "aiva_iot:3306",
+  "cases": [
+    {
+      "id": "FULL",
+      "transcript": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+      "history": [],
+      "mode": "REAL_GEMMA_REGISTRY_DIAGNOSTIC_ONLY",
+      "draft_before": null,
+      "pending_before": null,
+      "workflow_executed": false,
+      "confirmation": false,
+      "mutation": false,
+      "ttft_ms": 1153.37,
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4837, output_tokens=115, total_tokens=4952)",
+      "gemma_ms": 2994.79,
+      "tool_calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 45,
+            "goal": "luyện giao tiếp tiếng Anh",
+            "period_text": "tổng cộng 3 buổi",
+            "planning": {
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "session_count": 3,
+            "start": "18/01/2027",
+            "target_query": "PA06",
+            "title": "PA06 kiểm chứng 10-12 A"
+          }
+        }
+      ],
+      "raw_text": "",
+      "analysis": {
+        "scope": "pa",
+        "operations": [
+          {
+            "id": "op1",
+            "intent": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+            "feature": "PA-06",
+            "action": "create",
+            "source_text": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+            "entities": {
+              "title": "PA06 kiểm chứng 10-12 A",
+              "content": null,
+              "goal": "luyện giao tiếp tiếng Anh",
+              "start": {
+                "raw": "18/01/2027",
+                "date": "2027-01-18",
+                "time": null
+              },
+              "end": null,
+              "deadline": null,
+              "duration_minutes": 45,
+              "deadline_warning_minutes": null,
+              "deadline_warning_enabled": null,
+              "reminder_action": null,
+              "reminder_offset_minutes": null,
+              "priority": null,
+              "recurrence": null,
+              "category": null,
+              "sessions_per_week": null,
+              "session_count": 3,
+              "preferred_period": null,
+              "habit_period": null,
+              "habit_time": null,
+              "habit_frequency": null,
+              "habit_recurrence": null,
+              "status": null,
+              "target_query": null,
+              "reschedule_requested": false
+            },
+            "memory": null,
+            "calendar_update": null,
+            "calendar_delete": null,
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "AFTERNOON",
+              "required_period_evidence": "chỉ buổi chiều"
+            },
+            "depends_on": [],
+            "missing_fields": [
+              "end.date"
+            ],
+            "questions": [
+              "Kế hoạch kết thúc ngày nào?"
+            ],
+            "target_resolution": "not_needed",
+            "confirmation_required": true,
+            "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027?",
+            "constraints": [
+              "preserve_existing_schedule"
+            ],
+            "state": "missing_information"
+          }
+        ],
+        "unhandled": [],
+        "schema_version": "1.0",
+        "mode": "analysis_only",
+        "raw_input": "Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.",
+        "reference_time": "2026-12-10T11:28:59.115302+07:00",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+        "executed": false
+      },
+      "grounding_validator": "ACCEPTED",
+      "workflow_status": "NOT_REACHED_AUTH_401",
+      "draft_after": null,
+      "pending_after": null,
+      "server_response": null,
+      "limitation": "This is not a live authenticated Planning turn. User-only history is not a Server pending draft. No workflow, confirmation or Backend mutation was attempted.",
+      "status": "RECORDED_NOT_E2E",
+      "total_ms": 3019.04
+    },
+    {
+      "id": "MULTI-1",
+      "transcript": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+      "history": [],
+      "mode": "REAL_GEMMA_REGISTRY_DIAGNOSTIC_ONLY",
+      "draft_before": null,
+      "pending_before": null,
+      "workflow_executed": false,
+      "confirmation": false,
+      "mutation": false,
+      "ttft_ms": 326.9,
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4792, output_tokens=40, total_tokens=4832)",
+      "gemma_ms": 811.89,
+      "tool_calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "goal": "Luyện đọc sách",
+            "planning": {
+              "planning_type": "deadline"
+            },
+            "target_query": "PA06"
+          }
+        }
+      ],
+      "raw_text": "",
+      "analysis": {
+        "scope": "pa",
+        "operations": [
+          {
+            "id": "op1",
+            "intent": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+            "feature": "PA-06",
+            "action": "create",
+            "source_text": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+            "entities": {
+              "title": "PA06",
+              "content": null,
+              "goal": "luyện đọc sách",
+              "start": {
+                "raw": "10-12",
+                "date": "2026-12-10",
+                "time": null
+              },
+              "end": null,
+              "deadline": null,
+              "duration_minutes": null,
+              "deadline_warning_minutes": null,
+              "deadline_warning_enabled": null,
+              "reminder_action": null,
+              "reminder_offset_minutes": null,
+              "priority": null,
+              "recurrence": null,
+              "category": null,
+              "sessions_per_week": null,
+              "session_count": null,
+              "preferred_period": null,
+              "habit_period": null,
+              "habit_time": null,
+              "habit_frequency": null,
+              "habit_recurrence": null,
+              "status": null,
+              "target_query": null,
+              "reschedule_requested": false
+            },
+            "memory": null,
+            "calendar_update": null,
+            "calendar_delete": null,
+            "planning": {
+              "planning_type": "deadline"
+            },
+            "depends_on": [],
+            "missing_fields": [
+              "end.date",
+              "sessions_per_week",
+              "duration_minutes"
+            ],
+            "questions": [
+              "Kế hoạch kết thúc ngày nào?",
+              "Bạn muốn bao nhiêu buổi mỗi tuần hoặc tổng cộng?",
+              "Mỗi buổi kéo dài bao lâu?"
+            ],
+            "target_resolution": "not_needed",
+            "confirmation_required": true,
+            "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách?",
+            "constraints": [
+              "preserve_existing_schedule"
+            ],
+            "state": "missing_information"
+          }
+        ],
+        "unhandled": [],
+        "schema_version": "1.0",
+        "mode": "analysis_only",
+        "raw_input": "Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.",
+        "reference_time": "2026-12-10T11:28:59.951319+07:00",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+        "executed": false
+      },
+      "grounding_validator": "ACCEPTED",
+      "workflow_status": "NOT_REACHED_AUTH_401",
+      "draft_after": null,
+      "pending_after": null,
+      "server_response": null,
+      "limitation": "This is not a live authenticated Planning turn. User-only history is not a Server pending draft. No workflow, confirmation or Backend mutation was attempted.",
+      "status": "RECORDED_NOT_E2E",
+      "total_ms": 833.18
+    },
+    {
+      "id": "READ-CONTROL",
+      "transcript": "Cho t?i xem nh?ng k? ho?ch ?? l?u.",
+      "history": [],
+      "mode": "REAL_GEMMA_REGISTRY_DIAGNOSTIC_ONLY",
+      "draft_before": null,
+      "pending_before": null,
+      "workflow_executed": false,
+      "confirmation": false,
+      "mutation": false,
+      "ttft_ms": 258.27,
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4786, output_tokens=18, total_tokens=4804)",
+      "gemma_ms": 431.8,
+      "tool_calls": [
+        {
+          "name": "planning_query",
+          "arguments": {
+            "query": "kế hoạch lưu"
+          }
+        }
+      ],
+      "raw_text": "",
+      "analysis": {
+        "scope": "pa",
+        "operations": [
+          {
+            "id": "op1",
+            "intent": "Cho t?i xem nh?ng k? ho?ch ?? l?u.",
+            "feature": "PA-06",
+            "action": "query",
+            "source_text": "Cho t?i xem nh?ng k? ho?ch ?? l?u.",
+            "entities": {
+              "title": null,
+              "content": null,
+              "goal": null,
+              "start": null,
+              "end": null,
+              "deadline": null,
+              "duration_minutes": null,
+              "deadline_warning_minutes": null,
+              "deadline_warning_enabled": null,
+              "reminder_action": null,
+              "reminder_offset_minutes": null,
+              "priority": null,
+              "recurrence": null,
+              "category": null,
+              "sessions_per_week": null,
+              "session_count": null,
+              "preferred_period": null,
+              "habit_period": null,
+              "habit_time": null,
+              "habit_frequency": null,
+              "habit_recurrence": null,
+              "status": null,
+              "target_query": null,
+              "reschedule_requested": false
+            },
+            "memory": null,
+            "calendar_update": null,
+            "calendar_delete": null,
+            "planning": {},
+            "depends_on": [],
+            "missing_fields": [],
+            "questions": [],
+            "target_resolution": "not_needed",
+            "confirmation_required": false,
+            "confirmation_prompt": null,
+            "constraints": [
+              "preserve_existing_schedule"
+            ],
+            "state": "proposed"
+          }
+        ],
+        "unhandled": [],
+        "schema_version": "1.0",
+        "mode": "analysis_only",
+        "raw_input": "Cho t?i xem nh?ng k? ho?ch ?? l?u.",
+        "reference_time": "2026-12-10T11:29:00.403841+07:00",
+        "timezone": "Asia/Ho_Chi_Minh",
+        "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+        "executed": false
+      },
+      "grounding_validator": "ACCEPTED",
+      "workflow_status": "NOT_REACHED_AUTH_401",
+      "draft_after": null,
+      "pending_after": null,
+      "server_response": null,
+      "limitation": "This is not a live authenticated Planning turn. User-only history is not a Server pending draft. No workflow, confirmation or Backend mutation was attempted.",
+      "status": "RECORDED_NOT_E2E",
+      "total_ms": 450.8
+    }
+  ],
+  "http": [
+    {
+      "method": "POST",
+      "path": "/internal/devices/authorize",
+      "status": 401,
+      "input": {
+        "deviceUid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]"
+      },
+      "output": null,
+      "ms": 36.91
+    },
+    {
+      "method": "POST",
+      "path": "/internal/ai/resolve-config",
+      "status": 200,
+      "input": {
+        "userId": "2",
+        "deviceId": "3",
+        "providerId": "1",
+        "modelId": "2"
+      },
+      "output": null,
+      "ms": 10.75
+    }
+  ],
+  "mock_used": false,
+  "business_mutation_allowed_only_after_real_auth_and_confirmation": true,
+  "authentication": {
+    "status": "FAILED",
+    "http_status": 401,
+    "error": "BackendError",
+    "draft": null,
+    "pending": null,
+    "first_failure": "Before STT/Planning admission: Backend rejected configured device proof. No trusted execution context was created."
+  },
+  "reference_profile": {
+    "provider": "LOCAL",
+    "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+    "origin": "Authenticated internal config API; not a substitute for device authentication"
+  },
+  "catalog": [
+    "schedule_query",
+    "memory_query",
+    "task_query",
+    "task_progress_query",
+    "task_unfinished_query",
+    "reminder_query",
+    "planning_query",
+    "plan_create_proposal",
+    "plan_update_proposal",
+    "plan_delete_proposal",
+    "reporting_query",
+    "memory_create_proposal",
+    "memory_update_proposal",
+    "memory_delete_proposal",
+    "event_create_proposal",
+    "event_update_proposal",
+    "event_delete_proposal",
+    "task_create_proposal",
+    "task_update_proposal",
+    "reminder_update_proposal",
+    "conversation_reply",
+    "clarification_request",
+    "unsupported_request"
+  ],
+  "status": "BLOCKED_AUTHENTICATION"
+}

@@ -1,0 +1,10 @@
+{
+  "cause": "quoted_span requires lexical evidence; existing _task_deadline already maps numeric and Vietnamese textual date/time to identical absolute date/time.",
+  "fix": "On failed literal quote, compare complete deadlines using existing parser; return a unique contiguous original-user span. Incorrect date/time and additional unsupported content still fail.",
+  "targeted_tests": "28 PASS",
+  "live_rerun": "Only English: real Required task_create_proposal -> Backend prepare; no task commit",
+  "report_proposal": "Original pending expired2026-12-10T22:49:22+07:00; must renew before any confirmation, never reuse expired proof",
+  "english_proposal": "Pending expiry2026-12-10T23:04:14+07:00; runner12302 retains authenticated context",
+  "tasks_committed": 0,
+  "notifications_sent": false
+}

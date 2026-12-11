@@ -1,0 +1,197 @@
+{
+  "level": "REAL_GEMMA_WORKFLOW_AUTHENTICATED_BACKEND; NOT PHYSICAL DEVICE E2E",
+  "saved_data_mutation": false,
+  "turns": [
+    {
+      "transcript": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+      "tool_catalog": [
+        "schedule_query",
+        "memory_query",
+        "task_query",
+        "task_progress_query",
+        "task_unfinished_query",
+        "reminder_query",
+        "planning_query",
+        "plan_create_proposal",
+        "plan_update_proposal",
+        "plan_delete_proposal",
+        "reporting_query",
+        "memory_create_proposal",
+        "memory_update_proposal",
+        "memory_delete_proposal",
+        "event_create_proposal",
+        "event_update_proposal",
+        "event_delete_proposal",
+        "task_create_proposal",
+        "task_update_proposal",
+        "reminder_update_proposal",
+        "conversation_reply",
+        "clarification_request",
+        "unsupported_request",
+        "pending_response"
+      ],
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+            "kind": "cancel"
+          }
+        }
+      ],
+      "model_ms": 2157.232100000101,
+      "usage": "Usage(input_tokens=5507, output_tokens=33, total_tokens=5540)",
+      "pending_before": true,
+      "result": [
+        {
+          "status": "workflow_pending_result",
+          "reply": "Đã hủy bản nháp. Dữ liệu đã lưu được giữ nguyên.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "total_ms": 2159.176900000034,
+      "pending_after": null
+    },
+    {
+      "transcript": "Bạn nhớ những thông tin gì về tôi?",
+      "tool_catalog": [
+        "schedule_query",
+        "memory_query",
+        "task_query",
+        "task_progress_query",
+        "task_unfinished_query",
+        "reminder_query",
+        "planning_query",
+        "plan_create_proposal",
+        "plan_update_proposal",
+        "plan_delete_proposal",
+        "reporting_query",
+        "memory_create_proposal",
+        "memory_update_proposal",
+        "memory_delete_proposal",
+        "event_create_proposal",
+        "event_update_proposal",
+        "event_delete_proposal",
+        "task_create_proposal",
+        "task_update_proposal",
+        "reminder_update_proposal",
+        "conversation_reply",
+        "clarification_request",
+        "unsupported_request"
+      ],
+      "calls": [
+        {
+          "name": "memory_query",
+          "arguments": {
+            "category": "all",
+            "query": "thông tin về tôi"
+          }
+        }
+      ],
+      "model_ms": 1185.2052000000413,
+      "usage": "Usage(input_tokens=5119, output_tokens=25, total_tokens=5144)",
+      "pending_before": false,
+      "result": [
+        {
+          "status": "workflow_read",
+          "reply": "Sở thích: uống cà phê đen; Thói quen: thiền lúc 6 giờ sáng hằng ngày; Sở thích: uống trà matcha; Thói quen: thức dậy lúc 6 giờ sáng; Sở thích: chơi Cầu Lâm; Tên: Hoàng; Thói quen: uống cà phê vào mẫu sáng; Sở thích: uống cà phê; Thói quen: đọc sách PA04 runtime 20261127; Sở thích: uống trà xanh PA04 runtime 20261127. Tôi chỉ đọc 10 mục đầu.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "total_ms": 1226.0126000001037,
+      "pending_after": null
+    }
+  ],
+  "auth": {
+    "owner": "2",
+    "device": "3",
+    "session": "ca32985ec23f48319408f867434f29e6",
+    "credential_changed": false
+  },
+  "proposal": {
+    "response": "Lịch đọc báo, ngày mai, từ 10 giờ đến 10 giờ 30 phút. Bạn xác nhận lưu chứ?",
+    "snapshot": {
+      "domain": "calendar",
+      "operation": "calendar.create",
+      "state": "WAITING_CONFIRMATION",
+      "pending_id": "b93cd725-76e8-478d-9638-09cdd521832f",
+      "revision": "aa679ca6dfea907e52bb1ed6db3c68dd1408f36fd7fa85402efaac69a168d682"
+    }
+  },
+  "memory_backend_readback": [
+    {
+      "saved": false,
+      "items": [
+        {
+          "key": "preference.item.b3165e5df2e309ba",
+          "value": "uống cà phê đen",
+          "id": "151",
+          "updated_at": "2026-12-09T10:03:34.000Z"
+        },
+        {
+          "key": "habit.item.4534f30ca70ea44e",
+          "value": "thiền lúc 6 giờ sáng hằng ngày",
+          "id": "15",
+          "updated_at": "2026-12-09T05:44:38.000Z"
+        },
+        {
+          "key": "preference.item.86fe160bb9d3c34e",
+          "value": "uống trà matcha",
+          "id": "10",
+          "updated_at": "2026-12-09T04:56:24.000Z"
+        },
+        {
+          "key": "habit.item.d9661062f1517a6f",
+          "value": "thức dậy lúc 6 giờ sáng",
+          "id": "9",
+          "updated_at": "2026-12-04T05:54:47.000Z"
+        },
+        {
+          "key": "preference.item.5cd08d71bc824f7f",
+          "value": "chơi Cầu Lâm",
+          "id": "8",
+          "updated_at": "2026-12-04T05:40:31.000Z"
+        },
+        {
+          "key": "profile.name",
+          "value": "Hoàng",
+          "id": "2",
+          "updated_at": "2026-11-29T18:22:53.000Z"
+        },
+        {
+          "key": "habit.item.0e9be2a4e9cc2d95",
+          "value": "uống cà phê vào mẫu sáng",
+          "id": "7",
+          "updated_at": "2026-11-27T13:04:55.000Z"
+        },
+        {
+          "key": "preference.item.8d23ad3a34e63b7b",
+          "value": "uống cà phê",
+          "id": "6",
+          "updated_at": "2026-11-27T12:39:20.000Z"
+        },
+        {
+          "key": "habit.item.e957285fb45f15cd",
+          "value": "đọc sách PA04 runtime 20261127",
+          "id": "4",
+          "updated_at": "2026-11-27T11:28:16.000Z"
+        },
+        {
+          "key": "preference.item.cdaeecdfc93b35df",
+          "value": "uống trà xanh PA04 runtime 20261127",
+          "id": "3",
+          "updated_at": "2026-11-27T11:28:16.000Z"
+        },
+        {
+          "key": "profile.residence",
+          "value": "Đà Nẵng",
+          "id": "1",
+          "updated_at": "2026-11-20T11:16:16.000Z"
+        }
+      ]
+    }
+  ],
+  "status": "PASS_GEMMA_CANCEL_AND_MEMORY_BACKEND_READ_NOT_DEVICE_E2E"
+}

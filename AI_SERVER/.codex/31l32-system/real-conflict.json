@@ -1,0 +1,247 @@
+{
+  "level": "REAL_GEMMA_AUTHENTICATED_BACKEND_NOT_DEVICE_E2E",
+  "turns": [
+    {
+      "transcript": "Trùng với những lịch nào?",
+      "direct": null,
+      "usage": "Usage(input_tokens=1659, output_tokens=32, total_tokens=1691)",
+      "inference_ms": 1885.4509000002508,
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "kind": "explain_conflicts",
+            "title": "kiểm thử 31L32"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_pending_result",
+          "reply": "Trùng với: hợp, ngày mai, từ 8 giờ đến 9 giờ. Bản nháp chưa lưu. Bạn muốn xác nhận, sửa hay hủy đề xuất?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "pending_after": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "status": "AWAITING_CONFIRMATION",
+        "revision": "a2cdf6061e21579dd9ff7076fb098c301a68ca1cd0262598457d6992ef6b7954",
+        "state": "WAITING_CONFLICT_CONFIRMATION",
+        "confirmation": "UNCONFIRMED",
+        "conflict": true,
+        "conflict_version": "e5b28d885add0e59fc5f15df9bf212fb9454d7776e2148bb1b587743bdb4c1c3",
+        "pending_id": null,
+        "fields": {
+          "title": "kiểm thử 31L32",
+          "starts_at": "2026-12-12T08:00:00+07:00",
+          "ends_at": "2026-12-12T10:00:00+07:00",
+          "timezone": "Asia/Ho_Chi_Minh"
+        }
+      },
+      "total_ms": 2177.4961999999505
+    },
+    {
+      "transcript": "Sửa thành từ 11 giờ sáng đến 12 giờ trưa",
+      "direct": null,
+      "usage": "Usage(input_tokens=1668, output_tokens=36, total_tokens=1704)",
+      "inference_ms": 1273.9120999995066,
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Sửa thành từ 11 giờ sáng đến 12 giờ trưa",
+            "kind": "correct"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_pending_result",
+          "reply": "Lịch kiểm thử 31L32, ngày mai, từ 11 giờ đến 12 giờ. Bạn xác nhận lưu chứ?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "pending_after": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "status": "AWAITING_CONFIRMATION",
+        "revision": "a62dd4bdb1d6ae75202beb0c3234e369ff7e2e1e4196bad29bfa4129b43225f5",
+        "state": "WAITING_CONFIRMATION",
+        "confirmation": "UNCONFIRMED",
+        "conflict": false,
+        "conflict_version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "pending_id": "dd3ad56a-2535-4b8b-a110-7d6bcfa34123",
+        "fields": {
+          "title": "kiểm thử 31L32",
+          "starts_at": "2026-12-12T11:00:00+07:00",
+          "ends_at": "2026-12-12T12:00:00+07:00",
+          "timezone": "Asia/Ho_Chi_Minh"
+        }
+      },
+      "total_ms": 1869.8511000002327
+    },
+    {
+      "transcript": "Tôi đổi ý, đừng lưu bản nháp này nữa",
+      "direct": null,
+      "usage": "Usage(input_tokens=1661, output_tokens=15, total_tokens=1676)",
+      "inference_ms": 716.0573000001023,
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "kind": "cancel"
+          }
+        }
+      ],
+      "result": [
+        {
+          "status": "workflow_pending_result",
+          "reply": "Đã hủy bản nháp. Dữ liệu đã lưu được giữ nguyên.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "pending_after": null,
+      "total_ms": 717.5044999994498
+    }
+  ],
+  "mutation": false,
+  "initial": "Khung giờ này trùng lịch. Trùng với: hợp, ngày mai, từ 8 giờ đến 9 giờ. Bạn có muốn lưu lịch kiểm thử 31L32 ngày mai, từ 8 giờ đến 10 giờ dù trùng không?",
+  "pending": {
+    "domain": "calendar",
+    "operation": "calendar.create",
+    "status": "AWAITING_CONFIRMATION",
+    "revision": "a2cdf6061e21579dd9ff7076fb098c301a68ca1cd0262598457d6992ef6b7954",
+    "state": "WAITING_CONFLICT_CONFIRMATION",
+    "confirmation": "UNCONFIRMED",
+    "conflict": true,
+    "conflict_version": "e5b28d885add0e59fc5f15df9bf212fb9454d7776e2148bb1b587743bdb4c1c3",
+    "pending_id": null,
+    "fields": {
+      "title": "kiểm thử 31L32",
+      "starts_at": "2026-12-12T08:00:00+07:00",
+      "ends_at": "2026-12-12T10:00:00+07:00",
+      "timezone": "Asia/Ho_Chi_Minh"
+    }
+  },
+  "backend": [
+    {
+      "tool": "event.check_conflict",
+      "status": "SUCCESS",
+      "data": {
+        "has_conflict": true,
+        "starts_at": "2026-12-12T01:00:00.000Z",
+        "ends_at": "2026-12-12T03:00:00.000Z",
+        "conflicting_occurrences": 1,
+        "total_occurrences": 1,
+        "conflict_ratio": 1,
+        "suggest_alternative": true,
+        "conflict_version": "e5b28d885add0e59fc5f15df9bf212fb9454d7776e2148bb1b587743bdb4c1c3"
+      }
+    },
+    {
+      "tool": "event.query",
+      "status": "SUCCESS",
+      "data": {
+        "items": [
+          {
+            "id": "681",
+            "user_id": "2",
+            "title": "hợp",
+            "description": null,
+            "starts_at": "2026-12-12T01:00:00.000Z",
+            "ends_at": "2026-12-12T02:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": null,
+            "created_at": "2026-12-11T04:39:03.000Z",
+            "updated_at": "2026-12-11T04:39:03.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": null,
+            "version": "28c27742c641284c8910b5c7aca0850e69f55e16e9c5675e0b29a11edf35424d",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-12T01:00:00.000Z",
+            "end_at": "2026-12-12T02:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": null,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "681",
+            "is_recurring": false,
+            "occurrence_start_at": "2026-12-12T01:00:00.000Z",
+            "occurrence_end_at": "2026-12-12T02:00:00.000Z",
+            "master": {
+              "title": "hợp",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-12T01:00:00.000Z",
+              "ends_at": "2026-12-12T02:00:00.000Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool": "event.query",
+      "status": "SUCCESS",
+      "data": {
+        "items": [
+          {
+            "id": "681",
+            "user_id": "2",
+            "title": "hợp",
+            "description": null,
+            "starts_at": "2026-12-12T01:00:00.000Z",
+            "ends_at": "2026-12-12T02:00:00.000Z",
+            "timezone": "Asia/Ho_Chi_Minh",
+            "recurrence_rule": null,
+            "created_at": "2026-12-11T04:39:03.000Z",
+            "updated_at": "2026-12-11T04:39:03.000Z",
+            "status": "scheduled",
+            "location": null,
+            "recurrence_exceptions": null,
+            "version": "28c27742c641284c8910b5c7aca0850e69f55e16e9c5675e0b29a11edf35424d",
+            "plan_id": null,
+            "plan_title": null,
+            "start_at": "2026-12-12T01:00:00.000Z",
+            "end_at": "2026-12-12T02:00:00.000Z",
+            "series_id": null,
+            "recurrence_index": null,
+            "recurrence_exception": false,
+            "deleted_at": null,
+            "occurrence_id": "681",
+            "is_recurring": false,
+            "occurrence_start_at": "2026-12-12T01:00:00.000Z",
+            "occurrence_end_at": "2026-12-12T02:00:00.000Z",
+            "master": {
+              "title": "hợp",
+              "description": null,
+              "location": null,
+              "starts_at": "2026-12-12T01:00:00.000Z",
+              "ends_at": "2026-12-12T02:00:00.000Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool": "event.check_conflict",
+      "status": "SUCCESS",
+      "data": {
+        "has_conflict": false,
+        "starts_at": "2026-12-12T04:00:00.000Z",
+        "ends_at": "2026-12-12T05:00:00.000Z",
+        "conflicting_occurrences": 0,
+        "total_occurrences": 1,
+        "conflict_ratio": 0,
+        "suggest_alternative": false,
+        "conflict_version": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    }
+  ],
+  "draft_released": true
+}

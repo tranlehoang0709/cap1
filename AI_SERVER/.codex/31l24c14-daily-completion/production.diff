@@ -1,0 +1,1243 @@
+--- before/AI_SERVER/app/personal_assistant/backend_schedule.py
++++ AI_SERVER/app/personal_assistant/backend_schedule.py
+@@ -91,6 +91,8 @@
+         'title': str(row.get('title') or ''),
+         'status': status,
+     }
++    if row.get('daily_outcome') in ('completed','not_completed'):
++        item['daily_outcome']=row['daily_outcome']
+     if row.get('priority') is not None:
+         item['priority'] = str(row['priority'])
+     if due_str:
+@@ -723,7 +725,8 @@
+                 return BackendToolReply('UNAVAILABLE')
+             for field, value in changes.items():
+                 if field == 'transition':
+-                    matches = row['status'] == {'complete': 'completed', 'reopen': 'pending', 'cancel': 'cancelled'}[value]
++                    matches = (row['status']=='pending' and row.get('daily_outcome')=='not_completed'
++                        if value=='not_completed' else row['status'] == {'complete': 'completed', 'reopen': 'pending', 'cancel': 'cancelled'}[value])
+                 elif field == 'due_at':
+                     matches = (datetime.fromisoformat(row[field].replace('Z', '+00:00'))
+                                == datetime.fromisoformat(value))
+@@ -736,7 +739,7 @@
+         receipt = BackendReceipt(execution_id='task-' + args.pending_id, tool_id='task.update',
+             operation_id=operation_id, user_id=context.user_id, session_id=context.session_id,
+             correlation_id=context.correlation_id)
+-        return BackendToolReply('SUCCESS', {k: row[k] for k in ('id', 'title', 'status')}, True, receipt)
++        return BackendToolReply('SUCCESS', {k: row[k] for k in ('id', 'title', 'status','daily_outcome') if k in row}, True, receipt)
+ 
+     async def _read_tasks(self, arguments, context, operation_id, request_context):
+         if (request_context is None or not context.dialogue_ready
+@@ -762,7 +765,9 @@
+                     response = await request_context.run(lambda: client.get(url, params=params, headers=headers))
+                 else:
+                     response = await request_context.run(lambda: client.post(
+-                        url + '/resolve', params=params, headers=headers, json={'reference': args.reference}))
++                        url + '/resolve', params=params, headers=headers,
++                        json={k:v for k,v in args.model_dump(exclude_none=True).items()
++                            if k in ('reference','start_at','end_at','start_time','session_number')}))
+             if response.status_code in (401, 403):
+                 return BackendToolReply('FORBIDDEN')
+             if response.status_code == 404:
+@@ -779,7 +784,7 @@
+                     raise ValueError('Task owner mismatch')
+                 return {**{name: row[name] for name in (
+                     'id', 'title', 'status', 'parent_task_id', 'parent_task_title', 'due_at', 'version',
+-                    'priority', 'effective_progress_percent') if name in row},
++                    'priority', 'effective_progress_percent','daily_outcome') if name in row},
+                     'subtasks': [project(child) for child in (row.get('subtasks') or [])]}
+             result = TaskReadOutput.model_validate({
+                 'items': [project(row) for row in rows],
+--- before/AI_SERVER/app/personal_assistant/tool_contracts.py
++++ AI_SERVER/app/personal_assistant/tool_contracts.py
+@@ -42,11 +42,17 @@
+     priority: Literal['LOW','MEDIUM','HIGH'] | None = None
+     reference: str | None = Field(default=None, min_length=1, max_length=500)
+     task_id: str | None = Field(default=None, pattern=r'^[1-9]\d{0,18}$')
++    start_at: str | None = Field(default=None, max_length=64, pattern=r'.+T.+(?:Z|[+-]\d{2}:\d{2})$')
++    end_at: str | None = Field(default=None, max_length=64, pattern=r'.+T.+(?:Z|[+-]\d{2}:\d{2})$')
++    start_time: str | None = Field(default=None, pattern=r'^(?:[01]\d|2[0-3]):[0-5]\d$')
++    session_number: int | None = Field(default=None,ge=1,le=365)
+ 
+     @model_validator(mode='after')
+     def single_selector(self):
+         if self.reference is not None and self.task_id is not None:
+             raise ValueError('Task query accepts one selector')
++        if any((self.start_at,self.end_at,self.start_time,self.session_number)) and self.reference is None:
++            raise ValueError('Temporal task lookup requires a task name')
+         return self
+ 
+ 
+@@ -142,7 +148,7 @@
+ 
+ 
+ class TaskChanges(EventChanges):
+-    transition: Literal["complete", "reopen", "cancel", "delete"] | None = None
++    transition: Literal["complete", "not_completed", "reopen", "cancel", "delete"] | None = None
+     deadline: Deadline | None = None
+     priority: Literal['low', 'medium', 'high', 'urgent'] | None = None
+ 
+@@ -361,6 +367,7 @@
+     parent_task_id: str | None = None
+     parent_task_title: str | None = None
+     due_at: str | None = None
++    daily_outcome: Literal['completed','not_completed'] | None = None
+     version: str | None = Field(default=None, pattern=r'^[0-9a-f]{64}$')
+     priority: Literal['LOW','MEDIUM','HIGH'] | None = None
+     progress_percent: int | None = Field(default=None, ge=0, le=100)
+--- before/AI_SERVER/app/personal_assistant/tool_registry.py
++++ AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -354,7 +354,10 @@
+             description = 'Read progress of one individual task, not a whole study/work plan. Plan-level progress and completed-session counts use planning_query. Quote the task target.'
+             required = ['target_query']
+         if name=='task_update_proposal':
+-            description += '. Prepare completion/reopening/cancellation or edits for an individual task/session. Use status completed only for an explicitly completed session; not_started reopens. A whole plan deadline or schedule change uses plan_update_proposal; plan progress uses planning_query. Partial work is not completed; ask clarification when no supported result can represent it. Never claim execution before confirmation and Backend result.'
++            required=['target_query']
++            args['session_number']={'type':'integer','minimum':1,'maximum':365}
++            args['session_evidence']={'type':'string','minLength':1,'maxLength':255,'description':'Exact user words identifying the task/session. Include the ordinal phrase when session_number is supplied. Server verifies the number and owned target.'}
++            description += '. Prepare completion/reopening/cancellation or edits for an individual task/session. Results are binary: completed or not_completed, only when explicitly stated. not_started reopens and clears a prior result. Quote the original task name in target_query and its related date/time in period_text so Server selects the correct session; ask clarification when ambiguous. A whole plan deadline or schedule change uses plan_update_proposal; plan progress uses planning_query. Never claim execution before confirmation and Backend result.'
+         if name == 'memory_create_proposal':
+             required = ['content']
+             description += '. Use category personal_information for name, residence, or education/major; preference for likes; habit for routines.'
+@@ -538,6 +541,31 @@
+     return turn
+ 
+ 
++def _task_ordinal(source):
++    import re
++    from app.services.calendar_voice import CalendarVoiceWorkflow as Calendar
++    text=Calendar._command(source)
++    ordinals=[m for m in re.finditer(Calendar._LIST_ORDINAL,text)
++        if text[:m.start()].endswith('buoi ')]
++    if len(ordinals)!=1:return None
++    index=Calendar._ordinal_index(ordinals[0][0],365)
++    return index+1 if index is not None else None
++
++
++def _verified_session_number(number,evidence,source):
++    from app.personal_assistant.planning_semantic import _number,_NUMBERS
++    from app.personal_assistant.understanding import quoted_span
++    if not evidence:
++        if _task_ordinal(source)!=number:raise ValueError('Missing session selector evidence')
++        evidence=source
++    quote=quoted_span(evidence,source)
++    tokens=[t.strip('.,!?;:').lower() for t in quote.split()]
++    if type(number) is not int or not 1<=number<=365 or not any(
++        _number(t)==number for t in tokens if t.isdecimal() or t in _NUMBERS):
++        raise ValueError('Ungrounded session number')
++    return number
++
++
+ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, controls=False):
+     """Adapt grounded arguments to the existing validated semantic bridge."""
+     import json
+@@ -602,7 +630,8 @@
+         args['target_selector'] = {'title': title} if title else {}
+         if title and _ref_key == 'reference_text':
+             args.pop('reference_text')
+-    if call.name in ('plan_update_proposal', 'plan_delete_proposal', 'planning_query', 'task_unfinished_query'):
++    if call.name in ('plan_update_proposal', 'plan_delete_proposal', 'planning_query',
++                     'task_query','task_progress_query','task_unfinished_query','task_update_proposal'):
+         if isinstance(args.get('reference_text'), str) and args['reference_text'].strip().isdigit() and args['reference_text'].strip() not in request.transcript:
+             args.pop('reference_text', None)
+         target = args.get('target_query')
+@@ -676,6 +705,13 @@
+             if _left and len(_profile_query_fields(_left)) == 1 and len(_left) <= 255:
+                 args['target_query'] = _left
+                 grounded = True
++    if call.name=='task_update_proposal' and not args.get('session_number'):
++        ordinal=_task_ordinal(request.transcript)
++        if ordinal is not None:args['session_number']=ordinal
++    if call.name=='task_update_proposal' and args.get('session_number'):
++        _verified_session_number(args['session_number'],args.get('session_evidence',''),request.transcript)
++        if not args.get('target_query') and len(request.transcript)<=500:
++            args['target_query']=request.transcript.strip(' .!?')
+     if any(field not in args or args[field] is None or args[field]==''
+            for field in definition['function']['parameters']['required']):
+         raise ValueError('Missing native tool selector')
+@@ -702,6 +738,11 @@
+                          and args[k].casefold() in previous_user.text.casefold() for k in selectors))):
+             source=previous_user.text+chr(10)+source
+     planning = None
++    if call.name=='task_update_proposal' and args.get('session_evidence'):
++        evidence=quoted_span(args['session_evidence'],source)
++        if evidence.casefold()!=args['session_evidence'].casefold():raise ValueError('Ungrounded task selector evidence')
++    if call.name=='task_update_proposal' and 'session_number' in args:
++        planning={'session_number':_verified_session_number(args['session_number'],args.get('session_evidence',''),source)}
+     if call.name=='planning_query':
+         planning={k:args[k] for k in ('attribute','status','period_text') if k in args}
+     if call.name.startswith('plan_') and call.name.endswith('_proposal'):
+@@ -745,11 +786,7 @@
+                 from app.services.calendar_voice import CalendarVoiceWorkflow
+                 if _re.search(rf'\bbuoi (?:thu )?{number}\b', CalendarVoiceWorkflow._fold(source)):
+                     evidence = source
+-            tokens=evidence.strip().split()
+-            if type(number) is not int or not 1<=number<=365 or not any(
+-                    _number(t)==number for t in tokens if t.isdecimal() or t in ('một','hai','ba','bốn','năm','sáu','bảy','tám','chín','mười')):
+-                raise ValueError('Ungrounded session number')
+-            planning['session_number']=number
++            planning['session_number']=_verified_session_number(number,evidence,source)
+         if 'session_number' not in planning and call.name == 'plan_update_proposal':
+             ev = planning.get('session_evidence') or planning.get('scope_text') or source
+             if ev:
+@@ -1178,8 +1215,14 @@
+         try:
+             quote = grounded_native_value(period, source, independent=True) if controls and call.name == 'event_create_proposal' else quoted_span(period, source)
+         except UnderstandingError as error:
+-            error.grounded_entities = {k: v for k, v in values.items() if k == 'title'}
+-            raise
++            if call.name=='task_update_proposal' and (planning or {}).get('session_number'):
++                # Lookup dates come from original user words, never a model's
++                # inferred relative day for an independently verified ordinal.
++                quote=None
++                planning['lookup_from_source']=True
++            else:
++                error.grounded_entities = {k: v for k, v in values.items() if k == 'title'}
++                raise
+         if quote is None:
+             period = None
+         else:
+@@ -1193,6 +1236,8 @@
+         if counts.session_count==values['session_count'] and counts.sessions_per_week is None:
+             raise UnderstandingError('ungrounded_or_conflicting_session_count')
+     entities = Entities.model_validate(values)
++    if call.name=='task_update_proposal' and (planning or {}).get('lookup_from_source'):
++        entities.start=Temporal(raw=source)
+     if call.name=='plan_update_proposal':
+         from app.personal_assistant.planning_semantic import _verify_count
+         _verify_count(entities,source.casefold())
+@@ -1325,7 +1370,7 @@
+         # This is a proposal for the existing consent dialogue, never a write.
+         action = 'create'
+         memory = MemoryUnderstanding(interaction='save_request')
+-    if call.name=='task_update_proposal' and entities.status in ('completed','not_started','in_progress','cancelled'):
++    if call.name=='task_update_proposal' and entities.status in ('completed','not_completed','not_started','in_progress','cancelled'):
+         action='cancel' if entities.status=='cancelled' else 'set_status'
+     operation = Operation(id='op1', intent=request.transcript[:300], source_text=source,
+                           feature=feature, action=action, entities=entities, memory=memory,
+--- before/AI_SERVER/app/services/calendar_voice.py
++++ AI_SERVER/app/services/calendar_voice.py
+@@ -2358,16 +2358,20 @@
+                 status = operation.entities.status
+                 if status == 'completed':
+                     semantic_transition = 'complete'
++                elif status == 'not_completed':
++                    semantic_transition = 'not_completed'
+                 elif status in ('not_started', 'in_progress'):
+                     semantic_transition = 'reopen'
+             if operation.action in ('cancel', 'set_status') and semantic_transition is None:
+                 return 'Bạn muốn đánh dấu hoàn thành, mở lại hay hủy công việc nào?'
+         if transition or semantic_transition:
+-            if (re.search(r'\b(?:chua|chua xong|mot phan|khong|dung)\b|%', folded)
++            if ((semantic_transition != 'not_completed' and re.search(r'\b(?:chua|chua xong|mot phan|khong|dung)\b|%', folded))
+                     or has_explicit_question_or_conditional_form(transcript)):
+                 return None
+             if not transition:
+                 reference = operation.entities.target_query
++                if not reference and (operation.planning or {}).get('session_number') and len(operation.source_text)<=500:
++                    reference=operation.source_text
+                 if not reference or reference.casefold() not in operation.source_text.casefold():
+                     return 'Bạn muốn thao tác với công việc nào?'
+                 changes['transition'] = semantic_transition
+@@ -2462,7 +2466,34 @@
+             task_id = item['id']
+         else:
+             try:
+-                selector = TaskQueryArgs(reference=reference)
++                temporal = {}
++                if operation is not None and (operation.planning or {}).get('session_number'):
++                    temporal['session_number']=operation.planning['session_number']
++                if operation is not None and operation.entities.start is not None:
++                    evidence = operation.entities.start.raw
++                    clock_match = self._saved_clock_match(self._fold(evidence))
++                    clock = self._saved_clock(self._fold(evidence))
++                    if not clock_match:
++                        original=operation.source_text
++                        quoted_target=operation.entities.target_query
++                        if quoted_target and quoted_target in original:
++                            original=original.replace(quoted_target,' ',1)
++                        clock_match=self._saved_clock_match(self._fold(original))
++                        clock=self._saved_clock(self._fold(original))
++                    if clock_match and clock is None:
++                        return 'Bạn muốn chọn buổi lúc mấy giờ, sáng hay chiều/tối?'
++                    if clock_match or (operation.planning or {}).get('lookup_from_source'):
++                        start,end,_ = self._saved_range(self._fold(evidence))
++                        window = (start,end) if start is not None else None
++                    else:
++                        window = self._pa08_window(self._fold(evidence),evidence,default_today=False)
++                    if window:
++                        temporal.update(start_at=window[0].isoformat(),end_at=window[1].isoformat())
++                    if clock:
++                        temporal['start_time']=f'{clock[0]:02d}:{clock[1]:02d}'
++                    if not window and not clock and not temporal.get('session_number'):
++                        return 'Bạn muốn chọn công việc trong ngày hoặc khung giờ nào?'
++                selector = TaskQueryArgs(reference=reference,**temporal)
+             except ValueError:
+                 return 'Bạn hãy nói lại tên công việc.'
+             result = await self._read_task_tool(selector, context, adapter, request_context)
+@@ -2503,8 +2534,8 @@
+                     changes = draft['update']
+                     spoken = []
+                     if 'transition' in changes:
+-                        action = {'complete': 'đánh dấu hoàn thành', 'reopen': 'mở lại', 'cancel': 'hủy', 'delete': 'xóa'}
+-                        return f"Bạn có đồng ý {action[changes['transition']]} công việc {row['title']} không?"
++                        action = {'complete': 'đánh dấu hoàn thành', 'not_completed':'xác nhận không hoàn thành', 'reopen': 'mở lại', 'cancel': 'hủy', 'delete': 'xóa'}
++                        return f"Bạn có đồng ý {action[changes['transition']]} công việc {self._task_details(row,brief=True)} không?"
+                     if 'priority' in changes:
+                         level = {'low': 'thấp', 'medium': 'trung bình', 'high': 'cao'}
+                         spoken.append(f"đổi mức ưu tiên thành {level[changes['priority']]}")
+@@ -2772,7 +2803,7 @@
+                 return f'Chưa xác minh được kết quả {action} công việc. Tôi sẽ không tự gửi lại yêu cầu.'
+             action = 'cập nhật' if updating else 'tạo'
+             if updating:
+-                action = {'complete': 'đánh dấu hoàn thành', 'reopen': 'mở lại', 'cancel': 'hủy', 'delete': 'xóa'}.get(
++                action = {'complete': 'đánh dấu hoàn thành', 'not_completed':'xác nhận không hoàn thành', 'reopen': 'mở lại', 'cancel': 'hủy', 'delete': 'xóa'}.get(
+                     draft['update'].get('transition'), action)
+                 if draft['update'].get('transition') in ('cancel', 'delete'):
+                     self._recent_queries.pop(key, None)
+@@ -2841,7 +2872,7 @@
+             try:
+                 due=datetime.fromisoformat(row['due_at'].replace('Z','+00:00'))
+                 if due.tzinfo is not None:due=due.astimezone(ZoneInfo(self.timezone))
+-                details.append('hạn ' + due.strftime('%d/%m/%Y'))
++                details.append('hạn ' + due.strftime('%d/%m/%Y %H:%M'))
+             except ValueError:
+                 pass
+         if not brief and row.get('subtasks'):
+@@ -4784,7 +4815,7 @@
+         missed_line = ' Cảnh báo: ' + '; '.join(warnings) + '.' if warnings else ''
+         parts = []
+         for idx, it in enumerate(items[:5], 1):
+-            tag = 'quá hạn' if it.get('deadline_state') == 'overdue' else (
++            tag = 'đã xác nhận không hoàn thành' if it.get('daily_outcome')=='not_completed' else 'quá hạn' if it.get('deadline_state') == 'overdue' else (
+                 'đang thực hiện' if it.get('status') == 'in_progress' else 'chưa hoàn thành')
+             parts.append(f"{idx}. {it['title']} ({tag})")
+         extra = f' (và {len(items) - 5} công việc khác)' if len(items) > 5 else ''
+--- before/AI_SERVER/app/services/planning_voice.py
++++ AI_SERVER/app/services/planning_voice.py
+@@ -105,7 +105,8 @@
+             elif target:
+                 norm_plan = lambda s: re.sub(r'^ke hoach\s+', '', self.calendar._fold(s)).strip()
+                 t_norm = norm_plan(target)
+-                plans = [p for p in plans if norm_plan(p.get('title', '')) == t_norm]
++                plans = [p for p in plans if norm_plan(p.get('title', '')) and
++                    (' '+norm_plan(p.get('title', ''))+' ') in (' '+t_norm+' ')]
+             status=metadata.get('status')
+             if status:plans=[p for p in plans if p.get('status')==status]
+             else:plans=[p for p in plans if p.get('status')!='cancelled']
+--- before/AI_SERVER/app/services/reminder_voice.py
++++ AI_SERVER/app/services/reminder_voice.py
+@@ -931,8 +931,17 @@
+         if not response or not response.get('item') or not self.available():
+             return
+         row, grant = response['item'], response['grant']
+-        start = datetime.fromisoformat(row['starts_at'].replace('Z', '+00:00'))
+-        seconds_until = (start - datetime.now(timezone.utc)).total_seconds()
++        notice = row.get('kind')=='task_result'
++        expiry = datetime.fromisoformat(row['expires_at'].replace('Z','+00:00')) if notice and row.get('expires_at') else None
++        if expiry and expiry<=datetime.now(timezone.utc):return
++        if notice:
++            if row.get('starts_at') is not None or not isinstance(row.get('message'),str) or not row['message'].strip():
++                return
++            start = None
++        else:
++            if not isinstance(row.get('starts_at'),str):return
++            start = datetime.fromisoformat(row['starts_at'].replace('Z', '+00:00'))
++        seconds_until = (start - datetime.now(timezone.utc)).total_seconds() if start else 0
+         if seconds_until < -900:
+             return
+         minutes = math.ceil(seconds_until / 60)
+@@ -964,14 +973,18 @@
+         if not ready or not ready.get('item') or not self.available():
+             return
+         current = ready['item']
+-        if current['starts_at'] != row['starts_at'] or current['title'] != row['title']:
++        if (current['starts_at'] != row['starts_at'] or current['title'] != row['title']
++                or current.get('kind')!=row.get('kind') or current.get('message')!=row.get('message')
++                or current.get('expires_at')!=row.get('expires_at')):
+             return
+-        if not self.available() or (start - datetime.now(timezone.utc)).total_seconds() < -900:
++        if (not self.available() or (start and (start - datetime.now(timezone.utc)).total_seconds() < -900)
++                or (expiry and expiry<=datetime.now(timezone.utc))):
+             return
+         result = asyncio.get_running_loop().create_future()
+         self.current = row['delivery_id'], key, result
+         _NOTIFY_AUDIO[key] = (audio, time.monotonic() + 25,
+-                              lambda: self.available() and (start - datetime.now(timezone.utc)).total_seconds() >= -900)
++                              lambda: self.available() and (not expiry or expiry>datetime.now(timezone.utc))
++                                and (start is None or (start - datetime.now(timezone.utc)).total_seconds() >= -900))
+         try:
+             await self.output.json({'type': 'notify', 'session_id': self.context.correlation_id,
+                                     'delivery_id': row['delivery_id'], 'attempt': key,
+--- before/BE/src/modules/calendar/deadline-warning.ts
++++ BE/src/modules/calendar/deadline-warning.ts
+@@ -2,13 +2,28 @@
+ import { createHash } from 'node:crypto';
+ import { PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
+ import { insertScheduledReminder } from './reminder-storage';
+-import { localDateStart, normalizeTimezone } from '../personal-assistant/recurrence';
++import { localDate, localDateStart, normalizeTimezone } from '../personal-assistant/recurrence';
+ 
+ // A disabled, delivery-free reminder stores configuration only. Never expose it as a notification.
+ export const DEADLINE_CONFIG = '[PA-22:config:v1]';
+ export const DEADLINE_ALERT = '[PA-22:';
+ export const PLAN_DEADLINE = '[PA-06:deadline:';
++export const taskReviewNoticeSql = "(r.event_id IS NULL AND (r.title LIKE '%[PA-DAILY:%' OR r.title LIKE '%[PA-15:%'))";
++export const taskReviewExpiresSql = "IF(r.event_id IS NULL AND r.title LIKE '%[PA-DAILY:%',CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(r.remind_at,'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00'),NULL)";
+ const DEFAULT_WARNING_MINUTES=[4320,1440];
++export function dailyReviewDue(task:Record<string,any>,now:Date,
++  reviewClock=process.env.TASK_DAILY_REVIEW_TIME):boolean {
++  if (!reviewClock) return false;
++  const [hour,minute]=reviewClock.split(':').map(Number);
++  if (!Number.isInteger(hour)||!Number.isInteger(minute)||hour<0||hour>22||minute<0||minute>59)
++    throw new BadRequestException('Daily review must be before23:00 Vietnam time');
++  if (task.deleted_at || ['completed','cancelled'].includes(task.status) || task.daily_outcome ||
++      task.result?.daily_completion?.outcome || !(task.event_session_start ?? task.due_at)) return false;
++  const zone='Asia/Ho_Chi_Minh',day=localDate(now,zone);
++  if (localDate(task.event_session_start ?? task.due_at,zone)!==day) return false;
++  const midnight=localDateStart(day,zone).getTime();
++  return now.getTime()>=midnight+(hour*60+minute)*60000 && now.getTime()<midnight+23*3600000;
++}
+ export type DeadlineConfig = {enabled:boolean; minutes:number[]; revision:number; timezone:string};
+ export function deadlineMinutes(value:unknown):number[] {
+   if (!Array.isArray(value) || !value.length || value.length>8 ||
+@@ -38,7 +53,8 @@
+ export function deadlineSchedule(task:Record<string,any>,config:DeadlineConfig,now:Date) {
+   const due=new Date(task.due_at).getTime();
+   if(!task.due_at || !Number.isFinite(due) || due<=now.getTime() || task.deleted_at ||
+-    !['pending','in_progress','partial'].includes(task.status)||!config.enabled) return [];
++    !['pending','in_progress','partial'].includes(task.status)||!config.enabled ||
++    task.daily_outcome==='not_completed' || task.result?.daily_completion?.outcome==='not_completed') return [];
+   return config.minutes.map(minutes=>({minutes,at:new Date(due-minutes*60000)}))
+     .filter(item=>item.at.getTime()>now.getTime());
+ }
+@@ -74,12 +90,17 @@
+   }
+ }
+ export function warningDisplayMessage(message:string) {
++  const dailyTag=message.lastIndexOf(' [PA-DAILY:');
++  if (dailyTag>=0 && message.endsWith(']')) return message.slice(0,dailyTag);
++  const missedTag=message.lastIndexOf(' [PA-15:');
++  if (missedTag>=0 && message.endsWith(']')) return message.slice(0,missedTag);
+   return message.startsWith(PLAN_DEADLINE) ? message.slice(message.indexOf(']')+1).trim() : message;
+ }
+ export async function syncDeadlineWarnings(conn:PoolConnection,user:string,task:Record<string,any>,now:Date) {
+   const {config}=await deadlineConfig(conn,user,String(task.id),true);
+   const valid=!!task.due_at && new Date(task.due_at).getTime()>now.getTime() && !task.deleted_at &&
+-    ['pending','in_progress','partial'].includes(task.status) && config.enabled;
++    ['pending','in_progress','partial'].includes(task.status) && config.enabled &&
++    task.daily_outcome!=='not_completed' && task.result?.daily_completion?.outcome!=='not_completed';
+   const [rows]=await conn.execute<RowDataPacket[]>(`SELECT * FROM personal_reminders
+     WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE`,
+     [user,String(task.id),DEADLINE_ALERT+'%',DEADLINE_CONFIG+'%']);
+@@ -135,6 +156,7 @@
+ export const deadlineDeliverySql=`(r.event_id IS NOT NULL OR r.title NOT LIKE '[PA-22:%' OR (
+   r.title NOT LIKE '[PA-22:config:v1]%' AND t.id IS NOT NULL AND t.deleted_at IS NULL
+   AND t.status IN ('pending','in_progress','partial') AND t.due_at>UTC_TIMESTAMP()
++  AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')),'')<>'not_completed'
+   AND r.advance_minutes IS NOT NULL
+   AND r.remind_at=TIMESTAMPADD(MINUTE,-r.advance_minutes,t.due_at)
+   AND NOT EXISTS (SELECT 1 FROM personal_reminders cfg WHERE cfg.user_id=r.user_id
+@@ -143,7 +165,14 @@
+       OR NOT JSON_CONTAINS(JSON_EXTRACT(SUBSTRING(cfg.title,${DEADLINE_CONFIG.length+1}),'$.minutes'),CAST(r.advance_minutes AS JSON))))))
+   AND (r.title NOT LIKE '${PLAN_DEADLINE}%' OR EXISTS (SELECT 1 FROM personal_plans warning_plan
+     WHERE warning_plan.user_id=r.user_id AND warning_plan.status='active'
+-      AND r.title LIKE CONCAT('${PLAN_DEADLINE}',warning_plan.id,':%')))`;
++      AND r.title LIKE CONCAT('${PLAN_DEADLINE}',warning_plan.id,':%')))
++  AND (r.title NOT LIKE '%[PA-DAILY:%' OR (t.id IS NOT NULL AND t.deleted_at IS NULL
++    AND t.status IN ('pending','in_progress','partial')
++    AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')),'')=''
++    AND UTC_TIMESTAMP()<CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(r.remind_at,'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00')))
++  AND (r.title NOT LIKE '%[PA-15:%' OR (t.id IS NOT NULL AND t.deleted_at IS NULL
++    AND t.status IN ('pending','in_progress','partial')
++    AND JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome'))='not_completed'))`;
+ 
+ export function deadlineMessage(title:string,due:string|Date,zone:string,now=new Date()) {
+   const deadline=new Date(due),minutes=Math.max(1,Math.ceil((deadline.getTime()-now.getTime())/60000));
+--- before/BE/src/modules/calendar/tool-execution.controller.ts
++++ BE/src/modules/calendar/tool-execution.controller.ts
+@@ -486,6 +486,7 @@
+         if (changes.priority) return service.updateTaskPriority(user.id, id, { priority: changes.priority }, version);
+         switch (changes.transition) {
+           case 'complete': return service.completeTask(user.id, id, undefined, version);
++          case 'not_completed': return service.confirmTaskResult(user.id, id, false, undefined, version);
+           case 'reopen': return service.reopenTask(user.id, id, undefined, version);
+           case 'cancel': return service.cancelTask(user.id, id, undefined, version);
+           default: return service.updateTask(user.id, id, changes, version);
+@@ -503,7 +504,7 @@
+     if (!payload.did) throw new UnauthorizedException('Device-bound task delegation required');
+     if (!this.personalAssistant) throw new ServiceUnavailableException('Task reads unavailable');
+     try {
+-      const match = await this.personalAssistant.resolveTaskReference(user.id, body.reference, true);
++      const match = await this.personalAssistant.resolveTaskReference(user.id, body.reference, true,body);
+       const task = await this.personalAssistant.getTask(user.id, match.id);
+       return { items: [task], total: 1 };
+     } catch (error) {
+--- before/BE/src/modules/calendar/tool-execution.dto.ts
++++ BE/src/modules/calendar/tool-execution.dto.ts
+@@ -162,7 +162,7 @@
+ 
+ export class ToolTaskUpdateDto {
+   @IsOptional() @IsIn(['LOW','MEDIUM','HIGH']) priority?: 'LOW'|'MEDIUM'|'HIGH';
+-  @IsOptional() @IsIn(['complete','reopen','cancel']) transition?: 'complete'|'reopen'|'cancel';
++  @IsOptional() @IsIn(['complete','not_completed','reopen','cancel']) transition?: 'complete'|'not_completed'|'reopen'|'cancel';
+   @IsOptional() @IsIn(['delete']) action?: 'delete';
+   @Matches(/^[1-9]\d{0,18}$/) task_id!: string;
+   @Matches(/^[0-9a-f]{64}$/) expected_version!: string;
+--- before/BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts
++++ BE/src/modules/personal-assistant/dto/personal-assistant.dto.ts
+@@ -173,17 +173,17 @@
+   @IsIn(ALLOWED_TASK_PRIORITIES)
+   priority?: TaskPriority;
+ 
+-  @ApiPropertyOptional({ enum: ['pending', 'in_progress', 'partial'] })
+-  @IsOptional()
+-  @IsIn(['pending', 'in_progress', 'partial'])
+-  status?: 'pending' | 'in_progress' | 'partial';
+-
+-  @ApiPropertyOptional({ minimum: 0, maximum: 99 })
++  @ApiPropertyOptional({ enum: ['pending'] })
++  @IsOptional()
++  @IsIn(['pending'])
++  status?: 'pending';
++
++  @ApiPropertyOptional({ minimum: 0, maximum: 0 })
+   @IsOptional()
+   @Type(() => Number)
+   @IsInt()
+   @Min(0)
+-  @Max(99)
++  @Max(0)
+   progress_percent?: number;
+ 
+   @ApiPropertyOptional({ nullable: true })
+@@ -268,17 +268,17 @@
+ }
+ 
+ export class ReopenTaskDto {
+-  @ApiPropertyOptional({ enum: ['pending', 'in_progress'], default: 'pending' })
+-  @IsOptional()
+-  @IsIn(['pending', 'in_progress'])
+-  status?: 'pending' | 'in_progress';
+-
+-  @ApiPropertyOptional({ minimum: 0, maximum: 99 })
++  @ApiPropertyOptional({ enum: ['pending'], default: 'pending' })
++  @IsOptional()
++  @IsIn(['pending'])
++  status?: 'pending';
++
++  @ApiPropertyOptional({ minimum: 0, maximum: 0 })
+   @IsOptional()
+   @Type(() => Number)
+   @IsInt()
+   @Min(0)
+-  @Max(99)
++  @Max(0)
+   progress_percent?: number;
+ 
+   @ApiPropertyOptional()
+@@ -286,6 +286,12 @@
+   @IsString()
+   @MaxLength(64)
+   expected_updated_at?: string;
++}
++
++export class TaskResultDto extends CompleteActionDto {
++  @ApiProperty()
++  @IsBoolean()
++  completed!: boolean;
+ }
+ 
+ export class CancelTaskDto {
+@@ -309,6 +315,16 @@
+   @MinLength(1)
+   @MaxLength(500)
+   reference!: string;
++  @IsOptional() @IsISO8601({strict:true})
++  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
++  start_at?: string;
++  @IsOptional() @IsISO8601({strict:true})
++  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
++  end_at?: string;
++  @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
++  start_time?: string;
++  @IsOptional() @Type(()=>Number) @IsInt() @Min(1) @Max(365)
++  session_number?:number;
+ }
+ 
+ export class ListPlansQueryDto {
+--- before/BE/src/modules/personal-assistant/personal-assistant.controller.ts
++++ BE/src/modules/personal-assistant/personal-assistant.controller.ts
+@@ -19,6 +19,7 @@
+   AcknowledgeReminderDto,
+   CancelTaskDto,
+   CompleteActionDto,
++  TaskResultDto,
+   CreateEventDto,
+   CreateMemoryDto,
+   CreatePlanDto,
+@@ -80,7 +81,7 @@
+   @HttpCode(HttpStatus.OK)
+   @ApiOperation({ summary: 'Resolve a personal task by ID or title reference, detecting ambiguity (PA-10)' })
+   resolveTask(@CurrentUser() user: AuthenticatedUser, @Body() dto: ResolveTaskReferenceDto) {
+-    return this.pa.resolveTaskReference(user.id, dto.reference);
++    return this.pa.resolveTaskReference(user.id, dto.reference,false,dto);
+   }
+ 
+   @Get('user/tasks/:id')
+@@ -129,6 +130,13 @@
+     @Body() dto: CompleteActionDto
+   ) {
+     return this.pa.completeTask(user.id, id, dto);
++  }
++
++  @Post('user/tasks/:id/result')
++  @Roles('USER')
++  @HttpCode(HttpStatus.OK)
++  confirmTaskResult(@CurrentUser() user:AuthenticatedUser,@Param('id') id:string,@Body() dto:TaskResultDto) {
++    return this.pa.confirmTaskResult(user.id,id,dto.completed,dto);
+   }
+ 
+   @Post('user/tasks/:id/reopen')
+--- before/BE/src/modules/personal-assistant/personal-assistant.repository.ts
++++ BE/src/modules/personal-assistant/personal-assistant.repository.ts
+@@ -1,5 +1,5 @@
+-import { eventReminderChanges } from '../calendar/reminder-storage';
+-import { deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, syncPlanDeadlineWarnings, warningDisplayMessage, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG, PLAN_DEADLINE } from '../calendar/deadline-warning';
++import { eventReminderChanges, cancelEventReminders } from '../calendar/reminder-storage';
++import { taskReviewExpiresSql, taskReviewNoticeSql, dailyReviewDue, deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, syncPlanDeadlineWarnings, warningDisplayMessage, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG, PLAN_DEADLINE } from '../calendar/deadline-warning';
+ import { executeCalendarDelete,eventVersionSql } from '../calendar/voice-mutation';
+ import { hasEquivalentReminder, insertScheduledReminder, reminderTitle, boundReminderEvent, reminderBindingSql, reminderStartSql, reminderOccurrenceActiveSql } from '../calendar/reminder-storage';
+ import { deadlineReceiptTargets, recordReminderReceipt } from '../calendar/reminder-receipt';
+@@ -58,9 +58,11 @@
+   updated_at: string;
+   already_completed?: boolean;
+   already_reopened?: boolean;
++  daily_outcome?: 'completed' | 'not_completed' | null;
+ }
+ 
+ export interface PersonalPlanSessionRecord {
++  daily_outcome?: 'completed' | 'not_completed' | null;
+   id: string;
+   task_id: string;
+   session_number: number;
+@@ -204,6 +206,10 @@
+   (SELECT COUNT(*) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.status <> 'cancelled') AS active_subtask_count,
+   (SELECT AVG(st.progress_percent) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.status <> 'cancelled') AS aggregated_progress_percent
+ `;
++
++const taskEventLinkSql = (hasEventId:boolean) => hasEventId
++  ? "COALESCE(t.event_id,CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED))"
++  : "CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)";
+ 
+ function mapTaskRow(row: RowDataPacket): PersonalTaskRecord {
+   const status = String(row.status ?? 'pending') as TaskStatus;
+@@ -247,6 +253,8 @@
+       : {}),
+     due_at: isoOrNull(row.due_at),
+     completed_at: isoOrNull(row.completed_at),
++    daily_outcome: row.status === 'completed' ? 'completed'
++      : row.result?.daily_completion?.outcome === 'not_completed' ? 'not_completed' : null,
+     cancelled_at: isoOrNull(row.cancelled_at),
+     cancel_reason:
+       row.cancel_reason === null || row.cancel_reason === undefined
+@@ -476,11 +484,13 @@
+   async getMissedPlanSessions(userId: string, now: Date, conn?: PoolConnection) {
+     const schema=await this.taskPlanSchema();
+     const [rows] = await (conn ?? this.pool).execute<RowDataPacket[]>(
+-      `SELECT t.id, t.plan_id, t.${schema.taskOrderCol} AS session_number, t.status, t.due_at
++      `SELECT t.id, t.plan_id, t.${schema.taskOrderCol} AS session_number, t.status, t.due_at,
++        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome
+        FROM personal_tasks t
++       LEFT JOIN personal_events ev ON ev.id=${taskEventLinkSql(schema.taskHasEventId)} AND ev.user_id=t.user_id AND ev.deleted_at IS NULL
+        JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id${schema.planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''} AND p.status<>'cancelled'
+        WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.${schema.taskOrderCol} IS NOT NULL
+-         AND t.due_at < ?
++         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?
+        ORDER BY t.plan_id, t.${schema.taskOrderCol}, t.id`, [userId, now]
+     );
+     const warnings: { plan_id: string; consecutive_missed_sessions: number; first_missed_task_id: string }[] = [];
+@@ -492,7 +502,7 @@
+       const currentPlan = String(row.plan_id);
+       if (currentPlan !== planId) { flush(); planId = currentPlan; streak = 0; lastSession = 0; }
+       const session = Number(row.session_number);
+-      const missed = ['pending', 'in_progress', 'partial'].includes(String(row.status));
++      const missed = row.status!=='completed' && row.status!=='cancelled' && row.daily_outcome==='not_completed';
+       if (!missed || session !== lastSession + 1) { streak = 0; firstTaskId = ''; }
+       if (missed) { if (streak === 0) firstTaskId = String(row.id); streak += 1; }
+       lastSession = session;
+@@ -549,9 +559,16 @@
+     });
+   }
+ 
+-  async sweepTaskAlerts(now: Date): Promise<void> {
++  async sweepTaskAlerts(now: Date, daily?:{enabled:boolean;reviewTime:string;ownerId?:string;taskIds?:string[]}): Promise<void> {
++    const schema=await this.taskPlanSchema();
++    const enabled=daily?.enabled ?? process.env.TASK_DAILY_COMPLETION_ENABLED==='true';
++    const reviewTime=daily?.reviewTime ?? process.env.TASK_DAILY_REVIEW_TIME;
++    const scope=daily?.taskIds?.length ? daily.taskIds : null;
++    const marks=scope?.map(()=>'?').join(',');
+     const [users] = await this.pool.execute<RowDataPacket[]>(
+-      `SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL`
++      `SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL
++        ${daily?.ownerId ? 'AND user_id=?' : ''} ${scope ? `AND id IN (${marks})` : ''}`,
++      [...(daily?.ownerId ? [daily.ownerId] : []),...(scope ?? [])]
+     );
+     for (const user of users) {
+       const userId = String(user.user_id);
+@@ -562,17 +579,29 @@
+         );
+         if (!owners[0]) return;
+         const [tasks] = await conn.execute<RowDataPacket[]>(
+-          `SELECT * FROM personal_tasks WHERE user_id=? FOR UPDATE`, [userId]);
++          `SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t
++            LEFT JOIN personal_events ev ON ev.id=${taskEventLinkSql(schema.taskHasEventId)} AND ev.user_id=t.user_id AND ev.deleted_at IS NULL
++            WHERE t.user_id=? ${scope ? `AND t.id IN (${marks})` : ''} FOR UPDATE`, [userId,...(scope ?? [])]);
+         for(const task of tasks) await syncDeadlineWarnings(conn,userId,task,now);
+-        const [plans]=await conn.execute<RowDataPacket[]>('SELECT * FROM personal_plans WHERE user_id=? FOR UPDATE',[userId]);
++        const unconfirmed=enabled ? tasks.filter(task=>dailyReviewDue(task,now,reviewTime)) : [];
++        const reviewLabel=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
++        for (const task of unconfirmed) {
++          const day=localDate(now,'Asia/Ho_Chi_Minh');
++          await this.insertTaskAlertIfAbsent(conn,userId,String(task.id),`[PA-DAILY:${task.id}:${day}]`,
++            `Tổng kết ${reviewLabel}: ${unconfirmed.length} việc chưa xác nhận. ${String(task.title).slice(0,40)}: hoàn thành hay không? Trước 23:00. [PA-DAILY:${task.id}:${day}]`,now,'BOTH');
++        }
++        const [plans]=await conn.execute<RowDataPacket[]>(`SELECT * FROM personal_plans WHERE user_id=?
++          ${scope ? `AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (${marks}))` : ''} FOR UPDATE`,
++          [userId,...(scope ? [userId,...scope] : [])]);
+         for(const plan of plans)await syncPlanDeadlineWarnings(conn,userId,plan,now);
++        if (!enabled) return;
+         const missedPlans = await this.getMissedPlanSessions(userId, now, conn);
+         const activeMisses = new Set(missedPlans.map(item => item.first_missed_task_id));
+         const [oldAlerts] = await conn.execute<RowDataPacket[]>(
+           `SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at
+            FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id
+            WHERE r.user_id = ? AND r.status IN ('scheduled','pending')
+-             AND r.title LIKE '%[PA-15:%'`, [userId]
++             AND r.title LIKE '%[PA-15:%' ${scope ? `AND r.task_id IN (${marks})` : ''}`, [userId,...(scope ?? [])]
+         );
+         for (const alert of oldAlerts) {
+           const active = !alert.deleted_at && ['pending', 'in_progress', 'partial'].includes(String(alert.status));
+@@ -583,23 +612,24 @@
+           }
+         }
+         for (const missed of missedPlans) {
++          if (scope && !scope.includes(String(missed.first_missed_task_id))) continue;
+           const tag = `[PA-15:${missed.first_missed_task_id}]`;
+           const message = `Plan ${missed.plan_id}: 3 consecutive sessions missed ${tag}`;
+-          await this.insertTaskAlertIfAbsent(conn, userId, missed.first_missed_task_id, tag, message, now);
++          await this.insertTaskAlertIfAbsent(conn, userId, missed.first_missed_task_id, tag, message, now,'BOTH');
+         }
+       });
+     }
+   }
+ 
+   private async insertTaskAlertIfAbsent(conn: PoolConnection, userId: string, taskId: string,
+-    tag: string, message: string, now: Date): Promise<void> {
++    tag: string, message: string, now: Date, channel:ReminderChannel='WEB'): Promise<void> {
+     const [existing] = await conn.execute<RowDataPacket[]>(
+       `SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1`,
+       [userId, taskId, `%${tag}`]
+     );
+     if (!existing[0]) await this.insertReminder(conn, {
+       user_id: userId, task_id: taskId, event_id: null, remind_at: now,
+-      message, channel: 'WEB',
++      message, channel,
+     });
+   }
+ 
+@@ -825,6 +855,8 @@
+       `UPDATE personal_tasks
+        SET status = 'completed',
+            progress_percent = 100,
++           result = JSON_SET(COALESCE(result, JSON_OBJECT()), '$.daily_completion',
++             JSON_OBJECT('outcome','completed','confirmed_at',UTC_TIMESTAMP(3))),
+            completed_at = COALESCE(completed_at, UTC_TIMESTAMP()),
+            updated_at = UTC_TIMESTAMP()
+        WHERE id = ?`,
+@@ -833,8 +865,22 @@
+     const updated = await this.findTaskByIdRaw(taskId, conn);
+     if (!updated) throw new Error('Completed task could not be reloaded');
+     await syncDeadlineWarnings(conn,updated.user_id,updated,new Date());
++    await cancelEventReminders(conn,updated.user_id,null,undefined,true,String(updated.id));
+     const { deleted_at: _deleted, ...publicTask } = updated;
+     void _deleted;
++    return publicTask;
++  }
++
++  async markTaskNotCompleted(conn: PoolConnection, taskId: string): Promise<PersonalTaskRecord> {
++    await conn.execute(`UPDATE personal_tasks SET status='pending',progress_percent=0,completed_at=NULL,
++      result=JSON_SET(COALESCE(result, JSON_OBJECT()),'$.daily_completion',
++        JSON_OBJECT('outcome','not_completed','confirmed_at',UTC_TIMESTAMP(3))),
++      updated_at=UTC_TIMESTAMP() WHERE id=? AND deleted_at IS NULL`, [taskId]);
++    const updated=await this.findTaskByIdRaw(taskId,conn);
++    if (!updated) throw new Error('Task result could not be reloaded');
++    await syncDeadlineWarnings(conn,updated.user_id,updated,new Date());
++    await cancelEventReminders(conn,updated.user_id,null,undefined,true,String(updated.id));
++    const {deleted_at:_deleted,...publicTask}=updated;
+     return publicTask;
+   }
+ 
+@@ -849,6 +895,7 @@
+        SET status = ?,
+            progress_percent = ?,
+            completed_at = NULL,
++           result = JSON_REMOVE(COALESCE(result, JSON_OBJECT()), '$.daily_completion'),
+            updated_at = UTC_TIMESTAMP()
+        WHERE id = ? AND deleted_at IS NULL`,
+       [status, progressPercent, taskId]
+@@ -904,26 +951,33 @@
+ 
+   async findTasksByTitleReference(
+     userId: string,
+-    reference: string
++    reference: string,
++    range:{start_at?:string;end_at?:string;start_time?:string;session_number?:number}={}
+   ): Promise<PersonalTaskRecord[]> {
+     const trimmed = reference.trim();
+     const schema = await this.taskPlanSchema();
++    const bounds:string[]=[];const boundValues:(Date|string)[]=[];
++    if (range.start_at) {bounds.push('COALESCE(ev.start_at,t.due_at)>=?');boundValues.push(new Date(range.start_at));}
++    if (range.end_at) {bounds.push('COALESCE(ev.start_at,t.due_at)<?');boundValues.push(new Date(range.end_at));}
++    if (range.start_time) {bounds.push("DATE_FORMAT(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00'),'%H:%i')=?");boundValues.push(range.start_time);}
++    if (range.session_number) {bounds.push(`t.${schema.taskOrderCol}=?`);boundValues.push(String(range.session_number));}
+     const [rows] = await this.pool.execute<RowDataPacket[]>(
+       `SELECT t.*, p.title AS plan_title, pt.title AS parent_task_title, ${schema.taskHasEventId ? 'ev.title' : 'NULL'} AS event_title,
+               ${TASK_SUBTASK_METRICS_SELECT}
+        FROM personal_tasks t
+        LEFT JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id${schema.planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''}
+        LEFT JOIN personal_tasks pt ON pt.id = t.parent_task_id AND pt.deleted_at IS NULL
+-       ${schema.taskHasEventId ? 'LEFT JOIN personal_events ev ON ev.id = t.event_id AND ev.user_id = t.user_id' : ''}
++       LEFT JOIN personal_events ev ON ev.id = ${taskEventLinkSql(schema.taskHasEventId)} AND ev.user_id=t.user_id AND ev.deleted_at IS NULL
+        WHERE t.user_id = ?
+          AND t.deleted_at IS NULL
+          AND t.status != 'cancelled'
+-         AND t.title LIKE ?
++         AND (t.title LIKE ? OR ? LIKE CONCAT('%',t.title,'%') ${range.session_number ? "OR p.title LIKE ? OR ? LIKE CONCAT('%',p.title,'%')" : ''})
++         ${bounds.length ? 'AND '+bounds.join(' AND ') : ''}
+        ORDER BY
+          CASE WHEN LOWER(t.title) = LOWER(?) THEN 0 ELSE 1 END ASC,
+          t.id DESC
+        LIMIT 10`,
+-      [userId, `%${trimmed}%`, trimmed]
++      [userId, `%${trimmed}%`, trimmed, ...(range.session_number ? [`%${trimmed}%`,trimmed] : []), ...boundValues, trimmed]
+     );
+     return rows.map(mapTaskRow);
+   }
+@@ -972,6 +1026,7 @@
+         priority: (ALLOWED_TASK_PRIORITIES.includes(r.priority) ? r.priority : 'MEDIUM') as TaskPriority,
+         progress_percent: Number(r.progress_percent ?? (completed ? 100 : 0)),
+         completed_at: isoOrNull(r.completed_at),
++        daily_outcome: completed ? 'completed' : r.result?.daily_completion?.outcome==='not_completed' ? 'not_completed' : null,
+         updated_at: isoOrNull(r.updated_at) ?? new Date(0).toISOString(),
+       };
+     });
+@@ -1795,8 +1850,8 @@
+     return this.withTransaction(async (conn) => {
+       const [rows] = await conn.execute<RowDataPacket[]>(`
+         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS id,
+-               COALESCE(e.title,t.title,r.title) AS message, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,COALESCE(r.advance_minutes,0),r.remind_at),r.remind_at) AS start_at,
+-               r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind,
++               CASE WHEN ${taskReviewNoticeSql} THEN r.title ELSE COALESCE(e.title,t.title,r.title) END AS message, CASE WHEN ${taskReviewNoticeSql} THEN NULL ELSE COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,COALESCE(r.advance_minutes,0),r.remind_at),r.remind_at) END AS start_at,
++               r.timezone AS warning_timezone,IF(${taskReviewNoticeSql},'task_result',IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar')) AS kind, ${taskReviewExpiresSql} AS expires_at,
+                e.title,e.start_at AS anchor_start_at,e.end_at,e.timezone,e.recurrence_rule,e.recurrence_exceptions
+         FROM reminder_deliveries d
+         JOIN personal_reminders r ON r.id=d.reminder_id
+@@ -1821,7 +1876,7 @@
+           [row.delivery_id]);
+       }
+       return rows.map(row => ({ id: row.id, delivery_id: row.delivery_id,
+-        message: row.kind==='deadline'?deadlineMessage(String(row.message),row.start_at,row.warning_timezone):warningDisplayMessage(String(row.message)), kind:row.kind,timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at) }));
++        message: row.kind==='deadline'?deadlineMessage(String(row.message),row.start_at,row.warning_timezone):warningDisplayMessage(String(row.message)), kind:row.kind,expires_at:isoOrNull(row.expires_at),timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at) }));
+     });
+   }
+ 
+@@ -1829,8 +1884,8 @@
+     return this.withTransaction(async (conn) => {
+       const [rows] = await conn.execute<RowDataPacket[]>(`
+         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS reminder_id,
+-               COALESCE(e.title,t.title,r.title) AS title, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,COALESCE(r.advance_minutes,0),r.remind_at),r.remind_at) AS start_at,
+-               r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind, e.start_at AS anchor_start_at,e.end_at,e.timezone,
++               CASE WHEN ${taskReviewNoticeSql} THEN r.title ELSE COALESCE(e.title,t.title,r.title) END AS title, CASE WHEN ${taskReviewNoticeSql} THEN NULL ELSE COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,COALESCE(r.advance_minutes,0),r.remind_at),r.remind_at) END AS start_at,
++               r.timezone AS warning_timezone,IF(${taskReviewNoticeSql},'task_result',IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar')) AS kind, ${taskReviewExpiresSql} AS expires_at, e.start_at AS anchor_start_at,e.end_at,e.timezone,
+                e.recurrence_rule,e.recurrence_exceptions, UTC_TIMESTAMP() AS checked_at
+         FROM reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
+         LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
+@@ -1849,7 +1904,7 @@
+       if (!attempt) await conn.execute("UPDATE reminder_deliveries SET status='queued', device_id=?,attempt_count=attempt_count+1 WHERE id=? AND status='pending'",
+         [deviceId,row.delivery_id]);
+       return { delivery_id: row.delivery_id, reminder_id: row.reminder_id, title: warningDisplayMessage(String(row.title)),
+-        message:row.kind==='deadline'?deadlineMessage(String(row.title),row.start_at,row.warning_timezone):undefined,kind:row.kind,timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at), checked_at: isoOrNull(row.checked_at) };
++        message:row.kind==='deadline'?deadlineMessage(String(row.title),row.start_at,row.warning_timezone):row.kind==='task_result'?warningDisplayMessage(String(row.title)):undefined,kind:row.kind,expires_at:isoOrNull(row.expires_at),timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at), checked_at: isoOrNull(row.checked_at) };
+     });
+   }
+ 
+--- before/BE/src/modules/personal-assistant/personal-assistant.service.ts
++++ BE/src/modules/personal-assistant/personal-assistant.service.ts
+@@ -366,6 +366,7 @@
+       task.id, task.user_id, task.updated_at, task.title, task.description, task.due_at,
+       task.priority, task.status, task.progress_percent, task.plan_id, task.event_id,
+       task.parent_task_id, task.session_number, task.completed_at, task.cancelled_at, task.cancel_reason,
++      task.daily_outcome,
+     ])).digest('hex');
+   }
+ 
+@@ -376,6 +377,10 @@
+     expectedVersion?: string,
+   ): Promise<PersonalTaskRecord> {
+     const id = assertBigintId(taskId, 'task id');
++    if ((dto.status !== undefined && dto.status !== 'pending') ||
++        (dto.progress_percent !== undefined && dto.progress_percent !== 0)) {
++      throw new BadRequestException('Task results must be completed or not completed; use the result action');
++    }
+     if (
+       dto.title === undefined &&
+       dto.description === undefined &&
+@@ -612,6 +617,26 @@
+     });
+   }
+ 
++  async confirmTaskResult(userId:string,taskId:string,completed:boolean,
++    dto?:CompleteActionDto,expectedVersion?:string):Promise<PersonalTaskRecord> {
++    if (typeof completed !== 'boolean') throw new BadRequestException('Binary task result required');
++    if (completed) return this.completeTask(userId,taskId,dto,expectedVersion);
++    const id=assertBigintId(taskId,'task id');
++    return this.repo.withTransaction(async conn=>{
++      const current=await this.repo.findTaskByIdRaw(id,conn,true);
++      if (!current || current.deleted_at) throw new NotFoundException('Task was not found');
++      if (current.user_id!==userId) throw new ForbiddenException('Task does not belong to the authenticated user');
++      if (current.status==='cancelled') throw new ConflictException('Cannot confirm a cancelled task');
++      if ((expectedVersion!==undefined && this.taskVersion(current)!==expectedVersion) ||
++          (dto?.expected_updated_at && !timestampsMatch(dto.expected_updated_at,current.updated_at)))
++        throw new ConflictException('Task was modified by another request');
++      if (current.daily_outcome==='not_completed') return current;
++      const updated=await this.repo.markTaskNotCompleted(conn,id);
++      if (updated.plan_id) await this.repo.syncPlanCompletionStatus(conn,updated.plan_id);
++      return updated;
++    });
++  }
++
+   async reopenTask(
+     userId: string,
+     taskId: string,
+@@ -620,12 +645,12 @@
+   ): Promise<PersonalTaskRecord> {
+     const id = assertBigintId(taskId, 'task id');
+     const nextStatus = dto?.status ?? 'pending';
+-    if (nextStatus !== 'pending' && nextStatus !== 'in_progress') {
+-      throw new BadRequestException('Reopened task status must be pending or in_progress');
++    if (nextStatus !== 'pending') {
++      throw new BadRequestException('Reopened task must await a new binary result');
+     }
+     const nextProgress = dto?.progress_percent !== undefined ? Number(dto.progress_percent) : 0;
+-    if (!Number.isInteger(nextProgress) || nextProgress < 0 || nextProgress >= 100) {
+-      throw new BadRequestException('Reopened task progress_percent must be between 0 and 99');
++    if (!Number.isInteger(nextProgress) || nextProgress !== 0) {
++      throw new BadRequestException('Reopened task progress_percent must be zero');
+     }
+ 
+     return this.repo.withTransaction(async (conn) => {
+@@ -643,7 +668,7 @@
+         throw new ConflictException('Cannot reopen a cancelled task');
+       }
+ 
+-      if (current.status !== 'completed') {
++      if (current.status !== 'completed' && !current.daily_outcome) {
+         const { deleted_at: _deleted, ...publicTask } = current;
+         void _deleted;
+         return {
+@@ -735,7 +760,8 @@
+     });
+   }
+ 
+-  async resolveTaskReference(userId: string, reference: string, titleOnly = false): Promise<PersonalTaskRecord> {
++  async resolveTaskReference(userId: string, reference: string, titleOnly = false,
++    range:{start_at?:string;end_at?:string;start_time?:string;session_number?:number}={}): Promise<PersonalTaskRecord> {
+     const trimmed = (reference ?? '').trim();
+     if (!trimmed) {
+       throw new BadRequestException('Task reference must not be empty');
+@@ -743,7 +769,14 @@
+     if (!titleOnly && /^[1-9]\d{0,18}$/.test(trimmed)) {
+       return this.getTask(userId, trimmed);
+     }
+-    const matches = await this.repo.findTasksByTitleReference(userId, trimmed);
++    if (range.start_at && range.end_at && new Date(range.start_at)>=new Date(range.end_at))
++      throw new BadRequestException('Invalid task lookup period');
++    const candidates = await this.repo.findTasksByTitleReference(userId, trimmed,range);
++    const fold=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLocaleLowerCase();
++    const normalized=fold(trimmed);
++    const matches=candidates.filter(t=>[t.title,...(range.session_number && t.plan_title ? [t.plan_title] : [])]
++      .some(title=>fold(title).includes(normalized) ||
++        (' '+normalized+' ').includes(' '+fold(title)+' ')));
+     if (matches.length === 0) {
+       throw new NotFoundException(`No personal task matched reference "${trimmed}"`);
+     }
+--- before/BE/src/modules/personal-assistant/reminder-scheduler.service.ts
++++ BE/src/modules/personal-assistant/reminder-scheduler.service.ts
+@@ -36,13 +36,13 @@
+     }
+   }
+ 
+-  async tick(limit = 50): Promise<{ processed: number; delivered: number; retried: number }> {
++  async tick(limit = 50, now = new Date()): Promise<{ processed: number; delivered: number; retried: number }> {
+     if (this.running) {
+       return { processed: 0, delivered: 0, retried: 0 };
+     }
+     this.running = true;
+     try {
+-      await this.repo.sweepTaskAlerts(new Date());
++      await this.repo.sweepTaskAlerts(now);
+       return await this.repo.processDueWebReminders(limit);
+     } catch (error) {
+       this.logger.warn(
+--- before/frontend/next-app/src/components/user/PersonalAssistantTasks.tsx
++++ frontend/next-app/src/components/user/PersonalAssistantTasks.tsx
+@@ -165,8 +165,6 @@
+   const [eventIdInput, setEventIdInput] = useState('');
+   const [parentTaskIdInput, setParentTaskIdInput] = useState('');
+   const [sessionNumberInput, setSessionNumberInput] = useState('');
+-  const [statusInput, setStatusInput] = useState<'pending' | 'in_progress' | 'partial'>('pending');
+-  const [progressInput, setProgressInput] = useState(0);
+   const [formError, setFormError] = useState('');
+   const [formBusy, setFormBusy] = useState(false);
+ 
+@@ -282,16 +280,10 @@
+     setEventIdInput('');
+     setParentTaskIdInput(presetParentTaskId);
+     setSessionNumberInput('');
+-    setStatusInput('pending');
+-    setProgressInput(0);
+     setFormError('');
+   }
+ 
+   function openEditDialog(task: PersonalTask) {
+-    const editableStatus =
+-      task.status === 'in_progress' || task.status === 'partial' ? task.status : 'pending';
+-    setStatusInput(editableStatus);
+-    setProgressInput(task.progress_percent);
+     setFormMode('edit');
+     setEditingTask(task);
+     setTitleInput(task.title);
+@@ -359,12 +351,6 @@
+         setActionSuccess('Đã tạo công việc cá nhân và lưu trên Backend.');
+       } else if (formMode === 'edit' && editingTask) {
+         const rawPayload: Record<string, unknown> = {
+-          ...(!isTaskCompleted(editingTask.status)
+-            ? {
+-                status: statusInput,
+-                progress_percent: statusInput === 'pending' ? 0 : progressInput,
+-              }
+-            : {}),
+           title: titleInput,
+           description: descriptionInput.trim() ? descriptionInput.trim() : null,
+           due_at: dueIso ?? null,
+@@ -429,18 +415,18 @@
+     }
+   }
+ 
+-  async function handleCompleteTask(task: PersonalTask) {
++  async function handleCompleteTask(task: PersonalTask, completed = true) {
+     setActionError('');
+     setActionSuccess('');
+     setBusyId(`task-${task.id}`);
+     try {
+-      const body: Record<string, unknown> = {};
++      const body: Record<string, unknown> = {completed};
+       if (task.updated_at) body.expected_updated_at = task.updated_at;
+-      await api('personalTaskComplete', {
++      await api('personalTaskResult', {
+         params: { id: task.id },
+-        body: validatePersonalAssistantBody('personalTaskComplete', body),
++        body: validatePersonalAssistantBody('personalTaskResult', body),
+       });
+-      setActionSuccess(`Đã đánh dấu hoàn thành công việc "${task.title}".`);
++      setActionSuccess(`Đã xác nhận ${completed ? 'hoàn thành' : 'không hoàn thành'} công việc "${task.title}".`);
+       reloadAll();
+     } catch (e) {
+       setActionError((e as Error).message);
+@@ -825,6 +811,7 @@
+                         <td>
+                           <div className="ud-pa-status-cell">
+                             <Status>{task.status}</Status>
++                            {task.daily_outcome==='not_completed' && <span>Đã xác nhận không hoàn thành</span>}
+                             <span
+                               className="ud-pa-progress-pill"
+                               data-testid={`task-${task.id}-progress`}
+@@ -912,7 +899,14 @@
+                                 {rowBusy ? 'Đang lưu…' : 'Hoàn thành'}
+                               </Button>
+                             )}
+-                            {completed && !cancelled && (
++                            {!completed && !cancelled && (
++                              <Button type="button" variant="outline"
++                                disabled={rowBusy || task.daily_outcome === 'not_completed'}
++                                onClick={() => handleCompleteTask(task, false)}>
++                                Không hoàn thành
++                              </Button>
++                            )}
++                            {(completed || task.daily_outcome === 'not_completed') && !cancelled && (
+                               <Button
+                                 variant="outline"
+                                 type="button"
+@@ -1200,6 +1194,7 @@
+                                 </strong>
+                                 <div className="ud-pa-session-badges">
+                                   <Status>{session.status}</Status>
++                                  {session.daily_outcome==='not_completed' && <span>Đã xác nhận không hoàn thành</span>}
+                                   <span className="ud-pa-progress-pill">{session.progress_percent}%</span>
+                                   {session.is_partial && !session.is_completed && (
+                                     <span className="ud-pa-partial-note">
+@@ -1255,59 +1250,8 @@
+           {formMode === 'edit' && editingTask && isTaskCompleted(editingTask.status) && (
+             <p className="muted">
+               Trạng thái: Đã hoàn thành (100%). Dùng thao tác &quot;Mở lại công việc&quot; nếu cần
+-              đưa về trạng thái đang thực hiện và cập nhật tiến độ.
++              đưa về trạng thái chưa xác nhận kết quả.
+             </p>
+-          )}
+-          {formMode === 'edit' && editingTask && !isTaskCompleted(editingTask.status) && (
+-            <>
+-              {editingTask.aggregated_progress_percent !== null && (
+-                <p className="muted">
+-                  Tiến độ tổng hợp hiện tại từ công việc con:{' '}
+-                  {editingTask.aggregated_progress_percent}% (giá trị riêng của task cha khi không
+-                  còn việc con hợp lệ: {editingTask.progress_percent}%).
+-                </p>
+-              )}
+-              <label>
+-                Trạng thái công việc
+-                <select
+-                  name="status"
+-                  value={statusInput}
+-                  onChange={(e) => {
+-                    const next = e.target.value as 'pending' | 'in_progress' | 'partial';
+-                    setStatusInput(next);
+-                    if (next === 'pending') {
+-                      setProgressInput(0);
+-                    }
+-                  }}
+-                >
+-                  <option value="pending">Đang chờ (pending)</option>
+-                  <option value="in_progress">Đang thực hiện (in_progress)</option>
+-                  <option value="partial">Hoàn thành một phần (partial)</option>
+-                </select>
+-              </label>
+-              <label>
+-                Tiến độ (0–99%; dùng nút Hoàn thành để xác nhận 100%)
+-                <input
+-                  name="progress_percent"
+-                  type="number"
+-                  min={0}
+-                  max={99}
+-                  step={1}
+-                  required
+-                  value={progressInput}
+-                  onChange={(e) => {
+-                    const parsed = Number(e.target.value);
+-                    const next = Number.isFinite(parsed)
+-                      ? Math.min(99, Math.max(0, Math.round(parsed)))
+-                      : 0;
+-                    setProgressInput(next);
+-                    if (next > 0 && statusInput === 'pending') {
+-                      setStatusInput('in_progress');
+-                    }
+-                  }}
+-                />
+-              </label>
+-            </>
+           )}
+           <label>
+             Tiêu đề công việc
+@@ -2105,13 +2049,14 @@
+     }
+   }
+ 
+-  type WebDelivery = { kind?: 'deadline' | 'calendar'; id: string; delivery_id: string; message: string; starts_at: string | null };
++  type WebDelivery = { kind?: 'deadline' | 'calendar' | 'task_result'; id: string; delivery_id: string; message: string; starts_at: string | null; expires_at?:string|null };
+   const [nowMs, setNowMs] = useState(() => Date.now());
+   const [webDeliveries, setWebDeliveries] = useState<WebDelivery[]>([]);
+   const [displayed, setDisplayed] = useState<Set<string>>(() => new Set());
+   const displayRequests = useRef(new Set<string>());
+   const dueWebReminders = webDeliveries.filter((row) =>
+     (row.starts_at === null || Date.parse(row.starts_at) > nowMs)
++    && (!row.expires_at || Date.parse(row.expires_at)>nowMs)
+     && (row.kind !== 'deadline' || !reminders.some(rem => rem.id === row.id
+       && rem.deliveries.some(delivery => delivery.acknowledged_at))));
+   const reloadRemindersRef = useRef(remindersState.reload);
+--- before/frontend/next-app/src/lib/personal-assistant.ts
++++ frontend/next-app/src/lib/personal-assistant.ts
+@@ -97,6 +97,10 @@
+     role: 'USER',
+     path: '/user/tasks/:id/complete',
+     fields: ['expected_updated_at'],
++  },
++  personalTaskResult: {
++    method: 'POST', role: 'USER', path: '/user/tasks/:id/result',
++    fields: ['completed','expected_updated_at'],
+   },
+   personalTaskReopen: {
+     method: 'POST',
+@@ -272,6 +276,7 @@
+ };
+ 
+ export type PersonalTask = {
++  daily_outcome?: 'completed' | 'not_completed' | null;
+   id: string;
+   title: string;
+   description: string | null;
+@@ -314,6 +319,7 @@
+ };
+ 
+ export type PersonalPlanSession = {
++  daily_outcome?: 'completed' | 'not_completed' | null;
+   id: string;
+   session_number: number;
+   title: string;
+@@ -439,8 +445,8 @@
+   .object({
+     event_id: bigintId.nullable().optional(),
+     parent_task_id: bigintId.nullable().optional(),
+-    status: z.enum(['pending', 'in_progress', 'partial']).optional(),
+-    progress_percent: z.number().int().min(0).max(99).optional(),
++    status: z.literal('pending').optional(),
++    progress_percent: z.literal(0).optional(),
+     title: z.string().trim().min(1, 'Tiêu đề công việc không được để trống.').max(500).optional(),
+     description: z.string().trim().max(4000).nullable().optional(),
+     due_at: isoDateTimeString.nullable().optional(),
+@@ -485,8 +491,8 @@
+ 
+ const reopenTaskSchema = z
+   .object({
+-    status: z.enum(['pending', 'in_progress']).optional(),
+-    progress_percent: z.number().int().min(0).max(99).optional(),
++    status: z.literal('pending').optional(),
++    progress_percent: z.literal(0).optional(),
+     expected_updated_at: z.string().trim().min(1).max(64).optional(),
+   })
+   .strict();
+@@ -676,6 +682,9 @@
+   }
+   if (operation === 'personalTaskComplete' || operation === 'personalPlanSessionComplete') {
+     return completeActionSchema.parse(body);
++  }
++  if (operation === 'personalTaskResult') {
++    return completeActionSchema.extend({completed:z.boolean()}).parse(body);
+   }
+   if (operation === 'personalTaskReopen') {
+     return reopenTaskSchema.parse(body);
+@@ -847,6 +856,7 @@
+     title,
+     description,
+     status,
++    daily_outcome: row.daily_outcome === 'completed' || row.daily_outcome === 'not_completed' ? row.daily_outcome : null,
+     priority,
+     progress_percent: progressPercent,
+     aggregated_progress_percent: aggregatedProgressPercent,
+@@ -1128,6 +1138,7 @@
+       updated_at: strOrNull(s.updated_at ?? s.updatedAt),
+       is_completed: completed,
+       is_partial: partial,
++        daily_outcome: completed ? 'completed' : s.daily_outcome==='not_completed' ? 'not_completed' : null,
+     };
+   });
+ 

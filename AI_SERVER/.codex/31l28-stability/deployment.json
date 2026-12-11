@@ -1,0 +1,305 @@
+{
+  "status": "DEPLOYED_DEVICE_CONNECTED_ACCEPTANCE_PARTIAL",
+  "runtime": {
+    "branch": "tichhopv9",
+    "root": "E:\\learn\\AI_Project\\cap1",
+    "launch": "run.bat start",
+    "pids": {
+      "backend3000": 11624,
+      "frontend3100": 8772,
+      "gemma8001": 10632,
+      "cloud8000": 18352,
+      "local8002": 10204,
+      "gateway8081": 11976
+    },
+    "backend_health": 200,
+    "ai_readiness": "READY: local Gemma/STT/TTS",
+    "source_hash_checks": [
+      {
+        "file": "AI_SERVER/app/api/lan_robot.py",
+        "sha256": "e1239ef453ae7b3eb77865417e33ade153e10a8a0d2d261c2236220def22d906",
+        "matches": true
+      },
+      {
+        "file": "AI_SERVER/app/clients/backend.py",
+        "sha256": "093abb37dc2f598197c6a3be69b83f91eabd1e3233a7d8af64789820507787bd",
+        "matches": true
+      },
+      {
+        "file": "AI_SERVER/app/clients/local/llama.py",
+        "sha256": "7b445ab60d50189cfb4bf758d67e2350ed9aa0d1a3b9631c9c3028c13ce7884d",
+        "matches": true
+      },
+      {
+        "file": "AI_SERVER/app/personal_assistant/dialogue.py",
+        "sha256": "deffbfe1069c84d0fa778ee61bfa5392dbd7c070a7a8248b63128a74efefec2b",
+        "matches": true
+      },
+      {
+        "file": "AI_SERVER/app/services/calendar_voice.py",
+        "sha256": "544411feada5bdd36cd969b3d585a6ffa43240f04513326327d754effef09099",
+        "matches": true
+      },
+      {
+        "file": "AI_SERVER/app/services/device_auth.py",
+        "sha256": "2ae322345e3dac42d6bcab31e04d10e23ce41eec3a589df0f7670a18f852876e",
+        "matches": true
+      },
+      {
+        "file": "AI_SERVER/app/services/live_local.py",
+        "sha256": "6dcc1d8b99b1858097f0bc5e49b966857d0ca939e5dfa6b9cc1dbc3f54b9d1c8",
+        "matches": true
+      },
+      {
+        "file": "xiaozhi-esp32/main/application.cc",
+        "sha256": "ab9927cdf40a90a074a75b11c79becb6c2f7645a1b1f5ac925c8cc1083a3d31c",
+        "matches": true
+      }
+    ]
+  },
+  "device": {
+    "session_ref": "5f9ff5870d8754a6",
+    "device_ref": "4e07408562bedb8b",
+    "voice_admission": "enabled/ready",
+    "evidence": [
+      {
+        "timestamp": "2026-12-10T18:15:21.236838+00:00",
+        "level": "INFO",
+        "event": "gateway.ota.response",
+        "message": "Gateway OTA response",
+        "stage": "ota",
+        "http_status": 200
+      },
+      {
+        "timestamp": "2026-12-10T18:15:25.535077+00:00",
+        "level": "INFO",
+        "event": "robot.ws.session_opened",
+        "message": "Robot session accepted",
+        "session_ref": "5f9ff5870d8754a6"
+      },
+      {
+        "timestamp": "2026-12-10T18:15:25.588859+00:00",
+        "level": "INFO",
+        "event": "robot.reminder.admission",
+        "message": "Evaluated reminder consumer for an authenticated robot session",
+        "session_ref": "5f9ff5870d8754a6",
+        "notify_origin_valid": true,
+        "notify_capable": true,
+        "status": "enabled",
+        "reason_code": "ready",
+        "provider": "local",
+        "device_ref": "4e07408562bedb8b"
+      },
+      {
+        "timestamp": "2026-12-10T18:15:50.754610+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback ready acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "ack_state": "ready"
+      },
+      {
+        "timestamp": "2026-12-10T18:15:50.756309+00:00",
+        "level": "INFO",
+        "event": "voice.first_audio_sent",
+        "message": "First audio sent after end of input",
+        "turn_ref": "60afa9f288f81e2f",
+        "latency_ms": 4369.912999999997
+      },
+      {
+        "timestamp": "2026-12-10T18:15:58.960858+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback complete acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "audio_frames": 107,
+        "ack_state": "complete"
+      },
+      {
+        "timestamp": "2026-12-10T18:16:11.447278+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback ready acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "ack_state": "ready"
+      },
+      {
+        "timestamp": "2026-12-10T18:16:11.448913+00:00",
+        "level": "INFO",
+        "event": "voice.first_audio_sent",
+        "message": "First audio sent after end of input",
+        "turn_ref": "4314cb81c682ed23",
+        "latency_ms": 1832.087300000012
+      },
+      {
+        "timestamp": "2026-12-10T18:16:18.947589+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback complete acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "audio_frames": 103,
+        "ack_state": "complete"
+      },
+      {
+        "timestamp": "2026-12-10T18:16:36.357446+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback ready acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "ack_state": "ready"
+      },
+      {
+        "timestamp": "2026-12-10T18:16:36.358883+00:00",
+        "level": "INFO",
+        "event": "voice.first_audio_sent",
+        "message": "First audio sent after end of input",
+        "turn_ref": "413c28cba3d64e6f",
+        "latency_ms": 2136.9487999999137
+      },
+      {
+        "timestamp": "2026-12-10T18:16:46.940838+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback complete acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "audio_frames": 149,
+        "ack_state": "complete"
+      },
+      {
+        "timestamp": "2026-12-10T18:17:13.268240+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback ready acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "ack_state": "ready"
+      },
+      {
+        "timestamp": "2026-12-10T18:17:13.269968+00:00",
+        "level": "INFO",
+        "event": "voice.first_audio_sent",
+        "message": "First audio sent after end of input",
+        "turn_ref": "d58386eee4f13e26",
+        "latency_ms": 2662.9873000000543
+      },
+      {
+        "timestamp": "2026-12-10T18:17:30.942682+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback complete acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "audio_frames": 253,
+        "ack_state": "complete"
+      },
+      {
+        "timestamp": "2026-12-10T18:17:39.688534+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback ready acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "ack_state": "ready"
+      },
+      {
+        "timestamp": "2026-12-10T18:17:39.690120+00:00",
+        "level": "INFO",
+        "event": "voice.first_audio_sent",
+        "message": "First audio sent after end of input",
+        "turn_ref": "0aeb225723ee472f",
+        "latency_ms": 1495.3103000000283
+      },
+      {
+        "timestamp": "2026-12-10T18:17:42.939618+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback complete acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "audio_frames": 34,
+        "ack_state": "complete"
+      },
+      {
+        "timestamp": "2026-12-10T18:17:56.911687+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback ready acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "ack_state": "ready"
+      },
+      {
+        "timestamp": "2026-12-10T18:17:56.913217+00:00",
+        "level": "INFO",
+        "event": "voice.first_audio_sent",
+        "message": "First audio sent after end of input",
+        "turn_ref": "711f4aee2590f9c9",
+        "latency_ms": 2105.976999999939
+      },
+      {
+        "timestamp": "2026-12-10T18:18:05.940160+00:00",
+        "level": "INFO",
+        "event": "playback.ack",
+        "message": "Playback complete acknowledgement accepted",
+        "session_ref": "5f9ff5870d8754a6",
+        "audio_frames": 131,
+        "ack_state": "complete"
+      }
+    ]
+  },
+  "capture": {
+    "configured_file": "C:/Users/troc/AppData/Local/AIVA-IoT/native-dev/business-capture/official-live/turn.jsonl",
+    "device_ref": "4e07408562bedb8b",
+    "trace_startup_enabled": true,
+    "direct_file_read": "BLOCKED_BY_APPROVAL_REVIEW_USAGE_LIMIT_NOT_SECURITY_DENIAL"
+  },
+  "smoke": {
+    "level": "REAL_GEMMA_LOCAL_WORKFLOW; RAM test session, not physical device or Backend E2E",
+    "cases": [
+      {
+        "input": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+        "calls": [
+          {
+            "name": "pending_response",
+            "arguments": {
+              "evidence": "đọc sách vào 2026-12-07T13:00:00+07:00",
+              "kind": "cancel"
+            }
+          }
+        ],
+        "total_ms": 1608.542400000033,
+        "first_valid_output_ms": 1608.2128000000466,
+        "usage": "Usage(input_tokens=5677, output_tokens=50, total_tokens=5727)",
+        "pending_before": true,
+        "result": [
+          {
+            "status": "validation_error",
+            "reply": "Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa hay hủy đề xuất?",
+            "terminal": true,
+            "mutated": false
+          }
+        ],
+        "pending_after": {
+          "domain": "calendar",
+          "operation": "calendar.create",
+          "state": "WAITING_CONFIRMATION",
+          "pending_id": "pending-1",
+          "revision": "cc9ff64722b2e953c54d553e77ddcb399af8ab749968829b5c4d8e8b7612fb56"
+        },
+        "adapter_calls": [
+          "event.check_conflict"
+        ]
+      }
+    ]
+  },
+  "pending_work": [
+    "Memory switch after failed cancellation not executed: approval review unavailable",
+    "Read newest external business capture blocked by same review limit",
+    "Do not claim natural cancel reliably fixed: latest real Gemma returned non-user evidence and validator correctly rejected it"
+  ],
+  "firmware": {
+    "flashed": false,
+    "flash_required_to_deploy_server_fixes": false,
+    "firmware_update_required_for_new_all_states_heartbeat": true,
+    "actual_flashed_binary_not_verified": true,
+    "reason": "New source emits application heartbeat beyond Idle. Existing source emits only Idle; server idle45s fix works without flashing. Need hardware state-specific heartbeat evidence before declaring 24/7 complete."
+  },
+  "no_application_changes": true,
+  "no_database_writes": true,
+  "no_repeated_regression": true
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "case": "short_cancel",
+    "threshold": 0.4,
+    "segments": [
+      {
+        "text": " Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+        "start": 0.58,
+        "end": 1.0,
+        "no_speech_prob": 0.45458984375,
+        "avg_logprob": -0.29861110228079335
+      }
+    ],
+    "ms": 511.3477999998395
+  },
+  {
+    "case": "short_agree",
+    "threshold": 0.4,
+    "segments": [
+      {
+        "text": " Đồng Ây",
+        "start": 0.4,
+        "end": 1.28,
+        "no_speech_prob": 0.55615234375,
+        "avg_logprob": -0.53662109375
+      }
+    ],
+    "ms": 124.46200000022145
+  },
+  {
+    "case": "incident",
+    "threshold": 0.4,
+    "segments": [
+      {
+        "text": " Nghe nhạc ngày mai từ 10h đến 11h sáng.",
+        "start": 3.6,
+        "end": 7.42,
+        "no_speech_prob": 0.0963134765625,
+        "avg_logprob": -0.4568256516205637
+      }
+    ],
+    "ms": 416.9880999997986
+  },
+  {
+    "case": "natural_short_agree",
+    "threshold": 0.4,
+    "segments": [
+      {
+        "text": " Hello?",
+        "start": 0.75,
+        "end": 1.37,
+        "no_speech_prob": 0.338134765625,
+        "avg_logprob": -0.6967329437082465
+      },
+      {
+        "text": " Đồng ý.",
+        "start": 2.95,
+        "end": 3.97,
+        "no_speech_prob": 0.338134765625,
+        "avg_logprob": -0.6967329437082465
+      }
+    ],
+    "ms": 184.79329999991023
+  }
+]

@@ -1,0 +1,108 @@
+<html><meta charset="utf-8"><title>Xiaozhi reconnect audit</title><style>body{font:15px system-ui;max-width:1100px;margin:32px}pre{white-space:pre-wrap}</style><h1>Xiaozhi playback failed ACK / reconnect audit</h1><pre>{
+  &quot;scope&quot;: &quot;Read-only latest physical Xiaozhi voice session, not automated runner&quot;,
+  &quot;time_zone&quot;: &quot;Asia/Ho_Chi_Minh (+07:00)&quot;,
+  &quot;verdict&quot;: {
+    &quot;confirmed&quot;: &quot;AI Server closed WebSocket1008 after a matching playback failed ACK; device authenticated a new session8.882s later.&quot;,
+    &quot;esp_reboot&quot;: &quot;UNKNOWN: no retained UART reset reason, panic/watchdog/boot trace&quot;,
+    &quot;youtube_reply_origin&quot;: &quot;STT transcript already requested channel subscription; refusal was present verbatim before Piper/TTS. TTS did not invent the YouTube topic.&quot;,
+    &quot;why_device_reported_playback_failed&quot;: &quot;UNKNOWN: failed ACK lacks reason, decode outcome, played count and heap diagnostics&quot;
+  },
+  &quot;timeline&quot;: [
+    {
+      &quot;local_time&quot;: &quot;2026-12-11 11:42:11.535&quot;,
+      &quot;event&quot;: &quot;STT final&quot;,
+      &quot;session&quot;: &quot;c6c40b8b50a60782&quot;,
+      &quot;turn&quot;: &quot;428a5f82b4df0094&quot;,
+      &quot;text&quot;: &quot;Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn&quot;
+    },
+    {
+      &quot;local_time&quot;: &quot;2026-12-11 11:42:12.888&quot;,
+      &quot;event&quot;: &quot;Response before TTS&quot;,
+      &quot;text&quot;: &quot;Tôi xin lỗi, tôi không thể thực hiện hành động đăng ký kênh YouTube hay các trang mạng xã hội cho bạn được.&quot;
+    },
+    {
+      &quot;local_time&quot;: &quot;2026-12-11 11:42:13.521&quot;,
+      &quot;event&quot;: &quot;Device playback ready ACK accepted&quot;
+    },
+    {
+      &quot;local_time&quot;: &quot;2026-12-11 11:42:22.551&quot;,
+      &quot;event&quot;: &quot;Device failed ACK,131frames, matching current playback; Server acknowledge raised ValueError; WS close1008&quot;
+    },
+    {
+      &quot;local_time&quot;: &quot;2026-12-11 11:42:31.433&quot;,
+      &quot;event&quot;: &quot;New authenticated Xiaozhi session&quot;,
+      &quot;session&quot;: &quot;8a961abfe86d4a39&quot;,
+      &quot;gap_seconds&quot;: 8.882
+    },
+    {
+      &quot;local_time&quot;: &quot;2026-12-11 11:42:32.560&quot;,
+      &quot;event&quot;: &quot;STT after reconnect&quot;,
+      &quot;text&quot;: &quot;Hello&quot;
+    },
+    {
+      &quot;local_time&quot;: &quot;2026-12-11 11:42:35.972&quot;,
+      &quot;event&quot;: &quot;Server sent playback stop after36frames&quot;
+    },
+    {
+      &quot;local_time&quot;: &quot;2026-12-11 11:42:38.037&quot;,
+      &quot;event&quot;: &quot;No complete ACK; individual playback request timed out after2064ms&quot;
+    },
+    {
+      &quot;local_time&quot;: &quot;2026-12-11 11:42:38.637&quot;,
+      &quot;event&quot;: &quot;Server returned to LISTENING; no second close recorded in examined log&quot;
+    }
+  ],
+  &quot;sources&quot;: [
+    {
+      &quot;file&quot;: &quot;AI_SERVER/app/services/robot_transport.py&quot;,
+      &quot;function&quot;: &quot;acknowledge&quot;,
+      &quot;line&quot;: 373,
+      &quot;failure_line&quot;: 387,
+      &quot;behavior&quot;: &quot;Only ready and complete branches; matching state failed falls into ValueError Unexpected playback event.&quot;
+    },
+    {
+      &quot;file&quot;: &quot;AI_SERVER/app/api/lan_robot.py&quot;,
+      &quot;line&quot;: 352,
+      &quot;behavior&quot;: &quot;Passes matching playback event to acknowledge.&quot;
+    },
+    {
+      &quot;file&quot;: &quot;AI_SERVER/app/api/lan_robot.py&quot;,
+      &quot;line&quot;: 386,
+      &quot;close_line&quot;: 391,
+      &quot;behavior&quot;: &quot;Propagated ValueError is treated as socket-level protocol failure and closes1008; session invalidation follows.&quot;
+    },
+    {
+      &quot;file&quot;: &quot;xiaozhi-esp32/main/application.cc&quot;,
+      &quot;line&quot;: 1721,
+      &quot;send_line&quot;: 1728,
+      &quot;behavior&quot;: &quot;Source Poll failure maps to failed ACK; failure handling1744-1751 clears local turn/decoder and returns Idle. This path contains no esp_restart.&quot;
+    },
+    {
+      &quot;file&quot;: &quot;xiaozhi-esp32/main/protocols/voice_playback_guard.h&quot;,
+      &quot;line&quot;: 40,
+      &quot;behavior&quot;: &quot;Failure may reflect unsuccessful Played callback, stop count mismatch, readiness or played/received mismatch. Cannot select the actual reason without device diagnostics.&quot;
+    }
+  ],
+  &quot;classification&quot;: {
+    &quot;idle45_or_turn_limit&quot;: &quot;Not the first proven cause in this incident: an explicit playback ACK exception initiated close.&quot;,
+    &quot;http409_or_backend_denial&quot;: &quot;No corresponding error in examined incident window.&quot;,
+    &quot;gateway_timeout&quot;: &quot;No independent Gateway timeout recorded in examined window; device was accepted again.&quot;,
+    &quot;gemma_timeout&quot;: &quot;No evidence it triggered this close; content was already being spoken.&quot;,
+    &quot;tts&quot;: &quot;Piper received the recorded text. Initial failure occurred on device playback ACK; subsequent TTSError/revoke is downstream cancellation. After reconnect a separate complete-ACK timeout occurred.&quot;,
+    &quot;stt&quot;: &quot;Captured final text is the YouTube subscription request. Whether speech was misrecognized or silence hallucinated requires listening/comparing captured WAV; no new STT request run.&quot;,
+    &quot;tool_selection&quot;: &quot;Raw native calls not persisted for this turn; unsupported_request versus conversation_reply cannot be proven from final response alone.&quot;
+  },
+  &quot;context_after_reconnect&quot;: {
+    &quot;source_confirmed&quot;: &quot;New authenticated session has a new key and fresh in-memory conversation. Old confirmation proof is session-bound and cannot carry to the new one.&quot;,
+    &quot;specific_draft_loss&quot;: &quot;Not proven by this capture; no snapshot of a pending draft at disconnect.&quot;
+  },
+  &quot;smallest_followup_fix_proposal&quot;: &quot;Handle a valid matching failed playback ACK as failure of the current playback/turn, not success and not necessarily a socket-level protocol violation. Preserve authentication, binding checks and rejection of malformed messages. Diagnose device-side failure separately before changing firmware.&quot;,
+  &quot;uart_search&quot;: &quot;No UART/serial/ESP32 monitor log found under current AIVA-IoT runtime log tree; historical crash/reset reason unavailable.&quot;,
+  &quot;actions&quot;: {
+    &quot;application_source_modified&quot;: false,
+    &quot;tests_or_model_requests&quot;: false,
+    &quot;services_restarted&quot;: false,
+    &quot;device_reset_or_flash&quot;: false,
+    &quot;database_mutation&quot;: false
+  }
+}</pre></html>

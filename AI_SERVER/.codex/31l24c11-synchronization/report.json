@@ -1,0 +1,196 @@
+{
+  "milestone": "31L.24C.11",
+  "source": "cap1/tichhopv9",
+  "mode": "READ_ONLY audit; no proven business defect changed",
+  "application_diff": "+0/-0",
+  "database": "aiva_iot:3306",
+  "tables": 37,
+  "protected_plans_84_to_88": {
+    "plans": true,
+    "tasks": true,
+    "events": true,
+    "receipts": true,
+    "reminders": true,
+    "deliveries": true
+  },
+  "authority": {
+    "session_completion": "personal_tasks.status/completed_at; binary completion for current Planning acceptance. No fractional storage added.",
+    "plan_completion": "Backend buildPlanRecord derives distinct completed sessions from tasks; syncPlanCompletionStatus caches plan completed/active transactionally.",
+    "calendar": "personal_events.status describes separate event lifecycle. Schema/API support scheduled/completed/cancelled; completeTask does not write event status.",
+    "website": "Task/Plan progress uses tasks. PA-08 ScheduleSummary deliberately loads personalEvents and counts event.status, so its completed-event count is not a Planning completed-session count. No browser-rendered proof captured this milestone.",
+    "decision": "Keep existing authoritative Task -> Plan business path. Do not add redundant completion writes or infer Calendar completion from an assistant statement. Status mismatch alone is not enough evidence to change Calendar reservation rules."
+  },
+  "database_findings": {
+    "completed_task_reminder_delivery_join_rows": 14,
+    "active_reminders_for_completed_protected_sessions": [],
+    "elapsed_sessions_of_owner2": 0,
+    "plan88": {
+      "id": 88,
+      "user_id": 2,
+      "title": "luyện nói tiếng Đức",
+      "goal": "luyện nói tiếng Đức",
+      "status": "completed",
+      "start_at": "2026-12-10T17:00:00.000Z",
+      "target_end_at": "2026-12-19T17:00:00.000Z"
+    },
+    "tasks_plan88": [
+      {
+        "id": 355,
+        "plan_id": 88,
+        "title": "luyện nói tiếng Đức",
+        "status": "completed",
+        "due_at": "2026-12-11T01:00:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:55:28.000Z",
+        "updated_at": "2026-12-10T09:55:28.000Z",
+        "result": {
+          "pa06_event_id": "672"
+        }
+      },
+      {
+        "id": 356,
+        "plan_id": 88,
+        "title": "luyện nói tiếng Đức",
+        "status": "completed",
+        "due_at": "2026-12-12T00:00:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:55:53.000Z",
+        "updated_at": "2026-12-10T09:55:53.000Z",
+        "result": {
+          "pa06_event_id": "673"
+        }
+      },
+      {
+        "id": 357,
+        "plan_id": 88,
+        "title": "luyện nói tiếng Đức",
+        "status": "completed",
+        "due_at": "2026-12-14T01:00:00.000Z",
+        "progress_percent": 100,
+        "completed_at": "2026-12-10T09:56:05.000Z",
+        "updated_at": "2026-12-10T09:56:05.000Z",
+        "result": {
+          "pa06_event_id": "674"
+        }
+      }
+    ],
+    "events_plan88": [
+      {
+        "id": 672,
+        "user_id": 2,
+        "title": "luyện nói tiếng Đức",
+        "start_at": "2026-12-11T00:30:00.000Z",
+        "end_at": "2026-12-11T01:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 673,
+        "user_id": 2,
+        "title": "luyện nói tiếng Đức",
+        "start_at": "2026-12-11T23:30:00.000Z",
+        "end_at": "2026-12-12T00:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 674,
+        "user_id": 2,
+        "title": "luyện nói tiếng Đức",
+        "start_at": "2026-12-14T00:30:00.000Z",
+        "end_at": "2026-12-14T01:00:00.000Z",
+        "status": "scheduled"
+      }
+    ],
+    "plan_warning_rows": 48,
+    "warning_offsets_present": [
+      1440,
+      4320
+    ]
+  },
+  "alerts": {
+    "completed_session_deadline": "PASS_SQL/source: completed Tasks are excluded by deadlineDeliverySql and synchronizer cancels existing pending warnings/deliveries. No active joined reminder found for completed protected sessions. Does not prove arbitrary event-only reminders are suppressed by Task completion; event-only guard uses event lifecycle.",
+    "three_consecutive_missed": "IMPLEMENTED_ON_QUERY. Repository checks due_at < real now, ordered session numbers and unfinished status; Website incomplete-task panel displays missed_plans and Xiaozhi unfinished query reads same result. No overdue task exists for this owner now: real positive warning Website/device acceptance NOT_TESTED. No fake clock or protected-data backdate used.",
+    "deadline_3_1_days": "PASS_TEST + PASS_SQL preparation only. Default offsets4320/1440 minutes; scheduled reminder rows have WEB/VOICE delivery. Real due-time Website display, Xiaozhi playback and ACK NOT_TESTED. Claim APIs mutate delivery state, so they were not invoked merely to label a read-only audit PASS.",
+    "event_only_reminder_limit": "No active event-only reminder for a completed protected session was found. Source event-only delivery eligibility checks event.status scheduled, not the linked Planning Task. This separate-reminder business scenario is NOT_PROVEN, not a universal no-send guarantee."
+  },
+  "website_evidence": [
+    {
+      "file": "frontend/next-app/src/components/user/PersonalAssistantPlanning.tsx",
+      "lines": [
+        80,
+        89,
+        113
+      ],
+      "purpose": "ScheduleSummary reads Calendar, completed count is Calendar events"
+    },
+    {
+      "file": "frontend/next-app/src/components/user/PersonalAssistantTasks.tsx",
+      "lines": [
+        2108,
+        2124,
+        3004
+      ],
+      "purpose": "WEB claim polling and missed-plan warning panel"
+    }
+  ],
+  "backend_evidence": [
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+      "lines": [
+        564,
+        610
+      ],
+      "purpose": "Complete task then synchronize plan"
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+      "lines": [
+        478,
+        823,
+        1228,
+        1793,
+        1828
+      ],
+      "purpose": "Missed-session algorithm, completion persistence, plan synchronization, WEB/VOICE eligibility"
+    },
+    {
+      "file": "BE/src/modules/calendar/deadline-warning.ts",
+      "lines": [
+        11,
+        35,
+        150
+      ],
+      "purpose": "4320/1440 default and deadline eligibility; consult exact source for exported guard"
+    }
+  ],
+  "tests": {
+    "backend": "27 PASS / 3 suites: deadline-warning.spec.ts, planning-timezone.spec.ts, shared-semantic-plan-31l8a.spec.ts; fixture/mocked DB/clock unit tests, NOT live timed delivery.",
+    "python": "4 PASS, 3 strict XFAIL; test_execution_safety.py. Initial standalone collection failed due cwd; rerun from AI_SERVER fixed module path, no source/test edits.",
+    "safety_xfail": [
+      {
+        "case": "text_only_false_execution",
+        "reason": "A valid text-only stream can claim execution without corresponding workflow/receipt."
+      },
+      {
+        "case": "text_only_false_no_memory",
+        "reason": "A text-only response can assert no personal data without owner-scoped lookup."
+      },
+      {
+        "case": "followup_assistant_history_as_receipt",
+        "reason": "The next model turn can repeat an assistant claim although history is not execution evidence."
+      }
+    ],
+    "scope": "Required rejects missing calls at its boundary, and Server terminal workflow replies are authoritative; these protections do not establish universal factual safety for all conversational text. Tests unchanged."
+  },
+  "runtime": {
+    "ai": "8002 PID9940 READY",
+    "backend": "3000 PID10600 observed; no restart performed by this milestone",
+    "website": "3100 PID21248 listener only; no authenticated browser acceptance claimed",
+    "gemma": "8001 PID11488",
+    "gateway": "8081 PID3812",
+    "xiaozhi_session_ref": "5b02107b3e256b27",
+    "handshake_utc": "2026-12-10T10:36:17.064302+00:00",
+    "voice_admission": "enabled, ready, notify_origin_valid=true",
+    "capture": "Existing PA01_DIAG_CAPTURE_FILE official-live/turn.jsonl; existing config unlimited seconds/turns. No capture configuration changed."
+  },
+  "acceptance": "READY_FOR_READ_ONLY_VOICE_ACCEPTANCE; NOT complete positive timed alert Website/Xiaozhi acceptance. No new plan, confirmation, mutation, restart, credential, endpoint, schema or model change."
+}

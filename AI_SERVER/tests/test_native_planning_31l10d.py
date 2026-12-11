@@ -90,6 +90,34 @@ def test_native_multiturn_reuses_engine_and_preserves_verified_goal_and_count():
         assert all(s.interval.start.astimezone(ZoneInfo('Asia/Ho_Chi_Minh')).hour>=18 for s in draft.allocation.slots)
     asyncio.run(run())
 
+
+def test_invalid_native_goal_retains_other_fields_in_existing_planning_draft():
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from app.personal_assistant.planning import PlanningEngine
+    from app.personal_assistant.planning_engine import PlanningContext
+    from app.services.planning_voice import PlanningVoiceFlow
+    from app.services.calendar_voice import CalendarVoiceWorkflow
+    from app.services.audio_context import AudioContext
+    from app.services.live_local import handle_native_tool_calls
+    async def run():
+        key=ConversationKey('9','unit','6');session=SimpleNamespace(key=key,valid=True,delegation_token='fixture')
+        engine=PlanningEngine(session,SimpleNamespace(read=AsyncMock(return_value=PlanningContext(key))))
+        calendar=CalendarVoiceWorkflow();flow=PlanningVoiceFlow(engine,calendar=calendar)
+        text='Lập kế hoạch học Python từ ngày 20/12/2026 đến ngày 26/12/2026, 5 buổi, mỗi buổi 60 phút.'
+        req=LLMRequest(key,'partial',text,'System',(),LLMSettings(),tools=native_tool_definitions(ALLOWED,proposals=True,controls=True),tool_choice='required')
+        call=NativeToolCall('c','plan_create_proposal',json.dumps({'goal':'tên hoàn toàn bịa đặt','title':'tên hoàn toàn bịa đặt',
+            'start':'ngày 20/12/2026','end':'ngày 26/12/2026','session_count':5,'duration_minutes':60}))
+        result=await handle_native_tool_calls(req,(call,),AudioContext(deadline=None),session=session,schedule=None,
+            calendar_workflow=calendar,voice_session_id='ws',allowed_tools=ALLOWED,proposals=True,controls=True,planning_flow=flow)
+        assert engine.current
+        entities=engine.current.dialogue.analysis.operations[0].entities
+        assert entities.goal is None and entities.title is None
+        assert entities.session_count==5 and entities.duration_minutes==60
+        assert entities.start.date=='2026-12-20' and entities.end.date=='2026-12-26'
+        assert not result[0]['mutated']
+    asyncio.run(run())
+
 def test_planning_create_requires_linked_event_readback():
     from app.personal_assistant.planning_context import PlanningContextReader,PlanningCommitError
     from types import SimpleNamespace

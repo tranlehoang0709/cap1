@@ -1,0 +1,26 @@
+﻿[
+    {
+        "Port":  8081,
+        "PID":  3812,
+        "V7":  false,
+        "Command":  "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_robot_gateway.py"
+    },
+    {
+        "Port":  8002,
+        "PID":  8256,
+        "V7":  false,
+        "Command":  "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_local.py"
+    },
+    {
+        "Port":  8001,
+        "PID":  11488,
+        "V7":  false,
+        "Command":  "[Gemma parameters redacted]"
+    },
+    {
+        "Port":  3000,
+        "PID":  3612,
+        "V7":  false,
+        "Command":  "node  --enable-source-maps E:\\learn\\AI_Project\\cap1\\BE\\dist\\main"
+    }
+]

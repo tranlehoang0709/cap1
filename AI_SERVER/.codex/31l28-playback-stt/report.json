@@ -1,0 +1,222 @@
+{
+  "milestone": "31L.28 - playback disconnect and STT fix",
+  "status": "IMPLEMENTED_DEPLOYED_TARGETED_AND_REAL_RUNTIME_PASS; PHYSICAL_FAILED_ACK_ACCEPTANCE_NOT_REPEATED",
+  "playback": {
+    "first_proven_failure": "Matching device playback state failed was not supported by acknowledge; ValueError escaped and LAN handler closed1008.",
+    "fix": "RobotAudioOutput binds the existing AudioContext to the playback. A correctly bound failed ACK cancels that context, rejects completion evidence and ignores duplicate/retired ACKs. LAN handler awaits turn cleanup and reuses recover_failed_turn before reading the next request.",
+    "guards_preserved": [
+      "session/turn/playback identity checks",
+      "malformed state/count remains protocol error",
+      "failed count bounded by sent count plus one possibly in-flight packet",
+      "complete still requires finished stream and matching count",
+      "cancelled playback does not create receipt/evidence of success"
+    ],
+    "targeted_tests": "20 PASS across new tests and narrow existing pacing/STT tests",
+    "same_socket_runtime": {
+      "status": "PASS_REAL_SOCKET_FAILED_THEN_COMPLETE_SAME_SESSION_NOT_DEVICE_E2E",
+      "server_session": "f2dee843eada4adf85790ce5062fdd9f",
+      "turns": [
+        {
+          "turn_id": "647887932969456bb1d1518b689d46b5",
+          "terminal": "cancelled",
+          "received_frames": 3,
+          "total_ms": 2331.1232999999447
+        },
+        {
+          "turn_id": "4fb2ee2a55d5467489b8691392304ee6",
+          "terminal": "complete",
+          "received_frames": 34,
+          "total_ms": 3116.634900000008
+        }
+      ],
+      "heartbeat_accepted_after_recovery": true,
+      "scope": "Real STT/Gemma/TTS via current authenticated V9 server; playback ready/failed/complete ACKs simulated by client, not physical speaker proof."
+    }
+  },
+  "stt": {
+    "source": "Original captured PCM16 mono16000Hz WAV,9.66seconds",
+    "pcm_sha256": "3cc52df60285d50cec600e394338c804b386250d01916a7cd4957b192db7c961",
+    "evidence": "RMS3379.76 passed the existing80 threshold. Silero retained7.92s, so energy or VAD alone did not reject this speech-containing sample. Existing adapter disabled optional word alignment/hallucination-silence handling.",
+    "fix": "Enable faster-whisper built-in word_timestamps and hallucination_silence_threshold using existing VAD2000ms/1000. Keep same model, beam5, languagevi, temperature defaults, VADfilter, condition_on_previous_text=False, input limits and30s timeout. No transcript blacklist, new classifier or model.",
+    "paired_same_pcm": [
+      {
+        "case": "before",
+        "decode_passes": [
+          {
+            "raw_text": " Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+            "no_speech_prob": 0.2100830078125
+          }
+        ],
+        "segments": [
+          {
+            "text": " Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+            "start": 0.0,
+            "end": 8.0
+          }
+        ],
+        "ms": 477.7939000000515
+      },
+      {
+        "case": "after",
+        "decode_passes": [
+          {
+            "raw_text": " Hãy subscribe cho kênh La La School Để không bỏ lỡ những video hấp dẫn",
+            "no_speech_prob": 0.2100830078125
+          },
+          {
+            "raw_text": " Nghe nhạc ngày mai từ 10h đến 11h sáng.",
+            "no_speech_prob": 0.0963134765625
+          }
+        ],
+        "segments": [
+          {
+            "text": " Nghe nhạc ngày mai từ 10h đến 11h sáng.",
+            "start": 3.6,
+            "end": 7.42
+          }
+        ],
+        "ms": 547.4976000000424
+      }
+    ],
+    "user_ground_truth": {
+      "initial_report": "User was quiet while waiting for the response, without TV/video.",
+      "clarification": "User explicitly confirmed that the immediately preceding utterance was listening to music tomorrow10-11AM.",
+      "accepted_corrected_transcript": "Nghe nhạc ngày mai từ 10h đến 11h sáng."
+    },
+    "real_adapter_cases": [
+      {
+        "case": "incident",
+        "text": "Nghe nhạc ngày mai từ 10h đến 11h sáng.",
+        "total_ms": 2013.1788999999571,
+        "is_final": true,
+        "criterion": "Same aligned replay result through public adapter; human word accuracy not independently accepted"
+      },
+      {
+        "case": "real_cancel_speech",
+        "text": "Hello? Tôi đợi ý rồi, đừng lưu bạn giáp này nữa.",
+        "total_ms": 390.56689999983973,
+        "is_final": true
+      },
+      {
+        "case": "real_clock_speech",
+        "text": "Hello? Lúc 8h đến 9h sáng",
+        "total_ms": 269.17439999988346,
+        "is_final": true
+      },
+      {
+        "case": "silence",
+        "text": "",
+        "total_ms": 5.740600000081031,
+        "is_final": true
+      },
+      {
+        "case": "noise",
+        "text": "",
+        "total_ms": 12.23840000011478,
+        "is_final": true
+      }
+    ],
+    "latency": {
+      "paired_before_ms": 477.7939000000515,
+      "paired_after_ms": 547.4976000000424,
+      "added_ms": 69.70369999999093,
+      "scope": "Single paired warm request on exact same PCM; not a universal throughput guarantee. Cold public-adapter run includes model startup."
+    }
+  },
+  "runtime": {
+    "processes": [
+      {
+        "Port": 3000,
+        "Pid": 5520,
+        "StartedUtc": "2026-12-11T04:35:29.1436870Z"
+      },
+      {
+        "Port": 8001,
+        "Pid": 19484,
+        "StartedUtc": "2026-12-11T04:35:18.8313440Z"
+      },
+      {
+        "Port": 8002,
+        "Pid": 19500,
+        "StartedUtc": "2026-12-11T04:58:35.1344610Z"
+      },
+      {
+        "Port": 8081,
+        "Pid": 9236,
+        "StartedUtc": "2026-12-11T04:35:18.9608580Z"
+      }
+    ],
+    "ai_ready_http": 200,
+    "ai_pid": 19500,
+    "xiaozhi_session_ref": "cb341a97b46b1912",
+    "voice_admission": "enabled/ready",
+    "capture": "Existing device-scoped official-live capture retained",
+    "restarted": "Only AI8002; Backend5520, Gemma19484, Gateway9236 unchanged"
+  },
+  "changes": [
+    {
+      "file": "AI_SERVER/app/api/lan_robot.py",
+      "added": 3,
+      "deleted": 2,
+      "functions": [
+        {
+          "name": "robot",
+          "line": 62
+        }
+      ],
+      "sha256": "1337b0f8aedeeea12d0fe9b4fae0f0178f9c1bc29dad2fe206276d7ff16434e7"
+    },
+    {
+      "file": "AI_SERVER/app/services/robot_transport.py",
+      "added": 14,
+      "deleted": 0,
+      "functions": [
+        {
+          "name": "__init__",
+          "line": 167
+        },
+        {
+          "name": "start",
+          "line": 228
+        },
+        {
+          "name": "acknowledge",
+          "line": 375
+        }
+      ],
+      "sha256": "a309b77f2dad174ffe567440df5163bcb4bb848bad8a5034f6d2a74199e49076"
+    },
+    {
+      "file": "AI_SERVER/app/clients/local/stt.py",
+      "added": 2,
+      "deleted": 1,
+      "functions": [
+        {
+          "name": "_transcribe_sync",
+          "line": 127
+        }
+      ],
+      "sha256": "d5e9870f038bba2a68c18bffe4e9b67d3ddc64241a18cc9b4c39ae812b7edc2f"
+    },
+    {
+      "file": "AI_SERVER/tests/test_playback_stt_31l28.py",
+      "added": 183,
+      "deleted": 0,
+      "category": "test"
+    }
+  ],
+  "preserved": [
+    "No firmware flash",
+    "No model, schema or Conversation Profile change",
+    "No Gemma optimizations changed",
+    "No Backend/business workflow change",
+    "No commit/push/reset",
+    "No full regression/114test/105turn rerun"
+  ],
+  "remaining_limits": [
+    "Physical spontaneous playback failure not deliberately triggered or accepted again; real socket client proves Server recovery.",
+    "Firmware root cause of failed ACK remains unproven without UART/decode telemetry.",
+    "STT can still misrecognize words; two existing speech replays preserve their previous imperfect transcript, not claimed fully corrected.",
+    "Three pre-existing text-only safety XFAIL unchanged and not rerun for this narrow change."
+  ]
+}

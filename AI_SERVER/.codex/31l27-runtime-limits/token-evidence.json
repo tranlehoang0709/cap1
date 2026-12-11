@@ -1,0 +1,44 @@
+[
+  {
+    "artifact": "AI_SERVER\\.codex\\31l24c17-live\\CREATE-2-live-request.json",
+    "is_device_voice_evidence": false,
+    "wire_chars": 27538,
+    "estimated_input_char_div4": 6884,
+    "system_chars": 1767,
+    "tools": 23,
+    "tool_schema_chars": 25587,
+    "messages": 3,
+    "output_cap": 768,
+    "real_usage": [
+      {
+        "completion_tokens": 57,
+        "prompt_tokens": 5101,
+        "total_tokens": 5158,
+        "prompt_tokens_details": {
+          "cached_tokens": 4961
+        }
+      }
+    ]
+  },
+  {
+    "artifact": "AI_SERVER\\.codex\\31l24c5-planning-audit\\NATURAL-MONTH-AUDIT-live-request.json",
+    "is_device_voice_evidence": false,
+    "wire_chars": 26400,
+    "estimated_input_char_div4": 6600,
+    "system_chars": 1767,
+    "tools": 23,
+    "tool_schema_chars": 24405,
+    "messages": 3,
+    "output_cap": 768,
+    "real_usage": [
+      {
+        "completion_tokens": 44,
+        "prompt_tokens": 4877,
+        "total_tokens": 4921,
+        "prompt_tokens_details": {
+          "cached_tokens": 4736
+        }
+      }
+    ]
+  }
+]

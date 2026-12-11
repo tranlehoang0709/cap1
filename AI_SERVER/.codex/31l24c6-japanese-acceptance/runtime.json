@@ -1,0 +1,10 @@
+﻿{
+    "pid":  1876,
+    "port":  8002,
+    "source":  "E:/learn/AI_Project/cap1",
+    "branch":  "tichhopv9",
+    "ready":  "READY",
+    "command":  "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_local.py",
+    "backend_changed":  false,
+    "duplicate_guard_changed":  false
+}

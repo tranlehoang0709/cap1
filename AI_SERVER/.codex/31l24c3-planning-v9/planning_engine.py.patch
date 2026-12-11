@@ -1,0 +1,11 @@
+--- before/planning_engine.py
++++ after/planning_engine.py
+@@ -296,7 +296,7 @@
+         and bool(
+             schedule.required_period
+             or schedule.required_window
+-            or (operation.entities.preferred_period and wake is None and sleep is None)
++            or (operation.entities.preferred_period and (wake is None or sleep is None))
+         )
+     )
+     # A calendar query has no lifestyle prerequisite. Explicit windows also

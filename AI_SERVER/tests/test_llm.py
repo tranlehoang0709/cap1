@@ -26,6 +26,24 @@ from app.services.turn_input import HalfDuplexTurn
 
 
 CONFIG = LLMSettings()
+
+
+@pytest.mark.parametrize('failure',['context','resource'])
+def test_pre_tool_limit_has_spoken_non_success_and_keeps_history(failure):
+    from app.clients.backend import BackendCode,BackendError
+    from app.models.llm import LLMErrorCode
+    class Limited:
+        async def stream(self,request,context):
+            if failure=='context':raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
+            raise BackendError(BackendCode.LIMIT)
+            yield
+    async def run():
+        conversation=make_conversation();before=conversation.history;turn=make_turn()
+        events=[e async for e in run_stream(LLMRunner(CONFIG),Limited(),conversation,turn)]
+        assert any(isinstance(e,TextChunk) and e.tts_safe and 'giới hạn' in e.text for e in events)
+        assert conversation.history==before
+        assert not any(isinstance(e,TextChunk) and 'Đã lưu' in e.text for e in events)
+    asyncio.run(run())
 SCRIPT = (ProviderDelta("Xin "), ProviderDelta("chào. "), ProviderDelta("Tôi là AIVA."),
           ProviderDone(True, "completed", Usage(10, 8, 18)))
 

@@ -1,0 +1,85 @@
+--- before/AI_SERVER/app/personal_assistant/tool_registry.py
++++ after/AI_SERVER/app/personal_assistant/tool_registry.py
+@@ -274,7 +274,9 @@
+         if name=='planning_query':
+             args['attribute']={'type':'string','enum':['summary','sessions','next_session','unfinished','completed','progress','deadline','overdue']}
+             args['status']={'type':'string','enum':['active','completed','cancelled']}
+-            description += '. Read saved plans, their verified sessions, progress and deadline. Use attribute for the requested information. No mutation.'
++            description = ('Read existing saved plans, their sessions, progress and deadline. '
++                'Do not use for a request to make a new plan or supply a new plan name/goal; '
++                'use plan_create_proposal for that, including incomplete requests. No mutation.')
+         if name in ('planning_query','plan_update_proposal','plan_delete_proposal'):
+             args['reference_text']={'type':'string','maxLength':255,
+                 'description':'Quote a reference to a plan verified in the previous read; omit target_query when using this. Server re-reads the bound owner and identity. Omit if uncertain.'}
+@@ -305,7 +307,12 @@
+                 'sleep_evidence': {'type': 'string', 'maxLength': 120,
+                     'description': 'Exact user words stating bedtime (e.g. "đi ngủ lúc 23 giờ"), only if stated.'}},
+                 'required': ['planning_type'], 'additionalProperties': False}
+-            description += '. Build a multi-session study/work plan ("lập kế hoạch", "lên kế hoạch") with the scheduling engine — NEVER use for recurring Calendar events ("tạo lịch ... hàng tuần"). Call immediately even when only the goal/topic is given so Server opens a multi-turn draft instead of clarify_request. Only include facts supplied by the user; omit unknown fields and never invent start/end dates. session_count is total; sessions_per_week is frequency. planning describes quoted scheduling constraints; no IDs.'
++            description += ('. Prepare a NEW personal/study plan, even when only its name or goal is supplied. '
++                'Call now so Server retains a draft and asks for missing information; do not search for a newly named plan with planning_query. '
++                'Quote the complete plan name in title and the activity in goal. Numbers in a name are not session counts. '
++                'Only explicit scheduling requirements supply session_count, duration_minutes or sessions_per_week; omit unknown values. '
++                'Use start/end for a date range; deadline only for a separate stated deadline. '
++                'Fixed recurring Calendar events use event_create_proposal. No IDs.')
+         if name in ('plan_update_proposal','plan_delete_proposal'):
+             args['scope_text']={'type':'string','maxLength':255,'description':'Quote affected scope: one session, outstanding work or entire plan. Omit if unclear.'}
+             args['session_number']={'type':'integer','minimum':1,'maximum':365}
+@@ -987,6 +994,8 @@
+         except UnderstandingError:
+             values['goal'] = grounded_semantic_span(values['goal'], source)
+     if call.name == 'plan_create_proposal' and 'target_query' in values and values.get('goal'):
++        if not values.get('title'):
++            values['title'] = quoted_span(values['target_query'], source)
+         values.pop('target_query', None)
+     for field in ('target_query', 'title', 'content'):
+         if field in values:
+@@ -1136,15 +1145,45 @@
+             entities=Entities.model_validate(entities.model_dump(exclude_none=True,exclude_defaults=True,exclude={'target_query'}))
+         if entities.start is None or entities.end is None:
+             from app.services.calendar_voice import CalendarVoiceWorkflow
++            from app.personal_assistant.semantic_roles import calendar_evidence_projection
+             flow=CalendarVoiceWorkflow()
+-            value=period or source
++            temporal_source = source
++            if entities.title and source.count(entities.title)==1:
++                title_start = source.index(entities.title)
++                temporal_source = calendar_evidence_projection(source,
++                    [(title_start,title_start+len(entities.title))])
++            value=period or temporal_source
+             phrases=[m[0] for m in flow._SAVED_RANGE.finditer(flow._fold(value))]
+             spans=flow._calendar_temporal_spans(value,*phrases)
+-            if len(spans)==2 and flow._pa08_window(flow._fold(value),value,default_today=False):
++            if len(spans)<2 and value!=temporal_source:
++                source_phrases=[m[0] for m in flow._SAVED_RANGE.finditer(flow._fold(temporal_source))]
++                source_spans=flow._calendar_temporal_spans(temporal_source,*source_phrases)
++                if len(source_spans)==2:
++                    value,spans=temporal_source,source_spans
++            window = None
++            if len(spans)==2:
++                try:
++                    window = flow._pa08_window(flow._fold(value),value,default_today=False)
++                except ValueError:
++                    # The two date spans are still original grounded quotes.
++                    # Restore only the omitted grammatical range prefix; the
++                    # same resolver must verify the connector and date order.
++                    normalized = 'từ ' + value
++                    window = flow._pa08_window(flow._fold(normalized),normalized,default_today=False)
++            if len(spans)==2 and window:
+                 entities.start=entities.start or Temporal(raw=value[slice(*spans[0])])
+                 entities.end=entities.end or Temporal(raw=value[slice(*spans[-1])])
+             elif len(spans)==1 and entities.start is None:
+-                entities.start=Temporal(raw=value[slice(*spans[0])])
++                raw = value[slice(*spans[0])]
++                if period and value==period:
++                    entities.start=Temporal(raw=raw)
++                else:
++                    try:
++                        verified_day=flow._pa08_window(flow._fold(raw),raw,default_today=False)
++                    except ValueError:
++                        verified_day=None
++                    if verified_day:
++                        entities.start=Temporal(raw=raw)
+         if entities.end and entities.deadline and not entities.deadline.time:
+             # One quoted range end is not evidence for an additional, stricter
+             # deadline. Keep a separately stated third boundary untouched.

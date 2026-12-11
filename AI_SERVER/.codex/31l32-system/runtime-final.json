@@ -1,0 +1,254 @@
+{
+  "checked_utc": "2026-12-11T14:56:53.764683+00:00",
+  "health": {
+    "backend": {
+      "url": "http://127.0.0.1:3000/health",
+      "http": 200,
+      "body": {
+        "status": "ok"
+      }
+    },
+    "frontend": {
+      "url": "http://127.0.0.1:3100/login",
+      "http": 200
+    },
+    "local": {
+      "url": "http://127.0.0.1:8002/ready",
+      "http": 200,
+      "body": {
+        "status": "READY",
+        "runtime": "local",
+        "llama_server": {
+          "status": "READY",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0"
+        },
+        "llm_generation": "READY",
+        "chat_auth": "READY",
+        "voice": "READY",
+        "stt": {
+          "status": "READY",
+          "engine": "faster-whisper",
+          "model": "Systran/faster-whisper-small",
+          "language": "vi"
+        },
+        "tts": {
+          "status": "READY",
+          "engine": "piper",
+          "model": "vi_VN-vais1000-medium",
+          "language": "vi",
+          "output": "opus/16000/mono/60ms"
+        }
+      }
+    },
+    "cloud": {
+      "url": "https://192.168.0.104:8000/health",
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "runtime": "cloud"
+      },
+      "tls": "hostname/expiry verified; pinned official server certificate",
+      "certificate_sha256": "e2d3253edb3a307ff35ec119943af9bfbb80bfcca977569f069d1e7e9d209a90"
+    }
+  },
+  "sources": [
+    {
+      "file": "AI_SERVER/app/services/robot_transport.py",
+      "exists": true,
+      "sha256": "74299889ce0fb14b58a2692d9e427c60c2e87ae5a002434fc4611076a4ad7845",
+      "mtime_utc": "2026-12-11T14:47:54.241248+00:00"
+    },
+    {
+      "file": "AI_SERVER/app/services/calendar_voice.py",
+      "exists": true,
+      "sha256": "61146b9454aeec155466a9f7105eb21f725f7858b5e385a989ca32fb6ac73b04",
+      "mtime_utc": "2026-12-11T14:51:11.836840+00:00"
+    },
+    {
+      "file": "AI_SERVER/app/api/lan_robot.py",
+      "exists": true,
+      "sha256": "adba134f5a4eb37cc74b788b60760b171583143fa711ac82f0a8f874e4e6c821",
+      "mtime_utc": "2026-12-11T14:50:44.115149+00:00"
+    },
+    {
+      "file": "AI_SERVER/app/core/logging.py",
+      "exists": true,
+      "sha256": "7cd5f71669aa4ba76c8fc18b217a16a8cfbde2c1f25ecb2573cd6e7cc80142ed",
+      "mtime_utc": "2026-12-11T14:51:11.134173+00:00"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+      "exists": true,
+      "sha256": "57428d4ed74e2faa7bdc583e3805579073de7b8ddba64bdf9e076bb68da77fd9",
+      "mtime_utc": "2026-12-11T14:38:02.302078+00:00"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/planning.py",
+      "exists": true,
+      "sha256": "19b94cfde5750f934c879cbdd058f5b8607ba781bceb526a7e07695689e80d56",
+      "mtime_utc": "2026-12-11T13:25:18.387557+00:00"
+    },
+    {
+      "file": "BE/src/modules/calendar/voice-mutation.ts",
+      "exists": true,
+      "sha256": "6676ef6a1a018e412863e4c13f9560408fece32177f01bd236dfb40cfbf476ed",
+      "mtime_utc": "2026-12-11T14:42:01.941165+00:00"
+    },
+    {
+      "file": "BE/dist/modules/calendar/voice-mutation.js",
+      "exists": true,
+      "sha256": "e52531ce5367ad71bbd94b2aa773e4a3603e790b1c01cebf9ccca6d6e23788f4",
+      "mtime_utc": "2026-12-11T14:42:03.913168+00:00"
+    }
+  ],
+  "uart": {
+    "pid": 7320,
+    "status": "CAPTURING_NO_RESET",
+    "started_utc": "2026-12-11T14:46:54.685821+00:00",
+    "duration_seconds": 14400,
+    "private_log": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\firmware-backups\\v9-31l32-20261211-214528\\uart-live.log"
+  },
+  "deployment": {
+    "status": "APPLICATION_ONLY_FLASH_VERIFY_PASS",
+    "written_offset": "0x20000",
+    "written_bytes": 3433712,
+    "app_sha256": "50a14d3b744049e2f531eca1d4c20056b3fec294e99ef8c3c12317ea500b57e3",
+    "backup_directory": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\firmware-backups\\v9-31l32-20261211-214528",
+    "all_outside_application_unchanged": true,
+    "assets_written": false,
+    "whole_flash_erase": false,
+    "protected_ranges": [
+      {
+        "offset": "0x0",
+        "length": "0x20000",
+        "md5": "9366b6d1f300eb51b133c56d2900bfff"
+      },
+      {
+        "offset": "0x410000",
+        "length": "0xbf0000",
+        "md5": "1d1d242330ea347a96ffc5f7bbc8856b"
+      }
+    ]
+  },
+  "physical_session": {
+    "session_ref": "26d034865bd4e0ab",
+    "device_ref": "4e07408562bedb8b",
+    "admission": {
+      "timestamp": "2026-12-11T14:51:57.185241+00:00",
+      "level": "INFO",
+      "event": "robot.reminder.admission",
+      "message": "Evaluated reminder consumer for an authenticated robot session",
+      "provider": "local",
+      "session_ref": "26d034865bd4e0ab",
+      "notify_capable": true,
+      "reason_code": "ready",
+      "status": "enabled",
+      "notify_origin_valid": true,
+      "device_ref": "4e07408562bedb8b"
+    },
+    "last_accepted_heartbeat": {
+      "timestamp": "2026-12-11T14:56:53.107104+00:00",
+      "level": "INFO",
+      "event": "robot.heartbeat.result",
+      "message": "Backend heartbeat result",
+      "session_ref": "26d034865bd4e0ab",
+      "status": "accepted"
+    },
+    "accepted_heartbeat_count": 19,
+    "post_admission_disconnects": []
+  },
+  "database": {
+    "time_utc": "2026-12-11T14:51:16.768Z",
+    "mode": "READ_ONLY",
+    "database": {
+      "db": "aiva_iot",
+      "port": 3306,
+      "tables_count": 37
+    },
+    "audit_cursor": {
+      "latest_audit_id": 1056
+    },
+    "no_business_mutation": true
+  },
+  "device": {
+    "time_utc": "2026-12-11T14:55:29.511Z",
+    "mode": "READ_ONLY",
+    "binding": [
+      {
+        "user_id": 2,
+        "device_id": 3,
+        "connection_status": "online",
+        "last_seen_at": "2026-12-11 14:55:21",
+        "last_seen_age_seconds": 8,
+        "pairing_status": "approved"
+      }
+    ],
+    "heartbeats": []
+  },
+  "processes": [
+    {
+      "port": 3306,
+      "pid": 5824,
+      "started_utc": "2026-12-11T12:12:39.8941800Z",
+      "source_cap1": false,
+      "executable": null,
+      "launcher": "mysqld.exe",
+      "local_script": null
+    },
+    {
+      "port": 3000,
+      "pid": 18840,
+      "started_utc": "2026-12-11T14:48:25.3268010Z",
+      "source_cap1": true,
+      "executable": "C:\\Program Files\\nodejs\\node.exe",
+      "launcher": "node.exe",
+      "local_script": null
+    },
+    {
+      "port": 3100,
+      "pid": 4840,
+      "started_utc": "2026-12-11T14:48:17.9530500Z",
+      "source_cap1": true,
+      "executable": "C:\\Program Files\\nodejs\\node.exe",
+      "launcher": "node.exe",
+      "local_script": null
+    },
+    {
+      "port": 8000,
+      "pid": 5988,
+      "started_utc": "2026-12-11T14:52:31.5231870Z",
+      "source_cap1": true,
+      "executable": "C:\\Users\\troc\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+      "launcher": "run_dev.py",
+      "local_script": false
+    },
+    {
+      "port": 8001,
+      "pid": 3776,
+      "started_utc": "2026-12-11T14:48:16.7189390Z",
+      "source_cap1": false,
+      "executable": "C:\\Users\\troc\\llama-b12283-bin-win-cuda-12.4-x64\\llama-server.exe",
+      "launcher": "llama-server.exe",
+      "local_script": null
+    },
+    {
+      "port": 8002,
+      "pid": 3256,
+      "started_utc": "2026-12-11T14:51:32.3361320Z",
+      "source_cap1": true,
+      "executable": "C:\\Users\\troc\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+      "launcher": "run_local.py",
+      "local_script": false
+    },
+    {
+      "port": 8081,
+      "pid": 10412,
+      "started_utc": "2026-12-11T14:48:16.9429760Z",
+      "source_cap1": true,
+      "executable": "C:\\Users\\troc\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+      "launcher": "run_robot_gateway.py",
+      "local_script": false
+    }
+  ],
+  "status": "FULL_SYSTEM_READY_FOR_PHYSICAL_ACCEPTANCE_NOT_FUNCTIONAL_PASS"
+}

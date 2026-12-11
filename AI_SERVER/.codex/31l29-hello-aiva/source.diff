@@ -1,0 +1,155 @@
+--- before/xiaozhi-esp32/main/audio/wake_words/custom_wake_word.cc
++++ xiaozhi-esp32/main/audio/wake_words/custom_wake_word.cc
+@@ -7,6 +7,11 @@
+ #include <esp_mn_iface.h>
+ #include <esp_mn_models.h>
+ #include <esp_mn_speech_commands.h>
++#if CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8
++extern "C" {
++#include <flite_g2p.h>
++}
++#endif
+ #include <cJSON.h>
+ #include <esp_timer.h>
+ 
+@@ -149,21 +154,23 @@
+     }
+     for (int i = 0; i < commands_.size(); i++) {
+ #if CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8
+-        // ESP-SR 2.4.x MultiNet5 Q8 consumes phoneme tokens. These are the
+-        // official multinet_g2p.py mapping for "hello" (HH AH0 L OW1).
+-        if (commands_[i].command != "hello") {
+-            ESP_LOGE(TAG, "MultiNet5 Q8 needs a verified phoneme mapping; unsupported phrase=%s",
++        // MultiNet5 Q8 consumes phonemes, not text. Reuse ESP-SR's G2P
++        // for the complete configured phrase; do not register its prefix.
++        char* phonemes = flite_g2p(commands_[i].command.c_str(), 1);
++        if (phonemes == nullptr || phonemes[0] == '\0') {
++            free(phonemes);
++            ESP_LOGE(TAG, "MultiNet5 Q8 phoneme conversion failed: phrase=%s",
+                 commands_[i].command.c_str());
+             return false;
+         }
+-        constexpr char kHelloPhonemes[] = "hcLb";
+         const esp_err_t add_result = esp_mn_commands_phoneme_add(
+-            i + 1, commands_[i].command.c_str(), kHelloPhonemes);
++            i + 1, commands_[i].command.c_str(), phonemes);
+         const int tokenized = multinet_->check_speech_command(
+-            multinet_model_data_, kHelloPhonemes);
++            multinet_model_data_, phonemes);
+         ESP_LOGI(TAG, "Wake phrase registration: command_id=%d phrase=%s phonemes=%s add=%s supported=%s",
+-            i + 1, commands_[i].command.c_str(), kHelloPhonemes,
++            i + 1, commands_[i].command.c_str(), phonemes,
+             esp_err_to_name(add_result), tokenized != 0 ? "yes" : "no");
++        free(phonemes);
+ #else
+         const esp_err_t add_result = esp_mn_commands_add(i + 1, commands_[i].command.c_str());
+         const int tokenized = multinet_->check_speech_command(
+--- before/xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/config.json
++++ xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/config.json
+@@ -20,8 +20,8 @@
+         "CONFIG_AIVA_SD2_USB_DEV_CONSOLE=y",
+         "CONFIG_AIVA_I2S_TX_DRAIN_PROOF=y",
+         "CONFIG_USE_CUSTOM_WAKE_WORD=y",
+-        "CONFIG_CUSTOM_WAKE_WORD=\"hello\"",
+-        "CONFIG_CUSTOM_WAKE_WORD_DISPLAY=\"hello\"",
++        "CONFIG_CUSTOM_WAKE_WORD=\"hello aiva\"",
++        "CONFIG_CUSTOM_WAKE_WORD_DISPLAY=\"Hello AIVA\"",
+         "CONFIG_CUSTOM_WAKE_WORD_THRESHOLD=20",
+         "CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8=y",
+         "CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y",
+@@ -50,8 +50,8 @@
+         "CONFIG_AIVA_SD2_USB_DEV_CONSOLE=y",
+         "CONFIG_AIVA_I2S_TX_DRAIN_PROOF=y",
+         "CONFIG_USE_CUSTOM_WAKE_WORD=y",
+-        "CONFIG_CUSTOM_WAKE_WORD=\"hello\"",
+-        "CONFIG_CUSTOM_WAKE_WORD_DISPLAY=\"hello\"",
++        "CONFIG_CUSTOM_WAKE_WORD=\"hello aiva\"",
++        "CONFIG_CUSTOM_WAKE_WORD_DISPLAY=\"Hello AIVA\"",
+         "CONFIG_CUSTOM_WAKE_WORD_THRESHOLD=20",
+         "CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8=y",
+         "CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y",
+--- before/xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/config.h
++++ xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/config.h
+@@ -20,8 +20,9 @@
+ #define AUDIO_I2S_SPK_GPIO_LRCK GPIO_NUM_16
+ 
+ // ========== BUTTONS ==========
+-// Chua xac minh duong mach nut BOOT
+-#define BOOT_BUTTON_GPIO        GPIO_NUM_NC
++// Verified on the user's ESP32-S3: BOOT pressed=0, released=1 (ROM input read).
++// P0 is RESET/EN, not this button. Preserve the ROM boot strap at power-on.
++#define BOOT_BUTTON_GPIO        GPIO_NUM_0
+ #define TOUCH_BUTTON_GPIO       GPIO_NUM_NC
+ #define VOLUME_UP_BUTTON_GPIO   GPIO_NUM_NC
+ #define VOLUME_DOWN_BUTTON_GPIO GPIO_NUM_NC
+--- before/xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/aiva_iot_s3_board.cc
++++ xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/aiva_iot_s3_board.cc
+@@ -134,6 +134,8 @@
+                 EnterWifiConfigMode();
+                 return;
+             }
++            // Single-click starts the existing VAD-ended conversation;
++            // release is not a push-to-talk stop signal.
+             app.ToggleChatState();
+         });
+     }
+--- before/xiaozhi-esp32/scripts/tests/test_build.py
++++ xiaozhi-esp32/scripts/tests/test_build.py
+@@ -28,7 +28,7 @@
+         self.assertIn('CONFIG_AIVA_I2S_TX_DRAIN_PROOF=y', voice)
+         lan = entries['aiva-iot-s3-st7789-lan']
+         self.assertIn('CONFIG_USE_CUSTOM_WAKE_WORD=y', lan)
+-        self.assertIn('CONFIG_CUSTOM_WAKE_WORD="hello"', lan)
++        self.assertIn('CONFIG_CUSTOM_WAKE_WORD="hello aiva"', lan)
+         self.assertIn('CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8=y', lan)
+         variants = build._collect_variants(idf_version=(6, 0, 2))
+         variant = next(v for v in variants if v['name'] == 'aiva-iot-s3-st7789-dev-voice')
+--- before/xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/README.md
++++ xiaozhi-esp32/main/boards/custom/aiva-iot-s3-st7789/README.md
+@@ -32,10 +32,13 @@
+ | NS4168 amplifier | Data 7, BCLK 15, LRCK 16; 24 kHz, 32-bit TX, port 0 |
+ | Console | Native USB Serial/JTAG, 115200 baud |
+ 
+-Microphone model, channel selection and supply are unverified. BOOT/P0 GPIO,
+-amplifier enable, battery and other optional GPIOs are unverified and are not
+-assigned. The disabled BOOT button has no click action. Do not infer GPIO0 from
+-the PCB button label. Gain/clamp values from the Arduino loopback are experimental
++Microphone model, channel selection and supply are unverified. BOOT was verified
++by ROM register reads on 11 December 2026: GPIO0 is input, pressed=0 and released=1.
++P0 is RESET/EN and is separate from BOOT. A single BOOT click uses the existing
++chat toggle and VAD silence termination; no hold is needed. Starting-state Wi-Fi
++configuration behavior and ROM bootloader entry are preserved. Amplifier enable,
++battery and other optional GPIOs remain unassigned.
++Gain/clamp values from the Arduino loopback are experimental
+ and are not copied into the shared ESP-IDF codec.
+ 
+ ## First flash: build, write, boot
+@@ -64,8 +67,10 @@
+ command above; no AI token is required for this flash/boot gate.
+ 
+ For the LAN voice variant, select the Vietnamese display locale explicitly.
+-Wake-word recognition remains the English `hello` model configured by the
+-variant; the recognition language and display locale are independent:
++Wake-word recognition uses ESP-SR MultiNet5 English Q8 with the complete
++`hello aiva` command (display: `Hello AIVA`). ESP-SR's bundled Flite G2P converts
++the configured phrase to the model's phoneme tokens. No standalone `hello`
++command is registered. The recognition language and display locale are independent:
+ 
+ ```bat
+ python scripts\build.py custom/aiva-iot-s3-st7789 --name aiva-iot-s3-st7789-lan --language vi-VN
+--- before/xiaozhi-esp32/scripts/tests/test_secure_wifi_provisioning.py
++++ xiaozhi-esp32/scripts/tests/test_secure_wifi_provisioning.py
+@@ -65,11 +65,11 @@
+         self.assertLess(refused, persist)
+         self.assertIn("CONFIG_NVS_ENCRYPTION", self.ssid)
+ 
+-    def test_profiles_keep_existing_button_configuration(self):
++    def test_profiles_keep_boot_input_and_separate_reset(self):
+         sd1 = (FW / "main" / "boards" / "custom" / "xiaozhi-s3-tft" / "config.h").read_text(encoding="utf-8")
+         sd2 = (FW / "main" / "boards" / "custom" / "aiva-iot-s3-st7789" / "config.h").read_text(encoding="utf-8")
+         self.assertRegex(sd1, r"BOOT_BUTTON_GPIO\s+GPIO_NUM_0")
+-        self.assertRegex(sd2, r"BOOT_BUTTON_GPIO\s+GPIO_NUM_NC")
++        self.assertRegex(sd2, r"BOOT_BUTTON_GPIO\s+GPIO_NUM_0")
+ 
+     def test_portal_has_wait_connect_success_and_failure_states(self):
+         for state in ("Waiting for Wi-Fi setup", "Connecting", "Connected", "Failed"):

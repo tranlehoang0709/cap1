@@ -1,0 +1,229 @@
+{
+  "milestone": "31L.28 LIVE DRAFT CANCELLATION",
+  "status": "PASS_TEST_AND_GEMMA_BACKEND_INTEGRATION; DEVICE_ACCEPTANCE_PENDING",
+  "source_change": {
+    "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+    "added": 16,
+    "deleted": 7,
+    "sha256": "89b3184b2a76efeafe6c5021ccfbc87b76fb2994ba5d01ff8e12d70c2d47647c",
+    "functions": [
+      {
+        "name": "native_tool_definitions",
+        "line": 237
+      },
+      {
+        "name": "native_pending_turn",
+        "line": 413
+      }
+    ]
+  },
+  "capture_audit": {
+    "file": "C:/Users/troc/AppData/Local/AIVA-IoT/native-dev/business-capture/official-live/turn.jsonl",
+    "records_at_audit": 272,
+    "transcripts": 20,
+    "latest_session_at_audit": "5f9ff5870d8754a6",
+    "six_latest_turns": "General Chat; no device draft cancellation in retained latest capture",
+    "limitation": "Incorrect cancel evidence proven by real Gemma runner; not a captured Xiaozhi cancellation turn."
+  },
+  "first_proven_failure": {
+    "input": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+    "raw_tool": "pending_response",
+    "raw_arguments": {
+      "kind": "cancel",
+      "evidence": "đọc sách vào 2026-12-07T13:00:00+07:00"
+    },
+    "validator": "Correctly rejected: supplied evidence absent from current user transcript",
+    "outcome": "Pending retained, no mutation"
+  },
+  "fix": {
+    "producer": "Pending proposal was duplicated in tool description and pending context. Tool is now static; proposal data remains solely in existing pending_context. evidence property explicitly identifies current-user action source, excluding proposal/history/assistant metadata.",
+    "grounding": "native_pending_turn reuses grounded_native_value with strict defaults. Ungrounded supplied evidence still raises ungrounded_pending_evidence; never silently substitutes current transcript for wrong evidence. Existing optional-evidence behavior and all owner/session/revision/confirmation guards remain.",
+    "causality_limit": "Source/data-source conflict identified; one real successful cancel-to-Memory sequence verifies the changed contract. Does not prove model reliability for every wording."
+  },
+  "tests": {
+    "targeted": "24 PASS, only pending/cancellation tests, no full suite",
+    "negative_checks": [
+      "Proposal target/time cannot serve as user action evidence",
+      "Noncontiguous evidence remains rejected",
+      "Existing stale revision and confirmation guards preserved"
+    ],
+    "real_gemma_backend": {
+      "status": "PASS_GEMMA_CANCEL_AND_MEMORY_BACKEND_READ_NOT_DEVICE_E2E",
+      "owner": "2",
+      "device": "3",
+      "session": "ca32985ec23f48319408f867434f29e6",
+      "turns": [
+        {
+          "input": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+          "calls": [
+            {
+              "name": "pending_response",
+              "arguments": {
+                "evidence": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+                "kind": "cancel"
+              }
+            }
+          ],
+          "result": [
+            {
+              "status": "workflow_pending_result",
+              "reply": "Đã hủy bản nháp. Dữ liệu đã lưu được giữ nguyên.",
+              "terminal": true,
+              "mutated": false
+            }
+          ],
+          "model_ms": 2157.232100000101,
+          "total_ms": 2159.176900000034,
+          "pending_before": true,
+          "pending_after": null
+        },
+        {
+          "input": "Bạn nhớ những thông tin gì về tôi?",
+          "calls": [
+            {
+              "name": "memory_query",
+              "arguments": {
+                "category": "all",
+                "query": "thông tin về tôi"
+              }
+            }
+          ],
+          "result": [
+            {
+              "status": "workflow_read",
+              "reply": "Sở thích: uống cà phê đen; Thói quen: thiền lúc 6 giờ sáng hằng ngày; Sở thích: uống trà matcha; Thói quen: thức dậy lúc 6 giờ sáng; Sở thích: chơi Cầu Lâm; Tên: Hoàng; Thói quen: uống cà phê vào mẫu sáng; Sở thích: uống cà phê; Thói quen: đọc sách PA04 runtime 20261127; Sở thích: uống trà xanh PA04 runtime 20261127. Tôi chỉ đọc 10 mục đầu.",
+              "terminal": true,
+              "mutated": false
+            }
+          ],
+          "model_ms": 1185.2052000000413,
+          "total_ms": 1226.0126000001037,
+          "pending_before": false,
+          "pending_after": null
+        }
+      ],
+      "memory_reads": 1,
+      "saved_data_mutation": false,
+      "scope": "Real model + real prepared Backend proposal + local cancellation + authenticated real Memory read. Not physical device E2E."
+    }
+  },
+  "runtime": {
+    "ai8002": 3676,
+    "backend3000": 5520,
+    "gemma8001": 19484,
+    "gateway8081": 9236,
+    "ai_ready": true,
+    "source_hash_matches": true,
+    "xiaozhi_session_ref": "c6c40b8b50a60782",
+    "voice_admission": "enabled/ready",
+    "capture": "Existing device-scoped capture active/configured; waiting user voice acceptance"
+  },
+  "limits": [
+    "No saved event, task or Memory write; no user confirmation simulated",
+    "Backend unused confirmation proof expires under existing TTL; no new remote-revocation endpoint introduced",
+    "Three existing text-only safety XFAIL unresolved; not rerun in this narrow fix",
+    "Fixture setup title containing cancellation words was routed as DELETE; saved setup-title-collision.json, not changed in application",
+    "Functional runner completed both turns; cleanup then called nonexistent adapter.aclose. Removed runner-only cleanup call, did not rerun successful model requests"
+  ],
+  "unchanged": [
+    "Required transport",
+    "model",
+    "Conversation Profile",
+    "context/output budgets",
+    "Backend",
+    "MySQL schema",
+    "firmware",
+    "endpoint",
+    "credential"
+  ],
+  "device_acceptance": {
+    "status": "PENDING_GENUINE_DRAFT_CANCEL_AND_MEMORY_VOICE_SEQUENCE",
+    "session_ref": "c6c40b8b50a60782",
+    "observed_turns": [
+      {
+        "turn_id": "78d3e37e356d240b",
+        "responses": [
+          "Bạn muốn tôi tạo lịch đọc báo vào ngày mai lúc mấy giờ?"
+        ],
+        "time": "2026-12-11T04:37:46.651760+00:00",
+        "transcript": "Hello Tạo lực đọc báo ngày mai",
+        "playback_complete": true
+      },
+      {
+        "turn_id": "0f2b1e2424c138f7",
+        "responses": [
+          "Xin lỗi nếu tôi làm bạn chờ.",
+          "Tôi sẽ không lưu bất kỳ thông tin nào nữa.",
+          "Bạn có muốn tôi làm gì khác không?"
+        ],
+        "time": "2026-12-11T04:38:08.171470+00:00",
+        "transcript": "Hello? Tôi đợi ý rồi, đừng lưu bạn giáp này nữa.",
+        "playback_complete": true
+      },
+      {
+        "turn_id": "c0cc4c0096f84ffa",
+        "responses": [
+          "Lịch bắt đầu lúc mấy giờ, buổi nào?"
+        ],
+        "time": "2026-12-11T04:38:35.596722+00:00",
+        "transcript": "Hello. Tạo lịch hợp vào ngày mai lúc 8h đến 9h.",
+        "playback_complete": true
+      },
+      {
+        "turn_id": "fb3037f2a2791ea8",
+        "responses": [
+          "Lịch hợp, ngày mai, từ 8 giờ đến 9 giờ. Bạn xác nhận lưu chứ?"
+        ],
+        "time": "2026-12-11T04:38:46.914164+00:00",
+        "transcript": "Hello? Lúc 8h đến 9h sáng",
+        "draft_before": "COLLECTING_INFO",
+        "draft_after": "WAITING_CONFIRMATION",
+        "playback_complete": true
+      },
+      {
+        "turn_id": "48c778e3adb94b55",
+        "responses": [
+          "Đã lưu lịch. Bạn có muốn tôi nhắc trước 10 phút không?"
+        ],
+        "time": "2026-12-11T04:39:03.105499+00:00",
+        "transcript": "Hello? Xác nhận lưu.",
+        "draft_before": "WAITING_CONFIRMATION",
+        "draft_after": "IDLE",
+        "playback_complete": true
+      },
+      {
+        "turn_id": "7115e9671a4617e5",
+        "responses": [
+          "Tôi chưa hiểu rõ. Bạn muốn tôi làm gì?"
+        ],
+        "time": "2026-12-11T04:39:17.150794+00:00",
+        "transcript": "Hello Đồng Ây",
+        "draft_before": "IDLE",
+        "draft_after": "IDLE"
+      },
+      {
+        "turn_id": "341411479663fd7b",
+        "responses": [
+          "Hiện không có lịch nào đang chờ xác nhận."
+        ],
+        "time": "2026-12-11T04:39:31.681990+00:00",
+        "transcript": "Hello? Đồng ý.",
+        "draft_before": "IDLE",
+        "draft_after": "IDLE",
+        "playback_complete": true
+      },
+      {
+        "turn_id": "d4bbdba263e76105",
+        "responses": [],
+        "time": "2026-12-11T04:39:45.309535+00:00",
+        "transcript": "Hello? Hủy bản nháp nhắc nhỡ."
+      }
+    ],
+    "limits": [
+      "Capture currently records transcript/draft/response/playback, but not native.validation stage; cannot infer raw device tool arguments from text-only replies.",
+      "First reading-news request had STT error and no captured workflow draft creation; response asked time. Cancellation reply was General Chat text, not a verified canceled pending.",
+      "A separate meeting-calendar proposal was subsequently confirmed by the user; preserved, not edited or deleted by agent.",
+      "No Memory query utterance found in capture at audit."
+    ]
+  }
+}

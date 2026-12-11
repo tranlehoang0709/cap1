@@ -65,11 +65,11 @@ class SecureWifiProvisioningSourceTests(unittest.TestCase):
         self.assertLess(refused, persist)
         self.assertIn("CONFIG_NVS_ENCRYPTION", self.ssid)
 
-    def test_profiles_keep_existing_button_configuration(self):
+    def test_profiles_keep_boot_input_and_separate_reset(self):
         sd1 = (FW / "main" / "boards" / "custom" / "xiaozhi-s3-tft" / "config.h").read_text(encoding="utf-8")
         sd2 = (FW / "main" / "boards" / "custom" / "aiva-iot-s3-st7789" / "config.h").read_text(encoding="utf-8")
         self.assertRegex(sd1, r"BOOT_BUTTON_GPIO\s+GPIO_NUM_0")
-        self.assertRegex(sd2, r"BOOT_BUTTON_GPIO\s+GPIO_NUM_NC")
+        self.assertRegex(sd2, r"BOOT_BUTTON_GPIO\s+GPIO_NUM_0")
 
     def test_portal_has_wait_connect_success_and_failure_states(self):
         for state in ("Waiting for Wi-Fi setup", "Connecting", "Connected", "Failed"):

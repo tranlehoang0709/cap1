@@ -1,0 +1,82 @@
+--- deployed/AI_SERVER/app/clients/local/stt.py
++++ candidate/AI_SERVER/app/clients/local/stt.py
+@@ -9,7 +9,7 @@
+ from app.models.audio import AudioError, ErrorCode, TranscriptionResult
+ from app.services.audio_context import AudioContext
+ from app.services.opus_codec import CodecError, OpusCodec, resample_pcm16
+-from app.core.logging import capture_stt_pcm
++from app.core.logging import capture_stt_pcm, pa01_delete_diagnostic
+ 
+ _models: dict[tuple[str, str, str, str], object] = {}
+ _model_lock = threading.Lock()
+@@ -128,11 +128,42 @@
+         import numpy as np
+         model = self._load_sync()
+         samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+-        segments, _ = model.transcribe(
++        segments, info = model.transcribe(
+             samples, language=self.settings.language, task="transcribe",
+             beam_size=self.settings.beam_size, vad_filter=True,
+             vad_parameters={"min_silence_duration_ms": self.settings.vad_min_silence_ms},
+             condition_on_previous_text=False, word_timestamps=True,
+-            hallucination_silence_threshold=self.settings.vad_min_silence_ms / 1000)
+-        return " ".join(segment.text.strip() for segment in segments
+-                        if isinstance(segment.text, str) and segment.text.strip()).strip()
++            hallucination_silence_threshold=self.settings.vad_min_silence_ms / 1000,
++            no_speech_threshold=self.settings.no_speech_threshold,
++            log_prob_threshold=self.settings.log_prob_threshold)
++        # The decoder owns confidence rejection and silence recovery. Validate
++        # its retained word alignment without minimum text-length/duration gates.
++        retained, rejected = [], []
++        for segment in segments:
++            if not isinstance(segment.text, str) or not segment.text.strip():
++                continue
++            words = getattr(segment, 'words', None)
++            if words is not None:
++                lexical = [w for w in words if any(c.isalnum() for c in w.word)]
++                aligned = sum(bool(math.isfinite(w.start) and math.isfinite(w.end)
++                                   and 0 <= w.start < w.end) for w in lexical)
++                # A decoder can assign a fluent phrase to a single instant.
++                # Reject when most words lack actual time support, without a
++                # minimum utterance length/duration or a phrase blacklist.
++                if not lexical or aligned * 2 < len(lexical):
++                    rejected.append({'reason':'unsupported_word_alignment',
++                                     'words':len(lexical),'aligned_words':aligned,
++                                     'no_speech_prob':getattr(segment,'no_speech_prob',None),
++                                     'avg_logprob':getattr(segment,'avg_logprob',None)})
++                    continue
++            retained.append(segment)
++        pa01_delete_diagnostic('stt.quality',
++            duration_seconds=len(samples) / 16000,
++            vad_duration_seconds=getattr(info, 'duration_after_vad', None),
++            no_speech_threshold=self.settings.no_speech_threshold,
++            log_prob_threshold=self.settings.log_prob_threshold,
++            rejected_segments=rejected,
++            segments=[{name:getattr(s, name, None) for name in (
++                'start','end','no_speech_prob','avg_logprob','compression_ratio')}
++                for s in retained])
++        return " ".join(s.text.strip() for s in retained)
+--- deployed/AI_SERVER/app/core/local_stt_config.py
++++ candidate/AI_SERVER/app/core/local_stt_config.py
+@@ -21,6 +21,10 @@
+     max_duration_seconds: float = Field(default=120, gt=0, le=600, allow_inf_nan=False)
+     silence_rms_threshold: int = Field(default=80, ge=0, le=5000)
+     vad_min_silence_ms: Literal[2000] = 2000
++    # Match faster-whisper's existing joint no-speech / low-confidence policy.
++    # Do not gate on transcript length: one-word controls are valid speech.
++    no_speech_threshold: float = Field(default=0.6, ge=0, le=1, allow_inf_nan=False)
++    log_prob_threshold: float = Field(default=-1.0, le=0, allow_inf_nan=False)
+ 
+     @property
+     def pcm_input_limit_bytes(self) -> int:
+--- deployed/AI_SERVER/app/core/logging.py
++++ candidate/AI_SERVER/app/core/logging.py
+@@ -33,7 +33,7 @@
+     'recovery.input', 'recovery.parsed', 'recovery.validated',
+     'confirmation.direct', 'confirmation.fallback', 'gemma.request', 'gemma.generation',
+     'playback.stop', 'playback.ack_received', 'playback.ack_wait_end', 'playback.disconnect',
+-    'stt.input_start', 'stt.pcm', 'gemma.shape',
++    'stt.input_start', 'stt.pcm', 'stt.quality', 'gemma.shape',
+ })
+ _HANDLER_MARKER = "_ai_server_console_handler"
+ _FILE_HANDLER_MARKER = "_ai_server_file_handler"

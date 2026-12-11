@@ -1,0 +1,109 @@
+<meta charset="utf-8"><title>Planning V9 actual authenticated result</title><h1>AUTH PASS ? Planning ch?a ho?n t?t</h1><pre>{
+  &quot;status&quot;: &quot;AUTH_PASS_PLANNING_NOT_COMPLETE&quot;,
+  &quot;auth&quot;: {
+    &quot;owner&quot;: &quot;2&quot;,
+    &quot;device&quot;: &quot;3&quot;,
+    &quot;session&quot;: &quot;7459c6fdf923485183c5fb261238ac8b&quot;,
+    &quot;source&quot;: &quot;approved current-device NVS&quot;,
+    &quot;credential_changed&quot;: &quot;[REDACTED]&quot;
+  },
+  &quot;runtime&quot;: {
+    &quot;port&quot;: 8002,
+    &quot;pid&quot;: 6324,
+    &quot;source&quot;: &quot;E:/learn/AI_Project/cap1; tichhopv9&quot;,
+    &quot;reloaded&quot;: true
+  },
+  &quot;credentials&quot;: {
+    &quot;source&quot;: &quot;approved read-only current device NVS&quot;,
+    &quot;reissued&quot;: false,
+    &quot;changed&quot;: false,
+    &quot;secrets_in_report&quot;: false
+  },
+  &quot;cases&quot;: [
+    {
+      &quot;id&quot;: &quot;FULL&quot;,
+      &quot;input&quot;: &quot;Lập kế hoạch tên PA06 kiểm chứng 10-12 A, mục tiêu luyện giao tiếp tiếng Anh, tổng cộng 3 buổi, mỗi buổi 45 phút, chỉ buổi chiều từ ngày 18/01/2027 đến ngày 22/01/2027.&quot;,
+      &quot;calls&quot;: [
+        {
+          &quot;name&quot;: &quot;plan_create_proposal&quot;,
+          &quot;arguments&quot;: {
+            &quot;duration_minutes&quot;: 45,
+            &quot;goal&quot;: &quot;luyện giao tiếp tiếng Anh&quot;,
+            &quot;period_text&quot;: &quot;từ ngày 18/01/2027 đến ngày 22/01/2027&quot;,
+            &quot;planning&quot;: {
+              &quot;planning_type&quot;: &quot;date_range&quot;,
+              &quot;required_period&quot;: &quot;AFTERNOON&quot;,
+              &quot;required_period_evidence&quot;: &quot;chỉ buổi chiều&quot;
+            },
+            &quot;session_count&quot;: 3,
+            &quot;target_query&quot;: &quot;PA06&quot;
+          }
+        }
+      ],
+      &quot;reply&quot;: &quot;luyện giao tiếp tiếng Anh · Bản dự thảo 1 · 3/3 buổi\n18/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\n19/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\n20/01 14:00–14:45 · luyện giao tiếp tiếng Anh (45 phút)\nBạn có đồng ý với toàn bộ bản dự thảo này không?&quot;,
+      &quot;error&quot;: null,
+      &quot;ttft_ms&quot;: 613.53,
+      &quot;total_ms&quot;: 2804.52
+    },
+    {
+      &quot;id&quot;: &quot;MULTI-1&quot;,
+      &quot;input&quot;: &quot;Giúp tôi lập kế hoạch tên PA06 kiểm chứng 10-12 B để luyện đọc sách.&quot;,
+      &quot;calls&quot;: [
+        {
+          &quot;name&quot;: &quot;plan_create_proposal&quot;,
+          &quot;arguments&quot;: {
+            &quot;goal&quot;: &quot;luyện đọc sách&quot;,
+            &quot;query&quot;: &quot;PA06 kiểm chứng 10-12 B&quot;,
+            &quot;target_query&quot;: &quot;PA06&quot;
+          }
+        }
+      ],
+      &quot;reply&quot;: &quot;Kế hoạch bắt đầu ngày nào? Kế hoạch kết thúc ngày nào? Bạn thường đi ngủ lúc mấy giờ? Bạn muốn tổng cộng bao nhiêu buổi hoặc bao nhiêu buổi mỗi tuần?&quot;,
+      &quot;error&quot;: null,
+      &quot;ttft_ms&quot;: 304.94,
+      &quot;total_ms&quot;: 1066.1
+    },
+    {
+      &quot;id&quot;: &quot;MULTI-2&quot;,
+      &quot;input&quot;: &quot;Kế hoạch này có 2 buổi, mỗi buổi 30 phút, chỉ buổi sáng, từ ngày 25/01/2027 đến ngày 29/01/2027.&quot;,
+      &quot;calls&quot;: null,
+      &quot;reply&quot;: null,
+      &quot;error&quot;: &quot;LLMError: context_limit&quot;,
+      &quot;ttft_ms&quot;: null,
+      &quot;total_ms&quot;: 172.65
+    }
+  ],
+  &quot;execution&quot;: {
+    &quot;confirmed&quot;: false,
+    &quot;mutation&quot;: false,
+    &quot;plan_ids&quot;: [],
+    &quot;task_ids&quot;: [],
+    &quot;event_ids&quot;: []
+  },
+  &quot;tests&quot;: {
+    &quot;passed&quot;: 139,
+    &quot;failed&quot;: 2,
+    &quot;new_tests_passed&quot;: 10,
+    &quot;two_fail_analysis&quot;: {
+      &quot;invented_duration&quot;: {
+        &quot;operations&quot;: 0,
+        &quot;patch&quot;: null
+      },
+      &quot;invented_frequency&quot;: {
+        &quot;total&quot;: 3,
+        &quot;weekly&quot;: null
+      },
+      &quot;existing_tests&quot;: &quot;2 FAIL: expect exception; V9 drops these unsupported values. This inspection performs no Backend mutation.&quot;
+    }
+  },
+  &quot;production_diff&quot;: {
+    &quot;file&quot;: &quot;AI_SERVER/app/personal_assistant/tool_registry.py&quot;,
+    &quot;added&quot;: 44,
+    &quot;deleted&quot;: 5
+  },
+  &quot;remaining&quot;: [
+    &quot;FULL: native arguments truncate supplied plan name to PA06; confirmation intentionally withheld.&quot;,
+    &quot;MULTI: real draft exists, but supplementary turn fails LLMError context_limit; existing draft unchanged.&quot;
+  ],
+  &quot;evidence&quot;: &quot;authenticated-run.json; raw live request/SSE; readback.sql; sql-readback.json&quot;
+}</pre>

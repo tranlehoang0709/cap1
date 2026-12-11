@@ -1,0 +1,202 @@
+{
+  "status": "V9_RUNTIME_ACTIVE; PLANNING_NOT_E2E_ACCEPTED",
+  "canonical_root": "E:\\learn\\AI_Project\\cap1",
+  "branch": "tichhopv9",
+  "head": "32e0f084be258f2db20a2e1850c404a8e430495e",
+  "origin_tichhopv9_verified": "32e0f084be258f2db20a2e1850c404a8e430495e",
+  "app_source_edits_this_phase": false,
+  "app_source_dirty_paths": [],
+  "v7_process_trees_stopped": [
+    22360,
+    24476,
+    23804,
+    24356
+  ],
+  "started_with": "E:\\learn\\AI_Project\\cap1\\run.bat start",
+  "runtime": [
+    {
+      "Port": 8081,
+      "PID": 6836,
+      "V7": false,
+      "Command": "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_robot_gateway.py"
+    },
+    {
+      "Port": 8002,
+      "PID": 24292,
+      "V7": false,
+      "Command": "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_local.py"
+    },
+    {
+      "Port": 8001,
+      "PID": 396,
+      "V7": false,
+      "Command": "[Gemma parameters redacted]"
+    },
+    {
+      "Port": 8000,
+      "PID": 1968,
+      "V7": false,
+      "Command": "\"E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe\"  -B -X utf8 scripts\\run_dev.py"
+    },
+    {
+      "Port": 3100,
+      "PID": 17236,
+      "V7": false,
+      "Command": "\"C:\\Program Files\\nodejs\\node.exe\" E:\\learn\\AI_Project\\cap1\\frontend\\next-app\\node_modules\\next\\dist\\server\\lib\\start-server.js"
+    },
+    {
+      "Port": 3000,
+      "PID": 16400,
+      "V7": false,
+      "Command": "node  --enable-source-maps E:\\learn\\AI_Project\\cap1\\BE\\dist\\main"
+    }
+  ],
+  "readiness": {
+    "Backend": {
+      "http_status": 200
+    },
+    "Gemma": {
+      "http_status": 200
+    },
+    "AI Local": {
+      "http_status": 200
+    },
+    "Frontend": {
+      "http_status": 200
+    }
+  },
+  "vs_code": "code --reuse-window cap1 --goto official live_local.py requested",
+  "critical_files": {
+    "run.bat": {
+      "sha256": "bc41cc1bda38a7361a79d6878228af7d553c8e1e3040017ea7b6794d88f4d72c",
+      "lines": 224
+    },
+    "AI_SERVER/app/services/live_local.py": {
+      "sha256": "87bbefb9397eead3da34d228f09bc7be8938d365ec000e83239a5d36358f0cde",
+      "lines": 2655
+    },
+    "AI_SERVER/app/personal_assistant/tool_registry.py": {
+      "sha256": "84b84a6e035cbe230af76bb029aa53b5ecb5264c4ce5732a6a5778696ddd03e2",
+      "lines": 1259
+    },
+    "AI_SERVER/app/services/planning_voice.py": {
+      "sha256": "7688319190e89e550233535a9224c9bd365329dab14b1be17dbc77a1c6df6a63",
+      "lines": 410
+    },
+    "AI_SERVER/app/personal_assistant/planning_engine.py": {
+      "sha256": "300627f9adc89f222193e6c7011ae4acd2212d84816804d74fb8dc7c9a68e34c",
+      "lines": 461
+    }
+  },
+  "comparison_summary": {
+    "tracked_union": 31465,
+    "source_files_compared": 2804,
+    "source_counts": {
+      "LINE_ENDINGS_ONLY": 193,
+      "IDENTICAL": 1614,
+      "ONLY_OFFICIAL": 1,
+      "CONTENT_DIFFERS": 992,
+      "ONLY_V7": 4
+    },
+    "live_local_changed_functions": [
+      {
+        "function": "apply_native_pending",
+        "status": "DIFFERENT"
+      },
+      {
+        "function": "handle_local_voice_transcript",
+        "status": "DIFFERENT"
+      },
+      {
+        "function": "handle_native_tool_calls",
+        "status": "DIFFERENT"
+      },
+      {
+        "function": "pending_routes",
+        "status": "DIFFERENT"
+      }
+    ]
+  },
+  "comparison_scope": "All tracked source/config/assets; generated build*, logs, .codex evidence and dependencies excluded; hashes of actual working files, not only Git HEAD",
+  "live_local": {
+    "official_lines": 2655,
+    "v7_lines": 2437,
+    "git_diff_v7_to_v9": "+221/-3",
+    "line_count_difference": 218
+  },
+  "planning_candidate_integration": "NOT_APPLIED: V9 already accepts the positive numbered-session case. No whole-file copies or V7 app imports. One additional ambiguity test fails on V9; preserve V9 pending focused diagnosis.",
+  "planning_tests": {
+    "source": "cap1 V9 only",
+    "total": 108,
+    "passed": 104,
+    "failed": 4,
+    "level": "UNIT / MOCK ONLY; NOT Gemma or real Backend/MySQL E2E",
+    "failures": [
+      {
+        "name": "test_session_number_cannot_be_grounded_by_an_unrelated_date_or_ambiguous_scope[D\\u1eddi bu\\u1ed5i th\\u1ee9 2 ho\\u1eb7c bu\\u1ed5i th\\u1ee9 3 c\\u1ee7a k\\u1ebf ho\\u1ea1ch Luy\\u1ec7n v\\u1ebd v\\xe0o ng\\xe0y 12/02/2027 t\\u1eeb 16:00 \\u0111\\u1ebfn 16:30.]",
+        "class": ".codex.source-audit-tichhopv9-20261210.test_codex_planning_candidate",
+        "failure": "source = 'Dời buổi thứ 2 hoặc buổi thứ 3 của kế hoạch Luyện vẽ vào ngày 12/02/2027 từ 16:00 đến 16:30.'\n\n    @pytest.mark.parametrize('source',[\n        'Dời buổi thứ 3 của kế hoạch Luyện vẽ vào ngày 12/02/2027 từ 16:00 đến 16:30.',\n        'Dời buổi thứ 2 hoặc buổi thứ 3 của kế hoạch Luyện vẽ vào ngày 12/02/2027 từ 16:00 đến 16:30.',\n        'Dời kế hoạch Luyện vẽ vào ngày 12/02/2027 từ 16:00 đến 16:30.',\n    ])\n    def test_session_number_cannot_be_grounded_by_an_unrelated_date_or_ambiguous_scope(source):\n>       with pytest.raises(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE Exception\n\n..\\.codex\\source-audit-tichhopv9-20261210\\test_codex_planning_candidate.py:22: Failed"
+      },
+      {
+        "name": "test_create_alias_keeps_explicit_goal_distinct_from_a_grounded_plan_name",
+        "class": "AI_SERVER.tests.test_native_planning_31l10d",
+        "failure": "def test_create_alias_keeps_explicit_goal_distinct_from_a_grounded_plan_name():\n        a=analysis('Lập kế hoạch tên Capstone, mục tiêu học Python','plan_create_proposal',\n            {'target_query':'Capstone','goal':'học Python'})\n        assert a.operations[0].entities.goal=='học Python'\n>       assert a.operations[0].entities.title=='Capstone'\nE       AssertionError: assert 'học Python' == 'Capstone'\nE         \nE         - Capstone\nE         + học Python\n\ntests\\test_native_planning_31l10d.py:62: AssertionError"
+      },
+      {
+        "name": "test_required_pending_planning_patch_reuses_native_grounding_and_cannot_patch_other_domains",
+        "class": "AI_SERVER.tests.test_native_planning_31l10d",
+        "failure": "def test_required_pending_planning_patch_reuses_native_grounding_and_cannot_patch_other_domains():\n        from app.personal_assistant.tool_registry import native_pending_turn\n        pending={'domain':'planning','operation':'plan.create','state':'PLANNING_DRAFT','revision':1,\n            'fields':{'goal':'Python'},'missing':['duration_minutes']}\n        request=LLMRequest(ConversationKey('9','fixture','6'),'turn','Mỗi buổi 45 phút','System',(),LLMSettings(),\n            tools=native_tool_definitions(ALLOWED,proposals=True,controls=True,pending=pending),tool_choice='required')\n        call=NativeToolCall('patch','pending_response',json.dumps({'kind':'supplement',\n            'planning_arguments':{'duration_minutes':45}}))\n        turn=native_pending_turn(call,request,pending)\n        assert turn.operations[0].entities.duration_minutes==45\n        with pytest.raises(Exception):native_pending_turn(call,request,{**pending,'domain':'calendar'})\n        invented=NativeToolCall('patch','pending_response',json.dumps({'kind':'supplement',\n            'planning_arguments':{'duration_minutes':300}}))\n>       with pytest.raises(Exception):native_pending_turn(invented,request,pending)\n             ^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE Exception\n\ntests\\test_native_planning_31l10d.py:188: Failed"
+      },
+      {
+        "name": "test_sparse_contract_still_rejects_invented_or_unquoted_facts[args1]",
+        "class": "AI_SERVER.tests.test_native_planning_31l10d2",
+        "failure": "args = {'sessions_per_week': 1}\n\n    @pytest.mark.parametrize('args', [\n        {'start': 'ngày 29/12/2026'},\n        {'sessions_per_week': 1},\n        {'start': {'date': '28/12/2026'}},\n    ])\n    def test_sparse_contract_still_rejects_invented_or_unquoted_facts(args):\n>       with pytest.raises(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE Exception\n\ntests\\test_native_planning_31l10d2.py:34: Failed"
+      }
+    ]
+  },
+  "anti_regressions": {
+    "voice_correctness_and_continuous_operation_tests": 27,
+    "passed": 27,
+    "exact_156_case_command_or_result": "NOT_FOUND in project evidence searched; do not claim 156/156 reverified",
+    "anti_source_preserved": true
+  },
+  "database": {
+    "name": "aiva_iot",
+    "port": 3306,
+    "tables": 37,
+    "owner": "2",
+    "device": "3",
+    "mutation": false,
+    "existing_plan_ids": [
+      82,
+      81,
+      13
+    ],
+    "new_test_plan_ids": [],
+    "new_test_task_ids": [],
+    "new_test_event_ids": [],
+    "readback_level": "READ_ONLY_SQL_INVENTORY_NOT_GEMMA_OR_E2E"
+  },
+  "credentials": {
+    "active_count": 1,
+    "active_metadata_utc": [
+      {
+        "device_id": 3,
+        "status": "active",
+        "created_at": "2026-12-09T16:59:09.000Z",
+        "revoked_at": null,
+        "expires_at": null
+      }
+    ],
+    "old_preserved_official_proof": "REVOKED; do not reuse",
+    "current_plaintext_credential_source": "NOT_VERIFIED; no current credential changed or issued",
+    "authentication_bypassed": false
+  },
+  "funnel": {
+    "Host": "desktop-m27leua.tail022082.ts.net:443",
+    "Proxy": "http://127.0.0.1:8081"
+  },
+  "gemma_backend_mysql_e2e": "NOT_TESTED: no valid current credential available to automated runner",
+  "patch_secret_redactions": 0,
+  "commit_push_reset_worktree_delete": false
+}

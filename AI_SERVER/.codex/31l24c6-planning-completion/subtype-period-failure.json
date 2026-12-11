@@ -1,0 +1,2795 @@
+{
+  "started_at": "2026-12-10T09:05:32.261920+00:00",
+  "source": "cap1/tichhopv9",
+  "level": "REAL_GEMMA_WORKFLOW_BACKEND_MYSQL; synthetic approved fixture consent; NOT Xiaozhi voice E2E",
+  "turns": [
+    {
+      "id": "NATURAL-MONTH-AUDIT",
+      "input": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+      "context_user_history": [],
+      "draft_before": null,
+      "fixture_confirmation": false,
+      "mysql_before": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "học TOEIC",
+          "học Python"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "receipts",
+            "sql": "SELECT a.id,a.entity_id,a.action,a.occurred_at,JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.operation_id')) AS operation_id,JSON_EXTRACT(a.metadata,'$.event_ids') AS event_ids,JSON_EXTRACT(a.metadata,'$.binding.deviceId') AS device_id,JSON_EXTRACT(a.metadata,'$.binding.sessionId') AS session_id FROM audit_logs a JOIN personal_plans p ON p.id=a.entity_id AND p.user_id=a.actor_user_id WHERE a.actor_user_id=? AND p.title IN (?,?) AND a.action='pa06.plan.commit' ORDER BY a.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [
+          {
+            "id": 84,
+            "user_id": 2,
+            "title": "học Python",
+            "goal": "học Python",
+            "status": "active",
+            "start_at": "2026-12-31T17:00:00.000Z",
+            "target_end_at": "2027-01-31T17:00:00.000Z"
+          },
+          {
+            "id": 85,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "goal": "học TOEIC",
+            "status": "active",
+            "start_at": "2026-12-09T17:00:00.000Z",
+            "target_end_at": "2026-12-23T17:00:00.000Z"
+          }
+        ],
+        "tasks": [
+          {
+            "id": 328,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-01T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 329,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-02T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 330,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-04T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 331,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-05T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 332,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-11T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 333,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-12T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 334,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-18T09:15:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 335,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-25T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 336,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-10T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 337,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-11T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 338,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-14T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 339,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-15T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 340,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-21T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 341,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-22T12:00:00.000Z",
+            "progress_percent": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 645,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-01T07:00:00.000Z",
+            "end_at": "2027-01-01T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 646,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-02T07:00:00.000Z",
+            "end_at": "2027-01-02T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 647,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-04T07:00:00.000Z",
+            "end_at": "2027-01-04T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 648,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-05T07:00:00.000Z",
+            "end_at": "2027-01-05T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 649,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-11T07:00:00.000Z",
+            "end_at": "2027-01-11T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 650,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-12T07:00:00.000Z",
+            "end_at": "2027-01-12T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 651,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-18T07:45:00.000Z",
+            "end_at": "2027-01-18T09:15:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 652,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-25T07:00:00.000Z",
+            "end_at": "2027-01-25T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 653,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-10T11:00:00.000Z",
+            "end_at": "2026-12-10T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 654,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-11T11:00:00.000Z",
+            "end_at": "2026-12-11T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 655,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-14T11:00:00.000Z",
+            "end_at": "2026-12-14T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 656,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-15T11:00:00.000Z",
+            "end_at": "2026-12-15T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 657,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-21T11:00:00.000Z",
+            "end_at": "2026-12-21T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 658,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-22T11:00:00.000Z",
+            "end_at": "2026-12-22T12:00:00.000Z",
+            "status": "scheduled"
+          }
+        ],
+        "receipts": [
+          {
+            "id": 918,
+            "entity_id": "84",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:22:13.000Z",
+            "operation_id": "529feb9ae2ef4d0b808aa57f4d73a2b6-4",
+            "event_ids": [
+              "645",
+              "646",
+              "647",
+              "648",
+              "649",
+              "650",
+              "651",
+              "652"
+            ],
+            "device_id": "3",
+            "session_id": "f9958bb1c35942d99ca4cf975350711c"
+          },
+          {
+            "id": 919,
+            "entity_id": "85",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:24:07.000Z",
+            "operation_id": "121dfb925a00415f87333e100d62d536-1",
+            "event_ids": [
+              "653",
+              "654",
+              "655",
+              "656",
+              "657",
+              "658"
+            ],
+            "device_id": "3",
+            "session_id": "78bcd5a7285743469e2376d647ab2f86"
+          }
+        ]
+      },
+      "inference_count": 1,
+      "pending_snapshot": null,
+      "ttft_ms": 1920.84,
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=4877, output_tokens=66, total_tokens=4943)",
+      "gemma_ms": 3812.14,
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "goal": "học TOEIC",
+            "planning": {
+              "planning_type": "goal"
+            },
+            "session_count": 10,
+            "duration_minutes": 60,
+            "target_query": "Lịch rảnh của tôi",
+            "title": "Lịch học TOEIC"
+          }
+        }
+      ],
+      "normalized": [
+        {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+              "entities": {
+                "title": "lịch rảnh của tôi",
+                "content": null,
+                "goal": "học TOEIC",
+                "start": null,
+                "end": null,
+                "deadline": null,
+                "duration_minutes": 60,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 10,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "goal"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "start.date",
+                "end.date"
+              ],
+              "questions": [
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+          "reference_time": "2026-12-10T16:05:37.292399+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        }
+      ],
+      "grounding_validation_ms": 38.39950000110548,
+      "backend": [
+        {
+          "method": "POST",
+          "path": "/internal/devices/personal-memory",
+          "status": 200,
+          "input": {
+            "deviceUid": "sd2-chIbX1ynCZf_yV1Y",
+            "credential": "[REDACTED]",
+            "expectedOwner": "2"
+          },
+          "output": {
+            "saved": false,
+            "name": "Hoàng",
+            "residence": "Đà Nẵng",
+            "items": [
+              {
+                "key": "preference.item.b3165e5df2e309ba",
+                "value": "uống cà phê đen",
+                "id": "151",
+                "updated_at": "2026-12-09T10:03:34.000Z"
+              },
+              {
+                "key": "habit.item.4534f30ca70ea44e",
+                "value": "thiền lúc 6 giờ sáng hằng ngày",
+                "id": "15",
+                "updated_at": "2026-12-09T05:44:38.000Z"
+              },
+              {
+                "key": "preference.item.86fe160bb9d3c34e",
+                "value": "uống trà matcha",
+                "id": "10",
+                "updated_at": "2026-12-09T04:56:24.000Z"
+              },
+              {
+                "key": "habit.item.d9661062f1517a6f",
+                "value": "thức dậy lúc 6 giờ sáng",
+                "id": "9",
+                "updated_at": "2026-12-04T05:54:47.000Z"
+              },
+              {
+                "key": "preference.item.5cd08d71bc824f7f",
+                "value": "chơi Cầu Lâm",
+                "id": "8",
+                "updated_at": "2026-12-04T05:40:31.000Z"
+              },
+              {
+                "key": "profile.name",
+                "value": "Hoàng",
+                "id": "2",
+                "updated_at": "2026-11-29T18:22:53.000Z"
+              },
+              {
+                "key": "habit.item.0e9be2a4e9cc2d95",
+                "value": "uống cà phê vào mẫu sáng",
+                "id": "7",
+                "updated_at": "2026-11-27T13:04:55.000Z"
+              },
+              {
+                "key": "preference.item.8d23ad3a34e63b7b",
+                "value": "uống cà phê",
+                "id": "6",
+                "updated_at": "2026-11-27T12:39:20.000Z"
+              },
+              {
+                "key": "habit.item.e957285fb45f15cd",
+                "value": "đọc sách PA04 runtime 20261127",
+                "id": "4",
+                "updated_at": "2026-11-27T11:28:16.000Z"
+              },
+              {
+                "key": "preference.item.cdaeecdfc93b35df",
+                "value": "uống trà xanh PA04 runtime 20261127",
+                "id": "3",
+                "updated_at": "2026-11-27T11:28:16.000Z"
+              },
+              {
+                "key": "profile.residence",
+                "value": "Đà Nẵng",
+                "id": "1",
+                "updated_at": "2026-11-20T11:16:16.000Z"
+              }
+            ],
+            "habitMetadata": {
+              "habit.item.4534f30ca70ea44e": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.d9661062f1517a6f": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.0e9be2a4e9cc2d95": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.e957285fb45f15cd": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              }
+            }
+          },
+          "ms": 7.71
+        }
+      ],
+      "workflow_ms": 52.32,
+      "results": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Kế hoạch bắt đầu ngày nào? Kế hoạch kết thúc ngày nào? Bạn thường đi ngủ lúc mấy giờ?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "path": "REQUIRED_NATIVE",
+      "reply": "Kế hoạch bắt đầu ngày nào? Kế hoạch kết thúc ngày nào? Bạn thường đi ngủ lúc mấy giờ?",
+      "status": "RECORDED",
+      "draft_after": {
+        "revision": 1,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+              "entities": {
+                "title": "lịch rảnh của tôi",
+                "content": null,
+                "goal": "học TOEIC",
+                "start": null,
+                "end": null,
+                "deadline": null,
+                "duration_minutes": 60,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 10,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "goal"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "start.date",
+                "end.date"
+              ],
+              "questions": [
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+          "reference_time": "2026-12-10T16:05:37.296862+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "start_date",
+          "end_date",
+          "sleep_time"
+        ],
+        "blockers": [],
+        "feasible": false,
+        "slots": [],
+        "free_after_allocation": [],
+        "preference_misses": [],
+        "applied_habit": null,
+        "schedule": {
+          "planning_type": "goal",
+          "activities": [],
+          "forbidden": [],
+          "required_window": null,
+          "required_period": null,
+          "consider_conflicts": false,
+          "earliest_time": null,
+          "excluded_weekdays": "frozenset()",
+          "wake_time": null,
+          "sleep_time": null,
+          "suggested_duration": 30
+        },
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "mysql_after": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "học TOEIC",
+          "học Python"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "receipts",
+            "sql": "SELECT a.id,a.entity_id,a.action,a.occurred_at,JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.operation_id')) AS operation_id,JSON_EXTRACT(a.metadata,'$.event_ids') AS event_ids,JSON_EXTRACT(a.metadata,'$.binding.deviceId') AS device_id,JSON_EXTRACT(a.metadata,'$.binding.sessionId') AS session_id FROM audit_logs a JOIN personal_plans p ON p.id=a.entity_id AND p.user_id=a.actor_user_id WHERE a.actor_user_id=? AND p.title IN (?,?) AND a.action='pa06.plan.commit' ORDER BY a.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [
+          {
+            "id": 84,
+            "user_id": 2,
+            "title": "học Python",
+            "goal": "học Python",
+            "status": "active",
+            "start_at": "2026-12-31T17:00:00.000Z",
+            "target_end_at": "2027-01-31T17:00:00.000Z"
+          },
+          {
+            "id": 85,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "goal": "học TOEIC",
+            "status": "active",
+            "start_at": "2026-12-09T17:00:00.000Z",
+            "target_end_at": "2026-12-23T17:00:00.000Z"
+          }
+        ],
+        "tasks": [
+          {
+            "id": 328,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-01T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 329,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-02T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 330,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-04T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 331,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-05T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 332,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-11T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 333,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-12T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 334,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-18T09:15:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 335,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-25T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 336,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-10T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 337,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-11T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 338,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-14T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 339,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-15T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 340,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-21T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 341,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-22T12:00:00.000Z",
+            "progress_percent": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 645,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-01T07:00:00.000Z",
+            "end_at": "2027-01-01T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 646,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-02T07:00:00.000Z",
+            "end_at": "2027-01-02T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 647,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-04T07:00:00.000Z",
+            "end_at": "2027-01-04T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 648,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-05T07:00:00.000Z",
+            "end_at": "2027-01-05T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 649,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-11T07:00:00.000Z",
+            "end_at": "2027-01-11T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 650,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-12T07:00:00.000Z",
+            "end_at": "2027-01-12T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 651,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-18T07:45:00.000Z",
+            "end_at": "2027-01-18T09:15:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 652,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-25T07:00:00.000Z",
+            "end_at": "2027-01-25T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 653,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-10T11:00:00.000Z",
+            "end_at": "2026-12-10T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 654,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-11T11:00:00.000Z",
+            "end_at": "2026-12-11T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 655,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-14T11:00:00.000Z",
+            "end_at": "2026-12-14T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 656,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-15T11:00:00.000Z",
+            "end_at": "2026-12-15T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 657,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-21T11:00:00.000Z",
+            "end_at": "2026-12-21T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 658,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-22T11:00:00.000Z",
+            "end_at": "2026-12-22T12:00:00.000Z",
+            "status": "scheduled"
+          }
+        ],
+        "receipts": [
+          {
+            "id": 918,
+            "entity_id": "84",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:22:13.000Z",
+            "operation_id": "529feb9ae2ef4d0b808aa57f4d73a2b6-4",
+            "event_ids": [
+              "645",
+              "646",
+              "647",
+              "648",
+              "649",
+              "650",
+              "651",
+              "652"
+            ],
+            "device_id": "3",
+            "session_id": "f9958bb1c35942d99ca4cf975350711c"
+          },
+          {
+            "id": 919,
+            "entity_id": "85",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:24:07.000Z",
+            "operation_id": "121dfb925a00415f87333e100d62d536-1",
+            "event_ids": [
+              "653",
+              "654",
+              "655",
+              "656",
+              "657",
+              "658"
+            ],
+            "device_id": "3",
+            "session_id": "78bcd5a7285743469e2376d647ab2f86"
+          }
+        ]
+      },
+      "total_ms": 4220.79
+    },
+    {
+      "id": "USER-BEDTIME",
+      "input": "12g tối",
+      "context_user_history": [
+        "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi."
+      ],
+      "draft_before": {
+        "revision": 1,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+              "entities": {
+                "title": "lịch rảnh của tôi",
+                "content": null,
+                "goal": "học TOEIC",
+                "start": null,
+                "end": null,
+                "deadline": null,
+                "duration_minutes": 60,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 10,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "goal"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "start.date",
+                "end.date"
+              ],
+              "questions": [
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+          "reference_time": "2026-12-10T16:05:37.296862+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "start_date",
+          "end_date",
+          "sleep_time"
+        ],
+        "blockers": [],
+        "feasible": false,
+        "slots": [],
+        "free_after_allocation": [],
+        "preference_misses": [],
+        "applied_habit": null,
+        "schedule": {
+          "planning_type": "goal",
+          "activities": [],
+          "forbidden": [],
+          "required_window": null,
+          "required_period": null,
+          "consider_conflicts": false,
+          "earliest_time": null,
+          "excluded_weekdays": "frozenset()",
+          "wake_time": null,
+          "sleep_time": null,
+          "suggested_duration": 30
+        },
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "fixture_confirmation": false,
+      "mysql_before": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "học TOEIC",
+          "học Python"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "receipts",
+            "sql": "SELECT a.id,a.entity_id,a.action,a.occurred_at,JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.operation_id')) AS operation_id,JSON_EXTRACT(a.metadata,'$.event_ids') AS event_ids,JSON_EXTRACT(a.metadata,'$.binding.deviceId') AS device_id,JSON_EXTRACT(a.metadata,'$.binding.sessionId') AS session_id FROM audit_logs a JOIN personal_plans p ON p.id=a.entity_id AND p.user_id=a.actor_user_id WHERE a.actor_user_id=? AND p.title IN (?,?) AND a.action='pa06.plan.commit' ORDER BY a.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [
+          {
+            "id": 84,
+            "user_id": 2,
+            "title": "học Python",
+            "goal": "học Python",
+            "status": "active",
+            "start_at": "2026-12-31T17:00:00.000Z",
+            "target_end_at": "2027-01-31T17:00:00.000Z"
+          },
+          {
+            "id": 85,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "goal": "học TOEIC",
+            "status": "active",
+            "start_at": "2026-12-09T17:00:00.000Z",
+            "target_end_at": "2026-12-23T17:00:00.000Z"
+          }
+        ],
+        "tasks": [
+          {
+            "id": 328,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-01T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 329,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-02T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 330,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-04T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 331,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-05T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 332,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-11T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 333,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-12T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 334,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-18T09:15:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 335,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-25T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 336,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-10T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 337,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-11T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 338,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-14T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 339,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-15T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 340,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-21T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 341,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-22T12:00:00.000Z",
+            "progress_percent": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 645,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-01T07:00:00.000Z",
+            "end_at": "2027-01-01T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 646,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-02T07:00:00.000Z",
+            "end_at": "2027-01-02T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 647,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-04T07:00:00.000Z",
+            "end_at": "2027-01-04T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 648,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-05T07:00:00.000Z",
+            "end_at": "2027-01-05T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 649,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-11T07:00:00.000Z",
+            "end_at": "2027-01-11T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 650,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-12T07:00:00.000Z",
+            "end_at": "2027-01-12T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 651,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-18T07:45:00.000Z",
+            "end_at": "2027-01-18T09:15:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 652,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-25T07:00:00.000Z",
+            "end_at": "2027-01-25T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 653,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-10T11:00:00.000Z",
+            "end_at": "2026-12-10T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 654,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-11T11:00:00.000Z",
+            "end_at": "2026-12-11T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 655,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-14T11:00:00.000Z",
+            "end_at": "2026-12-14T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 656,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-15T11:00:00.000Z",
+            "end_at": "2026-12-15T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 657,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-21T11:00:00.000Z",
+            "end_at": "2026-12-21T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 658,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-22T11:00:00.000Z",
+            "end_at": "2026-12-22T12:00:00.000Z",
+            "status": "scheduled"
+          }
+        ],
+        "receipts": [
+          {
+            "id": 918,
+            "entity_id": "84",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:22:13.000Z",
+            "operation_id": "529feb9ae2ef4d0b808aa57f4d73a2b6-4",
+            "event_ids": [
+              "645",
+              "646",
+              "647",
+              "648",
+              "649",
+              "650",
+              "651",
+              "652"
+            ],
+            "device_id": "3",
+            "session_id": "f9958bb1c35942d99ca4cf975350711c"
+          },
+          {
+            "id": 919,
+            "entity_id": "85",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:24:07.000Z",
+            "operation_id": "121dfb925a00415f87333e100d62d536-1",
+            "event_ids": [
+              "653",
+              "654",
+              "655",
+              "656",
+              "657",
+              "658"
+            ],
+            "device_id": "3",
+            "session_id": "78bcd5a7285743469e2376d647ab2f86"
+          }
+        ]
+      },
+      "inference_count": 1,
+      "pending_snapshot": {
+        "domain": "planning",
+        "operation": "plan.create",
+        "pending_id": "5af5a0fe09434200ae5ed51750e0b9a7",
+        "revision": 1,
+        "state": "PLANNING_DRAFT",
+        "confirmation": "UNCONFIRMED",
+        "fields": {
+          "title": "lịch rảnh của tôi",
+          "goal": "học TOEIC",
+          "duration_minutes": 60,
+          "session_count": 10,
+          "required_period": null
+        },
+        "missing": [
+          "start_date",
+          "end_date",
+          "sleep_time"
+        ]
+      },
+      "ttft_ms": 1532.19,
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=3478, output_tokens=54, total_tokens=3532)",
+      "gemma_ms": 2814.51,
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "12g tối",
+            "kind": "supplement",
+            "planning_arguments": {
+              "sleep_evidence": "đi ngủ lúc 12g tối"
+            },
+            "title": "lịch rảnh của tôi"
+          }
+        }
+      ],
+      "validation_errors": [
+        "UnderstandingError: ungrounded_wake_sleep_time"
+      ],
+      "grounding_validation_ms": 8.409400001255563,
+      "backend": [
+        {
+          "method": "POST",
+          "path": "/internal/devices/personal-memory",
+          "status": 200,
+          "input": {
+            "deviceUid": "sd2-chIbX1ynCZf_yV1Y",
+            "credential": "[REDACTED]",
+            "expectedOwner": "2"
+          },
+          "output": {
+            "saved": false,
+            "name": "Hoàng",
+            "residence": "Đà Nẵng",
+            "items": [
+              {
+                "key": "preference.item.b3165e5df2e309ba",
+                "value": "uống cà phê đen",
+                "id": "151",
+                "updated_at": "2026-12-09T10:03:34.000Z"
+              },
+              {
+                "key": "habit.item.4534f30ca70ea44e",
+                "value": "thiền lúc 6 giờ sáng hằng ngày",
+                "id": "15",
+                "updated_at": "2026-12-09T05:44:38.000Z"
+              },
+              {
+                "key": "preference.item.86fe160bb9d3c34e",
+                "value": "uống trà matcha",
+                "id": "10",
+                "updated_at": "2026-12-09T04:56:24.000Z"
+              },
+              {
+                "key": "habit.item.d9661062f1517a6f",
+                "value": "thức dậy lúc 6 giờ sáng",
+                "id": "9",
+                "updated_at": "2026-12-04T05:54:47.000Z"
+              },
+              {
+                "key": "preference.item.5cd08d71bc824f7f",
+                "value": "chơi Cầu Lâm",
+                "id": "8",
+                "updated_at": "2026-12-04T05:40:31.000Z"
+              },
+              {
+                "key": "profile.name",
+                "value": "Hoàng",
+                "id": "2",
+                "updated_at": "2026-11-29T18:22:53.000Z"
+              },
+              {
+                "key": "habit.item.0e9be2a4e9cc2d95",
+                "value": "uống cà phê vào mẫu sáng",
+                "id": "7",
+                "updated_at": "2026-11-27T13:04:55.000Z"
+              },
+              {
+                "key": "preference.item.8d23ad3a34e63b7b",
+                "value": "uống cà phê",
+                "id": "6",
+                "updated_at": "2026-11-27T12:39:20.000Z"
+              },
+              {
+                "key": "habit.item.e957285fb45f15cd",
+                "value": "đọc sách PA04 runtime 20261127",
+                "id": "4",
+                "updated_at": "2026-11-27T11:28:16.000Z"
+              },
+              {
+                "key": "preference.item.cdaeecdfc93b35df",
+                "value": "uống trà xanh PA04 runtime 20261127",
+                "id": "3",
+                "updated_at": "2026-11-27T11:28:16.000Z"
+              },
+              {
+                "key": "profile.residence",
+                "value": "Đà Nẵng",
+                "id": "1",
+                "updated_at": "2026-11-20T11:16:16.000Z"
+              }
+            ],
+            "habitMetadata": {
+              "habit.item.4534f30ca70ea44e": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.d9661062f1517a6f": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.0e9be2a4e9cc2d95": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              },
+              "habit.item.e957285fb45f15cd": {
+                "period": null,
+                "time": null,
+                "frequency": null,
+                "recurrence": null
+              }
+            }
+          },
+          "ms": 7.62
+        }
+      ],
+      "workflow_ms": 19.53,
+      "results": [
+        {
+          "status": "workflow_pending_result",
+          "reply": "Kế hoạch bắt đầu ngày nào? Kế hoạch kết thúc ngày nào?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "path": "REQUIRED_NATIVE",
+      "reply": "Kế hoạch bắt đầu ngày nào? Kế hoạch kết thúc ngày nào?",
+      "status": "RECORDED",
+      "draft_after": {
+        "revision": 2,
+        "analysis": {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.",
+              "feature": "PA-06",
+              "action": "create",
+              "source_text": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.\n12g tối",
+              "entities": {
+                "title": "lịch rảnh của tôi",
+                "content": null,
+                "goal": "học TOEIC",
+                "start": null,
+                "end": null,
+                "deadline": null,
+                "duration_minutes": 60,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": 10,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": {
+                "planning_type": "goal",
+                "sleep_evidence": "12g tối"
+              },
+              "depends_on": [],
+              "missing_fields": [
+                "start.date",
+                "end.date"
+              ],
+              "questions": [
+                "Kế hoạch bắt đầu ngày nào?",
+                "Kế hoạch kết thúc ngày nào?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi?",
+              "constraints": [
+                "preserve_existing_schedule"
+              ],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Lập kế hoạch học TOEIC trong một tháng, tổng cộng 10 buổi, mỗi buổi 60 phút, tự sắp xếp theo lịch rảnh của tôi.\n12g tối",
+          "reference_time": "2026-12-10T16:05:37.296862+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        },
+        "confirmation": "UNCONFIRMED",
+        "missing": [
+          "start_date",
+          "end_date"
+        ],
+        "blockers": [],
+        "feasible": false,
+        "slots": [],
+        "free_after_allocation": [],
+        "preference_misses": [],
+        "applied_habit": null,
+        "schedule": {
+          "planning_type": "goal",
+          "activities": [],
+          "forbidden": [],
+          "required_window": null,
+          "required_period": null,
+          "consider_conflicts": false,
+          "earliest_time": null,
+          "excluded_weekdays": "frozenset()",
+          "wake_time": null,
+          "sleep_time": "00:00:00",
+          "suggested_duration": 30
+        },
+        "saved_id": null,
+        "pending_commit_present": false
+      },
+      "mysql_after": {
+        "database": "aiva_iot:3306",
+        "timezone": "UTC connection",
+        "owner": "2",
+        "fixture_titles": [
+          "học TOEIC",
+          "học Python"
+        ],
+        "mutated": false,
+        "queries": [
+          {
+            "name": "plans",
+            "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "tasks",
+            "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "events",
+            "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          },
+          {
+            "name": "receipts",
+            "sql": "SELECT a.id,a.entity_id,a.action,a.occurred_at,JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.operation_id')) AS operation_id,JSON_EXTRACT(a.metadata,'$.event_ids') AS event_ids,JSON_EXTRACT(a.metadata,'$.binding.deviceId') AS device_id,JSON_EXTRACT(a.metadata,'$.binding.sessionId') AS session_id FROM audit_logs a JOIN personal_plans p ON p.id=a.entity_id AND p.user_id=a.actor_user_id WHERE a.actor_user_id=? AND p.title IN (?,?) AND a.action='pa06.plan.commit' ORDER BY a.id",
+            "params": [
+              "2",
+              "học TOEIC",
+              "học Python"
+            ]
+          }
+        ],
+        "tables": 37,
+        "plans": [
+          {
+            "id": 84,
+            "user_id": 2,
+            "title": "học Python",
+            "goal": "học Python",
+            "status": "active",
+            "start_at": "2026-12-31T17:00:00.000Z",
+            "target_end_at": "2027-01-31T17:00:00.000Z"
+          },
+          {
+            "id": 85,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "goal": "học TOEIC",
+            "status": "active",
+            "start_at": "2026-12-09T17:00:00.000Z",
+            "target_end_at": "2026-12-23T17:00:00.000Z"
+          }
+        ],
+        "tasks": [
+          {
+            "id": 328,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-01T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 329,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-02T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 330,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-04T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 331,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-05T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 332,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-11T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 333,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-12T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 334,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-18T09:15:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 335,
+            "plan_id": 84,
+            "title": "học Python",
+            "status": "pending",
+            "due_at": "2027-01-25T08:30:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 336,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-10T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 337,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-11T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 338,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-14T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 339,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-15T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 340,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-21T12:00:00.000Z",
+            "progress_percent": 0
+          },
+          {
+            "id": 341,
+            "plan_id": 85,
+            "title": "học TOEIC",
+            "status": "pending",
+            "due_at": "2026-12-22T12:00:00.000Z",
+            "progress_percent": 0
+          }
+        ],
+        "events": [
+          {
+            "id": 645,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-01T07:00:00.000Z",
+            "end_at": "2027-01-01T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 646,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-02T07:00:00.000Z",
+            "end_at": "2027-01-02T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 647,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-04T07:00:00.000Z",
+            "end_at": "2027-01-04T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 648,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-05T07:00:00.000Z",
+            "end_at": "2027-01-05T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 649,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-11T07:00:00.000Z",
+            "end_at": "2027-01-11T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 650,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-12T07:00:00.000Z",
+            "end_at": "2027-01-12T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 651,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-18T07:45:00.000Z",
+            "end_at": "2027-01-18T09:15:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 652,
+            "user_id": 2,
+            "title": "học Python",
+            "start_at": "2027-01-25T07:00:00.000Z",
+            "end_at": "2027-01-25T08:30:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 653,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-10T11:00:00.000Z",
+            "end_at": "2026-12-10T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 654,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-11T11:00:00.000Z",
+            "end_at": "2026-12-11T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 655,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-14T11:00:00.000Z",
+            "end_at": "2026-12-14T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 656,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-15T11:00:00.000Z",
+            "end_at": "2026-12-15T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 657,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-21T11:00:00.000Z",
+            "end_at": "2026-12-21T12:00:00.000Z",
+            "status": "scheduled"
+          },
+          {
+            "id": 658,
+            "user_id": 2,
+            "title": "học TOEIC",
+            "start_at": "2026-12-22T11:00:00.000Z",
+            "end_at": "2026-12-22T12:00:00.000Z",
+            "status": "scheduled"
+          }
+        ],
+        "receipts": [
+          {
+            "id": 918,
+            "entity_id": "84",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:22:13.000Z",
+            "operation_id": "529feb9ae2ef4d0b808aa57f4d73a2b6-4",
+            "event_ids": [
+              "645",
+              "646",
+              "647",
+              "648",
+              "649",
+              "650",
+              "651",
+              "652"
+            ],
+            "device_id": "3",
+            "session_id": "f9958bb1c35942d99ca4cf975350711c"
+          },
+          {
+            "id": 919,
+            "entity_id": "85",
+            "action": "pa06.plan.commit",
+            "occurred_at": "2026-12-10T05:24:07.000Z",
+            "operation_id": "121dfb925a00415f87333e100d62d536-1",
+            "event_ids": [
+              "653",
+              "654",
+              "655",
+              "656",
+              "657",
+              "658"
+            ],
+            "device_id": "3",
+            "session_id": "78bcd5a7285743469e2376d647ab2f86"
+          }
+        ]
+      },
+      "total_ms": 3171.43
+    }
+  ],
+  "scenarios": [],
+  "sql_before": {
+    "database": "aiva_iot:3306",
+    "timezone": "UTC connection",
+    "owner": "2",
+    "fixture_titles": [
+      "học TOEIC",
+      "học Python"
+    ],
+    "mutated": false,
+    "queries": [
+      {
+        "name": "plans",
+        "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python"
+        ]
+      },
+      {
+        "name": "tasks",
+        "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python"
+        ]
+      },
+      {
+        "name": "events",
+        "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python"
+        ]
+      },
+      {
+        "name": "receipts",
+        "sql": "SELECT a.id,a.entity_id,a.action,a.occurred_at,JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.operation_id')) AS operation_id,JSON_EXTRACT(a.metadata,'$.event_ids') AS event_ids,JSON_EXTRACT(a.metadata,'$.binding.deviceId') AS device_id,JSON_EXTRACT(a.metadata,'$.binding.sessionId') AS session_id FROM audit_logs a JOIN personal_plans p ON p.id=a.entity_id AND p.user_id=a.actor_user_id WHERE a.actor_user_id=? AND p.title IN (?,?) AND a.action='pa06.plan.commit' ORDER BY a.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python"
+        ]
+      }
+    ],
+    "tables": 37,
+    "plans": [
+      {
+        "id": 84,
+        "user_id": 2,
+        "title": "học Python",
+        "goal": "học Python",
+        "status": "active",
+        "start_at": "2026-12-31T17:00:00.000Z",
+        "target_end_at": "2027-01-31T17:00:00.000Z"
+      },
+      {
+        "id": 85,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "goal": "học TOEIC",
+        "status": "active",
+        "start_at": "2026-12-09T17:00:00.000Z",
+        "target_end_at": "2026-12-23T17:00:00.000Z"
+      }
+    ],
+    "tasks": [
+      {
+        "id": 328,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-01T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 329,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-02T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 330,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-04T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 331,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-05T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 332,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-11T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 333,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-12T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 334,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-18T09:15:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 335,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-25T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 336,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-10T12:00:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 337,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-11T12:00:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 338,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-14T12:00:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 339,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-15T12:00:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 340,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-21T12:00:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 341,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-22T12:00:00.000Z",
+        "progress_percent": 0
+      }
+    ],
+    "events": [
+      {
+        "id": 645,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-01T07:00:00.000Z",
+        "end_at": "2027-01-01T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 646,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-02T07:00:00.000Z",
+        "end_at": "2027-01-02T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 647,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-04T07:00:00.000Z",
+        "end_at": "2027-01-04T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 648,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-05T07:00:00.000Z",
+        "end_at": "2027-01-05T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 649,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-11T07:00:00.000Z",
+        "end_at": "2027-01-11T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 650,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-12T07:00:00.000Z",
+        "end_at": "2027-01-12T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 651,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-18T07:45:00.000Z",
+        "end_at": "2027-01-18T09:15:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 652,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-25T07:00:00.000Z",
+        "end_at": "2027-01-25T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 653,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-10T11:00:00.000Z",
+        "end_at": "2026-12-10T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 654,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-11T11:00:00.000Z",
+        "end_at": "2026-12-11T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 655,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-14T11:00:00.000Z",
+        "end_at": "2026-12-14T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 656,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-15T11:00:00.000Z",
+        "end_at": "2026-12-15T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 657,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-21T11:00:00.000Z",
+        "end_at": "2026-12-21T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 658,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-22T11:00:00.000Z",
+        "end_at": "2026-12-22T12:00:00.000Z",
+        "status": "scheduled"
+      }
+    ],
+    "receipts": [
+      {
+        "id": 918,
+        "entity_id": "84",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T05:22:13.000Z",
+        "operation_id": "529feb9ae2ef4d0b808aa57f4d73a2b6-4",
+        "event_ids": [
+          "645",
+          "646",
+          "647",
+          "648",
+          "649",
+          "650",
+          "651",
+          "652"
+        ],
+        "device_id": "3",
+        "session_id": "f9958bb1c35942d99ca4cf975350711c"
+      },
+      {
+        "id": 919,
+        "entity_id": "85",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T05:24:07.000Z",
+        "operation_id": "121dfb925a00415f87333e100d62d536-1",
+        "event_ids": [
+          "653",
+          "654",
+          "655",
+          "656",
+          "657",
+          "658"
+        ],
+        "device_id": "3",
+        "session_id": "78bcd5a7285743469e2376d647ab2f86"
+      }
+    ]
+  },
+  "preflight_http": [
+    {
+      "method": "POST",
+      "path": "/internal/devices/authorize",
+      "status": 200,
+      "input": {
+        "deviceUid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]"
+      },
+      "output": {
+        "allowed": true,
+        "deviceId": "3",
+        "ownerUserId": "2"
+      },
+      "ms": 65.64
+    },
+    {
+      "method": "POST",
+      "path": "/auth/tool-delegations/device",
+      "status": 200,
+      "input": {
+        "device_uid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]",
+        "session_id": "35979d35f9ad4809ab55317e8c01206b",
+        "proof_nonce": "[REDACTED]",
+        "scope": "schedule.query"
+      },
+      "output": {
+        "delegation_token": "[REDACTED]",
+        "token_type": "Bearer",
+        "expires_in": 60,
+        "scope": "schedule.query",
+        "session_id": "35979d35f9ad4809ab55317e8c01206b",
+        "device_id": "3"
+      },
+      "ms": 4.31
+    },
+    {
+      "method": "POST",
+      "path": "/internal/ai/resolve-config",
+      "status": 200,
+      "input": {
+        "userId": "2",
+        "deviceId": "3",
+        "providerId": "1",
+        "modelId": "2"
+      },
+      "output": {
+        "userId": "2",
+        "userDisplayName": "hoang",
+        "provider": {
+          "id": "1",
+          "code": "LOCAL",
+          "name": "Local AI"
+        },
+        "model": {
+          "id": "2",
+          "modelCode": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "capability": "llm"
+        },
+        "profile": {
+          "assistantName": null,
+          "systemPrompt": "mày là xiaozhi",
+          "preferredProviderId": "3",
+          "preferredLlmModelId": "1",
+          "languageCode": null,
+          "voiceCode": null
+        },
+        "credentialScope": "[REDACTED]",
+        "credentialSource": "[REDACTED]",
+        "credentialReference": "[REDACTED]"
+      },
+      "ms": 8.43
+    }
+  ],
+  "auth": {
+    "owner": "2",
+    "device": "3",
+    "session": "35979d35f9ad4809ab55317e8c01206b",
+    "source": "approved current-device NVS",
+    "credential_changed": "[REDACTED]"
+  },
+  "stop_reason": "No exact feasible 10-session proposal; no confirmation or write",
+  "sql_after": {
+    "database": "aiva_iot:3306",
+    "timezone": "UTC connection",
+    "owner": "2",
+    "fixture_titles": [
+      "học TOEIC",
+      "học Python"
+    ],
+    "mutated": false,
+    "queries": [
+      {
+        "name": "plans",
+        "sql": "SELECT id,user_id,title,goal,status,start_at,target_end_at FROM personal_plans WHERE user_id=? AND title IN (?,?) ORDER BY id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python"
+        ]
+      },
+      {
+        "name": "tasks",
+        "sql": "SELECT t.id,t.plan_id,t.title,t.status,t.due_at,t.progress_percent FROM personal_tasks t JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY t.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python"
+        ]
+      },
+      {
+        "name": "events",
+        "sql": "SELECT e.id,e.user_id,e.title,e.start_at,e.end_at,e.status FROM personal_events e JOIN personal_tasks t ON CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)=e.id AND t.user_id=e.user_id JOIN personal_plans p ON p.id=t.plan_id AND p.user_id=t.user_id WHERE p.user_id=? AND p.title IN (?,?) ORDER BY e.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python"
+        ]
+      },
+      {
+        "name": "receipts",
+        "sql": "SELECT a.id,a.entity_id,a.action,a.occurred_at,JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.operation_id')) AS operation_id,JSON_EXTRACT(a.metadata,'$.event_ids') AS event_ids,JSON_EXTRACT(a.metadata,'$.binding.deviceId') AS device_id,JSON_EXTRACT(a.metadata,'$.binding.sessionId') AS session_id FROM audit_logs a JOIN personal_plans p ON p.id=a.entity_id AND p.user_id=a.actor_user_id WHERE a.actor_user_id=? AND p.title IN (?,?) AND a.action='pa06.plan.commit' ORDER BY a.id",
+        "params": [
+          "2",
+          "học TOEIC",
+          "học Python"
+        ]
+      }
+    ],
+    "tables": 37,
+    "plans": [
+      {
+        "id": 84,
+        "user_id": 2,
+        "title": "học Python",
+        "goal": "học Python",
+        "status": "active",
+        "start_at": "2026-12-31T17:00:00.000Z",
+        "target_end_at": "2027-01-31T17:00:00.000Z"
+      },
+      {
+        "id": 85,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "goal": "học TOEIC",
+        "status": "active",
+        "start_at": "2026-12-09T17:00:00.000Z",
+        "target_end_at": "2026-12-23T17:00:00.000Z"
+      }
+    ],
+    "tasks": [
+      {
+        "id": 328,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-01T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 329,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-02T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 330,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-04T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 331,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-05T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 332,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-11T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 333,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-12T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 334,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-18T09:15:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 335,
+        "plan_id": 84,
+        "title": "học Python",
+        "status": "pending",
+        "due_at": "2027-01-25T08:30:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 336,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-10T12:00:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 337,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-11T12:00:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 338,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-14T12:00:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 339,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-15T12:00:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 340,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-21T12:00:00.000Z",
+        "progress_percent": 0
+      },
+      {
+        "id": 341,
+        "plan_id": 85,
+        "title": "học TOEIC",
+        "status": "pending",
+        "due_at": "2026-12-22T12:00:00.000Z",
+        "progress_percent": 0
+      }
+    ],
+    "events": [
+      {
+        "id": 645,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-01T07:00:00.000Z",
+        "end_at": "2027-01-01T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 646,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-02T07:00:00.000Z",
+        "end_at": "2027-01-02T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 647,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-04T07:00:00.000Z",
+        "end_at": "2027-01-04T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 648,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-05T07:00:00.000Z",
+        "end_at": "2027-01-05T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 649,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-11T07:00:00.000Z",
+        "end_at": "2027-01-11T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 650,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-12T07:00:00.000Z",
+        "end_at": "2027-01-12T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 651,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-18T07:45:00.000Z",
+        "end_at": "2027-01-18T09:15:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 652,
+        "user_id": 2,
+        "title": "học Python",
+        "start_at": "2027-01-25T07:00:00.000Z",
+        "end_at": "2027-01-25T08:30:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 653,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-10T11:00:00.000Z",
+        "end_at": "2026-12-10T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 654,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-11T11:00:00.000Z",
+        "end_at": "2026-12-11T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 655,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-14T11:00:00.000Z",
+        "end_at": "2026-12-14T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 656,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-15T11:00:00.000Z",
+        "end_at": "2026-12-15T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 657,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-21T11:00:00.000Z",
+        "end_at": "2026-12-21T12:00:00.000Z",
+        "status": "scheduled"
+      },
+      {
+        "id": 658,
+        "user_id": 2,
+        "title": "học TOEIC",
+        "start_at": "2026-12-22T11:00:00.000Z",
+        "end_at": "2026-12-22T12:00:00.000Z",
+        "status": "scheduled"
+      }
+    ],
+    "receipts": [
+      {
+        "id": 918,
+        "entity_id": "84",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T05:22:13.000Z",
+        "operation_id": "529feb9ae2ef4d0b808aa57f4d73a2b6-4",
+        "event_ids": [
+          "645",
+          "646",
+          "647",
+          "648",
+          "649",
+          "650",
+          "651",
+          "652"
+        ],
+        "device_id": "3",
+        "session_id": "f9958bb1c35942d99ca4cf975350711c"
+      },
+      {
+        "id": 919,
+        "entity_id": "85",
+        "action": "pa06.plan.commit",
+        "occurred_at": "2026-12-10T05:24:07.000Z",
+        "operation_id": "121dfb925a00415f87333e100d62d536-1",
+        "event_ids": [
+          "653",
+          "654",
+          "655",
+          "656",
+          "657",
+          "658"
+        ],
+        "device_id": "3",
+        "session_id": "78bcd5a7285743469e2376d647ab2f86"
+      }
+    ]
+  },
+  "finished_at": "2026-12-10T09:05:41.773256+00:00"
+}

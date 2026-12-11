@@ -1,0 +1,36 @@
+{
+  "directory": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\firmware-backups\\v9-31l29-20261211-164103",
+  "files": {
+    "bootloader.bin": {
+      "offset": 0,
+      "length": 32768,
+      "sha256": "9b6e292946e6a099e54f3291fdaec02defbb229767af32caadb395939c9f81f5"
+    },
+    "partition-table.bin": {
+      "offset": 32768,
+      "length": 4096,
+      "sha256": "ce40cfe75056ef74bc052942f8a9ee3dce8e5e14ba17a6f63685a8fa0d11a23d"
+    },
+    "otadata.bin": {
+      "offset": 53248,
+      "length": 8192,
+      "sha256": "8ba3b110139f45443d4f268d1a3373ef99a1718b71d51664531b83ee2d4b91a3"
+    },
+    "ota_0.bin": {
+      "offset": 131072,
+      "length": 4128768,
+      "sha256": "44084a9749144558afc5f1efa929e0958c01c663784988eeb6474d968ea37f5c"
+    },
+    "ota_1.bin": {
+      "offset": 4259840,
+      "length": 4128768,
+      "sha256": "9f4e67ead90b545ed21799aedfbc8262e108e34549957e54554ede5e93f43a6b"
+    },
+    "assets.bin": {
+      "offset": 8388608,
+      "length": 8388608,
+      "sha256": "8c570bfcbc21bc38957018fc913a9340742465fdd553f812c4e818167ac65736"
+    }
+  },
+  "no_nvs_read_or_write": true
+}

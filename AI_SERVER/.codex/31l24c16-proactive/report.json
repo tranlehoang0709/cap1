@@ -1,0 +1,41 @@
+{
+  "status": "PASS_INTEGRATION; LIVE_NOTIFICATION_ACCEPTANCE_PENDING_APPROVAL",
+  "application_source_changes": 0,
+  "runtime": {
+    "AI8002": 20696,
+    "Backend3000": 1820,
+    "Gateway8081": 3812,
+    "Gemma8001": 11488,
+    "latest_session_ref": "9098b8954f783beb",
+    "voice_admission": "enabled; observed2026-12-10T15:15:41Z"
+  },
+  "flag": {
+    "configuration": "TASK_DAILY_COMPLETION_ENABLED not set in inspected env/launcher; source requires true",
+    "global_activation_performed": false,
+    "test_scope": "owner2 tasks361-364; explicit injected enabled true; rollback"
+  },
+  "tests": {
+    "backend_related": {
+      "passed": 27,
+      "failed_suite": "calendar.repository.spec.ts: TS2339 claimDue no longer exists; unchanged source/test"
+    },
+    "python_related_passed": 11,
+    "clock_mysql_passed": 5,
+    "clock_transport": "Real repository claim/display/complete methods in rollback transaction; test SQL clock scoped to fixture IDs; no HTTP transport/device playback"
+  },
+  "acceptance": {
+    "daily_summary": "PASS_INTEGRATION at22:30; WEB+VOICE backend claims4+4; actual device PENDING",
+    "missed_streak": "PASS_INTEGRATION at23:00; WEB+VOICE backend claims1+1; actual device PENDING",
+    "deadline3and1days": "Targeted scheduling/receipt tests PASS_TEST; live fixture publisher prepared but not executed",
+    "duplicate": "Repeated generation/tick/claim blocked in scoped MySQL integration",
+    "user_voice_receipt": "PENDING; synthetic transport completion never marks acknowledged_at; no utterance simulated",
+    "website_display": "PENDING authenticated real browser",
+    "generic_notice_receipt": "Existing natural-language deadline receipt handler covers PA22 only; no verified natural receipt for daily summary/PA15. Existing ID-bound reminder receipt is separate."
+  },
+  "blocked_action": {
+    "action": "prepare-deadline-fixture.cjs --publish",
+    "reason": "Automatic approval review rejected committing official database fixtures through repository/SQL rather than Gemma/workflow/confirmation. Explicit approval requested for exactly two new owned tasks and immediate WEB/VOICE warnings.",
+    "executed": false
+  },
+  "safety": "No global feature activation, no old-data updates committed, no Windows clock changes, no schema changes, no model probes, no service restarts, three prior text-only safety XFAIL retained."
+}

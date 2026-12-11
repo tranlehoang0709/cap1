@@ -1,0 +1,16 @@
+{
+  "status": "WAITING_USER_DEADLINE_TIME_AND_REAL_CONFIRMATION",
+  "tasks_created": 0,
+  "deadline_dates": [
+    "2026-12-13",
+    "2026-12-11"
+  ],
+  "exact_time": "not yet confirmed",
+  "automatic_confirmation_removed": true,
+  "rejected_runner_executed": false,
+  "global_flag_changed": false,
+  "database_writes": false,
+  "notification_sent": false,
+  "approval_review": "Runner rejected before execution: synthetic consent and unspecified deadline time. No workaround executed.",
+  "next": "Obtain exact deadline time, prepare proposal via real workflow, require user confirmation, then inspect receipt/readback. Actual receipt acknowledgement remains user voice only."
+}

@@ -1,0 +1,334 @@
+{
+  "milestone": "31L.24C.13",
+  "source": "cap1/tichhopv9",
+  "mode": "AUDIT BEFORE FIX; READ ONLY",
+  "application_diff": "+0/-0",
+  "protected_plans_84_to_88": {
+    "plans": true,
+    "tasks": true,
+    "events": true,
+    "receipts": true,
+    "reminders": true,
+    "deliveries": true
+  },
+  "schema_tables": 37,
+  "counts": {
+    "PASS": 6,
+    "FAIL": 3,
+    "MISSING": 3
+  },
+  "count_caveat": "PASS includes explicitly labeled SOURCE and previous Native integration evidence; it is NOT6 new Xiaozhi/Website E2E passes. No new Gemma call or confirmation/mutation was performed.",
+  "matrix": [
+    {
+      "id": "automatic_completion",
+      "status": "PASS",
+      "evidence_level": "SOURCE",
+      "finding": "Scheduler sweeps alerts and reminders, never marks Task completed because event.end_at elapsed. Completion APIs require explicit mutation; Calendar end_at is not evidence of work completion."
+    },
+    {
+      "id": "early_confirmation_native",
+      "status": "PASS",
+      "evidence_level": "PREVIOUS_PASS_NATIVE_INTEGRATION_NOT_DEVICE_E2E",
+      "finding": "Real Required Native fixture plan88 tasks355-357 completed before their future event starts; SQL completed_at and event times retained. Explicit user confirmation fast path bound real pending. No new mutation in this audit."
+    },
+    {
+      "id": "website_before_after_event",
+      "status": "PASS",
+      "evidence_level": "SOURCE_ONLY_UI_NOT_EXERCISED",
+      "finding": "Website Complete button sends authenticated personalTaskComplete or personalPlanSessionComplete with updated_at. Backend checks owner/status/version, not current event clock."
+    },
+    {
+      "id": "late_confirmation_native",
+      "status": "PASS",
+      "evidence_level": "SOURCE_ONLY_NOT_RUNTIME",
+      "finding": "completeTask does not reject an overdue or already-ended task by clock; date/time must not be confused with confirmation. No overdue task exists for this owner now, so new after-end device E2E cannot be claimed."
+    },
+    {
+      "id": "native_named_task_selection",
+      "status": "PASS",
+      "evidence_level": "PREVIOUS_PASS_NATIVE_INTEGRATION",
+      "finding": "task_update_proposal completed maps to set_status; same-title candidates require a choice then separate confirmation. Plan88 selection and receipt/readback proven previously."
+    },
+    {
+      "id": "native_date_time_target",
+      "status": "FAIL",
+      "evidence_level": "CONTRACT_AND_MAPPING",
+      "finding": "TaskQueryArgs supports task_id/reference/priority only. Completion path resolves target_query as title reference; no existing-event date/time selector is passed. Date/time labels on candidate list do not prove automatic selection by date/hour. A date-decorated reference may fail title lookup or require ordinal choice."
+    },
+    {
+      "id": "daily_review_before_23",
+      "status": "MISSING",
+      "evidence_level": "SOURCE_AUDIT",
+      "finding": "No daily review/confirmation job at 23:00 Asia/Ho_Chi_Minh was found. On-demand reports and general reminders are not a scheduled daily confirmation workflow. 23:00 Vietnam is16:00 UTC; allocator EVENING ending23 is unrelated."
+    },
+    {
+      "id": "unconfirmed_at_cutoff",
+      "status": "MISSING",
+      "evidence_level": "SOURCE_SCHEMA_AUDIT",
+      "finding": "No day-bound pending-result finalization or explicit policy distinguishing unanswered from confirmed-not-completed at23:00. Task remains pending/in_progress/partial and is evaluated for overdue by due_at."
+    },
+    {
+      "id": "explicit_not_completed_result",
+      "status": "MISSING",
+      "evidence_level": "SOURCE_AUDIT",
+      "finding": "There is no dedicated authenticated binary not-completed result workflow distinct from leaving pending/reopening. Task transition guard rejects negative/partial phrasing rather than recording a daily negative result. Cancellation is not non-completion."
+    },
+    {
+      "id": "binary_result_contract",
+      "status": "FAIL",
+      "evidence_level": "SOURCE_WEBSITE_API",
+      "finding": "Website exposes partial and numeric progress, Backend accepts in_progress/partial and0..99 on update/reopen. Current plan percentage counts completed sessions only, but that does not make the entire result-entry contract binary."
+    },
+    {
+      "id": "duplicate_completion",
+      "status": "PASS",
+      "evidence_level": "PREVIOUS_PASS_NATIVE_INTEGRATION_PLUS_SOURCE",
+      "finding": "completeTask and completePlanSession return already_completed; completed count is derived by unique task/session identity. Recorded duplicate fixture confirmation did not change any Task row/timestamp."
+    },
+    {
+      "id": "three_consecutive_missed_daily_policy",
+      "status": "FAIL",
+      "evidence_level": "ALGORITHM_PASS_TEST_BUT_CUTOFF_NOT_IMPLEMENTED",
+      "finding": "Current algorithm counts consecutive unfinished tasks as soon as due_at<now, not after end-of-day confirmation cutoff. Scheduler sweep inserts idempotent PA-15 WEB reminder bound first missed task. A user could therefore receive a missed-streak alert before23:00 while confirmation remains outstanding. Real positive warning untested: owner2 has zero overdue sessions."
+    }
+  ],
+  "clock": [
+    {
+      "utc_now": "2026-12-10T10:44:57.000Z",
+      "vietnam_now": "2026-12-10T17:44:57.000Z",
+      "daily_cutoff_utc": "2026-12-10T16:00:00.000Z"
+    }
+  ],
+  "sql": {
+    "task_statuses": [
+      {
+        "status": "cancelled",
+        "count": 4,
+        "min_progress": 0,
+        "max_progress": 0
+      },
+      {
+        "status": "completed",
+        "count": 6,
+        "min_progress": 100,
+        "max_progress": 100
+      },
+      {
+        "status": "pending",
+        "count": 76,
+        "min_progress": 0,
+        "max_progress": 0
+      }
+    ],
+    "completed_before_after": [
+      {
+        "task_id": 352,
+        "plan_id": 87,
+        "status": "completed",
+        "completed_at": "2026-12-10T09:42:24.000Z",
+        "event_id": 669,
+        "start_at": "2026-12-11T00:00:00.000Z",
+        "end_at": "2026-12-11T00:30:00.000Z",
+        "event_status": "scheduled",
+        "completion_timing": "before_start"
+      },
+      {
+        "task_id": 353,
+        "plan_id": 87,
+        "status": "completed",
+        "completed_at": "2026-12-10T09:42:34.000Z",
+        "event_id": 670,
+        "start_at": "2026-12-11T23:00:00.000Z",
+        "end_at": "2026-12-11T23:30:00.000Z",
+        "event_status": "scheduled",
+        "completion_timing": "before_start"
+      },
+      {
+        "task_id": 354,
+        "plan_id": 87,
+        "status": "completed",
+        "completed_at": "2026-12-10T09:42:38.000Z",
+        "event_id": 671,
+        "start_at": "2026-12-14T00:00:00.000Z",
+        "end_at": "2026-12-14T00:30:00.000Z",
+        "event_status": "scheduled",
+        "completion_timing": "before_start"
+      },
+      {
+        "task_id": 355,
+        "plan_id": 88,
+        "status": "completed",
+        "completed_at": "2026-12-10T09:55:28.000Z",
+        "event_id": 672,
+        "start_at": "2026-12-11T00:30:00.000Z",
+        "end_at": "2026-12-11T01:00:00.000Z",
+        "event_status": "scheduled",
+        "completion_timing": "before_start"
+      },
+      {
+        "task_id": 356,
+        "plan_id": 88,
+        "status": "completed",
+        "completed_at": "2026-12-10T09:55:53.000Z",
+        "event_id": 673,
+        "start_at": "2026-12-11T23:30:00.000Z",
+        "end_at": "2026-12-12T00:00:00.000Z",
+        "event_status": "scheduled",
+        "completion_timing": "before_start"
+      },
+      {
+        "task_id": 357,
+        "plan_id": 88,
+        "status": "completed",
+        "completed_at": "2026-12-10T09:56:05.000Z",
+        "event_id": 674,
+        "start_at": "2026-12-14T00:30:00.000Z",
+        "end_at": "2026-12-14T01:00:00.000Z",
+        "event_status": "scheduled",
+        "completion_timing": "before_start"
+      }
+    ],
+    "elapsed_sessions": [],
+    "pa15_alerts": [],
+    "result_columns": [
+      {
+        "TABLE_NAME": "personal_events",
+        "COLUMN_NAME": "conflict_status",
+        "COLUMN_TYPE": "varchar(30)"
+      },
+      {
+        "TABLE_NAME": "personal_events",
+        "COLUMN_NAME": "conflict_confirmed_at",
+        "COLUMN_TYPE": "datetime"
+      },
+      {
+        "TABLE_NAME": "personal_events",
+        "COLUMN_NAME": "status",
+        "COLUMN_TYPE": "varchar(20)"
+      },
+      {
+        "TABLE_NAME": "personal_plans",
+        "COLUMN_NAME": "status",
+        "COLUMN_TYPE": "varchar(24)"
+      },
+      {
+        "TABLE_NAME": "personal_plans",
+        "COLUMN_NAME": "confirmed_at",
+        "COLUMN_TYPE": "datetime"
+      },
+      {
+        "TABLE_NAME": "personal_tasks",
+        "COLUMN_NAME": "status",
+        "COLUMN_TYPE": "varchar(20)"
+      },
+      {
+        "TABLE_NAME": "personal_tasks",
+        "COLUMN_NAME": "completed_at",
+        "COLUMN_TYPE": "datetime"
+      },
+      {
+        "TABLE_NAME": "personal_tasks",
+        "COLUMN_NAME": "execution_status",
+        "COLUMN_TYPE": "varchar(24)"
+      },
+      {
+        "TABLE_NAME": "personal_tasks",
+        "COLUMN_NAME": "requires_confirmation",
+        "COLUMN_TYPE": "tinyint(1)"
+      },
+      {
+        "TABLE_NAME": "personal_tasks",
+        "COLUMN_NAME": "confirmed_at",
+        "COLUMN_TYPE": "datetime"
+      },
+      {
+        "TABLE_NAME": "personal_tasks",
+        "COLUMN_NAME": "execution_completed_at",
+        "COLUMN_TYPE": "datetime"
+      },
+      {
+        "TABLE_NAME": "personal_tasks",
+        "COLUMN_NAME": "result",
+        "COLUMN_TYPE": "json"
+      }
+    ]
+  },
+  "source_evidence": [
+    {
+      "file": "BE/src/modules/personal-assistant/reminder-scheduler.service.ts",
+      "lines": [
+        21,
+        47
+      ],
+      "finding": "30s default tick calls sweepTaskAlerts and processDueWebReminders"
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.repository.ts",
+      "lines": [
+        478,
+        551,
+        584,
+        594,
+        823,
+        979,
+        1228
+      ],
+      "finding": "missed due_at, reminder sweep/WEB insertion, completion persistence and unique progress"
+    },
+    {
+      "file": "BE/src/modules/personal-assistant/personal-assistant.service.ts",
+      "lines": [
+        439,
+        564,
+        588,
+        610,
+        626,
+        738,
+        1267
+      ],
+      "finding": "partial API, explicit complete, replay protection, no event-time restriction, title-only resolver"
+    },
+    {
+      "file": "AI_SERVER/app/services/calendar_voice.py",
+      "lines": [
+        2357,
+        2366,
+        2465,
+        2489
+      ],
+      "finding": "native status mapping, negative guard, title reference lookup, actual prepare"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_contracts.py",
+      "lines": [
+        41
+      ],
+      "finding": "TaskQueryArgs has no date/hour selector"
+    },
+    {
+      "file": "frontend/next-app/src/components/user/PersonalAssistantTasks.tsx",
+      "lines": [
+        168,
+        432,
+        531,
+        1285,
+        3004
+      ],
+      "finding": "partial entry, explicit Complete actions and missed warning panel"
+    }
+  ],
+  "correction_to_31l24c11": "Previous query-only description of missed alerts was incomplete: sweepTaskAlerts DOES persist a PA-15 reminder through insertTaskAlertIfAbsent; input channel WEB is preserved by shared reminder storage. Xiaozhi can read missed_plans on query, but this scheduler insertion does not itself request VOICE delivery.",
+  "preserved_safety": "Existing owner/device/session, pending/revision/proof, confirmation/idempotency and3 text-only safety XFAIL unchanged. No global safety claim.",
+  "reused_evidence": [
+    "../31l24c9-native-planning-lifecycle/authenticated-run.json",
+    "../31l24c10-finalize/targeted.xml",
+    "../31l24c11-synchronization/safety.xml",
+    "BE/test/planning-timezone.spec.ts"
+  ],
+  "next_work_not_implemented": [
+    "Agree on definition of confirmed-not-completed versus unanswered and23:00 cutoff semantics before implementation.",
+    "Extend existing Task result/pending and scheduler workflow only if authorized; no new engine/schema.",
+    "Reuse native selector/grounding to bind correct task by verified event date/hour, rather than title-only query.",
+    "Align result-entry UI/API with binary-result policy without interpreting cancel/reopen as a completed daily negative result."
+  ]
+}

@@ -46,6 +46,30 @@ int main() {
     assert(g.Poll(false).state==S::Failed);
     assert(g.Begin("turn5","generation5")); g.Cancel();
     assert(!g.Receive() && g.Poll(true).state==S::None);
+    assert(g.Begin("queued", "queued")); assert(g.Poll(true).state==S::Ready);
+    auto queued=g.Receive(); g.Receive();
+    assert(g.Stop("queued", "queued",2));
+    auto progress=g.Poll(false,false,true);
+    assert(progress.state==S::Progress && progress.chunks==2 && progress.played==0);
+    assert(g.Poll(false,false,true).state==S::None);
+    g.Played(queued,true);
+    assert(g.Poll(false,false,true).played==1);
+    g.Played(queued,true);
+    progress=g.Poll(true,false,true);
+    assert(progress.state==S::Progress && progress.played==2); // Not physical proof.
+    assert(g.Poll(true,true,true).state==S::Complete);
+    // Consecutive long turns and cancellation retire old callbacks.
+    for (int turn=0;turn<120;++turn) {
+        assert(g.Begin("long", "long")); assert(g.Poll(true).state==S::Ready);
+        auto id=g.Receive();
+        for (int i=1;i<600;++i) assert(g.Receive()==id);
+        assert(g.Stop("long","long",600));
+        for (int i=0;i<600;++i) g.Played(id,true);
+        assert(g.Poll(true,false,true).state==S::Progress);
+        assert(g.Poll(true,true,true).state==S::Complete);
+        assert(g.Begin("abort","abort")); g.Poll(true); auto old=g.Receive(); g.Cancel();
+        g.Played(old,true); assert(g.Poll(true,true,true).state==S::None);
+    }
     VoicePlaybackGuard other;
     assert(other.Begin("other", "other")); assert(other.Poll(true).state==S::Ready);
 }

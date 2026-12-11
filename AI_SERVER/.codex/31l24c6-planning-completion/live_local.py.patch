@@ -1,0 +1,31 @@
+--- before/app/services/live_local.py
++++ after/app/services/live_local.py
+@@ -1335,22 +1335,12 @@
+                                 sched_upd = {}
+                                 p_sub = patch.get('planning') or {}
+                                 if isinstance(p_sub, dict):
+-                                    if p_sub.get('sleep_evidence') and hasattr(draft_cur.schedule, 'sleep_time'):
+-                                        from app.services.calendar_voice import CalendarVoiceWorkflow as _CVW
+-                                        import re as _re_sl
+-                                        _m_sl = _re_sl.search(_CVW._CLOCK, p_sub['sleep_evidence'], _re_sl.I)
+-                                        if _m_sl:
+-                                            _h_sl, _min_sl = _CVW._clock_value(*_m_sl.groups(), explicit_24h=':' in _m_sl[0])
+-                                            from datetime import time as _dtime
+-                                            sched_upd['sleep_time'] = _dtime(_h_sl, _min_sl)
+-                                    if p_sub.get('wake_evidence') and hasattr(draft_cur.schedule, 'wake_time'):
+-                                        from app.services.calendar_voice import CalendarVoiceWorkflow as _CVW
+-                                        import re as _re_wk
+-                                        _m_wk = _re_wk.search(_CVW._CLOCK, p_sub['wake_evidence'], _re_wk.I)
+-                                        if _m_wk:
+-                                            _h_wk, _min_wk = _CVW._clock_value(*_m_wk.groups(), explicit_24h=':' in _m_wk[0])
+-                                            from datetime import time as _dtime
+-                                            sched_upd['wake_time'] = _dtime(_h_wk, _min_wk)
++                                    from app.personal_assistant.planning_semantic import _clock
++                                    for field in ('sleep','wake'):
++                                        evidence=p_sub.get(field+'_evidence')
++                                        clock=_clock(evidence) if isinstance(evidence,str) else None
++                                        if clock is not None:
++                                            sched_upd[field+'_time']=clock
+                                 from dataclasses import replace as _dc_replace
+                                 new_sched = _dc_replace(draft_cur.schedule, **sched_upd) if sched_upd else draft_cur.schedule
+                                 updated = await planning_flow.engine.propose(

@@ -1,0 +1,425 @@
+{
+  "level": "REAL_GEMMA_SELECTION_AND_VALIDATION_ONLY; no business execution",
+  "cases": [
+    {
+      "id": "memory-text",
+      "text": "Ghi nhớ giúp tôi là tôi thích tập thể dục.",
+      "pending": null,
+      "calls": [
+        {
+          "name": "memory_create_proposal",
+          "arguments": {
+            "category": "preference",
+            "content": "thích tập thể dục"
+          },
+          "before": {
+            "normalized": {
+              "scope": "pa",
+              "operations": [
+                {
+                  "id": "op1",
+                  "intent": "Ghi nhớ giúp tôi là tôi thích tập thể dục.",
+                  "feature": "PA-04",
+                  "action": "create",
+                  "source_text": "Ghi nhớ giúp tôi là tôi thích tập thể dục.",
+                  "entities": {
+                    "title": null,
+                    "content": "thích tập thể dục",
+                    "goal": null,
+                    "start": null,
+                    "end": null,
+                    "deadline": null,
+                    "duration_minutes": null,
+                    "deadline_warning_minutes": null,
+                    "deadline_warning_enabled": null,
+                    "reminder_action": null,
+                    "reminder_offset_minutes": null,
+                    "priority": null,
+                    "recurrence": null,
+                    "category": "preference",
+                    "sessions_per_week": null,
+                    "session_count": null,
+                    "preferred_period": null,
+                    "habit_period": null,
+                    "habit_time": null,
+                    "habit_frequency": null,
+                    "habit_recurrence": null,
+                    "status": null,
+                    "target_query": null,
+                    "reschedule_requested": false
+                  },
+                  "memory": {
+                    "interaction": "save_request",
+                    "query_fields": [],
+                    "prohibited_categories": [],
+                    "issues": [],
+                    "original_text": "Ghi nhớ giúp tôi là tôi thích tập thể dục.",
+                    "summary": null,
+                    "storage_policy": "CONSENT_REQUIRED",
+                    "requires_clarification": false,
+                    "first_person_subject_evidence": null
+                  },
+                  "calendar_update": null,
+                  "calendar_delete": null,
+                  "planning": null,
+                  "depends_on": [],
+                  "missing_fields": [],
+                  "questions": [],
+                  "target_resolution": "not_needed",
+                  "confirmation_required": true,
+                  "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Ghi nhớ giúp tôi là tôi thích tập thể dục?",
+                  "constraints": [],
+                  "state": "awaiting_confirmation"
+                }
+              ],
+              "unhandled": [],
+              "schema_version": "1.0",
+              "mode": "analysis_only",
+              "raw_input": "Ghi nhớ giúp tôi là tôi thích tập thể dục.",
+              "reference_time": "2026-12-12T03:50:07.165371+07:00",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+              "executed": false
+            }
+          },
+          "after": {
+            "normalized": {
+              "scope": "pa",
+              "operations": [
+                {
+                  "id": "op1",
+                  "intent": "Ghi nhớ giúp tôi là tôi thích tập thể dục.",
+                  "feature": "PA-04",
+                  "action": "create",
+                  "source_text": "Ghi nhớ giúp tôi là tôi thích tập thể dục.",
+                  "entities": {
+                    "title": null,
+                    "content": "thích tập thể dục",
+                    "goal": null,
+                    "start": null,
+                    "end": null,
+                    "deadline": null,
+                    "duration_minutes": null,
+                    "deadline_warning_minutes": null,
+                    "deadline_warning_enabled": null,
+                    "reminder_action": null,
+                    "reminder_offset_minutes": null,
+                    "priority": null,
+                    "recurrence": null,
+                    "category": "preference",
+                    "sessions_per_week": null,
+                    "session_count": null,
+                    "preferred_period": null,
+                    "habit_period": null,
+                    "habit_time": null,
+                    "habit_frequency": null,
+                    "habit_recurrence": null,
+                    "status": null,
+                    "target_query": null,
+                    "reschedule_requested": false
+                  },
+                  "memory": {
+                    "interaction": "save_request",
+                    "query_fields": [],
+                    "prohibited_categories": [],
+                    "issues": [],
+                    "original_text": "Ghi nhớ giúp tôi là tôi thích tập thể dục.",
+                    "summary": null,
+                    "storage_policy": "CONSENT_REQUIRED",
+                    "requires_clarification": false,
+                    "first_person_subject_evidence": null
+                  },
+                  "calendar_update": null,
+                  "calendar_delete": null,
+                  "planning": null,
+                  "depends_on": [],
+                  "missing_fields": [],
+                  "questions": [],
+                  "target_resolution": "not_needed",
+                  "confirmation_required": true,
+                  "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Ghi nhớ giúp tôi là tôi thích tập thể dục?",
+                  "constraints": [],
+                  "state": "awaiting_confirmation"
+                }
+              ],
+              "unhandled": [],
+              "schema_version": "1.0",
+              "mode": "analysis_only",
+              "raw_input": "Ghi nhớ giúp tôi là tôi thích tập thể dục.",
+              "reference_time": "2026-12-12T03:50:07.186477+07:00",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+              "executed": false
+            }
+          }
+        }
+      ],
+      "legacy_byte_estimate": 29177,
+      "reserved_token_budget": "34525",
+      "ttft_ms": 1747.095900002023,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=5081, output_tokens=27, total_tokens=5108)",
+      "workflow_results": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn có đồng ý để tôi lưu sở thích “tập thể dục” không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "http_trace": [],
+      "total_ms": 1827.161299999716
+    },
+    {
+      "id": "planning-text",
+      "text": "Lập kế hoạch ôn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+      "pending": null,
+      "calls": [
+        {
+          "name": "plan_create_proposal",
+          "arguments": {
+            "duration_minutes": 60,
+            "end": "25 tháng 2 năm 2027",
+            "period_text": "từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027",
+            "planning": {
+              "planning_type": "date_range",
+              "required_period": "EVENING",
+              "required_period_evidence": "ưu tiên buổi tối"
+            },
+            "session_count": 6,
+            "target_query": "Ôn thi chứng chỉ của quốc gục làu",
+            "title": "Kế hoạch ôn thi chứng chỉ quốc gục làu"
+          },
+          "before": {
+            "normalized": {
+              "scope": "pa",
+              "operations": [
+                {
+                  "id": "op1",
+                  "intent": "Lập kế hoạch ôn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+                  "feature": "PA-06",
+                  "action": "create",
+                  "source_text": "Lập kế hoạch ôn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+                  "entities": {
+                    "title": "ôn thi chứng chỉ của quốc gục làu",
+                    "content": null,
+                    "goal": "ôn thi chứng chỉ của quốc gục làu",
+                    "start": {
+                      "raw": "ngày 10 tháng 2 năm 2027",
+                      "date": "2027-02-10",
+                      "time": null
+                    },
+                    "end": {
+                      "raw": "25 tháng 2 năm 2027",
+                      "date": "2027-02-25",
+                      "time": null
+                    },
+                    "deadline": null,
+                    "duration_minutes": 60,
+                    "deadline_warning_minutes": null,
+                    "deadline_warning_enabled": null,
+                    "reminder_action": null,
+                    "reminder_offset_minutes": null,
+                    "priority": null,
+                    "recurrence": null,
+                    "category": null,
+                    "sessions_per_week": null,
+                    "session_count": 6,
+                    "preferred_period": "EVENING",
+                    "habit_period": null,
+                    "habit_time": null,
+                    "habit_frequency": null,
+                    "habit_recurrence": null,
+                    "status": null,
+                    "target_query": null,
+                    "reschedule_requested": false
+                  },
+                  "memory": null,
+                  "calendar_update": null,
+                  "calendar_delete": null,
+                  "planning": {
+                    "planning_type": "date_range"
+                  },
+                  "depends_on": [],
+                  "missing_fields": [],
+                  "questions": [],
+                  "target_resolution": "not_needed",
+                  "confirmation_required": true,
+                  "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch ôn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối?",
+                  "constraints": [
+                    "preserve_existing_schedule"
+                  ],
+                  "state": "awaiting_confirmation"
+                }
+              ],
+              "unhandled": [],
+              "schema_version": "1.0",
+              "mode": "analysis_only",
+              "raw_input": "Lập kế hoạch ôn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "reference_time": "2026-12-12T03:50:11.344996+07:00",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+              "executed": false
+            }
+          },
+          "after": {
+            "normalized": {
+              "scope": "pa",
+              "operations": [
+                {
+                  "id": "op1",
+                  "intent": "Lập kế hoạch ôn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+                  "feature": "PA-06",
+                  "action": "create",
+                  "source_text": "Lập kế hoạch ôn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+                  "entities": {
+                    "title": "ôn thi chứng chỉ của quốc gục làu",
+                    "content": null,
+                    "goal": "ôn thi chứng chỉ của quốc gục làu",
+                    "start": {
+                      "raw": "ngày 10 tháng 2 năm 2027",
+                      "date": "2027-02-10",
+                      "time": null
+                    },
+                    "end": {
+                      "raw": "25 tháng 2 năm 2027",
+                      "date": "2027-02-25",
+                      "time": null
+                    },
+                    "deadline": null,
+                    "duration_minutes": 60,
+                    "deadline_warning_minutes": null,
+                    "deadline_warning_enabled": null,
+                    "reminder_action": null,
+                    "reminder_offset_minutes": null,
+                    "priority": null,
+                    "recurrence": null,
+                    "category": null,
+                    "sessions_per_week": null,
+                    "session_count": 6,
+                    "preferred_period": "EVENING",
+                    "habit_period": null,
+                    "habit_time": null,
+                    "habit_frequency": null,
+                    "habit_recurrence": null,
+                    "status": null,
+                    "target_query": null,
+                    "reschedule_requested": false
+                  },
+                  "memory": null,
+                  "calendar_update": null,
+                  "calendar_delete": null,
+                  "planning": {
+                    "planning_type": "date_range"
+                  },
+                  "depends_on": [],
+                  "missing_fields": [],
+                  "questions": [],
+                  "target_resolution": "not_needed",
+                  "confirmation_required": true,
+                  "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Lập kế hoạch ôn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối?",
+                  "constraints": [
+                    "preserve_existing_schedule"
+                  ],
+                  "state": "awaiting_confirmation"
+                }
+              ],
+              "unhandled": [],
+              "schema_version": "1.0",
+              "mode": "analysis_only",
+              "raw_input": "Lập kế hoạch ôn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+              "reference_time": "2026-12-12T03:50:11.368230+07:00",
+              "timezone": "Asia/Ho_Chi_Minh",
+              "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+              "executed": false
+            }
+          }
+        }
+      ],
+      "legacy_byte_estimate": 29326,
+      "reserved_token_budget": "34525",
+      "ttft_ms": 4073.843600002874,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=5130, output_tokens=145, total_tokens=5275)",
+      "workflow_results": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Bạn thường đi ngủ lúc mấy giờ?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "http_trace": [
+        [
+          "planning.context",
+          200
+        ]
+      ],
+      "total_ms": 4429.310900002747
+    },
+    {
+      "id": "pending-conflict",
+      "text": "Có bị trùng lịch nào không?",
+      "pending": {
+        "domain": "calendar",
+        "operation": "calendar.create",
+        "state": "WAITING_CONFIRMATION",
+        "missing": [],
+        "fields": {
+          "title": "tập thể dục",
+          "date": "2026-12-12",
+          "starts_at": "2026-12-12T13:00:00+07:00",
+          "ends_at": "2026-12-12T15:00:00+07:00"
+        }
+      },
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "kind": "explain_conflicts",
+            "evidence": "Có bị trùng lịch nào không?"
+          },
+          "before": {
+            "decision": "explain"
+          },
+          "after": {
+            "decision": "explain"
+          }
+        }
+      ],
+      "setup_proposal": "Lịch tập thể dục, ngày mai, từ 17 giờ đến 21 giờ. Bạn xác nhận lưu chứ?",
+      "legacy_byte_estimate": 9717,
+      "reserved_token_budget": "34525",
+      "ttft_ms": 1962.5941000012972,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=2468, output_tokens=30, total_tokens=2498)",
+      "workflow_results": [
+        {
+          "status": "workflow_pending_result",
+          "reply": "Không thấy lịch trùng với khung giờ của bản nháp hiện tại. Bản nháp chưa lưu. Bạn muốn xác nhận, sửa hay hủy đề xuất?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "http_trace": [
+        [
+          "planning.context",
+          200
+        ],
+        [
+          "event.check_conflict",
+          201
+        ],
+        [
+          "event-prepare",
+          201
+        ],
+        [
+          "event.query",
+          200
+        ]
+      ],
+      "total_ms": 2228.8076000004367
+    }
+  ]
+}

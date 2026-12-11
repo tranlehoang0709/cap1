@@ -1,0 +1,11 @@
+{
+  "directories": [
+    "AI_SERVER/app",
+    "AI_SERVER/scripts",
+    "xiaozhi-esp32/main",
+    "BE/src"
+  ],
+  "pattern": "\\bla[ \\t]*la[ \\t]*school\\b|\\blalaschool\\b|\\bsubscribe\\b",
+  "exit_code": 1,
+  "matches": []
+}

@@ -1,0 +1,253 @@
+{
+  "scope": "Read-only real voice/device investigation09/12/2026 VN; excludes automated runner crashes",
+  "disconnects": [
+    {
+      "disconnect_local": "09/12/2026 17:28:01.040",
+      "session": "dcc69a991dd02186",
+      "close_code": 1000,
+      "server_log_line": 846,
+      "last_stt": null,
+      "playback": [],
+      "next_session": "a401fad3ba1b3bb6",
+      "reconnect_seconds": 4.204604,
+      "esp_reboot": "UNPROVEN_NO_UART"
+    },
+    {
+      "disconnect_local": "09/12/2026 17:29:35.194",
+      "session": "a401fad3ba1b3bb6",
+      "close_code": 1000,
+      "server_log_line": 924,
+      "last_stt": {
+        "timestamp": "2026-12-09T10:29:23.852889+00:00",
+        "event": "pa01.delete.diagnostic",
+        "stage": "CP02.stt_final",
+        "session_ref": "a401fad3ba1b3bb6",
+        "turn_ref": "01591a1fdc989281",
+        "semantic_request_ref": null,
+        "text": "Hello? Mày có ngày cho nấu hả? Tao nói không?",
+        "_line": 3
+      },
+      "playback": [
+        {
+          "timestamp": "2026-12-09T10:29:26.761729+00:00",
+          "level": "INFO",
+          "event": "playback.ready",
+          "message": "Playback stream finished sending",
+          "session_ref": "a401fad3ba1b3bb6",
+          "ack_state": "ready",
+          "audio_frames": 30,
+          "turn_ref": "01591a1fdc989281",
+          "_line": 901
+        },
+        {
+          "timestamp": "2026-12-09T10:29:28.832019+00:00",
+          "level": "INFO",
+          "event": "voice.deadline",
+          "message": "Voice deadline reached",
+          "stage": "chat_playback",
+          "reason": "timeout",
+          "turn_ref": "01591a1fdc989281",
+          "_line": 912
+        }
+      ],
+      "next_session": "79e798d6da5492da",
+      "reconnect_seconds": 6.037647,
+      "esp_reboot": "UNPROVEN_NO_UART"
+    },
+    {
+      "disconnect_local": "09/12/2026 17:41:20.043",
+      "session": "79e798d6da5492da",
+      "close_code": 1000,
+      "server_log_line": 1812,
+      "last_stt": {
+        "timestamp": "2026-12-09T10:40:36.713232+00:00",
+        "event": "pa01.delete.diagnostic",
+        "stage": "CP02.stt_final",
+        "session_ref": "79e798d6da5492da",
+        "turn_ref": "a13e80c7cd4c2d58",
+        "semantic_request_ref": null,
+        "text": "Hãy subscribe cho kênh Ghiền Mì Gõ Để không bỏ lỡ những video hấp dẫn",
+        "_line": 176
+      },
+      "playback": [
+        {
+          "timestamp": "2026-12-09T10:40:41.014479+00:00",
+          "level": "INFO",
+          "event": "playback.ready",
+          "message": "Playback stream finished sending",
+          "session_ref": "79e798d6da5492da",
+          "ack_state": "ready",
+          "audio_frames": 42,
+          "turn_ref": "a13e80c7cd4c2d58",
+          "_line": 1797
+        },
+        {
+          "timestamp": "2026-12-09T10:40:41.684533+00:00",
+          "level": "INFO",
+          "event": "voice.playback_completed",
+          "message": "Device acknowledged playback completion",
+          "latency_ms": 5529.610000000503,
+          "turn_ref": "a13e80c7cd4c2d58",
+          "_line": 1801
+        }
+      ],
+      "next_session": "ae19a58c55572423",
+      "reconnect_seconds": 0.856097,
+      "esp_reboot": "UNPROVEN_NO_UART"
+    },
+    {
+      "disconnect_local": "09/12/2026 18:19:40.561",
+      "session": "ae19a58c55572423",
+      "close_code": 1000,
+      "server_log_line": 1818,
+      "last_stt": null,
+      "playback": [],
+      "next_session": "8c2241965f37e45a",
+      "reconnect_seconds": 3.669153,
+      "esp_reboot": "UNPROVEN_NO_UART"
+    },
+    {
+      "disconnect_local": "09/12/2026 18:22:43.399",
+      "session": "8c2241965f37e45a",
+      "close_code": 1000,
+      "server_log_line": 1822,
+      "last_stt": null,
+      "playback": [],
+      "next_session": "acd3897f0e5e0cb3",
+      "reconnect_seconds": 5.111734,
+      "esp_reboot": "UNPROVEN_NO_UART"
+    }
+  ],
+  "server_errors": [
+    {
+      "timestamp": "2026-12-09T10:26:04.102040+00:00",
+      "level": "WARNING",
+      "event": "llm.backend_error",
+      "message": "Backend operation failed after LLM stream",
+      "error_code": "backend_resource_limit",
+      "http_status": null,
+      "stage": "backend",
+      "turn_ref": "017473936f91b21e",
+      "_line": 761
+    },
+    {
+      "timestamp": "2026-12-09T10:26:36.541625+00:00",
+      "level": "WARNING",
+      "event": "llm.backend_error",
+      "message": "Backend operation failed after LLM stream",
+      "error_code": "backend_resource_limit",
+      "http_status": null,
+      "stage": "backend",
+      "turn_ref": "95206d91db94971d",
+      "_line": 796
+    },
+    {
+      "timestamp": "2026-12-09T10:27:07.208740+00:00",
+      "level": "WARNING",
+      "event": "llm.backend_error",
+      "message": "Backend operation failed after LLM stream",
+      "error_code": "backend_resource_limit",
+      "http_status": null,
+      "stage": "backend",
+      "turn_ref": "68aed9b995a5d6a2",
+      "_line": 831
+    },
+    {
+      "timestamp": "2026-12-09T10:29:28.828325+00:00",
+      "level": "ERROR",
+      "event": "pa01.trace.websocket.playback_ack.timeout",
+      "message": "websocket.playback_ack",
+      "session_ref": "a401fad3ba1b3bb6",
+      "request_id": "60f8e62cf752b7a4",
+      "outcome": "TIMEOUT",
+      "stage_name": "websocket.playback_ack",
+      "error_category": "timeout",
+      "elapsed_ms": 2066.061,
+      "error_type": "AudioError",
+      "turn_ref": "01591a1fdc989281",
+      "_line": 903
+    },
+    {
+      "timestamp": "2026-12-09T10:29:28.832019+00:00",
+      "level": "INFO",
+      "event": "voice.deadline",
+      "message": "Voice deadline reached",
+      "stage": "chat_playback",
+      "reason": "timeout",
+      "turn_ref": "01591a1fdc989281",
+      "_line": 912
+    },
+    {
+      "timestamp": "2026-12-09T10:31:40.601050+00:00",
+      "level": "ERROR",
+      "event": "pa01.trace.websocket.playback_ack.timeout",
+      "message": "websocket.playback_ack",
+      "session_ref": "79e798d6da5492da",
+      "request_id": "79dbc0ca9d30282f",
+      "outcome": "TIMEOUT",
+      "stage_name": "websocket.playback_ack",
+      "error_category": "timeout",
+      "elapsed_ms": 2063.861,
+      "error_type": "AudioError",
+      "turn_ref": "d790d31af5dc2b6a",
+      "_line": 1064
+    },
+    {
+      "timestamp": "2026-12-09T10:31:40.605234+00:00",
+      "level": "INFO",
+      "event": "voice.deadline",
+      "message": "Voice deadline reached",
+      "stage": "playback",
+      "reason": "timeout",
+      "turn_ref": "d790d31af5dc2b6a",
+      "_line": 1073
+    }
+  ],
+  "verified": "5 code1000 disconnects in retained afternoon server log; not equivalent to ESP reboot. Guitar playback timeout followed by same-session usage and event.create201.",
+  "missing_evidence": [
+    "No UART/ESP boot log dated09/12 found in searched official runtime/project locations",
+    "No rst/reset reason, panic backtrace, watchdog, heap/stack or supply telemetry for reported incident",
+    "No independent Backend request log found for09/12; Backend status evidence is AI trace only",
+    "Raw voice capture covers17:29-17:41; first17:28 and later18:19/18:22 last words unavailable",
+    "Gateway logs share AI log; no packet dump proving abnormal outbound audio",
+    "Morning captures contain many sessions/repeated STT with unverified human-device provenance; excluded from confirmed manual incidents"
+  ],
+  "root_cause": "NOT DETERMINED. Server-side playback ACK timeouts and backend_resource_limit are verified errors, but no demonstrated causal chain to an ESP reset.",
+  "context": "Reconnect creates a new authorized session/key and new per-connection workflow. Pending/proof not transferred. No paired captured before/after utterance proves a specific pending draft lost. Guitar draft survived timeout and was saved before next reconnect.",
+  "code_references": {
+    "AI_SERVER/app/api/lan_robot.py": [
+      235,
+      238,
+      379,
+      382
+    ],
+    "AI_SERVER/app/services/robot_transport.py": [
+      20,
+      337,
+      349
+    ],
+    "AI_SERVER/app/services/device_auth.py": [
+      32,
+      50
+    ],
+    "AI_SERVER/app/services/live_local.py": [
+      2493,
+      2530
+    ],
+    "AI_SERVER/app/services/calendar_voice.py": [
+      3044
+    ],
+    "xiaozhi-esp32/main/protocols/websocket_protocol.cc": [
+      101
+    ],
+    "xiaozhi-esp32/main/application.cc": [
+      240,
+      740,
+      755,
+      1769,
+      1782
+    ]
+  },
+  "source_limit": "Current checked-out source explains mechanisms; exact firmware binary/hash active on09/12 not established by these logs. No code location claimed as proven reset fault.",
+  "actions": "No tests, probes, COM access, restart/reset, flash, application edits or database mutation."
+}

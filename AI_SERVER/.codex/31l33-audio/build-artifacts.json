@@ -1,0 +1,16 @@
+{
+    "normal":  {
+                   "file":  "AI_SERVER\\.codex\\31l33-audio\\xiaozhi-31l33.bin",
+                   "bytes":  3434912,
+                   "sha256":  "3a65064714394a8cdf1287cac8e7de88192f90250e094446f499fbfd57c028b2",
+                   "flashed":  true
+               },
+    "capture":  {
+                    "file":  "AI_SERVER\\.codex\\31l33-audio\\xiaozhi-31l33-capture.bin",
+                    "bytes":  3436208,
+                    "sha256":  "4cb1d40627c623407b58731086b06a0f229057e9c463c079a299d4e44ea6ea65",
+                    "flashed":  false
+                },
+    "assets_sha256":  "f20e69ea026c3fc2acfacf2c0329f40c7ec39ad54ab9d7e2e2a135d739c6729b",
+    "assets_write_needed":  false
+}

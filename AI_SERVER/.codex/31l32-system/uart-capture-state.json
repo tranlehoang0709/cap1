@@ -1,0 +1,65 @@
+{
+  "pid": 7320,
+  "status": "STOPPED",
+  "started_utc": "2026-12-11T14:46:54.685821+00:00",
+  "duration_seconds": 14400,
+  "private_log": "C:\\Users\\troc\\AppData\\Local\\AIVA-IoT\\firmware-backups\\v9-31l32-20261211-214528\\uart-live.log",
+  "markers": [
+    {
+      "utc": "2026-12-11T15:00:02.208150+00:00",
+      "line": "I (818621) Application: Playback state=ready received=0 played=0 queue_idle=1 output_drained=0"
+    },
+    {
+      "utc": "2026-12-11T15:00:09.344857+00:00",
+      "line": "I (825781) Application: Playback state=progress received=42 played=36 queue_idle=0 output_drained=0"
+    },
+    {
+      "utc": "2026-12-11T15:00:09.751363+00:00",
+      "line": "I (826091) Application: Playback state=progress received=42 played=42 queue_idle=1 output_drained=0"
+    },
+    {
+      "utc": "2026-12-11T15:00:10.160357+00:00",
+      "line": "I (826511) Application: Playback state=complete received=42 played=0 queue_idle=1 output_drained=1"
+    },
+    {
+      "utc": "2026-12-11T15:00:23.643365+00:00",
+      "line": "I (840101) Application: Playback state=ready received=0 played=0 queue_idle=1 output_drained=1"
+    },
+    {
+      "utc": "2026-12-11T15:00:28.748353+00:00",
+      "line": "I (845221) Application: Playback state=progress received=72 played=69 queue_idle=0 output_drained=0"
+    },
+    {
+      "utc": "2026-12-11T15:00:28.951358+00:00",
+      "line": "I (845351) Application: Playback state=progress received=72 played=72 queue_idle=1 output_drained=0"
+    },
+    {
+      "utc": "2026-12-11T15:00:29.154801+00:00",
+      "line": "I (845511) Application: Playback state=complete received=72 played=0 queue_idle=1 output_drained=1"
+    },
+    {
+      "utc": "2026-12-11T15:00:37.106835+00:00",
+      "line": "I (853441) Application: Playback state=ready received=0 played=0 queue_idle=1 output_drained=1"
+    },
+    {
+      "utc": "2026-12-11T15:00:45.258052+00:00",
+      "line": "I (861631) Application: Playback state=failed received=54 played=0 queue_idle=0 output_drained=0"
+    },
+    {
+      "utc": "2026-12-11T15:00:53.843676+00:00",
+      "line": "I (870241) Application: Playback state=ready received=0 played=0 queue_idle=1 output_drained=1"
+    },
+    {
+      "utc": "2026-12-11T15:00:59.559118+00:00",
+      "line": "I (875921) Application: Playback state=progress received=39 played=37 queue_idle=0 output_drained=1"
+    },
+    {
+      "utc": "2026-12-11T15:00:59.559650+00:00",
+      "line": "I (875991) Application: Playback state=progress received=39 played=39 queue_idle=1 output_drained=0"
+    },
+    {
+      "utc": "2026-12-11T15:01:00.171833+00:00",
+      "line": "I (876511) Application: Playback state=complete received=39 played=0 queue_idle=1 output_drained=1"
+    }
+  ]
+}

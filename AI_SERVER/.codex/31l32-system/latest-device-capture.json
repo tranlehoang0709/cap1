@@ -1,0 +1,920 @@
+﻿[
+    {
+        "timestamp":  "2026-12-11T14:59:57.432382+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "stt.input_start",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null
+    },
+    {
+        "timestamp":  "2026-12-11T14:59:57.448177+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "stt.pcm",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "file":  "turn-26d034865bd4e0ab-af81b3ddd438676c.wav",
+        "sample_rate":  16000,
+        "channels":  1,
+        "samples":  95040
+    },
+    {
+        "timestamp":  "2026-12-11T14:59:58.152458+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CP02.stt_final",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "text":  "Tạo lời thọc thức anh ngày mai trừ 8h sáng đến 9h sáng."
+    },
+    {
+        "timestamp":  "2026-12-11T14:59:58.156020+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.post_stt_input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "text":  "Tạo lời thọc thức anh ngày mai trừ 8h sáng đến 9h sáng."
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:00.663083+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "native.call",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "tool":  "reminder_update_proposal",
+        "arguments":  {
+                          "period_text":  "ngày mai",
+                          "query":  "Thức dậy",
+                          "target_query":  "thời điểm hiện tại"
+                      },
+        "transcript":  "Tạo lời thọc thức anh ngày mai trừ 8h sáng đến 9h sáng.",
+        "tool_choice":  "required"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:00.685411+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.post_stt_input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "text":  "Tạo lời thọc thức anh ngày mai trừ 8h sáng đến 9h sáng."
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:00.688617+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "confirmation.direct",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "normalized":  "tao loi thoc thuc anh ngay mai tru 8h sang den 9h sang",
+        "decision":  "OTHER",
+        "scope":  null,
+        "operation":  null
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:01.224303+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CP04.pre_tts_response",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "text":  "Có nhiều nhắc nhở."
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:01.225110+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "piper.input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "text":  "Có nhiều nhắc nhở.",
+        "source_sample_rate":  22050,
+        "target_sample_rate":  16000,
+        "frame_duration_ms":  60
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:02.210073+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_received",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "accepted":  true,
+        "matching_generation":  true,
+        "ack_state":  "ready",
+        "audio_frames":  0
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:02.759170+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CP04.pre_tts_response",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "text":  "Bạn hãy nêu rõ lịch cần thao tác."
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:02.760047+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "piper.input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "text":  "Bạn hãy nêu rõ lịch cần thao tác.",
+        "source_sample_rate":  22050,
+        "target_sample_rate":  16000,
+        "frame_duration_ms":  60
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:04.682582+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.stop",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "generation":  "c7d1836c92354c23a68b047a74db1c5c",
+        "audio_frames":  42,
+        "frame_ms":  60,
+        "frame_timing":  {
+                             "intervals":  41,
+                             "min_gap_ms":  46.409599999606144,
+                             "max_gap_ms":  77.62649999858695,
+                             "mean_gap_ms":  60.20611951219219
+                         },
+        "last_frame_at":  10062.488374199978
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:09.219133+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_wait_end",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "generation":  "c7d1836c92354c23a68b047a74db1c5c",
+        "received":  false,
+        "aborted":  false,
+        "elapsed_ms":  4534.379000000627,
+        "deadline":  10067.0221031,
+        "audio_frames":  42,
+        "played_chunks":  0
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:09.219924+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.stop",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "af81b3ddd438676c",
+        "semantic_request_ref":  null,
+        "generation":  "c7d1836c92354c23a68b047a74db1c5c",
+        "status":  "aborted",
+        "audio_frames":  42,
+        "frame_timing":  {
+                             "intervals":  41,
+                             "min_gap_ms":  46.409599999606144,
+                             "max_gap_ms":  77.62649999858695,
+                             "mean_gap_ms":  60.20611951219219
+                         }
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.136980+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "stt.input_start",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.155529+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "stt.pcm",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "file":  "turn-26d034865bd4e0ab-a7eb5a3d0da50aa6.wav",
+        "sample_rate":  16000,
+        "channels":  1,
+        "samples":  127680
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.583260+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CP02.stt_final",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "text":  "Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 2 giờ chiều."
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.586363+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.post_stt_input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "text":  "Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 2 giờ chiều."
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.588911+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.parse_input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "operation":  "create",
+        "partial":  true,
+        "text":  "Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 2 giờ chiều.",
+        "temporal_projection":  "Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 2 giờ chiều.",
+        "naming_spans":  null
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.592860+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.parse_result",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "operation":  "create",
+        "reason_code":  "parsed",
+        "fields":  {
+                       "title":  "học tiếng Anh",
+                       "starts_at":  "2026-12-12T13:00:00+07:00",
+                       "ends_at":  "2026-12-12T14:00:00+07:00",
+                       "timezone":  "Asia/Ho_Chi_Minh",
+                       "date":  "2026-12-12"
+                   }
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.593481+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.analyzer_loaded",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "version":  "calendar-role-parser-1",
+        "path":  "E:\\learn\\AI_Project\\cap1\\AI_SERVER\\app\\services\\calendar_voice.py",
+        "source_sha256_at_import":  "61146b9454aeec155466a9f7105eb21f725f7858b5e385a989ca32fb6ac73b04"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.593997+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.draft_before",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "state":  "IDLE",
+        "fields":  {
+                       "operation":  null,
+                       "state":  null,
+                       "title":  null,
+                       "date":  null,
+                       "starts_at":  null,
+                       "ends_at":  null,
+                       "timezone":  null
+                   },
+        "missing":  [
+
+                    ]
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.596314+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.routing",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "text":  "Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 2 giờ chiều.",
+        "normalized":  "tao lich hoc tieng anh ngay mai tu 1 gio chieu den 2 gio chieu",
+        "intent":  "create"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.597621+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "calendar.route_evidence",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "normalized":  "tao lich hoc tieng anh ngay mai tu 1 gio chieu den 2 gio chieu",
+        "routing_text":  "tao lich hoc tieng anh ngay mai tu 1 gio chieu den 2 gio chieu",
+        "intent":  "create",
+        "pending_operation":  null,
+        "pending_state":  "IDLE",
+        "confirmation":  "OTHER",
+        "confirmation_scope":  null,
+        "removal_match":  null,
+        "negated_removal_match":  null,
+        "negated_removal_selected":  false
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.601775+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.parse_input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "operation":  "create",
+        "partial":  true,
+        "text":  "Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 2 giờ chiều.",
+        "temporal_projection":  "Tạo lịch học tiếng Anh ngày mai từ 1 giờ chiều đến 2 giờ chiều.",
+        "naming_spans":  null
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.602696+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.parse_result",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "operation":  "create",
+        "reason_code":  "parsed",
+        "fields":  {
+                       "title":  "học tiếng Anh",
+                       "starts_at":  "2026-12-12T13:00:00+07:00",
+                       "ends_at":  "2026-12-12T14:00:00+07:00",
+                       "timezone":  "Asia/Ho_Chi_Minh",
+                       "date":  "2026-12-12"
+                   }
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:22.877158+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "calendar.conflict",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "has_conflict":  false,
+        "conflicts":  [
+
+                      ],
+        "conflict_version":  "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "total_occurrences":  1,
+        "conflicting_occurrences":  0
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:23.125630+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.draft_after",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "state":  "WAITING_CONFIRMATION",
+        "fields":  {
+                       "operation":  "create",
+                       "state":  "WAITING_CONFIRMATION",
+                       "title":  "học tiếng Anh",
+                       "date":  "2026-12-12",
+                       "starts_at":  "2026-12-12T13:00:00+07:00",
+                       "ends_at":  "2026-12-12T14:00:00+07:00",
+                       "timezone":  "Asia/Ho_Chi_Minh"
+                   },
+        "missing":  [
+
+                    ],
+        "outcome":  "END"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:23.127470+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.post_stt_handler",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "handler":  "calendar_workflow",
+        "response":  "Lịch học tiếng Anh, ngày mai, từ 13 giờ đến 14 giờ. Bạn xác nhận lưu chứ?"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:23.153422+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CP04.pre_tts_response",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "text":  "Lịch học tiếng Anh, ngày mai, từ 13 giờ đến 14 giờ. Bạn xác nhận lưu chứ?"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:23.154116+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "piper.input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "text":  "Lịch học tiếng Anh, ngày mai, từ 13 giờ đến 14 giờ. Bạn xác nhận lưu chứ?",
+        "source_sample_rate":  22050,
+        "target_sample_rate":  16000,
+        "frame_duration_ms":  60
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:23.733800+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_received",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "accepted":  true,
+        "matching_generation":  true,
+        "ack_state":  "ready",
+        "audio_frames":  0
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:28.012697+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.stop",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "generation":  "43fe787f54534918814f09e3cbe63753",
+        "audio_frames":  72,
+        "frame_ms":  60,
+        "frame_timing":  {
+                             "intervals":  71,
+                             "min_gap_ms":  31.427399999301997,
+                             "max_gap_ms":  93.4159999997064,
+                             "mean_gap_ms":  60.20168732395408
+                         },
+        "last_frame_at":  10085.812379499965
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:28.822921+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_received",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "accepted":  true,
+        "matching_generation":  true,
+        "ack_state":  "unknown",
+        "audio_frames":  72
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:29.842182+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_received",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "accepted":  true,
+        "matching_generation":  true,
+        "ack_state":  "unknown",
+        "audio_frames":  72
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:29.843586+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_received",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "accepted":  true,
+        "matching_generation":  true,
+        "ack_state":  "complete",
+        "audio_frames":  72
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:29.844287+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_wait_end",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "a7eb5a3d0da50aa6",
+        "semantic_request_ref":  null,
+        "generation":  "43fe787f54534918814f09e3cbe63753",
+        "received":  true,
+        "aborted":  false,
+        "elapsed_ms":  1830.0584999997227,
+        "deadline":  10089.6617223,
+        "audio_frames":  72,
+        "played_chunks":  72
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:35.375931+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "stt.input_start",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:35.384457+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "stt.pcm",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "file":  "turn-26d034865bd4e0ab-b4c0fabefcb8f152.wav",
+        "sample_rate":  16000,
+        "channels":  1,
+        "samples":  48000
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:35.691361+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CP02.stt_final",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "text":  "Sẵn nhạc!"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:35.694134+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.post_stt_input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "text":  "Sẵn nhạc!"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:35.695725+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "confirmation.direct",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "normalized":  "san nhac",
+        "decision":  "OTHER",
+        "scope":  null,
+        "operation":  "calendar.create"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:36.745040+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "native.call",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "tool":  "pending_response",
+        "arguments":  {
+                          "kind":  "confirm",
+                          "title":  "học tiếng Anh"
+                      },
+        "transcript":  "Sẵn nhạc!",
+        "tool_choice":  "required"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:36.747256+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "native.validation",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "tool":  "pending_response",
+        "arguments":  {
+                          "kind":  "confirm",
+                          "title":  "học tiếng Anh"
+                      },
+        "status":  "accepted",
+        "decision":  "clarify",
+        "domain":  "calendar"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:36.748369+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "native.pending_result",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "domain":  "calendar",
+        "decision":  "clarify",
+        "response":  "Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:36.750762+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CP04.pre_tts_response",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "text":  "Bản nháp vẫn được giữ."
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:36.751341+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "piper.input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "text":  "Bản nháp vẫn được giữ.",
+        "source_sample_rate":  22050,
+        "target_sample_rate":  16000,
+        "frame_duration_ms":  60
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:38.009015+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_received",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "accepted":  true,
+        "matching_generation":  true,
+        "ack_state":  "ready",
+        "audio_frames":  0
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:38.804649+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CP04.pre_tts_response",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "text":  "Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:38.805369+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "piper.input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "text":  "Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?",
+        "source_sample_rate":  22050,
+        "target_sample_rate":  16000,
+        "frame_duration_ms":  60
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:41.502899+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.stop",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "generation":  "ecb81b9a0b0e4a90ad333be804565e7a",
+        "audio_frames":  59,
+        "frame_ms":  60,
+        "frame_timing":  {
+                             "intervals":  58,
+                             "min_gap_ms":  42.74729999997362,
+                             "max_gap_ms":  78.1699999988632,
+                             "mean_gap_ms":  60.17248620687967
+                         },
+        "last_frame_at":  10099.30729429997
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:45.234592+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_received",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "accepted":  true,
+        "matching_generation":  true,
+        "ack_state":  "failed",
+        "audio_frames":  54
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:45.236915+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_wait_end",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "generation":  "ecb81b9a0b0e4a90ad333be804565e7a",
+        "received":  false,
+        "aborted":  true,
+        "elapsed_ms":  3732.433499999388,
+        "deadline":  10104.861782200001,
+        "audio_frames":  59,
+        "played_chunks":  0
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:45.237681+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.stop",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "b4c0fabefcb8f152",
+        "semantic_request_ref":  null,
+        "generation":  "ecb81b9a0b0e4a90ad333be804565e7a",
+        "status":  "aborted",
+        "audio_frames":  59,
+        "frame_timing":  {
+                             "intervals":  58,
+                             "min_gap_ms":  42.74729999997362,
+                             "max_gap_ms":  78.1699999988632,
+                             "mean_gap_ms":  60.17248620687967
+                         }
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:52.206253+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "stt.input_start",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:52.215383+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "stt.pcm",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "file":  "turn-26d034865bd4e0ab-f9651679e5ac0890.wav",
+        "sample_rate":  16000,
+        "channels":  1,
+        "samples":  56640
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:52.539531+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CP02.stt_final",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "text":  "Sạc nhau!"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:52.542644+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.post_stt_input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "text":  "Sạc nhau!"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:52.543759+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "confirmation.direct",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "normalized":  "sac nhau",
+        "decision":  "OTHER",
+        "scope":  null,
+        "operation":  "calendar.create"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:53.383663+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "native.call",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "tool":  "pending_response",
+        "arguments":  {
+                          "kind":  "reject"
+                      },
+        "transcript":  "Sạc nhau!",
+        "tool_choice":  "required"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:53.385523+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "native.validation",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "tool":  "pending_response",
+        "arguments":  {
+                          "kind":  "reject"
+                      },
+        "status":  "accepted",
+        "decision":  "reject",
+        "domain":  "calendar"
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:53.386145+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CREATE.post_stt_handler",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "handler":  "pending_stop",
+        "response":  "Đã hủy bản nháp. Dữ liệu đã lưu được giữ nguyên."
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:53.386671+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "native.pending_result",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "domain":  "calendar",
+        "decision":  "reject",
+        "response":  "Đã hủy bản nháp. Dữ liệu đã lưu được giữ nguyên."
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:53.389734+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CP04.pre_tts_response",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "text":  "Đã hủy bản nháp."
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:53.390630+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "piper.input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "text":  "Đã hủy bản nháp.",
+        "source_sample_rate":  22050,
+        "target_sample_rate":  16000,
+        "frame_duration_ms":  60
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:54.382057+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_received",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "accepted":  true,
+        "matching_generation":  true,
+        "ack_state":  "ready",
+        "audio_frames":  0
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:54.995732+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "CP04.pre_tts_response",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "text":  "Dữ liệu đã lưu được giữ nguyên."
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:54.996493+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "piper.input",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "text":  "Dữ liệu đã lưu được giữ nguyên.",
+        "source_sample_rate":  22050,
+        "target_sample_rate":  16000,
+        "frame_duration_ms":  60
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:56.668507+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.stop",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "generation":  "75915551af124b718e3ed52779bf5a4c",
+        "audio_frames":  39,
+        "frame_ms":  60,
+        "frame_timing":  {
+                             "intervals":  38,
+                             "min_gap_ms":  46.310399999129004,
+                             "max_gap_ms":  63.742700000148034,
+                             "mean_gap_ms":  60.05962368420258
+                         },
+        "last_frame_at":  10114.48038129998
+    },
+    {
+        "timestamp":  "2026-12-11T15:00:59.508331+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_received",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "accepted":  true,
+        "matching_generation":  true,
+        "ack_state":  "unknown",
+        "audio_frames":  39
+    },
+    {
+        "timestamp":  "2026-12-11T15:01:00.537918+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_received",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "accepted":  true,
+        "matching_generation":  true,
+        "ack_state":  "unknown",
+        "audio_frames":  39
+    },
+    {
+        "timestamp":  "2026-12-11T15:01:00.539382+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_received",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "accepted":  true,
+        "matching_generation":  true,
+        "ack_state":  "complete",
+        "audio_frames":  39
+    },
+    {
+        "timestamp":  "2026-12-11T15:01:00.540113+00:00",
+        "event":  "pa01.delete.diagnostic",
+        "stage":  "playback.ack_wait_end",
+        "session_ref":  "26d034865bd4e0ab",
+        "turn_ref":  "f9651679e5ac0890",
+        "semantic_request_ref":  null,
+        "generation":  "75915551af124b718e3ed52779bf5a4c",
+        "received":  true,
+        "aborted":  false,
+        "elapsed_ms":  3870.147999999972,
+        "deadline":  10120.3575308,
+        "audio_frames":  39,
+        "played_chunks":  39
+    }
+]

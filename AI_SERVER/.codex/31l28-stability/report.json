@@ -1,0 +1,559 @@
+{
+  "milestone": "31L.28",
+  "branch": "tichhopv9",
+  "head": "32e0f084",
+  "status": "IMPLEMENTED_TARGETED_VERIFIED_NOT_DEPLOYED_NOT_DEVICE_E2E",
+  "acceptance": [
+    {
+      "case": "No hard 20-turn draft stop",
+      "status": "PASS_TEST",
+      "evidence": "105 explain turns preserve revision; cancellation afterward"
+    },
+    {
+      "case": "Continuous Gemma conversation",
+      "status": "PASS_GEMMA_RUNTIME",
+      "evidence": "105 real requests, existing Provider/LLMRunner/Registry, 16-turn sliding history, 23 tools; RAM adapters, no Backend writes"
+    },
+    {
+      "case": "Idle beyond 45s",
+      "status": "PASS_TEST",
+      "evidence": "Clock-injected ASGI timeout; same authenticated socket accepts heartbeat"
+    },
+    {
+      "case": "Transient heartbeat/config failures",
+      "status": "PASS_TEST",
+      "evidence": "Network/timeout/429/503 and explicitly transient409; heartbeat false then recovery; failed config refresh admits no new turn"
+    },
+    {
+      "case": "Slow heartbeat does not block receive loop",
+      "status": "PASS_TEST",
+      "evidence": "Blocked Backend heartbeat and concurrent listen admission; one in-flight heartbeat per socket"
+    },
+    {
+      "case": "Natural draft cancellation",
+      "status": "PASS_GEMMA_RUNTIME",
+      "evidence": "2 real pending_response calls, including 210 input history messages; local draft cleared, no mutation"
+    },
+    {
+      "case": "Natural draft edit/readback",
+      "status": "PASS_GEMMA_RUNTIME",
+      "evidence": "2 real pending_response calls; revised proposal or existing proposal returned, no user confirmation simulated"
+    },
+    {
+      "case": "Context overflow retains valid pending",
+      "status": "PASS_TEST_AND_GEMMA_RUNTIME",
+      "evidence": "Whole old turns trimmed; runtime tokenizer fallback only after overestimate; edit input5677/read5676 real prompt tokens, fixed8192 budget and768 output reserve"
+    },
+    {
+      "case": "Switch function after cancel",
+      "status": "PASS_TEST",
+      "evidence": "General Chat admission after cancel sees no old pending; cross-domain real Gemma switch not separately executed"
+    },
+    {
+      "case": "Reconnect cannot resurrect cancellation",
+      "status": "PASS_TEST",
+      "evidence": "Disconnect + new authenticated session key sees no draft; production credentials/proofs not migrated"
+    },
+    {
+      "case": "Firmware heartbeat in all active states",
+      "status": "PASS_COMPILE_ONLY",
+      "evidence": "application.cc compiled with existing ESP-IDF compiler and build configuration; not linked/full firmware build or flashed"
+    },
+    {
+      "case": "Physical Xiaozhi reconnect/24h soak",
+      "status": "NOT_TESTED",
+      "evidence": "No reset/flash/device business testing or real Backend/MySQL writes in this milestone"
+    },
+    {
+      "case": "Legacy text-only safety gaps",
+      "status": "XFAIL_UNRESOLVED",
+      "evidence": "Existing 3 strict xfails retained and rechecked"
+    }
+  ],
+  "runtime": {
+    "listeners_3000_8001_8002_8081": "not listening at final check",
+    "deployed": false,
+    "launch_attempt": "run.bat _llama reported missing llama-server.exe; no launcher/config changes made",
+    "firmware_flashed": false
+  },
+  "latency": {
+    "long_chat_median_ms": 569.7983000000022,
+    "long_chat_p95_ms": 674.7110000000021,
+    "pending_cases": [
+      {
+        "case": "cancel",
+        "total_ms": 543.8646000000062,
+        "usage": "Usage(input_tokens=5610, output_tokens=15, total_tokens=5625)"
+      },
+      {
+        "case": "cancel_full_context",
+        "total_ms": 780.7066999999961,
+        "usage": "Usage(input_tokens=5613, output_tokens=35, total_tokens=5648)"
+      },
+      {
+        "case": "edit",
+        "total_ms": 1713.459299999954,
+        "usage": "Usage(input_tokens=5677, output_tokens=56, total_tokens=5733)"
+      },
+      {
+        "case": "read_proposal",
+        "total_ms": 561.7323999999826,
+        "usage": "Usage(input_tokens=5676, output_tokens=15, total_tokens=5691)"
+      }
+    ],
+    "scope": "Model/Runner/terminal workflow time, simulated device; not audio/STT/TTS or physical round trip",
+    "before_after": "Before: exact edit case rejected by context preflight; after: real Gemma completed. Comparable before/after end-to-end latency not measured. Normal under-budget requests do not make tokenizer calls."
+  },
+  "limits_preserved": [
+    "AI context8192",
+    "llama context16384",
+    "same model/Conversation Profile/tool catalog/output budgets",
+    "task deadlines and authorization/expiry/revision guards",
+    "sliding voice history16turns/16000chars"
+  ],
+  "remaining_limits": [
+    "No hardware24h acceptance or production deployment",
+    "Backend proof records are not remotely revoked on local cancellation; expire under existing TTL and are no longer reachable through canceled AI workflow",
+    "Real cross-domain switch and real network-loss recovery not separately accepted",
+    "Existing 3 text-only safety xfails remain"
+  ],
+  "new_engine": false,
+  "db_mutation": false,
+  "schema_change": false,
+  "source_changes": [
+    {
+      "file": "AI_SERVER/app/api/lan_robot.py",
+      "category": "production",
+      "added": 42,
+      "deleted": 15,
+      "changed_lines": [
+        [
+          89,
+          89
+        ],
+        [
+          212,
+          223
+        ],
+        [
+          225,
+          228
+        ],
+        [
+          239,
+          241
+        ],
+        [
+          243,
+          243
+        ],
+        [
+          281,
+          283
+        ],
+        [
+          297,
+          312
+        ],
+        [
+          402,
+          404
+        ]
+      ],
+      "functions": [
+        {
+          "function": "robot",
+          "line": 62
+        },
+        {
+          "function": "record_heartbeat",
+          "line": 212
+        }
+      ],
+      "sha256": "e1239ef453ae7b3eb77865417e33ade153e10a8a0d2d261c2236220def22d906"
+    },
+    {
+      "file": "AI_SERVER/app/clients/backend.py",
+      "category": "production",
+      "added": 9,
+      "deleted": 1,
+      "changed_lines": [
+        [
+          40,
+          47
+        ],
+        [
+          139,
+          139
+        ]
+      ],
+      "functions": [
+        {
+          "function": "transient",
+          "line": 42
+        },
+        {
+          "function": "_post",
+          "line": 116
+        },
+        {
+          "function": "exchange",
+          "line": 123
+        }
+      ],
+      "sha256": "093abb37dc2f598197c6a3be69b83f91eabd1e3233a7d8af64789820507787bd"
+    },
+    {
+      "file": "AI_SERVER/app/clients/local/llama.py",
+      "category": "production",
+      "added": 32,
+      "deleted": 1,
+      "changed_lines": [
+        [
+          186,
+          217
+        ]
+      ],
+      "functions": [
+        {
+          "function": "stream",
+          "line": 117
+        }
+      ],
+      "sha256": "7b445ab60d50189cfb4bf758d67e2350ed9aa0d1a3b9631c9c3028c13ce7884d"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/dialogue.py",
+      "category": "production",
+      "added": 0,
+      "deleted": 3,
+      "changed_lines": [
+        [
+          584,
+          584
+        ]
+      ],
+      "functions": [
+        {
+          "function": "turn",
+          "line": 571
+        }
+      ],
+      "sha256": "deffbfe1069c84d0fa778ee61bfa5392dbd7c070a7a8248b63128a74efefec2b"
+    },
+    {
+      "file": "AI_SERVER/app/services/calendar_voice.py",
+      "category": "production",
+      "added": 17,
+      "deleted": 3,
+      "changed_lines": [
+        [
+          2771,
+          2772
+        ],
+        [
+          3329,
+          3336
+        ],
+        [
+          3338,
+          3338
+        ],
+        [
+          4157,
+          4162
+        ]
+      ],
+      "functions": [
+        {
+          "function": "continue_task_creation",
+          "line": 2684
+        },
+        {
+          "function": "stop_draft",
+          "line": 3320
+        },
+        {
+          "function": "_handle",
+          "line": 3921
+        }
+      ],
+      "sha256": "544411feada5bdd36cd969b3d585a6ffa43240f04513326327d754effef09099"
+    },
+    {
+      "file": "AI_SERVER/app/services/device_auth.py",
+      "category": "production",
+      "added": 6,
+      "deleted": 4,
+      "changed_lines": [
+        [
+          65,
+          67
+        ],
+        [
+          115,
+          117
+        ]
+      ],
+      "functions": [
+        {
+          "function": "resolve",
+          "line": 55
+        },
+        {
+          "function": "heartbeat_received",
+          "line": 97
+        }
+      ],
+      "sha256": "2ae322345e3dac42d6bcab31e04d10e23ce41eec3a589df0f7670a18f852876e"
+    },
+    {
+      "file": "AI_SERVER/app/services/live_local.py",
+      "category": "production",
+      "added": 17,
+      "deleted": 6,
+      "changed_lines": [
+        [
+          1230,
+          1240
+        ],
+        [
+          1267,
+          1272
+        ]
+      ],
+      "functions": [
+        {
+          "function": "handle_local_voice_transcript",
+          "line": 171
+        },
+        {
+          "function": "apply_native_pending",
+          "line": 1252
+        }
+      ],
+      "sha256": "6dcc1d8b99b1858097f0bc5e49b966857d0ca939e5dfa6b9cc1dbc3f54b9d1c8"
+    },
+    {
+      "file": "AI_SERVER/tests/test_exact_context_31l28.py",
+      "category": "test",
+      "added": 43,
+      "deleted": 0,
+      "changed_lines": [
+        [
+          1,
+          43
+        ]
+      ],
+      "functions": [
+        {
+          "function": "test_exact_token_check_preserves_catalog_pending_and_fixed_budget",
+          "line": 12
+        },
+        {
+          "function": "response",
+          "line": 14
+        },
+        {
+          "function": "run",
+          "line": 27
+        }
+      ],
+      "sha256": "ea39ab34bc4190011c1a04e595868af8acaedb06356076a5e053dfb8e60eba04"
+    },
+    {
+      "file": "AI_SERVER/tests/test_lan_bootstrap.py",
+      "category": "test",
+      "added": 6,
+      "deleted": 3,
+      "changed_lines": [
+        [
+          306,
+          306
+        ],
+        [
+          313,
+          317
+        ]
+      ],
+      "functions": [
+        {
+          "function": "test_quiet_authenticated_peer_stays_connected_and_disconnect_releases_capacity",
+          "line": 306
+        }
+      ],
+      "sha256": "fb12aaaf1aae6abe5a05d5f41c24271ac942e833221c29331bbd41695b35f0a5"
+    },
+    {
+      "file": "AI_SERVER/tests/test_pa_dialogue.py",
+      "category": "test",
+      "added": 4,
+      "deleted": 4,
+      "changed_lines": [
+        [
+          241,
+          241
+        ],
+        [
+          248,
+          250
+        ]
+      ],
+      "functions": [
+        {
+          "function": "test_relative_dates_remain_anchored_and_resource_budget_is_enforced",
+          "line": 239
+        },
+        {
+          "function": "run",
+          "line": 240
+        }
+      ],
+      "sha256": "9a6d1bc6ff8dea180666b38cab8b3e18f4d457f5bc1825e0e2105dcc5a038b4a"
+    },
+    {
+      "file": "AI_SERVER/tests/test_stability_31l28.py",
+      "category": "test",
+      "added": 173,
+      "deleted": 0,
+      "changed_lines": [
+        [
+          1,
+          173
+        ]
+      ],
+      "functions": [
+        {
+          "function": "test_transient_heartbeat_keeps_same_socket_then_recovers",
+          "line": 22
+        },
+        {
+          "function": "test_idle_over_45_seconds_processing_does_not_close_valid_socket",
+          "line": 35
+        },
+        {
+          "function": "test_natural_cancel_collecting_draft_clears_state_without_business_mutation",
+          "line": 56
+        },
+        {
+          "function": "test_cancelled_chain_and_clarification_cannot_resurrect_draft",
+          "line": 80
+        },
+        {
+          "function": "test_draft_over_100_turns_keeps_revision_and_can_cancel",
+          "line": 98
+        },
+        {
+          "function": "test_transient_config_refresh_rejects_only_turn_not_authenticated_session",
+          "line": 113
+        },
+        {
+          "function": "test_slow_heartbeat_does_not_block_turn_admission",
+          "line": 129
+        },
+        {
+          "function": "test_cancelled_draft_does_not_return_after_disconnect_or_new_session",
+          "line": 151
+        },
+        {
+          "function": "test_cancel_cannot_discard_inflight_or_uncertain_execution",
+          "line": 166
+        },
+        {
+          "function": "wait",
+          "line": 40
+        },
+        {
+          "function": "run",
+          "line": 57
+        },
+        {
+          "function": "run",
+          "line": 81
+        },
+        {
+          "function": "run",
+          "line": 100
+        },
+        {
+          "function": "slow",
+          "line": 134
+        },
+        {
+          "function": "run",
+          "line": 152
+        },
+        {
+          "function": "run",
+          "line": 167
+        }
+      ],
+      "sha256": "230e315799c5775b573d14b44578a7b21a1e779593871c0787b3743ba8d06d52"
+    },
+    {
+      "file": "xiaozhi-esp32/main/application.cc",
+      "category": "production",
+      "added": 2,
+      "deleted": 3,
+      "changed_lines": [
+        [
+          378,
+          378
+        ],
+        [
+          381,
+          381
+        ]
+      ],
+      "functions": [],
+      "sha256": "ab9927cdf40a90a074a75b11c79becb6c2f7645a1b1f5ac925c8cc1083a3d31c"
+    }
+  ],
+  "test_runs": {
+    "final": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "99",
+      "time": "22.704",
+      "timestamp": "2026-12-11T01:03:49.098891+07:00",
+      "hostname": "DESKTOP-M27LEUA"
+    },
+    "task": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "7",
+      "time": "0.308",
+      "timestamp": "2026-12-11T01:09:23.149619+07:00",
+      "hostname": "DESKTOP-M27LEUA"
+    },
+    "safety": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "3",
+      "tests": "7",
+      "time": "1.172",
+      "timestamp": "2026-12-11T01:05:14.573437+07:00",
+      "hostname": "DESKTOP-M27LEUA"
+    },
+    "last": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "23",
+      "time": "17.961",
+      "timestamp": "2026-12-11T01:10:03.877024+07:00",
+      "hostname": "DESKTOP-M27LEUA"
+    }
+  },
+  "distinct_targeted_cases": {
+    "PASS": 114,
+    "FAIL": 0,
+    "XFAIL": 3
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "scope": "FRESH_OFFLINE_REAL_PIPER_AND_OPUS_REFERENCE_NOT_ORIGINAL_DEVICE_TURN",
+  "model": "vi_VN-vais1000-medium",
+  "text": "Bạn hãy xác nhận hoặc hủy yêu cầu đang chờ trước.",
+  "piper_rate": 22050,
+  "transport_rate": 16000,
+  "source": {
+    "samples": 52736,
+    "rms": 6194.88,
+    "peak": 32767,
+    "fullscale_pct": 0.0019
+  },
+  "opus_decoded": {
+    "samples": 38400,
+    "rms": 6057.06,
+    "peak": 32017,
+    "fullscale_pct": 0.0
+  },
+  "device_playback": false,
+  "business_mutation": false
+}

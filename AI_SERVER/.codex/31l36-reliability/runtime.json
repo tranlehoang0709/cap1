@@ -1,0 +1,63 @@
+{
+  "ai_pid": 23504,
+  "admission": {
+    "timestamp": "2026-12-11T20:59:16.411958+00:00",
+    "level": "INFO",
+    "event": "robot.reminder.admission",
+    "message": "Evaluated reminder consumer for an authenticated robot session",
+    "notify_origin_valid": true,
+    "status": "enabled",
+    "provider": "local",
+    "session_ref": "ff868710edb44eff",
+    "notify_capable": true,
+    "device_ref": "4e07408562bedb8b",
+    "reason_code": "ready"
+  },
+  "heartbeat": {
+    "timestamp": "2026-12-11T20:59:48.227516+00:00",
+    "level": "INFO",
+    "event": "robot.heartbeat.result",
+    "message": "Backend heartbeat result",
+    "status": "accepted",
+    "session_ref": "ff868710edb44eff"
+  },
+  "other_listeners_unchanged": true,
+  "sources": [
+    {
+      "file": "AI_SERVER/app/services/backend_execution.py",
+      "added": 4,
+      "deleted": 1,
+      "sha256": "badc13690a5965f759c055c5d0a8ba0cc9188731ab531415da8eeb75695245e7"
+    },
+    {
+      "file": "AI_SERVER/app/services/llm.py",
+      "added": 14,
+      "deleted": 0,
+      "sha256": "7bc3616790f82705ff31b616dad3d64bfd261a37193682316abb795e474d28ee"
+    },
+    {
+      "file": "AI_SERVER/app/services/reminder_voice.py",
+      "added": 39,
+      "deleted": 2,
+      "sha256": "e484c4ccd06c681aa1c9a54663c58c284f5045b30efb5e0e3edbf87de23aeb4d"
+    },
+    {
+      "file": "AI_SERVER/app/services/calendar_voice.py",
+      "added": 11,
+      "deleted": 6,
+      "sha256": "6c124ed483e275aeda3035b71e2c94ce5b9ba0d243c76b584e30a2e8a6f62a71"
+    },
+    {
+      "file": "AI_SERVER/app/services/live_local.py",
+      "added": 42,
+      "deleted": 1,
+      "sha256": "9713ff090c3ab0a114112b51fc5d281ec23ac13d5f814b66ab13e29438e08b5d"
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+      "added": 52,
+      "deleted": 1,
+      "sha256": "b3905772a1d03ccce85cd1361582bca802c09234255dc93a67b9277f992e9958"
+    }
+  ]
+}

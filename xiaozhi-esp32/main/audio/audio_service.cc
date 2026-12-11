@@ -223,6 +223,9 @@ bool AudioService::ReadAudioData(std::vector<int16_t>& data, int sample_rate, in
     debug_statistics_.input_count++;
 
 #if CONFIG_USE_AUDIO_DEBUGGER
+#if CONFIG_AIVA_DEV_VOICE
+    if (!IsAudioProcessorRunning()) return true;  // Capture only an explicitly activated microphone.
+#endif
     // 音频调试：发送原始音频数据
     if (audio_debugger_ == nullptr) {
         audio_debugger_ = std::make_unique<AudioDebugger>();
@@ -337,11 +340,17 @@ void AudioService::AudioOutputTask() {
             callbacks_.on_playback_progress(task->playback_id, task->media_position_ms);
         }
 
+        const auto write_started = esp_timer_get_time();
+        int64_t write_elapsed = 0;
         if (task->playback_id >= 0x80000000 && callbacks_.on_playback_output) {
             bool success = codec_->OutputDataChecked(task->pcm);
+            write_elapsed = esp_timer_get_time() - write_started;
+            if (!success) ESP_LOGE(TAG, "AudioOutput write_failed playback_id=%lu samples=%u elapsed_us=%lld",
+                (unsigned long)task->playback_id, (unsigned)task->pcm.size(), (long long)write_elapsed);
             callbacks_.on_playback_output(task->playback_id, success);
         } else {
             codec_->OutputData(task->pcm);
+            write_elapsed = esp_timer_get_time() - write_started;
         }
 
         /* Update the last output time */
@@ -350,6 +359,7 @@ void AudioService::AudioOutputTask() {
 
         bool notify_drained = false;
         lock.lock();
+        debug_statistics_.output_write_max_us = std::max(debug_statistics_.output_write_max_us, write_elapsed);
 #if CONFIG_USE_SERVER_AEC
         /* Record the timestamp for server AEC */
         if (task->timestamp > 0) {
@@ -483,6 +493,7 @@ void AudioService::OpusCodecTask() {
                              * audio is useless to the server, so drop the oldest packet. */
                             if (audio_send_queue_.size() >= MAX_SEND_PACKETS_IN_QUEUE) {
                                 audio_send_queue_.pop_front();
+                                ++debug_statistics_.send_drop_count;
                             }
                             audio_send_queue_.push_back(std::move(packet));
                         }
@@ -599,6 +610,7 @@ bool AudioService::PushPacketToDecodeQueue(std::unique_ptr<AudioStreamPacket> pa
                        audio_decode_queue_.size() < MAX_DECODE_PACKETS_IN_QUEUE;
             });
         } else {
+            ++debug_statistics_.decode_reject_count;
             return false;
         }
     }
@@ -607,8 +619,25 @@ bool AudioService::PushPacketToDecodeQueue(std::unique_ptr<AudioStreamPacket> pa
     }
     playback_drained_notified_ = false;
     audio_decode_queue_.push_back(std::move(packet));
+    debug_statistics_.decode_queue_peak = std::max(debug_statistics_.decode_queue_peak, static_cast<uint32_t>(audio_decode_queue_.size()));
     audio_queue_cv_.notify_all();
     return true;
+}
+
+void AudioService::LogAudioDiagnostics() {
+    DebugStatistics snapshot;
+    {
+        std::lock_guard<std::mutex> lock(audio_queue_mutex_);
+        snapshot.encode_drop_count = debug_statistics_.encode_drop_count;
+        snapshot.send_drop_count = debug_statistics_.send_drop_count;
+        snapshot.decode_reject_count = debug_statistics_.decode_reject_count;
+        snapshot.decode_queue_peak = debug_statistics_.decode_queue_peak;
+        snapshot.output_write_max_us = debug_statistics_.output_write_max_us;
+    }
+    ESP_LOGI(TAG, "AudioDiagnostics cumulative encode_drop=%lu send_drop=%lu decode_reject=%lu decode_peak=%lu output_write_max_us=%lld",
+             (unsigned long)snapshot.encode_drop_count, (unsigned long)snapshot.send_drop_count,
+             (unsigned long)snapshot.decode_reject_count, (unsigned long)snapshot.decode_queue_peak,
+             (long long)snapshot.output_write_max_us);
 }
 
 std::unique_ptr<AudioStreamPacket> AudioService::PopPacketFromSendQueue() {
@@ -693,11 +722,20 @@ void AudioService::EnableVoiceProcessing(bool enable) {
     ESP_LOGD(TAG, "%s voice processing", enable ? "Enabling" : "Disabling");
 
     if (enable) {
+#if CONFIG_AIVA_LAN_BOOTSTRAP
+        // The admission ACK may re-enable an already recording prebuffer.
+        // Reset/warmup here would interrupt that same microphone utterance.
+        if (IsAudioProcessorRunning()) return;
+#endif
         if (!InitializeAudioEngine()) {
             return;
         }
         ResetDecoder();
+#if CONFIG_AIVA_LAN_BOOTSTRAP
+        audio_input_need_warmup_ = !codec_->input_enabled();
+#else
         audio_input_need_warmup_ = true;
+#endif
         {
             std::lock_guard<std::mutex> lock(input_resampler_mutex_);
             if (input_resampler_ != nullptr) {

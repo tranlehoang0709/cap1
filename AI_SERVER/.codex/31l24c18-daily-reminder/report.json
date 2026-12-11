@@ -1,0 +1,27 @@
+{
+  "status": "PASS_TEST_AND_CLOCK_MYSQL_INTEGRATION; NOT_REAL_DEVICE_DELIVERY",
+  "policy": "22:30 notification only; no confirmation pending or required dialogue. User independently updates via existing task workflow/Website before23. At23 unresolved becomes not_completed. Event expiry never marks completed.",
+  "targeted_tests": 21,
+  "clock_cases": 5,
+  "mixed_result": {
+    "completed_sessions": 1,
+    "not_completed_sessions": 2,
+    "total_sessions": 3,
+    "progress_percent": 33,
+    "missed_ratio": 0.6666666666666666,
+    "duplicate_completion_unchanged": true,
+    "three_miss_alert": false
+  },
+  "notification_dedup": true,
+  "all_clock_writes_rolled_back": true,
+  "live_deadline_test": "STOPPED; runner45621 terminated without consent or task commit. Old pending left to existing expiry, never reused.",
+  "production_diff": {
+    "added": 1,
+    "deleted": 2
+  },
+  "build": "PASS",
+  "global_daily_flag_enabled": false,
+  "schema_changes": 0,
+  "three_safety_xfail": "Unchanged; no global free-text safety claim",
+  "limits": "WEB/VOICE claim verified using real repository in rollback test. Browser rendering, real device audio and user spoken receipt not exercised in this run."
+}

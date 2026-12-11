@@ -1,0 +1,13 @@
+{
+  "authenticated": true,
+  "owner": "2",
+  "device": "3",
+  "session": "48357aff7bfa4ab58cb9106f500836f6",
+  "provider": "LOCAL",
+  "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+  "proof_source": "current device NVS / approved read-only",
+  "credential_changed": false,
+  "credential_issued": false,
+  "mutation": false,
+  "planning_delegation": true
+}

@@ -1,0 +1,51 @@
+{
+  "level": "REAL_GEMMA_SELECTION_AND_VALIDATION_ONLY; no business execution",
+  "cases": [
+    {
+      "id": "reminder-series",
+      "text": "Tôi muốn đặt nhắc trước 30 phút cho cả 5 buổi.",
+      "pending": null,
+      "calls": [
+        {
+          "name": "pending_response",
+          "arguments": {
+            "evidence": "Tôi muốn đặt nhắc trước 30 phút cho cả 5 buổi.",
+            "kind": "correct",
+            "reminder_offset_minutes": 30
+          },
+          "before": {
+            "validation_error": "ValidationError",
+            "reason": "1 validation error for Arguments\nreminder_offset_minutes\n  Extra inputs are not permitted [type=extra_forbidden, input_value=30, input_type=int]\n    For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden"
+          },
+          "after": {
+            "decision": "correct"
+          }
+        }
+      ],
+      "occurrence_count": 5,
+      "setup_proposal": "Bạn có muốn đặt nhắc trước 10 phút cho cả 5 buổi không?",
+      "legacy_byte_estimate": 6127,
+      "reserved_token_budget": "34525",
+      "ttft_ms": 2130.354000000807,
+      "finish": "tool_calls",
+      "usage": "Usage(input_tokens=1216, output_tokens=44, total_tokens=1260)",
+      "workflow_results": [
+        {
+          "status": "workflow_pending_result",
+          "reply": "Bạn có muốn đặt nhắc trước 30 phút cho cả 5 buổi không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "http_trace": [
+        [
+          "event.query",
+          200
+        ]
+      ],
+      "prepared_offset": 30,
+      "new_proof": true,
+      "total_ms": 2905.2602000010666
+    }
+  ]
+}

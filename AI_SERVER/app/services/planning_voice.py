@@ -93,7 +93,9 @@ class PlanningVoiceFlow:
                 window=self.calendar._pa08_window(self.calendar._fold(raw),raw,default_today=False)
                 if not window:return 'Bạn muốn xem kế hoạch trong ngày hoặc khoảng thời gian nào?'
             session_attributes=('sessions','next_session','unfinished','completed')
-            result=referenced_result or await adapter.execute('plan.query',SimpleNamespace(reference=reference,
+            # Resolve the grounded display name against owned records below;
+            # Backend substring filtering cannot normalize a plan category prefix.
+            result=referenced_result or await adapter.execute('plan.query',SimpleNamespace(reference=None,
                 include_sessions=bool(window) or attr in session_attributes),tool_context,
                 operation_id='op1',request_context=context)
             if result.status!='SUCCESS':return 'Chưa truy xuất được kế hoạch từ Backend.'
@@ -103,7 +105,8 @@ class PlanningVoiceFlow:
             elif target:
                 norm_plan = lambda s: re.sub(r'^ke hoach\s+', '', self.calendar._fold(s)).strip()
                 t_norm = norm_plan(target)
-                plans = [p for p in plans if norm_plan(p.get('title', '')) == t_norm]
+                plans = [p for p in plans if norm_plan(p.get('title', '')) and
+                    (' '+norm_plan(p.get('title', ''))+' ') in (' '+t_norm+' ')]
             status=metadata.get('status')
             if status:plans=[p for p in plans if p.get('status')==status]
             else:plans=[p for p in plans if p.get('status')!='cancelled']
@@ -167,7 +170,7 @@ class PlanningVoiceFlow:
                         'consider_conflicts':'conflict_evidence'}[k] in patch})
             updated=await self.engine.propose(incoming,schedule,request_context=context,
                 expected_revision=current.revision if current else None)
-            return format_draft(updated,max_slots=5)
+            return format_draft(updated,max_slots=0)
         if not self.calendar or not adapter.supports('planning.commit'):
             return 'Phiên này chưa có quyền thay đổi kế hoạch.'
         entities=operation.entities
@@ -362,8 +365,8 @@ class PlanningVoiceFlow:
                     expected_revision=draft.revision if draft else None)
                 if reminder_offset is not None:
                     self.engine.set_reminder_offset(updated.revision, reminder_offset)
-                    return format_draft(updated,max_slots=3) + f' Nhắc trước mỗi buổi {reminder_offset} phút, với xác nhận riêng sau khi lưu.'
-                return format_draft(updated,max_slots=3)
+                    return format_draft(updated,max_slots=0) + f' Nhắc trước mỗi buổi {reminder_offset} phút, với xác nhận riêng sau khi lưu.'
+                return format_draft(updated,max_slots=0)
             decision = native_decision or planning_control(text)
             accepts_conflict = bool(draft.conflict_proposal and planning_conflict_consent(text))
             if decision == ConfirmationKind.CONFIRM and draft.conflict_proposal and not accepts_conflict:
@@ -399,7 +402,7 @@ class PlanningVoiceFlow:
             else:
                 updated = await self.engine.revise_plan_from_text(
                     draft.revision, text, reference_time=now, request_context=context)
-            return format_draft(updated,max_slots=3)
+            return format_draft(updated,max_slots=0)
         except PlanningCommitError as error:
             if error.status in ('CONFLICT','INVALID','FORBIDDEN','NOT_FOUND') and getattr(context,'business_result',None):
                 context.business_result.update(status='FAILED')

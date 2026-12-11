@@ -1,0 +1,34 @@
+--- before/planning_semantic.py
++++ after/planning_semantic.py
+@@ -89,7 +89,7 @@
+                               transcript, re.IGNORECASE)):
+         return 'planning_patch_compact'
+     return 'planning_patch'
+-_NAMED_PERIOD = re.compile(r'\b(?:tuần|tháng)\s+(?:này|sau|tới)\b', re.I)
++_NAMED_PERIOD = re.compile(r'\b(?:(?:\d+|'+'|'.join(_NUMBERS)+r')\s+)?(?:tuần|tháng)\s+(?:này|sau|tới)\b', re.I)
+ _DEADLINE = re.compile(r'\btrước\s+(?P<day>' + _WEEKDAY.removesuffix(r'\b')
+                        + r'(?:\s+tuần\s+(?:này|sau|tới))?\b)', re.I)
+ _LIMIT = re.compile(r'\b(?:chỉ|trừ|tránh|đừng|không|bắt buộc|sau)\b|\b(?:từ|đến)\s+\d')
+@@ -164,6 +164,11 @@
+         result = day.isoformat()
+     if result is None and 'ngày kia' in raw:
+         result = (day + timedelta(days=2)).isoformat()
++    upcoming=re.search(r'\b(\d+|'+'|'.join(_NUMBERS)+r')\s+tuần\s+tới\b',raw)
++    if result is None and upcoming:
++        days=_number(upcoming[1])*7
++        if days<1:raise UnderstandingError('invalid_planning_period')
++        result=(day+timedelta(days=days-1 if is_end else 0)).isoformat()
+     week = re.search(r'\btuần\s+(này|sau|tới)\b', raw)
+     weekday = re.search(r'\b(thứ\s+(hai|ba|tư|năm|sáu|bảy)|chủ nhật)\b', raw)
+     if result is None and (week or weekday):
+@@ -331,6 +336,10 @@
+             span = named[0].group()
+             entities.start = entities.start or Temporal(raw=span)
+             entities.end = entities.end or Temporal(raw=span)
++            for field in ('start','end'):
++                value=getattr(entities,field)
++                if value.raw.casefold() in span.casefold():
++                    setattr(entities,field,Temporal(raw=span))
+         for field in ('start', 'end', 'deadline'):
+             value = getattr(entities, field)
+             if value:

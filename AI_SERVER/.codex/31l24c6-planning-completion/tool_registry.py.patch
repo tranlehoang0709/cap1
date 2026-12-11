@@ -1,0 +1,84 @@
+--- before/app/personal_assistant/tool_registry.py
++++ after/app/personal_assistant/tool_registry.py
+@@ -422,6 +422,25 @@
+     args=Arguments.model_validate_json(call.arguments)
+     if request.tool_choice!='required' or not any(t['function']['name']=='pending_response' for t in request.tools):
+         raise ValueError('Pending tool not offered')
++    if snapshot.get('domain')=='planning' and args.kind=='supplement' and args.planning_arguments:
++        from app.personal_assistant.planning_semantic import _CLOCK,_clock
++        raw=request.transcript.strip().rstrip('.!?')
++        pa=args.planning_arguments
++        details=pa.get('planning',pa)
++        if isinstance(details,dict) and _CLOCK.fullmatch(raw):
++            missing=snapshot.get('missing',())
++            targets=[field for field in ('wake','sleep') if field+'_time' in missing]
++            if len(targets)==1:
++                field=targets[0]+'_evidence'
++                allowed={field,'planning_type'}
++                if (('planning' not in pa or set(pa)=={'planning'})
++                        and set(details)<=allowed and isinstance(details.get(field),str)
++                        and _clock(details[field])==_clock(raw)):
++                    # Trusted pending supplies the field role; user supplies
++                    # the clock. Do not accept the model's invented wording/name.
++                    args.evidence=request.transcript
++                    args.title=None
++                    args.planning_arguments={'planning':{field:request.transcript}}
+     evidence=quoted_span(args.evidence,request.transcript) if args.evidence else request.transcript
+     if args.evidence and evidence.casefold()!=args.evidence.casefold():raise ValueError('Noncontiguous pending evidence')
+     if args.kind in ('confirm','confirm_conflict') and (
+@@ -519,6 +538,14 @@
+     args = json.loads(call.arguments)
+     import re as _re
+     permitted = definition['function']['parameters']['properties']
++    if call.name=='plan_create_proposal' and 'plan_type' in args:
++        kind=args.pop('plan_type')
++        details=args.get('planning') or {}
++        kinds=permitted['planning']['properties']['planning_type']['enum']
++        if (kind not in kinds or not isinstance(details,dict)
++                or ('planning_type' in details and details['planning_type']!=kind)):
++            raise ValueError('Conflicting Planning type representations')
++        args['planning']={**details,'planning_type':kind}
+     if call.name == 'plan_update_proposal' and ('changes' in args or 'change_details' in args):
+         patch = args.pop('changes', None) or args.pop('change_details')
+         if isinstance(patch, dict) and args.get('session_number'):
+@@ -1000,17 +1027,6 @@
+             values['goal'] = quoted_span(values['goal'], source)
+         except UnderstandingError:
+             values['goal'] = grounded_semantic_span(values['goal'], source)
+-    if call.name == 'plan_create_proposal' and 'target_query' in values and values.get('goal'):
+-        if not values.get('title'):
+-            values['title'] = quoted_span(values['target_query'], source)
+-            candidate=args.get('query')
+-            if isinstance(candidate,str) and values['title'].casefold() in candidate.casefold():
+-                try:
+-                    full=quoted_span(candidate,source)
+-                    if full.casefold()==candidate.casefold():values['title']=full
+-                except UnderstandingError:
+-                    pass
+-        values.pop('target_query', None)
+     for field in ('target_query', 'title', 'content'):
+         if field in values:
+             value = values[field]
+@@ -1122,6 +1138,22 @@
+                     values.pop(field, None)
+                     continue
+             values[field] = quote
++    if call.name == 'plan_create_proposal' and 'target_query' in values and values.get('goal'):
++        # Promote only after the shared selector grounding has normalized the
++        # model's descriptive alias back to original user words.
++        if not values.get('title'):
++            alias=values['target_query']
++            prefix=source[:source.find(alias)].rstrip().casefold()
++            named=prefix.endswith(('tên','tên là'))
++            values['title'] = alias if named or alias.casefold()==values['goal'].casefold() else values['goal']
++            candidate=args.get('query')
++            if isinstance(candidate,str) and values['title'].casefold() in candidate.casefold():
++                try:
++                    full=quoted_span(candidate,source)
++                    if full.casefold()==candidate.casefold():values['title']=full
++                except UnderstandingError:
++                    pass
++        values.pop('target_query', None)
+     period = args.get('period_text')
+     if period is not None:
+         if not isinstance(period, str) or not period:

@@ -1,0 +1,165 @@
+--- before/app/personal_assistant/tool_registry.py
++++ app/personal_assistant/tool_registry.py
+@@ -227,7 +227,7 @@
+ 
+ def native_pending_context(snapshot):
+     """Public workflow facts only; binding/proof stays exclusively on the Server."""
+-    public={k:snapshot[k] for k in ('domain','operation','state','missing','conflict') if k in snapshot}
++    public={k:snapshot[k] for k in ('domain','operation','state','missing','conflict','selection_count') if k in snapshot}
+     public['fields']={k:v for k,v in snapshot.get('fields',{}).items() if k in (
+         'title','date','starts_at','ends_at','timezone','recurrence_rule','content','deadline','priority','offset',
+         'goal','session_count','duration_minutes','start','end','required_period')}
+@@ -280,6 +280,7 @@
+             args['attribute']={'type':'string','enum':['summary','sessions','next_session','unfinished','completed','progress','deadline','overdue']}
+             args['status']={'type':'string','enum':['active','completed','cancelled']}
+             description = ('Read existing saved plans, their sessions, progress and deadline. '
++                'Answer plan-level completion percentage, completed/remaining session counts and plan deadlines here, not with task_progress_query. '
+                 'Do not use for a request to make a new plan or supply a new plan name/goal; '
+                 'use plan_create_proposal for that, including incomplete requests. No mutation.')
+         if name in ('planning_query','plan_update_proposal','plan_delete_proposal'):
+@@ -328,7 +329,7 @@
+                 args['cancel_scope']={'type':'string','enum':['remaining','session'],
+                     'description':'remaining cancels only outstanding work and preserves completed history; session cancels one verified numbered session. Must include quoted scope_text. Omit if scope is unclear.'}
+             if name=='plan_update_proposal':
+-                description += '. Resolve the owned saved PA-06 study/work plan ("kế hoạch"), prepare before/after proposal only — NEVER use for Calendar events or recurring Calendar series ("chuỗi lịch"), use event_update_proposal instead. Preserve completed work and all unchanged fields. Use scope_text for one session vs remaining plan; never guess scope.'
++                description += '. Change an existing PLAN: extend its deadline/end date, rename, resize or reschedule it. Never use for a read-only progress question or reporting a session result. Individual task completion uses task_update_proposal. Resolve the owned saved PA-06 study/work plan; Calendar events use event_update_proposal. Preserve completed work and unchanged fields. Quote the new deadline/end date; use scope_text for affected sessions and never guess scope.'
+             else:
+                 description += '. Resolve the owned saved plan, prepare before/after proposal only. Preserve completed work and all unchanged fields. Use scope_text for one session vs remaining plan; never guess scope.'
+         if name in ('event_update_proposal','event_delete_proposal'):
+@@ -350,8 +351,10 @@
+         if name == 'task_progress_query':
+             # Without a task selector the shared PA-12 handler lists plans;
+             # that is not a valid answer about a particular task's progress.
+-            description = 'Đọc tiến độ của một công việc; dùng tên hoặc tham chiếu nguyên văn của người dùng.'
++            description = 'Read progress of one individual task, not a whole study/work plan. Plan-level progress and completed-session counts use planning_query. Quote the task target.'
+             required = ['target_query']
++        if name=='task_update_proposal':
++            description += '. Prepare completion/reopening/cancellation or edits for an individual task/session. Use status completed only for an explicitly completed session; not_started reopens. A whole plan deadline or schedule change uses plan_update_proposal; plan progress uses planning_query. Partial work is not completed; ask clarification when no supported result can represent it. Never claim execution before confirmation and Backend result.'
+         if name == 'memory_create_proposal':
+             required = ['content']
+             description += '. Use category personal_information for name, residence, or education/major; preference for likes; habit for routines.'
+@@ -384,6 +387,7 @@
+             tools.append({'type':'function','function':{'name':'pending_response',
+                 'description':('Interpret the current user reply to this Server pending proposal: '+
+                     json.dumps(public,ensure_ascii=False)+'. confirm=authorize now, reject=decline, cancel=withdraw, '
++                    'When selection_count is present, an ordinal chooses a candidate using correct/supplement; it never authorizes the mutation. Confirmation comes after the selected candidate is prepared. '
+                     'correct=edit draft, supplement=fill missing fields, explain=read proposal, clarify=uncertain. '
+                     'confirm_conflict requires explicit acceptance of overlap. Questions, quoted or conditional consent are never confirm. '
+                     'Quote the shortest complete user evidence; do not omit negation. This tool grants no write authority.'),
+@@ -422,6 +426,14 @@
+     args=Arguments.model_validate_json(call.arguments)
+     if request.tool_choice!='required' or not any(t['function']['name']=='pending_response' for t in request.tools):
+         raise ValueError('Pending tool not offered')
++    if snapshot.get('domain')=='task' and snapshot.get('selection_count'):
++        from app.services.calendar_voice import CalendarVoiceWorkflow
++        index=CalendarVoiceWorkflow._ordinal_index(
++            CalendarVoiceWorkflow._command(request.transcript),snapshot['selection_count'])
++        if index is not None:
++            return RecoveryTurn(kind='correct',source_text=request.transcript)
++        if args.kind not in ('reject','cancel'):
++            return RecoveryTurn(kind='clarify')
+     if snapshot.get('domain')=='planning' and args.kind=='supplement':
+         from app.personal_assistant.planning_semantic import _CLOCK,_clock
+         raw=request.transcript.strip().rstrip('.!?')
+@@ -539,14 +551,16 @@
+     args = json.loads(call.arguments)
+     import re as _re
+     permitted = definition['function']['parameters']['properties']
+-    if call.name=='plan_create_proposal' and 'plan_type' in args:
+-        kind=args.pop('plan_type')
+-        details=args.get('planning') or {}
+-        kinds=permitted['planning']['properties']['planning_type']['enum']
+-        if (kind not in kinds or not isinstance(details,dict)
+-                or ('planning_type' in details and details['planning_type']!=kind)):
+-            raise ValueError('Conflicting Planning type representations')
+-        args['planning']={**details,'planning_type':kind}
++    if call.name=='plan_create_proposal':
++        for alias in ('plan_type','planning_type'):
++            if alias not in args:continue
++            kind=args.pop(alias)
++            details=args.get('planning') or {}
++            kinds=permitted['planning']['properties']['planning_type']['enum']
++            if (kind not in kinds or not isinstance(details,dict)
++                    or ('planning_type' in details and details['planning_type']!=kind)):
++                raise ValueError('Conflicting Planning type representations')
++            args['planning']={**details,'planning_type':kind}
+     if call.name == 'plan_update_proposal' and ('changes' in args or 'change_details' in args):
+         patch = args.pop('changes', None) or args.pop('change_details')
+         if isinstance(patch, dict) and args.get('session_number'):
+@@ -1309,6 +1323,8 @@
+         # This is a proposal for the existing consent dialogue, never a write.
+         action = 'create'
+         memory = MemoryUnderstanding(interaction='save_request')
++    if call.name=='task_update_proposal' and entities.status in ('completed','not_started','in_progress','cancelled'):
++        action='cancel' if entities.status=='cancelled' else 'set_status'
+     operation = Operation(id='op1', intent=request.transcript[:300], source_text=source,
+                           feature=feature, action=action, entities=entities, memory=memory,
+                           calendar_update=calendar_update,calendar_delete=calendar_delete)
+--- before/app/services/calendar_voice.py
++++ app/services/calendar_voice.py
+@@ -2833,14 +2833,15 @@
+         except (BackendError, HTTPError, TimeoutError):
+             return BackendToolReply('UNAVAILABLE')
+ 
+-    @staticmethod
+-    def _task_details(row, *, brief=False):
++    def _task_details(self,row, *, brief=False):
+         details = [row.get('title') or 'Công việc không tên']
+         if row.get('parent_task_title'):
+             details.append(f"thuộc công việc {row['parent_task_title']}")
+         if row.get('due_at'):
+             try:
+-                details.append('hạn ' + datetime.fromisoformat(row['due_at']).strftime('%d/%m/%Y'))
++                due=datetime.fromisoformat(row['due_at'].replace('Z','+00:00'))
++                if due.tzinfo is not None:due=due.astimezone(ZoneInfo(self.timezone))
++                details.append('hạn ' + due.strftime('%d/%m/%Y'))
+             except ValueError:
+                 pass
+         if not brief and row.get('subtasks'):
+@@ -3273,10 +3274,14 @@
+         if not draft or draft.get('state') in {'FAILED', 'SUCCESS', 'CANCELLED'}:
+             return None
+         operation = ('update' if 'update' in draft or 'deadline_warning' in draft else 'create') if domain == 'task' else draft['operation']
++        selection=draft.get('selection') if domain=='task' else None
++        count=len(selection[2]) if isinstance(selection,tuple) else len(draft.get('plan_matches',())) if domain=='task' else 0
++        pending_id=draft.get('pending_id') or getattr(draft.get('args'),'pending_id',None)
+         return {
+             'domain': domain, 'operation': f'{domain}.{operation}',
+-            'state': draft.get('state', 'COLLECTING_INFO'),
+-            'pending_id': draft.get('pending_id') or getattr(draft.get('args'), 'pending_id', None),
++            'state': draft.get('state', 'SELECTING_TASK' if count else 'WAITING_CONFIRMATION' if pending_id else 'COLLECTING_INFO'),
++            **({'selection_count':count} if count else {}),
++            'pending_id': pending_id,
+             'revision': sha256(json.dumps(draft, sort_keys=True, default=str).encode()).hexdigest(),
+         }
+ 
+--- before/app/services/live_local.py
++++ app/services/live_local.py
+@@ -1247,6 +1247,14 @@
+                 async def apply_native_pending(turn):
+                     audio_context.check()
+                     if not still_current():return 'Đề xuất hoặc phiên đã thay đổi. Chưa thực hiện thao tác.'
++                    if domain=='task' and snapshot.get('selection_count'):
++                        if turn.kind=='correct' and turn.source_text==transcript:
++                            reply=await calendar_workflow.continue_task_creation(
++                                transcript,context,schedule,audio_context,other_pending=False,
++                                planning_engine=planning_flow.engine if planning_flow else None)
++                            return await handled('native_task_selection',reply or 'Bạn hãy chọn một mục trong danh sách.')
++                        if turn.kind not in ('reject','cancel'):
++                            return 'Bạn hãy chọn một mục trong danh sách trước; chưa thực hiện thay đổi.'
+                     if domain=='memory':
+                         fresh=await memory_sessions.pending(*memory_key,**memory_device)
+                         if _memory_confirmation_revision(fresh)!=_memory_confirmation_revision(pending):
+--- before/app/services/planning_voice.py
++++ app/services/planning_voice.py
+@@ -93,7 +93,9 @@
+                 window=self.calendar._pa08_window(self.calendar._fold(raw),raw,default_today=False)
+                 if not window:return 'Bạn muốn xem kế hoạch trong ngày hoặc khoảng thời gian nào?'
+             session_attributes=('sessions','next_session','unfinished','completed')
+-            result=referenced_result or await adapter.execute('plan.query',SimpleNamespace(reference=reference,
++            # Resolve the grounded display name against owned records below;
++            # Backend substring filtering cannot normalize a plan category prefix.
++            result=referenced_result or await adapter.execute('plan.query',SimpleNamespace(reference=None,
+                 include_sessions=bool(window) or attr in session_attributes),tool_context,
+                 operation_id='op1',request_context=context)
+             if result.status!='SUCCESS':return 'Chưa truy xuất được kế hoạch từ Backend.'

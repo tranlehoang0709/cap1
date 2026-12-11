@@ -1,0 +1,1568 @@
+{
+  "level": "CLOCK_INJECTED_MYSQL_INTEGRATION; NOT real-time notification delivery",
+  "policy": "22:30 is a test scenario, not approved production configuration. Unanswered-result policy remains unapproved/inactive.",
+  "production_daily_enabled": false,
+  "windows_clock_changed": false,
+  "old_data_times_changed": false,
+  "real_delivery_exercised": false,
+  "cases": [
+    {
+      "clock": "22:29",
+      "reference_time": "2026-12-10T15:29:00.000Z",
+      "status": "PASS",
+      "review_rows": 0,
+      "missed_rows": 0,
+      "eligible_delivery_rows": 0,
+      "duplicate_tick_unchanged": true,
+      "task_results_unchanged": true,
+      "missed_plan": null
+    },
+    {
+      "clock": "22:30",
+      "reference_time": "2026-12-10T15:30:00.000Z",
+      "status": "PASS",
+      "review_rows": 2,
+      "missed_rows": 0,
+      "eligible_delivery_rows": 2,
+      "duplicate_tick_unchanged": true,
+      "task_results_unchanged": true,
+      "missed_plan": null
+    },
+    {
+      "clock": "22:59",
+      "reference_time": "2026-12-10T15:59:00.000Z",
+      "status": "PASS",
+      "review_rows": 2,
+      "missed_rows": 0,
+      "eligible_delivery_rows": 2,
+      "duplicate_tick_unchanged": true,
+      "task_results_unchanged": true,
+      "missed_plan": null
+    },
+    {
+      "clock": "23:00",
+      "reference_time": "2026-12-10T16:00:00.000Z",
+      "status": "PASS",
+      "review_rows": 2,
+      "missed_rows": 2,
+      "eligible_delivery_rows": 2,
+      "duplicate_tick_unchanged": true,
+      "task_results_unchanged": true,
+      "missed_plan": {
+        "plan_id": "90",
+        "consecutive_missed_sessions": 3,
+        "first_missed_task_id": "361"
+      }
+    },
+    {
+      "clock": "23:01",
+      "reference_time": "2026-12-10T16:01:00.000Z",
+      "status": "PASS",
+      "review_rows": 2,
+      "missed_rows": 2,
+      "eligible_delivery_rows": 2,
+      "duplicate_tick_unchanged": true,
+      "task_results_unchanged": true,
+      "missed_plan": {
+        "plan_id": "90",
+        "consecutive_missed_sessions": 3,
+        "first_missed_task_id": "361"
+      }
+    }
+  ],
+  "queries": [
+    {
+      "sql": "SELECT TABLE_NAME, COLUMN_NAME\n           FROM information_schema.COLUMNS\n           WHERE TABLE_SCHEMA = DATABASE()\n             AND TABLE_NAME IN ('personal_tasks', 'personal_plans')\n             AND COLUMN_NAME IN ('session_number', 'step_order', 'event_id', 'start_date', 'end_date', 'total_sessions', 'start_at', 'target_end_at', 'confirmed_at', 'cancelled_at', 'cancel_reason', 'deleted_at')",
+      "params": []
+    },
+    {
+      "sql": "SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL\n        AND user_id=? AND id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM users WHERE id = ? FOR UPDATE",
+      "params": [
+        "2"
+      ]
+    },
+    {
+      "sql": "SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t\n            LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n            WHERE t.user_id=? AND t.id IN (?,?,?,?) FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_plans WHERE user_id=?\n          AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (?,?,?,?)) FOR UPDATE",
+      "params": [
+        "2",
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "[PA-06:deadline:90:%"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T15:29:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at\n           FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id\n           WHERE r.user_id = ? AND r.status IN ('scheduled','pending')\n             AND r.title LIKE '%[PA-15:%' AND r.task_id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL\n        AND user_id=? AND id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM users WHERE id = ? FOR UPDATE",
+      "params": [
+        "2"
+      ]
+    },
+    {
+      "sql": "SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t\n            LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n            WHERE t.user_id=? AND t.id IN (?,?,?,?) FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_plans WHERE user_id=?\n          AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (?,?,?,?)) FOR UPDATE",
+      "params": [
+        "2",
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "[PA-06:deadline:90:%"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T15:29:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at\n           FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id\n           WHERE r.user_id = ? AND r.status IN ('scheduled','pending')\n             AND r.title LIKE '%[PA-15:%' AND r.task_id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T15:29:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL\n        AND user_id=? AND id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM users WHERE id = ? FOR UPDATE",
+      "params": [
+        "2"
+      ]
+    },
+    {
+      "sql": "SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t\n            LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n            WHERE t.user_id=? AND t.id IN (?,?,?,?) FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1",
+      "params": [
+        "2",
+        "364",
+        "%[PA-DAILY:364:2026-12-10]"
+      ]
+    },
+    {
+      "sql": "\n    INSERT INTO personal_reminders\n      (user_id,task_id,event_id,remind_at,title,timezone,advance_minutes)\n    VALUES (?,?,?,?,?,?,?)",
+      "params": [
+        "2",
+        "364",
+        null,
+        "2026-12-10T15:30:00.000Z",
+        "Tổng kết 22:30: 1 việc chưa xác nhận. đọc ghi chú kiểm thử cuối ngày: hoàn thành hay không? Trước 23:00. [PA-DAILY:364:2026-12-10]",
+        "Asia/Ho_Chi_Minh",
+        null
+      ]
+    },
+    {
+      "sql": "\n      INSERT INTO reminder_deliveries (reminder_id,device_id,delivery_channel,idempotency_key)\n      VALUES (?,?,?,?)",
+      "params": [
+        "1803",
+        null,
+        "WEB",
+        "65191f0bd1ef7f98d082eba1994a6505a281b194bdbbec07a831464d8cb5a97a"
+      ]
+    },
+    {
+      "sql": "\n      INSERT INTO reminder_deliveries (reminder_id,device_id,delivery_channel,idempotency_key)\n      VALUES (?,?,?,?)",
+      "params": [
+        "1803",
+        null,
+        "VOICE",
+        "4a29bc9cefedb69097fb83d43b0fe648c111ad22055a3b3b96583fe1164333e5"
+      ]
+    },
+    {
+      "sql": "SELECT r.*, t.title AS task_title, e.title AS event_title, e.start_at AS event_starts_at,\n       e.end_at AS event_ends_at,e.timezone AS event_timezone,e.recurrence_rule AS event_recurrence_rule,e.recurrence_exceptions AS event_recurrence_exceptions\n       FROM personal_reminders r\n       LEFT JOIN personal_tasks t ON t.id = r.task_id AND t.user_id = r.user_id AND t.deleted_at IS NULL\n       LEFT JOIN personal_events e ON e.id = r.event_id AND e.user_id = r.user_id\n       WHERE r.id = ?\n       LIMIT 1",
+      "params": [
+        "1803"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM reminder_deliveries WHERE reminder_id = ? ORDER BY id DESC",
+      "params": [
+        "1803"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_plans WHERE user_id=?\n          AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (?,?,?,?)) FOR UPDATE",
+      "params": [
+        "2",
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "[PA-06:deadline:90:%"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T15:30:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at\n           FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id\n           WHERE r.user_id = ? AND r.status IN ('scheduled','pending')\n             AND r.title LIKE '%[PA-15:%' AND r.task_id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL\n        AND user_id=? AND id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM users WHERE id = ? FOR UPDATE",
+      "params": [
+        "2"
+      ]
+    },
+    {
+      "sql": "SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t\n            LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n            WHERE t.user_id=? AND t.id IN (?,?,?,?) FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1",
+      "params": [
+        "2",
+        "364",
+        "%[PA-DAILY:364:2026-12-10]"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_plans WHERE user_id=?\n          AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (?,?,?,?)) FOR UPDATE",
+      "params": [
+        "2",
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "[PA-06:deadline:90:%"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T15:30:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at\n           FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id\n           WHERE r.user_id = ? AND r.status IN ('scheduled','pending')\n             AND r.title LIKE '%[PA-15:%' AND r.task_id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T15:30:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL\n        AND user_id=? AND id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM users WHERE id = ? FOR UPDATE",
+      "params": [
+        "2"
+      ]
+    },
+    {
+      "sql": "SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t\n            LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n            WHERE t.user_id=? AND t.id IN (?,?,?,?) FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1",
+      "params": [
+        "2",
+        "364",
+        "%[PA-DAILY:364:2026-12-10]"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_plans WHERE user_id=?\n          AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (?,?,?,?)) FOR UPDATE",
+      "params": [
+        "2",
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "[PA-06:deadline:90:%"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T15:59:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at\n           FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id\n           WHERE r.user_id = ? AND r.status IN ('scheduled','pending')\n             AND r.title LIKE '%[PA-15:%' AND r.task_id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL\n        AND user_id=? AND id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM users WHERE id = ? FOR UPDATE",
+      "params": [
+        "2"
+      ]
+    },
+    {
+      "sql": "SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t\n            LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n            WHERE t.user_id=? AND t.id IN (?,?,?,?) FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1",
+      "params": [
+        "2",
+        "364",
+        "%[PA-DAILY:364:2026-12-10]"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_plans WHERE user_id=?\n          AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (?,?,?,?)) FOR UPDATE",
+      "params": [
+        "2",
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "[PA-06:deadline:90:%"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T15:59:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at\n           FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id\n           WHERE r.user_id = ? AND r.status IN ('scheduled','pending')\n             AND r.title LIKE '%[PA-15:%' AND r.task_id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T15:59:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL\n        AND user_id=? AND id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM users WHERE id = ? FOR UPDATE",
+      "params": [
+        "2"
+      ]
+    },
+    {
+      "sql": "SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t\n            LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n            WHERE t.user_id=? AND t.id IN (?,?,?,?) FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_plans WHERE user_id=?\n          AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (?,?,?,?)) FOR UPDATE",
+      "params": [
+        "2",
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "[PA-06:deadline:90:%"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T16:00:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at\n           FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id\n           WHERE r.user_id = ? AND r.status IN ('scheduled','pending')\n             AND r.title LIKE '%[PA-15:%' AND r.task_id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1",
+      "params": [
+        "2",
+        "361",
+        "%[PA-15:361]"
+      ]
+    },
+    {
+      "sql": "\n    INSERT INTO personal_reminders\n      (user_id,task_id,event_id,remind_at,title,timezone,advance_minutes)\n    VALUES (?,?,?,?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        null,
+        "2026-12-10T16:00:00.000Z",
+        "Plan 90: 3 consecutive sessions missed [PA-15:361]",
+        "Asia/Ho_Chi_Minh",
+        null
+      ]
+    },
+    {
+      "sql": "\n      INSERT INTO reminder_deliveries (reminder_id,device_id,delivery_channel,idempotency_key)\n      VALUES (?,?,?,?)",
+      "params": [
+        "1804",
+        null,
+        "WEB",
+        "2d56532583d5051161d6cd7986e6e41d6c259f4e3e2ff83ef07b056eaf8bc758"
+      ]
+    },
+    {
+      "sql": "\n      INSERT INTO reminder_deliveries (reminder_id,device_id,delivery_channel,idempotency_key)\n      VALUES (?,?,?,?)",
+      "params": [
+        "1804",
+        null,
+        "VOICE",
+        "e1152ab379e07cb45f1befe0d37faa11829cd9823807a41ea24fe299df5339c0"
+      ]
+    },
+    {
+      "sql": "SELECT r.*, t.title AS task_title, e.title AS event_title, e.start_at AS event_starts_at,\n       e.end_at AS event_ends_at,e.timezone AS event_timezone,e.recurrence_rule AS event_recurrence_rule,e.recurrence_exceptions AS event_recurrence_exceptions\n       FROM personal_reminders r\n       LEFT JOIN personal_tasks t ON t.id = r.task_id AND t.user_id = r.user_id AND t.deleted_at IS NULL\n       LEFT JOIN personal_events e ON e.id = r.event_id AND e.user_id = r.user_id\n       WHERE r.id = ?\n       LIMIT 1",
+      "params": [
+        "1804"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM reminder_deliveries WHERE reminder_id = ? ORDER BY id DESC",
+      "params": [
+        "1804"
+      ]
+    },
+    {
+      "sql": "SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL\n        AND user_id=? AND id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM users WHERE id = ? FOR UPDATE",
+      "params": [
+        "2"
+      ]
+    },
+    {
+      "sql": "SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t\n            LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n            WHERE t.user_id=? AND t.id IN (?,?,?,?) FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_plans WHERE user_id=?\n          AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (?,?,?,?)) FOR UPDATE",
+      "params": [
+        "2",
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "[PA-06:deadline:90:%"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T16:00:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at\n           FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id\n           WHERE r.user_id = ? AND r.status IN ('scheduled','pending')\n             AND r.title LIKE '%[PA-15:%' AND r.task_id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1",
+      "params": [
+        "2",
+        "361",
+        "%[PA-15:361]"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T16:00:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL\n        AND user_id=? AND id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM users WHERE id = ? FOR UPDATE",
+      "params": [
+        "2"
+      ]
+    },
+    {
+      "sql": "SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t\n            LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n            WHERE t.user_id=? AND t.id IN (?,?,?,?) FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_plans WHERE user_id=?\n          AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (?,?,?,?)) FOR UPDATE",
+      "params": [
+        "2",
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "[PA-06:deadline:90:%"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T16:01:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at\n           FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id\n           WHERE r.user_id = ? AND r.status IN ('scheduled','pending')\n             AND r.title LIKE '%[PA-15:%' AND r.task_id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1",
+      "params": [
+        "2",
+        "361",
+        "%[PA-15:361]"
+      ]
+    },
+    {
+      "sql": "SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL\n        AND user_id=? AND id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM users WHERE id = ? FOR UPDATE",
+      "params": [
+        "2"
+      ]
+    },
+    {
+      "sql": "SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t\n            LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n            WHERE t.user_id=? AND t.id IN (?,?,?,?) FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "361",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "362",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "363",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? ORDER BY id FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "364",
+        "[PA-22:%",
+        "[PA-22:config:v1]%"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_plans WHERE user_id=?\n          AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (?,?,?,?)) FOR UPDATE",
+      "params": [
+        "2",
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT * FROM personal_reminders\n    WHERE user_id=? AND task_id IS NULL AND event_id IS NULL AND title LIKE ? FOR UPDATE",
+      "params": [
+        "2",
+        "[PA-06:deadline:90:%"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T16:01:00.000Z"
+      ]
+    },
+    {
+      "sql": "SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at\n           FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id\n           WHERE r.user_id = ? AND r.status IN ('scheduled','pending')\n             AND r.title LIKE '%[PA-15:%' AND r.task_id IN (?,?,?,?)",
+      "params": [
+        "2",
+        "361",
+        "362",
+        "363",
+        "364"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1",
+      "params": [
+        "2",
+        "361",
+        "%[PA-15:361]"
+      ]
+    },
+    {
+      "sql": "SELECT t.id, t.plan_id, t.step_order AS session_number, t.status, t.due_at,\n        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome\n       FROM personal_tasks t\n       LEFT JOIN personal_events ev ON ev.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED) AND ev.user_id=t.user_id AND ev.deleted_at IS NULL\n       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id AND p.status<>'cancelled'\n       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.step_order IS NOT NULL\n         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?\n       ORDER BY t.plan_id, t.step_order, t.id",
+      "params": [
+        "2",
+        "2026-12-10T16:01:00.000Z"
+      ]
+    }
+  ],
+  "fixture": {
+    "owner": "2",
+    "plan_id": "90",
+    "task_ids": [
+      "361",
+      "362",
+      "363",
+      "364"
+    ],
+    "day": "2026-12-10"
+  },
+  "dispatcher_calls_observed": 10,
+  "notification_writes_rolled_back": true,
+  "no_notification_persisted": true,
+  "task_facts_unchanged": true,
+  "status": "PASS"
+}

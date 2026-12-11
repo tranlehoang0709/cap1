@@ -1,0 +1,223 @@
+--- before/app/personal_assistant/confirmation.py
++++ after/app/personal_assistant/confirmation.py
+@@ -127,7 +127,7 @@
+ _REJECT = {'khong'}
+ 
+ _PENDING_TARGET = (
+-    r'(?:ban nhap|ban du thao|yeu cau (?:dang cho|nay)|'
++    r'(?:ban nhap(?: nay)?|ban du thao(?: nay)?|yeu cau (?:dang cho|nay)|'
+     r'(?:lich|cong viec|ke hoach) (?:nhap|dang cho)|'
+     r'(?:ban nhap|ban du thao|yeu cau) (?:tao |sua |cap nhat |xoa |luu )?'
+     r'(?:lich|cong viec|ke hoach|ghi nho)(?: (?:nay|dang cho))?)'
+@@ -144,7 +144,7 @@
+     if re.fullmatch(
+         rf'(?:khong dong y|tu choi|thoi khong can (?:luu|tao|ghi nho)(?: nua)?'
+         rf'|khong can (?:luu|tao|ghi nho) nua'
+-        rf'|(?:khong|dung) (?:luu|tao|ghi nho))(?: (?:{_PENDING_TARGET}))?(?: (?:nhe|nha|a))?',
++        rf'|(?:khong|dung) (?:luu|tao|ghi nho))(?: (?:{_PENDING_TARGET}))?(?: nua)?(?: (?:nhe|nha|a))?',
+         normalized,
+     ):
+         return ConfirmationKind.REJECT
+@@ -198,3 +198,46 @@
+     if calendar == memory:
+         return None
+     return 'calendar' if calendar else 'memory'
++
++
++def grounded_pending_control(text: str, evidence: str) -> ConfirmationKind:
++    """Validate a native action quote, with whole-utterance safety vetoes.
++
++    This grants no authority: the caller must still bind the current proposal,
++    revision and authenticated session. Reuse the explicit control recognizer
++    on the grounded action, rather than requiring greetings/context to be commands.
++    """
++    from app.personal_assistant.semantic_roles import grounded_native_value, _CALENDAR_NEGATION
++    from app.personal_assistant.understanding import UnderstandingError
++    try:
++        quote = grounded_native_value(evidence, text)
++    except UnderstandingError:
++        return ConfirmationKind.OTHER
++    if (has_explicit_question_or_conditional_form(text)
++            or evidence_is_quoted(text, quote)):
++        return ConfirmationKind.OTHER
++    # Reuse the existing contrast and negation safety rules on the full reply;
++    # a model may not authorize by quoting only the affirmative part.
++    if re.search(r'\b(?:nhung|thay vao do|doi sang|chuyen sang|ma hay)\b', normalize_confirmation(text)):
++        return ConfirmationKind.OTHER
++    whole = classify_confirmation(text)
++    action = classify_confirmation(quote)
++    if action == ConfirmationKind.OTHER:
++        # A grounded full reply may include a discourse clause before the
++        # actual control. Reuse the same recognizer on comma-delimited clauses;
++        # competing decisions remain ambiguous, never majority-voted.
++        controls = [(part.strip(), classify_confirmation(part.strip()))
++                    for part in quote.split(',')]
++        controls = [(part, kind) for part, kind in controls if kind != ConfirmationKind.OTHER]
++        if len(controls) != 1:
++            return ConfirmationKind.OTHER
++        quote, action = controls[0]
++    start = text.casefold().find(quote.casefold())
++    if start < 0 or text.casefold().count(quote.casefold()) != 1:
++        return ConfirmationKind.OTHER
++    for negative in re.finditer(_CALENDAR_NEGATION, text, re.I):
++        if not (start <= negative.start() and negative.end() <= start + len(quote)):
++            return ConfirmationKind.OTHER
++    if whole != ConfirmationKind.OTHER and whole != action:
++        return ConfirmationKind.OTHER
++    return action
+--- before/app/personal_assistant/tool_registry.py
++++ after/app/personal_assistant/tool_registry.py
+@@ -390,7 +390,9 @@
+                     'The proposal supplies the target and state, never the user action evidence. '
+                     'confirm=authorize now, reject=decline, cancel=withdraw, '
+                     'When selection_count is present, an ordinal chooses a candidate using correct/supplement; it never authorizes the mutation. Confirmation comes after the selected candidate is prepared. '
+-                    'correct=edit draft, supplement=fill missing fields, explain=read proposal, '
++                    'correct=edit draft, supplement=fill fields listed in pending.missing from the current reply; '
++                    'retain all other verified draft fields. To fill missing title, set the title argument to the supplied object name; '
++                    'do not include conversational framing in title. explain=read proposal, '
+                     + ('explain_conflicts=read actual overlapping events, explain_availability=read free time on the proposed day, '
+                        if pending.get('domain') == 'calendar' else '') + 'clarify=uncertain. '
+                     'confirm_conflict requires explicit acceptance of overlap. Questions, quoted or conditional consent are never confirm. '
+@@ -401,8 +403,10 @@
+                         'description':'Verbatim action or response from the current user message only, including negation. '
+                             'Never quote the proposal title, scheduled time, history or assistant text as action evidence. '
+                             'Omit this optional field if no exact quote can be supplied; do not invent one.'},
+-                    'title':{'type':'string','maxLength':255},'period_text':{'type':'string','maxLength':500}},
+-                    'required':['kind'],'additionalProperties':False}}})
++                    'title':{'type':'string','maxLength':255,
++                        'description':'Object name supplied by the user, excluding conversational framing; never guess a corrected proper name.'},
++                    'period_text':{'type':'string','maxLength':500}},
++                    'required':['kind','evidence'],'additionalProperties':False}}})
+             if pending.get('domain') == 'calendar':
+                 function = tools[-1]['function']
+                 function['parameters']['properties']['kind']['enum'][-1:-1] = [
+@@ -485,14 +489,15 @@
+         return RecoveryTurn(kind='clarify')
+     if args.kind=='confirm_conflict' and snapshot.get('conflict') is not True:
+         raise ValueError('No conflict proposal')
+-    fast=classify_confirmation(request.transcript)
+-    if args.kind in ('confirm','confirm_conflict') and fast in (ConfirmationKind.REJECT,ConfirmationKind.CANCEL):
+-        raise ValueError('Native decision contradicts explicit refusal')
+-    if args.kind in ('confirm','confirm_conflict') and fast == ConfirmationKind.OTHER:
+-        # A model disposition is not the user's write authorization. Preserve
+-        # the pending and request clarification for an unresolved reply instead
+-        # of turning an uncertain STT word into confirmation proof.
+-        return RecoveryTurn(kind='clarify')
++    if args.kind in ('confirm','confirm_conflict','reject','cancel'):
++        from app.personal_assistant.confirmation import grounded_pending_control
++        verified = grounded_pending_control(request.transcript, evidence)
++        wanted = (ConfirmationKind.CONFIRM if args.kind in ('confirm','confirm_conflict')
++                  else ConfirmationKind.REJECT if args.kind=='reject' else ConfirmationKind.CANCEL)
++        # Reject/cancel both withdraw an unexecuted proposal, never stored data.
++        withdrawal = {ConfirmationKind.REJECT, ConfirmationKind.CANCEL}
++        if verified != wanted and not (verified in withdrawal and wanted in withdrawal):
++            return RecoveryTurn(kind='clarify')
+     if args.kind not in ('correct','supplement'):
+         if args.title is not None:
+             verified=snapshot.get('fields',{}).get('title')
+@@ -553,8 +558,12 @@
+         value=getattr(args,field)
+         if value is not None:
+             try:
+-                quote=quoted_span(value,request.transcript)
+-                if quote.casefold()!=value.casefold():raise ValueError('Ungrounded pending patch')
++                if field == 'title':
++                    from app.personal_assistant.semantic_roles import grounded_semantic_span
++                    quote=grounded_semantic_span(value,request.transcript)
++                else:
++                    quote=quoted_span(value,request.transcript)
++                    if quote.casefold()!=value.casefold():raise ValueError('Ungrounded pending patch')
+                 if field=='title':turn.entities.title=quote
+                 else:turn.entities.start=Temporal(raw=quote)
+             except (ValueError, UnderstandingError):
+@@ -718,7 +727,12 @@
+                         _m_split = _re.split(r'\s+thành\s+', request.transcript, maxsplit=1, flags=_re.I)
+                         if len(_m_split) == 2 and _m_split[0].strip():
+                             span_src = _m_split[0]
+-                    quote = grounded_selector_span(args['query'], span_src)
++                    # A mutation target must account for all content words;
++                    # a partial search overlap is not evidence for a different
++                    # personal attribute or preference selected by the model.
++                    quote = (grounded_semantic_span(args['query'], span_src)
++                             if call.name in ('memory_update_proposal','memory_delete_proposal')
++                             else grounded_selector_span(args['query'], span_src))
+                     if quote and len(quote) <= 255 and CalendarVoiceWorkflow._fold(quote) not in CalendarVoiceWorkflow._QUERY_CATEGORY_TARGETS:
+                         args['target_query'] = quote
+                         grounded = True
+--- before/app/services/live_local.py
++++ after/app/services/live_local.py
+@@ -1023,6 +1023,26 @@
+         if (not getattr(session, 'valid', False) or native_analysis.raw_input != transcript
+                 or any(op.action in ('confirm', 'acknowledge') for op in native_analysis.operations)):
+             raise ValueError('Invalid native interpretation')
++        if (len(native_analysis.operations) == 1
++                and native_analysis.operations[0].feature == 'PA-01'
++                and native_analysis.operations[0].action == 'create'):
++            collection = calendar_workflow.collection_recovery_context(context)
++            if collection:
++                from app.personal_assistant.schema import Entities
++                # Use already grounded fields, not a second title inferred by
++                # parsing the whole conversational reply. Keep verified draft
++                # fields; stale user history is not a new edit.
++                entities = native_analysis.operations[0].entities
++                patch = {}
++                for field in ('title', 'start', 'end'):
++                    value = getattr(entities, field)
++                    quote = value.raw if field != 'title' and value is not None else value
++                    if quote and quote in transcript:
++                        patch[field] = value
++                turn = RecoveryTurn(kind='supplement', entities=Entities(**patch))
++                reply = await calendar_workflow.apply_collection_recovery(
++                    turn, collection, transcript, context, schedule, audio_context)
++                return await handled('calendar_workflow', reply or collection['question'])
+         _default_rem = calendar_workflow.reminders.pending(context)
+         if (_default_rem and (_default_rem.get('default_offer') or 'series_rows' in _default_rem)
+                 and not any(op.feature == 'PA-02' for op in native_analysis.operations)):
+@@ -1308,6 +1328,8 @@
+                         elif collection and turn.kind in ('correct','supplement'):
+                             reply=await calendar_workflow.apply_collection_recovery(turn,collection,transcript,context,schedule,audio_context)
+                             if reply is not None:return await handled('calendar_workflow',reply)
++                        if collection and turn.kind == 'clarify':
++                            return await handled('calendar_workflow',collection['question'])
+                     if domain=='planning':
+                         if turn.kind=='explain':
+                             from app.personal_assistant.planning import format_draft
+@@ -2472,6 +2494,14 @@
+             if (snap_pend and snap_pend.get('domain') == 'calendar'
+                     and snap_pend.get('state') == 'COLLECTING_INFO'
+                     and call.name in ('pending_response', 'event_update_proposal', 'event_create_proposal')):
++                if call.name == 'pending_response':
++                    # Invalid semantic patches must not be reinterpreted as a
++                    # raw title by the direct parser after validation rejected
++                    # the generated name. Keep the verified draft untouched.
++                    results.append({'status':'validation_error',
++                        'reply':snap_pend.get('question') or 'Tên hoặc thông tin bổ sung chưa rõ. Bạn hãy nói lại phần cần bổ sung; bản nháp được giữ nguyên.',
++                        'terminal':True,'mutated':False})
++                    continue
+                 ctx_cal = TrustedToolContext(session.key.user_id, session.key.session_id,
+                     voice_session_id, device_id=session.key.device_id, dialogue_ready=True,
+                     delegation_token=getattr(session, 'delegation_token', None),
+--- before/app/services/calendar_voice.py
++++ after/app/services/calendar_voice.py
+@@ -29,7 +29,7 @@
+     grounded_calendar_title, normalize_utterance,
+ )
+ from app.personal_assistant.confirmation import (
+-    ConfirmationKind, classify_confirmation, confirmation_scope,
++    ConfirmationKind, classify_confirmation, confirmation_scope, normalize_confirmation,
+     has_explicit_question_or_conditional_form,
+ )
+ from app.personal_assistant.schema import CalendarDeleteProposal, UpdateChanges
+@@ -4520,6 +4520,12 @@
+                     operation='followup' if title_prefix or field == 'title' else 'create')
+             if field == 'repeat_frequency' and update.get('repeat_frequency') and draft.get('source_text'):
+                 update = self._parse(draft['source_text'] + ' ' + answer, partial=True)
++                if update.get('unclear_time') and not update.get('invalid'):
++                    # Resolving recurrence does not resolve an ambiguous clock.
++                    # Retain the independent recurrence fields and keep asking
++                    # for the still-missing time period through the same draft.
++                    update = {name: update[name] for name in (
++                        'repeat_frequency', 'repeat_until', 'repeat_weekdays') if update.get(name)}
+             if (field in ('starts_at', 'ends_at') and not revision
+                     and not update.get('starts_at') and not update.get('ends_at')
+                     and draft.get('source_text')):

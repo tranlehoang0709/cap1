@@ -1,0 +1,120 @@
+{
+  "database": "aiva_iot:3306",
+  "read_only": true,
+  "sql": "SELECT id,user_id,title,start_at,end_at,status,recurrence_rule,deleted_at FROM personal_events WHERE user_id=? AND id IN (?,?,?,?,?,?,?,?,?,?) ORDER BY id",
+  "params": [
+    "2",
+    "25",
+    "26",
+    "27",
+    "639",
+    "640",
+    "641",
+    "642",
+    "643",
+    "644",
+    "645"
+  ],
+  "rows": [
+    {
+      "id": 25,
+      "user_id": 2,
+      "title": "lộ, tạo lịch học đến Anh",
+      "start_at": "2026-12-10T12:00:00.000Z",
+      "end_at": "2026-12-10T13:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "deleted_at": null
+    },
+    {
+      "id": 26,
+      "user_id": 2,
+      "title": "Học đón",
+      "start_at": "2026-12-10T10:00:00.000Z",
+      "end_at": "2026-12-10T11:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "deleted_at": null
+    },
+    {
+      "id": 27,
+      "user_id": 2,
+      "title": "học tiếng Anh",
+      "start_at": "2026-12-10T06:00:00.000Z",
+      "end_at": "2026-12-10T07:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "deleted_at": null
+    },
+    {
+      "id": 639,
+      "user_id": 2,
+      "title": "ăn sáng",
+      "start_at": "2026-12-10T00:00:00.000Z",
+      "end_at": "2026-12-10T01:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "deleted_at": null
+    },
+    {
+      "id": 640,
+      "user_id": 2,
+      "title": "học thể dục",
+      "start_at": "2026-12-09T23:00:00.000Z",
+      "end_at": "2026-12-10T00:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "deleted_at": null
+    },
+    {
+      "id": 641,
+      "user_id": 2,
+      "title": "Ơ? Hello? Tạo lịch học guitar",
+      "start_at": "2027-01-10T12:00:00.000Z",
+      "end_at": "2027-01-10T13:00:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": "FREQ=WEEKLY;BYDAY=MO;UNTIL=20270206T165959Z",
+      "deleted_at": null
+    },
+    {
+      "id": 642,
+      "user_id": 2,
+      "title": "luyện giao tiếp tiếng Anh",
+      "start_at": "2027-01-18T07:00:00.000Z",
+      "end_at": "2027-01-18T07:45:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "deleted_at": null
+    },
+    {
+      "id": 643,
+      "user_id": 2,
+      "title": "luyện giao tiếp tiếng Anh",
+      "start_at": "2027-01-19T07:00:00.000Z",
+      "end_at": "2027-01-19T07:45:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "deleted_at": null
+    },
+    {
+      "id": 644,
+      "user_id": 2,
+      "title": "luyện giao tiếp tiếng Anh",
+      "start_at": "2027-01-20T07:00:00.000Z",
+      "end_at": "2027-01-20T07:45:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "deleted_at": null
+    },
+    {
+      "id": 645,
+      "user_id": 2,
+      "title": "học Python",
+      "start_at": "2027-01-01T07:00:00.000Z",
+      "end_at": "2027-01-01T08:30:00.000Z",
+      "status": "scheduled",
+      "recurrence_rule": null,
+      "deleted_at": null
+    }
+  ]
+}

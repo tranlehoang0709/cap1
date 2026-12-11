@@ -1,0 +1,60 @@
+{
+  "checked_utc": "2026-12-11T20:13:47.537845+00:00",
+  "ai_pid": 2824,
+  "official_root": "E:\\learn\\AI_Project\\cap1",
+  "source_files": [
+    {
+      "file": "AI_SERVER/app/personal_assistant/confirmation.py",
+      "sha256": "fc063c04f3b043fb2eab6d732e53e1367c1aee3780e967a9905c09294bea9c47",
+      "added": 45,
+      "deleted": 2
+    },
+    {
+      "file": "AI_SERVER/app/personal_assistant/tool_registry.py",
+      "sha256": "adabb076aa9caf6d52b18456f8ea5d3b860452c165c427b3cf05cc0a7c3c4049",
+      "added": 28,
+      "deleted": 14
+    },
+    {
+      "file": "AI_SERVER/app/services/live_local.py",
+      "sha256": "a7945dab4d13cddd7ca641e4ca940667d336ad5a8df1ce99239e9d52a6dbd9a0",
+      "added": 30,
+      "deleted": 0
+    },
+    {
+      "file": "AI_SERVER/app/services/calendar_voice.py",
+      "sha256": "faaa888e4279fd02d371929f9f07030853501a74cc52ccc91eb54216b18617ab",
+      "added": 7,
+      "deleted": 1
+    }
+  ],
+  "voice": "READY",
+  "admission": {
+    "timestamp": "2026-12-11T20:12:27.224727+00:00",
+    "level": "INFO",
+    "event": "robot.reminder.admission",
+    "message": "Evaluated reminder consumer for an authenticated robot session",
+    "status": "enabled",
+    "notify_capable": true,
+    "device_ref": "4e07408562bedb8b",
+    "notify_origin_valid": true,
+    "reason_code": "ready",
+    "session_ref": "2e5837bf9eb53337",
+    "provider": "local"
+  },
+  "latest_heartbeat": {
+    "timestamp": "2026-12-11T20:13:46.033862+00:00",
+    "level": "INFO",
+    "event": "robot.heartbeat.result",
+    "message": "Backend heartbeat result",
+    "status": "accepted",
+    "session_ref": "2e5837bf9eb53337"
+  },
+  "other_listener_pids_unchanged": true,
+  "tests": {
+    "passed": 189,
+    "safety_xfailed": 3
+  },
+  "device_e2e": "PENDING user acceptance; no new automatic business execution",
+  "capture": "existing official-live turn.jsonl; unchanged device filtering and size limits"
+}

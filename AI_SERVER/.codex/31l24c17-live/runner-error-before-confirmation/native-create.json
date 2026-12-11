@@ -1,0 +1,331 @@
+{
+  "started_at": "2026-12-10T15:43:30.600177+00:00",
+  "source": "cap1/tichhopv9",
+  "level": "REAL_GEMMA_WORKFLOW_BACKEND_MYSQL; synthetic approved fixture consent; NOT Xiaozhi voice E2E",
+  "turns": [
+    {
+      "id": "CREATE-1",
+      "input": "Tạo công việc Hoàn thành báo cáo, deadline ngày 13/12/2026 lúc 23:00.",
+      "context_user_history": [],
+      "draft_before": null,
+      "fixture_confirmation": false,
+      "mysql_before": {},
+      "inference_count": 1,
+      "pending_snapshot": null,
+      "ttft_ms": 678.64,
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=5101, output_tokens=57, total_tokens=5158)",
+      "gemma_ms": 2048.17,
+      "calls": [
+        {
+          "name": "task_create_proposal",
+          "arguments": {
+            "period_text": "ngày 13/12/2026 lúc 23:00",
+            "query": "Hoàn thành báo cáo",
+            "title": "Hoàn thành báo cáo"
+          }
+        }
+      ],
+      "normalized": [
+        {
+          "scope": "pa",
+          "operations": [
+            {
+              "id": "op1",
+              "intent": "Tạo công việc Hoàn thành báo cáo, deadline ngày 13/12/2026 lúc 23:00.",
+              "feature": "PA-10",
+              "action": "create",
+              "source_text": "Tạo công việc Hoàn thành báo cáo, deadline ngày 13/12/2026 lúc 23:00.",
+              "entities": {
+                "title": "Hoàn thành báo cáo",
+                "content": null,
+                "goal": null,
+                "start": {
+                  "raw": "ngày 13/12/2026 lúc 23:00",
+                  "date": "2026-12-13",
+                  "time": null
+                },
+                "end": null,
+                "deadline": null,
+                "duration_minutes": null,
+                "deadline_warning_minutes": null,
+                "deadline_warning_enabled": null,
+                "reminder_action": null,
+                "reminder_offset_minutes": null,
+                "priority": null,
+                "recurrence": null,
+                "category": null,
+                "sessions_per_week": null,
+                "session_count": null,
+                "preferred_period": null,
+                "habit_period": null,
+                "habit_time": null,
+                "habit_frequency": null,
+                "habit_recurrence": null,
+                "status": null,
+                "target_query": null,
+                "reschedule_requested": false
+              },
+              "memory": null,
+              "calendar_update": null,
+              "calendar_delete": null,
+              "planning": null,
+              "depends_on": [],
+              "missing_fields": [
+                "deadline"
+              ],
+              "questions": [
+                "Deadline của công việc là ngày nào?"
+              ],
+              "target_resolution": "not_needed",
+              "confirmation_required": true,
+              "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Tạo công việc Hoàn thành báo cáo, deadline ngày 13/12/2026 lúc 23:00?",
+              "constraints": [],
+              "state": "missing_information"
+            }
+          ],
+          "unhandled": [],
+          "schema_version": "1.0",
+          "mode": "analysis_only",
+          "raw_input": "Tạo công việc Hoàn thành báo cáo, deadline ngày 13/12/2026 lúc 23:00.",
+          "reference_time": "2026-12-10T22:43:33.123947+07:00",
+          "timezone": "Asia/Ho_Chi_Minh",
+          "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "executed": false
+        }
+      ],
+      "grounding_validation_ms": 27.934600002481602,
+      "backend": [
+        {
+          "method": "POST",
+          "path": "/auth/tool-delegations/device",
+          "status": 200,
+          "input": {
+            "device_uid": "sd2-chIbX1ynCZf_yV1Y",
+            "credential": "[REDACTED]",
+            "session_id": "2c86ef5f481b4b0288a81f1a6d700f61",
+            "proof_nonce": "[REDACTED]",
+            "scope": "task.create",
+            "expected_owner": "2"
+          },
+          "output": {
+            "delegation_token": "[REDACTED]",
+            "token_type": "Bearer",
+            "expires_in": 60,
+            "scope": "task.create",
+            "session_id": "2c86ef5f481b4b0288a81f1a6d700f61",
+            "device_id": "3"
+          },
+          "ms": 4.56
+        },
+        {
+          "method": "POST",
+          "path": "/internal/tool-execution/tasks/create-prepare",
+          "status": 200,
+          "input": {
+            "title": "Hoàn thành báo cáo",
+            "due_at": "2026-12-13T23:00:00+07:00"
+          },
+          "output": {
+            "pending_id": "abc16892-6f8f-4dc1-9602-919a4b1d9b19",
+            "payload_hash": "ecb1d330348f41f5e0ebd3557a12d37766484841f0a1dc7ba0b0d11210334e22",
+            "expires_at": "2026-12-10T15:48:33.407Z"
+          },
+          "ms": 6.06
+        }
+      ],
+      "workflow_ms": 309.96,
+      "results": [
+        {
+          "status": "workflow_proposal",
+          "reply": "Tạo công việc Hoàn thành báo cáo, hạn 2026-12-13 lúc 23:00. Bạn có đồng ý tạo công việc này không?",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "path": "REQUIRED_NATIVE",
+      "reply": "Tạo công việc Hoàn thành báo cáo, hạn 2026-12-13 lúc 23:00. Bạn có đồng ý tạo công việc này không?",
+      "status": "RECORDED",
+      "draft_after": null,
+      "mysql_after": {},
+      "total_ms": 2385.64,
+      "task_pending_after": {
+        "created": 42293.9472998,
+        "title": "Hoàn thành báo cáo",
+        "deadline": {
+          "raw": "ngày 13/12/2026 lúc 23:00",
+          "date": "2026-12-13",
+          "time": "23:00"
+        },
+        "parent": null,
+        "child": false,
+        "content": null,
+        "priority": null,
+        "source_text": "Tạo công việc Hoàn thành báo cáo, deadline ngày 13/12/2026 lúc 23:00.",
+        "source_operation": {
+          "id": "op1",
+          "intent": "Tạo công việc Hoàn thành báo cáo, deadline ngày 13/12/2026 lúc 23:00.",
+          "feature": "PA-10",
+          "action": "create",
+          "source_text": "Tạo công việc Hoàn thành báo cáo, deadline ngày 13/12/2026 lúc 23:00.",
+          "entities": {
+            "title": "Hoàn thành báo cáo",
+            "content": null,
+            "goal": null,
+            "start": {
+              "raw": "ngày 13/12/2026 lúc 23:00",
+              "date": "2026-12-13",
+              "time": null
+            },
+            "end": null,
+            "deadline": null,
+            "duration_minutes": null,
+            "deadline_warning_minutes": null,
+            "deadline_warning_enabled": null,
+            "reminder_action": null,
+            "reminder_offset_minutes": null,
+            "priority": null,
+            "recurrence": null,
+            "category": null,
+            "sessions_per_week": null,
+            "session_count": null,
+            "preferred_period": null,
+            "habit_period": null,
+            "habit_time": null,
+            "habit_frequency": null,
+            "habit_recurrence": null,
+            "status": null,
+            "target_query": null,
+            "reschedule_requested": false
+          },
+          "memory": null,
+          "calendar_update": null,
+          "calendar_delete": null,
+          "planning": null,
+          "depends_on": [],
+          "missing_fields": [
+            "deadline"
+          ],
+          "questions": [
+            "Deadline của công việc là ngày nào?"
+          ],
+          "target_resolution": "not_needed",
+          "confirmation_required": true,
+          "confirmation_prompt": "Bạn có đồng ý với yêu cầu: Tạo công việc Hoàn thành báo cáo, deadline ngày 13/12/2026 lúc 23:00?",
+          "constraints": [],
+          "state": "missing_information"
+        },
+        "args": {
+          "timezone": "Asia/Ho_Chi_Minh",
+          "title": "Hoàn thành báo cáo",
+          "deadline": {
+            "raw": "ngày 13/12/2026 lúc 23:00",
+            "date": "2026-12-13",
+            "time": "23:00"
+          },
+          "content": null,
+          "priority": null,
+          "parent_task_id": null,
+          "pending_id": "abc16892-6f8f-4dc1-9602-919a4b1d9b19"
+        }
+      }
+    }
+  ],
+  "scenarios": [],
+  "sql_before": {},
+  "preflight_http": [
+    {
+      "method": "POST",
+      "path": "/internal/devices/authorize",
+      "status": 200,
+      "input": {
+        "deviceUid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]"
+      },
+      "output": {
+        "allowed": true,
+        "deviceId": "3",
+        "ownerUserId": "2"
+      },
+      "ms": 47.25
+    },
+    {
+      "method": "POST",
+      "path": "/auth/tool-delegations/device",
+      "status": 200,
+      "input": {
+        "device_uid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]",
+        "session_id": "2c86ef5f481b4b0288a81f1a6d700f61",
+        "proof_nonce": "[REDACTED]",
+        "scope": "schedule.query"
+      },
+      "output": {
+        "delegation_token": "[REDACTED]",
+        "token_type": "Bearer",
+        "expires_in": 60,
+        "scope": "schedule.query",
+        "session_id": "2c86ef5f481b4b0288a81f1a6d700f61",
+        "device_id": "3"
+      },
+      "ms": 3.46
+    },
+    {
+      "method": "POST",
+      "path": "/internal/ai/resolve-config",
+      "status": 200,
+      "input": {
+        "userId": "2",
+        "deviceId": "3",
+        "providerId": "1",
+        "modelId": "2"
+      },
+      "output": {
+        "userId": "2",
+        "userDisplayName": "hoang",
+        "provider": {
+          "id": "1",
+          "code": "LOCAL",
+          "name": "Local AI"
+        },
+        "model": {
+          "id": "2",
+          "modelCode": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "capability": "llm"
+        },
+        "profile": {
+          "assistantName": null,
+          "systemPrompt": "mày là xiaozhi",
+          "preferredProviderId": "3",
+          "preferredLlmModelId": "1",
+          "languageCode": null,
+          "voiceCode": null
+        },
+        "credentialScope": "[REDACTED]",
+        "credentialSource": "[REDACTED]",
+        "credentialReference": "[REDACTED]"
+      },
+      "ms": 5.03
+    }
+  ],
+  "auth": {
+    "owner": "2",
+    "device": "3",
+    "session": "2c86ef5f481b4b0288a81f1a6d700f61",
+    "source": "approved current-device NVS",
+    "credential_changed": "[REDACTED]"
+  },
+  "proposals": [
+    {
+      "title": "Hoàn thành báo cáo",
+      "deadline": {
+        "raw": "ngày 13/12/2026 lúc 23:00",
+        "date": "2026-12-13",
+        "time": "23:00"
+      },
+      "pending_id": "abc16892-6f8f-4dc1-9602-919a4b1d9b19",
+      "reply": "Tạo công việc Hoàn thành báo cáo, hạn 2026-12-13 lúc 23:00. Bạn có đồng ý tạo công việc này không?"
+    }
+  ],
+  "finished_at": "2026-12-10T15:43:33.411231+00:00"
+}

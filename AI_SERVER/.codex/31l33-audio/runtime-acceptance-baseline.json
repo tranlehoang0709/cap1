@@ -1,0 +1,245 @@
+﻿{
+    "milestone":  "31L.33",
+    "saved_utc":  "2026-12-11T16:52:53.3287210Z",
+    "manual_result":  "PASS_MANUAL: user confirms microphone lag/stutter resolved",
+    "scope":  "Microphone baseline frozen; business acceptance ongoing; not full audio/STT/business PASS",
+    "firmware_sha256":  "3a65064714394a8cdf1287cac8e7de88192f90250e094446f499fbfd57c028b2",
+    "firmware_profile":  "normal; UDP capture disabled",
+    "session_ref":  "bbf563707d9b3843",
+    "owner_id":  2,
+    "device_id":  3,
+    "turns":  [
+                  {
+                      "utc":  "2026-12-11T16:13:21.424984+00:00",
+                      "turn_ref":  "ec08afa6ad59359d",
+                      "stt":  "Tạo lịch tập thể dục ngày mai 1 giờ chiều đến 3 giờ chiều.",
+                      "wav":  "turn-bbf563707d9b3843-ec08afa6ad59359d.wav",
+                      "samples":  105600,
+                      "capture_frames":  110,
+                      "pcm_opus_frame_equivalent":  110,
+                      "playback_frames":  71,
+                      "played_chunks":  71,
+                      "complete_ack":  true,
+                      "ack_wait_ms":  1379.6751999998378,
+                      "p95_gap_ms":  63.78139877319336,
+                      "max_gap_ms":  78.75659999990603
+                  },
+                  {
+                      "utc":  "2026-12-11T16:13:46.994646+00:00",
+                      "turn_ref":  "62ec7d716f3af790",
+                      "stt":  "Hello, Aiba. Sát nhận.",
+                      "wav":  "turn-bbf563707d9b3843-62ec7d716f3af790.wav",
+                      "samples":  167040,
+                      "capture_frames":  174,
+                      "pcm_opus_frame_equivalent":  174,
+                      "playback_frames":  57,
+                      "played_chunks":  57,
+                      "complete_ack":  true,
+                      "ack_wait_ms":  1295.7158999997773,
+                      "p95_gap_ms":  74.22029876708984,
+                      "max_gap_ms":  103.35010000017064
+                  },
+                  {
+                      "utc":  "2026-12-11T16:14:04.481706+00:00",
+                      "turn_ref":  "4f999e2cef6bbe66",
+                      "stt":  "Hello Ava. Xác nhận.",
+                      "wav":  "turn-bbf563707d9b3843-4f999e2cef6bbe66.wav",
+                      "samples":  118080,
+                      "capture_frames":  123,
+                      "pcm_opus_frame_equivalent":  123,
+                      "playback_frames":  59,
+                      "played_chunks":  59,
+                      "complete_ack":  true,
+                      "ack_wait_ms":  784.0725999994902,
+                      "p95_gap_ms":  64.3915023803711,
+                      "max_gap_ms":  78.15350000055332
+                  },
+                  {
+                      "utc":  "2026-12-11T16:14:15.410020+00:00",
+                      "turn_ref":  "c7e38a00c5bb0d75",
+                      "stt":  "Sạc nhạm!",
+                      "wav":  "turn-bbf563707d9b3843-c7e38a00c5bb0d75.wav",
+                      "samples":  63360,
+                      "capture_frames":  66,
+                      "pcm_opus_frame_equivalent":  66,
+                      "playback_frames":  40,
+                      "played_chunks":  40,
+                      "complete_ack":  true,
+                      "ack_wait_ms":  879.2573000009725,
+                      "p95_gap_ms":  66.11750030517578,
+                      "max_gap_ms":  95.0239000012516
+                  },
+                  {
+                      "utc":  "2026-12-11T16:14:37.979843+00:00",
+                      "turn_ref":  "a16a1a022187441a",
+                      "stt":  "Tạo nên tập hay dục ngày mai từ 1h chiều đến 3h chiều.",
+                      "wav":  "turn-bbf563707d9b3843-a16a1a022187441a.wav",
+                      "samples":  156480,
+                      "capture_frames":  163,
+                      "pcm_opus_frame_equivalent":  163,
+                      "playback_frames":  24,
+                      "played_chunks":  24,
+                      "complete_ack":  true,
+                      "ack_wait_ms":  635.5430000003253,
+                      "p95_gap_ms":  64.09259796142578,
+                      "max_gap_ms":  68.69299999925715
+                  },
+                  {
+                      "utc":  "2026-12-11T16:14:48.676072+00:00",
+                      "turn_ref":  "e92e8991c1893830",
+                      "stt":  "Tạp thể yếu",
+                      "wav":  "turn-bbf563707d9b3843-e92e8991c1893830.wav",
+                      "samples":  67200,
+                      "capture_frames":  70,
+                      "pcm_opus_frame_equivalent":  70,
+                      "playback_frames":  58,
+                      "played_chunks":  58,
+                      "complete_ack":  true,
+                      "ack_wait_ms":  589.2099000011513,
+                      "p95_gap_ms":  65.20670318603516,
+                      "max_gap_ms":  79.03950000036275
+                  },
+                  {
+                      "utc":  "2026-12-11T16:15:04.670628+00:00",
+                      "turn_ref":  "b755cdc3548ece60",
+                      "stt":  "Ok",
+                      "wav":  "turn-bbf563707d9b3843-b755cdc3548ece60.wav",
+                      "samples":  117120,
+                      "capture_frames":  122,
+                      "pcm_opus_frame_equivalent":  122,
+                      "playback_frames":  25,
+                      "played_chunks":  25,
+                      "complete_ack":  true,
+                      "ack_wait_ms":  460.37429999887536,
+                      "p95_gap_ms":  63.6416015625,
+                      "max_gap_ms":  63.76540000019304
+                  },
+                  {
+                      "utc":  "2026-12-11T16:15:15.594798+00:00",
+                      "turn_ref":  "c9522dea7ea77690",
+                      "stt":  "đặc biệt là tập thể yếu.",
+                      "wav":  "turn-bbf563707d9b3843-c9522dea7ea77690.wav",
+                      "samples":  83520,
+                      "capture_frames":  87,
+                      "pcm_opus_frame_equivalent":  87,
+                      "playback_frames":  82,
+                      "played_chunks":  82,
+                      "complete_ack":  true,
+                      "ack_wait_ms":  1136.1746000002313,
+                      "p95_gap_ms":  64.11859893798828,
+                      "max_gap_ms":  78.1236999991961
+                  },
+                  {
+                      "utc":  "2026-12-11T16:15:30.523318+00:00",
+                      "turn_ref":  "3fca7d1db057be45",
+                      "stt":  "Ok",
+                      "wav":  "turn-bbf563707d9b3843-3fca7d1db057be45.wav",
+                      "samples":  87360,
+                      "capture_frames":  91,
+                      "pcm_opus_frame_equivalent":  91,
+                      "playback_frames":  44,
+                      "played_chunks":  44,
+                      "complete_ack":  true,
+                      "ack_wait_ms":  935.4098000003432,
+                      "p95_gap_ms":  71.36470031738281,
+                      "max_gap_ms":  77.75450000008277
+                  },
+                  {
+                      "utc":  "2026-12-11T16:15:41.700996+00:00",
+                      "turn_ref":  "df3e500d7e81d31c",
+                      "stt":  "OK",
+                      "wav":  "turn-bbf563707d9b3843-df3e500d7e81d31c.wav",
+                      "samples":  63360,
+                      "capture_frames":  66,
+                      "pcm_opus_frame_equivalent":  66,
+                      "playback_frames":  14,
+                      "played_chunks":  14,
+                      "complete_ack":  true,
+                      "ack_wait_ms":  890.6924999992043,
+                      "p95_gap_ms":  68.40609741210938,
+                      "max_gap_ms":  68.40610000108427
+                  }
+              ],
+    "latest_heartbeat":  {
+                             "status":  "accepted",
+                             "utc":  "2026-12-11T16:52:48.979986+00:00"
+                         },
+    "uart_diagnostics":  {
+                             "decode_reject":  0,
+                             "output_write_max_us":  59929,
+                             "send_drop":  0,
+                             "encode_drop":  0,
+                             "decode_peak":  18
+                         },
+    "limitations":  [
+                        "STT contains apparent recognition errors; no word-accuracy PASS claimed",
+                        "Earlier session a72455eece929132: ACK timeout at 16:13:04 UTC, disconnect 1000 at 16:13:07 UTC, new session 16:13:10 UTC. UART uptime restarts; reset cause not captured.",
+                        "No continuous 30-turn or full stability PASS claimed",
+                        "Protocol v1 lacks per-frame timestamps; frame equivalence is not proof of zero jitter"
+                    ],
+    "source_snapshot":  {
+                            "value":  [
+                                          {
+                                              "file":  "xiaozhi-esp32/main/application.cc",
+                                              "added":  27,
+                                              "deleted":  1,
+                                              "sha256":  "fe1e615015faa446f8f300f438b5959cff741de77dca30051b24485d043c09ce"
+                                          },
+                                          {
+                                              "file":  "xiaozhi-esp32/main/application.h",
+                                              "added":  2,
+                                              "deleted":  0,
+                                              "sha256":  "f17a528bf4c075f0af7472685b38efc020d6f951fdf7081923de55cd02c8c6d2"
+                                          },
+                                          {
+                                              "file":  "xiaozhi-esp32/main/audio/audio_service.cc",
+                                              "added":  38,
+                                              "deleted":  0,
+                                              "sha256":  "8e472c8f262dce815cc640f385f65ef9fbad2b9cd5479d244915f66d993db5cb"
+                                          },
+                                          {
+                                              "file":  "xiaozhi-esp32/main/audio/audio_service.h",
+                                              "added":  5,
+                                              "deleted":  0,
+                                              "sha256":  "56597549f8fc5054cd8d4e8760fa7efd148c47fe5e75c2ed9b4756aeb772fc61"
+                                          },
+                                          {
+                                              "file":  "xiaozhi-esp32/main/audio/audio_debugger.cc",
+                                              "added":  13,
+                                              "deleted":  1,
+                                              "sha256":  "c72351378cd43dcf8dae8b6a23fb1c7f653433aa3074b777a1f05521025f6d0b"
+                                          },
+                                          {
+                                              "file":  "xiaozhi-esp32/main/audio/audio_debugger.h",
+                                              "added":  1,
+                                              "deleted":  0,
+                                              "sha256":  "f15b68202edb293ab725c6eeff67788d6d0a6fe4dec3db776e0943e52c585b1a"
+                                          },
+                                          {
+                                              "file":  "xiaozhi-esp32/scripts/audio_debug_server.py",
+                                              "added":  58,
+                                              "deleted":  8,
+                                              "sha256":  "fd0255b9ae8c4dc02c21c0ab0734890d30ae1d38dc9cfdf20530d0e597c2a4c3"
+                                          },
+                                          {
+                                              "file":  "AI_SERVER/app/services/robot_transport.py",
+                                              "added":  10,
+                                              "deleted":  0,
+                                              "sha256":  "0018ced0a3970647af58d90021f91b69e4712ba1f2a08ef4d556ebc5747e116f"
+                                          },
+                                          {
+                                              "file":  "AI_SERVER/app/services/live_local.py",
+                                              "added":  5,
+                                              "deleted":  1,
+                                              "sha256":  "26c4894c84e6d96467518ea81c0e076e21df380434d79a13e9c7f5dc582c4518"
+                                          }
+                                      ],
+                            "Count":  9
+                        },
+    "evidence":  [
+                     "AI_SERVER/.codex/31l33-audio/deployment-result.json",
+                     "AI_SERVER/.codex/31l33-audio/runtime-final.json",
+                     "official-live/turn.jsonl",
+                     "uart-live.log"
+                 ]
+}

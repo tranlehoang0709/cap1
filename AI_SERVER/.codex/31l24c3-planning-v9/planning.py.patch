@@ -1,0 +1,11 @@
+--- before/planning.py
++++ after/planning.py
+@@ -500,7 +500,7 @@
+         return f'{left:%d/%m %H:%M}–{right:{end_format}}'
+ 
+     scheduled = sum(not slot.activity.optional for slot in allocation.slots)
+-    lines = [f'{goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']
++    lines = [f'{entities.title or goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']
+     for slot in allocation.slots[:max_slots]:
+         duration_note = ' đề xuất' if slot.proposed_duration else ''
+         optional = ' (tùy chọn)' if slot.activity.optional else ''

@@ -1,0 +1,22 @@
+{
+  "command": [
+    "E:\\learn\\AI_Project\\cap1\\AI_SERVER\\.venv\\Scripts\\python.exe",
+    "-X",
+    "utf8",
+    "-m",
+    "pytest",
+    "E:\\learn\\AI_Project\\cap1\\.codex\\source-audit-tichhopv9-20261210\\test_codex_planning_candidate.py",
+    "tests/test_voice_correctness_31l12a.py",
+    "tests/test_continuous_operation_31l15.py",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp=E:\\learn\\AI_Project\\cap1\\.codex\\source-audit-tichhopv9-20261210\\pytest-v9-audit",
+    "--junitxml=E:\\learn\\AI_Project\\cap1\\.codex\\source-audit-tichhopv9-20261210\\v9-audit.xml"
+  ],
+  "cwd": "E:\\learn\\AI_Project\\cap1\\AI_SERVER",
+  "seconds": 1.850349599999845,
+  "exit": 1,
+  "stdout": "..F............................                                          [100%]\n================================== FAILURES ===================================\n_ test_session_number_cannot_be_grounded_by_an_unrelated_date_or_ambiguous_scope[D\\u1eddi bu\\u1ed5i th\\u1ee9 2 ho\\u1eb7c bu\\u1ed5i th\\u1ee9 3 c\\u1ee7a k\\u1ebf ho\\u1ea1ch Luy\\u1ec7n v\\u1ebd v\\xe0o ng\\xe0y 12/02/2027 t\\u1eeb 16:00 \\u0111\\u1ebfn 16:30.] _\n\nsource = 'Dời buổi thứ 2 hoặc buổi thứ 3 của kế hoạch Luyện vẽ vào ngày 12/02/2027 từ 16:00 đến 16:30.'\n\n    @pytest.mark.parametrize('source',[\n        'Dời buổi thứ 3 của kế hoạch Luyện vẽ vào ngày 12/02/2027 từ 16:00 đến 16:30.',\n        'Dời buổi thứ 2 hoặc buổi thứ 3 của kế hoạch Luyện vẽ vào ngày 12/02/2027 từ 16:00 đến 16:30.',\n        'Dời kế hoạch Luyện vẽ vào ngày 12/02/2027 từ 16:00 đến 16:30.',\n    ])\n    def test_session_number_cannot_be_grounded_by_an_unrelated_date_or_ambiguous_scope(source):\n>       with pytest.raises(Exception):\n             ^^^^^^^^^^^^^^^^^^^^^^^^\nE       Failed: DID NOT RAISE Exception\n\n..\\.codex\\source-audit-tichhopv9-20261210\\test_codex_planning_candidate.py:22: Failed\n=========================== short test summary info ===========================\nFAILED ..\\.codex\\source-audit-tichhopv9-20261210\\test_codex_planning_candidate.py::test_session_number_cannot_be_grounded_by_an_unrelated_date_or_ambiguous_scope[D\\u1eddi bu\\u1ed5i th\\u1ee9 2 ho\\u1eb7c bu\\u1ed5i th\\u1ee9 3 c\\u1ee7a k\\u1ebf ho\\u1ea1ch Luy\\u1ec7n v\\u1ebd v\\xe0o ng\\xe0y 12/02/2027 t\\u1eeb 16:00 \\u0111\\u1ebfn 16:30.]\n1 failed, 30 passed in 0.66s\n",
+  "stderr": ""
+}

@@ -21,11 +21,11 @@ import {
 } from '../src/lib/personal-assistant';
 import { PersonalAssistantWorkspaceView } from '../src/components/user/PersonalAssistantTasks';
 
-test('PA BFF preserves consent, partial progress and session schedules', () => {
+test('PA BFF preserves consent, binary result writes and session schedules', () => {
   assert.throws(() => validateBody('personalMemoryCreate', { memory_key: 'habit', memory_value: 'Study' }));
   assert.throws(() => validateBody('personalMemoryUpdate', { memory_value: 'Study', consent: false }));
   assert.equal(validateBody('personalMemoryCreate', { memory_key: 'habit', memory_value: 'Study', consent: true }).consent, true);
-  assert.equal(validateBody('personalTaskUpdate', { progress_percent: 60 }).progress_percent, 60);
+  assert.throws(() => validateBody('personalTaskUpdate', { progress_percent: 60 }));
   assert.throws(() => validateBody('personalTaskUpdate', { progress_percent: 100 }));
   assert.equal(validateBody('personalTaskUpdate', { event_id: null }).event_id, null);
   const sessions = [{ title: 'Session 1', due_at: '2026-11-16T09:00:00Z' }];
@@ -280,11 +280,15 @@ test('PA-10 BFF & UI cover subtasks hierarchy, reopen, ADMIN role rejection, par
   assert.throws(() => resolveOperation('personalTaskReopen', 'ADMIN', { id: '42' }), /FORBIDDEN/);
 
   assert.equal(
-    validateBody('personalTaskReopen', { status: 'in_progress', progress_percent: 40 }).progress_percent,
-    40
+    validateBody('personalTaskReopen', { status: 'pending', progress_percent: 0 }).progress_percent,
+    0
   );
   assert.throws(() => validateBody('personalTaskReopen', { status: 'completed' as unknown as string }));
   assert.throws(() => validateBody('personalTaskReopen', { progress_percent: 100 }));
+  assert.throws(() => validateBody('personalTaskReopen', {status:'in_progress',progress_percent:40}));
+  assert.equal(resolveOperation('personalTaskResult','USER',{id:'42'}).path,'/user/tasks/42/result');
+  assert.equal(validateBody('personalTaskResult',{completed:false}).completed,false);
+  assert.throws(()=>validateBody('personalTaskResult',{completed:'false'}));
 
   const childPayload = validateBody('personalTaskCreate', {
     title: 'Việc con hợp lệ',
@@ -294,7 +298,7 @@ test('PA-10 BFF & UI cover subtasks hierarchy, reopen, ADMIN role rejection, par
   assert.equal(childPayload.parent_task_id, '10');
   assert.equal(childPayload.event_id, '5');
   assert.equal(validateBody('personalTaskUpdate', { parent_task_id: null }).parent_task_id, null);
-  assert.equal(validateBody('personalTaskUpdate', { status: 'partial', progress_percent: 55 }).status, 'partial');
+  assert.throws(() => validateBody('personalTaskUpdate', { status: 'partial', progress_percent: 55 }));
 
   // Hierarchy ordering & pagination metadata
   const tasksData = {

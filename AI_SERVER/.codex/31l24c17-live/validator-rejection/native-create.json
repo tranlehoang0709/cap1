@@ -1,0 +1,136 @@
+{
+  "started_at": "2026-12-10T15:43:54.288551+00:00",
+  "source": "cap1/tichhopv9",
+  "level": "REAL_GEMMA_WORKFLOW_BACKEND_MYSQL; synthetic approved fixture consent; NOT Xiaozhi voice E2E",
+  "turns": [
+    {
+      "id": "CREATE-1",
+      "input": "Tạo công việc Hoàn thành báo cáo, deadline ngày 13/12/2026 lúc 23:00.",
+      "context_user_history": [],
+      "draft_before": null,
+      "fixture_confirmation": false,
+      "mysql_before": {},
+      "inference_count": 1,
+      "pending_snapshot": null,
+      "ttft_ms": 548.66,
+      "finish_reason": "tool_calls",
+      "usage": "Usage(input_tokens=5101, output_tokens=55, total_tokens=5156)",
+      "gemma_ms": 1908.97,
+      "calls": [
+        {
+          "name": "task_create_proposal",
+          "arguments": {
+            "deadline": "ngày 13/12/2026 lúc 23:00",
+            "query": "Hoàn thành báo cáo",
+            "title": "Hoàn thành báo cáo"
+          }
+        }
+      ],
+      "validation_errors": [
+        "ValueError: Tool arguments must quote this user turn"
+      ],
+      "grounding_validation_ms": 24.899100004404318,
+      "workflow_ms": 24.93,
+      "results": [
+        {
+          "status": "validation_error",
+          "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+          "terminal": true,
+          "mutated": false
+        }
+      ],
+      "path": "REQUIRED_NATIVE",
+      "reply": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý.",
+      "status": "RECORDED",
+      "draft_after": null,
+      "mysql_after": {},
+      "total_ms": 1962.33,
+      "task_pending_after": null
+    }
+  ],
+  "scenarios": [],
+  "sql_before": {},
+  "preflight_http": [
+    {
+      "method": "POST",
+      "path": "/internal/devices/authorize",
+      "status": 200,
+      "input": {
+        "deviceUid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]"
+      },
+      "output": {
+        "allowed": true,
+        "deviceId": "3",
+        "ownerUserId": "2"
+      },
+      "ms": 48.26
+    },
+    {
+      "method": "POST",
+      "path": "/auth/tool-delegations/device",
+      "status": 200,
+      "input": {
+        "device_uid": "sd2-chIbX1ynCZf_yV1Y",
+        "credential": "[REDACTED]",
+        "session_id": "3e37cf839e2143aca47028cf1f3f8856",
+        "proof_nonce": "[REDACTED]",
+        "scope": "schedule.query"
+      },
+      "output": {
+        "delegation_token": "[REDACTED]",
+        "token_type": "Bearer",
+        "expires_in": 60,
+        "scope": "schedule.query",
+        "session_id": "3e37cf839e2143aca47028cf1f3f8856",
+        "device_id": "3"
+      },
+      "ms": 2.87
+    },
+    {
+      "method": "POST",
+      "path": "/internal/ai/resolve-config",
+      "status": 200,
+      "input": {
+        "userId": "2",
+        "deviceId": "3",
+        "providerId": "1",
+        "modelId": "2"
+      },
+      "output": {
+        "userId": "2",
+        "userDisplayName": "hoang",
+        "provider": {
+          "id": "1",
+          "code": "LOCAL",
+          "name": "Local AI"
+        },
+        "model": {
+          "id": "2",
+          "modelCode": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
+          "capability": "llm"
+        },
+        "profile": {
+          "assistantName": null,
+          "systemPrompt": "mày là xiaozhi",
+          "preferredProviderId": "3",
+          "preferredLlmModelId": "1",
+          "languageCode": null,
+          "voiceCode": null
+        },
+        "credentialScope": "[REDACTED]",
+        "credentialSource": "[REDACTED]",
+        "credentialReference": "[REDACTED]"
+      },
+      "ms": 5.7
+    }
+  ],
+  "auth": {
+    "owner": "2",
+    "device": "3",
+    "session": "3e37cf839e2143aca47028cf1f3f8856",
+    "source": "approved current-device NVS",
+    "credential_changed": "[REDACTED]"
+  },
+  "finished_at": "2026-12-10T15:43:56.660678+00:00"
+}
