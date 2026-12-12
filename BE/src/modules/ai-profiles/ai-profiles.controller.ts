@@ -24,6 +24,8 @@ export class InternalAIConfigController {
   assistantMessage(@Body() body: unknown) { return this.ai.recordAssistantMessage(body); }
   @Post('turns/complete') @HttpCode(200)
   complete(@Body() body: unknown) { return this.ai.completeTurn(body); }
+  @Post('turns/history-complete') @HttpCode(200)
+  historyComplete(@Body() body:unknown) {return this.ai.finishHistoryTurn(body);}
   @Post('memories/context') @HttpCode(200)
   async memoryContext(@Body() body: unknown) {
     const owner = await this.ai.verifyInternalUserDevice(body);

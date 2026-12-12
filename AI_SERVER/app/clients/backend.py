@@ -266,6 +266,10 @@ class BackendClient:
             raise BackendError(BackendCode.BINDING)
         return result
 
+    async def complete_history_turn(self,user_id,session_id,context):
+        return await self._post('/internal/ai/turns/history-complete',
+            dto.TurnHistoryComplete(userId=user_id,sessionId=session_id),self._tokens.config,dto.TurnSaved,context)
+
     async def memory_context(self, user_id: str, device_id: str, context: AudioContext):
         request = dto.MemoryContextRequest(userId=user_id, deviceId=device_id)
         result = await self._post('/internal/ai/memories/context', request, self._tokens.config,

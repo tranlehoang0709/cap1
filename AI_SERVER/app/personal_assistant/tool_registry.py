@@ -287,9 +287,11 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
         description = get_tool(tool_id).purpose
         required = []
         if name=='planning_query':
-            args['attribute']={'type':'string','enum':['summary','sessions','next_session','unfinished','completed','progress','deadline','overdue']}
+            args['attribute']={'type':'string','enum':['summary','sessions','next_session','unfinished','completed','progress','deadline','overdue','reminders']}
+            args['source']={'type':'string','enum':['draft','saved','recent']}
             args['status']={'type':'string','enum':['active','completed','cancelled']}
-            description = ('Read existing saved plans, their sessions, progress and deadline. '
+            description = ('Read plan details. Use sessions for dates, times or numbered lessons, reminders for alert times. '
+                'Use draft for proposed sessions, recent for the last plan just created or discussed, saved for stored plans. '
                 'Answer plan-level completion percentage, completed/remaining session counts and plan deadlines here, not with task_progress_query. '
                 'Do not use for a request to make a new plan or supply a new plan name/goal; '
                 'use plan_create_proposal for that, including incomplete requests. No mutation.')
@@ -404,7 +406,9 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
                     'retain all other verified draft fields. To fill missing title, set the title argument to the supplied object name; '
                     'do not include conversational framing in title. explain=read proposal, '
                     + ('explain_conflicts=read actual overlapping events, explain_availability=read free time on the proposed day, '
-                       if pending.get('domain') == 'calendar' else '') + 'clarify=uncertain. '
+                       if pending.get('domain') == 'calendar' else
+                       'Use planning_query for draft session details. '
+                       if pending.get('domain')=='planning' else '') + 'clarify=uncertain. '
                     'confirm_conflict requires explicit acceptance of overlap. Questions, quoted or conditional consent are never confirm. '
                     'Quote the shortest complete user evidence; do not omit negation. This tool grants no write authority.'),
                 'parameters':{'type':'object','properties':{
@@ -829,7 +833,12 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
     if call.name=='task_update_proposal' and 'session_number' in args:
         planning={'session_number':_verified_session_number(args['session_number'],args.get('session_evidence',''),source)}
     if call.name=='planning_query':
-        planning={k:args[k] for k in ('attribute','status','period_text') if k in args}
+        planning={k:args[k] for k in ('attribute','status','period_text','source') if k in args}
+        ordinal=_task_ordinal(request.transcript)
+        if ordinal is not None:
+            planning['session_number']=ordinal
+            if planning.get('attribute','summary')=='summary':
+                planning['attribute']='sessions'
     if call.name.startswith('plan_') and call.name.endswith('_proposal'):
         planning={}
         verified_cancel=None
@@ -1334,11 +1343,16 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                 raise ValueError('Non-contiguous temporal evidence')
             period = quote
     if call.name == 'plan_create_proposal' and values.get('session_count') is not None and 'sessions_per_week' in values:
-        from app.personal_assistant.planning_semantic import _verify_count
+        from app.personal_assistant.planning_semantic import _verify_count, _RELATIVE_PERIOD, _number
         counts=Entities()
         _verify_count(counts,source.casefold())
         if counts.session_count==values['session_count'] and counts.sessions_per_week is None:
-            raise UnderstandingError('ungrounded_or_conflicting_session_count')
+            # A grounded total does not imply a fixed weekly distribution.
+            span=_RELATIVE_PERIOD.search(source.casefold())
+            if (not span or span[2]!='tuần' or
+                    _number(span[1])*values['sessions_per_week']!=counts.session_count):
+                raise UnderstandingError('ungrounded_or_conflicting_session_count')
+            values.pop('sessions_per_week')
     entities = Entities.model_validate(values)
     if call.name=='task_update_proposal' and (planning or {}).get('lookup_from_source'):
         entities.start=Temporal(raw=source)

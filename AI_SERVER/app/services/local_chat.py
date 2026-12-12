@@ -46,7 +46,7 @@ class LocalChatSessions:
                 raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
             self._pending[key] = deepcopy(value)
 
-    async def claim(self, user_id: str, session_id: str, *, device_id=None) -> tuple[Message, ...]:
+    async def claim(self, user_id: str, session_id: str, *, device_id=None, initial_history=None) -> tuple[Message, ...]:
         key = (user_id, session_id, device_id)
         async with self._lock:
             now = time.monotonic()
@@ -60,6 +60,10 @@ class LocalChatSessions:
                 _, history, busy = current
                 if busy:
                     raise LLMError(LLMErrorCode.SESSION_BUSY)
+            if initial_history is not None:
+                history=tuple(initial_history)
+                while len(history)>=2 and (len(history)//2>self.max_turns or sum(len(m.text) for m in history)>self.max_history_chars):
+                    history=history[2:]
             self._items[key] = (now + self.ttl_seconds, history, True)
             return history
 

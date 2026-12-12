@@ -109,6 +109,11 @@ class Conversation:
     def history(self):
         return self._history
 
+    def restore_history(self, key, history):
+        if key!=self.key or self._turn is not None or self._history:
+            raise LLMError(LLMErrorCode.INVALID_INPUT)
+        self._history=_trim_history_window(tuple(history),max_turns=self.max_turns,max_chars=self.max_history_chars)
+
     def claim(self, key: ConversationKey, turn: HalfDuplexTurn, transcript: TranscriptionResult,
               prompt: str, config: LLMSettings) -> LLMRequest:
         if key != self.key or not isinstance(transcript, TranscriptionResult) or not transcript.is_final:

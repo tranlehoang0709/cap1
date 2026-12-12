@@ -1,0 +1,489 @@
+[
+  {
+    "key": "confirm-audio",
+    "text": "Hello Ava. Xác nhận.",
+    "tool": "pending_response",
+    "args": {
+      "kind": "confirm",
+      "title": "tập thể dục"
+    },
+    "validation": "clarify",
+    "old": ""
+  },
+  {
+    "key": "confirm-text",
+    "text": "Xác nhận.",
+    "tool": "pending_response",
+    "args": {
+      "evidence": "Xác nhận.",
+      "kind": "confirm"
+    },
+    "validation": "confirm",
+    "old": ""
+  },
+  {
+    "key": "unclear-audio",
+    "text": "Sạc nhạm!",
+    "tool": "pending_response",
+    "args": {
+      "evidence": "Sạc nhạm!",
+      "kind": "reject"
+    },
+    "validation": "clarify",
+    "old": ""
+  },
+  {
+    "key": "cancel-text",
+    "text": "Tôi đổi ý rồi, đừng lưu bản nháp này nữa.",
+    "tool": "pending_response",
+    "args": {
+      "kind": "cancel"
+    },
+    "validation": "cancel",
+    "old": ""
+  },
+  {
+    "key": "title-audio",
+    "text": "Tạp thể yếu",
+    "tool": "pending_response",
+    "args": {
+      "evidence": "Tạp thể yếu",
+      "kind": "supplement"
+    },
+    "validation": "supplement",
+    "old": ""
+  },
+  {
+    "key": "title-text",
+    "text": "Tên lịch là tập thể dục.",
+    "tool": "pending_response",
+    "args": {
+      "evidence": "Tên lịch là tập thể dục.",
+      "kind": "supplement"
+    },
+    "validation": "supplement",
+    "old": ""
+  },
+  {
+    "key": "create-audio",
+    "text": "Tạo nên tập hay dục ngày mai từ 1h chiều đến 3h chiều.",
+    "tool": "event_create_proposal",
+    "args": {
+      "period_text": "ngày mai từ 1h chiều đến 3h chiều",
+      "query": "tập thể dục",
+      "title": "Tập thể dục"
+    },
+    "validation": "UnderstandingError ungrounded_native_value",
+    "old": ""
+  },
+  {
+    "key": "create-text",
+    "text": "Tạo lịch tập thể dục ngày mai từ 1h chiều đến 3h chiều.",
+    "tool": "event_create_proposal",
+    "args": {
+      "period_text": "ngày mai từ 1h chiều đến 3h chiều",
+      "query": "Tập thể dục",
+      "title": "Tập thể dục"
+    },
+    "validation": "PA-01 create",
+    "old": ""
+  },
+  {
+    "key": "edit-audio",
+    "text": "Đối riêng buổi tập đàn guitar vào ngày 11 tháng 1 năm 2027 lúc 7 giờ đến 8 giờ tối",
+    "tool": "event_create_proposal",
+    "args": {
+      "period_text": "ngày 11 tháng 1 năm 2027",
+      "query": "buổi tập đàn guitar",
+      "title": "Tập đàn guitar"
+    },
+    "validation": "PA-01 create",
+    "old": ""
+  },
+  {
+    "key": "edit-text",
+    "text": "Đổi giờ riêng buổi học đàn guitar ngày 11 tháng 10 năm 2027 sang 8 giờ đến 9 giờ tối.",
+    "tool": "event_update_proposal",
+    "args": {
+      "changes": {
+        "date_text": "11 tháng 10 năm 2027",
+        "end_text": "9 giờ tối",
+        "start_text": "8 giờ tối"
+      },
+      "target_selector": {
+        "date_text": "11 tháng 10 năm 2027",
+        "time_text": "buổi học đàn guitar"
+      }
+    },
+    "validation": "PA-01 update",
+    "old": ""
+  },
+  {
+    "key": "memory-audio",
+    "text": "Gì nhớ giúp tôi là tôi thích tập thể dụng",
+    "tool": "memory_create_proposal",
+    "args": {
+      "category": "preference",
+      "content": "thích tập thể dục"
+    },
+    "validation": "UnderstandingError ungrounded_native_value",
+    "old": ""
+  },
+  {
+    "key": "memory-text",
+    "text": "Ghi nhớ giúp tôi là tôi thích tập thể dục.",
+    "tool": "memory_create_proposal",
+    "args": {
+      "category": "preference",
+      "content": "thích tập thể dục"
+    },
+    "validation": "PA-04 create",
+    "old": ""
+  },
+  {
+    "key": "planning-audio",
+    "text": "Lập kế hoạch ồn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 Đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+    "tool": "plan_create_proposal",
+    "args": {
+      "duration_minutes": 60,
+      "end": "25 tháng 2 năm 2027",
+      "goal": "ôn thi chứng chỉ của quốc gục làu",
+      "period_text": "từ ngày 10 tháng 2 năm 2027",
+      "planning": {
+        "planning_type": "date_range",
+        "required_period": "EVENING",
+        "required_period_evidence": "ưu tiên buổi tối"
+      },
+      "session_count": 6,
+      "start": "10 tháng 2 năm 2027",
+      "target_query": "ôn thi chứng chỉ của quốc gục làu",
+      "title": "Ôn thi chứng chỉ quốc gục làu"
+    },
+    "validation": "PA-06 create",
+    "old": ""
+  },
+  {
+    "key": "planning-text",
+    "text": "Lập kế hoạch ôn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+    "tool": "plan_create_proposal",
+    "args": {
+      "duration_minutes": 60,
+      "period_text": "từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027",
+      "planning": {
+        "planning_type": "date_range",
+        "required_period": "EVENING",
+        "required_period_evidence": "ưu tiên buổi tối"
+      },
+      "session_count": 6,
+      "target_query": "ôn thi chứng chỉ của quốc gục làu",
+      "title": "Ôn thi chứng chỉ quốc gục làu"
+    },
+    "validation": "PA-06 create",
+    "old": ""
+  },
+  {
+    "key": "0fe4712f8191b02b",
+    "text": "Tạo lịch học toán vào ngày mai lúc 1 giờ chiều đến 2 giờ chiều.",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Lịch học toán, ngày mai, từ 13 giờ đến 14 giờ. Bạn xác nhận lưu chứ?"
+  },
+  {
+    "key": "42ef6f8292eecf0c",
+    "text": "Ok",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Đã lưu lịch. Bạn có muốn tôi nhắc trước 10 phút không?"
+  },
+  {
+    "key": "5eee959bea68088b",
+    "text": "Ok",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Đã đặt nhắc nhở."
+  },
+  {
+    "key": "910d7fade7e28d19",
+    "text": "Đỡ trên lịch hợp đoán ngày mai thành Học Triến Anh.",
+    "tool": "event_update_proposal",
+    "args": {
+      "changes": {
+        "title": "Học Triển Anh"
+      },
+      "target_selector": {
+        "date_text": "ngày mai",
+        "time_text": "13 giờ"
+      }
+    },
+    "validation": "UnderstandingError ungrounded_time",
+    "old": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý."
+  },
+  {
+    "key": "76c864c58c8c1b53",
+    "text": "tôi muốn đổi lịch học đoán, đổi tên lịch học đoán ngày mai thành tên lịch học tiếng Anh.",
+    "tool": "event_update_proposal",
+    "args": {
+      "changes": {
+        "title": "Học Tiếng Anh"
+      },
+      "target_selector": {
+        "date_text": "ngày mai",
+        "time_text": "13 giờ"
+      }
+    },
+    "validation": "PA-01 update",
+    "old": "Bạn muốn cập nhật lịch học toán, ngày mai, từ 13 giờ đến 14 giờ, thành lịch học tiếng Anh, ngày mai, từ 13 giờ đến 14 giờ, đúng không?"
+  },
+  {
+    "key": "935a8c249c58cda2",
+    "text": "Ok",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Đã cập nhật lịch."
+  },
+  {
+    "key": "a13b25c9c497eb41",
+    "text": "Tạo lên học đàn guitar vào thứ 2 hàng tuần từ ngày 11 tháng 10 năm 2027 lúc 7 giờ tối đến 8 giờ tối tóm cộng 10 buổi.",
+    "tool": "plan_create_proposal",
+    "args": {
+      "goal": "học đàn guitar",
+      "planning": {
+        "planning_type": "weekly",
+        "required_period": "EVENING",
+        "required_period_evidence": "thứ 2 hàng tuần"
+      },
+      "session_count": 10,
+      "start": "11 tháng 10 năm 2027",
+      "target_query": "học đàn guitar"
+    },
+    "validation": "UnderstandingError ungrounded_required_period",
+    "old": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý."
+  },
+  {
+    "key": "948dbfbf8802a458",
+    "text": "Tạo lịch học, đàn guitar vào thứ 2 hàng tuần từ ngày 11 tháng 10 năm 2027 lúc 7 giờ tối đến 8 giờ tối. Tổng cộng 5 buổi.",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Lịch học, đàn guitar hằng tuần vào thứ 2, ngày 11 tháng 10 năm 2027, từ 19 giờ đến 20 giờ, đến ngày 2027-11-14, 5 buổi. Bạn xác nhận lưu chứ?"
+  },
+  {
+    "key": "9d2d68f54f9126f2",
+    "text": "Xác nhạc. Ok.",
+    "tool": "pending_response",
+    "args": {
+      "evidence": "Xác nhạc. Ok.",
+      "kind": "confirm"
+    },
+    "validation": "ValueError Pending tool not offered",
+    "old": "Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?"
+  },
+  {
+    "key": "6ee1a10894cd0506",
+    "text": "OK",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Đã lưu chuỗi lịch. Bạn có muốn đặt nhắc trước 10 phút cho cả 5 buổi không?"
+  },
+  {
+    "key": "c5abfa3334778ca1",
+    "text": "Tôi muốn đặt nhắc trước 30 phút",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Chưa thể xử lý nhắc nhở lúc này."
+  },
+  {
+    "key": "3fd5497733600b12",
+    "text": "Tôi muốn đặt nhắc trước 30 phút cho cả 5 buổi.",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Chưa thể xử lý nhắc nhở lúc này."
+  },
+  {
+    "key": "860eee0a8eb45949",
+    "text": "Tôi muốn đặt, nhắc trước 30 phút cho cả 5 buổi.",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Chưa thể xử lý nhắc nhở lúc này."
+  },
+  {
+    "key": "85741716c90b616d",
+    "text": "Ok",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Đã đặt 5/5 nhắc nhở. 0 chưa đặt được, 0 chưa rõ kết quả."
+  },
+  {
+    "key": "fb4df8e42254a097",
+    "text": "Đỗ riêng buổi tập đàn guitar vào ngày 11 tháng 10, năm 2027, lúc",
+    "tool": "event_delete_proposal",
+    "args": {
+      "occurrence_scope": "single",
+      "target_selector": {
+        "date_text": "11 tháng 10 năm 2027",
+        "time_text": "19:00:00",
+        "title": "Đàn guitar"
+      }
+    },
+    "validation": "UnderstandingError unclear_calendar_delete_action",
+    "old": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý."
+  },
+  {
+    "key": "ee59c33386b3e1dd",
+    "text": "Đối riêng buổi tập đàn guitar vào ngày 11 tháng 1 năm 2027 lúc 7 giờ đến 8 giờ tối",
+    "tool": "event_delete_proposal",
+    "args": {
+      "occurrence_scope": "single",
+      "target_selector": {
+        "date_text": "11 tháng 1 năm 2027",
+        "time_text": "19:00:00",
+        "title": "Đàn guitar"
+      }
+    },
+    "validation": "UnderstandingError unclear_calendar_delete_action",
+    "old": "Không tìm thấy lịch phù hợp. Bạn hãy kiểm tra lại tên lịch hoặc thời gian."
+  },
+  {
+    "key": "3972207c205f968e",
+    "text": "Tôi có lịch học đàn guitar vào lúc nào",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Không tìm thấy lịch học đàn guitar. Phạm vi đã kiểm tra: Trong 30 ngày tới."
+  },
+  {
+    "key": "74beeaa27fb5fb17",
+    "text": "Tôi có lịch tập đàn ghi ta vào lúc nào",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Không tìm thấy lịch tập đàn ghi ta. Phạm vi đã kiểm tra: Trong 30 ngày tới."
+  },
+  {
+    "key": "58fcd155c004500e",
+    "text": "Nhúp tàu đi nhớ, tàu rất thích tập thể dục.",
+    "tool": "memory_create_proposal",
+    "args": {
+      "category": "personal_information",
+      "content": "Nhúp tàu thích tập thể dục.",
+      "query": "Nhúp tàu"
+    },
+    "validation": "PA-04 create",
+    "old": "Nội dung này chưa đủ điều kiện để đề xuất ghi nhớ."
+  },
+  {
+    "key": "409067071be5492e",
+    "text": "Gì nhớ giúp tôi là tôi thích tập thể dụng",
+    "tool": "memory_create_proposal",
+    "args": {
+      "category": "preference",
+      "content": "Tôi thích tập thể dục",
+      "query": "Tôi"
+    },
+    "validation": "UnderstandingError ungrounded_native_value",
+    "old": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý."
+  },
+  {
+    "key": "df8b51e26c6c834a",
+    "text": "Gì nhớ cho tôi là tôi thích đập thể dục.",
+    "tool": "memory_create_proposal",
+    "args": {
+      "category": "preference",
+      "content": "Tôi thích tập thể dục",
+      "query": "Tôi"
+    },
+    "validation": "PA-04 create",
+    "old": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý."
+  },
+  {
+    "key": "0682fd8d94a51768",
+    "text": "Gì nhớ, tao ra khách tập hay dục",
+    "tool": "memory_create_proposal",
+    "args": {
+      "category": "habit",
+      "content": "Ra khách tập thể dục",
+      "query": "Tôi"
+    },
+    "validation": "UnderstandingError ungrounded_native_value",
+    "old": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý."
+  },
+  {
+    "key": "a3985d26ca486c82",
+    "text": "Lập kế hoạch ồn thi chứng chỉ của quốc gục làu từ ngày 10 tháng 2 năm 2027 Đến ngày 25 tháng 2 năm 2027, tổng cộng 6 buổi, mỗi buổi 60 phút, ưu tiên buổi tối.",
+    "tool": "plan_create_proposal",
+    "args": {
+      "deadline": "25 tháng 2 năm 2027",
+      "duration_minutes": 60,
+      "end": "25 tháng 2 năm 2027",
+      "goal": "Ôn thi chứng chỉ của quốc gục làu",
+      "period_text": "từ ngày 10 tháng 2 năm 2027",
+      "planning": {
+        "planning_type": "date_range",
+        "required_period": "EVENING",
+        "required_period_evidence": "ưu tiên buổi tối"
+      },
+      "session_count": 6,
+      "start": "10 tháng 2 năm 2027",
+      "target_query": "Ôn thi chứng chỉ của quốc gục làu",
+      "title": "Ôn thi chứng chỉ quốc gục làu"
+    },
+    "validation": "PA-06 create",
+    "old": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý."
+  },
+  {
+    "key": "23aa38e4a4b570fa",
+    "text": "Lập kế hoạch ồn thi chứng chỉ của cực cờ lào từ ngày 10 tháng 2 năm 2027 đến ngày 25 tháng 2 năm 2027 Tổng cộng 6 buổi mỗi buổi 1 tiếng. U tiên buổi tối",
+    "tool": "plan_create_proposal",
+    "args": {
+      "deadline": "25 tháng 2 năm 2027",
+      "duration_minutes": 60,
+      "end": "25 tháng 2 năm 2027",
+      "goal": "Ôn thi chứng chỉ của cực cờ lào",
+      "period_text": "từ ngày 10 tháng 2 năm 2027",
+      "planning": {
+        "planning_type": "date_range",
+        "required_period": "EVENING",
+        "required_period_evidence": "Ưu tiên buổi tối"
+      },
+      "session_count": 6,
+      "start": "10 tháng 2 năm 2027",
+      "target_query": "Ôn thi chứng chỉ của cực cờ lào",
+      "title": "Ôn thi chứng chỉ cực cờ lào"
+    },
+    "validation": "UnderstandingError ungrounded_required_period",
+    "old": "Bạn hãy nói rõ đối tượng và thông tin cần xử lý."
+  },
+  {
+    "key": "d179d292299f30e1",
+    "text": "Tạo lịch tập thể dục vào ngày mai, lúc 5h chiều đến 9h tối.",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": "Lịch tập thể dục, ngày mai, từ 17 giờ đến 21 giờ. Bạn xác nhận lưu chứ?"
+  },
+  {
+    "key": "6504350dd39c6ba6",
+    "text": "Có bị trùng lịch nào không?",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": ""
+  },
+  {
+    "key": "3239aeb7be991931",
+    "text": "Kiểm tra bạn nháp mới có bị trùng lịch nào không?",
+    "tool": "",
+    "args": {},
+    "validation": "No native.call in trace",
+    "old": ""
+  }
+]

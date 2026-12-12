@@ -1187,6 +1187,10 @@ class CalendarVoiceWorkflow:
             data = draft.get('conflict_summary',{})
             warning = (f". Có {data['conflicting_occurrences']}/{data['total_occurrences']} buổi trùng lịch" if 'total_occurrences' in data else '. Khung giờ mới trùng lịch')
             if data.get('suggest_alternative'): warning += ', vượt 30%; bạn nên chọn khung giờ khác'
+            if payload.get('edit_scope')!='series':
+                details=dict(payload)
+                await self._read_conflict_items(details,context,adapter,request_context)
+                warning+='. '+self._conflict_description(details).rstrip('.')
             return summary + warning + '. Bạn có xác nhận cập nhật dù trùng lịch không?'
         queued=(prepare.get('delete_preview') or {}).get('queued_deliveries',0)
         return summary + ', đúng không?' + (' Thông báo đã xếp hàng có thể vẫn phát; chưa xác minh được thu hồi.' if queued else '')
@@ -1779,7 +1783,10 @@ class CalendarVoiceWorkflow:
         value = (result.data or {}).get('has_conflict') if result.status == 'SUCCESS' else None
         if type(value) is not bool:
             return 'Tôi chưa xác minh được khung giờ có bị trùng lịch hay không.'
-        return 'Khung giờ này trùng lịch đã lưu.' if value else 'Không thấy lịch trùng trong khung giờ này.'
+        if not value:return 'Không thấy lịch trùng trong khung giờ này.'
+        details=dict(bounds)
+        await self._read_conflict_items(details,context,adapter,request_context)
+        return 'Khung giờ này trùng lịch đã lưu. '+self._conflict_description(details)
 
     def conflict_clarification(self, text):
         """Ask directly for missing bounds in an unambiguous conflict query."""
@@ -2887,7 +2894,7 @@ class CalendarVoiceWorkflow:
         if snapshot is None or domain is not None and snapshot[1] != domain:
             return None, None
         rows = snapshot[2]
-        if reference in ('do', 'nay', 'vua roi', 'cai do', 'cai nay', 'muc do', 'muc nay'):
+        if (reference is None and domain=='plan') or reference in ('do', 'nay', 'vua roi', 'cai do', 'cai nay', 'muc do', 'muc nay'):
             index = 0 if len(rows) == 1 else None
         else:
             index = self._ordinal_index(reference, len(rows))
@@ -3860,6 +3867,10 @@ class CalendarVoiceWorkflow:
         try:
             start, end = (datetime.fromisoformat(draft[f]) for f in ('starts_at', 'ends_at'))
             hits = [row for row in rows if row.get('title')
+                    and not (draft.get('event_id') and str(row.get('id'))==str(draft['event_id'])
+                             and (not draft.get('occurrence_start') or
+                                  self._event_time(row,'original_start_at' if row.get('original_start_at') else 'starts_at')
+                                  ==self._event_time(draft,'occurrence_start')))
                     and self._event_time(row, 'starts_at') < end
                     and self._event_time(row, 'ends_at') > start
                     and row.get('status', 'scheduled') == 'scheduled']

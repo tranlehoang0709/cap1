@@ -1,0 +1,121 @@
+{
+  "schema": {
+    "tables_count": "37"
+  },
+  "conversations": [
+    {
+      "id": "476",
+      "user_id": "2",
+      "device_id": "3",
+      "channel": "robot",
+      "title": null,
+      "status": "active"
+    },
+    {
+      "id": "478",
+      "user_id": "2",
+      "device_id": null,
+      "channel": "WEB",
+      "title": "hello",
+      "status": "active"
+    },
+    {
+      "id": "479",
+      "user_id": "2",
+      "device_id": null,
+      "channel": "WEB",
+      "title": "[FIXTURE] 31L39.1 two-turn integration",
+      "status": "active"
+    },
+    {
+      "id": "480",
+      "user_id": "2",
+      "device_id": "3",
+      "channel": "robot",
+      "title": "[FIXTURE] automated runtime",
+      "status": "active"
+    },
+    {
+      "id": "481",
+      "user_id": "2",
+      "device_id": null,
+      "channel": "WEB",
+      "title": "[FIXTURE] 31L39.1 two-turn integration",
+      "status": "active"
+    }
+  ],
+  "messages": [
+    {
+      "id": "681",
+      "conversation_id": "479",
+      "role": "user",
+      "content": "Xin chào. Tôi đang đọc sách về thiên văn."
+    },
+    {
+      "id": "682",
+      "conversation_id": "479",
+      "role": "assistant",
+      "content": "Chào bạn, tôi là Aiva. Rất vui được trò chuyện với bạn.\n\nBạn đang đọc về chủ đề gì trong sách thiên văn vậy? Thiên văn là một lĩnh vực rất rộng, từ các hành tinh, sao, thiên hà cho đến vũ trụ học. Nếu bạn có bất kỳ câu hỏi nào hoặc muốn thảo luận về một chủ đề cụ thể, cứ cho tôi biết nhé!"
+    },
+    {
+      "id": "683",
+      "conversation_id": "479",
+      "role": "user",
+      "content": "Trong lượt trước tôi đang đọc sách về chủ đề gì?"
+    },
+    {
+      "id": "684",
+      "conversation_id": "479",
+      "role": "assistant",
+      "content": "Trong lượt trước, bạn chỉ nói rằng bạn đang **\"đọc sách về thiên văn\"**. Bạn chưa cung cấp thêm bất kỳ chi tiết cụ thể nào về chủ đề bạn đang đọc.\n\nBạn có muốn cho Aiva biết bạn đang tập trung vào khía cạnh nào không? Ví dụ, bạn đang tìm hiểu về hệ Mặt Trời, các ngôi sao, hay các hiện tượng vũ trụ khác?"
+    },
+    {
+      "id": "685",
+      "conversation_id": "480",
+      "role": "user",
+      "content": "[31L39.1 fixture] user 1"
+    },
+    {
+      "id": "686",
+      "conversation_id": "480",
+      "role": "assistant",
+      "content": "[31L39.1 fixture] terminal response 1"
+    },
+    {
+      "id": "687",
+      "conversation_id": "480",
+      "role": "user",
+      "content": "[31L39.1 fixture] user 2"
+    },
+    {
+      "id": "688",
+      "conversation_id": "480",
+      "role": "assistant",
+      "content": "[31L39.1 fixture] terminal response 2"
+    },
+    {
+      "id": "689",
+      "conversation_id": "481",
+      "role": "user",
+      "content": "Xin chào. Tôi đang đọc sách về thiên văn."
+    },
+    {
+      "id": "690",
+      "conversation_id": "481",
+      "role": "assistant",
+      "content": "Chào bạn, aiva rất vui vì bạn đang quan tâm đến lĩnh vực thiên văn. Đây là một chủ đề vô cùng rộng lớn và hấp dẫn!\n\nBạn đang đọc cuốn sách về chủ đề gì trong thiên văn vậy? Ví dụ, bạn đang tìm hiểu về:\n\n* **Thiên thể** (sao, hành tinh, thiên hà, vật thể ngoài hệ Mặt Trời)?\n* **Vũ trụ học** (nguồn gốc, sự tiến hóa của vũ trụ)?\n* **Thiên văn vật lý** (cách các hiện tượng vật lý hoạt động trong không gian)?\n* Hay một chủ đề cụ thể nào khác?\n\nNếu bạn có bất kỳ câu hỏi nào về những gì bạn đang đọc, hoặc muốn aiva cung cấp thêm thông tin về một khái niệm nào, đừng ngần ngại hỏi nhé!"
+    },
+    {
+      "id": "691",
+      "conversation_id": "481",
+      "role": "user",
+      "content": "Trong lượt trước tôi đang đọc sách về chủ đề gì?"
+    },
+    {
+      "id": "692",
+      "conversation_id": "481",
+      "role": "assistant",
+      "content": "Trong lượt trước, bạn chỉ nói: \"Xin chào. Tôi đang đọc sách về thiên văn.\"\n\nDo đó, aiva biết rằng bạn đang đọc sách về **thiên văn**, nhưng aiva không biết bạn đang đọc cụ thể về chủ đề phụ nào trong lĩnh vực thiên văn. 😊\n\nBạn có muốn chia sẻ thêm về nội dung bạn đang tìm hiểu không?"
+    }
+  ]
+}

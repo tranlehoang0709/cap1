@@ -73,6 +73,64 @@ def test_live_adapter_admits_then_settles_then_persists_and_rejects_repeat():
     asyncio.run(run())
 
 
+def test_history_reuses_conversation_and_records_final_workflow_response():
+    async def run():
+        backend,session,delegate,wrapper,request=setup()
+        wrapper.defer_turn_completion=True
+        await wrapper.prepare('first',context())
+        await wrapper.prepare('second',context())
+        assert backend.start_turn.call_args.args[0].conversationId=='11'
+        response='Verified workflow result. '*30
+        await wrapper.record_response('second','User confirmation',response)
+        assert backend.record_assistant_message.call_args.args[2]==response
+        assert await wrapper.finish_turn('second',played=True)
+        assert not await wrapper.finish_turn('second',played=True)
+        assert backend.complete_turn.await_count==1
+        assert backend.complete_turn.call_args.args[0].response==response
+        assert delegate.calls==0
+    asyncio.run(run())
+
+
+def test_transcript_is_retained_before_handler_and_final_reply_uses_same_history_turn():
+    from app.services.llm import Conversation
+    async def run():
+        backend,session,delegate,wrapper,request=setup()
+        conversation=Conversation(session.key,max_turns=20,max_history_chars=10000)
+        await wrapper.restore_history(conversation)
+        await wrapper.record_transcript('direct','Original user words')
+        assert backend.record_user_message.call_args.args[2]=='Original user words'
+        await wrapper.record_response('direct','Original user words','Verified terminal reply')
+        assert backend.start_turn.await_count==1
+        assert backend.record_assistant_message.call_args.args[1]=='12'
+        assert delegate.calls==0
+        assert not await wrapper.finish_turn('direct',played=True)
+        assert not wrapper._history_turns
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('domain',['general','calendar','reminder','memory','planning'])
+def test_session_history_does_not_persist_tool_arguments_as_final_reply(domain):
+    from app.services.llm import Conversation
+    async def run():
+        backend,session,delegate,wrapper,request=setup()
+        backend.start_turn.return_value=dto.TurnResult.model_validate({'conversationId':'11','sessionId':'12',
+            'history':[{'role':'user','content':'Previous request'},{'role':'assistant','content':'Previous verified response'}]})
+        conversation=Conversation(session.key,max_turns=20,max_history_chars=10000)
+        await wrapper.restore_history(conversation)
+        assert conversation.history[0].text=='Previous request'
+        await wrapper.restore_history(conversation)
+        assert backend.start_turn.await_count==1
+        await wrapper.prepare('next',context())
+        assert backend.start_turn.await_count==1
+        await wrapper.record_response('next','Current user',f'{domain} verified terminal response')
+        await wrapper.record_response('next','Current user',f'{domain} verified terminal response')
+        assert backend.record_assistant_message.await_count==1
+        with pytest.raises(BackendError):
+            await wrapper.record_response('next','Current user','Different response')
+        assert backend.record_assistant_message.call_args.args[2]==f'{domain} verified terminal response'
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize('failure',['missing-secret','quota','timeout','input-budget','settlement','credential-rotation'])
 def test_fail_closed_without_fabricated_usage_or_success(failure):
     async def run():

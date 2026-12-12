@@ -6,8 +6,10 @@ import { AuthenticatedUser } from '../auth/auth.types';
 import { AiService } from './ai.service';
 import { ChatDto, KeyDto, ModelDto, ModelPatchDto, PageDto, ProfileDto, ProviderDto, QuotaDto, ReplaceKeyDto } from './dto/ai.dto';
 import { RenameConversationDto } from './dto/conversation.dto';
+import { AiProvidersService } from '../ai-providers/ai-providers.service';
 @ApiTags('ai') @ApiBearerAuth() @Controller()
-export class AiController {constructor(private readonly ai:AiService){}
+export class AiController {constructor(private readonly ai:AiService, private readonly configuration:AiProvidersService){}
+ @Get('ai/chat-capability') capability(@CurrentUser()u:AuthenticatedUser,@Query('provider_id')providerId?:string){return this.configuration.chatCapability(u.id,providerId);}
  @Get('ai/providers') @ApiOperation({summary:'List AI providers'}) providers(){return this.ai.providers();}
  @Get('ai/providers/:id/models') @ApiOperation({summary:'List enabled models for a provider'}) models(@Param('id')id:string){return this.ai.models(id);}
  @Patch('admin/ai/providers/:id') @Roles('ADMIN') @ApiOperation({summary:'Enable or disable AI provider'}) provider(@Param('id')id:string,@Body()dto:ProviderDto){return this.ai.setProvider(id,dto.is_enabled,dto.health_status??null);}
@@ -23,7 +25,7 @@ export class AiController {constructor(private readonly ai:AiService){}
  @Get('admin/api-keys/system') @Roles('ADMIN') systemKeys(){return this.ai.systemKeys();}
  @Post('admin/api-keys/system') @Roles('ADMIN') systemKey(@Body()dto:KeyDto){return this.ai.addSystemKey(dto.provider_id,dto.label,dto.secret);}
  @Delete('admin/api-keys/system/:id') @Roles('ADMIN') @HttpCode(HttpStatus.OK) revokeSystemKey(@Param('id')id:string){return this.ai.revokeSystemKey(id);}
- @Post('web-chat/messages') chat(@CurrentUser()u:AuthenticatedUser,@Body()dto:ChatDto){return this.ai.chat(u.id,dto.content,dto.provider_id,dto.conversation_id);}
+ @Post('web-chat/messages') async chat(@CurrentUser()u:AuthenticatedUser,@Body()dto:ChatDto){const capability=await this.configuration.chatCapability(u.id,dto.provider_id);return this.ai.chat(u.id,dto.content,capability.provider.id,dto.conversation_id,dto.request_id);}
  @Get('conversations') async conversations(@CurrentUser()u:AuthenticatedUser,@Query()q:PageDto){const r=await this.ai.conversations(u.id,q.page,q.limit);return {...r,page:q.page,limit:q.limit,total_pages:Math.ceil(r.total/q.limit)};}
  @Get('conversations/:id') conversation(@CurrentUser()u:AuthenticatedUser,@Param('id')id:string){return this.ai.conversation(u.id,id);}
  @Patch('conversations/:id') rename(@CurrentUser()u:AuthenticatedUser,@Param('id')id:string,@Body()dto:RenameConversationDto){return this.ai.renameConversation(u.id,id,dto.title);}

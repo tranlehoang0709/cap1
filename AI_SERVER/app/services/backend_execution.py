@@ -5,6 +5,7 @@ import logging
 import sys
 import time
 import json
+from hashlib import sha256
 from uuid import uuid4
 
 from app.clients.backend import BackendCode, BackendError
@@ -97,6 +98,37 @@ class QuotaLLMAdapter:
         self.credential_source = credential_source
         self.expected_provider_code = expected_provider_code
         self.execution_slots = execution_slots
+        self._initial_persisted = None
+        self._history_initialized = False
+        self._response_records = {}
+        self._history_turns = {}
+
+    async def restore_history(self, conversation):
+        if self.mock_only or self._history_initialized:
+            return
+        session=self.session
+        persisted=await session.client.start_turn(dto.TurnStart(userId=session.key.user_id,
+            conversationId=getattr(session,'conversation_id',None),source=getattr(session,'history_source','live'),
+            deviceId=None if session.key.device_id=='web' else session.key.device_id,
+            channel='web' if session.key.device_id=='web' else 'robot'),self.report_context_factory())
+        conversation.restore_history(session.key,tuple(Message(m.role,m.content) for m in persisted.history))
+        session.conversation_id=persisted.conversationId
+        self._initial_persisted=persisted
+        self._history_initialized=True
+
+    async def record_transcript(self,turn_id,transcript):
+        if self.mock_only or not self.session.valid:return
+        session=self.session
+        persisted=self._history_turns.get(turn_id) or self._initial_persisted
+        self._initial_persisted=None
+        if persisted is None:
+            persisted=await session.client.start_turn(dto.TurnStart(userId=session.key.user_id,
+                conversationId=getattr(session,'conversation_id',None),source=getattr(session,'history_source','live'),
+                deviceId=None if session.key.device_id=='web' else session.key.device_id,
+                channel='web' if session.key.device_id=='web' else 'robot'),self.report_context_factory())
+        session.conversation_id=persisted.conversationId
+        self._history_turns[turn_id]=persisted
+        await session.client.record_user_message(session.key.user_id,persisted.sessionId,transcript,self.report_context_factory())
 
     def _validate_mode(self):
         config = self.session.config
@@ -137,10 +169,18 @@ class QuotaLLMAdapter:
         self.reporter.rate_limit.claim(session.key.user_id)
         self.reporter.reserve(request_id)
         persisted = previous_persisted if continuation else None
-        if not self.mock_only and not continuation:
+        if not continuation and turn_id in self._history_turns:
+            persisted=self._history_turns[turn_id]
+        elif not continuation and self._initial_persisted is not None:
+            persisted=self._initial_persisted
+            self._initial_persisted=None
+        elif not self.mock_only and not continuation:
             persisted = await session.client.start_turn(dto.TurnStart(userId=session.key.user_id,
+                conversationId=getattr(session, 'conversation_id', None),
+                source=getattr(session, 'history_source', 'live'),
                 deviceId=None if session.key.device_id == 'web' else session.key.device_id,
                 channel='web' if session.key.device_id == 'web' else 'robot'), context)
+            session.conversation_id = persisted.conversationId
         admission = await session.client.admit(dto.Admission(requestId=request_id,
             userId=session.key.user_id, deviceId=None if session.key.device_id == 'web' else session.key.device_id,
             providerId=config.provider.id, modelId=config.model.id, maxTotalTokens=self.budget,
@@ -185,15 +225,51 @@ class QuotaLLMAdapter:
         pending = self._pending_completions.pop(turn_id, None)
         self._native_pending.pop(turn_id, None)
         self._prepared.pop(turn_id, None)
+        self._history_turns.pop(turn_id,None)
         if pending is None or not played or self.mock_only:
             return False
         session, persisted, request_id, transcript, answer = pending
-        if persisted is None or not 0 < len(answer) <= 500:
+        if persisted is None or not 0 < len(answer) <= 16000:
             return False
         await session.client.complete_turn(dto.TurnComplete(userId=session.key.user_id,
             sessionId=persisted.sessionId, requestId=request_id,
             content=transcript, response=answer), self.report_context_factory())
         return True
+
+    async def record_response(self, turn_id, transcript, answer):
+        """Persist the final Server/runner response, never provider tool fragments."""
+        if self.mock_only or not answer or not self.session.valid:
+            return
+        session=self.session
+        fingerprint=sha256(json.dumps([transcript,answer],ensure_ascii=False).encode()).hexdigest()
+        recorded=self._response_records.get(turn_id)
+        if recorded:
+            previous_fingerprint,persisted,saved=recorded
+            if previous_fingerprint!=fingerprint:
+                raise BackendError(BackendCode.CONFLICT)
+            if saved:return
+        prepared=self._prepared.get(turn_id)
+        persisted=recorded[1] if recorded else prepared[1] if prepared else self._history_turns.get(turn_id) or self._initial_persisted
+        self._initial_persisted=None
+        if persisted is None:
+            persisted=await session.client.start_turn(dto.TurnStart(
+            userId=session.key.user_id, conversationId=getattr(session,'conversation_id',None),
+            source=getattr(session,'history_source','live'),
+            deviceId=None if session.key.device_id=='web' else session.key.device_id,
+            channel='web' if session.key.device_id=='web' else 'robot'),self.report_context_factory())
+        session.conversation_id=persisted.conversationId
+        self._response_records[turn_id]=(fingerprint,persisted,False)
+        await session.client.record_user_message(session.key.user_id,persisted.sessionId,transcript,self.report_context_factory())
+        await session.client.record_assistant_message(session.key.user_id,persisted.sessionId,answer,
+            session.config.provider.id,self.report_context_factory())
+        finish_history=getattr(session.client,'complete_history_turn',None)
+        if callable(finish_history):
+            await finish_history(session.key.user_id,persisted.sessionId,self.report_context_factory())
+        self._response_records[turn_id]=(fingerprint,persisted,True)
+        while len(self._response_records)>4096:
+            self._response_records.pop(next(iter(self._response_records)))
+        if prepared:
+            self._pending_completions[turn_id]=(session,persisted,prepared[0],transcript,answer)
 
     async def stream(self, request, context):
         session, config = self.session, self.session.config
@@ -295,7 +371,7 @@ class QuotaLLMAdapter:
             finally:
                 if acquired:
                     self.execution_slots.release()
-                if (not self.mock_only and status == 'success' and persisted
+                if (not self.defer_turn_completion and not self.mock_only and status == 'success' and persisted
                         and 0 < len(answer) <= 500):
                     try:
                         await session.client.record_assistant_message(session.key.user_id, persisted.sessionId,

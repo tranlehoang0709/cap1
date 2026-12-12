@@ -176,6 +176,8 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
     pa01_delete_diagnostic('CREATE.post_stt_input', text=transcript)
     remembered_read = False
     # Admission belongs to this authenticated turn, never to a previous reply.
+    if audio_context is None:
+        audio_context = AudioContext(deadline=None)
     audio_context.general_chat_admission = None
     audio_context.business_result = None
     audio_context.native_pending_snapshot = None
@@ -1354,7 +1356,10 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                     if domain=='planning':
                         if turn.kind=='explain':
                             from app.personal_assistant.planning import format_draft
-                            return format_draft(planning_flow.engine.current)
+                            from app.personal_assistant.tool_registry import _task_ordinal
+                            if planning_flow.engine.current.conflicting_sessions and not _task_ordinal(transcript):
+                                return format_draft(planning_flow.engine.current,max_slots=0)
+                            return planning_flow.describe_sessions(_task_ordinal(transcript))
                         if turn.kind in ('correct','supplement') and turn.operations:
                             from app.personal_assistant.schema import Analysis
                             analysis=Analysis(raw_input=transcript,scope='pa',operations=turn.operations,

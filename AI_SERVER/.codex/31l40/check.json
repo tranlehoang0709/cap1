@@ -1,0 +1,38 @@
+{
+  "level": "REAL_GEMMA_SELECTION_AND_VALIDATION_ONLY; no business execution",
+  "cases": [
+    {
+      "id": "memory-text",
+      "text": "Ghi nhớ giúp tôi là tôi thích tập thể dục.",
+      "pending": null,
+      "calls": [],
+      "legacy_byte_estimate": 29343,
+      "reserved_token_budget": "34525",
+      "error": "BackendError",
+      "error_code": "backend_http_denied",
+      "total_ms": 17.787700000098994
+    },
+    {
+      "id": "detail0",
+      "text": "??c to?n b? l?ch h?c ti?ng Nh?t cho t?i.",
+      "pending": null,
+      "calls": [],
+      "legacy_byte_estimate": 29328,
+      "reserved_token_budget": "34525",
+      "error": "BackendError",
+      "error_code": "backend_http_denied",
+      "total_ms": 17.19730000013442
+    },
+    {
+      "id": "detail1",
+      "text": "Bu?i th? ba h?c l?c m?y gi??",
+      "pending": null,
+      "calls": [],
+      "legacy_byte_estimate": 29316,
+      "reserved_token_budget": "34525",
+      "error": "BackendError",
+      "error_code": "backend_http_denied",
+      "total_ms": 17.541400000027352
+    }
+  ]
+}

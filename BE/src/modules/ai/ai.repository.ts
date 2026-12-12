@@ -3,6 +3,10 @@ import { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/pro
 import { lockUserDevices, requireApprovedRobot, ownedConversationHistory } from '../devices/assignment-access';
 import { MYSQL_POOL } from '../../database/database.constants';
 import { AiServiceError } from './ai.errors';
+import { createHash } from 'node:crypto';
+const historySourceProjection=`COALESCE((SELECT JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.source')) FROM audit_logs a
+  WHERE a.actor_user_id=c.user_id AND a.action='ai.conversation.opened' AND a.entity_type='conversation' AND a.entity_id=CAST(c.id AS CHAR)
+  ORDER BY a.id DESC LIMIT 1),'unknown') AS capture_source`;
 
 @Injectable()
 export class AiRepository {
@@ -75,7 +79,7 @@ export class AiRepository {
   async conversation(id:string,userId:string) {
     return this.transaction(async c=>{
       await lockUserDevices(this.pool,c,userId);
-      const [rows]=await c.execute<ConversationRow[]>(`SELECT c.id,c.user_id,c.device_id,c.channel,c.title,c.status,c.started_at,c.ended_at
+      const [rows]=await c.execute<ConversationRow[]>(`SELECT c.id,c.user_id,c.device_id,c.channel,c.title,c.status,c.started_at,c.ended_at,${historySourceProjection}
         FROM conversations c WHERE c.id=? AND c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory} LIMIT 1`,[id,userId]);
       if(!rows[0])return null;
       const [messages]=await c.execute<MessageRow[]>('SELECT id,role,content,provider_id,created_at FROM messages WHERE conversation_id=? ORDER BY created_at,id',[id]);
@@ -86,7 +90,7 @@ export class AiRepository {
     return this.transaction(async c=>{
       await lockUserDevices(this.pool,c,userId);
       const [n]=await c.execute<CountRow[]>(`SELECT COUNT(*) total FROM conversations c WHERE c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}`,[userId]);
-      const [rows]=await c.execute<ConversationRow[]>(`SELECT c.id,c.user_id,c.device_id,c.channel,c.title,c.status,c.started_at,c.ended_at
+      const [rows]=await c.execute<ConversationRow[]>(`SELECT c.id,c.user_id,c.device_id,c.channel,c.title,c.status,c.started_at,c.ended_at,${historySourceProjection}
         FROM conversations c WHERE c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}
         ORDER BY c.started_at DESC,c.id DESC LIMIT ? OFFSET ?`,[userId,limit,(page-1)*limit]);
       return {items:rows.map(conversation),total:Number(n[0]?.total??0)};
@@ -101,7 +105,12 @@ export class AiRepository {
     });
   }
   async renameConversation(id:string,userId:string,title:string){return this.transaction(async c=>{await lockUserDevices(this.pool,c,userId);const [r]=await c.execute<ResultSetHeader>(`UPDATE conversations c SET title=? WHERE c.id=? AND c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}`,[title,id,userId]);return r.affectedRows===1;});}
-  async setConversationStatus(id:string,userId:string,status:'active'|'ended'){return this.transaction(async c=>{await lockUserDevices(this.pool,c,userId);const sql=status==='ended'?`UPDATE conversations c SET status=?,ended_at=CURRENT_TIMESTAMP WHERE c.id=? AND c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}`:`UPDATE conversations c SET status=?,ended_at=NULL WHERE c.id=? AND c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}`;const [r]=await c.execute<ResultSetHeader>(sql,[status,id,userId]);return r.affectedRows===1;});}
+  async setConversationStatus(id:string,userId:string,status:'active'|'ended'){
+    const detail=await this.conversation(id,userId);
+    if(!detail)return false;
+    if(!detail.web_eligible)throw new ConflictException('This conversation is read-only on Website. Start a new Website conversation.');
+    return this.transaction(async c=>{await lockUserDevices(this.pool,c,userId);const sql=status==='ended'?`UPDATE conversations c SET status=?,ended_at=CURRENT_TIMESTAMP WHERE c.id=? AND c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}`:`UPDATE conversations c SET status=?,ended_at=NULL WHERE c.id=? AND c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}`;const [r]=await c.execute<ResultSetHeader>(sql,[status,id,userId]);return r.affectedRows===1;});
+  }
   async deleteAllUserAiData(userId:string){return this.transaction(async c=>{await lockUserDevices(this.pool,c,userId);const [conversations]=await c.execute<ResultSetHeader>(`UPDATE conversations c SET deleted_at=CURRENT_TIMESTAMP,status='deleted' WHERE c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}`,[userId]);const [keys]=await c.execute<ResultSetHeader>("UPDATE api_credentials SET is_active=0,revoked_at=CURRENT_TIMESTAMP WHERE owner_scope='USER' AND owner_user_id=? AND revoked_at IS NULL",[userId]);return {success:true,deleted_conversations:conversations.affectedRows,revoked_api_keys:keys.affectedRows};});}
   async usageTimeseries(userId:string,from:Date,to:Date){const [rows]=await this.pool.execute<RowDataPacket[]>(`SELECT DATE(occurred_at) AS day,provider_id,COUNT(*) AS requests,COALESCE(SUM(input_tokens),0) AS input_tokens,COALESCE(SUM(output_tokens),0) AS output_tokens FROM usage_records WHERE user_id=? AND occurred_at>=? AND occurred_at<? GROUP BY DATE(occurred_at),provider_id ORDER BY day,provider_id`,[userId,from,to]);return rows.map(r=>({day:r.day,provider_id:String(r.provider_id),requests:Number(r.requests),input_tokens:Number(r.input_tokens),output_tokens:Number(r.output_tokens),tokens:Number(r.input_tokens)+Number(r.output_tokens)}));}
 
@@ -165,8 +174,8 @@ export class AiRepository {
   async validateWebConversation(userId: string, conversationId: string): Promise<void> {
     if (!this.pool || typeof this.pool.execute !== 'function') return;
     const [rows] = await this.pool.execute<RowDataPacket[]>(
-      `SELECT CAST(id AS CHAR) AS id, CAST(user_id AS CHAR) AS user_id, device_id, LOWER(channel) AS channel, status, deleted_at
-       FROM conversations WHERE id = ? LIMIT 1`,
+      `SELECT CAST(c.id AS CHAR) AS id, CAST(c.user_id AS CHAR) AS user_id, c.device_id, LOWER(c.channel) AS channel, c.title, c.status, c.deleted_at,${historySourceProjection}
+       FROM conversations c WHERE c.id = ? LIMIT 1`,
       [conversationId]
     );
     const row = rows[0];
@@ -179,17 +188,69 @@ export class AiRepository {
     ) {
       throw new AiServiceError('CONVERSATION_NOT_FOUND', 'Conversation was not found');
     }
+    if (row.capture_source==='fixture'||String(row.title ?? '').startsWith('[FIXTURE]')) {
+      throw new ConflictException('Test conversations are read-only. Start a new Website conversation.');
+    }
     if (String(row.status) === 'ended') {
       throw new ConflictException('CONVERSATION_CLOSED');
     }
   }
 
+  async openWebConversation(userId:string,title:string):Promise<string> {
+    const [row]=await this.pool.execute<ResultSetHeader>(`INSERT INTO conversations(user_id,device_id,channel,title,status,started_at)
+      VALUES(?,NULL,'WEB',?,'active',UTC_TIMESTAMP())`,[userId,title.slice(0,80)]);
+    return String(row.insertId);
+  }
+  async beginWebChatRequest(userId:string,requestId:string,content:string,conversationId?:string) {
+    const fingerprint=createHash('sha256').update(content).digest('hex');
+    return this.transaction(async c=>{
+      await c.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[userId]);
+      const [prior]=await c.execute<RowDataPacket[]>(`SELECT metadata FROM audit_logs WHERE actor_user_id=? AND action='chat.request.started' AND entity_type='web_chat' AND entity_id=? ORDER BY id DESC LIMIT 1`,[userId,requestId]);
+      if(prior.length){
+        const meta=typeof prior[0].metadata==='string'?JSON.parse(prior[0].metadata):prior[0].metadata;
+        if(meta.fingerprint!==fingerprint || conversationId && String(meta.conversation_id)!==conversationId)throw new ConflictException('CHAT_REQUEST_CONFLICT');
+        const [saved]=await c.execute<RowDataPacket[]>(`SELECT m.content FROM audit_logs a JOIN messages m ON m.id=JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.message_id')) JOIN conversations v ON v.id=m.conversation_id
+          WHERE a.actor_user_id=? AND a.action='chat.request.completed' AND a.entity_type='web_chat' AND a.entity_id=? AND v.user_id=? AND v.device_id IS NULL AND LOWER(v.channel)='web' AND v.deleted_at IS NULL`,[userId,requestId,userId]);
+        if(!saved.length)throw new ConflictException('CHAT_REQUEST_PENDING_OR_UNKNOWN');
+        return {conversationId:String(meta.conversation_id),reply:String(saved[0].content)};
+      }
+      let active=conversationId;
+      if(active){
+        const [rows]=await c.execute<RowDataPacket[]>(`SELECT c.user_id,c.device_id,c.channel,c.status,c.deleted_at,c.title,${historySourceProjection} FROM conversations c WHERE c.id=? FOR UPDATE`,[active]);
+        const r=rows[0];
+        if(!r || String(r.user_id)!==userId || r.device_id!==null || String(r.channel).toLowerCase()!=='web' || r.deleted_at!==null)throw new AiServiceError('CONVERSATION_NOT_FOUND','Conversation was not found');
+        if(r.status!=='active' || r.capture_source==='fixture'||String(r.title??'').startsWith('[FIXTURE]'))throw new ConflictException('CONVERSATION_READ_ONLY');
+        const [inFlight]=await c.execute<RowDataPacket[]>(`SELECT a.id FROM audit_logs a WHERE a.actor_user_id=? AND a.action='chat.request.started' AND JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.conversation_id'))=?
+          AND NOT EXISTS(SELECT 1 FROM audit_logs b WHERE b.actor_user_id=a.actor_user_id AND b.entity_id=a.entity_id AND b.action IN ('chat.request.completed','chat.request.failed')) LIMIT 1`,[userId,active]);
+        if(inFlight.length)throw new ConflictException('CHAT_REQUEST_PENDING_OR_UNKNOWN');
+      }else{
+        const [r]=await c.execute<ResultSetHeader>("INSERT INTO conversations(user_id,device_id,channel,title,status,started_at) VALUES(?,NULL,'WEB',?,'active',UTC_TIMESTAMP())",[userId,content.slice(0,80)]);
+        active=String(r.insertId);
+      }
+      await c.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,'user',?,UTC_TIMESTAMP())",[active,content]);
+      await c.execute(`INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata,occurred_at) VALUES(?,'chat.request.started','web_chat',?,JSON_OBJECT('fingerprint',?,'conversation_id',?,'user_message_id',LAST_INSERT_ID(),'source','website'),UTC_TIMESTAMP())`,[userId,requestId,fingerprint,active]);
+      return {conversationId:active,reply:null};
+    });
+  }
+  async webChatHistory(userId:string,conversationId:string,requestId?:string) {
+    const detail=await this.conversation(conversationId,userId);
+    if(!detail || !detail.web_eligible)throw new AiServiceError('CONVERSATION_NOT_FOUND','Conversation was not found');
+    let currentUserId:string|undefined;
+    if(requestId){
+      const [current]=await this.pool.execute<RowDataPacket[]>("SELECT JSON_UNQUOTE(JSON_EXTRACT(metadata,'$.user_message_id')) AS id FROM audit_logs WHERE actor_user_id=? AND action='chat.request.started' AND entity_type='web_chat' AND entity_id=? ORDER BY id DESC LIMIT 1",[userId,requestId]);
+      currentUserId=current[0]?.id;
+    }
+    const history=detail.messages.filter(m=>m.id!==currentUserId&&(m.role==='user'||m.role==='assistant')).slice(-40).map(m=>({role:m.role,content:m.content}));
+    while(history.length&&JSON.stringify(history).length>32000)history.splice(0,2);
+    return history;
+  }
   async persistWebChatTurn(
     userId: string,
     conversationId: string | undefined,
     userContent: string,
     assistantContent: string,
-    saveHistory = true
+    saveHistory = true,
+    requestId?: string
   ): Promise<string | null> {
     if (!saveHistory) return conversationId ?? null;
     if (!this.pool || typeof this.pool.getConnection !== 'function') return conversationId ?? null;
@@ -223,11 +284,24 @@ export class AiRepository {
         );
         activeConvId = String(r.insertId);
       }
-      await c.execute(
+      if(requestId){
+        const [saved]=await c.execute<RowDataPacket[]>("SELECT id FROM audit_logs WHERE actor_user_id=? AND action='chat.request.completed' AND entity_type='web_chat' AND entity_id=? LIMIT 1",[userId,requestId]);
+        if(saved.length)return activeConvId;
+      }
+      if(requestId){
+        const [started]=await c.execute<RowDataPacket[]>("SELECT metadata FROM audit_logs WHERE actor_user_id=? AND action='chat.request.started' AND entity_type='web_chat' AND entity_id=? ORDER BY id DESC LIMIT 1",[userId,requestId]);
+        const meta=started[0]&&(typeof started[0].metadata==='string'?JSON.parse(started[0].metadata):started[0].metadata);
+        if(!meta||String(meta.conversation_id)!==activeConvId||meta.fingerprint!==createHash('sha256').update(userContent).digest('hex'))throw new ConflictException('CHAT_REQUEST_CONFLICT');
+        await c.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,'assistant',?,UTC_TIMESTAMP())",[activeConvId,assistantContent]);
+      }else await c.execute(
         `INSERT INTO messages (conversation_id, role, content, created_at)
          VALUES (?, 'user', ?, UTC_TIMESTAMP()), (?, 'assistant', ?, UTC_TIMESTAMP())`,
         [activeConvId, userContent, activeConvId, assistantContent]
       );
+      if(requestId){
+        const [assistant]=await c.execute<RowDataPacket[]>("SELECT id FROM messages WHERE conversation_id=? AND role='assistant' ORDER BY id DESC LIMIT 1",[activeConvId]);
+        await c.execute(`INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata,occurred_at) VALUES(?,'chat.request.completed','web_chat',?,JSON_OBJECT('message_id',?,'conversation_id',?),UTC_TIMESTAMP())`,[userId,requestId,String(assistant[0].id),activeConvId]);
+      }
       return activeConvId;
     });
   }
@@ -240,5 +314,12 @@ interface CredentialRow extends RowDataPacket{id:string;provider_id:string;label
 interface QuotaRow extends RowDataPacket{requests_per_minute:number|null;requests_per_day:number|null;tokens_per_month:string|null} interface CountRow extends RowDataPacket{total:string|number}
 interface UsageRow extends RowDataPacket{requests:string|number;tokens:string|number}
 interface QuotaPolicyRow extends RowDataPacket{id:string;user_id:string|null;provider_id:string|null;requests_per_minute:number|null;requests_per_day:number|null;tokens_per_month:string|null;is_active:number|boolean;created_at:Date;updated_at:Date}
-interface ConversationRow extends RowDataPacket{id:string;user_id:string;device_id:string|null;channel:string;title:string|null;status:string;started_at:Date;ended_at:Date|null} const conversation=(r:ConversationRow)=>({...r,id:String(r.id),user_id:String(r.user_id),device_id:r.device_id===null?null:String(r.device_id)});
+interface ConversationRow extends RowDataPacket{id:string;user_id:string;device_id:string|null;channel:string;title:string|null;status:string;started_at:Date;ended_at:Date|null;capture_source?:string}
+const conversation=(r:ConversationRow)=>{
+  const source=r.capture_source==='fixture'||String(r.title??'').startsWith('[FIXTURE]')?'fixture':r.channel.toLowerCase()==='web'&&r.device_id===null?'website':'xiaozhi';
+  const webEligible=source==='website';
+  return {...r,id:String(r.id),user_id:String(r.user_id),device_id:r.device_id===null?null:String(r.device_id),
+    source,web_eligible:webEligible,can_continue:webEligible&&r.status==='active',
+    read_only_reason:webEligible?null:source==='fixture'?'Hội thoại kiểm thử chỉ được xem lịch sử. Hãy tạo cuộc trò chuyện Website mới.':'Đây là hội thoại Xiaozhi. Bạn có thể xem lịch sử tại Website; hãy tạo cuộc trò chuyện Website mới để gửi tin nhắn.'};
+};
 interface MessageRow extends RowDataPacket{id:string;role:string;content:string|null;provider_id:string|null;created_at:Date} const message=(r:MessageRow)=>({...r,id:String(r.id),provider_id:r.provider_id===null?null:String(r.provider_id)}); const estimate=(text:string)=>Math.ceil(text.length/4);

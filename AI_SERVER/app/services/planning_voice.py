@@ -49,6 +49,31 @@ class PlanningVoiceFlow:
         self.clock = clock
         self.calendar = calendar
 
+    def describe_sessions(self, number=None, *, window=None, attribute='sessions'):
+        draft=self.engine.current
+        if not draft or self.engine._saved is not None or draft.dialogue.confirmation=='DECLINED':
+            return 'Không có bản nháp kế hoạch đang chờ.'
+        if not draft.allocation.slots:
+            return format_draft(draft,max_slots=0)
+        if attribute in ('completed','unfinished','progress'):
+            return 'Bản nháp chưa có kết quả thực hiện.'
+        zone=ZoneInfo(draft.dialogue.analysis.timezone)
+        rows=[]
+        for index,slot in enumerate(draft.allocation.slots,1):
+            start,end=slot.interval.start.astimezone(zone),slot.interval.end.astimezone(zone)
+            if number and index!=number:continue
+            if window and not (start<window[1] and end>window[0]):continue
+            if attribute=='next_session' and start<self.clock():continue
+            line=f'Buổi {index}: {start:%d/%m/%Y %H:%M} đến {end:%H:%M}'
+            if draft.reminder_offset is not None:
+                line+=f', dự kiến nhắc lúc {start-timedelta(minutes=draft.reminder_offset):%d/%m %H:%M}'
+            elif attribute=='reminders':
+                line+=', chưa đặt nhắc nhở'
+            rows.append((start,line))
+        if not rows:return 'Không có buổi phù hợp trong bản nháp.'
+        if attribute=='next_session':rows=[min(rows)]
+        return 'Bản nháp: '+'; '.join(line for _,line in rows)
+
     async def native_operation(self, analysis, context, *, tool_context, adapter):
         try:
             return await self._native_operation(analysis,context,tool_context=tool_context,adapter=adapter)
@@ -66,7 +91,18 @@ class PlanningVoiceFlow:
         reference=operation.entities.target_query
         referenced_id=None
         referenced_result=None
-        if metadata.get('reference_text'):
+        draft_read=operation.action=='query' and (metadata.get('source')=='draft' or (
+            not metadata.get('source') and not reference and not metadata.get('reference_text')
+            and current and self.engine._saved is None and current.dialogue.confirmation!='DECLINED'))
+        if operation.action=='query' and not draft_read and not reference and (
+                metadata.get('source')=='recent' or
+                (metadata.get('session_number') and not metadata.get('reference_text') and not metadata.get('source'))):
+            _,recent=self.calendar._recent_item(tool_context,None,'plan')
+            if recent:
+                referenced_id=str(recent['id'])
+            elif metadata.get('source')=='recent':
+                return 'Bạn muốn xem kế hoạch tên gì? Phiên này chưa xác định được kế hoạch vừa nhắc.'
+        if metadata.get('reference_text') and not draft_read and not referenced_id:
             _,item=self.calendar._recent_item(tool_context,self.calendar._command(metadata['reference_text']),'plan')
             from types import SimpleNamespace
             referenced_result=await adapter.execute('plan.query',SimpleNamespace(reference=None,include_sessions=operation.action=='query'),tool_context,
@@ -92,7 +128,10 @@ class PlanningVoiceFlow:
                 raw=metadata['period_text']
                 window=self.calendar._pa08_window(self.calendar._fold(raw),raw,default_today=False)
                 if not window:return 'Bạn muốn xem kế hoạch trong ngày hoặc khoảng thời gian nào?'
-            session_attributes=('sessions','next_session','unfinished','completed')
+            number=metadata.get('session_number')
+            if draft_read:
+                return self.describe_sessions(number,window=window,attribute=attr)
+            session_attributes=('sessions','next_session','unfinished','completed','reminders')
             # Resolve the grounded display name against owned records below;
             # Backend substring filtering cannot normalize a plan category prefix.
             result=referenced_result or await adapter.execute('plan.query',SimpleNamespace(reference=None,
@@ -101,12 +140,15 @@ class PlanningVoiceFlow:
             if result.status!='SUCCESS':return 'Chưa truy xuất được kế hoạch từ Backend.'
             plans=(result.data or {}).get('plans',[])
             target=reference
-            if referenced_id:plans=[p for p in plans if str(p.get('id'))==referenced_id]
+            if referenced_id:plans=[p for p in plans if str(p.get('id'))==referenced_id and str(p.get('user_id'))==tool_context.user_id]
             elif target:
                 norm_plan = lambda s: re.sub(r'^ke hoach\s+', '', self.calendar._fold(s)).strip()
                 t_norm = norm_plan(target)
-                plans = [p for p in plans if norm_plan(p.get('title', '')) and
-                    (' '+norm_plan(p.get('title', ''))+' ') in (' '+t_norm+' ')]
+                plans = [p for p in plans if t_norm and norm_plan(p.get('title', '')) and
+                    ((' '+norm_plan(p['title'])+' ') in (' '+t_norm+' ') or
+                     (' '+t_norm+' ') in (' '+norm_plan(p['title'])+' '))]
+                exact=[p for p in plans if norm_plan(p['title'])==t_norm]
+                plans=exact or plans
             status=metadata.get('status')
             if status:plans=[p for p in plans if p.get('status')==status]
             else:plans=[p for p in plans if p.get('status')!='cancelled']
@@ -135,7 +177,10 @@ class PlanningVoiceFlow:
             if window and attr=='progress':
                 return '; '.join(f"{p['title']}, trong khoảng bạn hỏi: {sum(s.get('status')=='completed' for s in p.get('sessions',[]))}/{len(p.get('sessions',[]))} buổi hoàn thành" for p in plans)
             if attr in session_attributes:
+                if (number or target) and len(plans)>1:
+                    return 'Bạn muốn xem kế hoạch nào: '+', '.join(p['title'] for p in plans[:10])+'?'
                 sessions=[{**s,'plan_title':p['title']} for p in plans for s in p.get('sessions',[])]
+                if number:sessions=[s for s in sessions if str(s.get('session_number'))==str(number)]
                 if attr=='completed':sessions=[s for s in sessions if s.get('status')=='completed']
                 elif attr in ('unfinished','next_session'):sessions=[s for s in sessions if s.get('status') not in ('completed','cancelled')]
                 if attr=='next_session':sessions=sorted([s for s in sessions if s.get('starts_at') and datetime.fromisoformat(s['starts_at'].replace('Z','+00:00'))>=self.clock()],key=lambda s:s['starts_at'])[:1]
@@ -146,7 +191,21 @@ class PlanningVoiceFlow:
                 def timing(session):
                     if session.get('starts_at'):return f"{spoken(session['starts_at'])} đến {spoken(session.get('ends_at'))}"
                     return 'hạn '+spoken(session['due_at']) if session.get('due_at') else 'chưa đặt giờ'
-                return '; '.join(f"{s['plan_title']}, buổi {s.get('session_number')}: {s.get('title','')}, {timing(s)}, {s.get('status')}" for s in sessions[:10])
+                lines=[]
+                for s in sessions:
+                    line=f"{s['plan_title']}, buổi {s.get('session_number')}: {s.get('title','')}, {timing(s)}, {s.get('status')}"
+                    if attr=='reminders':
+                        event=s.get('event_id')
+                        result=await adapter.reminder_exchange('query',{'event_id':str(event)},tool_context,context) if event else None
+                        items=(result or {}).get('items')
+                        if not isinstance(items,list) or result.get('total',len(items))>len(items):
+                            line+=', chưa xác minh được nhắc nhở'
+                        else:
+                            times=[spoken(r['remind_at']) for r in items if str(r.get('event_id'))==str(event)
+                                   and r.get('status')!='cancelled' and r.get('remind_at')]
+                            line+=', nhắc lúc '+', '.join(times) if times else ', không có nhắc nhở trong kết quả'
+                    lines.append(line)
+                return '; '.join(lines)
             if attr=='deadline':return '; '.join(f"Kế hoạch {p['title']}, hạn kết thúc {p.get('end_date') or p.get('target_end_at') or 'chưa đặt'}." for p in plans)
             plan=plans[0]
             return f"Kế hoạch {plan['title']}: {plan.get('completed_sessions',0)}/{plan.get('total_sessions',0)} buổi hoàn thành, tiến độ {plan.get('progress_percent',0)}%, hạn {plan.get('end_date') or 'chưa đặt'}."
@@ -308,6 +367,8 @@ class PlanningVoiceFlow:
             Schedule('date_range',required_window=Interval(start,end),required_period=period))
 
     async def saved_response(self,draft,plan_id,context,tool_context,adapter):
+        if self.calendar and tool_context and plan_id:
+            self.calendar.remember_recent_query(tool_context,'plan',[{'id':plan_id,'title':draft.dialogue.analysis.operations[0].entities.title or ''}])
         offset = draft.reminder_offset
         if offset is not None and self.calendar and tool_context and adapter:
             events = self.engine.saved_events

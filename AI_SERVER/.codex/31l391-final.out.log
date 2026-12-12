@@ -1,0 +1,6 @@
+INFO:     127.0.0.1:64767 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54860 - "POST /internal/pa08-chat HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54860 - "POST /internal/pa08-chat HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64610 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64479 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61215 - "GET /ready HTTP/1.1" 200 OK

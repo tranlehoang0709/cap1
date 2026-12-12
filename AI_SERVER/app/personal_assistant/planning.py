@@ -24,6 +24,7 @@ class PlanningDraft:
     conflict_proposal: 'PlanningCommitProposal | None' = None
     conflicting_sessions: int = 0
     reminder_offset: int | None = None
+    calendar_details: tuple[tuple[str,datetime,datetime], ...] = ()
 
     @property
     def revision(self):
@@ -326,6 +327,7 @@ class PlanningEngine:
                         or not isinstance(pending,str) or not re.fullmatch(r'[a-f0-9-]{36}',pending)):
                     raise ValueError('Invalid Backend conflict preview')
                 draft = replace(draft,allocation=alternative,
+                    calendar_details=preview.get('calendar_details',()),
                     conflict_proposal=replace(proposal,conflict_pending_id=pending),conflicting_sessions=conflicts)
         self._check_session()
         if previous is not self._draft or self._saving:
@@ -507,6 +509,9 @@ def format_draft(draft: PlanningDraft, *, max_slots=None):
         durations = {slot.duration_minutes for slot in allocation.slots if not slot.activity.optional}
         duration = f', mỗi buổi {next(iter(durations))} phút' if len(durations) == 1 else ', thời lượng theo từng hoạt động'
         lines = [f'Bạn muốn {entities.title or goal}{period}, gồm {scheduled}/{allocation.required} buổi{duration}.']
+        preference = {'MORNING':'buổi sáng','NOON':'buổi trưa','AFTERNOON':'buổi chiều','EVENING':'buổi tối'}.get(entities.preferred_period)
+        if preference:
+            lines.append(f'Ưu tiên {preference}.')
     else:
         lines = [f'{entities.title or goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']
     for slot in allocation.slots[:max_slots]:
@@ -535,6 +540,10 @@ def format_draft(draft: PlanningDraft, *, max_slots=None):
     elif draft.conflicting_sessions:
         total = len(allocation.slots)
         lines.append(f'{draft.conflicting_sessions}/{total} buổi trùng lịch.')
+        for title,start,end in draft.calendar_details:
+            lines.append(f'Trùng với {title}, {start.astimezone(zone):%d/%m/%Y %H:%M}–{end.astimezone(zone):%d/%m/%Y %H:%M}.')
+        if not draft.calendar_details:
+            lines.append('Chưa xác minh được chi tiết lịch trùng.')
         if draft.conflicting_sessions * 10 > total * 3:
             lines.append('Tỷ lệ trùng vượt 30%. Bạn có thể chọn khung giờ khác.')
         lines.append('Bạn có muốn lưu dù trùng lịch không?')

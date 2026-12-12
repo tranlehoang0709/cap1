@@ -1,0 +1,43 @@
+INFO:     Started server process [19080]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-12T04:22:32.260701+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-12T04:22:32.297420+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=19080 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
+{"timestamp":"2026-12-12T04:22:50.247473+00:00","level":"INFO","event":"pa01.trace.gemma.structured.start","message":"gemma.structured","outcome":"START","stage_name":"gemma.structured","session_ref":"e3501da0b3f34e72","elapsed_ms":0.102,"request_id":"df5989ddf0043ae6"}
+{"timestamp":"2026-12-12T04:22:51.534042+00:00","level":"INFO","event":"pa01.trace.gemma.structured.end","message":"gemma.structured","outcome":"END","stage_name":"gemma.structured","session_ref":"dc937b59892604f5","elapsed_ms":1286.678,"request_id":"df5989ddf0043ae6","status":"complete"}
+{"timestamp":"2026-12-12T04:22:53.030700+00:00","level":"INFO","event":"robot.config.resolved","message":"Resolved Backend robot configuration","provider":"LOCAL","model":"ggml-org/gemma-4-e4b-it-GGUF:Q4_0"}
+INFO:     127.0.0.1:61031 - "WebSocket /ws/robot" [accepted]
+INFO:     connection open
+{"timestamp":"2026-12-12T04:22:53.376802+00:00","level":"INFO","event":"pa01.trace.gemma.structured.start","message":"gemma.structured","outcome":"START","stage_name":"gemma.structured","session_ref":"e3501da0b3f34e72","elapsed_ms":0.107,"request_id":"f881e5287d768d4b"}
+{"timestamp":"2026-12-12T04:22:53.527476+00:00","level":"INFO","event":"robot.ws.session_opened","message":"Robot session accepted","session_ref":"a2b144f1917d533a"}
+{"timestamp":"2026-12-12T04:22:53.568789+00:00","level":"INFO","event":"robot.reminder.admission","message":"Evaluated reminder consumer for an authenticated robot session","session_ref":"a2b144f1917d533a","notify_origin_valid":true,"device_ref":"4e07408562bedb8b","provider":"local","reason_code":"ready","status":"enabled","notify_capable":true}
+{"timestamp":"2026-12-12T04:22:54.149833+00:00","level":"INFO","event":"pa01.trace.gemma.structured.end","message":"gemma.structured","outcome":"END","stage_name":"gemma.structured","session_ref":"dc937b59892604f5","elapsed_ms":773.091,"request_id":"f881e5287d768d4b","status":"complete"}
+{"timestamp":"2026-12-12T04:23:09.844031+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:23:25.828927+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:23:40.831764+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:23:55.832088+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:24:10.835215+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:24:26.834984+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:24:42.827670+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:24:57.830532+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:25:13.834346+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:25:28.838782+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:25:43.936184+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:25:59.832472+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:26:15.836753+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:26:31.831128+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:26:47.829756+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:27:02.837141+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:27:18.968840+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:27:35.145251+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:27:50.831698+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:28:06.831304+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:28:21.839750+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:28:37.835691+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:28:52.837062+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:29:07.837470+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:29:22.832366+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:29:38.833945+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:29:55.343549+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}
+{"timestamp":"2026-12-12T04:30:10.837074+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","session_ref":"a2b144f1917d533a","status":"accepted"}

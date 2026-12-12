@@ -78,7 +78,7 @@ function localDateTime(value: string | null | undefined) {
 }
 
 export function ScheduleSummary() {
-  const [mode, setMode] = useState<'day' | 'week' | 'range'>('day');
+  const [mode, setMode] = useState<'day' | 'week' | 'month' | 'range'>('day');
   const [day, setDay] = useState('');
   const [lastDay, setLastDay] = useState('');
   const [busy, setBusy] = useState(false);
@@ -88,7 +88,9 @@ export function ScheduleSummary() {
     event.preventDefault(); if (busy) return;
     setBusy(true); setError(''); setResult(null);
     try {
-      const { start, end } = scheduleRange(day, mode, lastDay);
+      const monthStart = day.slice(0, 7) + '-01';
+      const monthEnd = day ? new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).toISOString().slice(0, 10) : '';
+      const { start, end } = scheduleRange(mode === 'month' ? monthStart : day, mode === 'month' ? 'range' : mode, mode === 'month' ? monthEnd : lastDay);
       const events = await loadScheduleEvents(end, (query) => api('personalEvents', { query }));
       setResult({ events: summarizeEvents(events, start, end), start: start.toISOString(), end: new Date(end.getTime() - 1).toISOString() });
     } catch (err) { setError(err instanceof Error ? err.message : 'Không đọc được lịch trình.'); }
@@ -97,9 +99,9 @@ export function ScheduleSummary() {
   return <Panel title="Tóm tắt lịch trình · PA-08">
     <p className="muted">Thời gian theo Asia/Ho_Chi_Minh.</p>
     <form className="form-stack" onSubmit={summarize}>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy} className="schedule-filters">
         <label>Khoảng thời gian<select value={mode} onChange={(e) => { setMode(e.target.value as typeof mode); setResult(null); }}>
-          <option value="day">Theo ngày</option><option value="week">Theo tuần (thứ Hai đến Chủ nhật)</option><option value="range">Khoảng ngày</option>
+          <option value="day">Theo ngày</option><option value="week">Theo tuần (thứ Hai đến Chủ nhật)</option><option value="month">Theo tháng</option><option value="range">Khoảng ngày</option>
         </select></label>
         <label>Ngày<input type="date" required value={day} onChange={(e) => { setDay(e.target.value); setResult(null); }} /></label>
         {mode === 'range' && <label>Đến ngày<input type="date" required min={day} value={lastDay} onChange={(e) => { setLastDay(e.target.value); setResult(null); }} /></label>}
@@ -107,17 +109,49 @@ export function ScheduleSummary() {
       </fieldset>
     </form>
     <Notice error={error} />
-    {result && <section aria-live="polite">
+    {result && <section aria-live="polite" className="schedule-summary">
       <p>{formatScheduleDate(result.start)} – {formatScheduleDate(result.end)} · {result.events.length} hoạt động</p>
       {result.events.length === 0 ? <p>Không có hoạt động trong khoảng thời gian này.</p> : <>
-        <p>Đã hoàn thành {result.events.filter((item) => item.status === 'completed').length} · Đã hủy {result.events.filter((item) => item.status === 'cancelled').length} · Trùng lịch {result.events.filter((item) => item.has_conflict).length}</p>
-        <ol>{result.events.map((item) => <li key={item.id}>
-          <strong>{item.title}</strong> · {formatScheduleDate(item.start_at)} – {item.end_at ? formatScheduleDate(item.end_at) : 'Chưa có giờ kết thúc'} · <Status>{item.status}</Status>
-          {item.has_conflict && <span> · Cần chú ý: trùng lịch</span>}
-          {item.location && <p>{item.location}</p>}
-          {item.description && <p>{item.description}</p>}
+        <div className="schedule-row schedule-overview">
+          <span className="schedule-time">{mode === 'day' ? '00:00 – 23:59' : 'Tổng quan'}</span>
+          <div className="schedule-card">Đã hoàn thành {result.events.filter((item) => item.status === 'completed').length} · Đã hủy {result.events.filter((item) => item.status === 'cancelled').length} · Trùng lịch {result.events.filter((item) => item.has_conflict).length}</div>
+        </div>
+        <ol className="schedule-timeline">{result.events.map((item, index) => <li className={`schedule-row schedule-tone-${index % 6}`} key={item.id}>
+          <time className="schedule-time" dateTime={item.start_at}>
+            {mode !== 'day' && <span className="schedule-date">{new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(item.start_at))}</span>}
+            {new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(item.start_at))} – {item.end_at ? new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(item.end_at)) : '—'}
+          </time>
+          <div className="schedule-card">
+            <div className="schedule-title" title={[item.title, item.location, item.description, item.end_at ? formatScheduleDate(item.end_at) : 'Chưa có giờ kết thúc'].filter(Boolean).join(' · ')}><strong>{item.title}</strong>{item.has_conflict && <span className="schedule-conflict"> · Trùng lịch</span>}</div>
+            <span className="schedule-status"><Status>{item.status}</Status></span>
+          </div>
         </li>)}</ol>
       </>}
     </section>}
+    <style jsx>{`
+      .schedule-filters { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+      .schedule-filters label { flex: 1 1 220px; min-width: 0; }
+      .schedule-timeline { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+      .schedule-row { --schedule-accent: 120, 165, 185; display: grid; grid-template-columns: 125px minmax(0, 1fr); gap: 16px; align-items: stretch; }
+      .schedule-time { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px; border-radius: 9px; background: rgba(125, 150, 200, .10); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .schedule-date { font-size: 11px; opacity: .75; }
+      .schedule-card { min-width: 0; min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border: 1px solid rgba(var(--schedule-accent), .5); border-radius: 9px; background: rgba(var(--schedule-accent), .13); }
+      .schedule-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .schedule-status { flex-shrink: 0; }
+      .schedule-conflict { font-size: 12px; }
+      .schedule-overview .schedule-card { font-weight: 600; font-size: 13px; }
+      .schedule-tone-0 { --schedule-accent: 35, 150, 225; }
+      .schedule-tone-1 { --schedule-accent: 157, 117, 225; }
+      .schedule-tone-2 { --schedule-accent: 20, 180, 190; }
+      .schedule-tone-3 { --schedule-accent: 205, 166, 50; }
+      .schedule-tone-4 { --schedule-accent: 45, 175, 135; }
+      .schedule-tone-5 { --schedule-accent: 210, 95, 145; }
+      @media (max-width: 600px) {
+        .schedule-row { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
+        .schedule-time { font-size: 11px; padding: 6px 4px; }
+        .schedule-card { padding: 8px; gap: 6px; font-size: 12px; }
+        .schedule-status { font-size: 10px; }
+      }
+    `}</style>
   </Panel>;
 }

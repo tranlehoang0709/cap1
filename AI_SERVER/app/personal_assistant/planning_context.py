@@ -190,6 +190,25 @@ class PlanningContextReader:
             raise PermissionError('Planning session changed')
         if not result or result.get('conflict'):
             raise PlanningCommitError('CONFLICT')
+        if result.get('conflicting_sessions'):
+            bounds=SimpleNamespace(from_iso=min(start for _,start,_ in proposal.sessions).isoformat(),
+                                   to_iso=max(end for _,_,end in proposal.sessions).isoformat())
+            read=await self.adapter.execute('event.query',bounds,context,operation_id='op1',request_context=request_context)
+            if not session.valid or session.key!=key:
+                raise PermissionError('Planning session changed')
+            receipt=read.receipt
+            if (read.status=='SUCCESS' and read.backend_confirmed and receipt and
+                    (receipt.user_id,receipt.session_id,receipt.correlation_id,receipt.tool_id)==
+                    (key.user_id,key.session_id,context.correlation_id,'event.query')):
+                hits=[]
+                for row in read.data.get('items',[]):
+                    if not row.get('title') or row.get('status')!='scheduled' or str(row.get('user_id',key.user_id))!=key.user_id:
+                        continue
+                    if not row.get('starts_at') or not row.get('ends_at'):continue
+                    start,end=_datetime(row['starts_at']),_datetime(row['ends_at'])
+                    if start<end and any(start<right and end>left for _,left,right in proposal.sessions):
+                        hits.append((row['title'],start,end))
+                result={**result,'calendar_details':tuple(hits)}
         return result
 
     async def commit(self, session, proposal, request_context):

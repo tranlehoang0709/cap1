@@ -5,6 +5,7 @@ import json
 import logging
 import time
 import os
+from typing import Literal
 from uuid import uuid4
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -17,8 +18,14 @@ from app.clients.local.llama import LocalLLMError
 from app.core.llm_config import LLMSettings
 from app.core.logging import get_logger, log_event
 from app.models.llm import (ConversationKey, LLMError, LLMErrorCode, LLMRequest,
-                            ProviderDelta, ProviderDone)
+                            ProviderDelta, ProviderDone, Message)
 from app.services.audio_context import AudioContext
+
+
+class ChatHistoryMessage(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    role: Literal['user','assistant']
+    content: str = Field(min_length=1,max_length=16000)
 
 
 class LocalChatRequest(BaseModel):
@@ -33,6 +40,7 @@ class LocalChatRequest(BaseModel):
     assistant_name: str | None = Field(default=None, max_length=100)
     system_prompt: str | None = Field(default=None, max_length=4000, repr=False)
     memories: list[dict[str, str | None]] | None = Field(default=None)
+    history: list[ChatHistoryMessage] | None = Field(default=None,max_length=40)
 
 
 def _authorize(request: Request) -> None:
@@ -75,6 +83,8 @@ async def local_chat(request: Request):
         if len(raw) > 70000:
             raise HTTPException(413, "REQUEST_TOO_LARGE")
         data = LocalChatRequest.model_validate_json(raw)
+        if data.history is not None and request.url.path != '/internal/pa08-chat':
+            raise HTTPException(400,'BACKEND_HISTORY_REQUIRED')
     except HTTPException:
         raise
     except Exception:
@@ -98,6 +108,7 @@ async def local_chat(request: Request):
             delegation_token=data.delegation)
         try:
             analysis = await understanding.analyze(data.content,
+                history=tuple(Message(m.role,m.content) for m in (data.history or [])),
                 key=ConversationKey(data.user_id, data.session_id, 'pa08'),
                 timezone=data.timezone, context=context, guidance_features=('PA-08',))
             op = next((item for item in analysis.operations
@@ -130,7 +141,8 @@ async def local_chat(request: Request):
     sessions = request.app.state.local_chat_sessions
     claimed = False
     try:
-        history = await sessions.claim(data.user_id, data.session_id)
+        history = await sessions.claim(data.user_id, data.session_id,
+            initial_history=None if data.history is None else tuple(Message(m.role,m.content) for m in data.history))
         claimed = True
         model = await request.app.state.local_llm.discover_model()
     except Exception as error:

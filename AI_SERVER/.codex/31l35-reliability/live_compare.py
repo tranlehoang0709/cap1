@@ -121,6 +121,7 @@ async def main():
                 cases=[c for c in cases if c[0] in wanted]
         try:
             for name,text,snap in cases:
+                session.history_source='fixture'
                 active={'id':name+('-'+marker if '--fixture-e2e' in sys.argv else ''),'text':text,'pending':snap,'calls':[]};report['cases'].append(active);save()
                 workflow_context=ac()
                 if '--workflow' in sys.argv:

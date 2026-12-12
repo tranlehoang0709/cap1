@@ -1,0 +1,41 @@
+{
+  "level": "PASS_API_SQL_STORAGE_FIXTURE_NOT_DOMAIN_EXECUTION_OR_DEVICE_E2E",
+  "conversation_id": "480",
+  "session_ids": [
+    "479",
+    "480"
+  ],
+  "messages": [
+    {
+      "id": 685,
+      "role": "user",
+      "content": "[31L39.1 fixture] user 1"
+    },
+    {
+      "id": 686,
+      "role": "assistant",
+      "content": "[31L39.1 fixture] terminal response 1"
+    },
+    {
+      "id": 687,
+      "role": "user",
+      "content": "[31L39.1 fixture] user 2"
+    },
+    {
+      "id": 688,
+      "role": "assistant",
+      "content": "[31L39.1 fixture] terminal response 2"
+    }
+  ],
+  "states": [
+    {
+      "id": 479,
+      "status": "completed"
+    },
+    {
+      "id": 480,
+      "status": "completed"
+    }
+  ],
+  "pass": true
+}

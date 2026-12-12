@@ -1,11 +1,12 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Plus, Send, ShieldCheck, Sparkles } from 'lucide-react';
 import { api } from '@/lib/client';
 import { chatReply, object, rows, type Row } from '@/lib/contracts';
 import { memoryAwareChatContent } from '@/lib/personal-assistant';
+import { conversationAccess } from '@/lib/chat-policy';
 import { date, display } from '@/lib/utils';
 import { Spinner } from '../motion/VisibleMotion';
 import { RobotViewer } from '../robot-viewer';
@@ -385,6 +386,21 @@ export function Chat() {
   const [notice, setNotice] = useState('');
   const [conversation, setConversation] = useState('');
   const [conversationStatus, setConversationStatus] = useState<'active' | 'ended' | ''>('');
+  const [readOnlyReason,setReadOnlyReason]=useState('');
+  const restored=useRef(false);
+  const requestRef=useRef<{content:string;conversation:string;id:string}|null>(null);
+  useEffect(()=>{
+    if(restored.current)return;
+    restored.current=true;
+    const id=new URLSearchParams(window.location.search).get('conversation');
+    if(id&&/^[1-9]\d*$/.test(id))void selectConversation(id);
+  },[]);
+  function rememberConversation(id:string){
+    if(!id)requestRef.current=null;
+    const url=new URL(window.location.href);
+    if(id)url.searchParams.set('conversation',id);else url.searchParams.delete('conversation');
+    window.history.replaceState(null,'',url);
+  }
 
   let savedConversations: Row[] = [];
   try {
@@ -393,17 +409,21 @@ export function Chat() {
 
   async function selectConversation(id: string) {
     if (!id || busy) return;
+    requestRef.current=null;
     setBusy(true);
     setError('');
     setNotice('');
     try {
       const detail = object(await api('conversation', { params: { id } }));
-      const loaded = rows(detail.messages).map((m) => ({
+      const access=conversationAccess(detail);
+      const loaded = rows(detail.messages).filter(m=>m.role==='user'||m.role==='assistant').map((m) => ({
         role: (String(m.role) === 'assistant' ? 'assistant' : 'user') as 'user' | 'assistant',
         content: String(m.content ?? ''),
       }));
       setConversation(String(detail.id ?? id));
       setConversationStatus(String(detail.status) === 'ended' ? 'ended' : 'active');
+      setReadOnlyReason(access.reason);
+      rememberConversation(String(detail.id??id));
       setMessages(loaded);
     } catch (err) {
       setError((err as Error).message);
@@ -413,7 +433,7 @@ export function Chat() {
   }
 
   async function closeActiveConversation() {
-    if (!conversation || busy) return;
+    if (!conversation || busy || readOnlyReason) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -430,7 +450,7 @@ export function Chat() {
   }
 
   async function resumeSelectedConversation() {
-    if (!conversation || busy) return;
+    if (!conversation || busy || readOnlyReason) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -448,7 +468,7 @@ export function Chat() {
 
   async function send(e?: React.FormEvent) {
     e?.preventDefault();
-    if (busy || ready.loading || ready.error || !textValue.trim() || conversationStatus === 'ended') return;
+    if (busy || ready.loading || ready.error || readOnlyReason || !textValue.trim() || conversationStatus === 'ended') return;
     const content = textValue.trim();
     setBusy(true);
     setError('');
@@ -466,13 +486,18 @@ export function Chat() {
         content, includeMemories, memorySearch,
         (query) => api('personalMemories', { query }),
       );
-      const payload: Record<string, string> = { content: messageContent };
+      if(!requestRef.current || requestRef.current.content!==messageContent || requestRef.current.conversation!==conversation)
+        requestRef.current={content:messageContent,conversation,id:crypto.randomUUID()};
+      const payload: Record<string, string> = { content: messageContent,request_id:requestRef.current.id };
       if (conversation) payload.conversation_id = conversation;
       const r = chatReply.parse(await api('chat', { body: payload }));
+      requestRef.current=null;
       setMessages((prev) => [...prev, { role: 'assistant', content: r.content }]);
       if (r.conversation_id) {
         setConversation(r.conversation_id);
         setConversationStatus('active');
+        setReadOnlyReason('');
+        rememberConversation(r.conversation_id);
         historyState.reload();
       }
     } catch (err) {
@@ -500,7 +525,7 @@ export function Chat() {
           <h2>AIVA Assistant</h2>
           <p className="muted">
             {conversation
-              ? `Phiên hội thoại #${conversation} (${conversationStatus === 'ended' ? 'Đã đóng' : 'Đang hoạt động'})`
+              ? `Phiên hội thoại #${conversation} (${readOnlyReason ? 'Chỉ đọc' : conversationStatus === 'ended' ? 'Đã đóng' : 'Đang hoạt động'})`
               : 'Dịch vụ do quản trị viên cấu hình · Phiên mới'}
           </p>
         </div>
@@ -516,6 +541,7 @@ export function Chat() {
                   setMessages([]);
                   setConversation('');
                   setConversationStatus('');
+                  setReadOnlyReason('');rememberConversation('');
                   setError('');
                   setNotice('');
                 } else {
@@ -526,17 +552,17 @@ export function Chat() {
               <option value="">+ Phiên trò chuyện mới</option>
               {savedConversations.map((c) => (
                 <option key={String(c.id)} value={String(c.id)}>
-                  #{String(c.id)} · {String(c.title || 'Hội thoại Web')} ({String(c.status)})
+                  #{String(c.id)} · {conversationAccess(c).label} · {String(c.title || 'Hội thoại')} ({conversationAccess(c).webEligible?String(c.status):'Chỉ đọc'})
                 </option>
               ))}
             </select>
           )}
-          {conversation && conversationStatus !== 'ended' && (
+          {conversation && !readOnlyReason && conversationStatus !== 'ended' && (
             <Button variant="outline" disabled={busy} onClick={() => void closeActiveConversation()}>
               Đóng phiên
             </Button>
           )}
-          {conversation && conversationStatus === 'ended' && (
+          {conversation && !readOnlyReason && conversationStatus === 'ended' && (
             <Button variant="outline" disabled={busy} onClick={() => void resumeSelectedConversation()}>
               Tiếp tục phiên
             </Button>
@@ -548,6 +574,7 @@ export function Chat() {
               setMessages([]);
               setConversation('');
               setConversationStatus('');
+              setReadOnlyReason('');rememberConversation('');
               setError('');
               setNotice('');
             }}
@@ -601,6 +628,7 @@ export function Chat() {
           </p>
         </ResourceState>
         <Notice error={error} success={notice} />
+        {readOnlyReason&&<p role="status" className="fine">{readOnlyReason}</p>}
         {error && (
           <p className="fine">
             Tin nhắn của bạn vẫn được giữ trên màn hình. Không tự động gửi lại; nếu mất
@@ -609,7 +637,7 @@ export function Chat() {
         )}
         {conversation && (
           <p className="fine">
-            Backend xác nhận hội thoại #{conversation} ({conversationStatus === 'ended' ? 'Đã đóng — bấm Tiếp tục phiên để gửi thêm tin nhắn' : 'Đang duy trì ngữ cảnh nhiều lượt'}).{' '}
+            Backend xác nhận hội thoại #{conversation} ({readOnlyReason?'Chỉ xem lịch sử':conversationStatus === 'ended' ? 'Đã đóng — bấm Tiếp tục phiên để gửi thêm tin nhắn' : 'Đang duy trì ngữ cảnh nhiều lượt'}).{' '}
             <Link href="/user/conversations">Xem lịch sử đã lưu</Link>
           </p>
         )}
@@ -646,10 +674,10 @@ export function Chat() {
             maxLength={16000}
             required
             rows={2}
-            disabled={busy || ready.loading || !!ready.error || conversationStatus === 'ended'}
+            disabled={busy || ready.loading || !!ready.error || !!readOnlyReason || conversationStatus === 'ended'}
           />
           <Button
-            disabled={busy || ready.loading || !!ready.error || conversationStatus === 'ended' || !textValue.trim()}
+            disabled={busy || ready.loading || !!ready.error || !!readOnlyReason || conversationStatus === 'ended' || !textValue.trim()}
             type="submit"
             aria-label="Gửi tin nhắn"
           >
@@ -675,6 +703,10 @@ export function Conversations() {
   const acts = useActions(() => {
     state.reload();
   });
+  let historyData=state.data;
+  try{historyData={...object(state.data),items:rows(state.data).map(r=>({...r,
+    display_source:conversationAccess(r).label,
+    display_access:conversationAccess(r).webEligible?String(r.status):'Chỉ đọc'}))};}catch{}
   return (
     <>
       <Notice success={acts.notice} />
@@ -684,8 +716,8 @@ export function Conversations() {
       >
         <ResourceState state={state}>
           <DataTable
-            data={state.data}
-            columns={cols('id', 'title', 'channel', 'status', 'started_at')}
+            data={historyData}
+            columns={[...cols('id','title'),{key:'display_source',label:'Nguồn / kênh'},{key:'display_access',label:'Quyền tiếp tục tại Website'},...cols('started_at')]}
             actions={(r) => (
               <div className="row-actions">
                 <Button variant="ghost" onClick={() => setSelected(String(r.id))}>
@@ -704,7 +736,7 @@ export function Conversations() {
                 >
                   Đổi tên
                 </Button>
-                {String(r.status) === 'ended' ? (
+                {conversationAccess(r).webEligible && (String(r.status) === 'ended' ? (
                   <Button
                     variant="outline"
                     onClick={() =>
@@ -732,7 +764,7 @@ export function Conversations() {
                   >
                     Đóng phiên
                   </Button>
-                )}
+                ))}
                 <Button
                   variant="outline"
                   onClick={() =>
@@ -771,11 +803,12 @@ export function ConversationDetail({
   const state = useResource('conversation', {}, { id: conversationId });
   let messages: Row[] = [];
   try {
-    messages = rows(object(state.data).messages);
+    messages = rows(object(state.data).messages).filter(m=>m.role==='user'||m.role==='assistant');
   } catch {}
   return (
     <Panel title={'Hội thoại #' + conversationId}>
       <ResourceState state={state}>
+        {!!state.data&&<p className="fine">{conversationAccess(state.data).label}. {conversationAccess(state.data).reason}</p>}
         {messages.length ? (
           messages.map((m, i) => (
             <div className={'chat-bubble ' + String(m.role)} key={i}>

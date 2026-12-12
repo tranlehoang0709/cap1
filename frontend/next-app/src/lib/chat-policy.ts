@@ -1,4 +1,10 @@
 import { rows, object } from './contracts';
+export function conversationAccess(value: unknown) {
+    const row=object(value);
+    const source=row.source==='fixture'||String(row.title??'').startsWith('[FIXTURE]')?'fixture':String(row.channel??'').toLowerCase()==='web'&&row.device_id===null?'website':'xiaozhi';
+    return {source,webEligible:source==='website',label:source==='website'?'Website':source==='fixture'?'Kiểm thử':'Xiaozhi',
+        reason:source==='website'?'':source==='fixture'?'Hội thoại kiểm thử chỉ được xem lịch sử. Hãy chọn Cuộc trò chuyện mới.':'Hội thoại Xiaozhi chỉ được xem tại Website. Hãy chọn Cuộc trò chuyện mới để gửi tin nhắn.'};
+}
 export function providerForChat(catalogue: unknown, providerId: string | undefined) {
     const list = rows(catalogue);
     if (providerId !== undefined && providerId !== '') {

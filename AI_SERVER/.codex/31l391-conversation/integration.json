@@ -1,0 +1,41 @@
+{
+  "level": "PASS_INTEGRATION_REAL_GEMMA_WORKFLOW_MYSQL_NOT_BROWSER_OR_DEVICE_E2E",
+  "source": "automated fixture",
+  "turns": [
+    {
+      "input": "Xin chào. Tôi đang đọc sách về thiên văn.",
+      "response": "Chào bạn, aiva rất vui vì bạn đang quan tâm đến lĩnh vực thiên văn. Đây là một chủ đề vô cùng rộng lớn và hấp dẫn!\n\nBạn đang đọc cuốn sách về chủ đề gì trong thiên văn vậy? Ví dụ, bạn đang tìm hiểu về:\n\n* **Thiên thể** (sao, hành tinh, thiên hà, vật thể ngoài hệ Mặt Trời)?\n* **Vũ trụ học** (nguồn gốc, sự tiến hóa của vũ trụ)?\n* **Thiên văn vật lý** (cách các hiện tượng vật lý hoạt động trong không gian)?\n* Hay một chủ đề cụ thể nào khác?\n\nNếu bạn có bất kỳ câu hỏi nào về những gì bạn đang đọc, hoặc muốn aiva cung cấp thêm thông tin về một khái niệm nào, đừng ngần ngại hỏi nhé!",
+      "latency_ms": 5788,
+      "request_id": "606eed36-253d-43d0-b22c-edbeae54ede7"
+    },
+    {
+      "input": "Trong lượt trước tôi đang đọc sách về chủ đề gì?",
+      "response": "Trong lượt trước, bạn chỉ nói: \"Xin chào. Tôi đang đọc sách về thiên văn.\"\n\nDo đó, aiva biết rằng bạn đang đọc sách về **thiên văn**, nhưng aiva không biết bạn đang đọc cụ thể về chủ đề phụ nào trong lĩnh vực thiên văn. 😊\n\nBạn có muốn chia sẻ thêm về nội dung bạn đang tìm hiểu không?",
+      "latency_ms": 3766,
+      "request_id": "6d25c55a-5637-4002-8f47-2472df185652"
+    }
+  ],
+  "conversation_id": "481",
+  "messages": [
+    {
+      "id": "689",
+      "role": "user",
+      "content": "Xin chào. Tôi đang đọc sách về thiên văn."
+    },
+    {
+      "id": "690",
+      "role": "assistant",
+      "content": "Chào bạn, aiva rất vui vì bạn đang quan tâm đến lĩnh vực thiên văn. Đây là một chủ đề vô cùng rộng lớn và hấp dẫn!\n\nBạn đang đọc cuốn sách về chủ đề gì trong thiên văn vậy? Ví dụ, bạn đang tìm hiểu về:\n\n* **Thiên thể** (sao, hành tinh, thiên hà, vật thể ngoài hệ Mặt Trời)?\n* **Vũ trụ học** (nguồn gốc, sự tiến hóa của vũ trụ)?\n* **Thiên văn vật lý** (cách các hiện tượng vật lý hoạt động trong không gian)?\n* Hay một chủ đề cụ thể nào khác?\n\nNếu bạn có bất kỳ câu hỏi nào về những gì bạn đang đọc, hoặc muốn aiva cung cấp thêm thông tin về một khái niệm nào, đừng ngần ngại hỏi nhé!"
+    },
+    {
+      "id": "691",
+      "role": "user",
+      "content": "Trong lượt trước tôi đang đọc sách về chủ đề gì?"
+    },
+    {
+      "id": "692",
+      "role": "assistant",
+      "content": "Trong lượt trước, bạn chỉ nói: \"Xin chào. Tôi đang đọc sách về thiên văn.\"\n\nDo đó, aiva biết rằng bạn đang đọc sách về **thiên văn**, nhưng aiva không biết bạn đang đọc cụ thể về chủ đề phụ nào trong lĩnh vực thiên văn. 😊\n\nBạn có muốn chia sẻ thêm về nội dung bạn đang tìm hiểu không?"
+    }
+  ]
+}

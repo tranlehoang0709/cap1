@@ -55,6 +55,14 @@ describe('AI provider/profile/credential service',()=>{
     tx.models.mockResolvedValue([{id:'3',capability:'llm'},{id:'4',capability:'tts'}]);
     const result=await service.listAvailableProviders(user);expect(result.providers).toHaveLength(1);expect(result.providers[0].models).toHaveLength(1);
   });
+  it('validates SYSTEM chat capability without using a personal credential',async()=>{
+    tx.models.mockResolvedValue([{id:'3',providerId:'2',capability:'llm',isEnabled:1}]);
+    const allowed=await service.chatCapability('7','2');
+    expect(allowed.credentialScope).toBe('SYSTEM');
+    expect(tx.activeCredential).toHaveBeenCalledWith({scope:'SYSTEM',userId:null},'2');
+    await expect(service.chatCapability('8','2')).rejects.toMatchObject({status:403});
+    expect(JSON.stringify(allowed)).not.toContain(rawSecret);
+  });
   it('Admin configures availability/default model with audit, User cannot',async()=>{
     await expect(service.updateProviderSettings(user,'2',{isEnabled:false})).rejects.toMatchObject({status:403});
     await service.updateProviderSettings(admin,'2',{isEnabled:false,defaultLlmModelId:'3'});

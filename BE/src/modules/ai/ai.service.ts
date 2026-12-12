@@ -25,7 +25,7 @@ export class AiService {
   async addSystemKey(providerId:string,label:string,secret:string){const p=await this.repo.providerEnabled(providerId);if(!p)throw new AiServiceError('PROVIDER_NOT_FOUND','Provider was not found');const id=await this.repo.createSystemCredential(providerId,label.trim(),this.cipher.encrypt(secret),secret.slice(-4));return {id,label:label.trim(),provider_id:providerId,secret_hint:`****${secret.slice(-4)}`};}
   async revokeSystemKey(id:string){if(!await this.repo.revokeSystemCredential(id))throw new AiServiceError('API_KEY_NOT_FOUND','System API key was not found');return {success:true};}
   async revokeKey(userId:string,id:string){if(!await this.repo.revokeCredential(id,userId))throw new AiServiceError('API_KEY_NOT_FOUND','API key was not found');return {success:true};}
-  async chat(userId:string,content:string,providerId?:string,conversationId?:string) {
+  async chat(userId:string,content:string,providerId?:string,conversationId?:string,requestId?:string) {
     const serviceToken=this.config.get<string>('toolExecution.serviceToken');
     const webToken=this.config.get<string>('AI_SERVER_WEB_TOKEN');
     const aiServerUrl=this.config.get<string>('AI_SERVER_URL');
@@ -68,6 +68,15 @@ export class AiService {
     const systemPrompt=ctx.profile?.system_prompt?.trim()||null;
     const memories=Array.isArray(ctx.memories)?ctx.memories:[];
     const hasPersonalization=Boolean(assistantName||systemPrompt||memories.length>0);
+    const turnRequestId=requestId??randomUUID();
+    if(ctx.saveHistory && typeof this.repo.beginWebChatRequest==='function'){
+      const claim=await this.repo.beginWebChatRequest(userId,turnRequestId,content,conversationId);
+      conversationId=claim.conversationId;
+      if(claim.reply!==null)return {content:claim.reply,conversation_id:conversationId,replay:true};
+    }else if(!conversationId && ctx.saveHistory && typeof this.repo.openWebConversation==='function')
+      conversationId=await this.repo.openWebConversation(userId,content);
+    const history=conversationId&&ctx.saveHistory&&typeof this.repo.webChatHistory==='function'
+      ?await this.repo.webChatHistory(userId,conversationId,turnRequestId):undefined;
     const sessionId=conversationId?`web_conv_${conversationId}`:'web_'+randomUUID().replaceAll('-','');
     const delegation=await this.auth.issueToolDelegation(userId,'schedule.query',sessionId);
     try{
@@ -81,6 +90,7 @@ export class AiService {
           delegation:delegation.delegation_token,
           stream:false,
           personalize:hasPersonalization,
+          ...(history?{history}:{}),
           ...(assistantName?{assistant_name:assistantName}:{}),
           ...(systemPrompt?{system_prompt:systemPrompt}:{}),
           ...(memories.length>0?{memories}:{}),
@@ -90,7 +100,7 @@ export class AiService {
       const data=await result.json() as {content?:unknown;tool?:unknown;grounded?:unknown};
       if(typeof data.content!=='string'||data.content.length>8000)throw new Error();
       const persistedConvId=typeof this.repo.persistWebChatTurn==='function'
-        ?await this.repo.persistWebChatTurn(userId,conversationId,content,data.content,ctx.saveHistory)
+        ?await this.repo.persistWebChatTurn(userId,conversationId,content,data.content,ctx.saveHistory,turnRequestId)
         :null;
       return {
         content:data.content,

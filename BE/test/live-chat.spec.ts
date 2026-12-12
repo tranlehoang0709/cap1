@@ -69,7 +69,8 @@ describe('turn persistence requires committed real usage',()=>{
   it('writes user/assistant messages once after success and closes the session',async()=>{
     const {tx,service}=setup();tx.rows.mockResolvedValueOnce([{conversationId:'11',status:'active',deviceId:null}]).mockResolvedValueOnce([{providerId:'2'}]).mockResolvedValueOnce([{save:1}]).mockResolvedValue([]);
     await expect(service.completeTurn(body)).resolves.toEqual({conversationId:'11',sessionId:'12',saved:true});
-    expect(tx.rows.mock.calls.filter(c=>c[0].startsWith('INSERT INTO messages'))).toHaveLength(1);
+    expect(tx.rows.mock.calls.filter(c=>c[0].startsWith('INSERT INTO messages'))).toHaveLength(2);
+    expect(tx.rows.mock.calls.filter(c=>c[0].startsWith('INSERT INTO audit_logs'))).toHaveLength(2);
   });
   it('honors disabled history without persisting message content',async()=>{
     const {tx,service}=setup();tx.rows.mockResolvedValueOnce([{conversationId:'11',status:'active',deviceId:null}]).mockResolvedValueOnce([{providerId:'2'}]).mockResolvedValueOnce([{save:0}]).mockResolvedValue([]);
@@ -100,4 +101,70 @@ describe('turn persistence requires committed real usage',()=>{
     tx.rows.mockResolvedValueOnce([{id:'11',userId:'7',deviceId:null,channel:'web',status:'ended',deletedAt:null}]);
     await expect(service.startTurn({userId:'7',channel:'web',conversationId:'11'})).rejects.toMatchObject({status:409});
   });
+  it.each([{userId:'8',deviceId:null,channel:'web'},{userId:'7',deviceId:'42',channel:'robot'}])('rejects continuing mismatched owner/device/channel %j',async row=>{
+    const {tx,service}=setup();
+    tx.rows.mockResolvedValueOnce([{id:'11',...row,status:'active',deletedAt:null}]);
+    await expect(service.startTurn({userId:'7',channel:'web',conversationId:'11'})).rejects.toMatchObject({status:403});
+  });
+});
+
+const officialLive=process.env.AIVA_31L391_LIVE==='true'?describe:describe.skip;
+officialLive('31L39.1 official service/Gemma/MySQL conversation acceptance',()=>{
+  it('keeps two real turns, reload context, lifecycle and request replay isolated',async()=>{
+    require('dotenv').config({quiet:true});
+    const {createPool}=require('mysql2/promise');
+    const {randomUUID}=require('node:crypto');
+    const {writeFileSync,mkdirSync}=require('node:fs');
+    const {join}=require('node:path');
+    const runtime=require('../src/config/configuration').default();
+    if(runtime.database.name!=='aiva_iot'||runtime.database.port!==3306)throw new Error('Official V9 database required');
+    const pool=createPool({host:runtime.database.host,port:runtime.database.port,user:runtime.database.user,password:runtime.database.password,database:runtime.database.name,timezone:'Z',supportBigNumbers:true,bigNumberStrings:true,connectionLimit:4});
+    const {AiRepository}=require('../src/modules/ai/ai.repository');
+    const {AuthRepository}=require('../src/modules/auth/auth.repository');
+    const {AuthService}=require('../src/modules/auth/auth.service');
+    const {UsersService}=require('../src/modules/users/users.service');
+    const {UsersRepository}=require('../src/modules/users/users.repository');
+    const {JwtService}=require('@nestjs/jwt');
+    const {SecretCipherService}=require('../src/common/crypto/secret-cipher.service');
+    const config=new ConfigService({...process.env,...runtime});
+    const repo=new AiRepository(pool);
+    const auth=new AuthService(new AuthRepository(pool),new UsersService(new UsersRepository(pool)),new JwtService(),config);
+    const svc=new AiService(repo,new SecretCipherService(config),config,auth);
+    const firstId=randomUUID(),secondId=randomUUID();
+    const evidence:any={level:'PASS_INTEGRATION_REAL_GEMMA_WORKFLOW_MYSQL_NOT_BROWSER_OR_DEVICE_E2E',source:'automated fixture',turns:[]};
+    let conv:string|undefined;
+    try{
+      await expect(repo.validateWebConversation('2','476')).rejects.toMatchObject({code:'CONVERSATION_NOT_FOUND'});
+      const started=Date.now();
+      const first=await svc.chat('2','Xin chào. Tôi đang đọc sách về thiên văn.',undefined,undefined,firstId);
+      conv=String(first.conversation_id);
+      expect(conv).toMatch(/^[1-9]\d*$/);
+      evidence.turns.push({input:'Xin chào. Tôi đang đọc sách về thiên văn.',response:first.content,latency_ms:Date.now()-started,request_id:firstId});
+      const t2=Date.now();
+      const second=await svc.chat('2','Trong lượt trước tôi đang đọc sách về chủ đề gì?',undefined,conv,secondId);
+      expect(second.conversation_id).toBe(conv);
+      expect(second.content.toLocaleLowerCase('vi')).toContain('thiên văn');
+      evidence.turns.push({input:'Trong lượt trước tôi đang đọc sách về chủ đề gì?',response:second.content,latency_ms:Date.now()-t2,request_id:secondId});
+      const replay=await svc.chat('2','Trong lượt trước tôi đang đọc sách về chủ đề gì?',undefined,conv,secondId);
+      expect(replay.content).toBe(second.content);
+      expect((replay as any).replay).toBe(true);
+      await expect(svc.chat('2','Different request content',undefined,conv,secondId)).rejects.toMatchObject({status:409});
+      await expect(svc.chat('5','hello',undefined,conv,randomUUID())).rejects.toMatchObject({code:'CONVERSATION_NOT_FOUND'});
+      await svc.closeConversation('2',conv!);
+      await expect(svc.chat('2','hello',undefined,conv,randomUUID())).rejects.toMatchObject({status:409});
+      await svc.resumeConversation('2',conv!);
+      const [messages]=await pool.execute('SELECT id,role,content FROM messages WHERE conversation_id=? ORDER BY id',[conv]);
+      expect(messages.map((m:any)=>m.role)).toEqual(['user','assistant','user','assistant']);
+      evidence.conversation_id=conv;evidence.messages=messages;
+      await svc.renameConversation('2',conv!,'[FIXTURE] 31L39.1 two-turn integration');
+      await expect(svc.chat('2','hello',undefined,conv,randomUUID())).rejects.toMatchObject({status:409});
+      const old=await repo.conversation('476','2');
+      expect(old.web_eligible).toBe(false);expect(old.source).toBe('xiaozhi');
+      const fixture=await repo.conversation(conv,'2');
+      expect(fixture.source).toBe('fixture');expect(fixture.web_eligible).toBe(false);
+      const dest=join(process.cwd(),'../AI_SERVER/.codex/31l391-conversation');mkdirSync(dest,{recursive:true});
+      writeFileSync(join(dest,'integration.json'),JSON.stringify(evidence,null,2),'utf8');
+      console.log(JSON.stringify(evidence));
+    }finally{await pool.end();}
+  },180000);
 });

@@ -44,10 +44,11 @@ export async function POST(req: Request) {
                         : undefined;
                     const localEnabled = list.find(p => p.is_enabled === true && String(p.code) === 'LOCAL');
                     const selected = (envProviderId ? providerForChat(catalogue, envProviderId) : undefined)
-                        ?? (preferredProviderId ? list.find(p => String(p.id) === preferredProviderId && p.is_enabled === true) : undefined)
                         ?? localEnabled
+                        ?? (preferredProviderId ? list.find(p => String(p.id) === preferredProviderId && p.is_enabled === true) : undefined)
                         ?? providerForChat(catalogue, undefined);
-                    requireSystemScope(selected, profile);
+                    const capability=object(await upstream('/ai/chat-capability?provider_id='+encodeURIComponent(String(selected.id)), 'GET', undefined,session.access));
+                    requireSystemScope(selected, capability);
                     return Response.json({
                         configured: true,
                         provider: {
@@ -64,6 +65,7 @@ export async function POST(req: Request) {
                 body = {
                     content: z.string().trim().min(1).max(16000).parse(body?.content),
                     ...(conversationId ? { conversation_id: conversationId } : {}),
+                    ...(body?.request_id?{request_id:z.string().regex(/^[a-zA-Z0-9_-]{16,80}$/).parse(body.request_id)}:{}),
                 };
             }
             catch (e) {
