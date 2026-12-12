@@ -81,13 +81,18 @@ export class ToolExecutionController {
     const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.create');
     if (!payload.did) throw new UnauthorizedException('Device-bound reminder delegation required');
     if (!this.personalAssistant || !this.confirmations) throw new ServiceUnavailableException('Reminder creation unavailable');
-    const { items } = await this.personalAssistant.readReminderEvents(user.id, body.event_id,undefined,undefined,body.occurrence_start);
-    if (items[0]?.version !== body.expected_version) throw new ConflictException('Event snapshot changed');
+    if (body.event_id) {
+      const { items } = await this.personalAssistant.readReminderEvents(user.id, body.event_id,undefined,undefined,body.occurrence_start);
+      if (items[0]?.version !== body.expected_version) throw new ConflictException('Event snapshot changed');
+    } else if (!body.message || !body.remind_at) {
+      throw new BadRequestException('Independent reminder requires message and remind_at');
+    }
     return this.confirmations.prepare({
       userId: user.id, deviceId: payload.did, sessionId: query.session_id,
       operation: 'reminder.create', payload: {
         event_id: body.event_id, expected_version: body.expected_version,
         offset_minutes: body.offset_minutes, immediate: body.immediate, both: body.both === true,
+        message: body.message, remind_at: body.remind_at, timezone: body.timezone,
         occurrence_start:body.occurrence_start,
       },
     });
@@ -107,8 +112,47 @@ export class ToolExecutionController {
       event_id: draft.event_id, offset_minutes: draft.offset_minutes,
       occurrence_start:draft.occurrence_start,
       channel: draft.both ? 'BOTH' : 'WEB', device_id: draft.both ? payload.did : undefined,
-      message: 'Nhắc lịch',
-    }, { expectedVersion: draft.expected_version, immediate: draft.immediate }));
+      message: draft.message || 'Nhắc nhở', remind_at: draft.remind_at, timezone: draft.timezone,
+    }, draft.event_id ? { expectedVersion: draft.expected_version, immediate: draft.immediate } : undefined));
+  }
+
+  @Public()
+  @Post('reminders/standalone-prepare')
+  @HttpCode(200)
+  async prepareStandaloneReminder(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolReminderPrepareDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.create');
+    if (!payload.did || !this.confirmations || !this.personalAssistant) throw new ServiceUnavailableException('Independent reminders unavailable');
+    if (!body.message || !body.remind_at) throw new BadRequestException('Independent reminder requires message and remind_at');
+    return this.confirmations.prepare({userId:user.id, deviceId:payload.did, sessionId:query.session_id,
+      operation:'reminder.create', payload:{message:body.message, remind_at:body.remind_at,
+        timezone:body.timezone, both:body.both === true}});
+  }
+
+  @Public()
+  @Post('reminders/standalone-confirm')
+  @HttpCode(200)
+  async confirmStandaloneReminder(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolTaskCommitDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.create');
+    if (!payload.did || !this.confirmations || !this.personalAssistant) throw new ServiceUnavailableException('Independent reminders unavailable');
+    return this.confirmations.executeTask(body.pending_id,user.id,payload.did,query.session_id,'reminder.create',draft=>
+      this.personalAssistant!.createReminder(user.id,{message:draft.message,remind_at:draft.remind_at,
+        timezone:draft.timezone,channel:draft.both?'BOTH':'WEB',device_id:draft.both?payload.did:undefined}));
+  }
+
+  @Public()
+  @Post('reminders/standalone-reject')
+  @HttpCode(200)
+  async rejectStandaloneReminder(@Headers('authorization') authorization: string | undefined,
+    @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
+    @Body() body: ToolTaskCommitDto) {
+    const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.create');
+    if (!payload.did || !this.confirmations) throw new ForbiddenException('Device confirmation required');
+    this.confirmations.consumeTask(body.pending_id,user.id,payload.did,query.session_id,'reminder.create');
+    return {rejected:true};
   }
 
   @Public()

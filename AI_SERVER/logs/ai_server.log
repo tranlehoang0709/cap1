@@ -14761,3 +14761,22 @@
 {"timestamp":"2026-12-11T21:17:40.052299+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
 {"timestamp":"2026-12-11T21:17:55.052305+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
 {"timestamp":"2026-12-11T21:18:10.056222+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:18:26.062976+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:18:41.053185+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:18:57.137129+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:19:12.053816+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:19:28.058651+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:19:43.053564+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:19:58.056772+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:20:14.058316+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:20:29.567826+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:20:45.053509+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:21:00.052940+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:21:16.316832+00:00","level":"INFO","event":"robot.heartbeat.result","message":"Backend heartbeat result","status":"accepted","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-11T21:21:23.781560+00:00","level":"INFO","event":"robot.ws.peer_disconnected","message":"ASGI disconnect received","close_code":1005,"reason":null,"turn_ref":"f105ae8cd6630150","session_ref":"80182b5943368099"}
+{"timestamp":"2026-12-12T02:57:21.964260+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-12T02:57:21.989402+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=15792 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-12T03:12:31.400528+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-12T03:12:31.427879+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=7732 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+{"timestamp":"2026-12-12T03:42:13.981547+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-12T03:42:14.201293+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}

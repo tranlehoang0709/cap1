@@ -1,0 +1,2 @@
+INFO:     127.0.0.1:58944 - "GET /ready HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:58960 - "GET /ready HTTP/1.1" 200 OK

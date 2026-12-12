@@ -203,9 +203,10 @@ class BackendScheduleAdapter:
                 response = await request_context.run(lambda: client.get(
                     url + ('/events' if action == 'events' else ''),
                     params={**params, **payload}, headers=headers))
-            elif action in ('create-prepare', 'create-confirm', 'series-prepare', 'series-confirm', 'series-reject', 'change-prepare', 'change-confirm', 'change-reject', 'voice-claim', 'voice-ready', 'voice-complete', 'voice-fail'):
+            elif action in ('create-prepare', 'create-confirm', 'series-prepare', 'series-confirm', 'series-reject', 'change-prepare', 'change-confirm', 'change-reject', 'standalone-prepare', 'standalone-confirm', 'standalone-reject', 'voice-claim', 'voice-ready', 'voice-complete', 'voice-fail'):
+                endpoint = action
                 response = await request_context.run(lambda: client.post(
-                    f'{url}/{action}', params=params, headers=headers, json=payload))
+                    f'{url}/{endpoint}', params=params, headers=headers, json=payload))
             else:
                 raise ValueError('Unknown reminder operation')
         if response.status_code == 409 and action != 'query':

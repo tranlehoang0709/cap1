@@ -598,6 +598,27 @@ class ReminderVoiceFlow:
             return 'Phiên đang có đề xuất nhắc nhở. Bạn muốn tiếp tục hay hủy đề xuất đó?'
         if not target and action == 'query':
             return await self._query(context, adapter, request_context)
+        if not target and action == 'create' and absolute:
+            # Independent one-time reminder: Backend owns confirmation and persistence;
+            # no Calendar event is fabricated or queried.
+            try:
+                prepared = await adapter.reminder_exchange('standalone-prepare', {
+                    'message': absolute.get('message') or 'Nhắc nhở',
+                    'remind_at': absolute['remind_at'],
+                    'timezone': self.calendar.timezone,
+                    'both': getattr(adapter, 'reminder_notify_ready', False) is True,
+                }, context, request_context)
+                if not prepared or not prepared.get('pending_id'):
+                    return 'Chưa chuẩn bị được đề xuất nhắc nhở.'
+                key = self.calendar._key(context)
+                self._pending[key] = {'created': self.calendar._now(), 'state':'WAITING_CONFIRMATION',
+                    'pending_id':prepared['pending_id'], 'standalone':True,
+                    'message':absolute.get('message') or 'Nhắc nhở', 'remind_at':absolute['remind_at'],
+                    'question':f"Bạn có muốn đặt nhắc nhở lúc {absolute['spoken']} không?"}
+                return self._pending[key]['question']
+            except (BackendError, HTTPError, TimeoutError, ValueError, KeyError):
+                request_context.check()
+                return 'Chưa thể chuẩn bị nhắc nhở lúc này.'
         if not target:
             return 'Bạn muốn đặt nhắc cho lịch nào?'
         rows = await self._events(target, context, adapter, request_context)
@@ -652,6 +673,14 @@ class ReminderVoiceFlow:
             absolute = self.calendar._command(temporal.raw)
             if re.match(r'\d', absolute):
                 absolute = 'luc ' + absolute
+            if action == 'create' and not target and temporal.date and temporal.time:
+                try:
+                    stamp = datetime.fromisoformat(f"{temporal.date}T{temporal.time}:00").replace(
+                        tzinfo=ZoneInfo(self.calendar.timezone))
+                    absolute = {'remind_at': stamp.isoformat(), 'message': operation.entities.content,
+                                'spoken': self.calendar._spoken_time(stamp)}
+                except (TypeError, ValueError):
+                    return 'Bạn hãy nói rõ ngày và giờ nhắc.'
         try:
             return await self.request(action, target, offset if offset is not None else (10 if action == 'create' else None),
                                       context, adapter, request_context, absolute=absolute)
@@ -668,6 +697,18 @@ class ReminderVoiceFlow:
     async def handle(self, transcript, context, adapter, request_context, *, other_pending, resolve=None):
         text = normalize_confirmation(transcript)
         draft = self.pending(context)
+        if draft and draft.get('standalone') and not other_pending:
+            decision = native_confirmation_for(request_context,'reminder') or classify_confirmation(transcript)
+            if decision == ConfirmationKind.CONFIRM:
+                result = await adapter.reminder_exchange('standalone-confirm', {'pending_id':draft['pending_id']}, context, request_context)
+                self.disconnect(context)
+                if result and result.get('status') not in ('FAILED','UNKNOWN'):
+                    return 'Đã đặt nhắc nhở độc lập.'
+                return 'Chưa xác minh được việc lưu nhắc nhở.'
+            if decision in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
+                await adapter.reminder_exchange('standalone-reject', {'pending_id':draft['pending_id']}, context, request_context)
+                self.disconnect(context)
+                return 'Đã hủy đề xuất nhắc nhở.'
         if draft and 'series_rows' in draft and not other_pending:
             decision = native_confirmation_for(request_context,'reminder') or classify_confirmation(transcript)
             if decision in (ConfirmationKind.CONFIRM, ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
