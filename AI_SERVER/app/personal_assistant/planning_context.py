@@ -54,11 +54,17 @@ def _memory(result):
         if key.startswith('habit.item.'):
             details = metadata.get(key, {})
             period = (details.get('period') or '').upper()
-            habits.append(Habit(key, value, period if period in PERIODS else None,
+            activity = details.get('activity') or value
+            habits.append(Habit(key, activity, period if period in PERIODS else None,
                                 _time(details.get('time')), details.get('frequency'),
                                 details.get('recurrence')))
             # Voice memories already store these routines as consented habits.
             # Reuse the time reader rather than expecting unwriteable profile keys.
+            structured = _time(details.get('time'))
+            if structured and activity.casefold() in ('thức dậy', 'ngủ dậy', 'dậy', 'đi ngủ', 'ngủ'):
+                field = 'sleep_time' if activity.casefold() in ('đi ngủ', 'ngủ') else 'wake_time'
+                daily_times[field].add(structured)
+                continue
             routine = re.fullmatch(r'(thức dậy|ngủ dậy|dậy|đi ngủ|ngủ)\s+(?:lúc\s+)?(.+?)[.!]?', value, re.I)
             if routine:
                 from app.services.calendar_voice import CalendarVoiceWorkflow
@@ -105,7 +111,9 @@ class PlanningContextReader:
             raise PermissionError('Planning context requires an authorized session')
         key: ConversationKey = session.key
         context = TrustedToolContext(key.user_id, key.session_id, uuid4().hex,
-                                     device_id=key.device_id)
+                                     device_id=key.device_id,
+                                     delegation_token=getattr(session, 'delegation_token', None)
+                                     if key.device_id == 'web' else None)
         memory = await session.personal_memory(request_context)
         if memory.saved:
             raise ValueError('Planning expected a read-only memory response')

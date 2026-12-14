@@ -474,7 +474,7 @@ class PlanningEngine:
             self._saving = False
 
 
-def format_draft(draft: PlanningDraft, *, max_slots=None):
+def format_draft(draft: PlanningDraft, *, max_slots=None, ask_to_save=True):
     if draft.dialogue.confirmation == 'DECLINED':
         return 'Đã hủy bản dự thảo kế hoạch.'
     allocation = draft.allocation
@@ -546,9 +546,10 @@ def format_draft(draft: PlanningDraft, *, max_slots=None):
             lines.append('Chưa xác minh được chi tiết lịch trùng.')
         if draft.conflicting_sessions * 10 > total * 3:
             lines.append('Tỷ lệ trùng vượt 30%. Bạn có thể chọn khung giờ khác.')
-        lines.append('Bạn có muốn lưu dù trùng lịch không?')
+        if ask_to_save:
+            lines.append('Bạn có muốn lưu dù trùng lịch không?')
     elif draft.dialogue.confirmation == 'CONFIRMED':
         lines.append('Bạn đã xác nhận bản dự thảo này.')
-    else:
+    elif ask_to_save:
         lines.append('Bạn có muốn lưu kế hoạch này không?' if max_slots == 0 else 'Bạn có đồng ý với toàn bộ bản dự thảo này không?')
     return '\n'.join(lines)

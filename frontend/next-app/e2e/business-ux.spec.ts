@@ -10,12 +10,102 @@ async function login(page:Page,role:'user'|'admin'){
 }
 async function call(page:Page,data:object){return page.request.post('/api/backend',{headers:{Origin:new URL(page.url()).origin},data});}
 
+test('fixture: personal memories require consent to add or edit profile fields',async({page})=>{
+ await login(page,'user');
+ await page.goto('/user/memories');
+ const panel=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Thông tin cá nhân'})});
+ await panel.getByRole('button',{name:'Thêm nơi ở hiện tại'}).click();
+ await panel.getByRole('textbox').fill('Hà Nội');
+ const save=panel.getByRole('button',{name:'Lưu thông tin'});
+ await expect(save).toBeDisabled();
+ await panel.getByRole('checkbox').check();
+ await save.click();
+ await expect(panel).toContainText('Hà Nội');
+ await panel.getByRole('button',{name:'Sửa nơi ở hiện tại'}).click();
+ await panel.getByRole('textbox').fill('Đà Nẵng');
+ await expect(save).toBeDisabled();
+ await panel.getByRole('checkbox').check();
+ await save.click();
+ await expect(panel).toContainText('Đà Nẵng');
+ await page.reload();
+ await expect(panel).toContainText('Đà Nẵng');
+ await panel.getByRole('button',{name:'Sửa nơi ở hiện tại'}).click();
+ await panel.getByRole('textbox').fill('Huế');
+ await panel.getByRole('button',{name:'Hủy'}).click();
+ await expect(panel).toContainText('Đà Nẵng');
+});
+test('fixture: personal memories display separate groups and reload without writes',async({page})=>{
+ await login(page,'user');
+ const link=page.locator('nav a[href="/user/memories"]');
+ await expect(link).toContainText('Ghi nhớ cá nhân');
+ if(await link.isVisible())await link.click();
+ else await page.goto('/user/memories');
+ const preferences=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Sở thích'})});
+ const habits=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Thói quen'})});
+ await expect(preferences).toContainText('Đọc truyện');
+ await expect(preferences).not.toContainText('Đi bộ buổi sáng');
+ await expect(habits).toContainText('Đi bộ buổi sáng');
+ await expect(habits).toContainText('11/12/2026');
+ await expect(habits).toContainText('06:30 · Buổi sáng · Hằng ngày');
+ const left=await preferences.boundingBox();
+ const right=await habits.boundingBox();
+ const profile=await page.locator('section.panel').filter({has:page.getByRole('heading',{name:'Thông tin cá nhân'})}).boundingBox();
+ expect(left!.width).toBeCloseTo(right!.width,0);
+ expect(left!.x).toBeCloseTo(profile!.x,0);
+ expect(right!.x+right!.width).toBeCloseTo(profile!.x+profile!.width,0);
+ if(page.viewportSize()!.width>1060){
+  expect(left!.y).toBeCloseTo(right!.y,0);
+  expect(left!.height).toBeCloseTo(right!.height,0);
+ }else expect(right!.y).toBeGreaterThan(left!.y);
+ const read=page.waitForRequest(r=>r.url().endsWith('/api/backend')&&r.postDataJSON()?.operation==='personalMemories');
+ await habits.getByRole('button',{name:'Tải lại thói quen'}).click();
+ expect((await read).postDataJSON().query.category).toBe('habit');
+ await expect(habits).toContainText('Đi bộ buổi sáng');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
+test('fixture: Chat scrolls the page and fills the workspace',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await login(page,'user');
+ await page.goto('/user/chat');
+ const input=page.locator('#chat-content');
+ const list=page.locator('.chat-messages');
+ // Keep the conversation taller than the viewport even with the compact composer.
+ for(const text of ['Nội dung dài để kiểm tra cuộn. '.repeat(100),'Tin nhắn tiếp theo']){
+  await expect(list).toHaveCount(1);
+  await expect(input).toBeEnabled();
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await input.fill(text);
+  await input.press('Enter');
+  await expect(list.locator('.assistant').last()).toContainText('Fixture reply: '+text.trim());
+  await expect.poll(()=>page.evaluate(()=>scrollY>0 &&
+    Math.abs(document.documentElement.scrollHeight-innerHeight-scrollY)<2)).toBe(true);
+  expect(await list.evaluate(el=>el.scrollHeight<=el.clientHeight+1)).toBe(true);
+  await expect(input).toBeInViewport({ratio:1});
+  expect(await page.locator('.chat-panel').evaluate(el=>
+    Math.abs(el.clientWidth-el.closest('.app-content')!.clientWidth))).toBeLessThanOrEqual(1);
+ }
+});
+
+test('fixture: Chat opens robot history read-only and switches to a fresh Website composer',async({page})=>{
+ await login(page,'user');
+ await page.goto('/user/chat?conversation=21');
+ await expect(page.locator('.chat-bubble.user')).toHaveText(/Voice history/);
+ await expect(page.locator('#chat-content')).toHaveCount(0);
+ await page.getByRole('button',{name:'Bắt đầu chat trên Website'}).click();
+ await expect(page).toHaveURL(/\/user\/chat$/);
+ await expect(page.locator('#chat-content')).toBeEditable();
+ await page.locator('#chat-content').fill('Xin chào');
+ await page.locator('#chat-content').press('Enter');
+ await expect(page.locator('.chat-bubble.assistant')).toContainText('Fixture reply: Xin chào');
+ await expect(page).toHaveURL(/conversation=7$/);
+});
 test('fixture: multi-turn Chat preserves messages, supports Shift+Enter/IME, and retries failed input',async({page})=>{
  await login(page,'user');await page.goto('/user/chat');const input=page.getByRole('textbox',{name:'Nội dung tin nhắn'});await expect(input).toBeEnabled();
  await input.fill('first');await input.press('Shift+Enter');expect(await input.inputValue()).toBe('first\n');
  await input.fill('Tiếng Việt');await input.dispatchEvent('keydown',{key:'Enter',isComposing:true});await expect(page.locator('.chat-bubble')).toHaveCount(0);
  await input.press('Enter');await expect(page.locator('.chat-bubble.assistant')).toContainText('Fixture reply: Tiếng Việt');
  await input.fill('second');await input.press('Enter');await expect(page.locator('.chat-bubble')).toHaveCount(4);
+ await expect(page.locator('.chat-bubble.assistant strong')).toHaveText('Kết quả');
  await input.fill('retry fixture');await input.press('Enter');await expect(page.locator('.alert.error')).toContainText('Fixture chat failure');await expect(input).toHaveValue('retry fixture');
  await input.press('Enter');await expect(page.locator('.chat-bubble')).toHaveCount(6);await expect(page.locator('.chat-bubble.assistant').last()).toContainText('Fixture reply: retry fixture');
 });

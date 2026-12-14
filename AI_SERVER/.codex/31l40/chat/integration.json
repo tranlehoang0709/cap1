@@ -1,0 +1,41 @@
+{
+  "level": "PASS_INTEGRATION_REAL_GEMMA_WORKFLOW_MYSQL_NOT_BROWSER_OR_DEVICE_E2E",
+  "source": "automated fixture",
+  "turns": [
+    {
+      "input": "Xin chào. Tôi đang đọc sách về thiên văn.",
+      "response": "Chào bạn, tôi là Aiva. Rất vui được trò chuyện với bạn! Thiên văn học là một lĩnh vực vô cùng rộng lớn và hấp dẫn.\n\nBạn đang đọc về chủ đề gì cụ thể trong sách vậy? Bạn có muốn tôi giúp tra cứu thông tin, giải thích các khái niệm phức tạp, hay thảo luận về một hiện tượng thiên văn nào không? Hãy cho Aiva biết bạn quan tâm đến điều gì nhé!",
+      "latency_ms": 5253,
+      "request_id": "975fce39-2971-4929-bde0-74d150e0416b"
+    },
+    {
+      "input": "Trong lượt trước tôi đang đọc sách về chủ đề gì?",
+      "response": "Trong lượt trò chuyện trước, bạn chỉ nói rằng: \"Xin chào. Tôi đang đọc sách về thiên văn.\"\n\nTôi không có thông tin cụ thể về chủ đề mà bạn đang đọc trong cuốn sách đó. Bạn có muốn chia sẻ thêm để Aiva có thể hỗ trợ bạn tốt hơn không? Ví dụ, bạn đang tìm hiểu về các hành tinh, sao, thiên hà, hay một chủ đề nào khác?",
+      "latency_ms": 5240,
+      "request_id": "b8e5239f-120d-42c2-9214-79c7406a2e37"
+    }
+  ],
+  "conversation_id": "486",
+  "messages": [
+    {
+      "id": "694",
+      "role": "user",
+      "content": "Xin chào. Tôi đang đọc sách về thiên văn."
+    },
+    {
+      "id": "695",
+      "role": "assistant",
+      "content": "Chào bạn, tôi là Aiva. Rất vui được trò chuyện với bạn! Thiên văn học là một lĩnh vực vô cùng rộng lớn và hấp dẫn.\n\nBạn đang đọc về chủ đề gì cụ thể trong sách vậy? Bạn có muốn tôi giúp tra cứu thông tin, giải thích các khái niệm phức tạp, hay thảo luận về một hiện tượng thiên văn nào không? Hãy cho Aiva biết bạn quan tâm đến điều gì nhé!"
+    },
+    {
+      "id": "696",
+      "role": "user",
+      "content": "Trong lượt trước tôi đang đọc sách về chủ đề gì?"
+    },
+    {
+      "id": "697",
+      "role": "assistant",
+      "content": "Trong lượt trò chuyện trước, bạn chỉ nói rằng: \"Xin chào. Tôi đang đọc sách về thiên văn.\"\n\nTôi không có thông tin cụ thể về chủ đề mà bạn đang đọc trong cuốn sách đó. Bạn có muốn chia sẻ thêm để Aiva có thể hỗ trợ bạn tốt hơn không? Ví dụ, bạn đang tìm hiểu về các hành tinh, sao, thiên hà, hay một chủ đề nào khác?"
+    }
+  ]
+}

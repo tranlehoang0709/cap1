@@ -206,7 +206,7 @@ def guard_general_chat_business_claim(text: str) -> str:
     return text
 
 
-def native_conversation_result(call, *, enabled=False):
+def native_conversation_result(call, *, enabled=False, max_chars=2400):
     """Terminal dialogue choices inside the shared Registry, without execution rights."""
     if call.name not in _NATIVE_CONVERSATION:
         return None
@@ -216,7 +216,7 @@ def native_conversation_result(call, *, enabled=False):
     from pydantic import BaseModel, ConfigDict, Field
     class Reply(BaseModel):
         model_config = ConfigDict(extra='forbid', strict=True)
-        text: str = Field(min_length=1, max_length=2400)
+        text: str = Field(min_length=1, max_length=max_chars)
     reply = Reply.model_validate(json.loads(call.arguments)).text
     if not reply.strip():
         raise ValueError('Empty conversation response')
@@ -723,8 +723,12 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
             grounded = isinstance(target, str) and quoted_span(target, request.transcript).casefold() == target.casefold()
         except UnderstandingError:
             grounded = False
-        if not grounded and isinstance(args.get('query'), str) and not (
-                call.name == 'memory_query' and args.get('category', 'all') == 'all'):
+        # Web sends the whole question in query. Only target_query names a plan.
+        explicit_target = (call.name in ('planning_query', 'task_unfinished_query')
+                           and args.get('attribute', 'summary') == 'summary'
+                           and getattr(getattr(request, 'key', None), 'device_id', None) == 'web'
+                           and request.tool_choice == 'required')
+        if not grounded and isinstance(args.get('query'), str) and not explicit_target:
             try:
                 quote = quoted_span(args['query'], request.transcript)
                 if quote.casefold() == args['query'].casefold() and len(quote) <= 255:
@@ -759,7 +763,9 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                 args['target_query'] = request.transcript
                 grounded = True
         if not grounded and isinstance(args.get('query'), str) and not (
-                call.name == 'memory_query' and args.get('category', 'all') == 'all'):
+                (call.name == 'memory_query' and args.get('category', 'all') == 'all') or
+                (call.name == 'schedule_query' and getattr(getattr(request, 'key', None), 'device_id', None) == 'web'
+                 and request.tool_choice == 'required')):
             try:
                 quote = quoted_span(args['query'], request.transcript)
                 if quote.casefold() == args['query'].casefold() and len(quote) <= 255:

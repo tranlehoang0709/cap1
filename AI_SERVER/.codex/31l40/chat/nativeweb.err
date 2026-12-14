@@ -1,0 +1,12 @@
+INFO:     Started server process [15132]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-13T16:35:43.166055+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-13T16:35:43.201475+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=15132 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
+{"timestamp":"2026-12-13T16:36:12.059992+00:00","level":"INFO","event":"pa01.trace.workflow","message":"{\"path\": \"query\"}","session_ref":"040896ae62d2dfb1"}
+{"timestamp":"2026-12-13T16:36:12.063662+00:00","level":"INFO","event":"pa01.trace.backend.schedule_query.start","message":"backend.schedule_query","request_id":null,"stage_name":"backend.schedule_query","session_ref":"040896ae62d2dfb1","outcome":"START","elapsed_ms":0.007}
+{"timestamp":"2026-12-13T16:36:12.394769+00:00","level":"INFO","event":"pa01.trace.backend","message":"tool=schedule.query status=200","http_status":200,"session_ref":"040896ae62d2dfb1","device_ref":"4b5e57f6eb2f42b9"}
+{"timestamp":"2026-12-13T16:36:12.395711+00:00","level":"INFO","event":"pa01.trace.voice.backend_tool.end","message":"voice.backend_tool","request_id":null,"stage_name":"voice.backend_tool","operation":"schedule.query","session_ref":"dc937b59892604f5","outcome":"END","elapsed_ms":331.676}
+{"timestamp":"2026-12-13T16:36:12.396064+00:00","level":"INFO","event":"pa01.trace.backend.schedule_query.end","message":"backend.schedule_query","request_id":null,"status":"SUCCESS","stage_name":"backend.schedule_query","session_ref":"040896ae62d2dfb1","outcome":"END","elapsed_ms":332.423}
+{"timestamp":"2026-12-13T16:36:12.396358+00:00","level":"INFO","event":"pa01.trace.saved_backend","message":"{\"tool\": \"schedule.query\", \"status\": \"SUCCESS\"}","session_ref":"040896ae62d2dfb1"}

@@ -1,0 +1,122 @@
+[browser] ./src/components/user/UserSections.tsx:8:1
+Module not found: Can't resolve './ChatMarkdown.module.css'
+   6 | import Markdown from 'react-markdown';
+   7 | import remarkGfm from 'remark-gfm';
+>  8 | import chatStyles from './ChatMarkdown.module.css';
+     | ^
+   9 | import { api, ApiError, request } from '@/lib/client';
+  10 | import { chatReply, object, rows, type Row } from '@/lib/contracts';
+  11 | import { memoryAwareChatContent } from '@/lib/personal-assistant';
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/components/workspace.tsx 
+[browser] ./src/components/user/UserSections.tsx:8:1
+Module not found: Can't resolve './ChatMarkdown.module.css'
+   6 | import Markdown from 'react-markdown';
+   7 | import remarkGfm from 'remark-gfm';
+>  8 | import chatStyles from './ChatMarkdown.module.css';
+     | ^
+   9 | import { api, ApiError, request } from '@/lib/client';
+  10 | import { chatReply, object, rows, type Row } from '@/lib/contracts';
+  11 | import { memoryAwareChatContent } from '@/lib/personal-assistant';
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/components/workspace.tsx 
+⨯ ./src/components/user/UserSections.tsx:8:1
+Module not found: Can't resolve './ChatMarkdown.module.css'
+   6 | import Markdown from 'react-markdown';
+   7 | import remarkGfm from 'remark-gfm';
+>  8 | import chatStyles from './ChatMarkdown.module.css';
+     | ^
+   9 | import { api, ApiError, request } from '@/lib/client';
+  10 | import { chatReply, object, rows, type Row } from '@/lib/contracts';
+  11 | import { memoryAwareChatContent } from '@/lib/personal-assistant';
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/components/workspace.tsx
+[browser] ./src/components/user/UserSections.tsx:8:1
+Module not found: Can't resolve './ChatMarkdown.module.css'
+   6 | import Markdown from 'react-markdown';
+   7 | import remarkGfm from 'remark-gfm';
+>  8 | import chatStyles from './ChatMarkdown.module.css';
+     | ^
+   9 | import { api, ApiError, request } from '@/lib/client';
+  10 | import { chatReply, object, rows, type Row } from '@/lib/contracts';
+  11 | import { memoryAwareChatContent } from '@/lib/personal-assistant';
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/components/workspace.tsx 
+[browser] ./src/components/user/UserSections.tsx:8:1
+Module not found: Can't resolve './ChatMarkdown.module.css'
+   6 | import Markdown from 'react-markdown';
+   7 | import remarkGfm from 'remark-gfm';
+>  8 | import chatStyles from './ChatMarkdown.module.css';
+     | ^
+   9 | import { api, ApiError, request } from '@/lib/client';
+  10 | import { chatReply, object, rows, type Row } from '@/lib/contracts';
+  11 | import { memoryAwareChatContent } from '@/lib/personal-assistant';
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/components/workspace.tsx 
+[browser] ./src/components/user/UserSections.tsx:8:1
+Module not found: Can't resolve './ChatMarkdown.module.css'
+   6 | import Markdown from 'react-markdown';
+   7 | import remarkGfm from 'remark-gfm';
+>  8 | import chatStyles from './ChatMarkdown.module.css';
+     | ^
+   9 | import { api, ApiError, request } from '@/lib/client';
+  10 | import { chatReply, object, rows, type Row } from '@/lib/contracts';
+  11 | import { memoryAwareChatContent } from '@/lib/personal-assistant';
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/components/workspace.tsx 
+[browser] ./src/components/user/UserSections.tsx:8:1
+Module not found: Can't resolve './ChatMarkdown.module.css'
+   6 | import Markdown from 'react-markdown';
+   7 | import remarkGfm from 'remark-gfm';
+>  8 | import chatStyles from './ChatMarkdown.module.css';
+     | ^
+   9 | import { api, ApiError, request } from '@/lib/client';
+  10 | import { chatReply, object, rows, type Row } from '@/lib/contracts';
+  11 | import { memoryAwareChatContent } from '@/lib/personal-assistant';
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/components/workspace.tsx 
+⨯ Error: Không kết nối được Backend.
+    at upstream (src\lib\server\backend.ts:30:15)
+    at async authenticate (src\lib\server\backend.ts:65:48)
+    at async Layout (src\app\[portal]\layout.tsx:12:12)
+  28 |     }
+  29 |     catch {
+> 30 |         throw new BackendError(503, method === 'GET' ? 'Không kết nối được Backend.' : 'Chưa xác nhận kết quả từ Backend. Kiểm tra dữ liệu trước khi thử lại.');
+     |               ^
+  31 |     }
+  32 |     if (response.ok && path === '/web-chat/messages' && headers.Accept === 'application/x-ndjson'
+  33 |         && response.headers.get('content-type')?.includes('application/x-ndjson')) return response; {
+  status: 503,
+  code: undefined,
+  digest: '2485122304'
+}
+⨯ SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>) {
+  page: '/login'
+}
+⨯ Failed to generate static paths for /[portal]/[section]:
+SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>) {
+  type: 'SyntaxError'
+}

@@ -5,6 +5,7 @@ const requests=[];
 const identity=role=>({id:role==='ADMIN'?'1':'2',role,email:`${role.toLowerCase()}@example.invalid`,display_name:`Fixture ${role}`});
 const robots=[{id:'1',display_name:'Fixture Robot',device_uid:'fixture-1',connection_status:'offline',lifecycle_status:'ADMIN_RECOVERY_REQUIRED'}];
 let chatAttempt=0;
+let profileMemory;
 let nextTaskId=101;
 let fixtureTasks=[
  {id:'100',user_id:'2',title:'Chuẩn bị tài liệu tổng quan đồ án',description:'Tài liệu chương 1',status:'completed',priority:'MEDIUM',due_at:'2026-11-10T10:00:00.000Z',completed_at:'2026-11-10T09:00:00.000Z',plan_id:'10',plan_title:'Kế hoạch đồ án 10 buổi',session_number:1,updated_at:'2026-11-10T09:00:00.000Z'}
@@ -34,12 +35,38 @@ const server=createServer(async(req,res)=>{
  const reply=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data));};
  if(url.pathname==='/__fixture/requests')return reply(requests);
  requests.push({method:req.method,path:url.pathname,query:Object.fromEntries(url.searchParams),body});
+ if(url.pathname==='/auth/login')profileMemory=undefined;
  if(url.pathname==='/auth/login'){chatAttempt=0;const role=body.email==='admin@example.invalid'?'ADMIN':'USER';return reply({access_token:role,refresh_token:'fixture-refresh',token_type:'Bearer',expires_in:3600});}
  const role=req.headers.authorization==='Bearer ADMIN'?'ADMIN':'USER';
  if(url.pathname==='/auth/me'||url.pathname==='/users/me')return reply(identity(role));
  if(url.pathname==='/ai/providers')return reply([{id:'1',code:'LOCAL',is_enabled:true}]);
  if(url.pathname==='/ai/profile')return reply({assistant_name:'Fixture Assistant'});
+ if(url.pathname==='/ai/chat-capability')return reply({credentialScope:'SYSTEM'});
+ if(url.pathname==='/user/memories'&&req.method==='POST'&&body.category==='personal_information'){
+  if(!body.consent)return reply({message:'Consent required'},400);
+  profileMemory={id:'71',memory_key:body.memory_key,memory_value:body.memory_value,revision:'a'.repeat(64)};
+  return reply(profileMemory);
+ }
+ if(url.pathname==='/user/memories/71'&&req.method==='PATCH'&&profileMemory){
+  if(!body.consent||body.expected_revision!==profileMemory.revision)return reply({message:'Revision mismatch'},409);
+  profileMemory={...profileMemory,memory_value:body.memory_value,revision:'b'.repeat(64)};
+  return reply(profileMemory);
+ }
+ if(url.pathname==='/user/memories'&&req.method==='GET'&&url.searchParams.has('category')){
+  const category=url.searchParams.get('category');
+  if(category==='personal_information'&&profileMemory)return reply({items:[profileMemory],total:1});
+  const values={preference:'Đọc truyện',habit:'Đi bộ buổi sáng'};
+  if(!Object.hasOwn(values,category))return reply({items:[],total:0});
+  const details=category==='habit'?{habit_time:'06:30:00',habit_period:'MORNING',habit_frequency:'DAILY'}:{};
+  return reply({items:[{id:'1',memory_key:category+'.item',memory_value:values[category],...details,updated_at:'2026-12-10T19:00:00Z'}],total:1});
+ }
+ if(url.pathname==='/conversations/21')return reply({id:'21',user_id:'2',device_id:'3',channel:'robot',status:'active',messages:[{role:'user',content:'Voice history'}]});
  if(url.pathname==='/web-chat/messages'){
+  if(req.headers.accept==='application/x-ndjson' && body.content==='second'){
+   res.writeHead(200,{'Content-Type':'application/x-ndjson'});
+   res.write(JSON.stringify({delta:'**Kết quả**'})+'\n');
+   return res.end(JSON.stringify({done:{content:'**Kết quả**',conversation_id:'7'}})+'\n');
+  }
   if(body.content==='retry fixture'&&chatAttempt++===0)return reply({message:'Fixture chat failure'},503);
   return reply({content:`Fixture reply: ${body.content}`,conversation_id:'7',usage:{input_tokens:1,output_tokens:2}});
  }

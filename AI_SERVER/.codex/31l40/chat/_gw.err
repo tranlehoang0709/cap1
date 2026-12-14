@@ -1,0 +1,6 @@
+INFO:     Started server process [19624]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-13T10:37:27.028797+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8081 (Press CTRL+C to quit)
+{"timestamp":"2026-12-13T11:05:39.815536+00:00","level":"WARNING","event":"gateway.request.denied","message":"Gateway request denied","error_code":"NOT_ALLOWED","stage":"http"}

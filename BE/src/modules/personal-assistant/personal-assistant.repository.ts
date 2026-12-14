@@ -1,3 +1,4 @@
+import { habitColumns } from './habit-details';
 import { eventReminderChanges, cancelEventReminders } from '../calendar/reminder-storage';
 import { taskReviewExpiresSql, taskReviewNoticeSql, dailyReviewDue, dailyCompletionDue, deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, syncPlanDeadlineWarnings, warningDisplayMessage, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG, PLAN_DEADLINE } from '../calendar/deadline-warning';
 import { executeCalendarDelete,eventVersionSql } from '../calendar/voice-mutation';
@@ -2066,6 +2067,10 @@ export class PersonalAssistantRepository {
       user_id: String(row.user_id),
       memory_key: memoryKey,
       memory_value: String(row.content ?? row.memory_value),
+      ...(memoryKey.startsWith('habit.item.') ? {
+        habit_time: row.habit_time ?? null, habit_period: row.habit_period ?? null,
+        habit_frequency: row.habit_frequency ?? null,
+      } : {}),
       category: row.category === null || row.category === undefined
         ? (['profile.name', 'profile.residence', 'profile.education'].includes(memoryKey) ? 'personal_information' : null)
         : String(row.category),
@@ -2206,16 +2211,18 @@ export class PersonalAssistantRepository {
     const current = await this.findMemoryByKey(input.user_id, input.memory_key, conn, true);
     const importance = input.confidence === null ? null : Math.max(1, Math.min(5, Math.round(input.confidence * 5)));
     if (current) {
+      const changeHabit = input.memory_key.startsWith('habit.item.') && current.memory_value !== input.memory_value;
       await conn.execute(
         `UPDATE personal_memories SET content=?,source='personal_assistant',importance=?,
+         ${changeHabit ? 'habit_period=?,habit_time=?,habit_frequency=?,habit_recurrence=?,habit_time_is_estimated=NULL,' : ''}
          consented_at=UTC_TIMESTAMP(),consent_revoked_at=NULL,expires_at=NULL,deleted_at=NULL,updated_at=UTC_TIMESTAMP()
-         WHERE id=?`, [input.memory_value, importance, current.id]);
+         WHERE id=?`, [input.memory_value, importance, ...(changeHabit ? habitColumns(input.memory_key,input.memory_value) : []), current.id]);
     } else {
       await conn.execute(
         `INSERT INTO personal_memories
-         (user_id,memory_type,content,source,importance,consented_at,created_at,updated_at)
-         VALUES (?,?,?,'personal_assistant',?,UTC_TIMESTAMP(),UTC_TIMESTAMP(),UTC_TIMESTAMP())`,
-        [input.user_id, input.memory_key, input.memory_value, importance]);
+         (user_id,memory_type,content,source,importance,habit_period,habit_time,habit_frequency,habit_recurrence,consented_at,created_at,updated_at)
+         VALUES (?,?,?,'personal_assistant',?,?,?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP(),UTC_TIMESTAMP())`,
+        [input.user_id, input.memory_key, input.memory_value, importance, ...habitColumns(input.memory_key,input.memory_value)]);
     }
     const saved = await this.findMemoryByKey(input.user_id, input.memory_key, conn);
     if (!saved) throw new Error('Saved memory could not be reloaded');
@@ -2240,15 +2247,18 @@ export class PersonalAssistantRepository {
       if (!legacy) throw new Error('Updated memory could not be reloaded');
       return legacy;
     }
+    const before = await this.findMemoryByIdRaw(memoryId, conn);
+    const changeHabit = (before?.memory_key.startsWith('habit.item.') || fields.memory_key.startsWith('habit.item.'))
+      && (before?.memory_key !== fields.memory_key || before.memory_value !== fields.memory_value);
     await conn.execute(
       `UPDATE personal_memories
-       SET memory_type = ?,
+       SET ${changeHabit ? 'habit_period=?,habit_time=?,habit_frequency=?,habit_recurrence=?,habit_time_is_estimated=NULL,' : ''} memory_type = ?,
            content = ?,
            importance = ?,
            consented_at = UTC_TIMESTAMP(),
            updated_at = UTC_TIMESTAMP()
        WHERE id = ?`,
-      [fields.memory_key, fields.memory_value,
+      [...(changeHabit ? habitColumns(fields.memory_key,fields.memory_value) : []), fields.memory_key, fields.memory_value,
        fields.confidence === null ? null : Math.max(1, Math.min(5, Math.round(fields.confidence * 5))), memoryId]
     );
     const updated = await this.findMemoryByIdRaw(memoryId, conn);

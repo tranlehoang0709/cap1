@@ -11,6 +11,7 @@ import {
   Users,
 } from './admin/AdminSections';
 import { UserDashboard } from './user/UserDashboard';
+import { PersonalMemories } from './user/PersonalMemories';
 import {
   Account,
   Assistant,
@@ -51,6 +52,8 @@ export function Workspace({
           <Assistant />
         ) : section === 'conversations' ? (
           <Conversations />
+        ) : !admin && section === 'memories' ? (
+          <PersonalMemories />
         ) : section === 'account' ? (
           <Account />
         ) : section === 'privacy' ? (

@@ -1,0 +1,25 @@
+⨯ ./src/components/workspace.tsx:14:1
+Module not found: Can't resolve './user/PersonalMemories'
+  12 | } from './admin/AdminSections';
+  13 | import { UserDashboard } from './user/UserDashboard';
+> 14 | import { PersonalMemories } from './user/PersonalMemories';
+     | ^
+  15 | import {
+  16 |   Account,
+  17 |   Assistant,
+
+https://nextjs.org/docs/messages/module-not-found
+⨯ ./src/components/user/PersonalMemories.tsx:9:1
+Module not found: Can't resolve './PersonalMemories.module.css'
+   7 | import { Panel, Pagination, ResourceState, useResource } from '../data-ui';
+   8 | import { Button } from '../ui/button';
+>  9 | import styles from './PersonalMemories.module.css';
+     | ^
+  10 |
+  11 | const groups = {
+  12 |   preference: { title: 'Sở thích', icon: Heart, empty: 'Bạn chưa lưu sở thích nào.' },
+
+https://nextjs.org/docs/messages/module-not-found
+
+Import trace for requested module:
+./src/components/workspace.tsx

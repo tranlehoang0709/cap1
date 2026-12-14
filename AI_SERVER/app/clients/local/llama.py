@@ -227,6 +227,8 @@ class LlamaServerAdapter:
                        "max_tokens": min(request.config.max_output_tokens,
                                          self.settings.voice_chat_max_output_tokens
                                          if request.config.voice_chat_streaming
+                                         else self.settings.web_chat_max_output_tokens
+                                         if request.key.device_id == "web"
                                          else self.settings.max_output_tokens)}
             if response_schema is not None:
                 payload["response_format"] = {"type": "json_schema", "json_schema": {

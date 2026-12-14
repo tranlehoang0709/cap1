@@ -6,6 +6,32 @@ import { SecretCipherService } from '../../common/crypto/secret-cipher.service';
 import { AuthService } from '../auth/auth.service';
 import { randomUUID } from 'node:crypto';
 
+async function readWebStream(response:Response,onDelta:(text:string)=>void){
+  if(!response.body)throw new Error('Missing stream');
+  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer='',text='';
+  try{
+    while(true){
+      const chunk=await reader.read();
+      if(chunk.done)throw new Error('Incomplete stream');
+      buffer+=chunk.value;
+      const frames=buffer.split('\n\n');
+      buffer=frames.pop()!;
+      if(buffer.length>64000)throw new Error('Oversized stream frame');
+      for(const frame of frames){
+        const [kind,line]=frame.split('\n');
+        if(!line?.startsWith('data: '))throw new Error('Invalid stream frame');
+        const data=JSON.parse(line.slice(6));
+        if(typeof data.content!=='string')throw new Error('Generation failed');
+        if(kind==='event: done' && text===data.content)return data;
+        if(kind!=='event: delta'||text.length+data.content.length>8000)throw new Error('Invalid stream');
+        text+=data.content;
+        onDelta(data.content);
+      }
+    }
+  }finally{await reader.cancel().catch(()=>{});}
+}
+
 @Injectable()
 export class AiService {
   constructor(private readonly repo: AiRepository, private readonly cipher: SecretCipherService,
@@ -25,7 +51,7 @@ export class AiService {
   async addSystemKey(providerId:string,label:string,secret:string){const p=await this.repo.providerEnabled(providerId);if(!p)throw new AiServiceError('PROVIDER_NOT_FOUND','Provider was not found');const id=await this.repo.createSystemCredential(providerId,label.trim(),this.cipher.encrypt(secret),secret.slice(-4));return {id,label:label.trim(),provider_id:providerId,secret_hint:`****${secret.slice(-4)}`};}
   async revokeSystemKey(id:string){if(!await this.repo.revokeSystemCredential(id))throw new AiServiceError('API_KEY_NOT_FOUND','System API key was not found');return {success:true};}
   async revokeKey(userId:string,id:string){if(!await this.repo.revokeCredential(id,userId))throw new AiServiceError('API_KEY_NOT_FOUND','API key was not found');return {success:true};}
-  async chat(userId:string,content:string,providerId?:string,conversationId?:string,requestId?:string) {
+  async chat(userId:string,content:string,providerId?:string,conversationId?:string,requestId?:string,onDelta?:(text:string)=>void) {
     const serviceToken=this.config.get<string>('toolExecution.serviceToken');
     const webToken=this.config.get<string>('AI_SERVER_WEB_TOKEN');
     const aiServerUrl=this.config.get<string>('AI_SERVER_URL');
@@ -66,8 +92,7 @@ export class AiService {
       :null)??{profile:null,saveHistory:true,memories:[]};
     const assistantName=ctx.profile?.assistant_name?.trim()||null;
     const systemPrompt=ctx.profile?.system_prompt?.trim()||null;
-    const memories=Array.isArray(ctx.memories)?ctx.memories:[];
-    const hasPersonalization=Boolean(assistantName||systemPrompt||memories.length>0);
+    const hasPersonalization=Boolean(assistantName||systemPrompt);
     const turnRequestId=requestId??randomUUID();
     if(ctx.saveHistory && typeof this.repo.beginWebChatRequest==='function'){
       const claim=await this.repo.beginWebChatRequest(userId,turnRequestId,content,conversationId);
@@ -75,11 +100,16 @@ export class AiService {
       if(claim.reply!==null)return {content:claim.reply,conversation_id:conversationId,replay:true};
     }else if(!conversationId && ctx.saveHistory && typeof this.repo.openWebConversation==='function')
       conversationId=await this.repo.openWebConversation(userId,content);
+    // Claim conflicts must never release another request. Only this read-only Web turn can fail here.
+    try{
     const history=conversationId&&ctx.saveHistory&&typeof this.repo.webChatHistory==='function'
       ?await this.repo.webChatHistory(userId,conversationId,turnRequestId):undefined;
     const sessionId=conversationId?`web_conv_${conversationId}`:'web_'+randomUUID().replaceAll('-','');
-    const delegation=await this.auth.issueToolDelegation(userId,'schedule.query',sessionId);
-    try{
+    // Web-only opt-in. Required selection takes precedence over auto and grants reads only.
+    const requiredTools=this.config.get<string>('WEB_CHAT_REQUIRED_TOOLS')==='true';
+    const delegation=requiredTools || this.config.get<string>('WEB_CHAT_AUTO_TOOLS')==='true'
+      ? await this.auth.issueToolDelegation(userId,'schedule.query',sessionId)
+      : undefined;
       const result=await fetch(new URL('/internal/pa08-chat',origin),{method:'POST',redirect:'error',
         headers:{'X-AI-Tool-Service':serviceToken,'Content-Type':'application/json'},
         body:JSON.stringify({
@@ -87,18 +117,19 @@ export class AiService {
           session_id:sessionId,
           content,
           timezone:'Asia/Ho_Chi_Minh',
-          delegation:delegation.delegation_token,
-          stream:false,
+          ...(delegation ? { ...(requiredTools ? {required_tools:true} : {auto_tools:true}),
+            delegation:delegation.delegation_token} : {}),
+          stream:Boolean(onDelta),
           personalize:hasPersonalization,
           ...(history?{history}:{}),
           ...(assistantName?{assistant_name:assistantName}:{}),
           ...(systemPrompt?{system_prompt:systemPrompt}:{}),
-          ...(memories.length>0?{memories}:{}),
         }),
         signal:AbortSignal.timeout(120000)});
       if(!result.ok){await result.body?.cancel();throw new HttpException('AI_REQUEST_FAILED',[400,401,403,404,409,422,429].includes(result.status)?result.status:503)}
-      const data=await result.json() as {content?:unknown;tool?:unknown;grounded?:unknown};
-      if(typeof data.content!=='string'||data.content.length>8000)throw new Error();
+      const data=(onDelta && result.headers.get('content-type')?.includes('text/event-stream')
+        ?await readWebStream(result,onDelta):await result.json()) as {content?:unknown;tool?:unknown;grounded?:unknown};
+      if(typeof data.content!=='string'||!data.content.trim()||data.content.length>8000)throw new Error();
       const persistedConvId=typeof this.repo.persistWebChatTurn==='function'
         ?await this.repo.persistWebChatTurn(userId,conversationId,content,data.content,ctx.saveHistory,turnRequestId)
         :null;
@@ -108,7 +139,12 @@ export class AiService {
         grounded:data.grounded===true,
         ...(persistedConvId?{conversation_id:persistedConvId}:{}),
       };
-    }catch(error){if(error instanceof HttpException||error instanceof AiServiceError)throw error;throw new AiServiceError('AI_PIPELINE_UNAVAILABLE','Local AI Server could not complete the request')}
+    }catch(error){
+      if(ctx.saveHistory && conversationId && typeof this.repo.failWebChatRequest==='function')
+        await this.repo.failWebChatRequest(userId,turnRequestId,conversationId);
+      if(error instanceof HttpException||error instanceof AiServiceError)throw error;
+      throw new AiServiceError('AI_PIPELINE_UNAVAILABLE','Local AI Server could not complete the request');
+    }
   }
   conversations(userId:string,page:number,limit:number){return this.repo.conversations(userId,page,limit);}
   quotas(userId:string|null){return this.repo.quotas(userId);}

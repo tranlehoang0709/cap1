@@ -365,7 +365,11 @@ class BackendScheduleAdapter:
             expected_metadata = getattr(arguments, 'habit_metadata', None)
             if expected_metadata is not None and (
                     not isinstance(result.habitMetadata, dict)
-                    or any(result.habitMetadata.get(k) != v for k, v in expected_metadata.items())):
+                    or any(k not in result.habitMetadata or any(
+                        result.habitMetadata[k].get(field) != value and not (
+                            field == 'time' and result.habitMetadata[k].get(field) == value + ':00')
+                        for field, value in v.items() if value is not None)
+                        for k, v in expected_metadata.items())):
                 return BackendToolReply('UNAVAILABLE')
             trace_event('pa04.memory.adapter', 'END', started_at=started,
                         context=request_context, operation=tool_id, status='SAVED',

@@ -4,3 +4,11 @@ INFO:     127.0.0.1:54860 - "POST /internal/pa08-chat HTTP/1.1" 200 OK
 INFO:     127.0.0.1:64610 - "GET /ready HTTP/1.1" 200 OK
 INFO:     127.0.0.1:64479 - "GET /ready HTTP/1.1" 200 OK
 INFO:     127.0.0.1:61215 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64978 - "GET /internal/robot/reminder-audio HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60655 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59532 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49647 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59215 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51443 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52172 - "GET /ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57417 - "GET /ready HTTP/1.1" 200 OK

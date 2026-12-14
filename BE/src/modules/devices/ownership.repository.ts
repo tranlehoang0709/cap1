@@ -2,6 +2,7 @@ import { ConflictException, Inject, Injectable, InternalServerErrorException, No
 import { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { MYSQL_POOL } from '../../database/database.constants';
 import { PairingTransaction } from '../pairing/pairing.repository';
+import { habitColumns, habitDetails } from '../personal-assistant/habit-details';
 import { HeartbeatEvent } from '../monitoring/dto/heartbeat.dto';
 import { recordReminderReceipt } from '../calendar/reminder-receipt';
 import { canonicalMemoryContent } from './memory-update-content';
@@ -51,6 +52,7 @@ export class OwnershipRepository {
     const habitMetadata = Object.fromEntries(rows
       .filter(row => String(row.memory_type).startsWith('habit.item.'))
       .map(row => [String(row.memory_type), {
+        activity: habitDetails(String(row.content)).activity,
         period: row.habit_period == null ? null : String(row.habit_period),
         time: row.habit_time == null ? null : String(row.habit_time),
         frequency: row.habit_frequency == null ? null : String(row.habit_frequency),
@@ -126,12 +128,12 @@ export class OwnershipTransaction {
 
     let updated: ResultSetHeader;
     const habit = expectedType.startsWith('habit.item.');
-    const clocks = [...newContent.matchAll(/\b((?:[01]\d|2[0-3]):[0-5]\d)\b/g)];
-    const habitTime = clocks.length === 1 ? clocks[0][1] : null;
+    const [period, habitTime, frequency] = habitColumns(newType, newContent);
+    const habitSql = period ? ', habit_time = ?, habit_period = ?' : ', habit_time = ?, habit_period = NULL';
     try {
       [updated] = await this.connection.execute<ResultSetHeader>(
-        `UPDATE personal_memories SET memory_type = ?, content = ?, updated_at = UTC_TIMESTAMP()${habit ? ', habit_time = ?, habit_period = NULL' : ''}
-         WHERE id = ? AND user_id = ? AND ${live}`, [newType, newContent, ...(habit ? [habitTime] : []), memoryId, ownerId]);
+        `UPDATE personal_memories SET memory_type = ?, content = ?, updated_at = UTC_TIMESTAMP()${habit ? habitSql + ', habit_frequency = ?, habit_recurrence = NULL, habit_time_is_estimated = NULL' : ''}
+         WHERE id = ? AND user_id = ? AND ${live}`, [newType, newContent, ...(habit ? [habitTime, ...(period ? [period] : []), frequency] : []), memoryId, ownerId]);
     } catch (error) {
       if ((error as { code?: string }).code === 'ER_DUP_ENTRY') {
         throw new ConflictException('MEMORY_UPDATE_DUPLICATE');
@@ -192,15 +194,15 @@ export class OwnershipTransaction {
          ORDER BY updated_at DESC, id DESC LIMIT 1 FOR UPDATE`, [userId, type]);
       if (existing[0]) {
         await this.connection.execute(
-          `UPDATE personal_memories SET content = ?, habit_period=?, habit_time=?, habit_frequency=?, habit_recurrence=?, consented_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP()
+          `UPDATE personal_memories SET content = ?, habit_period=?, habit_time=?, habit_frequency=?, habit_recurrence=?, habit_time_is_estimated=NULL, consented_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP()
            WHERE id = ? AND user_id = ?`, [value,
-            ...(type.startsWith('habit.item.') ? [habitMetadata?.[type]?.period ?? null, habitMetadata?.[type]?.time ?? null, habitMetadata?.[type]?.frequency ?? null, habitMetadata?.[type]?.recurrence ?? null] : [null, null, null, null]),
+            ...habitColumns(type, value, habitMetadata?.[type]),
             existing[0].id, userId]);
         updatedCount += 1;
       } else {
         await this.connection.execute(
           `INSERT INTO personal_memories (user_id, memory_type, content, source, habit_period, habit_time, habit_frequency, habit_recurrence, consented_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())`, [userId, type, value, source, ...(type.startsWith('habit.item.') ? [habitMetadata?.[type]?.period ?? null, habitMetadata?.[type]?.time ?? null, habitMetadata?.[type]?.frequency ?? null, habitMetadata?.[type]?.recurrence ?? null] : [null, null, null, null])]);
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP())`, [userId, type, value, source, ...habitColumns(type, value, habitMetadata?.[type])]);
         insertedCount += 1;
       }
     }

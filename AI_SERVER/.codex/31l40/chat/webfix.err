@@ -1,0 +1,10 @@
+INFO:     Started server process [23276]
+INFO:     Waiting for application startup.
+{"timestamp":"2026-12-13T11:10:39.946246+00:00","level":"INFO","event":"app.startup","message":"AI Server startup"}
+{"timestamp":"2026-12-13T11:10:39.981849+00:00","level":"INFO","event":"pa01.trace.startup","message":"PA01 startup pid=23276 enabled=True effective_info=True modules=['E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\calendar_voice.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\services\\\\live_local.py', 'E:\\\\learn\\\\AI_Project\\\\cap1\\\\AI_SERVER\\\\app\\\\personal_assistant\\\\backend_schedule.py']"}
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
+{"timestamp":"2026-12-13T11:11:49.644767+00:00","level":"INFO","event":"pa01.trace.gemma.structured.start","message":"gemma.structured","session_ref":"676752bee5d68be1","request_id":"f5e3bd06fbc00ee6","stage_name":"gemma.structured","elapsed_ms":0.115,"outcome":"START"}
+{"timestamp":"2026-12-13T11:11:50.832553+00:00","level":"INFO","event":"pa01.trace.gemma.structured.end","message":"gemma.structured","session_ref":"dc937b59892604f5","request_id":"f5e3bd06fbc00ee6","stage_name":"gemma.structured","elapsed_ms":1187.879,"status":"complete","outcome":"END"}
+{"timestamp":"2026-12-13T11:12:35.972069+00:00","level":"INFO","event":"pa01.trace.gemma.structured.start","message":"gemma.structured","session_ref":"676752bee5d68be1","request_id":"84f1a5b6ccea9743","stage_name":"gemma.structured","elapsed_ms":0.177,"outcome":"START"}
+{"timestamp":"2026-12-13T11:12:39.104900+00:00","level":"INFO","event":"pa01.trace.gemma.structured.end","message":"gemma.structured","session_ref":"dc937b59892604f5","request_id":"84f1a5b6ccea9743","stage_name":"gemma.structured","elapsed_ms":3133.052,"status":"complete","outcome":"END"}

@@ -27,6 +27,7 @@ class LocalLLMSettings(BaseSettings):
     connect_timeout_seconds: float = Field(default=5, gt=0, le=30, allow_inf_nan=False)
     max_retries: int = Field(default=1, ge=0, le=2)
     max_output_tokens: int = Field(default=256, gt=0, le=4096)
+    web_chat_max_output_tokens: int = Field(default=2048, gt=0, le=2048)
     voice_chat_max_output_tokens: int = Field(default=768, gt=0, le=2048)
     voice_chat_max_output_chars: int = Field(default=2400, ge=500, le=6000)
     max_output_chars: int = Field(default=8000, gt=0, le=32000)

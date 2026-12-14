@@ -89,9 +89,13 @@ export class AiRepository {
   async conversations(userId:string,page:number,limit:number) {
     return this.transaction(async c=>{
       await lockUserDevices(this.pool,c,userId);
-      const [n]=await c.execute<CountRow[]>(`SELECT COUNT(*) total FROM conversations c WHERE c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}`,[userId]);
+      const visible=`c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}
+        AND COALESCE(c.title,'') NOT LIKE '[FIXTURE]%'
+        AND NOT EXISTS(SELECT 1 FROM audit_logs f WHERE f.actor_user_id=c.user_id AND f.entity_type='conversation'
+          AND f.action='ai.conversation.opened' AND f.entity_id=CAST(c.id AS CHAR) AND JSON_UNQUOTE(JSON_EXTRACT(f.metadata,'$.source'))='fixture')`;
+      const [n]=await c.execute<CountRow[]>(`SELECT COUNT(*) total FROM conversations c WHERE ${visible}`,[userId]);
       const [rows]=await c.execute<ConversationRow[]>(`SELECT c.id,c.user_id,c.device_id,c.channel,c.title,c.status,c.started_at,c.ended_at,${historySourceProjection}
-        FROM conversations c WHERE c.user_id=? AND c.deleted_at IS NULL AND ${ownedConversationHistory}
+        FROM conversations c WHERE ${visible}
         ORDER BY c.started_at DESC,c.id DESC LIMIT ? OFFSET ?`,[userId,limit,(page-1)*limit]);
       return {items:rows.map(conversation),total:Number(n[0]?.total??0)};
     });
@@ -153,22 +157,8 @@ export class AiRepository {
       saveHistory = true;
     }
 
-    let memories: { key: string; value: string; category: string | null }[] = [];
-    try {
-      const [mRows] = await this.pool.execute<RowDataPacket[]>(
-        `SELECT memory_key, memory_value, category FROM personal_memories WHERE user_id = ? ORDER BY updated_at DESC, id DESC LIMIT 20`,
-        [userId]
-      );
-      memories = mRows.map((r) => ({
-        key: String(r.memory_key),
-        value: String(r.memory_value),
-        category: r.category === null || r.category === undefined ? null : String(r.category),
-      }));
-    } catch {
-      memories = [];
-    }
-
-    return { profile, saveHistory, memories };
+    // The Website attaches only the memories explicitly selected for this message.
+    return { profile, saveHistory, memories: [] };
   }
 
   async validateWebConversation(userId: string, conversationId: string): Promise<void> {
@@ -205,14 +195,18 @@ export class AiRepository {
     const fingerprint=createHash('sha256').update(content).digest('hex');
     return this.transaction(async c=>{
       await c.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[userId]);
-      const [prior]=await c.execute<RowDataPacket[]>(`SELECT metadata FROM audit_logs WHERE actor_user_id=? AND action='chat.request.started' AND entity_type='web_chat' AND entity_id=? ORDER BY id DESC LIMIT 1`,[userId,requestId]);
+      const [prior]=await c.execute<RowDataPacket[]>(`SELECT id,metadata FROM audit_logs WHERE actor_user_id=? AND action='chat.request.started' AND entity_type='web_chat' AND entity_id=? ORDER BY id DESC LIMIT 1`,[userId,requestId]);
+      let retryMessage:string|undefined;
       if(prior.length){
         const meta=typeof prior[0].metadata==='string'?JSON.parse(prior[0].metadata):prior[0].metadata;
         if(meta.fingerprint!==fingerprint || conversationId && String(meta.conversation_id)!==conversationId)throw new ConflictException('CHAT_REQUEST_CONFLICT');
         const [saved]=await c.execute<RowDataPacket[]>(`SELECT m.content FROM audit_logs a JOIN messages m ON m.id=JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.message_id')) JOIN conversations v ON v.id=m.conversation_id
           WHERE a.actor_user_id=? AND a.action='chat.request.completed' AND a.entity_type='web_chat' AND a.entity_id=? AND v.user_id=? AND v.device_id IS NULL AND LOWER(v.channel)='web' AND v.deleted_at IS NULL`,[userId,requestId,userId]);
-        if(!saved.length)throw new ConflictException('CHAT_REQUEST_PENDING_OR_UNKNOWN');
-        return {conversationId:String(meta.conversation_id),reply:String(saved[0].content)};
+        if(saved.length)return {conversationId:String(meta.conversation_id),reply:String(saved[0].content)};
+        const [failed]=await c.execute<RowDataPacket[]>("SELECT id FROM audit_logs WHERE actor_user_id=? AND entity_type='web_chat' AND entity_id=? AND action='chat.request.failed' AND id>? LIMIT 1",[userId,requestId,prior[0].id]);
+        if(!failed.length)throw new ConflictException('CHAT_REQUEST_PENDING_OR_UNKNOWN');
+        conversationId=String(meta.conversation_id);
+        retryMessage=String(meta.user_message_id);
       }
       let active=conversationId;
       if(active){
@@ -221,15 +215,29 @@ export class AiRepository {
         if(!r || String(r.user_id)!==userId || r.device_id!==null || String(r.channel).toLowerCase()!=='web' || r.deleted_at!==null)throw new AiServiceError('CONVERSATION_NOT_FOUND','Conversation was not found');
         if(r.status!=='active' || r.capture_source==='fixture'||String(r.title??'').startsWith('[FIXTURE]'))throw new ConflictException('CONVERSATION_READ_ONLY');
         const [inFlight]=await c.execute<RowDataPacket[]>(`SELECT a.id FROM audit_logs a WHERE a.actor_user_id=? AND a.action='chat.request.started' AND JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.conversation_id'))=?
-          AND NOT EXISTS(SELECT 1 FROM audit_logs b WHERE b.actor_user_id=a.actor_user_id AND b.entity_id=a.entity_id AND b.action IN ('chat.request.completed','chat.request.failed')) LIMIT 1`,[userId,active]);
+          AND NOT EXISTS(SELECT 1 FROM audit_logs b WHERE b.actor_user_id=a.actor_user_id AND b.entity_type='web_chat' AND b.entity_id=a.entity_id AND b.id>a.id AND b.action IN ('chat.request.completed','chat.request.failed')) LIMIT 1`,[userId,active]);
         if(inFlight.length)throw new ConflictException('CHAT_REQUEST_PENDING_OR_UNKNOWN');
+        if(retryMessage){
+          const [last]=await c.execute<RowDataPacket[]>('SELECT id,role FROM messages WHERE conversation_id=? ORDER BY id DESC LIMIT 1',[active]);
+          if(String(last[0]?.id)!==retryMessage||last[0].role!=='user')throw new ConflictException('CHAT_REQUEST_CONFLICT');
+        }
       }else{
         const [r]=await c.execute<ResultSetHeader>("INSERT INTO conversations(user_id,device_id,channel,title,status,started_at) VALUES(?,NULL,'WEB',?,'active',UTC_TIMESTAMP())",[userId,content.slice(0,80)]);
         active=String(r.insertId);
       }
-      await c.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,'user',?,UTC_TIMESTAMP())",[active,content]);
-      await c.execute(`INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata,occurred_at) VALUES(?,'chat.request.started','web_chat',?,JSON_OBJECT('fingerprint',?,'conversation_id',?,'user_message_id',LAST_INSERT_ID(),'source','website'),UTC_TIMESTAMP())`,[userId,requestId,fingerprint,active]);
+      if(!retryMessage)await c.execute("INSERT INTO messages(conversation_id,role,content,created_at) VALUES(?,'user',?,UTC_TIMESTAMP())",[active,content]);
+      await c.execute(`INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata,occurred_at) VALUES(?,'chat.request.started','web_chat',?,JSON_OBJECT('fingerprint',?,'conversation_id',?,'user_message_id',COALESCE(?,LAST_INSERT_ID()),'source','website'),UTC_TIMESTAMP())`,[userId,requestId,fingerprint,active,retryMessage??null]);
       return {conversationId:active,reply:null};
+    });
+  }
+  async failWebChatRequest(userId:string,requestId:string,conversationId:string) {
+    await this.transaction(async c=>{
+      await c.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[userId]);
+      const [last]=await c.execute<RowDataPacket[]>(`SELECT action,JSON_UNQUOTE(JSON_EXTRACT(metadata,'$.conversation_id')) AS conv
+        FROM audit_logs WHERE actor_user_id=? AND entity_type='web_chat' AND entity_id=? ORDER BY id DESC LIMIT 1`,[userId,requestId]);
+      if(last[0]?.action==='chat.request.started' && last[0].conv===conversationId)
+        await c.execute(`INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata,occurred_at)
+          VALUES(?,'chat.request.failed','web_chat',?,JSON_OBJECT('conversation_id',?),UTC_TIMESTAMP())`,[userId,requestId,conversationId]);
     });
   }
   async webChatHistory(userId:string,conversationId:string,requestId?:string) {

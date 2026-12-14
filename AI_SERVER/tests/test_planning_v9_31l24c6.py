@@ -109,6 +109,24 @@ def test_memory_preferences_are_not_daily_awake_constraints():
     assert len(facts['habits'])==2 and len(facts['preferences'])==1
 
 
+def test_structured_habit_clock_and_activity():
+    from app.models.backend import DevicePersonalMemoryResult
+    from app.personal_assistant.planning_context import _memory
+    key = 'habit.item.wake'
+    facts = _memory(DevicePersonalMemoryResult(saved=False, name=None, residence=None,
+        items=[{'key':key,'value':'Thức dậy lúc 6 giờ sáng'}],
+        habitMetadata={key:{'activity':'Thức dậy','time':'06:00:00','period':'MORNING','frequency':'DAILY'}}))
+    assert facts['wake_time'] == time(6)
+    habit, = facts['habits']
+    assert (habit.content, habit.time, habit.frequency) == ('Thức dậy',time(6),'DAILY')
+    from tests.test_planning_engine import at, interval
+    meditation = replace(habit, content='Thiền', key='habit.item.meditation')
+    ctx = replace(CTX, habits=(meditation,), wake_time=facts['wake_time'])
+    assert plan(context=ctx, habit=meditation, goal='Thiền').slots[0].interval.start == at(1,6)
+    busy = replace(ctx, busy=(interval(1,6,7),))
+    assert plan(context=busy, habit=meditation, goal='Thiền').slots[0].interval.start >= at(1,7)
+
+
 def test_conflicting_habit_times_require_clarification():
     from app.models.backend import DevicePersonalMemoryResult
     from app.personal_assistant.planning_context import _memory

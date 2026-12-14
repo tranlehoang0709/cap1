@@ -418,6 +418,9 @@ export type PersonalReminder = {
 };
 
 export type PersonalMemory = {
+  habit_time?: string;
+  habit_period?: string;
+  habit_frequency?: string;
   revision: string | null;
   id: string;
   memory_key: string;
@@ -1394,6 +1397,9 @@ export function parsePersonalMemories(data: unknown): PersonalMemory[] {
     revision: typeof row.revision === 'string' ? row.revision : null,
     memory_key: String(row.memory_key ?? ''),
     memory_value: String(row.memory_value ?? ''),
+    habit_time: typeof row.habit_time === 'string' ? row.habit_time.slice(0,5) : undefined,
+    habit_period: typeof row.habit_period === 'string' ? row.habit_period.toUpperCase() : undefined,
+    habit_frequency: typeof row.habit_frequency === 'string' ? row.habit_frequency.toUpperCase() : undefined,
     category: typeof row.category === 'string' ? row.category : null,
     confidence:
       row.confidence === null || row.confidence === undefined || Number.isNaN(Number(row.confidence))

@@ -86,7 +86,27 @@ export async function POST(req: Request) {
                 throw new BackendError(400, 'Thiếu mã thao tác an toàn.');
             headers['Idempotency-Key'] = input.idempotencyKey;
         }
+        if (input.operation === 'chat' && req.headers.get('accept') === 'application/x-ndjson')
+            headers.Accept = 'application/x-ndjson';
         const result = await upstream(op.path + (query.size ? '?' + query.toString() : ''), op.method, body, session.access, headers);
+        if (input.operation === 'chat' && result instanceof Response && result.body) {
+            let buffer = '';
+            const encoder = new TextEncoder();
+            const stream = result.body.pipeThrough(new TextDecoderStream()).pipeThrough(new TransformStream({
+                transform(chunk, controller) {
+                    const lines = (buffer + chunk).split('\n');
+                    buffer = lines.pop()!;
+                    if (buffer.length > 64000) throw new Error('Invalid frame');
+                    for (const line of lines) {
+                        const frame = JSON.parse(line);
+                        const safe = typeof frame.delta === 'string' ? { delta: frame.delta } :
+                            frame.done ? { done: chatReply.parse(frame.done) } : { error: true };
+                        controller.enqueue(encoder.encode(JSON.stringify(sanitizeResponse(safe)) + '\n'));
+                    }
+                },
+            }));
+            return new Response(stream, {headers:{'Content-Type':'application/x-ndjson','Cache-Control':'no-store'}});
+        }
         if(op.method!=='GET'){try{assertAcknowledged(result);}catch{throw new BackendError(502,'Backend chưa xác nhận thao tác. Kiểm tra kết quả trước khi thử lại.');}}
         if (['conversation', 'conversationRename', 'conversationClose', 'conversationResume'].includes(input.operation) && object(result).user_id !== undefined && String(object(result).user_id) !== user.id)
             throw new BackendError(403, 'Hội thoại không thuộc tài khoản hiện tại.');

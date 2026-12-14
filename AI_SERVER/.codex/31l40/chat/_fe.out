@@ -1,0 +1,14 @@
+
+> aiva-next@1.0.0 dev
+> next dev --hostname 127.0.0.1 --port 3100 --webpack
+
+▲ Next.js 16.4.6 (webpack)
+- Local:         http://127.0.0.1:3100
+- Network:       http://127.0.0.1:3100
+✓ Ready in 1780ms
+✓ Running next.config.ts took 294ms
+
+○ Compiling /[portal]/[section]/page ...
+ GET /user/chat 200 in 3.0s (next.js: 2.7s, application-code: 262ms)
+ GET /user/chat 200 in 367ms (next.js: 145ms, application-code: 222ms)
+ GET /user/memories 200 in 464ms (next.js: 150ms, application-code: 314ms)
