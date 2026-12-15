@@ -81,6 +81,8 @@ export class ToolTaskReadQueryDto {
 }
 
 export class ToolReminderQueryDto extends ToolTaskReadQueryDto {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100)
+  page?: number;
   @IsOptional() @Matches(/^[1-9]\d{0,18}$/)
   event_id?: string;
 }
@@ -91,6 +93,17 @@ export class ToolReminderEventQueryDto extends ToolReminderQueryDto {
   from?: string;
   @IsOptional() @IsDateString()
   to?: string;
+}
+
+export class ToolStandaloneReminderPrepareDto {
+  @IsString() @MinLength(1) @MaxLength(200)
+  message!: string;
+  @IsISO8601()
+  remind_at!: string;
+  @IsOptional() @IsString() @MaxLength(64)
+  timezone?: string;
+  @IsOptional() @IsBoolean()
+  both?: boolean;
 }
 
 export class ToolReminderPrepareDto {

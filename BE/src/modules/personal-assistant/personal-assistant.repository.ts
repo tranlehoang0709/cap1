@@ -1469,25 +1469,30 @@ export class PersonalAssistantRepository {
         : input.recurrence_rule
           ? 0
           : null;
+    const names = await this.eventColumns(conn);
+    if ((input.plan_id != null && !names.has('plan_id')) ||
+        (input.series_id != null && !names.has('series_id')) ||
+        (input.recurrence_index != null && !names.has('recurrence_index')) ||
+        (input.recurrence_exception && !names.has('recurrence_exception'))) {
+      throw new ConflictException('Event linkage cannot be represented in the current schema');
+    }
+    // Only application-defined identifiers. The compact schema stores recurrence in the rule.
+    const fields = {
+      user_id: input.user_id,
+      ...(names.has('plan_id') ? { plan_id: input.plan_id } : {}),
+      title: input.title, description: input.description, location: input.location,
+      start_at: input.start_at, end_at: input.end_at, status: input.status ?? 'scheduled',
+      timezone: tz,
+      ...(names.has('series_id') ? { series_id: seriesId } : {}),
+      recurrence_rule: input.recurrence_rule ? JSON.stringify(input.recurrence_rule) : null,
+      ...(names.has('recurrence_index') ? { recurrence_index: recurrenceIndex } : {}),
+      ...(names.has('recurrence_exception') ? { recurrence_exception: input.recurrence_exception ? 1 : 0 } : {}),
+    };
+    const columns = Object.keys(fields);
     const [res] = await conn.execute<ResultSetHeader>(
-      `INSERT INTO personal_events
-        (user_id, plan_id, title, description, location, start_at, end_at, status, timezone, series_id, recurrence_rule, recurrence_index, recurrence_exception, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-      [
-        input.user_id,
-        input.plan_id,
-        input.title,
-        input.description,
-        input.location,
-        input.start_at,
-        input.end_at,
-        input.status ?? 'scheduled',
-        tz,
-        seriesId,
-        input.recurrence_rule ? JSON.stringify(input.recurrence_rule) : null,
-        recurrenceIndex,
-        input.recurrence_exception ? 1 : 0,
-      ]
+      `INSERT INTO personal_events (${columns.join(', ')}, created_at, updated_at)
+       VALUES (${columns.map(() => '?').join(', ')}, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      Object.values(fields)
     );
     const created = await this.findEventByIdRaw(String(res.insertId), conn);
     if (!created) throw new Error('Created event could not be reloaded');

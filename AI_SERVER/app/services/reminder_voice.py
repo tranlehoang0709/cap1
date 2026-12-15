@@ -194,7 +194,10 @@ class ReminderVoiceFlow:
         body = {'reminder_id': row['id'], 'expected_revision': row['revision'],
                 'action': action, 'immediate': True}
         if action == 'update':
-            if absolute:
+            if not row.get('event_id') and isinstance(absolute,dict):
+                body['remind_at']=absolute['remind_at']
+            elif absolute:
+                if isinstance(absolute,dict):absolute=absolute['raw']
                 events = await self._events('', context, adapter, request_context, event_id=row.get('event_id'),original=row.get('original_start_at'))
                 if not events or len(events) != 1:
                     return 'Chưa xác minh được lịch liên kết để đổi giờ nhắc.'
@@ -206,7 +209,7 @@ class ReminderVoiceFlow:
                     body['remind_at'] = (self.calendar._event_time(events[0], 'starts_at') - timedelta(minutes=offset)).isoformat()
             elif offset is not None:
                 body['offset_minutes'] = offset
-            if offset is None:
+            if offset is None and 'remind_at' not in body:
                 self._pending[self.calendar._key(context)] = {'created':self.calendar._now(),
                     'state':'COLLECTING_INFO','row':row,'change_action':'update','offset':None}
                 return 'Bạn muốn nhắc trước bao nhiêu phút hoặc vào ngày giờ nào?'
@@ -237,14 +240,35 @@ class ReminderVoiceFlow:
             'preview': preview, 'offset': offset, 'due': self._time(preview['remind_at'])}
         return question
 
+    async def _read_rows(self,query,context,adapter,request_context,*,all_pages=False):
+        result = await adapter.reminder_exchange('query', query, context, request_context)
+        if not result or not isinstance(result.get('items'), list):
+            return None
+        if all_pages:
+            # Follow the existing owner-scoped API pages before resolving a
+            # named reminder; a first page is not evidence of absence.
+            page=1
+            while result.get('total',len(result['items']))>len(result['items']) and page<10:
+                page+=1
+                more=await adapter.reminder_exchange('query',{**query,'page':page},context,request_context)
+                if not more or not more.get('items'):
+                    return None
+                known={str(r['id']) for r in result['items']}
+                fresh=[r for r in more['items'] if str(r['id']) not in known]
+                if not fresh:
+                    return None
+                result['items'].extend(fresh)
+            if result.get('total',len(result['items']))>len(result['items']):return None
+        return result
+
     async def _request_change(self, action, target, offset, absolute, context, adapter, request_context):
         if self.pending(context):
             return 'Đang có đề xuất nhắc nhở. Bạn muốn tiếp tục hay hủy đề xuất đó?'
         events = await self._events(target, context, adapter, request_context) if target else None
         query = {'event_id': str(events[0]['id'])} if events and len(events) == 1 else {}
-        result = await adapter.reminder_exchange('query', query, context, request_context)
-        if not result or not isinstance(result.get('items'), list):
-            return 'Chưa truy xuất được nhắc nhở.'
+        result=await self._read_rows(query,context,adapter,request_context,all_pages=bool(target))
+        if result is None:
+            return 'Chưa đọc đủ danh sách nhắc nhở để xác định đúng mục cần thao tác.'
         if result.get('total', len(result['items'])) > len(result['items']):
             return 'Có nhiều nhắc nhở. Bạn hãy nêu rõ lịch cần thao tác.'
         rows = [r for r in result['items'] if r.get('revision') and r.get('status') != 'cancelled']
@@ -254,7 +278,7 @@ class ReminderVoiceFlow:
             occurrence_keys = {(str(e['id']),e['original_start_at']) for e in events if e.get('original_start_at')}
             rows = [r for r in rows if (str(r.get('event_id')) in ids and (not occurrence_keys or
                     (str(r.get('event_id')),r.get('original_start_at')) in occurrence_keys)) or
-                    self.calendar._fold(r.get('event_title') or r['message']) == target]
+                    self.calendar._fold(r.get('event_title') or r['message']) == self.calendar._fold(target)]
         else:
             recent = self.calendar._recent_event(context, 'do')
             if recent:
@@ -299,6 +323,14 @@ class ReminderVoiceFlow:
             if not result or not result.get('id') or str(result.get('user_id'))!=str(context.user_id):
                 return False
             actual=self._time(result['remind_at'])
+            if draft.get('standalone'):
+                return (result.get('event_id') is None and result.get('message')==draft['message']
+                    and actual==self._time(draft['remind_at']) and bool(result.get('revision'))
+                    and result.get('status') in ('pending','scheduled','delivered','acknowledged')
+                    and result.get('channel')==('BOTH' if draft.get('both') else 'WEB')
+                    and any(d.get('channel')=='WEB' for d in result.get('deliveries',[]))
+                    and (not draft.get('both') or any(d.get('channel')=='VOICE'
+                        and str(d.get('device_id'))==str(context.device_id) for d in result.get('deliveries',[]))))
             if draft.get('change_action'):
                 preview=draft['preview']
                 return (str(result['id'])==str(draft['row']['id']) and result.get('status')==preview['status']
@@ -571,13 +603,14 @@ class ReminderVoiceFlow:
                 + ('' if any((r.get('event') or r.get('draft', {}).get('row', {})).get('original_start_at')
                              for r in results) else ' K\u1ebf ho\u1ea1ch v\u1eabn \u0111\u01b0\u1ee3c gi\u1eef.'))
 
-    async def _query(self, context, adapter, request_context, event_id=None):
-        result = await adapter.reminder_exchange(
-            'query', {'event_id': event_id} if event_id else {}, context, request_context)
+    async def _query(self, context, adapter, request_context, event_id=None, target=None):
+        result=await self._read_rows({'event_id':event_id} if event_id else {},context,adapter,request_context,all_pages=bool(target))
         if not result or not isinstance(result.get('items'), list):
             return 'Chưa thể truy xuất nhắc nhở.'
         rows = [row for row in result['items']
                 if event_id is None or str(row.get('event_id')) == event_id]
+        if target:
+            rows=[r for r in rows if self.calendar._fold(r.get('event_title') or r['message'])==self.calendar._fold(target)]
         if not rows:
             return 'Chưa có nhắc nhở phù hợp.'
         labels = {'pending': 'đang chờ', 'scheduled': 'đã lên lịch', 'delivered': 'đã giao',
@@ -587,7 +620,7 @@ class ReminderVoiceFlow:
             f"{self._time(r['remind_at']).astimezone(ZoneInfo(r.get('timezone') or self.calendar.timezone)):%H:%M ngày %d/%m}, " +
             (f"tr\u01b0\u1edbc {r['advance_minutes']} ph\u00fat, " if r.get('advance_minutes') is not None else '') +
             f"{labels.get(r['status'], 'chưa rõ trạng thái')}" for r in rows[:5]) + (
-                '. Tôi chỉ đọc 5 mục đầu.' if result.get('total', len(rows)) > 5 else '.')
+                '. Tôi chỉ đọc 5 mục đầu.' if (len(rows) if target else result.get('total',len(rows)))>5 else '.')
 
     async def request(self, action, target, offset, context, adapter, request_context, *, absolute=None):
         if not hasattr(adapter, 'reminder_exchange') or not adapter.supports('reminder.' + ('update' if action in ('enable','disable') else action)):
@@ -596,8 +629,8 @@ class ReminderVoiceFlow:
             return await self._request_change(action, target, offset, absolute, context, adapter, request_context)
         if action == 'create' and self.pending(context):
             return 'Phiên đang có đề xuất nhắc nhở. Bạn muốn tiếp tục hay hủy đề xuất đó?'
-        if not target and action == 'query':
-            return await self._query(context, adapter, request_context)
+        if action == 'query':
+            return await self._query(context, adapter, request_context,target=target)
         if not target and action == 'create' and absolute:
             # Independent one-time reminder: Backend owns confirmation and persistence;
             # no Calendar event is fabricated or queried.
@@ -613,6 +646,7 @@ class ReminderVoiceFlow:
                 key = self.calendar._key(context)
                 self._pending[key] = {'created': self.calendar._now(), 'state':'WAITING_CONFIRMATION',
                     'pending_id':prepared['pending_id'], 'standalone':True,
+                    'both':getattr(adapter,'reminder_notify_ready',False) is True,
                     'message':absolute.get('message') or 'Nhắc nhở', 'remind_at':absolute['remind_at'],
                     'question':f"Bạn có muốn đặt nhắc nhở lúc {absolute['spoken']} không?"}
                 return self._pending[key]['question']
@@ -673,11 +707,12 @@ class ReminderVoiceFlow:
             absolute = self.calendar._command(temporal.raw)
             if re.match(r'\d', absolute):
                 absolute = 'luc ' + absolute
-            if action == 'create' and not target and temporal.date and temporal.time:
+            if (action=='update' or (action=='create' and not target)) and temporal.date and temporal.time:
                 try:
                     stamp = datetime.fromisoformat(f"{temporal.date}T{temporal.time}:00").replace(
                         tzinfo=ZoneInfo(self.calendar.timezone))
                     absolute = {'remind_at': stamp.isoformat(), 'message': operation.entities.content,
+                                'raw':absolute,
                                 'spoken': self.calendar._spoken_time(stamp)}
                 except (TypeError, ValueError):
                     return 'Bạn hãy nói rõ ngày và giờ nhắc.'
@@ -698,13 +733,22 @@ class ReminderVoiceFlow:
         text = normalize_confirmation(transcript)
         draft = self.pending(context)
         if draft and draft.get('standalone') and not other_pending:
+            if draft.get('state')=='RECONCILING':
+                return 'Chưa xác minh được việc lưu nhắc nhở. Tôi không tự gửi lại thao tác.'
             decision = native_confirmation_for(request_context,'reminder') or classify_confirmation(transcript)
             if decision == ConfirmationKind.CONFIRM:
+                draft['state']='RECONCILING'
+                request_context.business_result={'reference':draft,'status':'UNKNOWN','backend':None}
                 result = await adapter.reminder_exchange('standalone-confirm', {'pending_id':draft['pending_id']}, context, request_context)
+                if not self.verify_receipt(draft,result,context):
+                    return 'Chưa xác minh được việc lưu nhắc nhở. Tôi không tự gửi lại thao tác.'
+                receipt=await adapter.execution_receipt('reminder.create',{'pending_id':draft['pending_id']},context,request_context)
+                readback=receipt.get('data') if receipt.get('status')=='SUCCESS' else None
+                if not self.verify_receipt(draft,readback,context):
+                    return 'Chưa xác minh được việc lưu nhắc nhở. Tôi không tự gửi lại thao tác.'
                 self.disconnect(context)
-                if result and result.get('status') not in ('FAILED','UNKNOWN'):
-                    return 'Đã đặt nhắc nhở độc lập.'
-                return 'Chưa xác minh được việc lưu nhắc nhở.'
+                request_context.business_result.update(status='SUCCESS',backend=readback,receipt=receipt)
+                return 'Đã đặt nhắc nhở độc lập.'
             if decision in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
                 await adapter.reminder_exchange('standalone-reject', {'pending_id':draft['pending_id']}, context, request_context)
                 self.disconnect(context)
@@ -976,6 +1020,8 @@ class ReminderNotifyConsumer:
         self.adapter = orch.reminder_adapter
         self.current = None
         self.preparing = None
+        self.play_lock = asyncio.Lock()
+        self.next_preview = 0.0
 
     def available(self):
         return self.session.valid and self.session.key == self.key and self.idle()
@@ -1029,23 +1075,8 @@ class ReminderNotifyConsumer:
             text = f'Còn {minutes} phút nữa đến lịch {row["title"][:150]}.'
         else:
             text = f'Đã đến giờ nhắc nhở: {row["title"][:150]}.'
-        key = secrets.token_hex(24)
-        scope = PlaybackScope(self.key, 'notify-' + row['delivery_id'], key)
-        request = TTSRequest(scope, 0, text, self.orch.tts_config)
-        packets = []
-        self.preparing = self._context()
-        try:
-            async with aclosing(self.orch.tts.synthesize(request, self.preparing)) as stream:
-                async for chunk in stream:
-                    if not self.available() or len(packets) >= 350 or len(chunk.payload) > 1275:
-                        return
-                    packets.append(chunk.payload)
-        finally:
-            self.preparing = None
-        if not packets or not self.available():
-            return
-        audio = await asyncio.to_thread(_ogg_opus, packets)
-        if not self.available():
+        key, audio = await self._audio(row['delivery_id'], text)
+        if not audio or not self.available():
             return
         ready = await self._exchange('voice-ready', {'grant': grant})
         if not ready or not ready.get('item') or not self.available():
@@ -1055,26 +1086,62 @@ class ReminderNotifyConsumer:
                 or current.get('kind')!=row.get('kind') or current.get('message')!=row.get('message')
                 or current.get('expires_at')!=row.get('expires_at')):
             return
-        if (not self.available() or (start and (start - datetime.now(timezone.utc)).total_seconds() < -900)
-                or (expiry and expiry<=datetime.now(timezone.utc))):
+        def valid():
+            return (self.available() and (not expiry or expiry>datetime.now(timezone.utc))
+                    and (start is None or (start - datetime.now(timezone.utc)).total_seconds() >= -900))
+        if not valid():
             return
+        outcome = await self._deliver(row['delivery_id'], key, audio, valid)
+        if self.session.valid and self.session.key == self.key:
+            if outcome == 'completed':
+                await self._exchange('voice-complete', {'grant': grant})
+            elif outcome in ('failed', 'interrupted', 'timeout'):
+                await self._exchange('voice-fail', {'grant': grant})
+
+    async def preview(self, text):
+        if self.play_lock.locked() or not self.available() or time.monotonic() < self.next_preview:
+            return 'busy'
+        async with self.play_lock:
+            self.next_preview = time.monotonic() + 3
+            # Firmware accepts decimal delivery IDs. No reminder row or receipt is created.
+            delivery = str(secrets.randbelow(10**18)+1)
+            key, audio = await self._audio(delivery, text)
+            if not audio or not self.available():
+                return 'interrupted'
+            outcome = await self._deliver(delivery, key, audio, self.available)
+            return outcome if self.session.valid and self.session.key == self.key else 'offline'
+
+    async def _audio(self, delivery, text):
+        key = secrets.token_hex(24)
+        scope = PlaybackScope(self.key, 'notify-' + delivery, key)
+        request = TTSRequest(scope, 0, text, self.orch.tts_config)
+        packets = []
+        self.preparing = self._context()
+        try:
+            async with aclosing(self.orch.tts.synthesize(request, self.preparing)) as stream:
+                async for chunk in stream:
+                    if not self.available() or len(packets) >= 350 or len(chunk.payload) > 1275:
+                        return key, None
+                    packets.append(chunk.payload)
+        finally:
+            self.preparing = None
+        if not packets or not self.available():
+            return key, None
+        return key, await asyncio.to_thread(_ogg_opus, packets)
+
+    async def _deliver(self, delivery, key, audio, valid):
         result = asyncio.get_running_loop().create_future()
-        self.current = row['delivery_id'], key, result
-        _NOTIFY_AUDIO[key] = (audio, time.monotonic() + 25,
-                              lambda: self.available() and (not expiry or expiry>datetime.now(timezone.utc))
-                                and (start is None or (start - datetime.now(timezone.utc)).total_seconds() >= -900))
+        self.current = delivery, key, result
+        _NOTIFY_AUDIO[key] = (audio, time.monotonic() + 25, valid)
         try:
             await self.output.json({'type': 'notify', 'session_id': self.context.correlation_id,
-                                    'delivery_id': row['delivery_id'], 'attempt': key,
+                                    'delivery_id': delivery, 'attempt': key,
                                     'audio_url': self.origin + NOTIFY_AUDIO_PATH})
             try:
                 outcome = await asyncio.wait_for(result, timeout=40)
             except TimeoutError:
                 outcome = 'timeout'
-            if outcome == 'completed' and self.session.valid and self.session.key == self.key:
-                await self._exchange('voice-complete', {'grant': grant})
-            elif outcome in ('failed', 'interrupted', 'timeout') and self.session.valid and self.session.key == self.key:
-                await self._exchange('voice-fail', {'grant': grant})
+            return outcome
         finally:
             self.current = None
             _NOTIFY_AUDIO.pop(key, None)
@@ -1082,7 +1149,8 @@ class ReminderNotifyConsumer:
     async def run(self):
         while self.session.valid:
             try:
-                await self._one()
+                async with self.play_lock:
+                    await self._one()
             except Exception:
                 # A claim with uncertain output stays queued. Never log the grant or audio key.
                 pass

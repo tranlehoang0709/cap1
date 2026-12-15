@@ -3,12 +3,20 @@ import { PersonalAssistantService } from '../src/modules/personal-assistant/pers
 import { PersonalAssistantRepository } from '../src/modules/personal-assistant/personal-assistant.repository';
 import { CalendarConfirmationService } from '../src/modules/calendar/confirmation.service';
 import { ToolExecutionController } from '../src/modules/calendar/tool-execution.controller';
-import { ToolReminderChangeDto } from '../src/modules/calendar/tool-execution.dto';
+import { ToolReminderChangeDto, ToolReminderPrepareDto, ToolStandaloneReminderPrepareDto } from '../src/modules/calendar/tool-execution.dto';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import { reminderStartSql,reminderBindingSql } from '../src/modules/calendar/reminder-storage';
 
 const revision='a'.repeat(64), eventVersion='b'.repeat(64);
+it('validates independent reminder time/message without requiring a Calendar offset',async()=>{
+  const body={message:'Uống nước',remind_at:'2027-03-05T15:30:00+07:00',timezone:'Asia/Ho_Chi_Minh',both:true};
+  expect(await validate(plainToInstance(ToolStandaloneReminderPrepareDto,body))).toHaveLength(0);
+  expect((await validate(plainToInstance(ToolReminderPrepareDto,body))).map(e=>e.property)).toEqual(
+    expect.arrayContaining(['offset_minutes','immediate']));
+  for(const invalid of [{...body,message:''},{...body,remind_at:'invalid'}])
+    expect((await validate(plainToInstance(ToolStandaloneReminderPrepareDto,invalid))).length).toBeGreaterThan(0);
+});
 function fixture() {
   const row:any={id:'21',user_id:'7',event_id:'11',task_id:null,message:'Lesson',timezone:'Asia/Ho_Chi_Minh',
     remind_at:'2026-12-03T09:50:00.000Z',advance_minutes:10,status:'pending',channel:'BOTH',revision,

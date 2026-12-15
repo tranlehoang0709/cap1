@@ -66,9 +66,10 @@ def absolute_date(raw):
     patterns = (
         (r'(?<![\d/-])(\d{1,2})/(\d{1,2})/(\d{4})(?![\d/-])', False),
         (r'(?<![\d/-])(\d{4})-(\d{2})-(\d{2})(?![\d/-])', True),
+        (r'\b(?:ngày\s+|ngay\s+)?(\d{1,2})\s+(?:tháng|thang)\s+(\d{1,2})\s+(?:năm|nam)\s+(\d{4})\b',False),
     )
     for pattern, iso in patterns:
-        for match in re.finditer(pattern, raw):
+        for match in re.finditer(pattern, raw,re.I):
             parts = tuple(map(int, match.groups()))
             year, month, day = parts if iso else parts[::-1]
             try:

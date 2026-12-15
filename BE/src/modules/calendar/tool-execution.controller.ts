@@ -15,6 +15,7 @@ import { ToolReminderAttemptDto, ToolReminderChangeDto, ToolReminderChangeCommit
 import { DevicesService, isolatedDeviceGrant } from '../devices/devices.service';
 import { CalendarConfirmationService } from './confirmation.service';
 import { ToolExecutionReceiptDto } from './tool-execution.dto';
+import { ToolStandaloneReminderPrepareDto } from './tool-execution.dto';
 
 @Controller('internal/tool-execution')
 export class ToolExecutionController {
@@ -57,6 +58,7 @@ export class ToolExecutionController {
     if (!this.personalAssistant) throw new ServiceUnavailableException('Reminder reads unavailable');
     const filters = new ListRemindersQueryDto();
     filters.event_id = query.event_id;
+    filters.page = query.page ?? 1;
     filters.limit = 50;
     const result = await this.personalAssistant.listReminders(user.id, filters);
     return result;
@@ -121,7 +123,7 @@ export class ToolExecutionController {
   @HttpCode(200)
   async prepareStandaloneReminder(@Headers('authorization') authorization: string | undefined,
     @Headers('x-ai-tool-service') serviceToken: string | undefined, @Query() query: ToolTaskReadQueryDto,
-    @Body() body: ToolReminderPrepareDto) {
+    @Body() body: ToolStandaloneReminderPrepareDto) {
     const { user, payload } = await this.authorize(authorization, serviceToken, query.session_id, query.device_id, 'reminder.create');
     if (!payload.did || !this.confirmations || !this.personalAssistant) throw new ServiceUnavailableException('Independent reminders unavailable');
     if (!body.message || !body.remind_at) throw new BadRequestException('Independent reminder requires message and remind_at');

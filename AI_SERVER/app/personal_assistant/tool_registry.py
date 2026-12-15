@@ -162,6 +162,8 @@ _NATIVE = {
     'task_progress_query': ('task.query', 'PA-12', 'query', ('target_query',)),
     'task_unfinished_query': ('task.unfinished_query', 'PA-15', 'query', ('target_query',)),
     'reminder_query': ('reminder.query', 'PA-02', 'query', ('target_query',)),
+    'reminder_create_proposal': ('reminder.create', 'PA-02', 'create', ('content','start')),
+    'reminder_delete_proposal': ('reminder.delete', 'PA-02', 'delete', ('target_query',)),
     'planning_query': ('plan.query', 'PA-06', 'query', ('target_query',)),
     'plan_create_proposal': ('plan.create','PA-06','create',('title','goal','target_query','start','end','deadline','session_count','sessions_per_week','duration_minutes','preferred_period')),
     'plan_update_proposal': ('plan.update','PA-06','update',('target_query','title','content','start','end','deadline','session_count','duration_minutes','preferred_period','reschedule_requested')),
@@ -234,7 +236,7 @@ def native_pending_context(snapshot):
     return public
 
 
-def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, pending=None):
+def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, pending=None, voice_dialogue=False):
     """Expose only caller-verified workflow capabilities; no authority in JSON."""
     from app.personal_assistant.schema import Entities, MemoryUnderstanding
     entity_schema = Entities.model_json_schema()
@@ -258,6 +260,9 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
             # The active draft uses pending_response; unrelated mutation schemas
             # must not crowd its context. Reads and a new Planning request remain.
             continue
+        if (pending and pending.get('domain')=='planning' and pending.get('missing')==[]
+                and action!='query'):
+            continue  # A complete bound draft is edited/confirmed via pending_response.
         # The original transcript already belongs to the request. Do not ask
         # the model to regenerate it as an argument or make it authoritative.
         args = {'query': dict(c.QueryArgs.model_json_schema()['properties']['query'])}
@@ -294,7 +299,8 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
                 'Use draft for proposed sessions, recent for the last plan just created or discussed, saved for stored plans. '
                 'Answer plan-level completion percentage, completed/remaining session counts and plan deadlines here, not with task_progress_query. '
                 'Do not use for a request to make a new plan or supply a new plan name/goal; '
-                'use plan_create_proposal for that, including incomplete requests. No mutation.')
+                + ('use plan_create_proposal when ready. No mutation.' if voice_dialogue else
+                   'use plan_create_proposal for that, including incomplete requests. No mutation.'))
         if name in ('planning_query','plan_update_proposal','plan_delete_proposal'):
             args['reference_text']={'type':'string','maxLength':255,
                 'description':'Quote a reference to a plan verified in the previous read; omit target_query when using this. Server re-reads the bound owner and identity. Omit if uncertain.'}
@@ -322,17 +328,45 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
                     'description': 'Only for an explicit hard restriction ("chỉ buổi ..."). Omit for soft preferences.'},
                 'required_period_evidence': {'type': 'string', 'maxLength': 150,
                     'description': 'Quote the complete user restriction, including only/must/negation.'},
+                'clear_window_evidence': {'type':'string','maxLength':300,
+                    'description':'Only for editing an existing draft: quote the current user clause explicitly withdrawing the old exact time-window restriction.'},
+                'required_window': {'type':'object','properties':{
+                    'evidence':{'type':'string','description':'Exact full user restriction, including only/must.'},
+                    'start':{'type':'string','description':'Exact user words for the beginning of the required interval.'},
+                    'end':{'type':'string','description':'Exact user words for the end of the required interval.'}},
+                    'required':['evidence','start','end'],'additionalProperties':False,
+                    'description':'An exact mandatory time window. Use this instead of just required_period when the user specifies start/end hours.'},
                 'wake_evidence': {'type': 'string', 'maxLength': 120,
                     'description': 'Exact user words stating wake-up time (e.g. "thức dậy lúc 7 giờ"), only if stated.'},
                 'sleep_evidence': {'type': 'string', 'maxLength': 120,
                     'description': 'Exact user words stating bedtime (e.g. "đi ngủ lúc 23 giờ"), only if stated.'}},
                 'required': ['planning_type'], 'additionalProperties': False}
+            if not voice_dialogue:
+                args['planning']['properties'].pop('required_window', None)
             description += ('. Prepare a NEW personal/study plan, even when only its name or goal is supplied. '
                 'Call now so Server retains a draft and asks for missing information; do not search for a newly named plan with planning_query. '
                 'Quote the complete plan name in title and the activity in goal. Numbers in a name are not session counts. '
                 'Only explicit scheduling requirements supply session_count, duration_minutes or sessions_per_week; omit unknown values. '
                 'Use start/end for a date range; deadline only for a separate stated deadline. '
                 'Fixed recurring Calendar events use event_create_proposal. No IDs.')
+            if voice_dialogue:
+                # New plans have no saved target to look up. Keep one name field.
+                args.pop('target_query', None)
+                args['title']['description'] = 'Tên kế hoạch trích nguyên văn từ lời người dùng.'
+                required = ['title']
+                args['required_window_text']={'type':'string','maxLength':300,
+                    'description':'Exact user restriction with mandatory start/end hours. Quote the complete clause, including only/must. Server computes the interval.'}
+                args['planning']['properties']={k:v for k,v in args['planning']['properties'].items()
+                    if k in ('wake_evidence','sleep_evidence','clear_window_evidence')}
+                args['planning']['required']=[]
+                description = ('Lập kế hoạch nhiều buổi theo mục tiêu. Một cuộc hẹn hoặc lịch cố định dù học hay tập '
+                               'dùng event_create_proposal. Khi thiếu mục tiêu, khoảng ngày, số buổi hoặc thời lượng, '
+                               'dùng clarification_request. Khi đủ, trích từ các lượt người dùng: title, period_text, '
+                               'session_count, duration_minutes, preferred_period nếu có. Bỏ trường chưa rõ. '
+                               'Nếu chỉ được xếp trong một khung giờ chính xác, chép nguyên câu điều kiện vào required_window_text. '
+                               'planning chỉ chứa wake_evidence và sleep_evidence nếu người dùng có nói. '
+                               'Không tự dựng planning_type, required_window hoặc required_period. '
+                               'Không đòi giờ cố định khi người dùng muốn tự phân bổ.')
         if name in ('plan_update_proposal','plan_delete_proposal'):
             args['scope_text']={'type':'string','maxLength':255,'description':'Quote affected scope: one session, outstanding work or entire plan. Omit if unclear.'}
             args['session_number']={'type':'integer','minimum':1,'maximum':365}
@@ -359,7 +393,14 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
                 args.update(occurrence_scope={'type':'string','enum':['single','series']},
                             scope_text={'type':'string','maxLength':255,'description':'Exact user words specifying occurrence scope. Omit scope when unclear; Server asks.'})
         if name == 'event_create_proposal':
-            description += '. Create a single Calendar event or a recurring daily/weekly Calendar series ("tạo lịch ... hàng tuần/hằng tuần ... tổng cộng N buổi") at user-specified dates and times, not a Planning schedule. NEVER use when the user asks to set/create/update/toggle a reminder (e.g. "đặt nhắc nhở lịch ...", "tạo nhắc nhở ...", "nhắc trước X phút"); ALWAYS call reminder_update_proposal for any reminder request. Call even on the first turn when only title/date is given so Server opens a multi-turn draft; keep original date/time and recurrence evidence in period_text and omit unknown values.'
+            description += '. Create a single Calendar event or a recurring daily/weekly Calendar series ("tạo lịch ... hàng tuần/hằng tuần ... tổng cộng N buổi") at user-specified dates and times, not a Planning schedule. NEVER use when the user asks to set/create/update/toggle a reminder (e.g. "đặt nhắc nhở lịch ...", "tạo nhắc nhở ...", "nhắc trước X phút"); ALWAYS call reminder_update_proposal for any reminder request. '
+            if voice_dialogue:
+                description = ('Tạo lịch cho một hoạt động vào ngày giờ cụ thể, kể cả buổi học, thể thao hoặc chuỗi lặp cố định. '
+                               'Chỉ gọi khi đã biết ngày, giờ bắt đầu cụ thể và giờ kết thúc hoặc thời lượng. '
+                               'Chỉ biết buổi trong ngày thì phải hỏi giờ bằng clarification_request. Khi đủ, title là nguyên văn tên '
+                               'hoạt động người dùng đã nêu. Giữ ngày giờ và lặp trong period_text. Không dùng cho nhắc nhở.')
+            else:
+                description += 'Call even on the first turn when only title/date is given so Server opens a multi-turn draft; keep original date/time and recurrence evidence in period_text and omit unknown values.'
         if name == 'task_progress_query':
             # Without a task selector the shared PA-12 handler lists plans;
             # that is not a valid answer about a particular task's progress.
@@ -371,6 +412,16 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
             args['session_evidence']={'type':'string','minLength':1,'maxLength':255,'description':'Exact user words identifying the task/session. Include the ordinal phrase when session_number is supplied. Server verifies the number and owned target.'}
             description += '. Prepare completion/reopening/cancellation or edits for an individual task/session. Results are binary: completed or not_completed, only when explicitly stated. not_started reopens and clears a prior result. Quote the original task name in target_query and its related date/time in period_text so Server selects the correct session; ask clarification when ambiguous. A whole plan deadline or schedule change uses plan_update_proposal; plan progress uses planning_query. Never claim execution before confirmation and Backend result.'
         if name == 'memory_create_proposal':
+            if voice_dialogue:
+                description = ('Chuẩn bị ghi nhớ thông tin cá nhân, sở thích hoặc thói quen người dùng muốn lưu. '
+                               'Memory lưu dữ kiện lâu dài về người dùng; một buổi hoạt động cần ngày giờ thuộc Calendar. '
+                               'personal_information là họ tên, nơi cư trú hoặc học vấn của người dùng. '
+                               'Chỉ một tên hoạt động chưa phải dữ kiện cá nhân: hỏi rõ muốn ghi nhớ điều gì hay đặt lịch. '
+                               'Nếu chưa rõ người dùng muốn ghi nhớ dữ kiện hay đặt lịch hoạt động, hỏi làm rõ trước. '
+                               'Nếu chưa nêu nội dung thì hỏi bằng clarification_request. '
+                               'Khi đã có nội dung, gọi ngay với content nguyên văn phần thông tin và category phù hợp. '
+                               'Không hỏi người dùng chọn category hoặc thời điểm lưu. Không tự lưu trước consent.')
+                args.pop('period_text',None)
             required = ['content']
             description += '. Use category personal_information for name, residence, or education/major; preference for likes; habit for routines.'
         if name == 'memory_update_proposal':
@@ -385,6 +436,17 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
         if name == 'reminder_update_proposal':
             required = ['target_query']
             description += '. Create/enable ("đặt nhắc nhở"), update advance time ("đổi nhắc nhở sang trước N phút"), or disable/delete ("tắt/xóa nhắc nhở") a reminder for an existing Calendar event. Quote the event name/date verbatim in target_query; omit reminder_offset_minutes when disabling or deleting.'
+            description += ' Also change the date/time of an independent reminder: quote its message in target_query and the new absolute date/time in period_text; omit reminder_offset_minutes.'
+        if name == 'reminder_create_proposal':
+            args.pop('start',None)
+            required=['content','period_text']
+            description = ('Prepare a one-time independent reminder without creating a Calendar event. '
+                'Quote the reminder message in content and the user date/time in period_text. '
+                'Ask clarification if message or time is missing. Do not invent a date or time.')
+        if name == 'reminder_delete_proposal':
+            required=['target_query']
+            description = ('Prepare deletion of an existing reminder. Quote its message/name in target_query '
+                'and any identifying date/time in period_text. Server resolves the owned reminder and asks confirmation.')
         if action != 'query':
             description += '. Prepare a proposal only. Server asks for consent/confirmation before writing.'
         tools.append({'type': 'function', 'function': {'name': name, 'description': description,
@@ -392,6 +454,18 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
                            'additionalProperties': False}}})
     if controls:
         for name, description in _NATIVE_CONVERSATION.items():
+            if voice_dialogue and name == 'conversation_reply':
+                description = ('Trò chuyện tự nhiên bằng tiếng Việt. Khi người dùng chia sẻ, muốn lời khuyên hoặc '
+                               'gợi ý, hãy trả lời trực tiếp, có thể hỏi tiếp nhẹ nhàng. Đừng biến lời tâm sự '
+                               'thành yêu cầu đặt lịch. Không suy đoán dữ liệu cá nhân hoặc tuyên bố đã thao tác.')
+            if voice_dialogue and name == 'clarification_request':
+                description = ('Hỏi tiếp như đang trò chuyện, một câu ngắn về điều còn thiếu. '
+                               'Một lịch hẹn chỉ cần tên, ngày và khung giờ, không cần mục tiêu hay tần suất. '
+                               'Nếu người dùng bổ sung giờ cho một lịch hẹn thì dùng event_create_proposal ngay khi đủ. '
+                               'Chỉ dùng plan_create_proposal cho kế hoạch theo mục tiêu nhiều buổi. '
+                               'Với yêu cầu ghi nhớ, chỉ hỏi nội dung còn thiếu. Khi người dùng nói sở thích '
+                               'hoặc thói quen cần lưu thì gọi memory_create_proposal, không hỏi loại dữ liệu hay thời gian lưu. '
+                               'Không tự xác nhận hoặc nói đã lưu.')
             tools.append({'type': 'function', 'function': {'name': name, 'description': description,
                 'parameters': {'type': 'object', 'properties': {'text': {
                     'type': 'string', 'minLength': 1, 'maxLength': 2400}},
@@ -403,6 +477,8 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
                     'confirm=authorize now, reject=decline, cancel=withdraw, '
                     'When selection_count is present, an ordinal chooses a candidate using correct/supplement; it never authorizes the mutation. Confirmation comes after the selected candidate is prepared. '
                     'correct=edit draft, supplement=fill fields listed in pending.missing from the current reply; '
+                    'For a reply giving only a new start/end time, use correct or supplement, never confirm. '
+                    'Omit title and period_text when not changing them. Do not copy their old values from the pending proposal. '
                     'retain all other verified draft fields. To fill missing title, set the title argument to the supplied object name; '
                     'do not include conversational framing in title. explain=read proposal, '
                     + ('explain_conflicts=read actual overlapping events, explain_availability=read free time on the proposed day, '
@@ -418,7 +494,7 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
                             'Never quote the proposal title, scheduled time, history or assistant text as action evidence. '
                             'Omit this optional field if no exact quote can be supplied; do not invent one.'},
                     'title':{'type':'string','maxLength':255,
-                        'description':'Object name supplied by the user, excluding conversational framing; never guess a corrected proper name.'},
+                        'description':'NEW name only when supplied in this current user reply. Omit when editing time or confirming. Never copy the existing target.'},
                     'period_text':{'type':'string','maxLength':500}},
                     'required':['kind','evidence'],'additionalProperties':False}}})
             if pending.get('domain') == 'calendar':
@@ -435,6 +511,10 @@ def native_tool_definitions(allowed_tools, *, proposals=False, controls=False, p
                     'description':'For supplement/correct: quote the user-provided Memory content. Do not repair an uncertain name. Existing category and consent remain Server-owned.'}
             if pending.get('domain')=='planning':
                 proposal=next((t for t in tools if t['function']['name']=='plan_create_proposal'),None)
+                if proposal is None and proposals and 'plan.create' in allowed_tools:
+                    proposal=next((t for t in native_tool_definitions(
+                        {'plan.create'},proposals=True,controls=False)
+                        if t['function']['name']=='plan_create_proposal'),None)
                 if proposal:
                     tools[-1]['function']['parameters']['properties']['planning_arguments']={
                         **proposal['function']['parameters'],
@@ -462,7 +542,13 @@ def native_pending_turn(call, request, snapshot):
         planning_arguments:dict|None=None
         reminder_offset_minutes:int|None=Field(default=None,ge=0,le=10080)
         content:str|None=Field(default=None,min_length=1,max_length=1000)
-    args=Arguments.model_validate_json(call.arguments)
+    supplied=json.loads(call.arguments)
+    if isinstance(supplied,dict) and 'target_query' in supplied:
+        target=supplied['target_query']
+        names=(snapshot.get('fields',{}).get('title'),snapshot.get('fields',{}).get('goal'))
+        if isinstance(target,str) and any(isinstance(n,str) and target.casefold()==n.casefold() for n in names):
+            supplied.pop('target_query')  # Repeated bound identity carries no new authority.
+    args=Arguments.model_validate(supplied)
     detail = {'explain_conflicts':'conflicts', 'explain_availability':'availability'}.get(args.kind, 'proposal')
     if detail != 'proposal':
         if snapshot.get('domain') != 'calendar':
@@ -551,6 +637,7 @@ def native_pending_turn(call, request, snapshot):
         _plan_subkeys = ('planning_type', 'required_period', 'required_period_evidence',
                          'sleep_evidence', 'wake_evidence', 'allowed_weekdays',
                          'frequency_per_week', 'session_duration_minutes', 'preferred_start_clock')
+        _plan_subkeys=(*_plan_subkeys,'clear_window_evidence')
         moved = {k: pa.pop(k) for k in _plan_subkeys if k in pa}
         if moved:
             nested = dict(pa.get('planning') or {}) if isinstance(pa.get('planning'), dict) else {}
@@ -590,6 +677,19 @@ def native_pending_turn(call, request, snapshot):
             }
             and args.title.casefold() not in request.transcript.casefold()):
         args.title=None  # Unchanged verified draft fact, not a newly supplied edit.
+    if (snapshot.get('domain') == 'calendar' and args.kind in ('correct', 'supplement')
+            and args.period_text and args.period_text.casefold() not in request.transcript.casefold()):
+        from app.personal_assistant.understanding import absolute_date
+        from datetime import datetime
+        # Repeated current date is metadata, never a new date instruction.
+        # Only an unambiguous absolute date equal to the bound proposal is eligible.
+        old_start = snapshot.get('fields', {}).get('starts_at')
+        try:
+            old_date = datetime.fromisoformat(old_start).date().isoformat() if old_start else None
+            if old_date and absolute_date(args.period_text) == old_date:
+                args.period_text = None
+        except (ValueError, UnderstandingError):
+            pass
     for field in ('title','period_text'):
         value=getattr(args,field)
         if value is not None:
@@ -636,6 +736,32 @@ def _verified_session_number(number,evidence,source):
     return number
 
 
+def _clarified_user_turns(history):
+    """Stop at any completed, interrupted or unrelated turn. Never use assistant prose."""
+    import json
+    turns = []
+    results = []
+    for message in reversed(history):
+        if message.role == 'tool':
+            results.append(message)
+        elif message.role == 'user':
+            if not 1 <= len(results) <= 2:
+                break
+            try:
+                result = json.loads(results[0].text)
+                if len(results) == 2:
+                    first = json.loads(results[1].text)
+                    if not isinstance(first, dict) or first.get('status') not in ('needs_calendar_time','needs_business_clarification'):
+                        break
+            except ValueError:
+                break
+            if not isinstance(result, dict) or result.get('status') != 'clarification_request':
+                break
+            turns.append(message.text)
+            results.clear()
+    return '\n'.join(reversed(turns))
+
+
 def native_tool_analysis(call, request, allowed_tools, *, proposals=False, controls=False):
     """Adapt grounded arguments to the existing validated semantic bridge."""
     import json
@@ -665,7 +791,39 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
             raise UnderstandingError('unclear_calendar_delete_action')
     import re as _re
     permitted = definition['function']['parameters']['properties']
+    if call.name=='planning_query' and args.get('period_text')=='':
+        from app.services.calendar_voice import CalendarVoiceWorkflow
+        calendar=CalendarVoiceWorkflow()
+        actual=calendar._pa08_window(calendar._fold(request.transcript),request.transcript,default_today=False)
+        if actual:args['period_text']=request.transcript
+        else:args.pop('period_text')
+    if call.name=='plan_create_proposal' and 'required_window_text' in args:
+        from app.services.calendar_voice import CalendarVoiceWorkflow
+        window=grounded_native_value(args.pop('required_window_text'),request.transcript)
+        if request.transcript.count(window)==1:
+            a=request.transcript.index(window)
+            left=max((request.transcript.rfind(mark,0,a) for mark in (',',';','.','\n')),default=-1)+1
+            right=min((p for mark in (',',';','.','\n')
+                       if (p:=request.transcript.find(mark,a+len(window)))>=0),default=len(request.transcript))
+            window=request.transcript[left:right].strip()
+        clocks=list(_re.finditer(CalendarVoiceWorkflow._CLOCK,window,_re.I))
+        if len(clocks)!=2:
+            raise UnderstandingError('required_window_needs_two_clocks')
+        detail=dict(args.get('planning') or {})
+        candidate={'evidence':window,'start':clocks[0][0],'end':clocks[1][0]}
+        if detail.get('required_window') not in (None,candidate):
+            raise UnderstandingError('conflicting_required_window')
+        detail['required_window']=candidate
+        args['planning']=detail
     if call.name=='plan_create_proposal':
+        for field in ('wake_evidence','sleep_evidence','clear_window_evidence'):
+            if field not in args:continue
+            details=dict(args.get('planning') or {})
+            value=args.pop(field)
+            if field in details and details[field]!=value:
+                raise ValueError('Conflicting Planning evidence representations')
+            details[field]=value
+            args['planning']=details
         for alias in ('plan_type','planning_type'):
             if alias not in args:continue
             kind=args.pop(alias)
@@ -805,8 +963,11 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
         if ordinal is not None:args['session_number']=ordinal
     if call.name=='task_update_proposal' and args.get('session_number'):
         _verified_session_number(args['session_number'],args.get('session_evidence',''),request.transcript)
+        names=list(_re.finditer(r'"([^"\n]+)"|“([^”\n]+)”',request.transcript))
+        if len(names)==1 and names[0][0] in (args.get('target_query') or ''):
+            args['target_query']=next(g for g in names[0].groups() if g is not None)
         if not args.get('target_query') and len(request.transcript)<=500:
-            args['target_query']=request.transcript.strip(' .!?')
+            args['target_query']=next(g for g in names[0].groups() if g is not None) if len(names)==1 else request.transcript.strip(' .!?')
     if any(field not in args or args[field] is None or args[field]==''
            for field in definition['function']['parameters']['required']):
         raise ValueError('Missing native tool selector')
@@ -820,18 +981,14 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
     if controls and call.name in ('event_create_proposal','plan_create_proposal'):
         # Reuse the Calendar clarification boundary for native Planning too.
         # Server tool status identifies clarification; only user speech is evidence.
-        previous_tool = next((m for m in reversed(request.history) if m.role == 'tool'), None)
-        try:
-            clarifying = previous_tool is not None and json.loads(previous_tool.text).get('status') == 'clarification_request'
-        except (ValueError, AttributeError):
-            clarifying = False
-        previous_user = next((m for m in reversed(request.history) if m.role == 'user'), None)
-        selectors=('title',) if call.name=='event_create_proposal' else ('title','goal','target_query')
-        if (clarifying and previous_user and len(previous_user.text)+len(source)<=16000
+        previous = _clarified_user_turns(request.history)
+        selectors=('title', 'period_text')
+        if (previous and len(previous)+1+len(source)<=16000
                 and (call.name=='plan_create_proposal' or
-                     any(isinstance(args.get(k),str) and args[k].casefold() not in source.casefold()
-                         and args[k].casefold() in previous_user.text.casefold() for k in selectors))):
-            source=previous_user.text+chr(10)+source
+                     any(isinstance(args.get(k),str) and args[k].strip()
+                         and args[k].casefold() not in source.casefold()
+                         and args[k].casefold() in previous.casefold() for k in selectors))):
+            source=previous+chr(10)+source
     planning = None
     if call.name=='task_update_proposal' and args.get('session_evidence'):
         evidence=quoted_span(args['session_evidence'],source)
@@ -920,6 +1077,8 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                 if not args.get('preferred_period') and isinstance(pp, str):
                     args['preferred_period'] = pp
             period=details.get('required_period')
+            if period is not None and not isinstance(period,str):
+                raise ValueError('Planning required_period must be a period name')
             if period and period not in _PERIOD_WORDS:
                 period=next((key for key,word in _PERIOD_WORDS.items()
                     if normalize_confirmation(str(period)).removeprefix('buoi ')==normalize_confirmation(word)),period)
@@ -1208,6 +1367,12 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                     quote = grounded_native_value(value, source, approximate_title=True,
                         candidate=_cand,
                         annotation_validator=CalendarVoiceWorkflow.grounded_clock_annotation)
+                    if request.history and quote.casefold() not in request.transcript.casefold():
+                        from app.personal_assistant.semantic_roles import calendar_named_title
+                        named=calendar_named_title(source,separate_temporal_tail=True)
+                        original_title=source[slice(*named[1])] if named else None
+                        if original_title and quote.casefold() in original_title.casefold():
+                            quote=original_title
                 except UnderstandingError as error:
                     if getattr(error, 'grounded_value', None) and _norm_title(error.grounded_value) not in _cmd_titles:
                         error.grounded_entities = {'title': error.grounded_value}
@@ -1324,6 +1489,7 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                     pass
         values.pop('target_query', None)
     period = args.get('period_text')
+    temporal_equivalent = False
     if period is not None:
         if not isinstance(period, str) or not period:
             raise ValueError('Ungrounded temporal evidence')
@@ -1334,7 +1500,25 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
             else:
                 quote = grounded_native_value(period, source, independent=True) if controls and call.name == 'event_create_proposal' else quoted_span(period, source)
         except UnderstandingError as error:
-            if call.name=='task_update_proposal' and (planning or {}).get('session_number'):
+            if controls and call.name == 'event_create_proposal':
+                from app.services.calendar_voice import CalendarVoiceWorkflow
+                calendar = CalendarVoiceWorkflow()
+                user_time = calendar._parse(source, partial=True) or {}
+                model_time = calendar._parse(period, partial=True) or {}
+                from app.personal_assistant.understanding import absolute_date
+                literal_date = absolute_date(period)
+                if literal_date and not model_time.get('date'):
+                    model_time = calendar._parse('ngày ' + period, partial=True) or {}
+                keys = ('date', 'starts_at', 'ends_at', 'repeat_frequency', 'repeat_until', 'repeat_weekdays')
+                temporal_equivalent = (bool(user_time.get('date'))
+                    and bool(user_time.get('starts_at') or user_time.get('ends_at'))
+                    and not any(user_time.get(k) or model_time.get(k) for k in ('invalid', 'negated', 'unclear_time'))
+                    and all(user_time.get(k) == model_time.get(k) for k in keys))
+                if not temporal_equivalent:
+                    error.grounded_entities = {k:v for k,v in values.items() if k == 'title'}
+                    raise
+                quote = source  # Only original user evidence reaches temporal normalization.
+            elif call.name=='task_update_proposal' and (planning or {}).get('session_number'):
                 # Lookup dates come from original user words, never a model's
                 # inferred relative day for an independently verified ordinal.
                 quote=None
@@ -1345,7 +1529,16 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
         if quote is None:
             period = None
         else:
-            if quote.casefold() != period.casefold() and call.name != 'task_create_proposal':
+            if call.name in ('planning_query','plan_create_proposal') and quote.casefold()!=period.casefold():
+                from app.services.calendar_voice import CalendarVoiceWorkflow
+                calendar=CalendarVoiceWorkflow()
+                try:
+                    wanted=calendar._pa08_window(calendar._fold('từ '+period),'từ '+period,default_today=False)
+                    actual=calendar._pa08_window(calendar._fold('từ '+quote),'từ '+quote,default_today=False)
+                except ValueError:
+                    wanted=actual=None
+                temporal_equivalent=bool(wanted and actual and wanted[:2]==actual[:2])
+            if quote.casefold() != period.casefold() and call.name != 'task_create_proposal' and not temporal_equivalent:
                 raise ValueError('Non-contiguous temporal evidence')
             period = quote
     if call.name == 'plan_create_proposal' and values.get('session_count') is not None and 'sessions_per_week' in values:
@@ -1402,13 +1595,14 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                     value,spans=temporal_source,source_spans
             window = None
             if len(spans)==2:
+                range_text=value[spans[0][0]:spans[-1][1]]
                 try:
-                    window = flow._pa08_window(flow._fold(value),value,default_today=False)
+                    window = flow._pa08_window(flow._fold('từ '+range_text),'từ '+range_text,default_today=False)
                 except ValueError:
                     # The two date spans are still original grounded quotes.
                     # Restore only the omitted grammatical range prefix; the
                     # same resolver must verify the connector and date order.
-                    normalized = 'từ ' + value
+                    normalized = 'từ ' + range_text
                     window = flow._pa08_window(flow._fold(normalized),normalized,default_today=False)
             if len(spans)==2 and window:
                 entities.start=entities.start or Temporal(raw=value[slice(*spans[0])])
@@ -1432,7 +1626,8 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
             phrases=[m[0] for m in calendar._SAVED_RANGE.finditer(calendar._fold(source))]
             spans=calendar._calendar_temporal_spans(source,*phrases)
             try:
-                range_window=calendar._pa08_window(calendar._fold(source),source,default_today=False) if len(spans)==2 else None
+                range_text='từ '+source[spans[0][0]:spans[-1][1]] if len(spans)==2 else None
+                range_window=calendar._pa08_window(calendar._fold(range_text),range_text,default_today=False) if range_text else None
             except ValueError:
                 range_window=None
             if (range_window and (planning or {}).get('planning_type','date_range')!='deadline'
@@ -1447,9 +1642,11 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
         calendar = CalendarVoiceWorkflow()
         phrases = [match[0] for match in calendar._SAVED_RANGE.finditer(calendar._fold(period))]
         spans = calendar._calendar_temporal_spans(period, *phrases)
-        if len(spans) == 2 and calendar._pa08_window(calendar._fold(period), period, default_today=False):
+        normalized_period='từ '+period if temporal_equivalent else period
+        if len(spans) == 2 and calendar._pa08_window(calendar._fold(normalized_period), normalized_period, default_today=False):
             entities.start = Temporal(raw=period[slice(*spans[0])])
             entities.end = Temporal(raw=period[slice(*spans[-1])])
+            if call.name=='planning_query':planning['period_text']=normalized_period
     if period and entities.start is None and not (controls and call.name in ('event_create_proposal','plan_create_proposal')):
         if call.name == 'plan_update_proposal' and entities.deadline is None and entities.end is None:
             from app.services.calendar_voice import CalendarVoiceWorkflow
@@ -1531,6 +1728,17 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
         analyzed.operations[0].planning=planning
         analyzed.operations[0].entities=Entities.model_validate(analyzed.operations[0].entities.model_dump(exclude_none=True,exclude_defaults=True))
         return analyzed
+    if feature=='PA-02' and action in ('create','update') and operation.entities.start:
+        from app.services.calendar_voice import CalendarVoiceWorkflow
+        calendar=CalendarVoiceWorkflow()
+        temporal=operation.entities.start
+        clocks=[m for m in _re.finditer(calendar._CLOCK,temporal.raw,_re.I)
+                if any(c.isalpha() or c==':' for c in m[0])]
+        if len(clocks)==1:
+            match=clocks[0]
+            clock=calendar._clock_value(*match.groups(),explicit_24h=':' in match[0])
+            if clock:
+                temporal.time=f'{clock[0]:02d}:{clock[1]:02d}'
     analysis = guard(Interpretation(scope='pa', operations=[operation]), source,
                      datetime.now(ZoneInfo('Asia/Ho_Chi_Minh')), 'Asia/Ho_Chi_Minh', request.config.model)
     # Guard hydrates the full internal model. Restore sparse patch semantics

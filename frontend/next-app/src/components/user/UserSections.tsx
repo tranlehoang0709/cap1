@@ -6,6 +6,7 @@ import { ArrowUpRight, Plus, Send, ShieldCheck, Sparkles } from 'lucide-react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import chatStyles from './ChatMarkdown.module.css';
+import { ChatItinerary, readItinerary } from './ChatItinerary';
 import { api, ApiError, request } from '@/lib/client';
 import { chatReply, object, rows, type Row } from '@/lib/contracts';
 import { memoryAwareChatContent } from '@/lib/personal-assistant';
@@ -389,6 +390,7 @@ export function Chat() {
       role: 'user' | 'assistant';
       content: string;
       failed?: boolean;
+      live?: boolean;
     }[]
   >([]);
   const [textValue, setText] = useState('');
@@ -501,10 +503,10 @@ export function Chat() {
     }
   }
 
-  async function send(e?: React.FormEvent) {
+  async function send(e?: React.FormEvent, message = textValue) {
     e?.preventDefault();
-    if (busy || ready.loading || ready.error || readOnlyReason || !textValue.trim() || conversationStatus === 'ended') return;
-    const content = textValue.trim();
+    if (busy || ready.loading || ready.error || readOnlyReason || !message.trim() || conversationStatus === 'ended') return;
+    const content = message.trim();
     setBusy(true);
     setError('');
     setNotice('');
@@ -529,7 +531,7 @@ export function Chat() {
       const r = chatReply.parse(await request('/api/backend', { operation:'chat', body:payload }, chunk=>setPreview(prev=>prev+chunk)));
       requestRef.current=null;
       setPreview('');
-      setMessages((prev) => [...prev, { role: 'assistant', content: r.content }]);
+      setMessages((prev) => [...prev, { role: 'assistant', content: r.content, live: true }]);
       if (r.conversation_id) {
         setConversation(r.conversation_id);
         setConversationStatus('active');
@@ -638,12 +640,22 @@ export function Chat() {
             </div>
           </div>
         ) : (
-          messages.map((m, i) => (
+          messages.map((m, i) => {
+            const draft = m.role==='assistant' && readItinerary(m.content);
+            const latest = i===messages.length-1 && !busy && !readOnlyReason && conversationStatus!=='ended';
+            return (
             <div key={i} className={'chat-bubble ' + m.role}>
               <span>{m.role === 'user' ? 'Bạn' : 'AIVA'}</span>
-              {m.role==='assistant'?<AssistantAnswer content={m.content}/>:<p>{m.content}</p>}
+              {draft ? <ChatItinerary key={conversation+m.content} initial={draft} active={latest && !!m.live} onBusy={setBusy}/>
+                : m.role==='assistant'?<AssistantAnswer content={m.content}/>:<p>{m.content}</p>}
+              {latest && m.role==='assistant' && (!draft || !m.live) && <div className={chatStyles.saveActions}>
+                {['Lưu vào lịch','Lưu thành kế hoạch'].map(label=>
+                  <Button key={label} variant="outline" disabled={!!textValue.trim()} onClick={()=>{
+                    void send(undefined,label+' từ lịch trình ngay phía trên. Soạn bản nháp từng hoạt động để tôi chỉnh sửa và xác nhận.');
+                  }}>{label}</Button>)}
+              </div>}
             </div>
-          ))
+          )})
         )}
         {busy && preview && <div className="chat-bubble assistant"><span>AIVA</span><p>{preview}</p></div>}
         {busy && !preview && (

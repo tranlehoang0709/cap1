@@ -326,6 +326,12 @@ class LLMRunner:
                                         or ('terminal' in value[0] and type(value[0]['terminal']) is not bool)):
                                     raise LLMError(LLMErrorCode.INVALID_STREAM)
                                 executed[fingerprint] = value[0]
+                            if (executed[fingerprint].get('clarify_only') is True
+                                    and (len(calls) > 1 or request.continuation)):
+                                # Never follow an incomplete proposal with another action,
+                                # even if the model repeats the original call verbatim.
+                                executed[fingerprint] = dict(status='clarification_request',
+                                    terminal=True, mutated=False, reply=executed[fingerprint]['reply'])
                             results.append(executed[fingerprint])
                             if executed[fingerprint].get('terminal') and len(calls) > 1:
                                 if executed[fingerprint].get('status') == 'workflow_proposal':

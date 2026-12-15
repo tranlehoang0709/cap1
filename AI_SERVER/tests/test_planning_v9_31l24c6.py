@@ -8,6 +8,52 @@ from app.personal_assistant.planning_semantic import _dates
 from app.personal_assistant.schema import Temporal
 
 
+@pytest.mark.parametrize('sleep,expected',[
+    ('đi ngủ lúc 23 giờ','23:00'),
+    ('không đi ngủ lúc 23 giờ',None),
+    ('đi ngủ lúc 23 giờ hoặc đi ngủ lúc 22 giờ',None),
+])
+def test_explicit_routine_evidence_is_not_lost_when_native_omits_sleep_field(sleep,expected):
+    from app.personal_assistant.planning_semantic import PlanningSemantic,_PlanningDetails
+    from datetime import time
+    text='Lập kế hoạch học đàn trong một tuần. Tôi thức dậy lúc 6 giờ sáng và '+sleep+'.'
+    native=analysis(text,'plan_create_proposal',{'title':'học đàn'})
+    from app.personal_assistant.schema import Interpretation
+    native=Interpretation(scope='pa',operations=native.operations)
+    details=_PlanningDetails(planning_type='date_range')
+    _,schedule=PlanningSemantic.validate_proposal(native,details,text,
+        datetime(2026,12,15,12,tzinfo=ZoneInfo('Asia/Ho_Chi_Minh')),'Asia/Ho_Chi_Minh','fixture')
+    assert schedule.sleep_time==(time.fromisoformat(expected) if expected else None)
+
+
+def test_window_withdrawal_keeps_user_clause_when_native_quote_omits_verb():
+    from app.personal_assistant.planning_semantic import _window_withdrawal
+    text='Bỏ yêu cầu chỉ xếp từ 5 giờ đến 6 giờ sáng, đổi sang buổi chiều.'
+    assert _window_withdrawal('yêu cầu chỉ xếp từ 5 giờ đến 6 giờ sáng',text)==text.split(',')[0]
+
+
+@pytest.mark.parametrize('source,evidence',[
+    ('Giữ yêu cầu chỉ xếp từ 5 giờ đến 6 giờ sáng.','yêu cầu chỉ xếp từ 5 giờ đến 6 giờ sáng'),
+    ('Đổi sang buổi chiều.','Bỏ khung giờ cũ'),
+    ('Bỏ yêu cầu chỉ xếp từ 5 giờ đến 6 giờ sáng. Bỏ yêu cầu chỉ xếp từ 5 giờ đến 6 giờ sáng.',
+     'Bỏ yêu cầu chỉ xếp từ 5 giờ đến 6 giờ sáng'),
+])
+def test_window_withdrawal_rejects_missing_ambiguous_or_nonwithdrawal_evidence(source,evidence):
+    from app.personal_assistant.planning_semantic import _window_withdrawal
+    from app.personal_assistant.understanding import UnderstandingError
+    with pytest.raises(UnderstandingError):
+        _window_withdrawal(evidence,source)
+
+
+def test_time_only_required_window_inherits_exact_user_day_and_period():
+    from app.personal_assistant.planning_semantic import _window,_WindowEvidence
+    source='Trong ngày 20/12/2026, chỉ xếp từ 5 giờ đến 6 giờ sáng.'
+    item=_WindowEvidence(evidence='chỉ xếp từ 5 giờ đến 6 giờ sáng',start='5 giờ',end='6 giờ sáng')
+    result=_window(item,source,datetime(2026,12,15,12,tzinfo=ZoneInfo('Asia/Ho_Chi_Minh')),exclusion=False)
+    assert result.start.astimezone(ZoneInfo('Asia/Ho_Chi_Minh')).isoformat()=='2026-12-20T05:00:00+07:00'
+    assert result.end.astimezone(ZoneInfo('Asia/Ho_Chi_Minh')).isoformat()=='2026-12-20T06:00:00+07:00'
+
+
 @pytest.mark.parametrize('raw,start,end',[
     ('trong một tháng','2026-12-10','2027-01-09'),
     ('trong 2 tháng','2026-12-10','2027-02-09'),

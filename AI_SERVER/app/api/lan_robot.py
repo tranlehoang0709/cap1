@@ -6,6 +6,8 @@ import os
 import time
 from urllib.parse import urlsplit
 from uuid import uuid4
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
 from fastapi import APIRouter, Request, Response, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 from app.api.robot_websocket import parse_message, framing_header, validate_timestamp_order
@@ -27,6 +29,35 @@ AUDIO_PARAMS = {"format": "opus", "sample_rate": 16000, "channels": 1, "frame_du
 HELLO_TIMEOUT_SECONDS = 5
 IDLE_TIMEOUT_SECONDS = 45
 logger = get_logger("lan_robot")
+
+
+class NovaPreview(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    user_id: str = Field(pattern=r'^[1-9][0-9]{0,18}$')
+    device_id: str = Field(pattern=r'^[1-9][0-9]{0,18}$')
+    pose: Literal['wave', 'thinking', 'success']
+
+
+@router.post('/internal/robot/nova-preview', include_in_schema=False)
+async def nova_preview(request: Request, preview: NovaPreview):
+    from app.api.local_chat import authorize_backend_service
+    authorize_backend_service(request)
+    state = request.app.state
+    if state.runtime != 'local':
+        return {'status': 'unavailable'}
+    target = (preview.user_id, preview.device_id)
+    previews = getattr(state, 'nova_previews', {})
+    if target not in previews:
+        return {'status': 'offline'}
+    consumer = previews[target]
+    if consumer is None:
+        return {'status': 'unavailable'}
+    phrases = {
+        'wave': 'Xin chào bạn! Hôm nay mình có thể giúp gì cho bạn?',
+        'thinking': 'Để mình suy nghĩ một chút nhé!',
+        'success': 'Tuyệt vời quá! Chúng ta cùng bắt đầu nào!',
+    }
+    return {'status': await consumer.preview(phrases[preview.pose])}
 
 
 @router.get(NOTIFY_AUDIO_PATH, include_in_schema=False)
@@ -86,6 +117,7 @@ async def robot(ws: WebSocket):
     session_id = None
     codec = orch = None
     notify = notify_task = None
+    preview_target = None
     heartbeat_task = None
     admitting = False
     acquired = False
@@ -208,6 +240,11 @@ async def robot(ws: WebSocket):
         await ws.send_json({"type": "hello", "version": version, "transport": "websocket",
             "session_id": session_id, "features": features,
             "audio_params": AUDIO_PARAMS})
+        if execution_runtime == 'local':
+            if not hasattr(state, 'nova_previews'):
+                state.nova_previews = {}
+            preview_target = (session.key.user_id, session.key.device_id)
+            state.nova_previews[preview_target] = notify
         if notify is not None:
             notify_task = asyncio.create_task(notify.run())
         # Ping/Pong is transport liveness, not device presence. Only direct
@@ -403,6 +440,12 @@ async def robot(ws: WebSocket):
                   turn_ref=getattr(orch, "_ref", lambda: None)(), close_code=1011, exc_info=True)
         await ws.close(1011)
     finally:
+        if preview_target and state.nova_previews.get(preview_target) is notify:
+            state.nova_previews.pop(preview_target, None)
+        if notify is not None:
+            notify.conversation_started()
+            if notify.current and not notify.current[2].done():
+                notify.current[2].set_result('interrupted')
         import anyio
         try:
             with anyio.CancelScope(shield=True):

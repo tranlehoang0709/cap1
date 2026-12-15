@@ -2,7 +2,7 @@
   "authenticated": true,
   "owner": "2",
   "device": "3",
-  "session": "48357aff7bfa4ab58cb9106f500836f6",
+  "session": "c8648c3b8c454906b52170f1dd2a07d1",
   "provider": "LOCAL",
   "model": "ggml-org/gemma-4-e4b-it-GGUF:Q4_0",
   "proof_source": "current device NVS / approved read-only",

@@ -63,6 +63,127 @@ test('fixture: personal memories display separate groups and reload without writ
  await expect(habits).toContainText('Đi bộ buổi sáng');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+test('fixture: NOVA animation and busy controls on Dashboard',async({page})=>{
+ const errors:string[]=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>document.addEventListener('aiva-nova:ready',e=>{
+  window.__nova=(e as CustomEvent).detail.snapshot;
+ }));
+ await login(page,'user');
+ const sent:string[]=[];
+ let resume!:()=>void;
+ await page.route('**/api/backend',async route=>{
+  const body=route.request().postDataJSON();
+  if(body.operation!=='novaPreview')return route.continue();
+  sent.push(body.body.pose);
+  await new Promise<void>(resolve=>{resume=resolve});
+  await route.fulfill({json:{status:['busy','offline','completed'][sent.length-1]}});
+ });
+ await page.getByRole('button',{name:'Khám phá NOVA 3D'}).click();
+ const stage=page.locator('.nova-companion-stage');
+ await stage.scrollIntoViewIfNeeded();
+ await expect(stage.locator('[data-nova-status]')).toHaveAttribute('data-nova-status','ready',{timeout:10000});
+ await page.waitForFunction(()=>(window.__nova?.().frames??0)>2);
+ const buttons=stage.locator('.nova-pose-toolbar button');
+ const sample=page.evaluate(async()=>{
+  const gaps:number[]=[];
+  let frames=window.__nova!().frames;
+  const initial=frames,start=performance.now();
+  let last=start;
+  while(performance.now()-start<3500){
+   await new Promise(requestAnimationFrame);
+   const now=performance.now(), n=window.__nova!().frames;
+   if(n!==frames){gaps.push(now-last);last=now;frames=n;}
+  }
+  gaps.sort((a,b)=>a-b);
+  return {fps:(frames-initial)*1000/(performance.now()-start),p95:gaps[Math.floor(gaps.length*.95)],max:gaps.at(-1)};
+ });
+ await buttons.first().click();
+ expect(sent).toEqual([]);
+ for(const [i,status] of ['đang bận','chưa kết nối','đã phát xong'].entries()){
+  await buttons.nth(i+1).click();
+  await expect(stage.locator('button:disabled')).toHaveCount(4);
+  await expect.poll(()=>sent.length).toBe(i+1);
+  await buttons.nth(i+1).evaluate(el=>(el as HTMLButtonElement).click());
+  resume();
+  await expect(stage.getByRole('status').filter({hasText:status})).toBeVisible();
+  await expect(buttons.nth(i+1)).toBeEnabled();
+ }
+ const stats=await sample;
+ console.log('NOVA frames',JSON.stringify(stats));
+ expect(stats.fps).toBeGreaterThan(0);
+ expect(sent).toEqual(['wave','thinking','success']);
+ expect(await stage.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ expect(errors).toEqual([]);
+});
+
+test('fixture: NOVA sends only speech poses to the selected robot',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await login(page,'user');
+ const sent:unknown[]=[];
+ await page.route('**/api/backend',route=>{
+  const body=route.request().postDataJSON();
+  if(body.operation!=='novaPreview')return route.continue();
+  sent.push(body.body);
+  return route.fulfill({json:{status:'offline'}});
+ });
+ await page.getByRole('button',{name:'Khám phá NOVA 3D'}).click();
+ const toolbar=page.getByRole('group',{name:'Biểu cảm NOVA'});
+ for(const name of ['Bình thường','Chào hỏi','Suy nghĩ','Hào hứng']){
+  await toolbar.getByRole('button',{name}).click();
+  if(name!=='Bình thường')await expect(page.getByText('Robot chưa kết nối với AI Server.')).toBeVisible();
+ }
+ expect(sent).toEqual(['wave','thinking','success'].map(pose=>({pose,device_id:'1'})));
+});
+
+test('fixture: Chat itinerary requires review, confirmation and readback',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await login(page,'user');
+ await page.goto('/user/chat');
+ const writes:string[]=[];
+ page.on('request',r=>{
+  if(r.url().endsWith('/api/backend') && r.method()==='POST'){
+   const op=r.postDataJSON().operation;
+   if(['personalEventCreate','personalPlanCreate'].includes(op))writes.push(op);
+  }
+ });
+ const button=(name:string)=>page.getByRole('button',{name,exact:true});
+ const draft=async()=>{
+  await expect(page.locator('#chat-content')).toHaveCount(1);
+  await expect(button('Gửi tin nhắn')).toHaveCount(1);
+  await page.locator('#chat-content').fill('fixture itinerary');
+  await page.locator('#chat-content').press('Enter');
+  await expect(button('Kiểm tra lịch bận')).toBeVisible();
+ };
+ await expect(page.locator('#chat-content')).toHaveCount(1);
+ await page.locator('#chat-content').fill('Gợi ý lịch trình');
+ await page.locator('#chat-content').press('Enter');
+ await button('Lưu vào lịch').click();
+ await button('Hủy').click();
+ await expect(page.getByText('Đã hủy bản nháp.')).toBeVisible();
+ await draft();
+ await button('Kiểm tra lịch bận').click();
+ await expect(button('Xác nhận lưu')).toBeEnabled();
+ expect(writes).toEqual([]);
+ await button('Xác nhận lưu').click();
+ await expect(page.getByText(/Đã lưu sự kiện #\d+, #\d+/)).toBeVisible();
+ await draft();
+ await button('Kiểm tra lịch bận').click();
+ await expect(page.getByText(/Trùng với “Bảo tàng”/)).toBeVisible();
+ await expect(button('Xác nhận lưu')).toHaveCount(0);
+ await page.getByRole('combobox',{name:'Lưu vào',exact:true}).last().selectOption('plan');
+ const inputs=page.locator('fieldset:not([disabled]) input[type=datetime-local]');
+ for(const [i,time] of ['09:00','10:00','10:30','11:30'].entries())
+  await inputs.nth(i).fill('2030-05-02T'+time);
+ await button('Kiểm tra lịch bận').click();
+ await button('Chỉnh sửa').click();
+ await expect(button('Xác nhận lưu')).toHaveCount(0);
+ await button('Kiểm tra lịch bận').click();
+ await button('Xác nhận lưu').click();
+ await expect(page.getByText(/Đã lưu kế hoạch #\d+/)).toBeVisible();
+ expect(writes).toEqual(['personalEventCreate','personalEventCreate','personalPlanCreate']);
+});
+
 test('fixture: Chat scrolls the page and fills the workspace',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});
  await login(page,'user');

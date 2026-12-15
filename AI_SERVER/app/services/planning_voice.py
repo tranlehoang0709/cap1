@@ -211,6 +211,8 @@ class PlanningVoiceFlow:
             return f"Kế hoạch {plan['title']}: {plan.get('completed_sessions',0)}/{plan.get('total_sessions',0)} buổi hoàn thành, tiến độ {plan.get('progress_percent',0)}%, hạn {plan.get('end_date') or 'chưa đặt'}."
         if operation.action=='create':
             details=_PlanningDetails.model_validate(operation.planning or {'planning_type':'date_range'})
+            if details.clear_window_evidence and not current:
+                raise ValueError('No existing required window to withdraw')
             incoming,schedule=PlanningSemantic.validate_proposal(
                 Interpretation(scope='pa',operations=[operation.model_copy(deep=True)]),details,
                 operation.source_text,self.clock(),analysis.timezone,analysis.model)
@@ -227,6 +229,11 @@ class PlanningVoiceFlow:
                     if {'required_period':'required_period','wake_time':'wake_evidence','sleep_time':'sleep_evidence',
                         'required_window':'required_window','forbidden':'excluded','activities':'activities',
                         'consider_conflicts':'conflict_evidence'}[k] in patch})
+                if details.clear_window_evidence:
+                    if current.schedule.required_window is None:
+                        raise ValueError('No existing required window to withdraw')
+                    schedule=replace(schedule,required_window=None,required_period=None)
+                    operation.constraints=[c for c in operation.constraints if c!='unresolved_user_constraints']
             updated=await self.engine.propose(incoming,schedule,request_context=context,
                 expected_revision=current.revision if current else None)
             return format_draft(updated,max_slots=0)

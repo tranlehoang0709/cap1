@@ -45,6 +45,7 @@ class _PlanningDetails(StrictModel):
     sleep_evidence: str | None = Field(default=None, max_length=100)
     required_period: Period | None = None
     required_period_evidence: str | None = Field(default=None, max_length=150)
+    clear_window_evidence: str | None = Field(default=None, max_length=300)
     excluded: list[_WindowEvidence] = Field(default_factory=list, max_length=20)
     required_window: _WindowEvidence | None = None
     activities: list[_ActivityEvidence] = Field(default_factory=list, max_length=20)
@@ -72,6 +73,8 @@ class _PlanPatch(StrictModel):
     excluded_weekdays: str | None = None
     wake_evidence: str | None = None
     sleep_evidence: str | None = None
+    clear_window_evidence: str | None = Field(default=None,max_length=300)
+    preferred_period: Period | None = None
 
 
 _WEEKDAY = r'\b(thứ\s+(hai|ba|tư|năm|sáu|bảy)|chủ nhật)\b'
@@ -225,15 +228,40 @@ def _dates(temporal, reference, *, is_end=False):
     return Temporal(raw=temporal.raw, date=result, time=temporal.time)
 
 
+def _window_withdrawal(evidence, source):
+    if not isinstance(evidence,str) or source.count(evidence)!=1:
+        raise UnderstandingError('ungrounded_window_withdrawal')
+    at=source.index(evidence)
+    left=max((source.rfind(mark,0,at) for mark in (',',';','.','\n')),default=-1)+1
+    right=min((p for mark in (',',';','.','\n')
+               if (p:=source.find(mark,at+len(evidence)))>=0),default=len(source))
+    clause=source[left:right].strip()
+    if (not re.search(r'\b(?:bỏ|hủy|không còn)\b',clause,re.I)
+        or not re.search(r'\b(?:khung giờ|giới hạn|yêu cầu)\b.*\b(?:giờ|xếp)\b',clause,re.I)):
+        raise UnderstandingError('ungrounded_window_withdrawal')
+    return clause
+
+
 def _window(item, source, now, *, exclusion):
     relation = r'\b(không|tránh|trừ)\b' if exclusion else r'\b(chỉ|bắt buộc|phải)\b'
     if (item.evidence not in source or item.start not in item.evidence or item.end not in item.evidence
             or not re.search(relation, item.evidence.casefold())):
         raise UnderstandingError('ungrounded_planning_window')
     boundaries = []
-    for raw in (item.start, item.end):
+    from app.services.calendar_voice import CalendarVoiceWorkflow
+    matched=[re.fullmatch(CalendarVoiceWorkflow._CLOCK, raw.strip(), re.I) for raw in (item.start,item.end)]
+    resolved=None
+    if all(matched):
+        resolved=CalendarVoiceWorkflow()._clock_range(*matched[0].groups(),*matched[1].groups())
+        if not all(resolved):
+            raise UnderstandingError('window_requires_unambiguous_clock')
+    for index, raw in enumerate((item.start, item.end)):
         temporal = _dates(Temporal(raw=raw), now)
-        clock = _clock(raw)
+        clock = time(*resolved[index]) if resolved else _clock(raw)
+        if not temporal.date and clock is not None:
+            # A time-only window may inherit one unambiguous date from the
+            # same user request. Multiple absolute dates remain an error.
+            temporal = _dates(Temporal(raw=source), now)
         if not temporal.date or clock is None:
             raise UnderstandingError('window_requires_explicit_date_and_time')
         boundaries.append(datetime.combine(date.fromisoformat(temporal.date), clock, now.tzinfo))
@@ -363,6 +391,16 @@ Không chuyển khung giờ bắt buộc sang preferred_period. Không tính gi�
             value = getattr(entities, field)
             if value:
                 setattr(entities, field, _dates(value, now, is_end=field == 'end'))
+        one_day=re.search(r'\btrong ngày\s+\d{1,2}/\d{1,2}/\d{4}\b',operation.source_text,re.I)
+        if one_day and entities.end is None:
+            boundary=_dates(Temporal(raw=one_day[0]),now)
+            if boundary.date:
+                entities.start=entities.start or boundary
+                entities.end=boundary.model_copy()
+        if one_day and deadline is None and entities.deadline is not None:
+            boundary=_dates(Temporal(raw=one_day[0]),now)
+            if entities.deadline.date==boundary.date and entities.deadline.time is None:
+                entities.deadline=None
         # A model-only flag has no evidence. Preserve clarification for utterances
         # that actually contain a restriction not represented by the contract.
         unresolved = details.unresolved_constraints and _LIMIT.search(
@@ -370,7 +408,33 @@ Không chuyển khung giờ bắt buộc sang preferred_period. Không tính gi�
         if unresolved or (not details.required_window and
                 any(value and value.time for value in (entities.start, entities.end))):
             operation.constraints.append('unresolved_user_constraints')
+        clearing=details.clear_window_evidence
+        if clearing:
+            _window_withdrawal(clearing,operation.source_text)
+        if not details.required_window and not clearing:
+            # A named period cannot stand in for a mandatory exact clock range.
+            from app.services.calendar_voice import CalendarVoiceWorkflow
+            for clause in re.split(r'[.;\n]',operation.source_text):
+                if re.search(r'\b(?:chỉ|bắt buộc|phải)\b',clause,re.I):
+                    tokens=[m for m in re.finditer(CalendarVoiceWorkflow._CLOCK,clause,re.I)
+                            if _clock(m[0]) is not None]
+                    if len(tokens)>=2 and re.search(r'\b(?:giờ|h|g)\b|:',clause,re.I):
+                        if 'unresolved_user_constraints' not in operation.constraints:
+                            operation.constraints.append('unresolved_user_constraints')
         clocks = []
+        # Recover explicit routine facts from user evidence when the Native
+        # call omitted a field. Use the existing clock resolver; alternatives,
+        # negations and questions remain unresolved.
+        for field,routine in (('wake_evidence',r'thức dậy|ngủ dậy'),('sleep_evidence',r'đi ngủ')):
+            if getattr(details,field):continue
+            matches=list(re.finditer(rf'\b(?:{routine})\s+(?:lúc\s+)?{_CLOCK.pattern}',operation.source_text,re.I))
+            if len(matches)!=1:continue
+            match=matches[0]
+            left=max(operation.source_text.rfind(mark,0,match.start()) for mark in ('.',',',';','\n'))+1
+            right=min((p for mark in ('.',',',';','\n') if (p:=operation.source_text.find(mark,match.end()))>=0),default=len(operation.source_text))
+            clause=operation.source_text[left:right]
+            if re.search(r'\b(?:không|chưa|đừng|nếu|hoặc|có lẽ)\b|[?"“”]',clause,re.I):continue
+            if _clock(match[0]) is not None:setattr(details,field,match[0])
         for evidence, verb in ((details.wake_evidence, r'thức|dậy'),
                                (details.sleep_evidence, r'ngủ')):
             if evidence and (evidence not in operation.source_text
@@ -483,6 +547,8 @@ earliest_time chứa nguyên văn điều kiện chỉ rảnh sau một giờ nh
 excluded_weekdays chứa nguyên văn cả điều kiện loại trừ và tên thứ, gồm từ như “đừng” hoặc “tránh”.
 Nếu người dùng bổ sung giờ thức dậy hoặc giờ đi ngủ, đặt cụm giờ kèm hành động
 vào wake_evidence hoặc sleep_evidence. Có thể bổ sung cả hai trong một lượt.
+Nếu người dùng bỏ khung giờ bắt buộc cũ, trích nguyên câu vào clear_window_evidence.
+Nếu đổi sang một buổi, preferred_period là MORNING/NOON/AFTERNOON/EVENING, không suy diễn giờ cụ thể.
 Với câu có cả thời lượng mỗi buổi và giờ rảnh, xuất đồng thời duration_minutes và earliest_time,
 trong đó earliest_time trích cả từ “sau” hoặc “từ” và giờ tương ứng.
 Nếu chưa rõ, trả object rỗng. Bỏ các trường không được nhắc tới. Không tính lịch.
@@ -500,7 +566,7 @@ Nếu chưa rõ, trả object rỗng. Bỏ các trường không được nhắc
         if not data or (patch.deadline and patch.deadline_shift):
             raise UnderstandingError('planning_revision_requires_clarification')
         for name, value in data.items():
-            if isinstance(value, str):
+            if isinstance(value, str) and name!='preferred_period':
                 spelling = _quoted(value, transcript)
                 if spelling is None:
                     raise UnderstandingError('ungrounded_planning_revision')
@@ -530,6 +596,15 @@ Nếu chưa rõ, trả object rỗng. Bỏ các trường không được nhắc
             moved = date.fromisoformat(old.date) + timedelta(days=delta)
             changes['deadline'] = Temporal(raw=patch.deadline_shift, date=moved.isoformat(), time=old.time)
         restrictions = {}
+        if patch.preferred_period:
+            if _PERIOD_WORDS[patch.preferred_period] not in transcript.casefold():
+                raise UnderstandingError('ungrounded_preferred_period')
+            changes['preferred_period']=patch.preferred_period
+        if patch.clear_window_evidence:
+            _window_withdrawal(patch.clear_window_evidence,transcript)
+            if schedule.required_window is None:
+                raise UnderstandingError('ungrounded_window_withdrawal')
+            restrictions.update(required_window=None,required_period=None)
         for field, evidence, verb in (('wake_time', patch.wake_evidence, r'thức|dậy'),
                                       ('sleep_time', patch.sleep_evidence, r'ngủ')):
             if evidence:
@@ -553,7 +628,10 @@ Nếu chưa rõ, trả object rỗng. Bỏ các trường không được nhắc
             restrictions['excluded_weekdays'] = schedule.excluded_weekdays | days
         if schedule.activities and any(name in changes for name in ('session_count', 'sessions_per_week')):
             raise UnderstandingError('changing_named_activities_requires_clarification')
-        amended = operation.model_copy(update={'entities': operation.entities.model_copy(update=changes)})
+        amended = operation.model_copy(update={'entities': operation.entities.model_copy(update=changes),
+            'source_text':operation.source_text+'\n'+transcript})
+        if patch.clear_window_evidence:
+            amended.constraints=[c for c in amended.constraints if c!='unresolved_user_constraints']
         return analysis.model_copy(update={
             'raw_input': analysis.raw_input + '\n' + transcript, 'operations': [amended],
             'reference_time': now,

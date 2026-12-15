@@ -2006,7 +2006,7 @@ class CalendarVoiceWorkflow:
             return None
         text = normalize_utterance(transcript).strip(' .!?')
         session = re.fullmatch(
-            r'(?:hãy |hay )?(?:hủy|huy|huỷ) (?:buổi|buoi) (?:thứ |thu )?(\d{1,3}) (?:của |cua )?(?:kế hoạch|ke hoach) (.+)', text, re.I)
+            r'(?:hãy |hay )?(?:hủy|huy|huỷ) (?:riêng |rieng )?(?:buổi|buoi) (?:thứ |thu )?(\d{1,3}) (?:của |cua )?(?:kế hoạch|ke hoach) (.+)', text, re.I)
         remaining = re.fullmatch(
             r'(?:hãy |hay )?(?:hủy|huy|huỷ) (?:toàn bộ |toan bo )?(?:phần còn lại|phan con lai) (?:của |cua )?(?:kế hoạch|ke hoach) (.+)', text, re.I)
         if not session and not remaining:
@@ -3620,7 +3620,8 @@ class CalendarVoiceWorkflow:
                 r'\b(?:v[a\u00e0]o\s+)?th[u\u1ee9]\s+(?:hai|ba|t[u\u01b0]|n[a\u0103]m|s[a\u00e1]u|b[a\u1ea3]y|[2-7])'
                 r'(?:(?:\s*[,;]\s*|\s+v[a\u00e0]\s+)(?:th[u\u1ee9]\s+)?(?:hai|ba|t[u\u01b0]|n[a\u0103]m|s[a\u00e1]u|b[a\u1ea3]y|[2-7]))*',
                 recurrence_source, re.I)
-            if weekdays and (repeat or not re.search(r'\b(?:lich|su kien)\b', self._fold(utterance))):
+            if weekdays and (repeat or (not re.search(r'\b(?:lich|su kien)\b', self._fold(utterance))
+                                        and re.search(r',|\s+và\s+',weekdays[0],re.I))):
                 modes = {'hai':'MO','2':'MO','ba':'TU','3':'TU','tu':'WE','4':'WE','nam':'TH','5':'TH','sau':'FR','6':'FR','bay':'SA','7':'SA'}
                 recurrence['repeat_weekdays'] = tuple(dict.fromkeys(
                     modes[word] for word in re.findall(r'\b(?:hai|ba|tu|nam|sau|bay|[2-7])\b', self._fold(weekdays[0]))
@@ -3664,18 +3665,33 @@ class CalendarVoiceWorkflow:
         day_pattern = (rf'\b(?:(?:{day_connector})\s+)?(?:ngày|ngay)\s+(\d{{1,2}})(?:\s+(?:tháng|thang)\s+|[/.-])'
                        r'(\d{1,2})(?:(?:\s+(?:năm|nam)\s+|[/.-])(\d{4}))?\b')
         explicit = re.search(day_pattern, text, re.I)
+        from app.personal_assistant.understanding import absolute_date,UnderstandingError
+        try:
+            literal_day=absolute_date(text)
+        except UnderstandingError:
+            return parsed({'invalid':True},'ambiguous_or_invalid_date')
         relative_matches = list(re.finditer(
             rf'\b(?:(?:{day_connector})\s+(?:(?:sáng|sang|trưa|trua|chiều|chieu|tối|toi)\s+)?'
             r'|^\s*(?:sáng|sang|trưa|trua|chiều|chieu|tối|toi)\s+)?'
             r'(?:(?:(?:ngày|ngay)\s+)?(?:hôm nay|hom nay)|ngày kia|ngay kia|(?:(?:ngày|ngay)\s+)?mai)\b',
             text, re.I))
         base = self._local_now()
+        weekday_date = None
+        if not explicit and not relative_matches and not recurrence.get('repeat_frequency'):
+            from app.personal_assistant.planning_semantic import _WEEKDAY, _dates
+            from app.personal_assistant.schema import Temporal
+            if len(list(re.finditer(_WEEKDAY,text,re.I)))==1:
+                weekday_date=_dates(Temporal(raw=text),base).date
+                if weekday_date:
+                    base=datetime.fromisoformat(weekday_date).replace(tzinfo=base.tzinfo)
         if explicit:
             try:
                 base = base.replace(year=int(explicit[3] or base.year),
                                     month=int(explicit[2]), day=int(explicit[1]))
             except ValueError:
                 return parsed({'invalid': True}, 'invalid_date')
+        elif literal_day:
+            base=datetime.fromisoformat(literal_day).replace(tzinfo=base.tzinfo)
         else:
             offset_days = self._relative_day_offset(text)
             if offset_days:
@@ -3686,7 +3702,7 @@ class CalendarVoiceWorkflow:
                 if target_days:
                     delta = min((d - base.weekday()) % 7 or 7 for d in target_days)
                     base += timedelta(days=delta)
-        has_date = bool(explicit or relative_matches or (recurrence.get('repeat_weekdays') and recurrence.get('repeat_frequency') == 'WEEKLY'))
+        has_date = bool(explicit or literal_day or relative_matches or weekday_date or (recurrence.get('repeat_weekdays') and recurrence.get('repeat_frequency') == 'WEEKLY'))
         if recurrence.get('repeat_count') and not recurrence.get('repeat_until') and has_date:
             per_week = max(1, len(recurrence.get('repeat_weekdays') or ())) if recurrence.get('repeat_frequency') == 'WEEKLY' else 1
             if recurrence.get('repeat_frequency') == 'WEEKLY':
@@ -3695,14 +3711,26 @@ class CalendarVoiceWorkflow:
             else:
                 recurrence['repeat_until'] = (base + timedelta(days=recurrence['repeat_count'] - 1)).date().isoformat()
 
-        clock_prefix = r'(?:vào|vao)\s+(?:lúc|luc)|từ|tu|lúc|luc|vào|vao'
-        clocks = list(re.finditer(rf'\b{self._CLOCK}', text, re.I))
+        clock_prefix = r'(?:vào|vao)\s+(?:lúc|luc)|từ|tu|lúc|luc|vào|vao|chọn|chon'
+        # Keep source offsets intact when projecting spoken hours for the clock parser.
+        from app.personal_assistant.planning_semantic import _NUMBERS
+        hours = {**_NUMBERS, 'mười một': 11, 'mười hai': 12}
+        def project_hour(match):
+            word = match[0].casefold()
+            return str(hours[word]).ljust(len(word))
+        clock_text = re.sub(r'(?<!mười )(?<!mươi )\b(?:' + '|'.join(hours) + r')(?=[ \t]+giờ\b)',
+                            project_hour, text, flags=re.I)
+        clock_text = re.sub(r'(?<=\d)g\b', 'h', clock_text, flags=re.I)
+        clocks = list(re.finditer(rf'\b{self._CLOCK}', clock_text, re.I))
         # Scan whole clock tokens once. An invalid endpoint remains one token,
         # so the range search cannot restart at its minute or period.
         endpoints = next(((left, right) for left, right in zip(clocks, clocks[1:])
                           if re.fullmatch(r'[ \t,]*(?:đến|den|tới|toi)[ \t,]+',
                                           text[left.end():right.start()], re.I)), None)
-        duration = re.search(r'\b(?:(?:k[e\u00e9]o\s+d[a\u00e0]i|trong)\s+)?(\d+|m[o\u1ed9]t|hai|ba)\s*(tiếng|tieng|ph[u\u00fa]t|ngày|ngay)\b', text, re.I)
+        qualified_day = re.match(r'^\s*(sáng|trưa|chiều|tối|đêm)\s+(?:mai|ngày|thứ)\b',text,re.I)
+        duration = re.search(r'(?<![\d:/.-])\b(?:(?:k[e\u00e9]o\s+d[a\u00e0]i|trong)\s+)?(\d+|m[o\u1ed9]t|hai|ba)\s*(tiếng|tieng|ph[u\u00fa]t|ngày|ngay)\b', text, re.I)
+        if not duration:
+            duration=re.search(r'\b(\d+|một|mot|hai|ba)\s+(giờ|gio)\s+sau\s+(?:kết thúc|ket thuc|xong)\b',text,re.I)
         if duration and self._fold(duration[2]) == 'ngay':
             if recurrence.get('repeat_frequency') != 'DAILY' or not has_date or not 1 <= int(duration[1]) <= 366:
                 if not recurrence.get('repeat_frequency') and has_date and 1 <= int(duration[1]) <= 366:
@@ -3726,6 +3754,10 @@ class CalendarVoiceWorkflow:
             temporal_clock = (prefix.start() if prefix else left.start(), right.end())
             h1, m1, p1 = left.groups()
             h2, m2, p2 = right.groups()
+            prefix_period=re.search(r'\b(?:buổi\s+)?(sáng|trưa|chiều|tối|đêm)\s+(?:từ|tu)\s+$',
+                                    text[:left.start()],re.I)
+            if not p1 and not p2 and (prefix_period or qualified_day):
+                p1=p2=(prefix_period or qualified_day)[1]
             if recurrence_period and not p1 and not p2:
                 p1 = p2 = recurrence_period
             start_clock, end_clock = self._clock_range(h1, m1, p1, h2, m2, p2)
@@ -3737,12 +3769,31 @@ class CalendarVoiceWorkflow:
                 return parsed({'unclear_time': True}, 'unclear_time')
         else:
             end_only = re.search(
-                rf'\b(?:kết thúc(?: lúc)?|ket thuc(?: luc)?|đến|den|tới|toi)\s+{self._CLOCK}', text, re.I)
-            interval = None if end_only else re.search(rf'\b(?:{clock_prefix})\s+{self._CLOCK}', text, re.I)
+                rf'\b(?:kết thúc(?: lúc| vào)?|ket thuc(?: luc| vao)?|xong(?: lúc)?|xong(?: luc)?|đến|den|tới|toi)\s+{self._CLOCK}', clock_text, re.I)
+            interval = re.search(rf'\b(?:bắt đầu(?: lúc| thành| là| từ)?|bat dau(?: luc| thanh| la| tu)?|{clock_prefix})\s+{self._CLOCK}', clock_text, re.I)
+            if interval and end_only and interval.start() >= end_only.start():
+                interval = None
+            if not interval and not end_only:
+                bare = re.search(rf'^[ \t]*{self._CLOCK}(?:[ \t]+(?:nhé|nhe|nha|ạ|a))?[.!]?[ \t]*$',
+                                 clock_text, re.I | re.M)
+                interval = bare
+                if not interval and has_date:
+                    candidates=[m for m in clocks if any(c.isalpha() or c==':' for c in m[0])
+                        and not (duration and duration.start()<=m.start()<duration.end())]
+                    if len(candidates)==1:interval=candidates[0]
+            if not end_only:
+                finished = re.search(rf'\b{self._CLOCK}[ \t]+(?:(?:thì|thi)[ \t]+)?(?:xong|kết thúc|ket thuc)\b',
+                                     clock_text, re.I | re.M)
+                if finished:
+                    end_only = finished
+                    if interval is not None and interval.start() >= finished.start():
+                        interval = None
             if not interval and not end_only and not partial:
                 return parsed(None, 'clock_not_found')
-            start_clock = self._clock_value(*interval.groups()) if interval else None
-            end_clock = self._clock_value(*end_only.groups()) if end_only else None
+            start_clock = self._clock_value(*interval.groups(), explicit_24h=':' in interval[0]) if interval else None
+            if interval and start_clock is None and qualified_day and not interval.groups()[2]:
+                start_clock=self._clock_value(interval.groups()[0],interval.groups()[1],qualified_day[1])
+            end_clock = self._clock_value(*end_only.groups(), explicit_24h=':' in end_only[0]) if end_only else None
             temporal_clock = (interval or end_only).span() if interval or end_only else None
 
         start_date = end_date = base.date()

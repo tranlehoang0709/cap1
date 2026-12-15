@@ -29,6 +29,20 @@ async def fixture():
     await flow.handle('Tạo lịch đọc sách ngày 07/12/2026 từ 13:00 đến 14:00',ctx,adapter,AudioContext(deadline=None))
     return flow,session,ctx,adapter
 
+
+def test_bound_conflict_question_reaches_native_pending_without_independent_calendar_search():
+    async def run():
+        flow,session,ctx,adapter=await fixture()
+        before=flow.pending_confirmation_context(ctx)
+        ac=AudioContext(deadline=None)
+        reply=await handle_local_voice_transcript(session,'Tôi bị trùng với sự kiện nào, lúc mấy giờ?',ac,
+            adapter,flow,'ws',native_mode=True,native_required=True)
+        assert reply is None
+        assert ac.native_pending_snapshot['domain']=='calendar'
+        assert flow.pending_confirmation_context(ctx)==before
+        assert adapter.calls==['event.check_conflict']
+    asyncio.run(run())
+
 def test_natural_confirmation_is_admitted_to_required_not_structured_fallback():
     async def run():
         flow,session,ctx,adapter=await fixture()
@@ -74,6 +88,33 @@ def test_changed_revision_cannot_apply_old_native_decision():
         assert result[0]['mutated'] is False
         assert adapter.calls==['event.check_conflict']
     asyncio.run(run())
+
+@pytest.mark.parametrize('period,accepted',[('07/12/2026',True),('08/12/2026',False),
+    ('ngày 7 tháng 12 năm 2026',True),('ngày 8 tháng 12 năm 2026',False),
+    ('07/12/2026 và ngày 8 tháng 12 năm 2026',False)])
+def test_time_edit_can_repeat_only_the_bound_calendar_date(period,accepted):
+    async def run():
+        flow,session,ctx,adapter=await fixture()
+        audio=AudioContext(deadline=None)
+        text='Đổi sang từ 9 giờ đến 10 giờ sáng cùng ngày.'
+        await handle_local_voice_transcript(session,text,audio,adapter,flow,'ws',native_mode=True,native_required=True)
+        before=flow.pending_confirmation_context(ctx)
+        tools=native_tool_definitions({'event.create'},proposals=True,controls=True,pending=audio.native_pending_snapshot)
+        req=LLMRequest(session.key,'edit',text,'System',(),LLMSettings(),tools=tools,tool_choice='required')
+        call=NativeToolCall('edit','pending_response',json.dumps(
+            {'kind':'correct','evidence':text,'period_text':period,'title':'đọc sách'}))
+        result=await handle_native_tool_calls(req,(call,),audio,session=session,schedule=adapter,
+            calendar_workflow=flow,voice_session_id='ws',allowed_tools={'event.create'},proposals=True,controls=True)
+        after=flow.pending_confirmation_context(ctx)
+        if accepted:
+            assert after['fields']['starts_at']=='2026-12-07T09:00:00+07:00'
+            assert after['fields']['ends_at']=='2026-12-07T10:00:00+07:00'
+            assert after['revision']!=before['revision']
+        else:
+            assert after==before and result[0]['status']=='validation_error'
+        assert not result[0]['mutated']
+    asyncio.run(run())
+
 
 def test_edit_requires_new_revision_and_duplicate_decisions_are_rejected():
     async def run():
@@ -154,6 +195,34 @@ def test_clear_collection_supplement_keeps_existing_direct_path():
         assert flow.pending_confirmation_context(ctx)['fields']['starts_at'].startswith('2026-12-07T16:00')
         assert audio.native_pending_snapshot is None
     asyncio.run(run())
+
+@pytest.mark.parametrize('start,end', [
+    ('Từ 7 giờ sáng.', 'Đến 8 giờ sáng.'),
+    ('Bắt đầu lúc 07:00.', 'Kết thúc lúc 08:00.'),
+    ('Bảy giờ sáng nhé.', 'Tám giờ sáng thì xong.'),
+    ('Lúc 7 giờ sáng.', 'Một tiếng nhé.'),
+    ('Bắt đầu 7 giờ sáng.', 'Một giờ sau kết thúc.'),
+    ('Bắt đầu từ 7 giờ sáng.', 'Cho kéo dài 60 phút.'),
+    ('Từ 7g sáng.', 'Đến 8g sáng.'),
+    ('Bắt đầu 7 giờ sáng.', 'Kết thúc 8 giờ sáng.'),
+])
+def test_end_only_collection_supplement_keeps_start_and_requires_confirmation(start,end):
+    async def run():
+        flow,session,ctx,adapter=await fixture()
+        flow._drafts.clear()
+        await flow.handle('Tạo lịch đọc sách ngày 07/12/2026',ctx,adapter,AudioContext(deadline=None))
+        for text in (start,end):
+            reply=await handle_local_voice_transcript(session,text,AudioContext(deadline=None),
+                adapter,flow,'ws',native_mode=True,native_required=True)
+            assert reply is not None
+        pending=flow.pending_confirmation_context(ctx)
+        assert pending is not None, (reply,flow._drafts)
+        assert pending['fields']['starts_at']=='2026-12-07T07:00:00+07:00'
+        assert pending['fields']['ends_at']=='2026-12-07T08:00:00+07:00'
+        assert adapter.calls.count('event.check_conflict')==2
+        assert adapter.prepared==2
+    asyncio.run(run())
+
 
 def test_temporal_supplement_cannot_become_an_unverified_event_title():
     async def run():

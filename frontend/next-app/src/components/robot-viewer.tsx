@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { api } from '@/lib/client';
 import dynamic from 'next/dynamic';
 import { Box, Sparkles, Hand, Brain, Smile } from 'lucide-react';
 import { Button } from './ui/button';
@@ -17,13 +18,36 @@ const InteractiveNovaCanvas = dynamic(() => import('./robot/NovaCanvas'), {
   ),
 });
 
-function NovaCompanionStage() {
+type ViewerProps = { devices?: {id:string; name:string}[] };
+function NovaCompanionStage({devices}: ViewerProps) {
+  const [selected,setSelected]=useState('');
+  const [sending,setSending]=useState(false);
+  const [status,setStatus]=useState('');
+  const target=devices?.length===1 ? devices[0] : devices?.find(d=>d.id===selected);
   const nova = useNovaInteractions();
   const [pose, setPose] = useState<'idle' | 'wave' | 'thinking' | 'success'>('idle');
 
-  function triggerPose(next: 'idle' | 'wave' | 'thinking' | 'success') {
+  async function triggerPose(next: 'idle' | 'wave' | 'thinking' | 'success') {
+    if (sending) return;
     setPose(next);
     nova.send({ type: 'preview', mode: next === 'wave' ? 'greeting' : next });
+    setStatus('');
+    if (!target || next==='idle') return;
+    setSending(true);
+    const feedback:Record<string,string>={
+      completed:'Thiết bị xác nhận đã phát xong.',
+      busy:'Robot đang bận. Vui lòng thử lại sau.',
+      offline:'Robot chưa kết nối với AI Server.',
+      unavailable:'Phát giọng nói chưa sẵn sàng.',
+      interrupted:'Đã ngắt phát âm thanh.',
+      failed:'Robot không phát được âm thanh.',
+    };
+    try {
+      const result=await api<{status:string}>('novaPreview',{body:{device_id:target.id,pose:next}});
+      setStatus(feedback[result.status] ?? 'Chưa nhận được xác nhận phát âm thanh.');
+    } catch {
+      setStatus('Không xác minh được kết quả. Kiểm tra kết nối và quyền điều khiển.');
+    } finally { setSending(false); }
   }
 
   return (
@@ -31,11 +55,17 @@ function NovaCompanionStage() {
       <div className="nova-companion-canvas">
         <InteractiveNovaCanvas enableBeastMode={false} compact />
       </div>
+      {devices && devices.length>1 && <select aria-label="Robot phát giọng nói" disabled={sending}
+        value={target?.id ?? ''} onChange={e=>{setSelected(e.target.value);setStatus('');}}>
+        <option value="">Chọn robot phát giọng nói</option>
+        {devices.map(d=><option key={d.id} value={d.id}>{d.name} · #{d.id}</option>)}
+      </select>}
       <div className="nova-pose-toolbar" role="group" aria-label="Biểu cảm NOVA">
         <button
           type="button"
           className={pose === 'idle' ? 'active' : ''}
           onClick={() => triggerPose('idle')}
+          disabled={sending}
         >
           <Sparkles size={13} />
           <span>Bình thường</span>
@@ -44,6 +74,7 @@ function NovaCompanionStage() {
           type="button"
           className={pose === 'wave' ? 'active' : ''}
           onClick={() => triggerPose('wave')}
+          disabled={sending}
         >
           <Hand size={13} />
           <span>Chào hỏi</span>
@@ -52,6 +83,7 @@ function NovaCompanionStage() {
           type="button"
           className={pose === 'thinking' ? 'active' : ''}
           onClick={() => triggerPose('thinking')}
+          disabled={sending}
         >
           <Brain size={13} />
           <span>Suy nghĩ</span>
@@ -60,22 +92,26 @@ function NovaCompanionStage() {
           type="button"
           className={pose === 'success' ? 'active' : ''}
           onClick={() => triggerPose('success')}
+          disabled={sending}
         >
           <Smile size={13} />
           <span>Hào hứng</span>
         </button>
       </div>
+      {devices && <p className="fine" role="status">{sending ? 'Đang chờ robot phát âm thanh…' :
+        status || (target ? `Chào hỏi, Suy nghĩ và Hào hứng sẽ phát giọng nói trên ${target.name}.` :
+          'Chỉ xem biểu cảm 3D khi chưa chọn robot.')}</p>}
     </div>
   );
 }
 
-export function RobotViewer() {
+export function RobotViewer({devices}:ViewerProps) {
   const [show, setShow] = useState(false);
   return (
     <div className="robot-viewer">
       {show ? (
         <NovaInteractionProvider>
-          <NovaCompanionStage />
+          <NovaCompanionStage devices={devices} />
         </NovaInteractionProvider>
       ) : (
         <div className="robot-poster">

@@ -444,6 +444,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 transcript, context, schedule, audio_context, preserve_pending=True))
         reminder_timing_query = calendar_workflow.reminders.timing_query_target(normalized)
         if (confirmation == ConfirmationKind.OTHER and not compound and not reminder_timing_query
+                and not (native_required and calendar_pending)
                 and calendar_intent == 'query' and may_be_personal_memory_query(transcript)):
             reply = await calendar_workflow.query(
                 transcript, context, schedule, audio_context, preserve_pending=True)
@@ -1260,11 +1261,26 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 # Preserve the proven temporal supplement path, without letting
                 # a domain parser rewrite a draft before semantic cancellation.
                 parsed = calendar_workflow._parse(transcript, partial=True)
-                if (calendar_workflow.has_collection_recovery_evidence(transcript)
-                        and not parsed.get('title') and not parsed.get('invalid')
-                        and not parsed.get('negated') and parsed.get('starts_at')):
+                supplement_text = transcript
+                collection = calendar_workflow.collection_recovery_context(context)
+                duration_match=re.fullmatch(
+                    r'\s*(?:(?:trong|(?:cho\s+)?kéo\s+dài)\s+)?((?:\d+|một|hai|ba)\s+(?:tiếng|phút|giờ\s+sau\s+(?:kết thúc|xong)))'
+                    r'(?:\s+(?:nhé|nha|ạ))?[.!]?\s*',transcript,re.I)
+                if (collection and collection.get('fields', {}).get('starts_at')
+                        and not parsed.get('starts_at') and not parsed.get('ends_at')
+                        and duration_match):
+                    from datetime import datetime
+                    start = datetime.fromisoformat(collection['fields']['starts_at'])
+                    projected=f'từ {start:%H:%M} ' + duration_match[1]
+                    duration = calendar_workflow._parse(projected, partial=True)
+                    if duration.get('starts_at') and duration.get('ends_at') and not duration.get('invalid'):
+                        parsed = duration
+                        supplement_text = projected
+                if (not parsed.get('title') and not parsed.get('invalid')
+                        and not parsed.get('negated')
+                        and (parsed.get('starts_at') or parsed.get('ends_at'))):
                     before = calendar_workflow.stop_snapshot(context, 'calendar')
-                    direct = await calendar_workflow.handle(transcript, context, schedule, audio_context)
+                    direct = await calendar_workflow.handle(supplement_text, context, schedule, audio_context)
                     if calendar_workflow.stop_snapshot(context, 'calendar') != before:
                         return await handled('calendar_workflow', direct)
             if snapshot['state'] not in ('EXECUTING','CONFIRMED','RECONCILING','READY_FOR_EXECUTION'):
@@ -1360,6 +1376,16 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                             if planning_flow.engine.current.conflicting_sessions and not _task_ordinal(transcript):
                                 return format_draft(planning_flow.engine.current,max_slots=0)
                             return planning_flow.describe_sessions(_task_ordinal(transcript))
+                        if (turn.kind == 'correct' and planning_flow.engine.current is not None
+                                and planning_flow.engine.current.schedule.required_window is not None):
+                            # Complex changes of a hard window use the existing grounded
+                            # revision contract rather than merging an incomplete native patch.
+                            from app.personal_assistant.planning import format_draft
+                            current_draft=planning_flow.engine.current
+                            updated=await planning_flow.engine.revise_plan_from_text(
+                                current_draft.revision,transcript,request_context=audio_context,
+                                reference_time=planning_flow.clock())
+                            return await handled('planning',format_draft(updated,max_slots=0))
                         if turn.kind in ('correct','supplement') and turn.operations:
                             from app.personal_assistant.schema import Analysis
                             analysis=Analysis(raw_input=transcript,scope='pa',operations=turn.operations,
@@ -2401,7 +2427,36 @@ async def handle_native_tool_calls(request, calls, audio_context, *, session, sc
             if choice is not None:
                 results.append(choice)
                 continue
-            analysis = native_tool_analysis(call, request, allowed_tools, proposals=proposals, controls=controls)
+            analysis_request = request
+            if call.name=='planning_query' and planning_flow is not None:
+                current=planning_flow.engine.current
+                snapshot=getattr(audio_context,'native_pending_snapshot',None)
+                if (current and planning_flow.engine._saved is None
+                        and snapshot and snapshot.get('domain')=='planning'
+                        and current.dialogue.confirmation!='DECLINED'):
+                    supplied=json.loads(call.arguments)
+                    old=current.dialogue.analysis.operations[0]
+                    target=supplied.get('target_query')
+                    if supplied.get('source')!='saved' and (not target or target.casefold()==(old.entities.title or '').casefold()):
+                        from dataclasses import replace
+                        supplied['source']='draft'
+                        call=replace(call,arguments=json.dumps(supplied,ensure_ascii=False))
+                        evidence=old.source_text
+                        if request.transcript not in evidence:evidence+='\n'+request.transcript
+                        analysis_request=replace(request,transcript=evidence)
+            if call.name == 'plan_create_proposal' and planning_flow is not None:
+                current = planning_flow.engine.current
+                if current and planning_flow.engine._saved is None and current.dialogue.confirmation != 'DECLINED':
+                    old = current.dialogue.analysis.operations[0]
+                    supplied = json.loads(call.arguments)
+                    title = supplied.get('title')
+                    if (not title or title.casefold() == (old.entities.title or '').casefold()):
+                        from dataclasses import replace
+                        source = old.source_text
+                        if request.transcript not in source:
+                            source += '\n' + request.transcript
+                        analysis_request = replace(request, transcript=source)
+            analysis = native_tool_analysis(call, analysis_request, allowed_tools, proposals=proposals, controls=controls)
             if planning_flow is not None and any(
                     op.feature == 'PA-06' or (op.feature == 'PA-10' and call.name in ('plan_update_proposal', 'plan_delete_proposal', 'planning_query'))
                     for op in analysis.operations):
@@ -2426,6 +2481,15 @@ async def handle_native_tool_calls(request, calls, audio_context, *, session, sc
                     results.append({'status': 'workflow_proposal', 'reply': format_draft(updated, max_slots=0),
                                     'terminal': True, 'mutated': False})
                     continue
+            if (call.name=='memory_create_proposal' and analysis.operations
+                    and not analysis.operations[0].memory.prohibited_categories
+                    and voice_memory_create_from_semantic_analysis(analysis) is None):
+                results.append(dict(status='needs_business_clarification',terminal=False,mutated=False,
+                    clarify_only=True,reply='Bạn muốn ghi nhớ dữ kiện nào về mình hay đặt lịch cho một hoạt động?',
+                    instruction='Chưa có dữ kiện Memory hợp lệ, bản nháp hoặc thao tác lưu. '
+                    'Đọc lại ngữ cảnh người dùng và chỉ gọi clarification_request để hỏi rõ ý định hoặc dữ kiện còn thiếu. '
+                    'Không mặc định nghiệp vụ đã chọn là đúng, không gọi thêm công cụ nghiệp vụ trong lượt này.'))
+                continue
             reply = await handle_local_voice_transcript(session, analysis.raw_input, audio_context,
                 schedule, calendar_workflow, voice_session_id, memory_dialogue, memory_sessions,
                 planning_flow, understanding=understanding, history=history, native_analysis=analysis)
@@ -2617,6 +2681,39 @@ async def handle_native_tool_calls(request, calls, audio_context, *, session, sc
     return results
 
 
+def _voice_calendar_clarification(request, call, calendar):
+    """Use a single read-only continuation if the model proposes before knowing the time."""
+    from app.personal_assistant.tool_registry import (
+        _clarified_user_turns, guard_general_chat_business_claim, native_conversation_result)
+    if request.continuation:
+        if not request.history or request.history[-1].role != 'tool':
+            return None
+        previous = json.loads(request.history[-1].text)
+        if previous.get('status') not in ('needs_calendar_time','needs_business_clarification'):
+            return None
+        # A retry is for wording only. It cannot dispatch another action.
+        if call.name == 'clarification_request':
+            try:
+                reply = native_conversation_result(call, enabled=True)
+                if (reply['reply'].rstrip().endswith('?')
+                        and guard_general_chat_business_claim(reply['reply']) == reply['reply']):
+                    return reply
+            except ValueError:
+                pass
+        return dict(status='clarification_request', terminal=True, mutated=False, reply=previous['reply'])
+    if call.name != 'event_create_proposal':
+        return None
+    previous = _clarified_user_turns(request.history)
+    source = previous + '\n' + request.transcript if previous else request.transcript
+    parsed = calendar._parse(source, partial=True) or {}
+    if (parsed.get('date') and not any(parsed.get(k) for k in
+            ('invalid', 'negated', 'starts_at', 'ends_at', 'unclear_time', 'repeat_frequency'))):
+        return dict(status='needs_calendar_time', terminal=False, mutated=False, clarify_only=True,
+                    instruction='Chỉ gọi clarification_request để hỏi lại giờ bằng lời tự nhiên. Chưa tạo lịch.',
+                    reply='Bạn muốn bắt đầu và kết thúc lúc mấy giờ?')
+    return None
+
+
 def create_local_robot(state, ws, session, session_id, version, *, enable_native_tools=False,
                        native_tool_choice='auto'):
     from app.personal_assistant.planning import PlanningEngine
@@ -2708,8 +2805,10 @@ def create_local_robot(state, ws, session, session_id, version, *, enable_native
             audio_context.check()
             reply = None
         if enable_native_tools:
+            snapshot = getattr(audio_context, 'native_pending_snapshot', None)
             orch.native_tools = native_tool_definitions(native_capabilities, proposals=native_proposals,
-                controls=native_tool_choice == 'required', pending=getattr(audio_context,'native_pending_snapshot',None))
+                controls=native_tool_choice == 'required', pending=snapshot,
+                voice_dialogue=voice_dialogue and not snapshot)
         if audio_context.inference_timeout:
             log_event(get_logger("orchestrator"), logging.INFO, "voice.inference_timeout",
                       "Business inference deadline reached", reason_code=audio_context.inference_timeout)
@@ -2717,12 +2816,15 @@ def create_local_robot(state, ws, session, session_id, version, *, enable_native
                 return 'Tôi cần thêm thời gian để hiểu yêu cầu. Bạn hãy chia nhỏ và nói từng phần nhé.'
         return reply
     from app.personal_assistant.tool_registry import native_tool_definitions
-    # Explicit deployment gate. No production configuration is changed here.
+    # Only the local required voice profile. Existing pending sessions retain their controls.
+    voice_dialogue = (native_tool_choice == 'required'
+                      and os.getenv('AIVA_VOICE_CLARIFY_FIRST', 'true').lower() == 'true')
     native_capabilities = frozenset(tool for tool in (
         'schedule.query', 'memory.query', 'task.query', 'task.unfinished_query',
         'reminder.query', 'plan.query', 'report.generate', 'memory.create',
         'memory.update', 'memory.delete', 'event.create', 'event.update', 'event.delete',
-        'task.create', 'task.update', 'reminder.update','plan.create','plan.update','plan.cancel') if schedule.supports(tool))
+        'task.create', 'task.update', 'reminder.create', 'reminder.update', 'reminder.delete',
+        'plan.create','plan.update','plan.cancel') if schedule.supports(tool))
     native_proposals = bool(getattr(session, '_proof', None))
     if calendar_workflow.schedule_query_only:
         native_capabilities -= {'event.create', 'event.update', 'event.delete'}
@@ -2730,6 +2832,12 @@ def create_local_robot(state, ws, session, session_id, version, *, enable_native
     async def native_handler(request, calls, audio_context):
         if session.orchestrator is not orch:
             raise ValueError('Native orchestrator changed')
+        if (voice_dialogue and native_proposals and 'event.create' in native_capabilities
+                and not request.pending_context and not getattr(audio_context, 'native_pending_snapshot', None)
+                and session.valid and session.key == request.key and len(calls) == 1):
+            clarification = _voice_calendar_clarification(request, calls[0], calendar_workflow)
+            if clarification is not None:
+                return [clarification]
         return await handle_native_tool_calls(request, calls, audio_context, session=session,
             schedule=schedule, calendar_workflow=calendar_workflow, voice_session_id=session_id,
             allowed_tools=native_capabilities, proposals=native_proposals, memory_dialogue=memory_dialogue,
@@ -2770,6 +2878,7 @@ def create_local_robot(state, ws, session, session_id, version, *, enable_native
             transcript_handler=transcript_handler, require_chat_admission=True,
             pa01_session_ref=diagnostic_session_ref,
             native_tools=(native_tool_definitions(native_capabilities, proposals=native_proposals,
+                                                 voice_dialogue=voice_dialogue,
                                                  controls=native_tool_choice == 'required')
                           if enable_native_tools else ()),
             native_tool_handler=native_handler if enable_native_tools else None,

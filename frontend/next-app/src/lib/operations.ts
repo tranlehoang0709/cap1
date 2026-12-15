@@ -9,6 +9,7 @@ export type Operation = {
     query?: string[];
 };
 export const operations: Record<string, Operation> = {
+    novaPreview: { method: 'POST', role: 'USER', path: '/ai/nova-preview', fields: ['device_id','pose'] },
     chatReadiness: { method: 'GET', role: 'USER', path: '/ai/profile' },
     adminUsage: { method: 'GET', role: 'ADMIN', path: '/admin/ai/usage', query: ['userId', 'providerId', 'from', 'to'] },
     profile: { method: 'GET', role: 'ANY', path: '/users/me' }, profileSave: { method: 'PATCH', role: 'ANY', path: '/users/me', fields: ['display_name'] }, password: { method: 'PATCH', role: 'ANY', path: '/auth/password', fields: ['current_password', 'new_password'] },

@@ -3,6 +3,53 @@ from tests.test_native_planning_31l10d import analysis, ALLOWED
 from app.personal_assistant.tool_registry import native_tool_definitions
 
 
+def test_planning_date_range_recovery_ignores_separately_grounded_awake_clocks():
+    text='Lập kế hoạch học đàn, từ ngày 23/08/2027 đến ngày 26/08/2027, tổng cộng 2 buổi, mỗi buổi 30 phút.\nTôi thức dậy lúc 6 giờ sáng và đi ngủ lúc 23 giờ.'
+    result=analysis(text,'plan_create_proposal',{'title':'học đàn','planning':{
+        'wake_evidence':'thức dậy lúc 6 giờ sáng','sleep_evidence':'đi ngủ lúc 23 giờ'}})
+    assert result.operations[0].entities.start.date=='2027-08-23'
+    assert result.operations[0].entities.end.date=='2027-08-26'
+
+
+def test_native_awake_evidence_field_alias_still_requires_user_grounding():
+    text='Lập kế hoạch học đàn trong một tuần. Tôi đi ngủ lúc 23 giờ.'
+    result=analysis(text,'plan_create_proposal',{'title':'học đàn','sleep_evidence':'đi ngủ lúc 23 giờ'})
+    assert result.operations[0].planning['sleep_evidence']=='đi ngủ lúc 23 giờ'
+    from app.personal_assistant.understanding import UnderstandingError
+    with pytest.raises((ValueError,UnderstandingError)):
+        analysis(text,'plan_create_proposal',{'title':'học đàn','sleep_evidence':'đi ngủ lúc 21 giờ'})
+
+
+@pytest.mark.parametrize('text,period',[
+    ('Đọc toàn bộ các buổi của kế hoạch học đàn.',False),
+    ('Đọc các buổi của kế hoạch học đàn trong tuần này.',True),
+])
+def test_empty_optional_plan_query_period_preserves_actual_user_window(text,period):
+    op=analysis(text,'planning_query',{'target_query':'học đàn','attribute':'sessions','period_text':''}).operations[0]
+    assert bool(op.planning.get('period_text')) is period
+
+
+def test_range_end_copied_as_deadline_cannot_shorten_last_day_when_awake_clocks_present():
+    text='Lập kế hoạch học đàn từ ngày 23/08/2027 đến ngày 26/08/2027, 2 buổi mỗi buổi 30 phút. Tôi thức dậy lúc 6 giờ sáng và đi ngủ lúc 23 giờ.'
+    op=analysis(text,'plan_create_proposal',{'title':'học đàn','start':'23/08/2027',
+        'end':'26/08/2027','deadline':'26/08/2027','session_count':2,'duration_minutes':30}).operations[0]
+    assert op.entities.deadline is None
+    assert op.entities.end.date=='2027-08-26'
+
+
+@pytest.mark.parametrize('end,accepted',[('26/08/2027',True),('27/08/2027',False)])
+def test_plan_read_date_interval_equivalence_preserves_both_user_boundaries(end,accepted):
+    text='Đọc các buổi kế hoạch học đàn từ ngày 23/08/2027 đến ngày 26/08/2027.'
+    args={'target_query':'học đàn','attribute':'sessions','period_text':f'23/08/2027 đến {end}'}
+    if accepted:
+        result=analysis(text,'planning_query',args)
+        assert result.operations[0].planning['attribute']=='sessions'
+    else:
+        from app.personal_assistant.understanding import UnderstandingError
+        with pytest.raises((ValueError,UnderstandingError)):
+            analysis(text,'planning_query',args)
+
+
 def test_planning_wire_dates_are_quotes_not_internal_temporal_objects():
     tools = native_tool_definitions(ALLOWED, proposals=True, controls=True)
     for name in ('plan_create_proposal', 'plan_update_proposal'):
@@ -100,6 +147,18 @@ def test_omitted_scope_quote_can_only_be_recovered_from_existing_scope_parser():
     source='Hủy phần còn lại của kế hoạch Luyện đàn'
     result=analysis(source,'plan_delete_proposal',{'target_query':'Luyện đàn','cancel_scope':'remaining'})
     assert result.operations[0].planning['scope_text']==source
+
+
+@pytest.mark.parametrize('prefix,accepted',[('Hủy riêng',True),('Không hủy riêng',False),('Nếu hủy riêng',False)])
+def test_single_session_scope_qualifier_keeps_explicit_user_cancellation(prefix,accepted):
+    text=prefix+' buổi thứ 2 của kế hoạch "Luyện đàn mùa hè"'
+    args={'target_query':'Luyện đàn mùa hè','cancel_scope':'session'}
+    if accepted:
+        op=analysis(text,'plan_delete_proposal',args).operations[0]
+        assert op.planning['session_number']==2 and op.planning['cancel_scope']=='session'
+    else:
+        from app.personal_assistant.understanding import UnderstandingError
+        with pytest.raises((ValueError,UnderstandingError)):analysis(text,'plan_delete_proposal',args)
 
 
 def test_planning_after_clarification_reuses_only_authenticated_user_words():

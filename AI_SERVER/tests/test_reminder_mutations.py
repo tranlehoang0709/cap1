@@ -67,6 +67,66 @@ async def no_recovery(_):
     raise AssertionError('A clear reminder operation must not invoke Gemma')
 
 
+@pytest.mark.parametrize('fault',[None,'conflict','owner','time','readback','timeout'])
+def test_standalone_confirmation_requires_owned_receipt_and_readback_without_replay(fault):
+    async def run():
+        flow,ctx,backend,request,_=setup()
+        stamp='2026-12-03T10:00:00+07:00'
+        row={'id':'42','user_id':ctx.user_id,'event_id':None,'message':'Uống nước','remind_at':stamp,
+             'revision':'r','status':'pending','channel':'WEB','deliveries':[{'channel':'WEB'}]}
+        draft={'created':100,'state':'WAITING_CONFIRMATION','standalone':True,'pending_id':'p',
+               'message':'Uống nước','remind_at':stamp,'both':False}
+        flow._pending[flow.calendar._key(ctx)]=draft
+        calls=[]
+        async def exchange(action,*args):
+            calls.append(action)
+            if action=='query':return {'items':[] if fault=='readback' else [row]}
+            if fault=='timeout':raise TimeoutError('unknown')
+            if fault=='conflict':return {'conflict':True}
+            return {**row,**({'user_id':'other'} if fault=='owner' else
+                            {'remind_at':'2026-12-03T11:00:00+07:00'} if fault=='time' else {})}
+        backend.reminder_exchange=exchange
+        async def receipt(*args):return {'status':'SUCCESS','data':None if fault=='readback' else row}
+        backend.execution_receipt=receipt
+        if fault=='timeout':
+            with pytest.raises(TimeoutError):await flow.handle('Đồng ý',ctx,backend,request,other_pending=False)
+        else:
+            reply=await flow.handle('Đồng ý',ctx,backend,request,other_pending=False)
+            assert ('Đã đặt' in reply)==(fault is None)
+        if fault is None:
+            assert request.business_result['status']=='SUCCESS' and not flow.pending(ctx)
+        else:
+            await flow.handle('Đồng ý',ctx,backend,request,other_pending=False)
+            assert flow.pending(ctx)['state']=='RECONCILING'
+            assert request.business_result['status']=='UNKNOWN'
+        assert calls.count('standalone-confirm')==1
+    asyncio.run(run())
+
+
+def test_independent_update_uses_absolute_time_and_reads_owned_pages_before_target_resolution():
+    async def run():
+        flow,ctx,backend,request,_=setup()
+        backend.rows[0].update(event_id=None,event_title=None,message='Uống nước')
+        original=backend.reminder_exchange
+        pages=[]
+        async def exchange(action,args,*rest):
+            if action=='events':return {'items':[]}
+            if action=='query':
+                pages.append(args.get('page',1))
+                return {'total':2,'items':([{'id':'99','revision':'a','status':'pending','message':'Other','event_id':None}]
+                    if args.get('page',1)==1 else deepcopy(backend.rows))}
+            return await original(action,args,*rest)
+        backend.reminder_exchange=exchange
+        await flow.request('update','Uống nước',None,ctx,backend,request,
+            absolute={'remind_at':'2026-12-03T12:00:00+07:00','raw':'lúc 12:00'})
+        assert pages==[1,2]
+        call=next(args for action,args in backend.calls if action=='change-prepare')
+        assert call['remind_at']=='2026-12-03T12:00:00+07:00'
+        assert 'offset_minutes' not in call
+        assert flow.pending(ctx)['row']['event_id'] is None
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize('utterance',[
     'Tôi muốn đặt nhắc trước 30 phút cho cả 5 buổi.',
     'Đổi thời gian nhắc sang trước 30 phút',

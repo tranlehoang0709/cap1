@@ -7,6 +7,16 @@ describe('BE live chat boundary',()=>{
   const config=new ConfigService({AI_SERVER_URL:'http://127.0.0.1:8000',AI_SERVER_WEB_TOKEN:token});
   const service=new AiService({} as never,{} as never,config);
   afterEach(()=>jest.restoreAllMocks());
+  it('checks the specific robot before forwarding a dashboard pose',async()=>{
+    const repo={canPreviewRobot:jest.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)};
+    const ai=new AiService(repo as never,{} as never,new ConfigService({toolExecution:{serviceToken:token}}));
+    const send=jest.spyOn(global,'fetch').mockResolvedValue(Response.json({status:'completed'}));
+    await expect(ai.previewRobot('2','4','wave')).rejects.toMatchObject({status:403});
+    expect(send).not.toHaveBeenCalled();
+    expect(await ai.previewRobot('2','3','thinking')).toEqual({status:'completed'});
+    expect(repo.canPreviewRobot).toHaveBeenLastCalledWith('2','3');
+    expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toEqual({user_id:'2',device_id:'3',pose:'thinking'});
+  });
   it('streams deltas and persists only the full terminal response once',async()=>{
     const repo={persistWebChatTurn:jest.fn().mockResolvedValue('42')};
     const auth={issueToolDelegation:jest.fn().mockResolvedValue({delegation_token:'test'})};

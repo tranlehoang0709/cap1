@@ -369,7 +369,8 @@ def voice_memory_create_from_semantic_analysis(analysis):
     elif (category == 'preference' and speaker_match and isinstance(content, str)
             and re.match(r'^(?:còn\s+)?thích\s+', _n(content), re.I)):
         stripped_pref = re.sub(r'^(?:còn\s+)?thích\s+', '', _n(content), flags=re.I).rstrip('.!?')
-        if stripped_pref.casefold() == speaker_value.casefold():
+        if (stripped_pref.casefold() == speaker_value.casefold()
+                or speaker_value.casefold().startswith(stripped_pref.casefold() + ',')):
             content = stripped_pref
     full_habit = _HABIT.fullmatch(_n(content).rstrip('.!?')) if category == 'habit' and isinstance(content, str) else None
     if (full_habit and speaker_match

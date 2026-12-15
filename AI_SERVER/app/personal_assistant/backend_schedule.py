@@ -209,6 +209,8 @@ class BackendScheduleAdapter:
                     f'{url}/{endpoint}', params=params, headers=headers, json=payload))
             else:
                 raise ValueError('Unknown reminder operation')
+        self.last_http_status=response.status_code
+        self.http_trace.append(('reminder.'+action,response.status_code))
         if response.status_code == 409 and action != 'query':
             return {'uncertain':True} if action in ('create-confirm','change-confirm') else {'conflict': True}
         if response.status_code != 200:
@@ -560,6 +562,9 @@ class BackendScheduleAdapter:
             response = await request_context.run(lambda: client.post(
                 self.base_url + '/internal/tool-execution/tasks/' + action,
                 params=params, headers=headers, json=payload))
+        self.last_http_status=response.status_code
+        self.http_trace.append((action,response.status_code))
+        self.last_error=response.text[:500] if response.status_code>=400 else None
         if scope in ('task.update', 'planning.commit') and response.status_code == 409:
             if action.endswith('-confirm'):
                 return {'uncertain':True}

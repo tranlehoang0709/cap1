@@ -14,6 +14,17 @@ def test_task_native_completed_maps_to_existing_status_transition():
     assert analysis.operations[0].entities.status=='completed'
 
 
+def test_task_ordinal_uses_one_explicit_quoted_name_when_model_omits_selector():
+    request=LLMRequest(ConversationKey('2','fixture','3'),'t',
+        'Tôi đã hoàn thành buổi thứ 2 của kế hoạch "Luyện đàn mùa hè".','System',(),LLMSettings())
+    analysis=native_tool_analysis(NativeToolCall('c','task_update_proposal',json.dumps({
+        'query':'buổi thứ 2 của kế hoạch "Luyện đàn mùa hè"','status':'completed'})),
+        request,{'task.update'},proposals=True,controls=True)
+    op=analysis.operations[0]
+    assert op.entities.target_query=='Luyện đàn mùa hè'
+    assert op.planning['session_number']==2
+
+
 def test_native_planning_type_metadata_alias_uses_existing_contract():
     request=LLMRequest(ConversationKey('2','fixture','3'),'t',
         'Lập kế hoạch luyện đàn trong một tuần, 3 buổi, mỗi buổi 30 phút.','System',(),LLMSettings())

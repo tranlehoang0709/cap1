@@ -9,6 +9,45 @@ from app.models.llm import ProviderDelta, ProviderDone, Usage
 TOKEN = "L" * 43
 
 
+def test_nova_preview_is_bound_to_idle_robot_and_ack(monkeypatch):
+    from types import SimpleNamespace
+    from app.models.llm import ConversationKey
+    from app.services.reminder_voice import ReminderNotifyConsumer, take_notify_audio
+    app, _ = local_app(monkeypatch)
+    monkeypatch.setenv('AI_SERVER_BACKEND_TOOL_SERVICE_TOKEN', TOKEN)
+    async def run():
+        sent=[]
+        async def synthesize(request, context):
+            yield SimpleNamespace(payload=b'packet')
+        async def send(event):
+            sent.append(event)
+            assert take_notify_audio(event['attempt']).startswith(b'OggS')
+            assert take_notify_audio(event['attempt']) is None
+            ack=dict(event,state='completed')
+            consumer.acknowledge(dict(ack,attempt='wrong'))
+            assert not consumer.current[2].done()
+            assert await consumer.preview('test')=='busy'
+            consumer.acknowledge(ack)
+        session=SimpleNamespace(valid=True,key=ConversationKey('2','s','3'))
+        orch=SimpleNamespace(reminder_adapter=None,tts=SimpleNamespace(synthesize=synthesize),tts_config=SimpleNamespace())
+        consumer=ReminderNotifyConsumer(session,orch,SimpleNamespace(json=send),SimpleNamespace(correlation_id='s'),'https://local',lambda:idle)
+        app.state.nova_previews={('2','3'):consumer}
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test') as c:
+            path='/internal/robot/nova-preview'
+            data=dict(user_id='2',device_id='3',pose='wave')
+            assert (await c.post(path,json=data)).status_code==401
+            c.headers['X-AI-Tool-Service']=TOKEN
+            assert (await c.post(path,json=dict(data,text='injected'))).status_code==422
+            assert (await c.post(path,json=dict(data,user_id='1'))).json()['status']=='offline'
+            idle=False
+            assert (await c.post(path,json=data)).json()['status']=='busy'
+            idle=True
+            assert (await c.post(path,json=data)).json()['status']=='completed'
+            assert (await c.post(path,json=data)).json()['status']=='busy'
+            assert len(sent)==1 and sent[0]['session_id']=='s'
+    asyncio.run(run())
+
+
 class RecordingLocalLLM:
     def __init__(self):
         self.requests = []
@@ -137,7 +176,7 @@ def test_web_required_returns_only_validated_reply_once(monkeypatch):
         assert request.tool_choice == 'required'
         assert {t['function']['name'] for t in request.tools} == {
             'conversation_reply','clarification_request','unsupported_request',
-            'schedule_query','planning_query','task_unfinished_query','reporting_query'}
+            'schedule_query','planning_query','task_unfinished_query','reporting_query','itinerary_draft'}
         yield ProviderToolCall(NativeToolCall('id','conversation_reply',json.dumps({'text':'**Hello**'})))
         yield ProviderDone(True,'tool_calls',Usage(100,12,112))
     fake.stream=stream
@@ -151,6 +190,55 @@ def test_web_required_returns_only_validated_reply_once(monkeypatch):
             assert json.loads(reply.text.split('data: ')[1].splitlines()[0])['content']=='**Hello**'
             assert len(fake.requests)==1
     asyncio.run(run())
+
+
+def test_web_itinerary_is_only_an_editable_proposal():
+    import pytest
+    from app.api.local_chat import _itinerary_reply
+    from app.models.llm import NativeToolCall
+    draft = dict(destination='calendar', title='Du lịch', activities=[dict(title='Tham quan')])
+    def render():
+        return _itinerary_reply(NativeToolCall('id','itinerary_draft',json.dumps(draft)))
+    assert 'chưa lưu' in render() and '"start":""' in render()
+    draft['confirmed'] = True
+    with pytest.raises(ValueError):
+        render()
+
+
+def test_web_unsupported_cannot_claim_a_saved_change(monkeypatch):
+    from app.models.llm import NativeToolCall, ProviderToolCall
+    app, fake = local_app(monkeypatch)
+    monkeypatch.setenv('AI_SERVER_BACKEND_TOOL_SERVICE_TOKEN', TOKEN)
+    async def stream(request, context, **kwargs):
+        yield ProviderToolCall(NativeToolCall('id', 'unsupported_request',
+            json.dumps({'text': 'Đã cập nhật thành công'})))
+        yield ProviderDone(True, 'tool_calls', Usage(100, 12, 112))
+    fake.stream = stream
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            response = await client.post('/internal/pa08-chat', headers={'X-AI-Tool-Service': TOKEN},
+                json=dict(user_id='2', session_id='web_conv_42', content='Đổi giờ', stream=True,
+                          required_tools=True, delegation='test'))
+            answer = json.loads(response.text.split('event: done')[1].split('data: ')[1])['content']
+            assert 'chưa thực hiện' in answer and 'thành công' not in answer
+    asyncio.run(run())
+
+
+def test_web_draft_normalizes_days_without_changing_the_review_card():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app.api.local_chat import _itinerary_reply
+    from app.models.llm import NativeToolCall
+    now = datetime(2026, 12, 29, tzinfo=ZoneInfo('Asia/Ho_Chi_Minh'))
+    def reply(day):
+        draft = dict(destination='plan', title='Study', activities=[
+            dict(title='Study', day=day, start='18:00', end='19:00')])
+        return _itinerary_reply(NativeToolCall('id','itinerary_draft',json.dumps(draft)), now)
+    for day in ('Thứ Hai tuần sau', '2027-01-04', 'ngày 4 tháng 1 năm 2027'):
+        assert json.loads(reply(day).splitlines()[3])['activities'] == [
+            dict(title='Study', start='2027-01-04T18:00', end='2027-01-04T19:00')]
+    for day in ('tuần sau', '2027-02-30', '2027-01-04, 2027-01-05'):
+        assert 'aiva-itinerary' not in reply(day)
 
 
 def test_web_read_question_is_not_a_name():

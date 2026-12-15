@@ -1,0 +1,12 @@
+
+> aiva-next@1.0.0 dev
+> next dev --hostname 127.0.0.1 --port 3100 --webpack
+
+▲ Next.js 16.4.6 (webpack)
+- Local:         http://127.0.0.1:3100
+- Network:       http://127.0.0.1:3100
+✓ Ready in 1075ms
+✓ Running next.config.ts took 131ms
+
+○ Compiling /login/page ...
+ GET /login 200 in 719ms (next.js: 381ms, application-code: 338ms)
