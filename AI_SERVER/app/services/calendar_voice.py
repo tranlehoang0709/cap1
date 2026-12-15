@@ -30,7 +30,7 @@ from app.personal_assistant.semantic_roles import (
 )
 from app.personal_assistant.confirmation import (
     ConfirmationKind, classify_confirmation, confirmation_scope,
-    has_explicit_question_or_conditional_form,
+    has_explicit_question_or_conditional_form, normalize_confirmation, pending_stop_control,
 )
 from app.personal_assistant.schema import CalendarDeleteProposal, UpdateChanges
 from app.models.audio import AudioError
@@ -204,6 +204,7 @@ class CalendarVoiceWorkflow:
     def _calendar_intent(cls, transcript):
         """Separate lookup questions from explicit calendar mutations."""
         source = cls.routing_source(transcript)
+        source = re.sub(r'\blịch\s+(?:sự(?!\s+kiện)|sử)\b', ' ', source, flags=re.I)
         text = cls._fold(source)
         command = cls._command(source)
         if re.search(r'\b(?:nhap|du thao|dang cho)\b', command) and re.match(
@@ -235,7 +236,7 @@ class CalendarVoiceWorkflow:
         schedule_noun = bool(re.search(r'\b(lich|lich trinh|su kien)\b', text))
         query = schedule_noun and any((
             calendar_query_tail(source),
-            re.search(r'\b(cho (toi|minh) xem|xem|kiem tra|liet ke|tim)\b.{0,50}\b(lich|su kien)\b', text),
+            re.search(r'\b(cho (toi|minh) xem|xem|kiem tra|liet ke|tim|doc)\b.{0,50}\b(lich|su kien)\b', text),
             re.search(r'\b(toi|minh)?\s*co\s+lich\b.{0,50}\b(gi|nao|khong)\b', text),
             re.search(r'\b(lich|lich trinh|su kien)\b.{0,50}\b(gi|nao|bao gio|luc nao|may gio)\b', text),
             re.search(r'\b(hom nay|mai|ngay mai|sang mai|trua mai|chieu mai|toi mai)\b.{0,40}\bco\s+lich\b', text),
@@ -308,7 +309,8 @@ class CalendarVoiceWorkflow:
         """Compose PA-08 bounds from the shared date resolver."""
         if re.search(r'\b\d{1,2}(?::\d{2}|\s*(?:gio|h)\b)', folded):
             raise ValueError('Bạn muốn xem lịch ngày nào và vào buổi nào?')
-        periods = list(re.finditer(rf'{self._SAVED_RANGE.pattern}|(?<!ngay )\bmai\b|\b(?:sang|trua|chieu|toi) nay\b', folded))
+        # "năm nay" states the year, so it is matched together with its day.
+        periods = list(re.finditer(rf'\b{self._SAVED_DAY} nam nay\b|{self._SAVED_RANGE.pattern}|(?<!ngay )\bmai\b|\b(?:sang|trua|chieu|toi) nay\b', folded))
         if not periods:
             if re.search(r'\b(?:ngay \d|thu (?:\d|hai|ba|tu|nam|sau|bay)|chu nhat|cuoi tuan|'
                          r'tuan (?:toi|nao)|thang (?:\d|toi|nao)|hom qua|tu ngay|den ngay)\b', folded):
@@ -409,20 +411,32 @@ class CalendarVoiceWorkflow:
         return reply
 
     def _rank_saved_candidates(self, name, rows):
-        """Rank authorized candidates for clarification; never select a mutation target."""
+        """Rank authorized candidates for clarification; never select a mutation target.
+
+        Titles containing what was heard come first. With none, only titles that sound
+        nearly the same are offered; a name that is merely similar never is.
+        """
         weights = SimilarityWeights(lexical=0.5, edit=0.5, context=0.0, temporal=0.0)
-        ranked = []
+        contained, close = [], []
+        heard = set(re.findall(r'\w+', name))
         name_phrase = ' '.join(re.findall(r'\w+', name))
         for row in rows:
             title = self._fold(row.get('title') or '')
             title_phrase = ' '.join(re.findall(r'\w+', title))
-            if not name_phrase or f' {name_phrase} ' not in f' {title_phrase} ':
+            if not name_phrase:
                 continue
             edit_score = normalized_levenshtein_similarity(name, title)
             hybrid_score = hybrid_entity_similarity(
                 {'lexical': edit_score, 'edit': edit_score,
                  'context': None, 'temporal': None}, weights)
-            ranked.append((hybrid_score or 0.0, edit_score, row))
+            entry = (hybrid_score or 0.0, edit_score, row)
+            shared = len(heard & set(title_phrase.split()))
+            if f' {name_phrase} ' in f' {title_phrase} ':
+                contained.append(entry)
+            elif (row.get('status') not in ('cancelled', 'completed')
+                    and (edit_score >= 0.7 or (shared >= 2 and shared * 3 >= len(heard) * 2))):
+                close.append(entry)
+        ranked = contained or close
         ranked.sort(key=lambda item: (-item[0], str(item[2].get('id', ''))))
         return ranked
 
@@ -603,7 +617,7 @@ class CalendarVoiceWorkflow:
         if (day and start is None) or (clock_text and clock is None):
             return 'Ngày hoặc giờ của lịch cũ chưa rõ. Bạn hãy nói lại.'
         if not (title or start or clock):
-            return 'Bạn muốn sửa lịch nào? Hãy nêu tên hoặc thời gian của lịch cũ.'
+            return 'Bạn muốn sửa lịch nào? Hãy nêu tên hoặc thời gian của lịch cũ.' + self.calendar_change_syntax()
         return await self._resolve_saved_candidates(
             'update', self._fold(title or ''), start, end, clock, context, adapter, request_context,
             require_empty=True, update_patch=patch)
@@ -830,7 +844,7 @@ class CalendarVoiceWorkflow:
         if fuzzy_ranked:
             draft = {'created': self._now(), 'operation': operation,
                      'state': 'SELECTING_EVENT', 'selection': 'fuzzy_candidate',
-                     'candidates': candidates[:5], 'change': change,
+                     'candidates': candidates[:5], 'change': change, 'shift_start': shift_start,
                      'new_title': new_title, 'edit_scope':edit_scope}
             if update_patch is not None: draft['update_patch'] = update_patch
             self._drafts[key] = draft
@@ -841,7 +855,7 @@ class CalendarVoiceWorkflow:
                    request_id=getattr(context, 'correlation_id', None),
                    candidate_count=len(draft['candidates']),
                    reason='fuzzy_match_requires_user_selection')
-            return f'Tên lịch chưa khớp chính xác. Bạn muốn chọn mục nào? {choices}'
+            return f'Tên lịch chưa khớp chính xác. Bạn muốn chọn mục nào? {choices}. Ví dụ nói “số 1”.'
         draft = {'created': self._now(), 'operation': operation,
                  'state': 'CLARIFYING_UPDATE_TITLE' if awaiting_title else 'SELECTING_EVENT',
                  'candidates': clarification_candidates if awaiting_title else
@@ -853,7 +867,7 @@ class CalendarVoiceWorkflow:
         if awaiting_title:
             _trace('saved_title_clarification', context, phase='requested',
                    candidate_ids=[str(row.get('id')) for row in clarification_candidates])
-            return 'Tên lịch chưa khớp. Bạn hãy nói lại đúng tên lịch đã lưu cần sửa.'
+            return 'Tên lịch chưa khớp. Bạn hãy nói lại đúng tên lịch đã lưu cần sửa.' + self.calendar_change_syntax()
         return await self._advance_saved(draft, context, adapter, request_context)
 
     def _parse_delete_selector(self, text):
@@ -927,7 +941,7 @@ class CalendarVoiceWorkflow:
                 date_text = proposal.temporal_reference
         time_text = selector.time_text
         if not name and not date_text and not time_text:
-            return 'Bạn muốn xóa lịch nào? Hãy nêu tên hoặc thời gian.'
+            return 'Bạn muốn xóa lịch nào? Hãy nêu tên hoặc thời gian.' + self.calendar_change_syntax('xóa')
 
         start = end = None
         if date_text:
@@ -1187,6 +1201,10 @@ class CalendarVoiceWorkflow:
             data = draft.get('conflict_summary',{})
             warning = (f". Có {data['conflicting_occurrences']}/{data['total_occurrences']} buổi trùng lịch" if 'total_occurrences' in data else '. Khung giờ mới trùng lịch')
             if data.get('suggest_alternative'): warning += ', vượt 30%; bạn nên chọn khung giờ khác'
+            if payload.get('edit_scope')!='series':
+                details=dict(payload)
+                await self._read_conflict_items(details,context,adapter,request_context)
+                warning+='. '+self._conflict_description(details).rstrip('.')
             return summary + warning + '. Bạn có xác nhận cập nhật dù trùng lịch không?'
         queued=(prepare.get('delete_preview') or {}).get('queued_deliveries',0)
         return summary + ', đúng không?' + (' Thông báo đã xếp hàng có thể vẫn phát; chưa xác minh được thu hồi.' if queued else '')
@@ -1256,7 +1274,7 @@ class CalendarVoiceWorkflow:
             _trace('saved_title_clarification', context, phase='answered', title=title,
                    candidate_ids=[str(row.get('id')) for row in selected])
             if not selected:
-                return 'Tên lịch chưa khớp. Bạn hãy nói lại đúng tên lịch đã lưu cần sửa.'
+                return 'Tên lịch chưa khớp. Bạn hãy nói lại đúng tên lịch đã lưu cần sửa.' + self.calendar_change_syntax()
             draft.update(state='SELECTING_EVENT', candidates=selected)
             return await self._advance_saved(draft, context, adapter, request_context)
         if state == 'SELECTING_EVENT':
@@ -1267,6 +1285,9 @@ class CalendarVoiceWorkflow:
                 return choose_message
             if fuzzy and re.match(r'^(?:dong y|xac nhan|dung(?: roi)?|ok|xoa di)\b', low):
                 return choose_message
+            # "Lịch ngày 28 có gì" asks for the schedule; it does not pick from the list.
+            if re.search(r'\bco (?:lich )?gi\b', low) and self._calendar_intent(transcript) == 'query':
+                return await self.query(transcript, context, adapter, request_context, preserve_pending=True)
             ordinal = self._pending_ordinal(low)
             if ordinal:
                 if draft['selection'] == 'date':
@@ -1287,7 +1308,7 @@ class CalendarVoiceWorkflow:
                 if not start and not clock:
                     if not fuzzy:
                         return await self._advance_saved(draft, context, adapter, request_context)
-                    names = {low, re.sub(r'^(?:chon(?: lich)?|lich)\s+', '', low)}
+                    names = {low, re.sub(r'^(?:chon(?: lich)?|ten(?: lich)?(?: la)?|lich)\s+', '', low)}
                     selected = [row for row in candidates if self._fold(str(row.get('title') or '')) in names]
                     if len(selected) != 1:
                         return choose_message
@@ -1459,7 +1480,7 @@ class CalendarVoiceWorkflow:
                     r'(?:xoa|huy|sua|doi|cap nhat|tao|them|lap|danh dau)\b', command):
             return None
         _trace('workflow', context, path='query', transcript=transcript)
-        original = normalize_utterance(transcript)
+        original = self._date_for_weekday(self._weekend_range(normalize_utterance(transcript)))
         named = calendar_named_title(original)
         temporal_source = calendar_evidence_projection(original, (named[2],)) if named else original
         folded = self._fold(temporal_source)
@@ -1596,26 +1617,120 @@ class CalendarVoiceWorkflow:
         temporal = self._calendar_temporal_spans(temporal_source, query_period)
         question = self._command(calendar_evidence_projection(original, temporal))
         question = ' '.join(re.findall(r'\w+', question))
+        # Lead-ins and closing particles of speech are not part of an event name.
+        question = re.sub(r'^(?:(?:(?:met|chan|buon) qua|khong biet|cho (?:toi|minh) hoi) )+', '', question)
+        question = re.sub(r' (?:nua|nhi|the|vay|ha)(?=(?: khong)?(?: (?:nhi|the|vay|ha))*$)', '', question)
         question = re.sub(r'\s+cua (?:toi|minh)$', '', question)
+        question = re.sub(r'(?:(?<=lich)|(?<= gi)|(?<= nao))(?: (?:di|nhe|nha|voi))+$', '', question)
+        if not named and self._only_asks_for_schedule(question):
+            return await self._read_schedule(start, end, label, None, context, adapter, request_context)
         if not named and re.fullmatch(
                 r'(?:(?:kiem tra|xem|liet ke|cho (?:toi|minh) xem)(?: (?:cac|danh sach|toan bo|tat ca))? |'
-                r'(?:(?:kiem tra|xem) )?(?:(?:toi|minh) )?(?:da |dang |con |se |dau )?co (?:nhung |cac )?)'
+                r'(?:(?:kiem tra|xem) )?(?:(?:toi|minh) )?(?:(?:da |dang |con |se |dau )?co |con )(?:nhung |cac )?)'
                 r'(?:lich(?: trinh)?|su kien)(?: (?:gi|nao))?(?: khong)?', question):
             return await self._read_schedule(start, end, label, None, context, adapter, request_context)
         representation = extract_calendar_roles(original, 'query', temporal, named)
         title_filter = grounded_target or grounded_calendar_title(representation, original)
+        if title_filter and not grounded_target:
+            title_filter = re.sub(r'(?:\s+(?:vậy|thế|nhỉ|ta|hả|ạ|ơi|không|là|của\s+(?:mình|tôi)))+$', '', title_filter) or None
         if any(role.role in ('AMBIGUITY', 'CONTEXT_REFERENCE', 'NEGATION') for role in representation.roles):
             if query_period and not named and any(role.role == 'AMBIGUITY' for role in representation.roles):
                 return None  # Let the existing semantic tool path resolve the requested scope.
             return 'Bạn muốn xem lịch tên gì?'
         timing = calendar_query_tail(original)
         attribute = timing.lastgroup if timing else None
-        if title_filter and not query_period and (timing or re.match(r'^tim\s+', command)):
+        if title_filter and not query_period:
             start = self._local_now()
-            end = start + timedelta(days=30)
-            label = 'Trong 30 ng\u00e0y t\u1edbi'
+            end = start + timedelta(days=365)
+            label = 'Trong 365 ngày tới'
         return await self._read_schedule(start, end, label, title_filter, context, adapter, request_context,
                                          attribute=attribute)
+
+    # "thứ sáu (này|tuần sau)" means one date; "buổi thứ hai" and "mỗi thứ hai" do not.
+    _WEEKDAY_DATE = re.compile(
+        r'(?<!buổi )(?<!số )(?<!mục )(?<!lần )(?<!cái )\b(?:(?:vào|ngày)\s+)?'
+        r'(?:thứ\s+(hai|ba|tư|năm|sáu|bảy|[2-7])|(chủ\s+nhật))'
+        r'(?:\s+(tuần\s+(?:sau|tới)|tuần\s+này|này|tới))?\b', re.I)
+
+    def _weekend_range(self, text):
+        """"Cuối tuần (này|sau)" means Saturday and Sunday."""
+        def write(found):
+            today = self._local_now().date()
+            saturday = today + timedelta(days=5 - today.weekday())
+            if (found[1] or '').split()[-1:] in (['sau'], ['tới']):
+                saturday += timedelta(days=7)
+            first, last = max(saturday, today), saturday + timedelta(days=1)
+            return (f'từ ngày {first.day} tháng {first.month} năm {first.year} '
+                    f'đến ngày {last.day} tháng {last.month} năm {last.year}')
+        return re.sub(r'\bcuối tuần(\s+(?:này|(?:tuần )?(?:sau|tới)))?\b', write, text, flags=re.I)
+
+    def _date_for_weekday(self, text):
+        if re.search(r'\b(?:mỗi|hằng|hàng)\b', text, re.I):
+            return text
+        numbers = {'hai': 0, '2': 0, 'ba': 1, '3': 1, 'tư': 2, '4': 2, 'năm': 3, '5': 3,
+                   'sáu': 4, '6': 4, 'bảy': 5, '7': 5}
+
+        def write(found):
+            wanted = numbers[found[1].lower()] if found[1] else 6
+            today = self._local_now().date()
+            which = ' '.join((found[3] or '').lower().split())
+            if which in ('tuần sau', 'tuần tới'):
+                day = today + timedelta(days=7 - today.weekday() + wanted)
+            else:
+                ahead = (wanted - today.weekday()) % 7
+                day = today + timedelta(days=ahead or (7 if which == 'tới' else 0))
+            return f'ngày {day.day} tháng {day.month} năm {day.year}'
+        return self._WEEKDAY_DATE.sub(write, text)
+
+    # Words that ask or address, never part of an event name.
+    _ASKING = re.compile(
+        r'\b(?:the nao|ra sao|sao roi|roi|danh sach|toan bo|tat ca|kiem tra|liet ke|cua toi|cua minh|'
+        r'toi|minh|ban|oi|co|con|gi|nao|khong|ko|nhi|vay|the|ta|ha|nua|di|nhe|nha|voi|xem|cho|doc|nghe|hoi|alo|u|ua|'
+        r'e|giup|gium|da|dang|se|dau|met|qua|chan|buon|biet|nhung|cac|lich trinh|lich|su kien)\b')
+
+    @classmethod
+    def _only_asks_for_schedule(cls, question):
+        return bool(re.search(r'\b(?:lich|su kien)\b', question)) and not cls._ASKING.sub('', question).strip()
+
+    # Chit-chat said before a command or question ends at one of these.
+    _LEAD_END = re.compile(
+        r'(?:[,.;!?]|\b(?:quá|lắm|ghê|à|ơi|thật|đấy|nhỉ|vậy|thế|nè|rồi|luôn|lè|đi|quên mất|nhớ ra)\b)[\s,.;!?]*', re.I)
+    _SPOKEN_WHEN = (r'\b(?:(?:sáng|trưa|chiều|tối) (?:nay|mai)|ngày mai|ngày kia|hôm nay|mai|ngày \d{1,2}|'
+                    r'thứ (?:hai|ba|tư|năm|sáu|bảy|[2-7])|chủ nhật|cuối tuần|tuần (?:này|sau|tới))\b')
+
+    @classmethod
+    def after_chat_lead(cls, text):
+        """What follows each place where leading chit-chat may end, longest first."""
+        for end in cls._LEAD_END.finditer(text):
+            if end.end() < len(text):
+                yield text[end.end():]
+
+    def question_without_chat_lead(self, transcript):
+        """A question about one's schedule asked after some chit-chat, from where it starts."""
+        said = ' '.join(unicodedata.normalize('NFC', transcript).split())
+        if (not re.search(r'\b(?:gì|không|nào|chưa)\b', said, re.I)
+                or self._calendar_intent(said) not in (None, 'query')):
+            return transcript
+        for tail in self.after_chat_lead(said):
+            if (re.match(rf'(?:{self._SPOKEN_WHEN}|(?:mình|tôi)\b)', tail, re.I)
+                    and re.search(self._SPOKEN_WHEN, tail, re.I)
+                    and re.search(r'\b(?:lịch|bận|rảnh)\b', tail, re.I)):
+                return tail
+        return transcript
+
+    async def day_overview(self, transcript, context, adapter, request_context):
+        """"Mai mình bận không?" asks for everything on that day; None for any other sentence."""
+        said = ' '.join(unicodedata.normalize('NFC', transcript).lower().split())
+        said = self._date_for_weekday(self._weekend_range(said))
+        if not (re.search(r'\b(?:ngày \d{1,2} tháng \d{1,2} năm \d{4}|hôm nay|ngày mai|ngày kia|(?:sáng|trưa|chiều|tối) (?:nay|mai)|mai|(?:cuối )?tuần (?:này|sau|tới)|cuối tuần)\b', said)
+                and re.search(r'\b(?:bận|rảnh)(?: (?:gì|không|chưa))+(?: (?:ta|nhỉ|vậy|thế))*\s*[?.!]*$', said)
+                and not re.search(r'\b(?:bạn|việc|kế hoạch)\b', said)) or not context.delegation_token:
+            return None
+        try:
+            start, end, _, label = self._pa08_window(self._fold(said), said)
+        except ValueError:
+            return None
+        return await self._read_schedule(start, end, label, None, context, adapter, request_context)
 
     async def _read_schedule(self, start, end, label, title_filter, context, adapter, request_context,
                              *, attribute=None):
@@ -1636,8 +1751,12 @@ class CalendarVoiceWorkflow:
         self.remember_recent_query(context, 'calendar', items, read_tool='schedule.query',
                                    read_args={'title_filter': title_filter, 'window': (start, end, label),
                                               'attribute': attribute})
+        return self.format_schedule(items, start, end, label, title_filter=title_filter, attribute=attribute)
+
+    def format_schedule(self, items, start, end, label, *, title_filter=None, attribute=None):
+        """Shared presentation of verified calendar readback for voice and text."""
         if not items and title_filter:
-            return f'Không tìm thấy lịch {title_filter}. Phạm vi đã kiểm tra: {label}.'
+            return f'Chưa tìm thấy lịch {title_filter} trong phạm vi đã kiểm tra: {label}. Bạn muốn tìm trong khoảng thời gian nào khác?'
         if not items:
             return f'{label} bạn chưa có lịch.' if label else 'Bạn chưa có lịch hôm nay.'
         zone = ZoneInfo(self.timezone)
@@ -1779,7 +1898,10 @@ class CalendarVoiceWorkflow:
         value = (result.data or {}).get('has_conflict') if result.status == 'SUCCESS' else None
         if type(value) is not bool:
             return 'Tôi chưa xác minh được khung giờ có bị trùng lịch hay không.'
-        return 'Khung giờ này trùng lịch đã lưu.' if value else 'Không thấy lịch trùng trong khung giờ này.'
+        if not value:return 'Không thấy lịch trùng trong khung giờ này.'
+        details=dict(bounds)
+        await self._read_conflict_items(details,context,adapter,request_context)
+        return 'Khung giờ này trùng lịch đã lưu. '+self._conflict_description(details)
 
     def conflict_clarification(self, text):
         """Ask directly for missing bounds in an unambiguous conflict query."""
@@ -1803,6 +1925,11 @@ class CalendarVoiceWorkflow:
             return 'Ngày đó thuộc năm nào, và bạn muốn kiểm tra từ mấy giờ đến mấy giờ?'
         return 'Bạn muốn kiểm tra từ mấy giờ đến mấy giờ trong ngày đó?'
 
+    # A trailing request for unfinished tasks is a separate read, not part of the calendar scope.
+    _UNFINISHED_TASK_CLAUSE = re.compile(
+        r'\s+(?:và|cùng)\s+(?:(?:những|các)\s+)?công việc(?:\s+(?:còn|đang))*'
+        r'\s+(?:dang dở|dở dang|chưa hoàn thành|chưa xong)(?=[\s.!?]*$)', re.IGNORECASE)
+
     async def scoped_read(self, operation, transcript, context, adapter, request_context):
         if operation.feature in ('PA-08', 'PA-14') and (
                 not context.dialogue_ready or not context.user_id or not context.session_id
@@ -1825,7 +1952,7 @@ class CalendarVoiceWorkflow:
             # Native fields are grounded evidence, not a second query parser.
             # Resolve the complete user clause through the same date/name roles
             # below, including a date fragment whose introducer was omitted.
-            original = normalize_utterance(transcript)
+            original = self._UNFINISHED_TASK_CLAUSE.sub('', normalize_utterance(transcript))
             named = calendar_named_title(original)
             temporal_source = calendar_evidence_projection(original, (named[2],)) if named else original
             folded = self._fold(temporal_source)
@@ -1841,6 +1968,8 @@ class CalendarVoiceWorkflow:
             if any(role.role in ('NEGATION', 'CONTEXT_REFERENCE', 'AMBIGUITY') for role in roles.roles):
                 return 'Bạn muốn xem lịch nào hoặc trong khoảng nào?'
             title = target or grounded_calendar_title(roles, original)
+            if title and re.fullmatch(r'biet (?:lich(?: trinh)?|su kien)', self._fold(title)):
+                title = None  # "cho toi biet lich" asks for the schedule; it names no event.
             if not title and operation.entities.target_query:
                 candidate = self._fold(operation.entities.target_query)
                 if candidate not in self._QUERY_CATEGORY_TARGETS:
@@ -1999,9 +2128,9 @@ class CalendarVoiceWorkflow:
             return None
         text = normalize_utterance(transcript).strip(' .!?')
         session = re.fullmatch(
-            r'(?:hãy |hay )?(?:hủy|huy|huỷ) (?:buổi|buoi) (?:thứ |thu )?(\d{1,3}) (?:của |cua )?(?:kế hoạch|ke hoach) (.+)', text, re.I)
+            r'(?:hãy |hay )?(?:hủy|huy|huỷ|xóa|xoá|xoa) (?:buổi|buoi) (?:thứ |thu |số |so )?(\d{1,3}) (?:của |cua )?(?:kế hoạch|ke hoach) (.+)', text, re.I)
         remaining = re.fullmatch(
-            r'(?:hãy |hay )?(?:hủy|huy|huỷ) (?:toàn bộ |toan bo )?(?:phần còn lại|phan con lai) (?:của |cua )?(?:kế hoạch|ke hoach) (.+)', text, re.I)
+            r'(?:hãy |hay )?(?:hủy|huy|huỷ|xóa|xoá|xoa) (?:toàn bộ |toan bo )?(?:phần còn lại|phan con lai) (?:của |cua )?(?:kế hoạch|ke hoach) (.+)', text, re.I)
         if not session and not remaining:
             return None
         payload = dict(reference=(session[2] if session else remaining[1]).strip(' "“”'),
@@ -2029,10 +2158,7 @@ class CalendarVoiceWorkflow:
         if has_explicit_question_or_conditional_form(transcript):
             return None
         text = normalize_utterance(transcript).strip(' .!?')
-        match = re.fullmatch(
-            r'(?:(?:hãy|hay) )?(?:đổi|doi|sửa|sua|dời|doi|cập nhật|cap nhat) '
-            r'(?P<field>tên|ten|mô tả|mo ta|ngày bắt đầu|ngay bat dau|ngày kết thúc|ngay ket thuc) '
-            r'(?:kế hoạch|ke hoach) (?P<target>.+?) (?:thành|thanh|sang|đến|den) (?P<value>.+)', text, re.I)
+        match = re.fullmatch(self._SAVED_CHANGE, text, re.I)
         slot = re.fullmatch(
             r'(?:(?:hãy|hay) )?(?:dời|doi|đổi|chuyển|chuyen|sửa|sua) '
             r'(?:buổi|buoi) (?:thứ |thu )?(?P<number>\d{1,3}) (?:của |cua )?'
@@ -2082,8 +2208,8 @@ class CalendarVoiceWorkflow:
             changes = {'session_number':int(slot['number']), 'starts_at':parsed['starts_at'], 'ends_at':parsed['ends_at']}
         elif match:
             reference = match['target']
-            field = {'ten':'title','mo ta':'description','ngay bat dau':'start_date',
-                     'ngay ket thuc':'end_date'}[self._fold(match['field'])]
+            field = {'ten':'title','mo ta':'description','ngay bat dau':'start_date','ngay ket thuc':'end_date',
+                     'han':'end_date','han chot':'end_date','deadline':'end_date'}[self._fold(match['field'])]
             value = match['value']
             if field.endswith('_date'):
                 day = self._command(value)
@@ -2101,7 +2227,7 @@ class CalendarVoiceWorkflow:
             entities = operation.entities
             reference = entities.target_query
             if reference and reference.casefold() not in text.casefold():
-                return 'Bạn hãy nêu rõ tên kế hoạch cần sửa.'
+                return 'Bạn hãy nêu rõ tên kế hoạch cần sửa.' + self.plan_change_syntax()
             if (entities.reschedule_requested or entities.duration_minutes is not None
                     or any(value and value.time for value in (entities.start, entities.end))):
                 return 'Bạn hãy chọn buổi và cung cấp giờ bắt đầu, giờ kết thúc của lịch mới qua cập nhật kế hoạch.'
@@ -2129,9 +2255,9 @@ class CalendarVoiceWorkflow:
         if verified_target is not None:
             reference=verified_target['title']
         if reference and verified_target is None and reference.casefold() not in text.casefold():
-            return 'Bạn hãy nêu rõ tên kế hoạch cần sửa.'
+            return 'Bạn hãy nêu rõ tên kế hoạch cần sửa.' + self.plan_change_syntax()
         if not reference or (not changes and not intelligent):
-            return 'Bạn muốn sửa kế hoạch nào và thay đổi nội dung gì?'
+            return 'Bạn muốn sửa kế hoạch nào và thay đổi nội dung gì?' + self.plan_change_syntax(reference)
         current = self._task_drafts.get(self._key(context)) if self.has_task_draft(context) else None
         if current and not (intelligent and current.get('reschedule') is not None
                             and current.get('state') not in {'EXECUTING','RECONCILING'}):
@@ -2148,6 +2274,63 @@ class CalendarVoiceWorkflow:
             draft['reschedule'] = options
         self._task_drafts[self._key(context)] = draft
         return await self._prepare_saved_plan(draft,context,adapter,request_context,planning_engine=planning_engine)
+
+    # A whole spoken change of a saved plan: verb, field, plan name and new value.
+    _SAVED_CHANGE = (
+        r'(?:(?:hãy|hay) )?(?:thay đổi|thay doi|thay|điều chỉnh|dieu chinh|chỉnh sửa|chinh sua|chỉnh|chinh|'
+        r'đổi|doi|sửa|sua|dời|cập nhật|cap nhat) '
+        r'(?P<field>tên|ten|mô tả|mo ta|ngày bắt đầu|ngay bat dau|ngày kết thúc|ngay ket thuc|'
+        r'hạn chót|han chot|hạn|han|deadline) '
+        r'(?:của |cua )?(?:kế hoạch|ke hoach) (?P<target>.+?) (?:thành|thanh|sang|đến|den) (?P<value>.+)')
+
+    def saved_plan_change_command(self, transcript):
+        """True when the sentence itself names the plan, the field and the new value."""
+        text = normalize_utterance(transcript).strip(' .!?')
+        return bool(re.fullmatch(self._SAVED_CHANGE, text, re.I)) and not has_explicit_question_or_conditional_form(transcript)
+
+    def _example_day(self):
+        day = self._local_now() + timedelta(days=30)
+        return f'ngày {day.day} tháng {day.month} năm {day.year}'
+
+    def plan_change_syntax(self, name=None, said=''):
+        """One sentence that works as spoken, matching what the user tried to do."""
+        name, heard = name or 'A', self._fold(said)
+        if re.search(r'\b(?:xoa|huy)\b', heard):
+            example = f'Xóa buổi số 1 của kế hoạch {name}'
+        elif re.search(r'\bten\b', heard):
+            example = f'Đổi tên kế hoạch {name} thành tên mới'
+        else:
+            example = f'Thay đổi hạn kế hoạch {name} đến {self._example_day()}'
+        return f' Chưa thay đổi gì. Hãy nói cả câu, ví dụ: “{example}”.'
+
+    def calendar_change_syntax(self, said=''):
+        day, heard = self._example_day(), self._fold(said)
+        if re.search(r'\b(?:xoa|huy)\b', heard):
+            example = f'Xóa lịch họp {day}'
+        elif re.search(r'\bgio\b', heard):
+            example = f'Đổi lịch họp {day} sang 2 giờ chiều'
+        else:
+            example = f'Dời lịch họp sang {day}'
+        return f' Chưa thay đổi gì. Hãy nói cả câu, ví dụ: “{example}”.'
+
+    async def _offer_saved_plans(self, draft, context, adapter, request_context):
+        """No saved plan has the heard name: the user picks one by number, never a guess."""
+        if not adapter.supports('plan.query'):
+            return None
+        result = await adapter.execute('plan.query', SimpleNamespace(), context,
+                                       operation_id=self._operation_id(), request_context=request_context)
+        rows = [row for row in ((result.data or {}).get('plans') or [])
+                if result.status == 'SUCCESS' and row.get('id') and row.get('title')
+                and row.get('status') not in ('completed', 'cancelled')]
+        if self._task_drafts.get(self._key(context)) is not draft:
+            return 'Yêu cầu đã thay đổi.'
+        if not rows or len(rows) > 10:
+            return None
+        draft['plan_matches'] = [{'id': str(row['id']), 'title': row['title']} for row in rows]
+        heard = re.sub(r'^(?:kế\s+hoạch|ke\s+hoach)\s+', '', draft['saved_plan']['reference'], flags=re.I)
+        choices = '; '.join(f"{number}. {row['title']}" for number, row in enumerate(rows, 1))
+        return (f'Không thấy kế hoạch tên “{heard}”. Bạn đang có: {choices}. '
+                'Bạn chọn số mấy? Ví dụ nói “số 1”.')
 
     async def _prepare_saved_plan(self,draft,context,adapter,request_context,plan_id=None, *, planning_engine=None):
         key = self._key(context)
@@ -2187,6 +2370,10 @@ class CalendarVoiceWorkflow:
             request_context.check()
             if self._task_drafts.get(key) is not draft:
                 return 'Yêu cầu đã thay đổi.'
+            if result and result.get('matches') == [] and not payload.get('plan_id'):
+                offered = await self._offer_saved_plans(draft, context, adapter, request_context)
+                if offered:
+                    return offered
             if result and result.get('end_before_sessions'):
                 self._task_drafts.pop(key,None)
                 return 'Có buổi hoặc công việc nằm sau ngày kết thúc mới. Bạn muốn chọn ngày khác hay dời các buổi đó?'
@@ -2240,7 +2427,11 @@ class CalendarVoiceWorkflow:
             pass
         if self._task_drafts.get(key) is draft:
             self._task_drafts.pop(key,None)
-        return 'Chưa chuẩn bị được cập nhật. Hãy kiểm tra tên kế hoạch, phạm vi ngày và các buổi hiện có.'
+        heard = re.sub(r'^(?:kế\s+hoạch|ke\s+hoach)\s+', '',
+                       str((draft.get('saved_plan') or {}).get('reference') or ''), flags=re.I)
+        return ('Chưa chuẩn bị được cập nhật. Hãy kiểm tra tên kế hoạch, phạm vi ngày và các buổi hiện có.'
+                + self.plan_change_syntax(heard, 'xóa' if (draft.get('saved_plan') or {}).get('cancel_scope') else
+                                          'tên' if (draft.get('saved_plan') or {}).get('title') else ''))
 
     async def configure_deadline_warning(self, transcript, context, adapter, request_context, *, operation=None):
         text = normalize_utterance(transcript).strip(' .!?')
@@ -2358,16 +2549,20 @@ class CalendarVoiceWorkflow:
                 status = operation.entities.status
                 if status == 'completed':
                     semantic_transition = 'complete'
+                elif status == 'not_completed':
+                    semantic_transition = 'not_completed'
                 elif status in ('not_started', 'in_progress'):
                     semantic_transition = 'reopen'
             if operation.action in ('cancel', 'set_status') and semantic_transition is None:
                 return 'Bạn muốn đánh dấu hoàn thành, mở lại hay hủy công việc nào?'
         if transition or semantic_transition:
-            if (re.search(r'\b(?:chua|chua xong|mot phan|khong|dung)\b|%', folded)
+            if ((semantic_transition != 'not_completed' and re.search(r'\b(?:chua|chua xong|mot phan|khong|dung)\b|%', folded))
                     or has_explicit_question_or_conditional_form(transcript)):
                 return None
             if not transition:
                 reference = operation.entities.target_query
+                if not reference and (operation.planning or {}).get('session_number') and len(operation.source_text)<=500:
+                    reference=operation.source_text
                 if not reference or reference.casefold() not in operation.source_text.casefold():
                     return 'Bạn muốn thao tác với công việc nào?'
                 changes['transition'] = semantic_transition
@@ -2408,13 +2603,17 @@ class CalendarVoiceWorkflow:
         else:
             entities = operation.entities
             reference = entities.target_query or (match['target'] if match else None)
-            if any((entities.status, entities.start, entities.end, entities.recurrence,
+            new_due, start = entities.deadline, entities.start
+            if (new_due is None and start and not entities.end
+                    and re.search(r'\b(?:doi|sua|cap nhat) (?:han|deadline)\b', self._fold(text))):
+                new_due, start = start, None
+            if any((entities.status, start, entities.end, entities.recurrence,
                     entities.duration_minutes, entities.category, entities.session_count,
                     entities.sessions_per_week, entities.reschedule_requested)):
                 return 'Phiên này hỗ trợ sửa tên, mô tả và hạn công việc. Bạn muốn sửa trường nào?'
             changes = {key: value for key, value in (
                 ('title', entities.title), ('content', entities.content), ('priority', entities.priority),
-                ('deadline', entities.deadline.raw if entities.deadline else None),
+                ('deadline', new_due.raw if new_due else None),
             ) if value is not None}
             folded = self._fold(text)
             requested = {key for key, label in (
@@ -2462,7 +2661,34 @@ class CalendarVoiceWorkflow:
             task_id = item['id']
         else:
             try:
-                selector = TaskQueryArgs(reference=reference)
+                temporal = {}
+                if operation is not None and (operation.planning or {}).get('session_number'):
+                    temporal['session_number']=operation.planning['session_number']
+                if operation is not None and operation.entities.start is not None:
+                    evidence = operation.entities.start.raw
+                    clock_match = self._saved_clock_match(self._fold(evidence))
+                    clock = self._saved_clock(self._fold(evidence))
+                    if not clock_match:
+                        original=operation.source_text
+                        quoted_target=operation.entities.target_query
+                        if quoted_target and quoted_target in original:
+                            original=original.replace(quoted_target,' ',1)
+                        clock_match=self._saved_clock_match(self._fold(original))
+                        clock=self._saved_clock(self._fold(original))
+                    if clock_match and clock is None:
+                        return 'Bạn muốn chọn buổi lúc mấy giờ, sáng hay chiều/tối?'
+                    if clock_match or (operation.planning or {}).get('lookup_from_source'):
+                        start,end,_ = self._saved_range(self._fold(evidence))
+                        window = (start,end) if start is not None else None
+                    else:
+                        window = self._pa08_window(self._fold(evidence),evidence,default_today=False)
+                    if window:
+                        temporal.update(start_at=window[0].isoformat(),end_at=window[1].isoformat())
+                    if clock:
+                        temporal['start_time']=f'{clock[0]:02d}:{clock[1]:02d}'
+                    if not window and not clock and not temporal.get('session_number'):
+                        return 'Bạn muốn chọn công việc trong ngày hoặc khung giờ nào?'
+                selector = TaskQueryArgs(reference=reference,**temporal)
             except ValueError:
                 return 'Bạn hãy nói lại tên công việc.'
             result = await self._read_task_tool(selector, context, adapter, request_context)
@@ -2492,6 +2718,9 @@ class CalendarVoiceWorkflow:
             rows = (result.data or {}).get('items', [])
             if result.status == 'SUCCESS' and len(rows) == 1 and rows[0].get('version'):
                 row = rows[0]
+                if draft['update'].get('transition') == 'cancel' and row.get('status') == 'completed':
+                    self._task_drafts.pop(self._key(context), None)
+                    return f"Công việc {row['title']} đã hoàn thành nên không hủy được."
                 args = TaskUpdateArgs(target_id=row['id'], timezone=self.timezone,
                                       expected_version=row['version'], changes=draft['update'])
                 prepared = await adapter.prepare_task_update(args, context, request_context)
@@ -2503,8 +2732,8 @@ class CalendarVoiceWorkflow:
                     changes = draft['update']
                     spoken = []
                     if 'transition' in changes:
-                        action = {'complete': 'đánh dấu hoàn thành', 'reopen': 'mở lại', 'cancel': 'hủy', 'delete': 'xóa'}
-                        return f"Bạn có đồng ý {action[changes['transition']]} công việc {row['title']} không?"
+                        action = {'complete': 'đánh dấu hoàn thành', 'not_completed':'xác nhận không hoàn thành', 'reopen': 'mở lại', 'cancel': 'hủy', 'delete': 'xóa'}
+                        return f"Bạn có đồng ý {action[changes['transition']]} công việc {self._task_details(row,brief=True)} không?"
                     if 'priority' in changes:
                         level = {'low': 'thấp', 'medium': 'trung bình', 'high': 'cao'}
                         spoken.append(f"đổi mức ưu tiên thành {level[changes['priority']]}")
@@ -2521,10 +2750,10 @@ class CalendarVoiceWorkflow:
         self._task_drafts.pop(self._key(context), None)
         return 'Chưa chuẩn bị được cập nhật. Bạn hãy xem lại công việc rồi nêu thay đổi.'
 
-    def _task_deadline(self, text):
+    def _task_deadline(self, text, *, allow_past=False):
         if not text or len(text) > 300:
             return None
-        folded = self._fold(text)
+        folded = re.sub(r'\bnam nay\b', f'nam {self._local_now().year}', self._fold(text))
         day = self._SAVED_RANGE.search(folded)
         if not day:
             return None
@@ -2533,13 +2762,17 @@ class CalendarVoiceWorkflow:
         clock = self._clock_value(*match.groups()) if match else None
         if clock is None:
             return None
-        if re.fullmatch(self._SAVED_DAY, day[0]) and not re.search(r'(?:/| nam )\d{4}$', day[0]):
-            return None
         try:
             start, end, _ = self._saved_range(day[0])
         except (ValueError, OverflowError):
             return None
         if end - start != timedelta(days=1):
+            return None
+        # A day without a year means this year, as for calendar; never save a moment already past.
+        year_omitted = (re.fullmatch(self._SAVED_DAY, day[0])
+                        and not re.search(r'(?:/| nam )\d{4}$', day[0]))
+        if (year_omitted and not allow_past
+                and start.replace(hour=clock[0], minute=clock[1]) <= self._local_now()):
             return None
         return Deadline(raw=text, date=start.date().isoformat(), time=f'{clock[0]:02d}:{clock[1]:02d}')
 
@@ -2569,6 +2802,7 @@ class CalendarVoiceWorkflow:
         if not adapter.supports('task.create'):
             return 'Phiên thiết bị chưa có quyền tạo công việc.'
         title, deadline_text, parent, content = None, None, None, None
+        deadline_mark = r'(?:^|\s+)(?:đến hạn|den han|hạn chót|han chot|deadline|hạn|han)\s+'
         is_child = bool(re.search(
             r'\b(?:(?:cong viec|nhiem vu) con|thuoc cong viec|cho cong viec cha)\b',
             self._fold(original)))
@@ -2583,7 +2817,7 @@ class CalendarVoiceWorkflow:
                 if parent_match:
                     parent = parent_match[1].strip(' ,:"“”') or None
                     details = details[:parent_match.start()] + details[parent_match.end():]
-            split = re.split(r'(?:^|\s+)(?:đến hạn|den han|hạn chót|han chot|deadline|hạn|han)\s+', details, maxsplit=1, flags=re.I)
+            split = re.split(deadline_mark, details, maxsplit=1, flags=re.I)
             title = split[0].strip(' ,:"“”') or None
             deadline_text = split[1] if len(split) == 2 else None
         if operation is not None:
@@ -2594,6 +2828,10 @@ class CalendarVoiceWorkflow:
                 return 'Backend công việc hiện hỗ trợ ưu tiên thấp, trung bình và cao. Bạn muốn chọn mức nào?'
             if entities.title and entities.title in original:
                 title = entities.title
+                # Drop a trailing deadline only when it really names a day ("gia hạn hợp đồng" stays).
+                head, *tail = re.split(deadline_mark, title, maxsplit=1, flags=re.I)
+                if tail and self._SAVED_RANGE.search(self._fold(tail[0])):
+                    title = head.strip(' ,:"“”') or None
             if not deadline_text and entities.deadline and entities.deadline.raw in original:
                 deadline_text = entities.deadline.raw
             if entities.content:
@@ -2605,6 +2843,10 @@ class CalendarVoiceWorkflow:
                  'parent': parent, 'child': is_child, 'content': content,
                  'priority':operation.entities.priority if operation is not None else priority,
                  'source_text':transcript,'source_operation':operation}
+        if draft['deadline'] is None and self._task_deadline(deadline_text, allow_past=True):
+            draft['passed_deadline'] = True
+        if draft['deadline'] is None and deadline_text and self._task_deadline(f'12 giờ trưa {deadline_text}', allow_past=True):
+            draft['deadline_day'] = deadline_text
         self._task_drafts[key] = draft
         return await self._prepare_task_draft(draft, context, adapter, request_context)
 
@@ -2612,6 +2854,8 @@ class CalendarVoiceWorkflow:
         if not draft['title']:
             return 'Bạn muốn đặt tên công việc là gì? Hãy nói “tên là” rồi nêu tên.'
         if not draft['deadline']:
+            if draft.get('passed_deadline'):
+                return 'Thời điểm đó trong năm nay đã qua. Bạn hãy nói lại ngày giờ kèm năm.'
             return 'Công việc này đến hạn ngày nào, lúc mấy giờ?'
         if draft['child'] and not draft.get('parent_id'):
             if not draft['parent']:
@@ -2713,7 +2957,10 @@ class CalendarVoiceWorkflow:
                 index = self._ordinal_index(folded,len(draft['plan_matches']))
                 if index is None:
                     return 'Bạn hãy chọn số trong danh sách kế hoạch.'
-                return await self._prepare_saved_plan(draft,context,adapter,request_context,draft['plan_matches'][index]['id'], planning_engine=planning_engine)
+                # The list is answered: what follows is a yes or no, not another number.
+                chosen = draft.pop('plan_matches')[index]
+                draft['saved_plan']['reference'] = chosen.get('title') or draft['saved_plan']['reference']
+                return await self._prepare_saved_plan(draft,context,adapter,request_context,chosen['id'], planning_engine=planning_engine)
             return None
         warning = 'deadline_warning' in draft
         updating = 'update' in draft
@@ -2737,7 +2984,8 @@ class CalendarVoiceWorkflow:
                     await adapter.reject_deadline_configuration(draft['args'].pending_id,context,request_context)
                 except (BackendError,HTTPError,TimeoutError):
                     pass
-            self._task_drafts.pop(key, None)
+            if not self.stop_draft(context, self.stop_snapshot(context, 'task')):
+                return None
             if request_context is not None:
                 request_context.business_result = {'reference': draft, 'status': 'REJECTED', 'backend': None}
             return 'Đã hủy đề xuất cảnh báo deadline.' if warning else 'Đã hủy bản nháp công việc.'
@@ -2772,7 +3020,7 @@ class CalendarVoiceWorkflow:
                 return f'Chưa xác minh được kết quả {action} công việc. Tôi sẽ không tự gửi lại yêu cầu.'
             action = 'cập nhật' if updating else 'tạo'
             if updating:
-                action = {'complete': 'đánh dấu hoàn thành', 'reopen': 'mở lại', 'cancel': 'hủy', 'delete': 'xóa'}.get(
+                action = {'complete': 'đánh dấu hoàn thành', 'not_completed':'xác nhận không hoàn thành', 'reopen': 'mở lại', 'cancel': 'hủy', 'delete': 'xóa'}.get(
                     draft['update'].get('transition'), action)
                 if draft['update'].get('transition') in ('cancel', 'delete'):
                     self._recent_queries.pop(key, None)
@@ -2809,7 +3057,9 @@ class CalendarVoiceWorkflow:
             draft.pop('selection', None)
         elif updating:
             return None
-        elif not other_pending and not draft['deadline'] and (deadline := self._task_deadline(transcript)):
+        elif not other_pending and not draft['deadline'] and (deadline := self._task_deadline(transcript) or (
+                draft.get('deadline_day')
+                and self._task_deadline(f"{transcript.strip(' .!?')} {draft['deadline_day']}"))):
             draft['deadline'] = deadline
         else:
             original = normalize_utterance(transcript).strip(' .!?')
@@ -2833,14 +3083,15 @@ class CalendarVoiceWorkflow:
         except (BackendError, HTTPError, TimeoutError):
             return BackendToolReply('UNAVAILABLE')
 
-    @staticmethod
-    def _task_details(row, *, brief=False):
+    def _task_details(self,row, *, brief=False):
         details = [row.get('title') or 'Công việc không tên']
         if row.get('parent_task_title'):
             details.append(f"thuộc công việc {row['parent_task_title']}")
         if row.get('due_at'):
             try:
-                details.append('hạn ' + datetime.fromisoformat(row['due_at']).strftime('%d/%m/%Y'))
+                due=datetime.fromisoformat(row['due_at'].replace('Z','+00:00'))
+                if due.tzinfo is not None:due=due.astimezone(ZoneInfo(self.timezone))
+                details.append('hạn ' + due.strftime('%d/%m/%Y %H:%M'))
             except ValueError:
                 pass
         if not brief and row.get('subtasks'):
@@ -2854,7 +3105,7 @@ class CalendarVoiceWorkflow:
         if snapshot is None or domain is not None and snapshot[1] != domain:
             return None, None
         rows = snapshot[2]
-        if reference in ('do', 'nay', 'vua roi', 'cai do', 'cai nay', 'muc do', 'muc nay'):
+        if (reference is None and domain=='plan') or reference in ('do', 'nay', 'vua roi', 'cai do', 'cai nay', 'muc do', 'muc nay'):
             index = 0 if len(rows) == 1 else None
         else:
             index = self._ordinal_index(reference, len(rows))
@@ -3068,7 +3319,7 @@ class CalendarVoiceWorkflow:
 
     def has_collection_recovery_evidence(self, transcript):
         """Recognize explicit corrections and time evidence in a stalled reply."""
-        text = self._fold(transcript)
+        text = self._fold(self._spoken_clock(transcript))
         if self._CREATE_REVISION.match(text):
             return True
         return bool(re.search(r'\b\d{1,2}(?::\d{2}|\s*(?:gio|h)\b)', text))
@@ -3144,8 +3395,12 @@ class CalendarVoiceWorkflow:
         if updating:
             candidate['date'] = candidate['starts_at'][:10]
         changes = {}
-        if initial:
+        if initial or turn.kind == 'correct':
+            # A grounded semantic edit may omit period_text. Parse only this
+            # user's reply with the same temporal validator as initial input.
             parsed = self._parse(transcript, partial=True)
+            if (parsed.get('invalid') and not parsed.get('verified_fields')) or parsed.get('unclear_time'):
+                return 'Ngày giờ mới chưa rõ. Bạn hãy nói rõ giờ bắt đầu, kết thúc và buổi; bản nháp được giữ nguyên.'
             verified = parsed.get('verified_fields', parsed)
             if (not parsed.get('invalid') or parsed.get('verified_fields')) and not parsed.get('negated'):
                 changes.update({field: verified[field] for field in (
@@ -3154,6 +3409,18 @@ class CalendarVoiceWorkflow:
                                 if verified.get(field)})
                 if parsed.get('unresolved_fields'):
                     changes['unresolved_fields'] = parsed['unresolved_fields']
+                if not verified.get('date') and candidate.get('date'):
+                    # A time-only correction keeps the selected draft day.
+                    # Parser timestamps use today's date merely as an anchor.
+                    anchor = verified.get('starts_at') or verified.get('ends_at')
+                    if anchor:
+                        anchor_day = datetime.fromisoformat(anchor).date()
+                        for field in ('starts_at', 'ends_at'):
+                            if changes.get(field):
+                                stamp = datetime.fromisoformat(changes[field])
+                                selected = datetime.fromisoformat(candidate['date']).date()
+                                selected += stamp.date() - anchor_day
+                                changes[field] = stamp.replace(year=selected.year, month=selected.month, day=selected.day).isoformat()
         if entities.title is not None:
             if not entities.title.strip() or entities.title not in transcript:
                 return None
@@ -3252,6 +3519,42 @@ class CalendarVoiceWorkflow:
                 or turn is None or turn.uncertain):
             return None
         draft = self._drafts[self._key(context)]
+        if turn.kind == 'explain' and turn.detail == 'conflicts':
+            draft = dict(draft)  # A read must not revise the pending/proof.
+            if draft.get('recurrence_rule'):
+                checked = await self._conflict(draft, context, adapter, request_context)
+                if checked is False:
+                    return 'Lần kiểm tra hiện tại không còn lịch trùng. Bản nháp chưa lưu; bạn có thể yêu cầu đọc lại đề xuất.'
+                if checked is not True:
+                    return 'Chưa kiểm tra lại được lịch trùng. Bản nháp được giữ nguyên, chưa lưu.'
+            else:
+                items = await self._read_conflict_items(draft, context, adapter, request_context)
+                if items is None:
+                    return 'Chưa đọc được danh sách lịch trùng hiện tại. Bản nháp được giữ nguyên, chưa lưu.'
+                if not items:
+                    return 'Không thấy lịch trùng với khung giờ của bản nháp hiện tại. Bản nháp chưa lưu.'
+            return self._conflict_description(draft) + ' Bản nháp chưa lưu.'
+        if turn.kind == 'explain' and turn.detail == 'availability':
+            from app.personal_assistant.planning_engine import Interval, subtract
+            day = datetime.fromisoformat(draft['starts_at']).replace(hour=0, minute=0, second=0, microsecond=0)
+            limit = day + timedelta(days=1)
+            try:
+                reply = await self._saved_tool(adapter, 'event.query', SimpleNamespace(
+                    from_iso=day.isoformat(), to_iso=limit.isoformat()), context, request_context)
+            except (PermissionError, HTTPError, TimeoutError, BackendError):
+                return 'Chưa xác minh được giờ trống. Bản nháp được giữ nguyên.'
+            if reply.status != 'SUCCESS' or not isinstance(reply.data, dict) or not isinstance(reply.data.get('items'), list):
+                return 'Chưa xác minh được giờ trống. Bản nháp được giữ nguyên.'
+            try:
+                busy = [Interval(self._event_time(row, 'starts_at'), self._event_time(row, 'ends_at'))
+                        for row in reply.data['items'] if row.get('status', 'scheduled') == 'scheduled']
+                free = subtract((Interval(day, limit),), busy)
+            except (KeyError, TypeError, ValueError):
+                return 'Dữ liệu lịch bận chưa hợp lệ. Bản nháp được giữ nguyên.'
+            return ('Các khoảng không có lịch trong ngày, chưa áp dụng giờ sinh hoạt: ' + '; '.join(
+                self._spoken_slot(slot.start.astimezone(ZoneInfo(self.timezone)), slot.end.astimezone(ZoneInfo(self.timezone)))
+                for slot in free) + '. Bạn muốn đổi sang khung giờ nào?' if free else
+                'Ngày này đã kín lịch. Bạn muốn đổi sang ngày nào?')
         if turn.kind in ('continue', 'explain'):
             start = datetime.fromisoformat(draft['starts_at'])
             end = datetime.fromisoformat(draft['ends_at'])
@@ -3273,10 +3576,14 @@ class CalendarVoiceWorkflow:
         if not draft or draft.get('state') in {'FAILED', 'SUCCESS', 'CANCELLED'}:
             return None
         operation = ('update' if 'update' in draft or 'deadline_warning' in draft else 'create') if domain == 'task' else draft['operation']
+        selection=draft.get('selection') if domain=='task' else None
+        count=len(selection[2]) if isinstance(selection,tuple) else len(draft.get('plan_matches',())) if domain=='task' else 0
+        pending_id=draft.get('pending_id') or getattr(draft.get('args'),'pending_id',None)
         return {
             'domain': domain, 'operation': f'{domain}.{operation}',
-            'state': draft.get('state', 'COLLECTING_INFO'),
-            'pending_id': draft.get('pending_id') or getattr(draft.get('args'), 'pending_id', None),
+            'state': draft.get('state', 'SELECTING_TASK' if count else 'WAITING_CONFIRMATION' if pending_id else 'COLLECTING_INFO'),
+            **({'selection_count':count} if count else {}),
+            'pending_id': pending_id,
             'revision': sha256(json.dumps(draft, sort_keys=True, default=str).encode()).hexdigest(),
         }
 
@@ -3289,8 +3596,16 @@ class CalendarVoiceWorkflow:
         key = self._key(context)
         drafts = self._task_drafts if domain == 'task' else self._drafts
         draft = drafts.pop(key)
+        draft['state'] = 'CANCELLED'
+        chain = self._multi_intent.get(key)
+        if chain and chain.get('status') == 'RUNNING':
+            remaining = chain['steps'][chain['index']:]
+            if remaining and remaining[0].get('pending') is draft:
+                for step in remaining:
+                    step['status'] = 'CANCELLED'
+                chain['status'] = 'CANCELLED'
         recent = self._recent_queries.get(key)
-        if recent is not None and recent is draft.get('selection'):
+        if recent is not None and (recent is draft.get('selection') or recent[1] == 'create_clarification'):
             self._recent_queries.pop(key, None)
         return True
 
@@ -3396,6 +3711,52 @@ class CalendarVoiceWorkflow:
                'Đã xóa toàn bộ chuỗi.' if payload.get('edit_scope')=='series' else 'Đã xóa lịch.')
         if (result.data or {}).get('queued_deliveries',0): reply += ' Thông báo đã xếp hàng có thể vẫn phát; chưa xác minh được thu hồi.'
         return reply
+    # STT writes short answers with number words ("mười giờ", often heard as
+    # "mươi giờ"), while _CLOCK reads digits.
+    _HOUR_WORDS = {'một': 1, 'mốt': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4, 'năm': 5,
+                   'lăm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9}
+    _SPOKEN_HOUR = re.compile(
+        r'\b(?:(?P<twenty>hai\s+mươi)(?:\s+(?P<over>mốt|hai|ba))?'
+        r'|(?P<ten>mười|mươi)(?:\s+(?P<teen>một|hai|ba|bốn|lăm|năm|sáu|bảy|tám|chín))?'
+        r'|(?P<unit>một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín))(?=\s+giờ\b)', re.I)
+
+    @classmethod
+    def _spoken_clock(cls, text):
+        """Write a spoken hour as digits only where the words around it mark a clock."""
+        def digits(match):
+            before, after = match.string[:match.start()], match.string[match.end():]
+            if (re.match(r'\s+giờ\s+(?:rưỡi|kém)\b', after, re.I)
+                    or re.search(r'\b(?:thứ|tháng|ngày|mùng)\s+$', before, re.I)):
+                return match[0]
+            clock = (re.match(r'\s+giờ(?:\s+(?:(?:buổi\s+)?(?:sáng|trưa|chiều|tối|đêm)'
+                              r'|đến|tới|ngày|hôm|mai)\b)', after, re.I)
+                     or re.search(r'\b(?:lúc|từ|đến|tới|đầu|thúc)\s+$', before, re.I)
+                     or (not before.strip() and re.fullmatch(r'\s+giờ[\s.!?,]*', after, re.I)))
+            if not clock:
+                return match[0]
+            word = lambda name: cls._HOUR_WORDS.get((match[name] or '').lower(), 0)
+            if match['twenty']:
+                return str(20 + word('over'))
+            if match['ten']:
+                return str(10 + word('teen'))
+            return str(word('unit'))
+        return cls._SPOKEN_HOUR.sub(digits, unicodedata.normalize('NFC', text))
+
+    _PLAIN_CLOCK = r'\d{1,2}(?:\s*giờ(?:\s*\d{1,2}(?:\s*phút)?)?|:\d{2})'
+    _PART_WITH_DAY = re.compile(
+        rf'\b(sáng|trưa|chiều|tối)\s+(mai|nay)(\s+(?:(?:từ|lúc|vào)\s+)?)({_PLAIN_CLOCK})'
+        rf'(?:(\s+(?:đến|tới)\s+)({_PLAIN_CLOCK}))?(?!\s*(?:sáng|trưa|chiều|tối|đêm|rưỡi|kém|phút|đến|tới|\d))', re.I)
+
+    @classmethod
+    def _share_day_part(cls, text):
+        def share(found):
+            part, day, lead, first, joiner, last = found.groups()
+            # "ăn tối mai" keeps the meal in the name.
+            keep = f'{part} ' if re.search(r'(?:ăn|cơm|bữa)\s+$', found.string[:found.start()], re.I) else ''
+            spoken = 'ngày mai' if day.lower() == 'mai' else 'hôm nay'
+            return f'{keep}{spoken}{lead}{first} {part}' + (f'{joiner}{last} {part}' if last else '')
+        return cls._PART_WITH_DAY.sub(share, text)
+
     _CLOCK = (
         r'(?<!\d)(\d+)(?:(?:[ \t]*:[ \t]*|[ \t,]*(?:giờ|gio|h)[ \t,]*)(\d+)'
         r'(?:[ \t,]*(?:phút|phut|p)\b)?|[ \t,]*(?:giờ|gio|h)\b)?'
@@ -3498,7 +3859,7 @@ class CalendarVoiceWorkflow:
     _CREATE_REPEAT = re.compile(r'\b(?:h[a\u00e0\u1eb1]ng|m[o\u1ed7]i)\s+(ng[a\u00e0]y|tu[a\u1ea7]n|s[a\u00e1]ng|tr[u\u01b0]a|chi[e\u1ec1]u|t[o\u1ed1]i)\b', re.I)
 
     def _parse(self, text, *, partial=False, operation='create'):
-        utterance = normalize_utterance(text)
+        utterance = self._share_day_part(self._spoken_clock(normalize_utterance(text)))
         recurrence = {}
         recurrence_spans = []
         recurrence_period = None
@@ -3545,6 +3906,12 @@ class CalendarVoiceWorkflow:
                 if offset:
                     recurrence['requested_reminder_offset'] = self.reminders._offset(self._fold(offset[0]))
                     recurrence_spans.append(offset.span())
+        # "lịch đá bóng chủ nhật" names one date; lists and repeats are handled above.
+        if (operation in ('create', 'followup') and not recurrence
+                and re.search(r'\b(?:lịch|sự kiện)\b', utterance, re.I)
+                and not re.search(r'\b(?:hôm nay|mai|ngày kia|ngày \d{1,2}|lặp)\b', utterance, re.I)
+                and len(self._WEEKDAY_DATE.findall(utterance)) == 1):
+            utterance = self._date_for_weekday(utterance)
         projected = calendar_evidence_projection(utterance, recurrence_spans)
         named = calendar_named_title(projected, separate_temporal_tail=operation == 'create')
         text = calendar_evidence_projection(projected, (named[2],)) if named else projected
@@ -3684,6 +4051,9 @@ class CalendarVoiceWorkflow:
             + ([temporal_clock] if temporal_clock else []) + recurrence_spans))
         representation = extract_calendar_roles(utterance, operation, temporal, named)
         title = grounded_calendar_title(representation, utterance)
+        if temporal_clock and title and self._fold(title) in (
+                'bat dau', 'ket thuc', 'lich bat dau', 'lich ket thuc'):
+            title = None  # "bắt đầu lúc 10 giờ" names the time field, not the event.
         blockers = [role.role for role in representation.roles
                     if role.role in ('NEGATION', 'CONTEXT_REFERENCE', 'AMBIGUITY')]
         pa01_delete_diagnostic('CREATE.title_grounding', representation=representation, title=title,
@@ -3692,6 +4062,8 @@ class CalendarVoiceWorkflow:
                                blockers=blockers)
         result = {'title': title, 'starts_at': start.isoformat() if start else None,
                   'ends_at': end.isoformat() if end else None, 'timezone': self.timezone, **recurrence}
+        if partial and endpoints and (start_clock is None or end_clock is None):
+            result['unclear_time'] = True
         if any(role.role == 'NEGATION' for role in representation.roles):
             result['negated'] = True
         if partial:
@@ -3717,11 +4089,69 @@ class CalendarVoiceWorkflow:
             return 'INVALID'
         draft['conflict_version'] = version
         draft['has_conflict'] = data['has_conflict']
+        draft.pop('conflict_items', None)
+        metadata = data.get('conflicts')
+        if isinstance(metadata, list):
+            try:
+                for item in metadata:
+                    if not isinstance(item, dict) or not isinstance(item.get('title'), str) or not item['title'].strip():
+                        raise ValueError('Invalid conflict title')
+                    left, right, proposed_left, proposed_right = (
+                        self._event_time(item, field) for field in
+                        ('starts_at', 'ends_at', 'proposed_starts_at', 'proposed_ends_at'))
+                    if not (left < right and proposed_left < proposed_right and left < proposed_right and right > proposed_left):
+                        raise ValueError('Invalid conflict interval')
+                if bool(metadata) != data['has_conflict']:
+                    raise ValueError('Inconsistent conflict metadata')
+                draft['conflict_items'] = metadata
+            except (KeyError, TypeError, ValueError):
+                pass  # Detail is not execution authority; keep the conflict gate.
+        if data['has_conflict'] and 'conflict_items' not in draft and not draft.get('recurrence_rule'):
+            await self._read_conflict_items(draft, context, adapter, request_context)
         if draft.get('recurrence_rule'):
             draft['total_occurrences'] = data.get('total_occurrences')
             draft['conflicting_occurrences'] = data.get('conflicting_occurrences')
             draft['suggest_alternative'] = data.get('suggest_alternative')
+        pa01_delete_diagnostic('calendar.conflict', has_conflict=data['has_conflict'],
+                               conflicts=draft.get('conflict_items'), conflict_version=version,
+                               total_occurrences=data.get('total_occurrences'),
+                               conflicting_occurrences=data.get('conflicting_occurrences'))
         return data['has_conflict']
+
+    async def _read_conflict_items(self, draft, context, adapter, request_context):
+        """Read effective occurrences using the authoritative Calendar reader."""
+        try:
+            reply = await self._saved_tool(adapter, 'event.query', SimpleNamespace(
+                from_iso=draft['starts_at'], to_iso=draft['ends_at']), context, request_context)
+        except (PermissionError, HTTPError, TimeoutError, BackendError):
+            return None
+        if reply.status != 'SUCCESS' or not isinstance(reply.data, dict):
+            return None
+        rows = reply.data.get('items')
+        if not isinstance(rows, list):
+            return None
+        try:
+            start, end = (datetime.fromisoformat(draft[f]) for f in ('starts_at', 'ends_at'))
+            hits = [row for row in rows if row.get('title')
+                    and not (draft.get('event_id') and str(row.get('id'))==str(draft['event_id'])
+                             and (not draft.get('occurrence_start') or
+                                  self._event_time(row,'original_start_at' if row.get('original_start_at') else 'starts_at')
+                                  ==self._event_time(draft,'occurrence_start')))
+                    and self._event_time(row, 'starts_at') < end
+                    and self._event_time(row, 'ends_at') > start
+                    and row.get('status', 'scheduled') == 'scheduled']
+        except (KeyError, TypeError, ValueError):
+            return None
+        draft['conflict_items'] = hits
+        return hits
+
+    def _conflict_description(self, draft):
+        items = draft.get('conflict_items')
+        if not items:
+            return 'Chưa lấy được danh sách chi tiết lịch trùng.'
+        return 'Trùng với: ' + '; '.join(
+            f"{row['title']}, {self._spoken_slot(self._event_time(row, 'starts_at'), self._event_time(row, 'ends_at'))}"
+            for row in items) + '.'
 
     @staticmethod
     def _create_payload(draft):
@@ -3759,6 +4189,7 @@ class CalendarVoiceWorkflow:
         start = datetime.fromisoformat(draft['starts_at'])
         end = datetime.fromisoformat(draft['ends_at'])
         notice = 'Danh sách lịch trùng đã thay đổi.' if changed else 'Khung giờ này trùng lịch.'
+        notice += ' ' + self._conflict_description(draft)
         if draft.get('recurrence_rule'):
             notice += (f" Có {draft['conflicting_occurrences']}/{draft['total_occurrences']} buổi trùng."
                        f" Chuỗi kết thúc ngày {draft['repeat_until']}.")
@@ -3925,7 +4356,11 @@ class CalendarVoiceWorkflow:
             r'\b(?:khong|dung|chua)\s+(?:(?:muon|can|nen|duoc|hay)\s+)*(xoa|huy|bo)\b',
             routing_text)
         negated_delete = bool(removal and negated_removal and removal.start() == negated_removal.start(1))
-        delete_signal = bool(removal) and not negated_delete
+        # A bare stop phrase ("Thôi hủy") names no calendar target: never a delete request.
+        # With nothing pending, a consent ("Xác nhận xóa" said again) names no target either.
+        delete_signal = (bool(removal) and not negated_delete
+                         and pending_stop_control(transcript) == ConfirmationKind.OTHER
+                         and (draft is not None or confirmation != ConfirmationKind.CONFIRM))
         stop_delete = (negated_delete and negated_removal.start() == 0
                        and operation is None and pending_operation == 'calendar.delete'
                        and not has_explicit_question_or_conditional_form(transcript)
@@ -3951,6 +4386,8 @@ class CalendarVoiceWorkflow:
             return 'Yêu cầu xóa đã dừng. Lịch đã lưu vẫn giữ nguyên.'
         if negated_delete and operation == 'delete':
             operation = None
+        if negated_delete and not draft and pending_stop_control(transcript) == ConfirmationKind.REJECT:
+            return 'Yêu cầu xóa đã dừng. Lịch đã lưu vẫn giữ nguyên.'
         if draft and has_explicit_question_or_conditional_form(transcript):
             if draft.get('operation') == 'create' and draft.get('state') in {
                     'COLLECTING_INFO', 'PREPARED', 'WAITING_CONFIRMATION', 'WAITING_CONFLICT_CONFIRMATION'}:
@@ -4109,7 +4546,12 @@ class CalendarVoiceWorkflow:
             return 'Câu trả lời này xác nhận yêu cầu ghi nhớ; yêu cầu lịch vẫn đang chờ bạn xác nhận riêng.'
         if draft and confirmation in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
             _trace('transition', context, state='CANCELLED', reason='user_rejected')
-            self._drafts.pop(key, None); return 'Đã hủy lịch nháp, chưa lưu vào hệ thống.'
+            snapshot = self.stop_snapshot(context, 'calendar')
+            if not snapshot or not self.stop_draft(context, snapshot):
+                return 'Bản nháp đã thay đổi; chưa hủy yêu cầu.'
+            if request_context is not None:
+                request_context.business_result = {'reference':draft,'status':'REJECTED','backend':None}
+            return 'Đã hủy lịch nháp, chưa lưu vào hệ thống.'
         if (draft and draft.get('operation') == 'create'
                 and draft.get('state') == 'WAITING_CONFLICT_CONFIRMATION'
                 and (conflict_consent or self._is_conflict_specific_consent(low))):
@@ -4336,6 +4778,10 @@ class CalendarVoiceWorkflow:
             title_prefix = re.match(r'\s*(?:tên lịch là|đặt tên là)\s+', answer, re.I)
             if title_prefix:
                 answer = answer[title_prefix.end():]
+            elif self._missing(draft)[0] in ('starts_at', 'ends_at'):
+                answer = self._spoken_clock(answer)
+            elif self._missing(draft)[0] == 'date' and not draft.get('repeat_frequency'):
+                answer = self._date_for_weekday(answer)
             changes = re.split(r'\b(?:đổi|chuyển|sửa)(?:\s+giờ)?(?:\s+sang|\s+thành)?\s*',
                                answer, maxsplit=1, flags=re.I) if revision else [answer]
             missing = self._missing(draft)
@@ -4366,6 +4812,12 @@ class CalendarVoiceWorkflow:
                     operation='followup' if title_prefix or field == 'title' else 'create')
             if field == 'repeat_frequency' and update.get('repeat_frequency') and draft.get('source_text'):
                 update = self._parse(draft['source_text'] + ' ' + answer, partial=True)
+                if update.get('unclear_time') and not update.get('invalid'):
+                    # Resolving recurrence does not resolve an ambiguous clock.
+                    # Retain the independent recurrence fields and keep asking
+                    # for the still-missing time period through the same draft.
+                    update = {name: update[name] for name in (
+                        'repeat_frequency', 'repeat_until', 'repeat_weekdays') if update.get(name)}
             if (field in ('starts_at', 'ends_at') and not revision
                     and not update.get('starts_at') and not update.get('ends_at')
                     and draft.get('source_text')):
@@ -4379,6 +4831,15 @@ class CalendarVoiceWorkflow:
                                          clocks[1].group() + ' ' + supplement, partial=True)
             if update.get('invalid') or update.get('unclear_time'):
                 return self._ask_missing(draft)
+            anchor = update.get('starts_at') or update.get('ends_at')
+            today = self._local_now().date()
+            if draft.get('date') and not update.get('date') and anchor and anchor[:10] == today.isoformat():
+                # A time-only answer belongs to the draft's day; the parser
+                # only anchors bare clocks to today.
+                shift = datetime.fromisoformat(draft['date']).date() - today
+                for name in ('starts_at', 'ends_at'):
+                    if update.get(name):
+                        update[name] = (datetime.fromisoformat(update[name]) + shift).isoformat()
             if field == 'title' and len(changes) == 1 and (
                     update.get('starts_at') or update.get('ends_at')) and not revision:
                 update.pop('starts_at', None)
@@ -4725,14 +5186,41 @@ class CalendarVoiceWorkflow:
             return 'Hiện không thể truy vấn danh sách công việc chưa hoàn thành từ hệ thống.'
         items = list((result.data or {}).get('items') or [])
         plan_filter = entities.target_query
+        # "chưa làm" is the state being asked about, not the name of a plan.
+        if plan_filter and re.fullmatch(
+                r'(?:con )?(?:(?:chua|dang) (?:lam|xong|hoan thanh|hoan tat|thuc hien)(?: xong)?|lai|ton dong|do dang)',
+                self._fold(plan_filter)):
+            plan_filter = None
         if plan_filter:
             plan_filter_clean = re.sub(r'^(?:kế hoạch|ke hoach)\s+', '', plan_filter, flags=re.I).strip()
             folded_plan = self._fold(plan_filter_clean)
-            items = [
-                it for it in items
-                if folded_plan in self._fold(str(it.get('plan_title') or ''))
-                or folded_plan in self._fold(str(it.get('title') or ''))
-            ]
+            if not adapter.supports('plan.query'):
+                return 'Chưa xác minh được kế hoạch cần truy vấn.'
+            from types import SimpleNamespace
+            try:
+                owned = await adapter.execute('plan.query',
+                    SimpleNamespace(reference=None, include_sessions=True), context,
+                    operation_id=self._operation_id(), request_context=request_context)
+            except (BackendError, HTTPError, TimeoutError, PermissionError):
+                return 'Chưa xác minh được kế hoạch cần truy vấn.'
+            if owned.status != 'SUCCESS':
+                return 'Chưa xác minh được kế hoạch cần truy vấn.'
+            matches = [p for p in (owned.data or {}).get('plans', [])
+                if str(p.get('user_id')) == str(context.user_id)
+                and p.get('status') != 'cancelled'
+                and self._fold(re.sub(r'^(?:kế hoạch|ke hoach)\s+', '',
+                    p.get('title', ''), flags=re.I).strip()) == folded_plan]
+            if len(matches) > 1:
+                self.remember_recent_query(context, 'plan', matches)
+                return 'Có nhiều kế hoạch cùng tên. Bạn muốn xem kế hoạch nào?'
+            if matches:
+                plan = matches[0]
+                items = [{**s, 'plan_id':plan['id'], 'plan_title':plan['title']}
+                    for s in plan.get('sessions', [])
+                    if s.get('status') not in ('completed', 'cancelled')]
+            else:
+                items = [it for it in items if not it.get('plan_id')
+                    and self._fold(str(it.get('title') or '')) == folded_plan]
         if entities.status == 'overdue':
             items = [it for it in items if it.get('deadline_state') == 'overdue']
         elif entities.status == 'in_progress':
@@ -4747,6 +5235,9 @@ class CalendarVoiceWorkflow:
             return 'Bạn không có công việc nào chưa hoàn thành.'
         self.remember_recent_query(context, 'task', items, read_tool='task.unfinished_query')
         missed = (result.data or {}).get('missed_plans') or []
+        if plan_filter:
+            plan_ids = {str(item.get('plan_id')) for item in items if item.get('plan_id')}
+            missed = [item for item in missed if str(item.get('plan_id')) in plan_ids]
         warnings = [
             f"kế hoạch {item.get('plan_id')} có {int(item.get('consecutive_missed_sessions', 0))} buổi liên tiếp bị bỏ lỡ"
             for item in missed if isinstance(item, dict) and item.get('plan_id')
@@ -4754,7 +5245,7 @@ class CalendarVoiceWorkflow:
         missed_line = ' Cảnh báo: ' + '; '.join(warnings) + '.' if warnings else ''
         parts = []
         for idx, it in enumerate(items[:5], 1):
-            tag = 'quá hạn' if it.get('deadline_state') == 'overdue' else (
+            tag = 'đã xác nhận không hoàn thành' if it.get('daily_outcome')=='not_completed' else 'quá hạn' if it.get('deadline_state') == 'overdue' else (
                 'đang thực hiện' if it.get('status') == 'in_progress' else 'chưa hoàn thành')
             parts.append(f"{idx}. {it['title']} ({tag})")
         extra = f' (và {len(items) - 5} công việc khác)' if len(items) > 5 else ''

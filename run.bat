@@ -10,6 +10,9 @@ set "FE_DIR=%ROOT%frontend\next-app"
 set "AI_DIR=%ROOT%AI_SERVER"
 set "CONHOST=%SystemRoot%\System32\conhost.exe"
 
+rem Laptop + PC B580 split: only on a machine holding the local marker file .run-b580.
+if exist "%ROOT%.run-b580" goto b580
+
 if /I "%~1"=="_be" goto be_worker
 if /I "%~1"=="_fe" goto fe_worker
 if /I "%~1"=="_llama" goto llama_worker
@@ -31,6 +34,12 @@ if /I "%ACTION%"=="legacy-stop" goto stop_all
 
 echo Usage: run.bat [start^|stop^|status^|dry-run]
 exit /b 2
+
+:b580
+powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%run_b580.ps1" %*
+set "B580_EXIT=%ERRORLEVEL%"
+if "%~1"=="" pause
+exit /b %B580_EXIT%
 
 :start_all
 call :require_file "%BE_DIR%\package.json" || exit /b 1

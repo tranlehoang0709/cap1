@@ -4,12 +4,14 @@
 #include "config.h"
 #include "display/lcd_display.h"
 #include "wifi_board.h"
+#include "provisioning_display.h"
 
 #include <driver/spi_common.h>
 #include <esp_lcd_panel_io.h>
 #include <esp_lcd_panel_ops.h>
 #include <esp_lcd_panel_vendor.h>
 #include <esp_log.h>
+#include <esp_timer.h>
 
 #if CONFIG_AIVA_SD2_USB_DEV_CONSOLE
 #include <esp_system.h>
@@ -18,6 +20,17 @@
 #include <cstdio>
 #include <sstream>
 #include "settings.h"
+#if CONFIG_AIVA_DEV_VOICE
+#include <esp_mac.h>
+#include <wifi_manager.h>
+#include "assets.h"
+#include "assets/lang_config.h"
+#if !CONFIG_AIVA_LAN_BOOTSTRAP
+// Same default server and clock source as the N16R8 board.
+#include "../esp32-s3-n16r8/local_connection.h"
+#include "../esp32-s3-n16r8/local_time_sync.h"
+#endif
+#endif
 #include "aiva_connection_mode.h"
 #endif
 
@@ -68,6 +81,7 @@ class AivaIotS3Board : public WifiBoard {
 private:
     Button boot_button_;
     LcdDisplay* display_;
+    int64_t boot_press_start_us_ = 0;
 
     void InitializeSpi() {
         spi_bus_config_t buscfg = {};
@@ -122,18 +136,35 @@ private:
 #ifdef LCD_TYPE_GC9A01_SERIAL
         panel_config.vendor_config = &gc9107_vendor_config;
 #endif
-        display_ = new SpiLcdDisplay(panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT,
-                                     DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X,
-                                     DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
+        display_ = new AivaSetupDisplay(panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT,
+                                    DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X,
+                                    DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
     }
 
     void InitializeButtons() {
+        // Short press toggles chat; holding BOOT opens Wi-Fi setup (as on the N16R8).
+        boot_button_.OnPressDown([this]() { boot_press_start_us_ = esp_timer_get_time(); });
+        boot_button_.OnLongPress([this]() {
+            auto& app = Application::GetInstance();
+            const auto state = app.GetDeviceState();
+            if (state != kDeviceStateIdle && state != kDeviceStateStarting) {
+                ESP_LOGI(TAG, "BOOT: long press ignored (device busy)");
+                return;
+            }
+            ESP_LOGI(TAG, "BOOT: long press, entering Wi-Fi config mode");
+            app.Schedule([this]() { EnterWifiConfigMode(); });
+        });
         boot_button_.OnClick([this]() {
+            if ((esp_timer_get_time() - boot_press_start_us_) / 1000 >= 1500) {
+                return;  // the end of a long press, not a click
+            }
             auto& app = Application::GetInstance();
             if (app.GetDeviceState() == kDeviceStateStarting) {
                 EnterWifiConfigMode();
                 return;
             }
+            // Single-click starts the existing VAD-ended conversation;
+            // release is not a push-to-talk stop signal.
             app.ToggleChatState();
         });
     }
@@ -317,6 +348,15 @@ private:
     // å¯è§è®¾å¤‡
 public:
     AivaIotS3Board() : boot_button_(BOOT_BUTTON_GPIO) {
+#if CONFIG_AIVA_DEV_VOICE && !CONFIG_AIVA_LAN_BOOTSTRAP
+        {
+            Settings connection("websocket", true);
+            if (connection.GetString("url").empty()) {
+                connection.SetString("url", N16R8_LOCAL_URL);
+                connection.SetInt("version", 1);
+            }
+        }
+#endif
         InitializeSpi();
         InitializeLcdDisplay();
         InitializeButtons();
@@ -328,7 +368,45 @@ public:
         }
     }
 
+#if CONFIG_AIVA_DEV_VOICE
+    void StartNetwork() override {
+        WifiManagerConfig config;
+        config.ssid_prefix = "Xiaozhi";
+        config.language = Lang::CODE;
+        config.show_ota_config = true;
+        config.show_sleep_config = true;
+        config.ap_password = "xiaozhis";
+        uint8_t mac[6];
+        if (esp_read_mac(mac, ESP_MAC_WIFI_STA) == ESP_OK) {
+            char hostname[32];
+            snprintf(hostname, sizeof(hostname), "%s-%02X%02X", config.ssid_prefix.c_str(), mac[4],
+                     mac[5]);
+            config.station_hostname = hostname;
+        }
+        if (!WifiManager::GetInstance().Initialize(config)) {
+            ESP_LOGE(TAG, "Wi-Fi manager initialization failed");
+            return;
+        }
+#if !CONFIG_AIVA_LAN_BOOTSTRAP
+        n16r8::RegisterLocalTimeSync();
+#endif
+        WifiBoard::StartNetwork();
+    }
+#endif
+
     virtual AudioCodec* GetAudioCodec() override {
+#if CONFIG_AIVA_DEV_VOICE && !CONFIG_AIVA_LAN_BOOTSTRAP
+        // The local profile skips the OTA/assets check; load the speech models first.
+        static const bool assets_loaded = [] {
+            auto& assets = Assets::GetInstance();
+            if (!assets.partition_valid() || !assets.Apply(true)) {
+                ESP_LOGE(TAG, "Local speech assets are unavailable");
+                return false;
+            }
+            return true;
+        }();
+        (void)assets_loaded;
+#endif
 #ifdef AUDIO_I2S_METHOD_SIMPLEX
         static NoAudioCodecSimplex audio_codec(AUDIO_INPUT_SAMPLE_RATE, AUDIO_OUTPUT_SAMPLE_RATE,
                                                AUDIO_I2S_SPK_GPIO_BCLK, AUDIO_I2S_SPK_GPIO_LRCK,
@@ -343,6 +421,13 @@ public:
     }
 
     virtual Display* GetDisplay() override { return display_; }
+
+#if CONFIG_AIVA_DEV_VOICE
+    // Modem sleep makes the TLS handshake too slow for the public edge, which closes it.
+    void SetPowerSaveLevel(PowerSaveLevel) override {
+        WifiBoard::SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
+    }
+#endif
 
     virtual Backlight* GetBacklight() override {
         if (DISPLAY_BACKLIGHT_PIN != GPIO_NUM_NC) {

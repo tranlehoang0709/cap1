@@ -90,6 +90,34 @@ def test_native_multiturn_reuses_engine_and_preserves_verified_goal_and_count():
         assert all(s.interval.start.astimezone(ZoneInfo('Asia/Ho_Chi_Minh')).hour>=18 for s in draft.allocation.slots)
     asyncio.run(run())
 
+
+def test_invalid_native_goal_retains_other_fields_in_existing_planning_draft():
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from app.personal_assistant.planning import PlanningEngine
+    from app.personal_assistant.planning_engine import PlanningContext
+    from app.services.planning_voice import PlanningVoiceFlow
+    from app.services.calendar_voice import CalendarVoiceWorkflow
+    from app.services.audio_context import AudioContext
+    from app.services.live_local import handle_native_tool_calls
+    async def run():
+        key=ConversationKey('9','unit','6');session=SimpleNamespace(key=key,valid=True,delegation_token='fixture')
+        engine=PlanningEngine(session,SimpleNamespace(read=AsyncMock(return_value=PlanningContext(key))))
+        calendar=CalendarVoiceWorkflow();flow=PlanningVoiceFlow(engine,calendar=calendar)
+        text='Lập kế hoạch học Python từ ngày 20/12/2026 đến ngày 26/12/2026, 5 buổi, mỗi buổi 60 phút.'
+        req=LLMRequest(key,'partial',text,'System',(),LLMSettings(),tools=native_tool_definitions(ALLOWED,proposals=True,controls=True),tool_choice='required')
+        call=NativeToolCall('c','plan_create_proposal',json.dumps({'goal':'tên hoàn toàn bịa đặt','title':'tên hoàn toàn bịa đặt',
+            'start':'ngày 20/12/2026','end':'ngày 26/12/2026','session_count':5,'duration_minutes':60}))
+        result=await handle_native_tool_calls(req,(call,),AudioContext(deadline=None),session=session,schedule=None,
+            calendar_workflow=calendar,voice_session_id='ws',allowed_tools=ALLOWED,proposals=True,controls=True,planning_flow=flow)
+        assert engine.current
+        entities=engine.current.dialogue.analysis.operations[0].entities
+        assert entities.goal is None and entities.title is None
+        assert entities.session_count==5 and entities.duration_minutes==60
+        assert entities.start.date=='2026-12-20' and entities.end.date=='2026-12-26'
+        assert not result[0]['mutated']
+    asyncio.run(run())
+
 def test_planning_create_requires_linked_event_readback():
     from app.personal_assistant.planning_context import PlanningContextReader,PlanningCommitError
     from types import SimpleNamespace
@@ -353,3 +381,58 @@ def test_unscheduled_plan_task_due_time_is_labelled_as_deadline_not_event_start(
             tool_context=TrustedToolContext('9','fixture','ws',device_id='6'),adapter=Backend())
         assert 'hạn 01/01/2027 00:30' in reply and 'đến' not in reply,reply
     asyncio.run(run())
+
+
+# Real Gemma fills scope_text with its own words although the user named no lesson.
+@pytest.mark.parametrize('text,values',[
+    ('Đổi kế hoạch học vẽ mỗi buổi thành 45 phút.',{'duration_minutes':45}),
+    ('Dời hạn kế hoạch học vẽ đến ngày 28 tháng 2 năm 2027.',{'deadline':'28 tháng 2 năm 2027'}),
+])
+def test_an_invented_whole_plan_scope_is_replaced_by_the_user_words(text,values):
+    a=analysis(text,'plan_update_proposal',{'target_query':'học vẽ','scope_text':'toàn bộ kế hoạch',**values})
+    assert a.operations[0].planning['scope_text']==text
+    assert 'session_number' not in a.operations[0].planning
+
+
+@pytest.mark.parametrize('text',[
+    'Dời buổi thứ hai của kế hoạch học vẽ sang ngày 3 tháng 2.',
+    'Đổi buổi cuối của kế hoạch học vẽ sang ngày 20 tháng 2.',
+    'Dời buổi này của kế hoạch học vẽ sang ngày 3 tháng 2.',
+])
+def test_an_invented_scope_never_widens_a_change_to_one_lesson(text):
+    with pytest.raises(Exception):
+        analysis(text,'plan_update_proposal',{'target_query':'học vẽ','scope_text':'toàn bộ kế hoạch'})
+
+
+# Real Gemma quotes the plan once with and once without the word "kế hoạch".
+def test_a_reference_with_the_plan_word_is_the_same_plan():
+    a=analysis('Đổi tên kế hoạch học vẽ thành học tranh màu.','plan_update_proposal',
+        {'target_query':'học vẽ','reference_text':'kế hoạch học vẽ','title':'học tranh màu'})
+    assert a.operations[0].entities.target_query=='học vẽ'
+    assert a.operations[0].entities.title=='học tranh màu'
+
+
+def test_a_reference_to_another_plan_still_conflicts():
+    with pytest.raises(Exception):
+        analysis('Đổi tên kế hoạch học vẽ hay kế hoạch tập đàn thành học tranh màu.','plan_update_proposal',
+            {'target_query':'học vẽ','reference_text':'kế hoạch tập đàn','title':'học tranh màu'})
+
+
+# A whole-plan scope the user never said is dropped, so the server asks instead of guessing.
+@pytest.mark.parametrize('extra',[{},{'cancel_scope':'remaining'}])
+def test_an_invented_delete_scope_is_dropped_and_asked_about(extra):
+    a=analysis('Tôi muốn xóa kế hoạch học tranh màu.','plan_delete_proposal',
+        {'target_query':'học tranh màu','scope_text':'toàn bộ kế hoạch',**extra})
+    planning=a.operations[0].planning or {}
+    assert a.operations[0].action=='cancel' and a.operations[0].entities.target_query=='học tranh màu'
+    assert not {'scope_text','cancel_scope','session_number'}&set(planning)
+
+
+def test_the_year_repeated_by_the_model_is_accepted_for_the_start():
+    text = 'Lập kế hoạch học đàn từ ngày 1 tháng 2 đến ngày 14 tháng 2 năm 2027.'
+    a = analysis(text, 'plan_create_proposal', {'goal': 'học đàn',
+                 'start': 'ngày 1 tháng 2 năm 2027', 'end': 'ngày 14 tháng 2 năm 2027'})
+    entities = a.operations[0].entities
+    assert entities.start.raw == 'ngày 1 tháng 2' and '2027' in entities.end.raw
+    with pytest.raises(ValueError):
+        analysis(text, 'plan_create_proposal', {'goal': 'học đàn', 'start': 'ngày 1 tháng 2 năm 2029'})

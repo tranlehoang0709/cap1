@@ -221,13 +221,13 @@ def planning_period(operation, schedule, reference, zone):
 
 def _windows(period, reference, wake, sleep, zone):
     day = period.start.astimezone(zone).date()
-    if sleep < wake:
+    if sleep is not None and wake is not None and sleep < wake:
         day -= timedelta(days=1)
     while _at(day, time.min, zone) < period.end:
-        overnight = wake > sleep
-        end_day = day + timedelta(days=int(overnight))
-        left = max(_at(day, wake, zone), period.start, reference)
-        right = min(_at(end_day, sleep, zone), period.end)
+        overnight = wake is not None and sleep is not None and wake > sleep
+        end_day = day + timedelta(days=1 if sleep is None else int(overnight))
+        left = max(_at(day, wake or time.min, zone), period.start, reference)
+        right = min(_at(end_day, sleep or time.min, zone), period.end)
         if left < right:
             yield Interval(left, right)
         day += timedelta(days=1)
@@ -289,6 +289,10 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
     if operation.feature != 'PA-06' or (operation.action not in ('create', 'update') and not availability):
         raise ValueError('Scheduling requires a PA-06 proposal')
     period, missing = planning_period(operation, schedule, reference, zone)
+    # A period that already ended has no room by definition: ask for the dates
+    # again instead of reporting every session as unscheduled.
+    if operation.action == 'create' and period is not None and period.end <= reference:
+        return Allocation(period=period, missing=('future_dates',))
     wake = schedule.wake_time if schedule.wake_time is not None else context.wake_time
     sleep = schedule.sleep_time if schedule.sleep_time is not None else context.sleep_time
     calendar_only = availability or (
@@ -296,26 +300,29 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
         and bool(
             schedule.required_period
             or schedule.required_window
-            or (operation.entities.preferred_period and wake is None and sleep is None)
         )
     )
-    # A calendar query has no lifestyle prerequisite. Explicit windows also
-    # take precedence over saved daily availability for a new proposal.
-    if calendar_only:
-        wake = sleep = None
+    # Explicit windows can supply missing bounds, but never erase known habits.
+    # A soft preference cannot authorize an unrestricted 24-hour planning day.
     if wake is None and not calendar_only:
         missing += ('wake_time',)
     if sleep is None and not calendar_only:
         missing += ('sleep_time',)
     pending_tasks = tuple(row for row in context.tasks if row.get('status') not in ('completed', 'cancelled'))
     goal = operation.entities.goal or operation.entities.title
-    if not (goal or schedule.activities or schedule.planning_type == 'free_time' or pending_tasks):
+    # "6 buổi" describes one repeated activity; when its name was not understood,
+    # the waiting tasks are not a substitute for it.
+    described = (operation.entities.session_count or operation.entities.sessions_per_week
+                 or operation.entities.duration_minutes)
+    if not (goal or schedule.activities or schedule.planning_type == 'free_time'
+            or (pending_tasks and not described)):
         missing += ('goal',)
     if any(item != 'preserve_existing_schedule' for item in operation.constraints):
         missing += ('constraints',)
     if missing or context.blockers:
         return Allocation(period=period, missing=missing, blockers=context.blockers)
-    if not calendar_only and (wake == sleep or wake.tzinfo is not None or sleep.tzinfo is not None):
+    if ((wake is not None and sleep is not None and wake == sleep)
+            or any(clock is not None and clock.tzinfo is not None for clock in (wake,sleep))):
         raise ValueError('Invalid wake/sleep window')
     preferred = operation.entities.preferred_period
     if preferred is not None and preferred not in PERIODS:
@@ -335,9 +342,7 @@ def allocate(operation: Operation, schedule: Schedule, context: PlanningContext,
                                    row.get('deadline'), row.get('priority') or 'medium')
                           for row in pending_tasks)
             schedule = replace(schedule, activities=tasks)
-    windows = ((Interval(max(period.start, reference), period.end),)
-               if calendar_only and reference < period.end else
-               () if calendar_only else tuple(_windows(period, reference, wake, sleep, zone)))
+    windows = tuple(_windows(period, reference, wake, sleep, zone))
     if schedule.excluded_weekdays or schedule.earliest_time is not None:
         allowed = []
         day = period.start.astimezone(zone).date()

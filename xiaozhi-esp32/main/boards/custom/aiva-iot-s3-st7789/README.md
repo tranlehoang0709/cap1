@@ -32,10 +32,13 @@ Those results do not establish ESP-IDF firmware or AI Server acceptance.
 | NS4168 amplifier | Data 7, BCLK 15, LRCK 16; 24 kHz, 32-bit TX, port 0 |
 | Console | Native USB Serial/JTAG, 115200 baud |
 
-Microphone model, channel selection and supply are unverified. BOOT/P0 GPIO,
-amplifier enable, battery and other optional GPIOs are unverified and are not
-assigned. The disabled BOOT button has no click action. Do not infer GPIO0 from
-the PCB button label. Gain/clamp values from the Arduino loopback are experimental
+Microphone model, channel selection and supply are unverified. BOOT was verified
+by ROM register reads on 11 December 2026: GPIO0 is input, pressed=0 and released=1.
+P0 is RESET/EN and is separate from BOOT. A single BOOT click uses the existing
+chat toggle and VAD silence termination; no hold is needed. Starting-state Wi-Fi
+configuration behavior and ROM bootloader entry are preserved. Amplifier enable,
+battery and other optional GPIOs remain unassigned.
+Gain/clamp values from the Arduino loopback are experimental
 and are not copied into the shared ESP-IDF codec.
 
 ## First flash: build, write, boot
@@ -64,8 +67,10 @@ console. Defaults supply 16 MB flash and OPI PSRAM. Wake word is disabled by the
 command above; no AI token is required for this flash/boot gate.
 
 For the LAN voice variant, select the Vietnamese display locale explicitly.
-Wake-word recognition remains the English `hello` model configured by the
-variant; the recognition language and display locale are independent:
+Wake-word recognition uses ESP-SR MultiNet5 English Q8 with the complete
+`hello aiva` command (display: `Hello AIVA`). ESP-SR's bundled Flite G2P converts
+the configured phrase to the model's phoneme tokens. No standalone `hello`
+command is registered. The recognition language and display locale are independent:
 
 ```bat
 python scripts\build.py custom/aiva-iot-s3-st7789 --name aiva-iot-s3-st7789-lan --language vi-VN

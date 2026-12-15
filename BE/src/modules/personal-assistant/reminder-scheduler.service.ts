@@ -36,13 +36,13 @@ export class ReminderSchedulerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async tick(limit = 50): Promise<{ processed: number; delivered: number; retried: number }> {
+  async tick(limit = 50, now = new Date()): Promise<{ processed: number; delivered: number; retried: number }> {
     if (this.running) {
       return { processed: 0, delivered: 0, retried: 0 };
     }
     this.running = true;
     try {
-      await this.repo.sweepTaskAlerts(new Date());
+      await this.repo.sweepTaskAlerts(now);
       return await this.repo.processDueWebReminders(limit);
     } catch (error) {
       this.logger.warn(

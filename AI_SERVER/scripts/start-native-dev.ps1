@@ -71,8 +71,11 @@ WaitHttp 'http://127.0.0.1:48002/ready'
 if (-not (Listener 48081)) { Launch $python @('-B','-X','utf8','.codex/prompt31l9b2a-evidence/start-gateway.py') 'gateway' }
 $end=(Get-Date).AddSeconds(20);while (-not (Listener 48081) -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 500 }
 if (-not (Listener 48081)) { throw 'Gateway 48081 not ready' }
-# Idempotent only for this approved dedicated port. Never reset Funnel/443.
-& tailscale.exe funnel --bg --https=8443 http://127.0.0.1:48081
-if ($LASTEXITCODE -ne 0) { throw 'Funnel verification/configuration failed; use an elevated terminal if access denied.' }
-Write-Output 'NATIVE_DEV_SERVICES_READY — read-only; device handshake must be checked separately.'
-Write-Output 'wss://desktop-m27leua.tail022082.ts.net:8443/ws/robot'
+# Read-only: this launcher never publishes the Gateway. Publishing is a separate manual step.
+if (Get-Command tailscale.exe -ErrorAction SilentlyContinue) {
+    $funnel=& tailscale.exe funnel status --json
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'Funnel state not verified.' }
+    elseif (($funnel -join '') -match '"AllowFunnel"') { Write-Warning 'A Funnel is already configured on this machine; this launcher did not create or change it.' }
+} else { Write-Warning 'tailscale.exe not found; Funnel state not verified.' }
+Write-Output 'NATIVE_DEV_SERVICES_READY (local only, nothing published; device handshake must be checked separately).'
+Write-Output 'ws://127.0.0.1:48081/ws/robot'

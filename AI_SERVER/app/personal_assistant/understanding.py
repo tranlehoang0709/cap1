@@ -80,6 +80,27 @@ def absolute_date(raw):
     return next(iter(values), None)
 
 
+def quoted_deadline_span(value, source):
+    """Ground equivalent absolute deadlines and return original user evidence."""
+    try:
+        return quoted_span(value, source)
+    except UnderstandingError:
+        from app.services.calendar_voice import CalendarVoiceWorkflow
+        flow = CalendarVoiceWorkflow()
+        expected = flow._task_deadline(value)
+        if expected is None:
+            raise UnderstandingError('ungrounded_time') from None
+        candidates = []
+        for day in flow._SAVED_RANGE.finditer(flow._fold(source)):
+            quote = source[day.start():].strip(' ,.!?')
+            actual = flow._task_deadline(quote)
+            if actual and (actual.date, actual.time) == (expected.date, expected.time):
+                candidates.append(quote)
+        if len(candidates) != 1:
+            raise UnderstandingError('ungrounded_time') from None
+        return candidates[0]
+
+
 def guard(interpretation, raw_input, reference_time, timezone, model, *, resolve_dates=True):
     """Never upgrade an interpretation into an executed business operation."""
     for op in interpretation.operations:
@@ -513,7 +534,7 @@ class IntentUnderstanding:
     async def analyze(self, content, *, key: ConversationKey, history=(),
                       timezone='Asia/Bangkok', reference_time=None, context=None,
                       supersedes_pending=False, features=None, guidance_features=(),
-                      restrict_features=False, explicit_report=False):
+                      restrict_features=False, explicit_report=False, strict_scope_contract=False):
         zone = ZoneInfo(timezone)
         now = reference_time or datetime.now(zone)
         if now.utcoffset() is None:
@@ -603,7 +624,7 @@ class IntentUnderstanding:
                                          max_output_tokens=UnderstandingSettings.output_tokens(
                                              output_profile or profile, self.max_output_tokens),
                                          max_output_chars=32000))
-        schema = generation_schema(server_operation_ids=True)
+        schema = generation_schema(server_operation_ids=True, strict_scope_contract=strict_scope_contract)
         if coordination_compact:
             operation = schema['$defs']['Operation']
             operation['properties'].pop('intent', None)

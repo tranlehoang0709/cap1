@@ -11,6 +11,22 @@ from app.personal_assistant.tool_boundary import TrustedToolContext
 from app.personal_assistant.understanding import UnderstandingError
 
 
+def test_named_query_uses_bounded_extended_horizon_without_claiming_global_absence():
+    from datetime import datetime
+    async def run():
+        flow=CalendarVoiceWorkflow(clock=lambda:datetime.fromisoformat('2026-12-12T08:00:00+07:00'))
+        ctx=TrustedToolContext('12','unit','ws',device_id='7',dialogue_ready=True,delegation_token='fixture')
+        calls=[]
+        class Backend:
+            async def execute(self,tool,arguments,*args,**kwargs):
+                calls.append(arguments)
+                return SimpleNamespace(status='SUCCESS',data={'items':[]})
+        reply=await flow.query('Tôi có lịch Đọc sách D4 vào lúc nào?',ctx,Backend(),AudioContext(deadline=None))
+        assert (datetime.fromisoformat(calls[-1].to_iso)-datetime.fromisoformat(calls[-1].from_iso)).days==365
+        assert 'phạm vi' in reply and 'khoảng thời gian nào khác' in reply
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize('text,args', [
     ('Hôm nay tôi có lịch gì?', {'period_text': 'Hôm nay', 'target_query': 'lịch'}),
     ('Tôi có những lịch nào vào ngày 20/01/2027?', {'period_text': '20/01/2027'}),

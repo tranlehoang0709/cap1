@@ -48,3 +48,17 @@ def dotenv_file(tmp_path: Path, monkeypatch) -> Path:
     )
     monkeypatch.setitem(Settings.model_config, "env_file", path)
     return path
+
+
+@pytest.fixture
+def restore_process_environment(monkeypatch):
+    """For modules loading launchers that write os.environ and sys.path directly."""
+    environment, search_path = dict(os.environ), list(sys.path)
+    try:
+        yield
+    finally:
+        # Undo first: a later monkeypatch undo would reinstate leaked values.
+        monkeypatch.undo()
+        os.environ.clear()
+        os.environ.update(environment)
+        sys.path[:] = search_path

@@ -326,6 +326,8 @@ class UsageResult(ContractModel):
 
 class TurnStart(ContractModel):
     userId: str
+    conversationId: str | None = None
+    source: Literal['live', 'fixture'] = 'live'
     deviceId: str | None = None
     channel: Literal["web", "robot"]
 
@@ -337,13 +339,19 @@ class TurnUserMessage(ContractModel):
 class TurnAssistantMessage(ContractModel):
     userId: str
     sessionId: str
-    content: str = Field(min_length=1, max_length=500, repr=False)
+    content: str = Field(min_length=1, max_length=16000, repr=False)
     providerId: str
+
+
+class TurnHistoryMessage(ContractModel):
+    role: Literal['user','assistant']
+    content: str
 
 
 class TurnResult(ContractModel):
     conversationId: str
     sessionId: str
+    history: list[TurnHistoryMessage] = Field(default_factory=list)
 
 class TurnMessageSaved(ContractModel):
     conversationId: str
@@ -357,7 +365,12 @@ class TurnComplete(ContractModel):
     sessionId: str
     requestId: RequestId
     content: str = Field(min_length=1, max_length=16000, repr=False)
-    response: str = Field(min_length=1, max_length=500, repr=False)
+    response: str = Field(min_length=1, max_length=16000, repr=False)
+
+
+class TurnHistoryComplete(ContractModel):
+    userId: str
+    sessionId: str
 
 
 class TurnSaved(ContractModel):

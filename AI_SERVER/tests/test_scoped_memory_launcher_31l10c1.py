@@ -4,6 +4,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
+import pytest
+
+pytestmark = pytest.mark.usefixtures('restore_process_environment')
 
 
 def test_memory_endpoints_require_exact_development_grant_and_live_binding(monkeypatch, tmp_path):

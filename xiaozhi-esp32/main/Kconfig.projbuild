@@ -30,7 +30,7 @@ config AIVA_I2S_TX_DRAIN_PROOF
 
 config AIVA_LAN_BOOTSTRAP
     bool "AIVA authenticated LAN OTA bootstrap and control connection"
-    depends on AIVA_DEV_VOICE && BOARD_TYPE_AIVA_IOT_S3_ST7789
+    depends on AIVA_DEV_VOICE && (BOARD_TYPE_AIVA_IOT_S3_ST7789 || BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A)
     default n
     help
         Use the provisioned wifi/ota_url instead of skipping OTA. Send explicit
@@ -250,6 +250,9 @@ choice BOARD_TYPE
         depends on IDF_TARGET_ESP32S3
     config BOARD_TYPE_ELECTRON_BOT
         bool "ElectronBot"
+        depends on IDF_TARGET_ESP32S3
+    config BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A
+        bool "ESP32-S3 N16R8 TFT ILI9341 INMP441 MAX98357A"
         depends on IDF_TARGET_ESP32S3
     config BOARD_TYPE_ESP32_P4_FUNCTION_EV_BOARD
         bool "Espressif ESP32-P4/P4X-Function-EV-Board"

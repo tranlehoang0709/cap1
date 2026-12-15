@@ -22,7 +22,8 @@ from app.personal_assistant.tool_boundary import TrustedToolContext
 from app.personal_assistant.tool_planning import plan_tools
 from app.personal_assistant.understanding import IntentUnderstanding, UnderstandingError, guard
 from app.core.logging import pa01_delete_diagnostic, trace_event
-from app.personal_assistant.confirmation import ConfirmationKind, classify_confirmation, confirmation_scope
+from app.personal_assistant.confirmation import (ConfirmationKind, classify_confirmation, confirmation_scope,
+    user_supports_native_decision, user_states_new_request)
 import time
 
 
@@ -60,6 +61,7 @@ class RecoveryTurn(DialogueTurn):
     kind: Literal['continue', 'supplement', 'correct', 'confirm', 'confirm_conflict', 'reject',
                   'cancel', 'decline_option', 'new', 'query', 'chat', 'clarify', 'explain']
     conflict_evidence: str | None = Field(default=None, min_length=1, max_length=500)
+    detail: Literal['proposal', 'conflicts', 'availability'] = 'proposal'
     feature: Feature | None = None
     action: Action | None = None
     source_text: str | None = Field(default=None, min_length=1, max_length=16000)
@@ -248,6 +250,25 @@ class DialogueManager:
         pa01_delete_diagnostic('recovery.validated', request_id=request.turn_id,
                                kind=turn.kind, feature=turn.feature, action=turn.action)
         return turn
+
+    _FAILED_TURN = 'Tôi chưa xử lý được câu vừa rồi. Yêu cầu vẫn đang chờ, bạn nói lại nhé.'
+
+    @staticmethod
+    def _keep(pending, question):
+        return pending.model_copy(update={'questions': [question]})
+
+    @staticmethod
+    def _expect_model_failure(error, context):
+        """Re-raise anything that is not a model failure of this still-live turn."""
+        from app.clients.local.llama import LocalLLMError
+
+        codes = {LLMErrorCode.TIMEOUT, LLMErrorCode.INVALID_STREAM, LLMErrorCode.EMPTY_RESPONSE,
+                 LLMErrorCode.NETWORK_FAILURE, LLMErrorCode.SERVICE_UNAVAILABLE, LLMErrorCode.PROVIDER_ERROR,
+                 LLMErrorCode.RATE_LIMIT, LLMErrorCode.OVERLOADED, LLMErrorCode.CONTEXT_LIMIT}
+        if not (isinstance(error, (UnderstandingError, LocalLLMError, TimeoutError, AudioError))
+                or isinstance(error, LLMError) and error.code in codes):
+            raise error
+        context.check()
 
     async def stop_pending(self, pending, key):
         trusted = self._context(pending, key)
@@ -570,7 +591,7 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
 
     async def turn(self, content, *, key, timezone, context, pending=None,
                    trusted_context=None, voice_create=None, semantic_confirmation=None,
-                   classified_confirmation=None, resolved_confirmation_scope=None,
+                   classified_confirmation=None, resolved_confirmation_scope=None, keep_on_model_failure=False,
                    planning_read_only=False, analysis=None, history=()):
         if pending and pending.owner_ref != self._owner(key):
             raise PermissionError('Dialogue owner mismatch')
@@ -581,9 +602,6 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
         terminal = pending is not None and pending.status == 'CANCELLED'
         if terminal and classify_confirmation(content) != ConfirmationKind.OTHER:
             return pending
-        if pending and not terminal and pending.turns >= self.max_turns:
-            from app.models.llm import LLMError, LLMErrorCode
-            raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
         turn = None
         resolved_pending = False
         if pending and not terminal:
@@ -593,7 +611,8 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                      else confirmation_scope(content, classified=confirmation))
             if (confirmation == ConfirmationKind.OTHER and semantic_confirmation is not None
                     and semantic_confirmation.target_domain == 'memory'
-                    and semantic_confirmation.decision in {'CONFIRM', 'REJECT', 'CANCEL'}):
+                    and semantic_confirmation.decision in {'CONFIRM', 'REJECT', 'CANCEL'}
+                    and user_supports_native_decision(semantic_confirmation.decision.lower(), content)):
                 confirmation = ConfirmationKind(semantic_confirmation.decision)
                 scope = 'memory'
             if pending.uncertain and confirmation == ConfirmationKind.CONFIRM and scope != 'calendar':
@@ -637,11 +656,29 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                         state.questions = [re.sub(r'^Phạm vi: [^;]+; ', '', question) for question in wf.questions]
                         state.status = 'AWAITING_CONFIRMATION'
                         return state
-                turn = await self.resolve(content, pending, key, context, history=history)
+                if not content.strip():
+                    return self._keep(pending, 'Tôi chưa nghe được nội dung. Bạn nói lại nhé.')
+                native_patch=getattr(context,'native_pending_patch',None)
+                if (native_patch and native_patch[0]=='memory' and native_patch[2]()
+                        and native_patch[1].kind in ('correct','supplement')):
+                    turn=native_patch[1]
+                else:
+                    try:
+                        turn = await self.resolve(content, pending, key, context, history=history)
+                    except Exception as error:
+                        if not keep_on_model_failure:
+                            raise
+                        self._expect_model_failure(error, context)
+                        return self._keep(pending, self._FAILED_TURN)
                 if turn is None:
                     return pending.model_copy(update={
                         'questions': ['Tôi chưa đọc đủ phần thay đổi. Bạn hãy nói rõ một phần mỗi lượt nhé.'],
                     })
+                if (turn.kind in ('confirm', 'confirm_conflict', 'reject', 'cancel')
+                        and not user_supports_native_decision(turn.kind, content)):
+                    return self._keep(pending, 'Bạn muốn xác nhận, từ chối hay hủy yêu cầu đang chờ?')
+                if turn.kind == 'new' and not user_states_new_request(content):
+                    return self._keep(pending, 'Yêu cầu vẫn đang chờ. Bạn muốn xác nhận, hủy hay nói yêu cầu mới?')
                 resolved_pending = True
         if pending is None or terminal or turn.kind == 'new':
             if voice_create is not None:
@@ -659,16 +696,26 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                     scoped = ({'features': features or None,
                                'guidance_features': ('PA-23',) if compound else ()}
                               if (compact or len(features) <= 3) and (features or compound) else {})
-                    analysis = await self.understanding.analyze(
-                        content, key=key, timezone=timezone,
-                        context=context, supersedes_pending=(pending is not None and not terminal),
-                        **scoped)
+                    try:
+                        analysis = await self.understanding.analyze(
+                            content, key=key, timezone=timezone,
+                            context=context, supersedes_pending=(pending is not None and not terminal),
+                            **scoped)
+                    except Exception as error:
+                        if not (resolved_pending and keep_on_model_failure):
+                            raise
+                        self._expect_model_failure(error, context)
+                        return self._keep(pending, self._FAILED_TURN)
                 else:
                     context.check()
                     if analysis.raw_input != content or analysis.timezone != timezone:
                         raise ValueError('Precomputed analysis does not match this turn')
             if terminal and (not analysis.operations or all(op.state == 'unsupported' for op in analysis.operations)):
                 return pending
+            # Reading, or nothing actionable, never costs the user a pending proposal.
+            if resolved_pending and all(op.action == 'query' or op.state == 'unsupported'
+                                        for op in analysis.operations):
+                return self._keep(pending, 'Yêu cầu vẫn đang chờ. Bạn muốn xác nhận hay hủy trước?')
             if pending and not terminal and pending.workflow_id:
                 await self.orchestrator.cancel(pending.workflow_id, self._context(pending, key))
             state = DialogueState(analysis=analysis, owner_ref=self._owner(key), voice_memory_facts=facts,
@@ -781,6 +828,11 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                 target.source_text = content if target.feature == 'PA-04' and 'content' in patch else raw
                 if target.feature == 'PA-04' and getattr(target, 'memory', None) and 'content' in patch:
                     target.memory.issues = []
+                    # These are derived validation results for the old missing
+                    # content. Recompute them from the merged data below;
+                    # retaining them keeps a valid supplement permanently stuck.
+                    target.missing_fields = []
+                    target.questions = []
                 target.confirmation_prompt = None
                 # Old relative dates are already anchored; only this turn's patch was resolved above.
                 candidate = guard(interpretation, raw, state.analysis.reference_time, timezone,

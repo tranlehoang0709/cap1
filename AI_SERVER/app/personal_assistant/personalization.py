@@ -398,7 +398,7 @@ use chỉ khi đủ rõ, nhất quán và có thể dùng cho yêu cầu hiện 
                 timezone=pending.analysis.timezone if pending else analysis.timezone,
                 context=request_context, pending=pending, history=history,
                 classified_confirmation=classified_confirmation,
-                semantic_confirmation=semantic_confirmation,
+                semantic_confirmation=semantic_confirmation, keep_on_model_failure=True,
                 resolved_confirmation_scope=resolved_confirmation_scope)
             analysis = dialogue.analysis
         selection = await self.engine.prepare(content, context, analysis, request_context)

@@ -209,6 +209,20 @@ void WifiStation::HandleScanResult() {
     }
     free(ap_records);
 
+    // The network saved last (or marked default) is tried first. Signal strength only
+    // decides between access points of the same network.
+    std::stable_sort(connect_queue_.begin(), connect_queue_.end(),
+        [&ssid_list](const WifiApRecord& a, const WifiApRecord& b) {
+            auto rank = [&ssid_list](const std::string& ssid) {
+                return std::find_if(ssid_list.begin(), ssid_list.end(),
+                    [&ssid](const SsidItem& item) { return item.ssid == ssid; }) - ssid_list.begin();
+            };
+            return rank(a.ssid) < rank(b.ssid);
+        });
+    for (const auto& record : connect_queue_) {
+        ESP_LOGI(TAG, "Connect order: %s", record.ssid.c_str());
+    }
+
     if (connect_queue_.empty()) {
         ESP_LOGI(TAG, "No AP found, next scan in %d seconds", scan_current_interval_microseconds_ / 1000 / 1000);
         esp_timer_start_once(timer_handle_, scan_current_interval_microseconds_);

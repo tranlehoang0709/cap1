@@ -303,15 +303,18 @@ def test_listen_ack_does_not_reserve_quota_before_audio(configured):
             backend.llm.prepare.assert_not_awaited()
 
 
-def test_silent_peer_times_out_and_releases_capacity(configured, monkeypatch):
+def test_quiet_authenticated_peer_stays_connected_and_disconnect_releases_capacity(configured, monkeypatch):
     from app.api import lan_robot
     monkeypatch.setattr(lan_robot, 'IDLE_TIMEOUT_SECONDS', .02)
     app, _ = configured
     with secure_client(app) as client:
         for _ in range(3):
             with client.websocket_connect('wss://testserver/ws/robot', headers=PROOF) as ws:
-                hello(ws)
-                assert ws.receive()['code'] == 1008
+                sid=hello(ws)
+                import time
+                time.sleep(.04)
+                ws.send_json({'type':'heartbeat','session_id':sid})
+                assert ws.receive_json()['accepted'] is True
 
 
 def test_invalid_hello_does_not_create_session(configured):

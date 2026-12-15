@@ -165,8 +165,6 @@ export function PersonalAssistantWorkspaceView({
   const [eventIdInput, setEventIdInput] = useState('');
   const [parentTaskIdInput, setParentTaskIdInput] = useState('');
   const [sessionNumberInput, setSessionNumberInput] = useState('');
-  const [statusInput, setStatusInput] = useState<'pending' | 'in_progress' | 'partial'>('pending');
-  const [progressInput, setProgressInput] = useState(0);
   const [formError, setFormError] = useState('');
   const [formBusy, setFormBusy] = useState(false);
 
@@ -282,16 +280,10 @@ export function PersonalAssistantWorkspaceView({
     setEventIdInput('');
     setParentTaskIdInput(presetParentTaskId);
     setSessionNumberInput('');
-    setStatusInput('pending');
-    setProgressInput(0);
     setFormError('');
   }
 
   function openEditDialog(task: PersonalTask) {
-    const editableStatus =
-      task.status === 'in_progress' || task.status === 'partial' ? task.status : 'pending';
-    setStatusInput(editableStatus);
-    setProgressInput(task.progress_percent);
     setFormMode('edit');
     setEditingTask(task);
     setTitleInput(task.title);
@@ -359,12 +351,6 @@ export function PersonalAssistantWorkspaceView({
         setActionSuccess('Đã tạo công việc cá nhân và lưu trên Backend.');
       } else if (formMode === 'edit' && editingTask) {
         const rawPayload: Record<string, unknown> = {
-          ...(!isTaskCompleted(editingTask.status)
-            ? {
-                status: statusInput,
-                progress_percent: statusInput === 'pending' ? 0 : progressInput,
-              }
-            : {}),
           title: titleInput,
           description: descriptionInput.trim() ? descriptionInput.trim() : null,
           due_at: dueIso ?? null,
@@ -429,18 +415,18 @@ export function PersonalAssistantWorkspaceView({
     }
   }
 
-  async function handleCompleteTask(task: PersonalTask) {
+  async function handleCompleteTask(task: PersonalTask, completed = true) {
     setActionError('');
     setActionSuccess('');
     setBusyId(`task-${task.id}`);
     try {
-      const body: Record<string, unknown> = {};
+      const body: Record<string, unknown> = {completed};
       if (task.updated_at) body.expected_updated_at = task.updated_at;
-      await api('personalTaskComplete', {
+      await api('personalTaskResult', {
         params: { id: task.id },
-        body: validatePersonalAssistantBody('personalTaskComplete', body),
+        body: validatePersonalAssistantBody('personalTaskResult', body),
       });
-      setActionSuccess(`Đã đánh dấu hoàn thành công việc "${task.title}".`);
+      setActionSuccess(`Đã xác nhận ${completed ? 'hoàn thành' : 'không hoàn thành'} công việc "${task.title}".`);
       reloadAll();
     } catch (e) {
       setActionError((e as Error).message);
@@ -825,6 +811,7 @@ export function PersonalAssistantWorkspaceView({
                         <td>
                           <div className="ud-pa-status-cell">
                             <Status>{task.status}</Status>
+                            {task.daily_outcome==='not_completed' && <span>Đã xác nhận không hoàn thành</span>}
                             <span
                               className="ud-pa-progress-pill"
                               data-testid={`task-${task.id}-progress`}
@@ -912,7 +899,14 @@ export function PersonalAssistantWorkspaceView({
                                 {rowBusy ? 'Đang lưu…' : 'Hoàn thành'}
                               </Button>
                             )}
-                            {completed && !cancelled && (
+                            {!completed && !cancelled && (
+                              <Button type="button" variant="outline"
+                                disabled={rowBusy || task.daily_outcome === 'not_completed'}
+                                onClick={() => handleCompleteTask(task, false)}>
+                                Không hoàn thành
+                              </Button>
+                            )}
+                            {(completed || task.daily_outcome === 'not_completed') && !cancelled && (
                               <Button
                                 variant="outline"
                                 type="button"
@@ -1200,6 +1194,7 @@ export function PersonalAssistantWorkspaceView({
                                 </strong>
                                 <div className="ud-pa-session-badges">
                                   <Status>{session.status}</Status>
+                                  {session.daily_outcome==='not_completed' && <span>Đã xác nhận không hoàn thành</span>}
                                   <span className="ud-pa-progress-pill">{session.progress_percent}%</span>
                                   {session.is_partial && !session.is_completed && (
                                     <span className="ud-pa-partial-note">
@@ -1255,59 +1250,8 @@ export function PersonalAssistantWorkspaceView({
           {formMode === 'edit' && editingTask && isTaskCompleted(editingTask.status) && (
             <p className="muted">
               Trạng thái: Đã hoàn thành (100%). Dùng thao tác &quot;Mở lại công việc&quot; nếu cần
-              đưa về trạng thái đang thực hiện và cập nhật tiến độ.
+              đưa về trạng thái chưa xác nhận kết quả.
             </p>
-          )}
-          {formMode === 'edit' && editingTask && !isTaskCompleted(editingTask.status) && (
-            <>
-              {editingTask.aggregated_progress_percent !== null && (
-                <p className="muted">
-                  Tiến độ tổng hợp hiện tại từ công việc con:{' '}
-                  {editingTask.aggregated_progress_percent}% (giá trị riêng của task cha khi không
-                  còn việc con hợp lệ: {editingTask.progress_percent}%).
-                </p>
-              )}
-              <label>
-                Trạng thái công việc
-                <select
-                  name="status"
-                  value={statusInput}
-                  onChange={(e) => {
-                    const next = e.target.value as 'pending' | 'in_progress' | 'partial';
-                    setStatusInput(next);
-                    if (next === 'pending') {
-                      setProgressInput(0);
-                    }
-                  }}
-                >
-                  <option value="pending">Đang chờ (pending)</option>
-                  <option value="in_progress">Đang thực hiện (in_progress)</option>
-                  <option value="partial">Hoàn thành một phần (partial)</option>
-                </select>
-              </label>
-              <label>
-                Tiến độ (0–99%; dùng nút Hoàn thành để xác nhận 100%)
-                <input
-                  name="progress_percent"
-                  type="number"
-                  min={0}
-                  max={99}
-                  step={1}
-                  required
-                  value={progressInput}
-                  onChange={(e) => {
-                    const parsed = Number(e.target.value);
-                    const next = Number.isFinite(parsed)
-                      ? Math.min(99, Math.max(0, Math.round(parsed)))
-                      : 0;
-                    setProgressInput(next);
-                    if (next > 0 && statusInput === 'pending') {
-                      setStatusInput('in_progress');
-                    }
-                  }}
-                />
-              </label>
-            </>
           )}
           <label>
             Tiêu đề công việc
@@ -2105,13 +2049,14 @@ export function PersonalAssistantExtensions() {
     }
   }
 
-  type WebDelivery = { kind?: 'deadline' | 'calendar'; id: string; delivery_id: string; message: string; starts_at: string | null };
+  type WebDelivery = { kind?: 'deadline' | 'calendar' | 'task_result'; id: string; delivery_id: string; message: string; starts_at: string | null; expires_at?:string|null };
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [webDeliveries, setWebDeliveries] = useState<WebDelivery[]>([]);
   const [displayed, setDisplayed] = useState<Set<string>>(() => new Set());
   const displayRequests = useRef(new Set<string>());
   const dueWebReminders = webDeliveries.filter((row) =>
     (row.starts_at === null || Date.parse(row.starts_at) > nowMs)
+    && (!row.expires_at || Date.parse(row.expires_at)>nowMs)
     && (row.kind !== 'deadline' || !reminders.some(rem => rem.id === row.id
       && rem.deliveries.some(delivery => delivery.acknowledged_at))));
   const reloadRemindersRef = useRef(remindersState.reload);

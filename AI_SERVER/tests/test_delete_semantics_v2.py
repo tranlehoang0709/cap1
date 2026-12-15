@@ -13,6 +13,7 @@ from app.personal_assistant.semantic_roles import SemanticRepresentation, build_
 from app.services.calendar_voice import CalendarVoiceWorkflow
 from app.services.live_local import handle_local_voice_transcript
 from scripts.diagnose_pa01_delete import FakeSchedule
+from tests.test_voice_memory_create_fsm import audio_context
 
 
 KEY = ConversationKey('u', 's', 'd')
@@ -132,7 +133,7 @@ def test_v2_workflow_blocks_unsafe_proposals_before_candidate_query(fields):
     fake = FakeSchedule([])
     workflow = CalendarVoiceWorkflow(delete_understanding=SimpleNamespace(analyze_calendar_delete=analyze))
     reply = asyncio.run(handle_local_voice_transcript(SimpleNamespace(key=KEY), utterance,
-                                                     None, fake, workflow, KEY.session_id))
+                                                     audio_context(), fake, workflow, KEY.session_id))
     assert 'Chưa đủ thông tin' in reply
     assert not fake.calls and not workflow._drafts
     if fields.get('scope') in ('all', 'multiple'):
@@ -150,6 +151,6 @@ def test_v2_valid_workflow_queries_and_prepares_only():
     workflow = CalendarVoiceWorkflow(clock=lambda: datetime.fromisoformat('2026-11-24T12:00:00+07:00'),
                                      delete_understanding=SimpleNamespace(analyze_calendar_delete=analyze))
     reply = asyncio.run(handle_local_voice_transcript(SimpleNamespace(key=KEY), 'Xóa lịch ăn sáng ngày mai',
-                                                     None, schedule, workflow, KEY.session_id))
+                                                     audio_context(), schedule, workflow, KEY.session_id))
     assert 'đúng không?' in reply
     assert [call['tool'] for call in schedule.calls] == ['event.query', 'prepare_confirmation']

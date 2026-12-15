@@ -2,6 +2,9 @@ import importlib.util,json
 from pathlib import Path
 from datetime import datetime,timedelta,timezone
 import httpx
+import pytest
+
+pytestmark = pytest.mark.usefixtures('restore_process_environment')
 
 def test_scoped_launcher_guards(monkeypatch,tmp_path):
  payload={'title':'fixture','starts_at':'2026-12-14T09:00:00+07:00','ends_at':'2026-12-14T10:00:00+07:00','timezone':'Asia/Ho_Chi_Minh'}

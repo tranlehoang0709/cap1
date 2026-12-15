@@ -17,5 +17,5 @@ const developmentConfig=path.resolve(__dirname,'../../config/native-development.
 env.ISOLATED_CALENDAR_CREATE_GRANTS=process.env.ISOLATED_CALENDAR_CREATE_GRANTS ||
  (fs.existsSync(developmentConfig)?JSON.stringify([JSON.parse(fs.readFileSync(developmentConfig,'utf8'))]):'');
 const out=fs.openSync(path.join(__dirname,'backend.out.log'),'a'),err=fs.openSync(path.join(__dirname,'backend.err.log'),'a');
-const child=spawn(process.execPath,['-r','ts-node/register/transpile-only','-r',path.resolve(__dirname,'../prompt31l8a-evidence/test-errors.cjs'),'src/main.ts'],{cwd:be,env,windowsHide:true,stdio:['ignore',out,err]});
+const child=spawn(process.execPath,['-r','ts-node/register/transpile-only','-r',path.resolve(__dirname,'../prompt31l8a-evidence/test-errors.cjs'),path.join(be,'src/main.ts')],{cwd:be,env,windowsHide:true,stdio:['ignore',out,err]});
 console.log('ISOLATED_BACKEND_PID='+child.pid);child.on('exit',code=>process.exitCode=code||0);

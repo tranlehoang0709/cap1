@@ -238,16 +238,16 @@ def test_endpoint_pending_state_no_backend_and_concurrent_requests(monkeypatch):
 
 def test_relative_dates_remain_anchored_and_resource_budget_is_enforced():
     async def run():
-        service = manager(hours())
+        service = manager(hours(), dict(kind='explain'))
         original = guard(Interpretation.model_validate(initial()), INITIAL,
                          NOW, 'Asia/Bangkok', 'gemma')
         from app.personal_assistant.dialogue import DialogueState
         pending = DialogueState(analysis=original, owner_ref=service._owner(KEY))
         state = await turn(service, 'Từ 7 giờ đến 9 giờ tối.', pending)
         assert state.analysis.operations[0].entities.start.date == '2026-11-16'
-        state.turns = service.max_turns
-        with pytest.raises(LLMError, match='context_limit'):
-            await turn(service, 'Đúng rồi.', state)
+        state.turns = 100
+        continued = await turn(service, 'Explain', state)
+        assert continued.analysis.operations[0].entities.title == state.analysis.operations[0].entities.title
         store = LocalChatSessions(max_sessions=1, max_turns=20, max_history_chars=20, ttl_seconds=10)
         await store.claim('u', 's')
         with pytest.raises(LLMError, match='context_limit'):

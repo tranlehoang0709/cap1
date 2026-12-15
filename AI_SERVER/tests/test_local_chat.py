@@ -69,6 +69,149 @@ def test_local_chat_sse_stream(monkeypatch):
     asyncio.run(run())
 
 
+def test_backend_history_restores_after_cache_loss_without_cross_user_context(monkeypatch):
+    app,fake=local_app(monkeypatch)
+    monkeypatch.setenv('AI_SERVER_BACKEND_TOOL_SERVICE_TOKEN',TOKEN)
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test') as client:
+            payload={'user_id':'2','session_id':'web_conv_42','content':'What did I say?',
+                     'history':[{'role':'user','content':'My project is Orion'},{'role':'assistant','content':'Understood'}]}
+            denied=await client.post('/local/chat',headers={'Authorization':'Bearer '+TOKEN},json=payload)
+            assert denied.status_code==400
+            reply=await client.post('/internal/pa08-chat',headers={'X-AI-Tool-Service':TOKEN},json=payload)
+            assert reply.status_code==200
+            assert fake.requests[-1].history[0].text=='My project is Orion'
+            other=await client.post('/local/chat',headers={'Authorization':'Bearer '+TOKEN},json={'user_id':'3','session_id':'web_conv_42','content':'Hello'})
+            assert other.status_code==200 and not fake.requests[-1].history
+    asyncio.run(run())
+
+
+def test_history_refresh_preserves_pending_and_rejects_concurrent_claim():
+    from pydantic import BaseModel
+    from app.services.local_chat import LocalChatSessions
+    from app.models.llm import Message,LLMError
+    import pytest
+    class Pending(BaseModel):
+        revision:int
+        confirmed:bool=False
+    async def run():
+        sessions=LocalChatSessions(max_sessions=4,max_turns=20,max_history_chars=10000,ttl_seconds=300)
+        await sessions.claim('2','conversation')
+        await sessions.save_pending('2','conversation',Pending(revision=3))
+        await sessions.finish('2','conversation','Create request','Which time?')
+        history=await sessions.claim('2','conversation',initial_history=(Message('user','Verified context'),))
+        assert history[0].text=='Verified context'
+        pending=await sessions.pending('2','conversation')
+        assert pending.revision==3 and not pending.confirmed
+        with pytest.raises(LLMError):await sessions.claim('2','conversation',initial_history=())
+        assert await sessions.pending('3','conversation') is None
+    asyncio.run(run())
+
+
+def test_web_streams_once_without_tools_even_with_legacy_delegation(monkeypatch):
+    app, fake = local_app(monkeypatch)
+    monkeypatch.setenv('AI_SERVER_BACKEND_TOOL_SERVICE_TOKEN',TOKEN)
+    async def stream(request, context, *, enable_thinking=None):
+        fake.requests.append(request)
+        assert not request.tools and not request.pending_context
+        assert request.config.max_output_tokens == 2048
+        yield ProviderDelta('**Xin ch\u00e0o**')
+        yield ProviderDone(True,'completed',Usage(20,4,24))
+    fake.stream=stream
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test') as client:
+            reply=await client.post('/internal/pa08-chat',headers={'X-AI-Tool-Service':TOKEN},
+                json={'user_id':'2','session_id':'web_conv_42','content':'Hi','stream':True,'delegation':'test'})
+            assert reply.text.count('event: delta') == reply.text.count('event: done') == 1
+            assert 'conversation_reply' not in reply.text
+            assert len(fake.requests)==1
+    asyncio.run(run())
+
+
+def test_web_required_returns_only_validated_reply_once(monkeypatch):
+    from app.models.llm import NativeToolCall, ProviderToolCall
+    app, fake = local_app(monkeypatch)
+    monkeypatch.setenv('AI_SERVER_BACKEND_TOOL_SERVICE_TOKEN', TOKEN)
+    async def stream(request, context, **kwargs):
+        fake.requests.append(request)
+        assert request.tool_choice == 'required'
+        assert {t['function']['name'] for t in request.tools} == {
+            'conversation_reply','clarification_request','unsupported_request',
+            'schedule_query','planning_query','task_unfinished_query','reporting_query'}
+        yield ProviderToolCall(NativeToolCall('id','conversation_reply',json.dumps({'text':'**Hello**'})))
+        yield ProviderDone(True,'tool_calls',Usage(100,12,112))
+    fake.stream=stream
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test') as client:
+            headers={'X-AI-Tool-Service':TOKEN}
+            payload=dict(user_id='2', session_id='web_conv_42', content='Hi',stream=True,required_tools=True)
+            assert (await client.post('/internal/pa08-chat',headers=headers,json=payload)).status_code == 403
+            reply=await client.post('/internal/pa08-chat',headers=headers,json=dict(payload,delegation='test'))
+            assert reply.text.count('event: done') == reply.text.count('event: delta') == 1
+            assert json.loads(reply.text.split('data: ')[1].splitlines()[0])['content']=='**Hello**'
+            assert len(fake.requests)==1
+    asyncio.run(run())
+
+
+def test_web_read_question_is_not_a_name():
+    from app.api.local_chat import _WEB_READS
+    from app.models.llm import ConversationKey, LLMRequest, LLMSettings, NativeToolCall
+    from app.personal_assistant.tool_registry import native_tool_analysis, native_tool_definitions
+    for name, text, target in (
+        ('planning_query', 'Liệt kê các kế hoạch đã lưu của tôi.', None),
+        ('task_unfinished_query', 'Các công việc chưa hoàn thành của tôi', None),
+        ('schedule_query', 'Hôm nay tôi có bận không?', None),
+        ('planning_query', 'Xem kế hoạch học đàn', 'học đàn'),
+    ):
+        args = {'query': text}
+        if target:
+            args['target_query'] = target
+        request = LLMRequest(ConversationKey('2', 'web_conv_42', 'web'), 'turn', text,
+                             'Test', (), LLMSettings(model='local'),
+                             tools=tuple(native_tool_definitions(_WEB_READS)), tool_choice='required')
+        call = NativeToolCall('id', name, json.dumps(args))
+        op, = native_tool_analysis(call, request, _WEB_READS).operations
+        assert op.entities.target_query == target
+
+
+def test_web_auto_allows_only_reads_and_streams_text_in_one_request(monkeypatch):
+    app, fake = local_app(monkeypatch)
+    monkeypatch.setenv('AI_SERVER_BACKEND_TOOL_SERVICE_TOKEN', TOKEN)
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test') as client:
+            payload = dict(user_id='2', session_id='web_conv_42', content='Hi',stream=True,auto_tools=True)
+            headers = {'X-AI-Tool-Service':TOKEN}
+            denied = await client.post('/internal/pa08-chat', headers=headers,json=payload)
+            assert denied.status_code == 403
+            reply = await client.post('/internal/pa08-chat',headers=headers,json=dict(payload,delegation='test'))
+            assert reply.text.count('event: done') == 1
+            req, = fake.requests
+            assert req.tool_choice == 'auto' and req.config.max_output_tokens == 2048
+            assert {t['function']['name'] for t in req.tools} == {
+                'schedule_query','planning_query','task_unfinished_query','reporting_query'}
+    asyncio.run(run())
+
+
+def test_web_chat_preserves_visible_text_at_token_limit(monkeypatch):
+    app, fake = local_app(monkeypatch)
+    monkeypatch.setenv('AI_SERVER_BACKEND_TOOL_SERVICE_TOKEN', TOKEN)
+
+    async def limited(request, context, *, enable_thinking=None):
+        yield ProviderDelta('Bước đầu tiên.')
+        yield ProviderDone(False, 'token_limit', Usage(56, 256, 312))
+
+    fake.stream = limited
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            reply = await client.post('/internal/pa08-chat', headers={'X-AI-Tool-Service': TOKEN},
+                json={'user_id': '2', 'session_id': 'web_conv_42', 'content': 'Explain', 'stream': False})
+            assert reply.status_code == 200
+            assert reply.json()['content'].startswith('Bước đầu tiên.')
+            assert 'giới hạn' in reply.json()['content']
+            assert reply.json()['truncated'] is True
+    asyncio.run(run())
+
+
 def test_incomplete_generation_logs_reason_without_private_content(monkeypatch, caplog):
     app, fake = local_app(monkeypatch)
 
@@ -128,6 +271,12 @@ def test_llama_openai_compatible_sse_contract(monkeypatch):
     assert events[-1] == ProviderDone(True, "completed", Usage(8, 2, 10))
     assert bodies[0]["model"] == "actual-gemma-id"
     assert bodies[0]["messages"][0]["role"] == "system"
+    from dataclasses import replace
+    for channel, voice, cap in [('web', False, 2048), ('device', True, 768), ('local-text', False, 256)]:
+        request = replace(request, key=ConversationKey('u','s',channel),
+            config=request.config.model_copy(update={'max_output_tokens':2048,'voice_chat_streaming':voice}))
+        asyncio.run(run())
+        assert bodies[-1]['max_tokens'] == cap
     assert bodies[0]["messages"][1]["content"] == "Tên tôi là An"
 
 

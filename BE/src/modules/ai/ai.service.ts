@@ -6,6 +6,36 @@ import { SecretCipherService } from '../../common/crypto/secret-cipher.service';
 import { AuthService } from '../auth/auth.service';
 import { randomUUID } from 'node:crypto';
 
+// The AI server answered with an error frame: a terminal rejection, not a lost connection.
+class StreamRejected extends Error {}
+
+async function readWebStream(response:Response,onDelta:(text:string)=>void){
+  if(!response.body)throw new Error('Missing stream');
+  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer='',text='';
+  try{
+    while(true){
+      const chunk=await reader.read();
+      if(chunk.done)throw new Error('Incomplete stream');
+      buffer+=chunk.value;
+      const frames=buffer.split('\n\n');
+      buffer=frames.pop()!;
+      if(buffer.length>64000)throw new Error('Oversized stream frame');
+      for(const frame of frames){
+        const [kind,line]=frame.split('\n');
+        if(!line?.startsWith('data: '))throw new Error('Invalid stream frame');
+        if(kind==='event: error')throw new StreamRejected('Generation failed');
+        const data=JSON.parse(line.slice(6));
+        if(typeof data.content!=='string')throw new Error('Generation failed');
+        if(kind==='event: done' && text===data.content)return data;
+        if(kind!=='event: delta'||text.length+data.content.length>8000)throw new Error('Invalid stream');
+        text+=data.content;
+        onDelta(data.content);
+      }
+    }
+  }finally{await reader.cancel().catch(()=>{});}
+}
+
 @Injectable()
 export class AiService {
   constructor(private readonly repo: AiRepository, private readonly cipher: SecretCipherService,
@@ -25,7 +55,7 @@ export class AiService {
   async addSystemKey(providerId:string,label:string,secret:string){const p=await this.repo.providerEnabled(providerId);if(!p)throw new AiServiceError('PROVIDER_NOT_FOUND','Provider was not found');const id=await this.repo.createSystemCredential(providerId,label.trim(),this.cipher.encrypt(secret),secret.slice(-4));return {id,label:label.trim(),provider_id:providerId,secret_hint:`****${secret.slice(-4)}`};}
   async revokeSystemKey(id:string){if(!await this.repo.revokeSystemCredential(id))throw new AiServiceError('API_KEY_NOT_FOUND','System API key was not found');return {success:true};}
   async revokeKey(userId:string,id:string){if(!await this.repo.revokeCredential(id,userId))throw new AiServiceError('API_KEY_NOT_FOUND','API key was not found');return {success:true};}
-  async chat(userId:string,content:string,providerId?:string,conversationId?:string) {
+  async chat(userId:string,content:string,providerId?:string,conversationId?:string,requestId?:string,onDelta?:(text:string)=>void) {
     const serviceToken=this.config.get<string>('toolExecution.serviceToken');
     const webToken=this.config.get<string>('AI_SERVER_WEB_TOKEN');
     const aiServerUrl=this.config.get<string>('AI_SERVER_URL');
@@ -68,10 +98,25 @@ export class AiService {
     const systemPrompt=ctx.profile?.system_prompt?.trim()||null;
     const memories=Array.isArray(ctx.memories)?ctx.memories:[];
     const hasPersonalization=Boolean(assistantName||systemPrompt||memories.length>0);
-    const sessionId=conversationId?`web_conv_${conversationId}`:'web_'+randomUUID().replaceAll('-','');
-    const delegation=await this.auth.issueToolDelegation(userId,'schedule.query',sessionId);
+    const turnRequestId=requestId??randomUUID();
+    if(ctx.saveHistory && typeof this.repo.beginWebChatRequest==='function'){
+      const claim=await this.repo.beginWebChatRequest(userId,turnRequestId,content,conversationId);
+      conversationId=claim.conversationId;
+      if(claim.reply!==null)return {content:claim.reply,conversation_id:conversationId,replay:true};
+    }else if(!conversationId && ctx.saveHistory && typeof this.repo.openWebConversation==='function')
+      conversationId=await this.repo.openWebConversation(userId,content);
+    let dispatched=false;
     try{
-      const result=await fetch(new URL('/internal/pa08-chat',origin),{method:'POST',redirect:'error',
+      const history=conversationId&&ctx.saveHistory&&typeof this.repo.webChatHistory==='function'
+        ?await this.repo.webChatHistory(userId,conversationId,turnRequestId):undefined;
+      const sessionId=conversationId?`web_conv_${conversationId}`:'web_'+randomUUID().replaceAll('-','');
+      const delegation=await this.auth.issueToolDelegation(userId,'schedule.query',sessionId);
+      // Opt-in read tools for Web chat. Without a flag the AI server keeps its current schedule path.
+      const toolMode=this.config.get<string>('WEB_CHAT_REQUIRED_TOOLS')==='true'?{required_tools:true}
+        :this.config.get<string>('WEB_CHAT_AUTO_TOOLS')==='true'?{auto_tools:true}:{};
+      const aiUrl=new URL('/internal/pa08-chat',origin);
+      dispatched=true;
+      const result=await fetch(aiUrl,{method:'POST',redirect:'error',
         headers:{'X-AI-Tool-Service':serviceToken,'Content-Type':'application/json'},
         body:JSON.stringify({
           user_id:userId,
@@ -79,18 +124,39 @@ export class AiService {
           content,
           timezone:'Asia/Ho_Chi_Minh',
           delegation:delegation.delegation_token,
-          stream:false,
+          ...toolMode,
+          stream:Boolean(onDelta),
           personalize:hasPersonalization,
+          ...(history?{history}:{}),
           ...(assistantName?{assistant_name:assistantName}:{}),
           ...(systemPrompt?{system_prompt:systemPrompt}:{}),
           ...(memories.length>0?{memories}:{}),
         }),
         signal:AbortSignal.timeout(120000)});
-      if(!result.ok){await result.body?.cancel();throw new HttpException('AI_REQUEST_FAILED',[400,401,403,404,409,422,429].includes(result.status)?result.status:503)}
-      const data=await result.json() as {content?:unknown;tool?:unknown;grounded?:unknown};
+      if(!result.ok){
+        // A received rejection is terminal. Network failures remain uncertain.
+        let detail='';
+        try { const body=await result.json() as {detail?:unknown}; if(typeof body.detail==='string')detail=body.detail; } catch {}
+        const code=detail==='SEMANTIC_INTERPRETATION_FAILED'?'AI_INTERPRETATION_FAILED':
+          detail==='SCHEDULE_BACKEND_UNAVAILABLE'?'AI_SCHEDULE_UNAVAILABLE':
+          ['AI_INFERENCE_UNAVAILABLE','provider_error','timeout','local_llm_failed'].includes(detail)?'AI_INFERENCE_UNAVAILABLE':'AI_REQUEST_REJECTED';
+        if(conversationId&&ctx.saveHistory&&typeof this.repo.failWebChatRequest==='function')
+          await this.repo.failWebChatRequest(userId,turnRequestId,conversationId,code);
+        throw new HttpException({code,message:'AI request was rejected'},[400,401,403,404,409,422,429].includes(result.status)?result.status:503);
+      }
+      let data:{content?:unknown;tool?:unknown;grounded?:unknown};
+      try{
+        data=onDelta && result.headers.get('content-type')?.includes('text/event-stream')
+          ?await readWebStream(result,onDelta):await result.json() as typeof data;
+      }catch(error){
+        if(!(error instanceof StreamRejected))throw error;
+        if(conversationId&&ctx.saveHistory&&typeof this.repo.failWebChatRequest==='function')
+          await this.repo.failWebChatRequest(userId,turnRequestId,conversationId,'AI_INFERENCE_UNAVAILABLE');
+        throw new HttpException({code:'AI_INFERENCE_UNAVAILABLE',message:'AI request was rejected'},503);
+      }
       if(typeof data.content!=='string'||data.content.length>8000)throw new Error();
       const persistedConvId=typeof this.repo.persistWebChatTurn==='function'
-        ?await this.repo.persistWebChatTurn(userId,conversationId,content,data.content,ctx.saveHistory)
+        ?await this.repo.persistWebChatTurn(userId,conversationId,content,data.content,ctx.saveHistory,turnRequestId)
         :null;
       return {
         content:data.content,
@@ -98,7 +164,12 @@ export class AiService {
         grounded:data.grounded===true,
         ...(persistedConvId?{conversation_id:persistedConvId}:{}),
       };
-    }catch(error){if(error instanceof HttpException||error instanceof AiServiceError)throw error;throw new AiServiceError('AI_PIPELINE_UNAVAILABLE','Local AI Server could not complete the request')}
+    }catch(error){
+      if(!dispatched&&conversationId&&ctx.saveHistory&&typeof this.repo.failWebChatRequest==='function')
+        await this.repo.failWebChatRequest(userId,turnRequestId,conversationId,'AI_REQUEST_REJECTED');
+      if(error instanceof HttpException||error instanceof AiServiceError)throw error;
+      throw new AiServiceError('AI_PIPELINE_UNAVAILABLE','Local AI Server could not complete the request');
+    }
   }
   conversations(userId:string,page:number,limit:number){return this.repo.conversations(userId,page,limit);}
   quotas(userId:string|null){return this.repo.quotas(userId);}

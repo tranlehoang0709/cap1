@@ -250,7 +250,7 @@ def interpretation_payload(payload, content):
     return payload
 
 
-def generation_schema(features=None, *, server_operation_ids=False):
+def generation_schema(features=None, *, server_operation_ids=False, strict_scope_contract=False):
     """Omit server-derived fields and nulls from Gemma's output grammar."""
     schema = Interpretation.model_json_schema()
     operation = schema['$defs']['Operation']
@@ -307,4 +307,22 @@ def generation_schema(features=None, *, server_operation_ids=False):
                 result.pop('anyOf')
                 result.update(options[0])
         return result
+    # Encode the validator's scope/operation invariant in the generation grammar.
+    # Keep the shared root properties for existing schema consumers.
+    import copy
+    schema['anyOf'] = []
+    for scopes, minimum, maximum in ((['pa'], 1, 20),
+                                      (['out_of_scope'], 0, 0),
+                                      (['ambiguous', 'mixed'], 0, 20)):
+        properties = copy.deepcopy(schema['properties'])
+        properties['scope'] = {'type': 'string', 'enum': scopes}
+        properties['operations']['minItems'] = minimum
+        properties['operations']['maxItems'] = maximum
+        schema['anyOf'].append({'type': 'object', 'properties': properties,
+                               'required': list(dict.fromkeys([*schema['required'], 'operations'])),
+                               'additionalProperties': False})
+    variants = schema.pop('anyOf')
+    if strict_scope_contract:
+        # llama.cpp selects the root union; sibling root properties would bypass it.
+        return compact({'$defs': schema['$defs'], 'anyOf': variants})
     return compact(schema)

@@ -1,6 +1,8 @@
 """llama.cpp OpenAI-compatible adapter; never imports or contacts cloud SDKs."""
 import asyncio
+import ipaddress
 import time
+from urllib.parse import urlsplit
 
 from app.core.logging import pa01_delete_diagnostic
 import json
@@ -41,6 +43,31 @@ class LlamaServerAdapter:
             await self._client.aclose()
             self._client = None
 
+    async def _request(self, method: str, suffix: str, *, server_root: bool = False,
+                       **kwargs) -> httpx.Request:
+        """Single destination policy for every llama-server endpoint.
+
+        Remote HTTPS connects to a freshly validated public IP while the approved
+        hostname stays the Host header, TLS SNI and certificate name.
+        """
+        base = self.settings.base_url
+        if server_root:
+            base = base.removesuffix("/v1")
+        if not base.startswith("https://"):
+            return self._http().build_request(method, base + suffix, **kwargs)
+        parsed = urlsplit(base)
+        try:
+            address = await asyncio.wait_for(
+                asyncio.to_thread(self.settings.resolve_public_remote_address),
+                self.settings.connect_timeout_seconds)
+        except (ValueError, TimeoutError):
+            raise LocalLLMError("unsafe_or_unavailable_remote_dns") from None
+        authority = f"[{address}]" if ipaddress.ip_address(address).version == 6 else address
+        headers = {**kwargs.pop("headers", {}), "Host": parsed.hostname}
+        return self._http().build_request(
+            method, f"https://{authority}{parsed.path}{suffix}", headers=headers,
+            extensions={"sni_hostname": parsed.hostname}, **kwargs)
+
     async def discover_model(self) -> str:
         if self._model_id is not None:
             return self._model_id
@@ -54,8 +81,8 @@ class LlamaServerAdapter:
                 client = self._http()
                 for attempt in range(self.settings.max_retries + 1):
                     try:
-                        response = await client.get(self.settings.base_url + "/models",
-                            headers=self._headers())
+                        response = await client.send(await self._request(
+                            "GET", "/models", headers=self._headers()), follow_redirects=False)
                         break
                     except (httpx.ConnectError, httpx.ConnectTimeout):
                         if attempt >= self.settings.max_retries:
@@ -86,12 +113,10 @@ class LlamaServerAdapter:
             return self._channel_token_id
         self._channel_token_checked = True
         try:
-            root = self.settings.base_url.removesuffix("/v1")
-            response = await self._http().post(
-                root + "/tokenize",
-                headers=self._headers(),
-                json={"content": "<|channel>", "add_special": False, "parse_special": True},
-            )
+            outgoing = await self._request(
+                "POST", "/tokenize", server_root=True, headers=self._headers(),
+                json={"content": "<|channel>", "add_special": False, "parse_special": True})
+            response = await self._http().send(outgoing, follow_redirects=False)
             if response.status_code == 200:
                 tokens = response.json().get("tokens")
                 if isinstance(tokens, list) and len(tokens) == 1 and type(tokens[0]) is int:
@@ -183,7 +208,38 @@ class LlamaServerAdapter:
                 history_turns.pop(0)
                 messages, approximate_tokens = _build_and_estimate(history_turns)
             if approximate_tokens > self.settings.max_context_tokens:
-                raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
+                # The character estimate is deliberately cheap, but can reject
+                # a valid tool catalog + pending after every old turn is gone.
+                # Verify that last resort with this runtime's own template and
+                # tokenizer; never increase the budget or discard the pending.
+                root = self.settings.base_url.removesuffix('/v1')
+                template = {'messages': messages, 'add_generation_prompt': True,
+                            'chat_template_kwargs': {'enable_thinking': False}}
+                if request.tools:
+                    template.update(tools=list(request.tools), tool_choice=request.tool_choice)
+                try:
+                    formatted = await context.run(lambda: self._http().post(
+                        root + '/apply-template', headers=self._headers(), json=template))
+                    formatted.raise_for_status()
+                    if len(formatted.content) > 1_000_000:
+                        raise ValueError('template_size')
+                    prompt = formatted.json()['prompt']
+                    if not isinstance(prompt, str) or not prompt:
+                        raise ValueError('template_type')
+                    tokenized = await context.run(lambda: self._http().post(
+                        root + '/tokenize', headers=self._headers(), json={
+                            'content': prompt, 'parse_special': True, 'add_special': False}))
+                    tokenized.raise_for_status()
+                    if len(tokenized.content) > 1_000_000:
+                        raise ValueError('token_size')
+                    tokens = tokenized.json()['tokens']
+                    if not isinstance(tokens, list) or not tokens or not all(type(t) is int for t in tokens):
+                        raise ValueError('token_type')
+                    approximate_tokens = len(tokens) + request.config.max_output_tokens
+                except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                    raise LLMError(LLMErrorCode.CONTEXT_LIMIT) from None
+                if approximate_tokens > self.settings.max_context_tokens:
+                    raise LLMError(LLMErrorCode.CONTEXT_LIMIT)
             client = self._http()
             # Keep the keyword accepted for existing callers. This Local
             # adapter always disables thinking, even when the caller omits it.
@@ -196,6 +252,10 @@ class LlamaServerAdapter:
                        "max_tokens": min(request.config.max_output_tokens,
                                          self.settings.voice_chat_max_output_tokens
                                          if request.config.voice_chat_streaming
+                                         else self.settings.text_chat_max_output_tokens
+                                         if request.key.device_id == 'local-text'
+                                         else max(self.settings.web_chat_max_output_tokens, self.settings.text_chat_max_output_tokens)
+                                         if request.key.device_id == "web"
                                          else self.settings.max_output_tokens)}
             if response_schema is not None:
                 payload["response_format"] = {"type": "json_schema", "json_schema": {
@@ -207,8 +267,11 @@ class LlamaServerAdapter:
                 payload.update(tools=list(request.tools), tool_choice=request.tool_choice)
             if not enable_thinking and self._channel_token_id is not None:
                 payload["logit_bias"] = [[self._channel_token_id, -100]]
-            outgoing = client.build_request("POST", self.settings.base_url + "/chat/completions",
-                                            headers=self._headers(), json=payload)
+            try:
+                outgoing = await self._request("POST", "/chat/completions",
+                                               headers=self._headers(), json=payload)
+            except LocalLLMError:
+                raise LLMError(LLMErrorCode.NETWORK_FAILURE) from None
             business = response_schema is not None and context.is_business_inference
             if response_schema is not None and not business:
                 outgoing.extensions['timeout']['read'] = 300
@@ -217,7 +280,7 @@ class LlamaServerAdapter:
             async def send():
                 # Keep ownership even if cancellation wins as headers arrive.
                 nonlocal response
-                response = await client.send(outgoing, stream=True)
+                response = await client.send(outgoing, stream=True, follow_redirects=False)
 
             request_started = time.monotonic()
             if business:
@@ -350,8 +413,11 @@ class LlamaServerAdapter:
         key = self.settings.api_key
         if key is None or not key.get_secret_value().strip():
             raise LocalLLMError("missing_api_key")
-        return {"Authorization": "Bearer " + key.get_secret_value(),
-                "Content-Type": "application/json"}
+        headers = {"Authorization": "Bearer " + key.get_secret_value(),
+                   "Content-Type": "application/json"}
+        if self.settings.base_url.startswith("https://"):
+            headers["ngrok-skip-browser-warning"] = "true"
+        return headers
 
     @staticmethod
     async def _lines(response, context):

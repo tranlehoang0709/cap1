@@ -217,6 +217,8 @@ def validate_role_evidence(representation, utterance, contexts=()):
 
 _CALENDAR_GREETING = r'(?:hello|xin chào|alo)[\s,.!?:-]+'
 _CALENDAR_SUBJECT = r'(?:tôi|mình|bạn|tao|toi|minh|ban)'
+# Spoken lead-ins that are never part of an event name.
+_CALENDAR_FILLER = r'à|ừ|ờ|này|mà|thôi|vậy|ê|ơ|ừm|ok|bạn\s+ơi|(?:mệt|chán|buồn)\s+quá'
 _CALENDAR_NEGATION = r'(?:không|đừng|chưa|khong|dung|chua)(?:\s+(?:muốn|cần|nên|muon|can|nen))?'
 _CALENDAR_OBJECT = r'(?:lịch|sự kiện|lich|su kien)'
 _CALENDAR_ACTIONS = {
@@ -225,7 +227,7 @@ _CALENDAR_ACTIONS = {
     'delete': r'(?:xóa|xoá|hủy|huỷ|bỏ|xoa|huy|bo)',
     'query': r'(?:có|xem|kiểm tra|liệt kê|tìm|co|kiem tra|liet ke|tim)',
 }
-_CALENDAR_BENEFICIARY = r'(?:cho|giúp|giup)\s+(?:tôi|mình|tao|toi|minh)'
+_CALENDAR_BENEFICIARY = r'(?:cho|giúp|giup|giùm|gium|hộ)\s+(?:tôi|mình|tao|toi|minh)'
 _CALENDAR_NAMING = re.compile(r'\b(?:có tên(?: là)?|đặt tên là|tên lịch là|co ten(?: la)?|dat ten la|ten lich la)(?=\W|$)\s*', re.I)
 _CALENDAR_SHORT_NAMING = re.compile(r'\b(?:tên là|ten la)(?=\W|$)\s*', re.I)
 _DELETE_ALL = r'(?:tất cả|toàn bộ|tat ca|toan bo)'
@@ -367,16 +369,21 @@ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
                           else rf'(?:{_CALENDAR_OBJECT}|buổi|buoi)')
         grammar = re.compile(
             rf'^[\s,;:!-]*(?:{_CALENDAR_GREETING})?'
+            rf'(?P<filler>(?:(?:{_CALENDAR_FILLER})(?=\W)[\s,.!]*)+)?'
             rf'(?:(?P<leading_beneficiary>{_CALENDAR_BENEFICIARY})\s+)?'
             rf'(?:(?P<subject>{_CALENDAR_SUBJECT})\s+)?'
             rf'(?:(?P<negation>{_CALENDAR_NEGATION})(?=\W|$)\s*)?'
             r'(?:(?P<modality>muốn|cần|sẽ|hãy|muon|can|se|hay)\s+)?'
             rf'(?:(?P<predicate_negation>{_CALENDAR_NEGATION})(?=\W|$)\s*)?'
-            rf'(?:(?P<action>{_CALENDAR_ACTIONS[operation]})\s+{scope}(?P<object>{object_pattern})(?=\W|$))?',
+            rf'(?:(?P<action>{_CALENDAR_ACTIONS[operation]})\s+(?:vào\s+)?'
+            rf'(?:(?P<inner_beneficiary>{_CALENDAR_BENEFICIARY})\s+)?(?:(?:một\s+)?cái\s+)?'
+            rf'{scope}(?P<object>{object_pattern})(?=\W|$)'
+            rf'(?:\s+(?P<post_beneficiary>{_CALENDAR_BENEFICIARY})(?=\W|$))?)?',
             re.I)
         header = grammar.match(projection)
         for field, role in (
-            ('leading_beneficiary', 'BENEFICIARY'), ('subject', 'SUBJECT'),
+            ('filler', 'MODIFIER'), ('leading_beneficiary', 'BENEFICIARY'), ('inner_beneficiary', 'BENEFICIARY'),
+            ('subject', 'SUBJECT'), ('post_beneficiary', 'BENEFICIARY'),
             ('negation', 'NEGATION'), ('modality', 'MODALITY'), ('predicate_negation', 'NEGATION'),
             ('action', 'BUSINESS_ACTION'), ('object', 'OBJECT_TYPE'),
         ):
@@ -408,6 +415,12 @@ def extract_calendar_roles(utterance, operation, temporal_spans=(), named=None):
             suffix = re.search(r'\s+(?:(?:của|cua)\s+(?:tôi|mình|toi|minh)\s*(?:(?:đi|di)\b)?|(?:đi|di)\b)\s*[,.!?;]*$', projection, re.I)
             if suffix:
                 add('BENEFICIARY', suffix.span())
+        # "... nhé" closes the request and is never part of the name.
+        if operation != 'query':
+            closing = re.search(r'(?:\s+(?:nhé|nha|nhá|nghen))+\s*[,.!?;]*$', projection, re.I)
+            if closing:
+                add('MODIFIER', closing.span())
+                projection = calendar_evidence_projection(utterance, occupied + [closing.span()])
         # A postposed beneficiary is grammatical only at a clause boundary.
         suffix = re.search(rf'\s+(?P<beneficiary>{_CALENDAR_BENEFICIARY})\s*[,.!?;]*$', projection, re.I)
         if suffix:

@@ -92,8 +92,11 @@ def install_local_routes(application: FastAPI) -> None:
     from app.personal_assistant.workflow_store import WorkflowStore
     backend_url = os.getenv('AI_SERVER_BACKEND_URL', 'http://127.0.0.1:3000')
     backend_tool_token = os.getenv('AI_SERVER_BACKEND_TOOL_SERVICE_TOKEN', '')
+    device_token = getattr(getattr(application.state, 'backend_settings', None), 'device_token', None)
     application.state.pa_workflows = WorkflowOrchestrator(
-        boundary=ToolExecutionBoundary(BackendScheduleAdapter(backend_url, backend_tool_token)),
+        boundary=ToolExecutionBoundary(BackendScheduleAdapter(
+            backend_url, backend_tool_token,
+            device_service_token=device_token.get_secret_value() if device_token else None)),
         store=WorkflowStore(
         max_workflows=settings.max_sessions, ttl_seconds=settings.session_ttl_seconds))
     application.state.pa_analysis_sessions = LocalChatSessions(

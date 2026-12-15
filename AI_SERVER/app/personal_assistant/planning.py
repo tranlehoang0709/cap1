@@ -24,6 +24,7 @@ class PlanningDraft:
     conflict_proposal: 'PlanningCommitProposal | None' = None
     conflicting_sessions: int = 0
     reminder_offset: int | None = None
+    calendar_details: tuple[tuple[str,datetime,datetime], ...] = ()
 
     @property
     def revision(self):
@@ -326,6 +327,7 @@ class PlanningEngine:
                         or not isinstance(pending,str) or not re.fullmatch(r'[a-f0-9-]{36}',pending)):
                     raise ValueError('Invalid Backend conflict preview')
                 draft = replace(draft,allocation=alternative,
+                    calendar_details=preview.get('calendar_details',()),
                     conflict_proposal=replace(proposal,conflict_pending_id=pending),conflicting_sessions=conflicts)
         self._check_session()
         if previous is not self._draft or self._saving:
@@ -472,7 +474,7 @@ class PlanningEngine:
             self._saving = False
 
 
-def format_draft(draft: PlanningDraft, *, max_slots=None):
+def format_draft(draft: PlanningDraft, *, max_slots=None, ask_to_save=True):
     if draft.dialogue.confirmation == 'DECLINED':
         return 'Đã hủy bản dự thảo kế hoạch.'
     allocation = draft.allocation
@@ -491,6 +493,11 @@ def format_draft(draft: PlanningDraft, *, max_slots=None):
     }
     if allocation.blockers:
         return 'Chưa đủ dữ liệu lịch hoặc kế hoạch hiện có để kiểm tra trùng giờ.'
+    if 'future_dates' in allocation.missing:
+        first = allocation.period.start.astimezone(zone)
+        last = (allocation.period.end - timedelta(microseconds=1)).astimezone(zone)
+        return (f'Khoảng ngày {first:%d/%m/%Y} đến {last:%d/%m/%Y} đã qua. '
+                'Bạn nói lại ngày bắt đầu và ngày kết thúc, kèm năm.')
     if allocation.missing:
         return ' '.join(questions[field] for field in allocation.missing)
 
@@ -500,13 +507,26 @@ def format_draft(draft: PlanningDraft, *, max_slots=None):
         return f'{left:%d/%m %H:%M}–{right:{end_format}}'
 
     scheduled = sum(not slot.activity.optional for slot in allocation.slots)
-    lines = [f'{goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']
+    if max_slots == 0:
+        start = allocation.period.start.astimezone(zone) if allocation.period else None
+        end = (allocation.period.end - timedelta(microseconds=1)).astimezone(zone) if allocation.period else None
+        period = f' từ {start:%d/%m/%Y} đến {end:%d/%m/%Y}' if start and end else ''
+        durations = {slot.duration_minutes for slot in allocation.slots if not slot.activity.optional}
+        if not allocation.slots and entities.duration_minutes:
+            durations = {entities.duration_minutes}
+        duration = f', mỗi buổi {next(iter(durations))} phút' if len(durations) == 1 else ', thời lượng theo từng hoạt động'
+        lines = [f'Bạn muốn {entities.title or goal}{period}, gồm {scheduled}/{allocation.required} buổi{duration}.']
+        preference = {'MORNING':'buổi sáng','NOON':'buổi trưa','AFTERNOON':'buổi chiều','EVENING':'buổi tối'}.get(entities.preferred_period)
+        if preference:
+            lines.append(f'Ưu tiên {preference}.')
+    else:
+        lines = [f'{entities.title or goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']
     for slot in allocation.slots[:max_slots]:
         duration_note = ' đề xuất' if slot.proposed_duration else ''
         optional = ' (tùy chọn)' if slot.activity.optional else ''
         lines.append(f'{hours(slot.interval)} · {slot.activity.title}{optional} '
                      f'({slot.duration_minutes} phút{duration_note})')
-    if max_slots is not None and len(allocation.slots)>max_slots:
+    if max_slots and len(allocation.slots)>max_slots:
         lines.append(f'Còn {len(allocation.slots)-max_slots} buổi trong phương án.')
     if draft.schedule.planning_type == 'free_time':
         lines.extend(hours(interval) for interval in allocation.free)
@@ -527,11 +547,16 @@ def format_draft(draft: PlanningDraft, *, max_slots=None):
     elif draft.conflicting_sessions:
         total = len(allocation.slots)
         lines.append(f'{draft.conflicting_sessions}/{total} buổi trùng lịch.')
+        for title,start,end in draft.calendar_details:
+            lines.append(f'Trùng với {title}, {start.astimezone(zone):%d/%m/%Y %H:%M}–{end.astimezone(zone):%d/%m/%Y %H:%M}.')
+        if not draft.calendar_details:
+            lines.append('Chưa xác minh được chi tiết lịch trùng.')
         if draft.conflicting_sessions * 10 > total * 3:
             lines.append('Tỷ lệ trùng vượt 30%. Bạn có thể chọn khung giờ khác.')
-        lines.append('Bạn có muốn lưu dù trùng lịch không?')
+        if ask_to_save:
+            lines.append('Bạn có muốn lưu dù trùng lịch không?')
     elif draft.dialogue.confirmation == 'CONFIRMED':
         lines.append('Bạn đã xác nhận bản dự thảo này.')
-    else:
-        lines.append('Bạn có đồng ý với toàn bộ bản dự thảo này không?')
+    elif ask_to_save:
+        lines.append('Bạn có muốn lưu kế hoạch này không?' if max_slots == 0 else 'Bạn có đồng ý với toàn bộ bản dự thảo này không?')
     return '\n'.join(lines)

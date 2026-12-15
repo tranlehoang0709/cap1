@@ -95,16 +95,22 @@ export class ToolReminderEventQueryDto extends ToolReminderQueryDto {
 
 export class ToolReminderPrepareDto {
   @IsOptional() @IsISO8601() occurrence_start?: string;
-  @Matches(/^[1-9]\d{0,18}$/)
-  event_id!: string;
-  @Matches(/^[a-f0-9]{64}$/)
-  expected_version!: string;
+  @IsOptional() @Matches(/^[1-9]\d{0,18}$/)
+  event_id?: string;
+  @IsOptional() @Matches(/^[a-f0-9]{64}$/)
+  expected_version?: string;
   @IsInt() @Min(0) @Max(10080)
   offset_minutes!: number;
   @IsBoolean()
   immediate!: boolean;
   @IsOptional() @IsBoolean()
   both?: boolean;
+  @IsOptional() @IsString() @MaxLength(200)
+  message?: string;
+  @IsOptional() @IsISO8601()
+  remind_at?: string;
+  @IsOptional() @IsString() @MaxLength(64)
+  timezone?: string;
 }
 
 export class ToolSeriesReminderPrepareDto {
@@ -162,7 +168,7 @@ export class ToolTaskCommitDto {
 
 export class ToolTaskUpdateDto {
   @IsOptional() @IsIn(['LOW','MEDIUM','HIGH']) priority?: 'LOW'|'MEDIUM'|'HIGH';
-  @IsOptional() @IsIn(['complete','reopen','cancel']) transition?: 'complete'|'reopen'|'cancel';
+  @IsOptional() @IsIn(['complete','not_completed','reopen','cancel']) transition?: 'complete'|'not_completed'|'reopen'|'cancel';
   @IsOptional() @IsIn(['delete']) action?: 'delete';
   @Matches(/^[1-9]\d{0,18}$/) task_id!: string;
   @Matches(/^[0-9a-f]{64}$/) expected_version!: string;

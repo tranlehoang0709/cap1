@@ -1,5 +1,6 @@
-import { eventReminderChanges } from '../calendar/reminder-storage';
-import { deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, syncPlanDeadlineWarnings, warningDisplayMessage, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG, PLAN_DEADLINE } from '../calendar/deadline-warning';
+import { habitColumns } from './habit-details';
+import { eventReminderChanges, cancelEventReminders } from '../calendar/reminder-storage';
+import { taskReviewExpiresSql, taskReviewNoticeSql, dailyReviewDue, dailyCompletionDue, deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, syncPlanDeadlineWarnings, warningDisplayMessage, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG, PLAN_DEADLINE } from '../calendar/deadline-warning';
 import { executeCalendarDelete,eventVersionSql } from '../calendar/voice-mutation';
 import { hasEquivalentReminder, insertScheduledReminder, reminderTitle, boundReminderEvent, reminderBindingSql, reminderStartSql, reminderOccurrenceActiveSql } from '../calendar/reminder-storage';
 import { deadlineReceiptTargets, recordReminderReceipt } from '../calendar/reminder-receipt';
@@ -58,9 +59,11 @@ export interface PersonalTaskRecord {
   updated_at: string;
   already_completed?: boolean;
   already_reopened?: boolean;
+  daily_outcome?: 'completed' | 'not_completed' | null;
 }
 
 export interface PersonalPlanSessionRecord {
+  daily_outcome?: 'completed' | 'not_completed' | null;
   id: string;
   task_id: string;
   session_number: number;
@@ -205,6 +208,10 @@ const TASK_SUBTASK_METRICS_SELECT = `
   (SELECT AVG(st.progress_percent) FROM personal_tasks st WHERE st.parent_task_id = t.id AND st.user_id = t.user_id AND st.status <> 'cancelled') AS aggregated_progress_percent
 `;
 
+const taskEventLinkSql = (hasEventId:boolean) => hasEventId
+  ? "COALESCE(t.event_id,CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED))"
+  : "CAST(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.pa06_event_id')) AS UNSIGNED)";
+
 function mapTaskRow(row: RowDataPacket): PersonalTaskRecord {
   const status = String(row.status ?? 'pending') as TaskStatus;
   const completed = status === 'completed';
@@ -247,6 +254,8 @@ function mapTaskRow(row: RowDataPacket): PersonalTaskRecord {
       : {}),
     due_at: isoOrNull(row.due_at),
     completed_at: isoOrNull(row.completed_at),
+    daily_outcome: row.status === 'completed' ? 'completed'
+      : row.result?.daily_completion?.outcome === 'not_completed' ? 'not_completed' : null,
     cancelled_at: isoOrNull(row.cancelled_at),
     cancel_reason:
       row.cancel_reason === null || row.cancel_reason === undefined
@@ -476,11 +485,13 @@ export class PersonalAssistantRepository {
   async getMissedPlanSessions(userId: string, now: Date, conn?: PoolConnection) {
     const schema=await this.taskPlanSchema();
     const [rows] = await (conn ?? this.pool).execute<RowDataPacket[]>(
-      `SELECT t.id, t.plan_id, t.${schema.taskOrderCol} AS session_number, t.status, t.due_at
+      `SELECT t.id, t.plan_id, t.${schema.taskOrderCol} AS session_number, t.status, t.due_at,
+        JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')) AS daily_outcome
        FROM personal_tasks t
+       LEFT JOIN personal_events ev ON ev.id=${taskEventLinkSql(schema.taskHasEventId)} AND ev.user_id=t.user_id AND ev.deleted_at IS NULL
        JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id${schema.planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''} AND p.status<>'cancelled'
        WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.${schema.taskOrderCol} IS NOT NULL
-         AND t.due_at < ?
+         AND CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ?
        ORDER BY t.plan_id, t.${schema.taskOrderCol}, t.id`, [userId, now]
     );
     const warnings: { plan_id: string; consecutive_missed_sessions: number; first_missed_task_id: string }[] = [];
@@ -492,7 +503,7 @@ export class PersonalAssistantRepository {
       const currentPlan = String(row.plan_id);
       if (currentPlan !== planId) { flush(); planId = currentPlan; streak = 0; lastSession = 0; }
       const session = Number(row.session_number);
-      const missed = ['pending', 'in_progress', 'partial'].includes(String(row.status));
+      const missed = row.status!=='completed' && row.status!=='cancelled' && row.daily_outcome==='not_completed';
       if (!missed || session !== lastSession + 1) { streak = 0; firstTaskId = ''; }
       if (missed) { if (streak === 0) firstTaskId = String(row.id); streak += 1; }
       lastSession = session;
@@ -549,9 +560,16 @@ export class PersonalAssistantRepository {
     });
   }
 
-  async sweepTaskAlerts(now: Date): Promise<void> {
+  async sweepTaskAlerts(now: Date, daily?:{enabled:boolean;reviewTime:string;ownerId?:string;taskIds?:string[]}): Promise<void> {
+    const schema=await this.taskPlanSchema();
+    const enabled=daily?.enabled ?? process.env.TASK_DAILY_COMPLETION_ENABLED==='true';
+    const reviewTime=daily?.reviewTime ?? process.env.TASK_DAILY_REVIEW_TIME ?? '22:30';
+    const scope=daily?.taskIds?.length ? daily.taskIds : null;
+    const marks=scope?.map(()=>'?').join(',');
     const [users] = await this.pool.execute<RowDataPacket[]>(
-      `SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL`
+      `SELECT DISTINCT user_id FROM personal_tasks WHERE deleted_at IS NULL AND due_at IS NOT NULL
+        ${daily?.ownerId ? 'AND user_id=?' : ''} ${scope ? `AND id IN (${marks})` : ''}`,
+      [...(daily?.ownerId ? [daily.ownerId] : []),...(scope ?? [])]
     );
     for (const user of users) {
       const userId = String(user.user_id);
@@ -562,17 +580,39 @@ export class PersonalAssistantRepository {
         );
         if (!owners[0]) return;
         const [tasks] = await conn.execute<RowDataPacket[]>(
-          `SELECT * FROM personal_tasks WHERE user_id=? FOR UPDATE`, [userId]);
+          `SELECT t.*,ev.start_at AS event_session_start FROM personal_tasks t
+            LEFT JOIN personal_events ev ON ev.id=${taskEventLinkSql(schema.taskHasEventId)} AND ev.user_id=t.user_id AND ev.deleted_at IS NULL
+            WHERE t.user_id=? ${scope ? `AND t.id IN (${marks})` : ''} FOR UPDATE`, [userId,...(scope ?? [])]);
+        // Owner/task locks make daily finalization and alert creation one atomic decision.
+        if (enabled) {
+          const affectedPlans=new Set<string>();
+          for (const task of tasks) {
+            if (!dailyCompletionDue(task,now)) continue;
+            const settled=await this.markTaskNotCompleted(conn,String(task.id));
+            Object.assign(task,settled);
+            if (task.plan_id) affectedPlans.add(String(task.plan_id));
+          }
+          for (const planId of affectedPlans) await this.syncPlanCompletionStatus(conn,planId);
+        }
         for(const task of tasks) await syncDeadlineWarnings(conn,userId,task,now);
-        const [plans]=await conn.execute<RowDataPacket[]>('SELECT * FROM personal_plans WHERE user_id=? FOR UPDATE',[userId]);
+        const unconfirmed=enabled ? tasks.filter(task=>dailyReviewDue(task,now,reviewTime)) : [];
+        for (const task of unconfirmed) {
+          const day=localDate(now,'Asia/Ho_Chi_Minh');
+          await this.insertTaskAlertIfAbsent(conn,userId,String(task.id),`[PA-DAILY:${task.id}:${day}]`,
+            `Nhắc cập nhật: ${unconfirmed.length} việc chưa hoàn thành. ${String(task.title).slice(0,35)}. Website hoặc giọng nói trước 23:00. [PA-DAILY:${task.id}:${day}]`,now,'BOTH');
+        }
+        const [plans]=await conn.execute<RowDataPacket[]>(`SELECT * FROM personal_plans WHERE user_id=?
+          ${scope ? `AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (${marks}))` : ''} FOR UPDATE`,
+          [userId,...(scope ? [userId,...scope] : [])]);
         for(const plan of plans)await syncPlanDeadlineWarnings(conn,userId,plan,now);
+        if (!enabled) return;
         const missedPlans = await this.getMissedPlanSessions(userId, now, conn);
         const activeMisses = new Set(missedPlans.map(item => item.first_missed_task_id));
         const [oldAlerts] = await conn.execute<RowDataPacket[]>(
           `SELECT r.id, r.task_id, r.title AS message, t.status, t.deleted_at, t.due_at
            FROM personal_reminders r LEFT JOIN personal_tasks t ON t.id = r.task_id
            WHERE r.user_id = ? AND r.status IN ('scheduled','pending')
-             AND r.title LIKE '%[PA-15:%'`, [userId]
+             AND r.title LIKE '%[PA-15:%' ${scope ? `AND r.task_id IN (${marks})` : ''}`, [userId,...(scope ?? [])]
         );
         for (const alert of oldAlerts) {
           const active = !alert.deleted_at && ['pending', 'in_progress', 'partial'].includes(String(alert.status));
@@ -583,23 +623,24 @@ export class PersonalAssistantRepository {
           }
         }
         for (const missed of missedPlans) {
+          if (scope && !scope.includes(String(missed.first_missed_task_id))) continue;
           const tag = `[PA-15:${missed.first_missed_task_id}]`;
           const message = `Plan ${missed.plan_id}: 3 consecutive sessions missed ${tag}`;
-          await this.insertTaskAlertIfAbsent(conn, userId, missed.first_missed_task_id, tag, message, now);
+          await this.insertTaskAlertIfAbsent(conn, userId, missed.first_missed_task_id, tag, message, now,'BOTH');
         }
       });
     }
   }
 
   private async insertTaskAlertIfAbsent(conn: PoolConnection, userId: string, taskId: string,
-    tag: string, message: string, now: Date): Promise<void> {
+    tag: string, message: string, now: Date, channel:ReminderChannel='WEB'): Promise<void> {
     const [existing] = await conn.execute<RowDataPacket[]>(
       `SELECT id FROM personal_reminders WHERE user_id = ? AND task_id = ? AND title LIKE ? LIMIT 1`,
       [userId, taskId, `%${tag}`]
     );
     if (!existing[0]) await this.insertReminder(conn, {
       user_id: userId, task_id: taskId, event_id: null, remind_at: now,
-      message, channel: 'WEB',
+      message, channel,
     });
   }
 
@@ -825,6 +866,8 @@ export class PersonalAssistantRepository {
       `UPDATE personal_tasks
        SET status = 'completed',
            progress_percent = 100,
+           result = JSON_SET(COALESCE(result, JSON_OBJECT()), '$.daily_completion',
+             JSON_OBJECT('outcome','completed','confirmed_at',UTC_TIMESTAMP(3))),
            completed_at = COALESCE(completed_at, UTC_TIMESTAMP()),
            updated_at = UTC_TIMESTAMP()
        WHERE id = ?`,
@@ -833,8 +876,22 @@ export class PersonalAssistantRepository {
     const updated = await this.findTaskByIdRaw(taskId, conn);
     if (!updated) throw new Error('Completed task could not be reloaded');
     await syncDeadlineWarnings(conn,updated.user_id,updated,new Date());
+    await cancelEventReminders(conn,updated.user_id,null,undefined,true,String(updated.id));
     const { deleted_at: _deleted, ...publicTask } = updated;
     void _deleted;
+    return publicTask;
+  }
+
+  async markTaskNotCompleted(conn: PoolConnection, taskId: string): Promise<PersonalTaskRecord> {
+    await conn.execute(`UPDATE personal_tasks SET status='pending',progress_percent=0,completed_at=NULL,
+      result=JSON_SET(COALESCE(result, JSON_OBJECT()),'$.daily_completion',
+        JSON_OBJECT('outcome','not_completed','confirmed_at',UTC_TIMESTAMP(3))),
+      updated_at=UTC_TIMESTAMP() WHERE id=? AND deleted_at IS NULL`, [taskId]);
+    const updated=await this.findTaskByIdRaw(taskId,conn);
+    if (!updated) throw new Error('Task result could not be reloaded');
+    await syncDeadlineWarnings(conn,updated.user_id,updated,new Date());
+    await cancelEventReminders(conn,updated.user_id,null,undefined,true,String(updated.id));
+    const {deleted_at:_deleted,...publicTask}=updated;
     return publicTask;
   }
 
@@ -849,6 +906,7 @@ export class PersonalAssistantRepository {
        SET status = ?,
            progress_percent = ?,
            completed_at = NULL,
+           result = JSON_REMOVE(COALESCE(result, JSON_OBJECT()), '$.daily_completion'),
            updated_at = UTC_TIMESTAMP()
        WHERE id = ? AND deleted_at IS NULL`,
       [status, progressPercent, taskId]
@@ -904,26 +962,33 @@ export class PersonalAssistantRepository {
 
   async findTasksByTitleReference(
     userId: string,
-    reference: string
+    reference: string,
+    range:{start_at?:string;end_at?:string;start_time?:string;session_number?:number}={}
   ): Promise<PersonalTaskRecord[]> {
     const trimmed = reference.trim();
     const schema = await this.taskPlanSchema();
+    const bounds:string[]=[];const boundValues:(Date|string)[]=[];
+    if (range.start_at) {bounds.push('COALESCE(ev.start_at,t.due_at)>=?');boundValues.push(new Date(range.start_at));}
+    if (range.end_at) {bounds.push('COALESCE(ev.start_at,t.due_at)<?');boundValues.push(new Date(range.end_at));}
+    if (range.start_time) {bounds.push("DATE_FORMAT(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00'),'%H:%i')=?");boundValues.push(range.start_time);}
+    if (range.session_number) {bounds.push(`t.${schema.taskOrderCol}=?`);boundValues.push(String(range.session_number));}
     const [rows] = await this.pool.execute<RowDataPacket[]>(
       `SELECT t.*, p.title AS plan_title, pt.title AS parent_task_title, ${schema.taskHasEventId ? 'ev.title' : 'NULL'} AS event_title,
               ${TASK_SUBTASK_METRICS_SELECT}
        FROM personal_tasks t
        LEFT JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id${schema.planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''}
        LEFT JOIN personal_tasks pt ON pt.id = t.parent_task_id AND pt.deleted_at IS NULL
-       ${schema.taskHasEventId ? 'LEFT JOIN personal_events ev ON ev.id = t.event_id AND ev.user_id = t.user_id' : ''}
+       LEFT JOIN personal_events ev ON ev.id = ${taskEventLinkSql(schema.taskHasEventId)} AND ev.user_id=t.user_id AND ev.deleted_at IS NULL
        WHERE t.user_id = ?
          AND t.deleted_at IS NULL
          AND t.status != 'cancelled'
-         AND t.title LIKE ?
+         AND (t.title LIKE ? OR ? LIKE CONCAT('%',t.title,'%') ${range.session_number ? "OR p.title LIKE ? OR ? LIKE CONCAT('%',p.title,'%')" : ''})
+         ${bounds.length ? 'AND '+bounds.join(' AND ') : ''}
        ORDER BY
          CASE WHEN LOWER(t.title) = LOWER(?) THEN 0 ELSE 1 END ASC,
          t.id DESC
        LIMIT 10`,
-      [userId, `%${trimmed}%`, trimmed]
+      [userId, `%${trimmed}%`, trimmed, ...(range.session_number ? [`%${trimmed}%`,trimmed] : []), ...boundValues, trimmed]
     );
     return rows.map(mapTaskRow);
   }
@@ -972,6 +1037,7 @@ export class PersonalAssistantRepository {
         priority: (ALLOWED_TASK_PRIORITIES.includes(r.priority) ? r.priority : 'MEDIUM') as TaskPriority,
         progress_percent: Number(r.progress_percent ?? (completed ? 100 : 0)),
         completed_at: isoOrNull(r.completed_at),
+        daily_outcome: completed ? 'completed' : r.result?.daily_completion?.outcome==='not_completed' ? 'not_completed' : null,
         updated_at: isoOrNull(r.updated_at) ?? new Date(0).toISOString(),
       };
     });
@@ -1795,8 +1861,8 @@ export class PersonalAssistantRepository {
     return this.withTransaction(async (conn) => {
       const [rows] = await conn.execute<RowDataPacket[]>(`
         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS id,
-               COALESCE(e.title,t.title,r.title) AS message, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,COALESCE(r.advance_minutes,0),r.remind_at),r.remind_at) AS start_at,
-               r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind,
+               CASE WHEN ${taskReviewNoticeSql} THEN r.title ELSE COALESCE(e.title,t.title,r.title) END AS message, CASE WHEN ${taskReviewNoticeSql} THEN NULL ELSE COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,COALESCE(r.advance_minutes,0),r.remind_at),r.remind_at) END AS start_at,
+               r.timezone AS warning_timezone,IF(${taskReviewNoticeSql},'task_result',IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar')) AS kind, ${taskReviewExpiresSql} AS expires_at,
                e.title,e.start_at AS anchor_start_at,e.end_at,e.timezone,e.recurrence_rule,e.recurrence_exceptions
         FROM reminder_deliveries d
         JOIN personal_reminders r ON r.id=d.reminder_id
@@ -1821,7 +1887,7 @@ export class PersonalAssistantRepository {
           [row.delivery_id]);
       }
       return rows.map(row => ({ id: row.id, delivery_id: row.delivery_id,
-        message: row.kind==='deadline'?deadlineMessage(String(row.message),row.start_at,row.warning_timezone):warningDisplayMessage(String(row.message)), kind:row.kind,timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at) }));
+        message: row.kind==='deadline'?deadlineMessage(String(row.message),row.start_at,row.warning_timezone):warningDisplayMessage(String(row.message)), kind:row.kind,expires_at:isoOrNull(row.expires_at),timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at) }));
     });
   }
 
@@ -1829,8 +1895,8 @@ export class PersonalAssistantRepository {
     return this.withTransaction(async (conn) => {
       const [rows] = await conn.execute<RowDataPacket[]>(`
         SELECT CAST(d.id AS CHAR) AS delivery_id, CAST(r.id AS CHAR) AS reminder_id,
-               COALESCE(e.title,t.title,r.title) AS title, COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,COALESCE(r.advance_minutes,0),r.remind_at),r.remind_at) AS start_at,
-               r.timezone AS warning_timezone,IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar') AS kind, e.start_at AS anchor_start_at,e.end_at,e.timezone,
+               CASE WHEN ${taskReviewNoticeSql} THEN r.title ELSE COALESCE(e.title,t.title,r.title) END AS title, CASE WHEN ${taskReviewNoticeSql} THEN NULL ELSE COALESCE(${reminderStartSql},t.due_at,TIMESTAMPADD(MINUTE,COALESCE(r.advance_minutes,0),r.remind_at),r.remind_at) END AS start_at,
+               r.timezone AS warning_timezone,IF(${taskReviewNoticeSql},'task_result',IF(r.event_id IS NULL AND r.title LIKE '[PA-22:%','deadline','calendar')) AS kind, ${taskReviewExpiresSql} AS expires_at, e.start_at AS anchor_start_at,e.end_at,e.timezone,
                e.recurrence_rule,e.recurrence_exceptions, UTC_TIMESTAMP() AS checked_at
         FROM reminder_deliveries d JOIN personal_reminders r ON r.id=d.reminder_id
         LEFT JOIN personal_events e ON e.id=r.event_id AND e.user_id=r.user_id
@@ -1849,7 +1915,7 @@ export class PersonalAssistantRepository {
       if (!attempt) await conn.execute("UPDATE reminder_deliveries SET status='queued', device_id=?,attempt_count=attempt_count+1 WHERE id=? AND status='pending'",
         [deviceId,row.delivery_id]);
       return { delivery_id: row.delivery_id, reminder_id: row.reminder_id, title: warningDisplayMessage(String(row.title)),
-        message:row.kind==='deadline'?deadlineMessage(String(row.title),row.start_at,row.warning_timezone):undefined,kind:row.kind,timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at), checked_at: isoOrNull(row.checked_at) };
+        message:row.kind==='deadline'?deadlineMessage(String(row.title),row.start_at,row.warning_timezone):row.kind==='task_result'?warningDisplayMessage(String(row.title)):undefined,kind:row.kind,expires_at:isoOrNull(row.expires_at),timezone:row.warning_timezone,starts_at: isoOrNull(row.start_at), checked_at: isoOrNull(row.checked_at) };
     });
   }
 
@@ -2001,6 +2067,10 @@ export class PersonalAssistantRepository {
       user_id: String(row.user_id),
       memory_key: memoryKey,
       memory_value: String(row.content ?? row.memory_value),
+      ...(memoryKey.startsWith('habit.item.') ? {
+        habit_time: row.habit_time ?? null, habit_period: row.habit_period ?? null,
+        habit_frequency: row.habit_frequency ?? null,
+      } : {}),
       category: row.category === null || row.category === undefined
         ? (['profile.name', 'profile.residence', 'profile.education'].includes(memoryKey) ? 'personal_information' : null)
         : String(row.category),
@@ -2141,16 +2211,18 @@ export class PersonalAssistantRepository {
     const current = await this.findMemoryByKey(input.user_id, input.memory_key, conn, true);
     const importance = input.confidence === null ? null : Math.max(1, Math.min(5, Math.round(input.confidence * 5)));
     if (current) {
+      const changeHabit = input.memory_key.startsWith('habit.item.') && current.memory_value !== input.memory_value;
       await conn.execute(
         `UPDATE personal_memories SET content=?,source='personal_assistant',importance=?,
+         ${changeHabit ? 'habit_period=?,habit_time=?,habit_frequency=?,habit_recurrence=?,' : ''}
          consented_at=UTC_TIMESTAMP(),consent_revoked_at=NULL,expires_at=NULL,deleted_at=NULL,updated_at=UTC_TIMESTAMP()
-         WHERE id=?`, [input.memory_value, importance, current.id]);
+         WHERE id=?`, [input.memory_value, importance, ...(changeHabit ? habitColumns(input.memory_key,input.memory_value) : []), current.id]);
     } else {
       await conn.execute(
         `INSERT INTO personal_memories
-         (user_id,memory_type,content,source,importance,consented_at,created_at,updated_at)
-         VALUES (?,?,?,'personal_assistant',?,UTC_TIMESTAMP(),UTC_TIMESTAMP(),UTC_TIMESTAMP())`,
-        [input.user_id, input.memory_key, input.memory_value, importance]);
+         (user_id,memory_type,content,source,importance,habit_period,habit_time,habit_frequency,habit_recurrence,consented_at,created_at,updated_at)
+         VALUES (?,?,?,'personal_assistant',?,?,?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP(),UTC_TIMESTAMP())`,
+        [input.user_id, input.memory_key, input.memory_value, importance, ...habitColumns(input.memory_key,input.memory_value)]);
     }
     const saved = await this.findMemoryByKey(input.user_id, input.memory_key, conn);
     if (!saved) throw new Error('Saved memory could not be reloaded');
@@ -2175,15 +2247,18 @@ export class PersonalAssistantRepository {
       if (!legacy) throw new Error('Updated memory could not be reloaded');
       return legacy;
     }
+    const before = await this.findMemoryByIdRaw(memoryId, conn);
+    const changeHabit = (before?.memory_key.startsWith('habit.item.') || fields.memory_key.startsWith('habit.item.'))
+      && (before?.memory_key !== fields.memory_key || before.memory_value !== fields.memory_value);
     await conn.execute(
       `UPDATE personal_memories
-       SET memory_type = ?,
+       SET ${changeHabit ? 'habit_period=?,habit_time=?,habit_frequency=?,habit_recurrence=?,' : ''} memory_type = ?,
            content = ?,
            importance = ?,
            consented_at = UTC_TIMESTAMP(),
            updated_at = UTC_TIMESTAMP()
        WHERE id = ?`,
-      [fields.memory_key, fields.memory_value,
+      [...(changeHabit ? habitColumns(fields.memory_key,fields.memory_value) : []), fields.memory_key, fields.memory_value,
        fields.confidence === null ? null : Math.max(1, Math.min(5, Math.round(fields.confidence * 5))), memoryId]
     );
     const updated = await this.findMemoryByIdRaw(memoryId, conn);

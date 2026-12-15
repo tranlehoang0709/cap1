@@ -366,6 +366,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
       task.id, task.user_id, task.updated_at, task.title, task.description, task.due_at,
       task.priority, task.status, task.progress_percent, task.plan_id, task.event_id,
       task.parent_task_id, task.session_number, task.completed_at, task.cancelled_at, task.cancel_reason,
+      task.daily_outcome,
     ])).digest('hex');
   }
 
@@ -376,6 +377,10 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     expectedVersion?: string,
   ): Promise<PersonalTaskRecord> {
     const id = assertBigintId(taskId, 'task id');
+    if ((dto.status !== undefined && dto.status !== 'pending') ||
+        (dto.progress_percent !== undefined && dto.progress_percent !== 0)) {
+      throw new BadRequestException('Task results must be completed or not completed; use the result action');
+    }
     if (
       dto.title === undefined &&
       dto.description === undefined &&
@@ -612,6 +617,26 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     });
   }
 
+  async confirmTaskResult(userId:string,taskId:string,completed:boolean,
+    dto?:CompleteActionDto,expectedVersion?:string):Promise<PersonalTaskRecord> {
+    if (typeof completed !== 'boolean') throw new BadRequestException('Binary task result required');
+    if (completed) return this.completeTask(userId,taskId,dto,expectedVersion);
+    const id=assertBigintId(taskId,'task id');
+    return this.repo.withTransaction(async conn=>{
+      const current=await this.repo.findTaskByIdRaw(id,conn,true);
+      if (!current || current.deleted_at) throw new NotFoundException('Task was not found');
+      if (current.user_id!==userId) throw new ForbiddenException('Task does not belong to the authenticated user');
+      if (current.status==='cancelled') throw new ConflictException('Cannot confirm a cancelled task');
+      if ((expectedVersion!==undefined && this.taskVersion(current)!==expectedVersion) ||
+          (dto?.expected_updated_at && !timestampsMatch(dto.expected_updated_at,current.updated_at)))
+        throw new ConflictException('Task was modified by another request');
+      if (current.daily_outcome==='not_completed') return current;
+      const updated=await this.repo.markTaskNotCompleted(conn,id);
+      if (updated.plan_id) await this.repo.syncPlanCompletionStatus(conn,updated.plan_id);
+      return updated;
+    });
+  }
+
   async reopenTask(
     userId: string,
     taskId: string,
@@ -620,12 +645,12 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
   ): Promise<PersonalTaskRecord> {
     const id = assertBigintId(taskId, 'task id');
     const nextStatus = dto?.status ?? 'pending';
-    if (nextStatus !== 'pending' && nextStatus !== 'in_progress') {
-      throw new BadRequestException('Reopened task status must be pending or in_progress');
+    if (nextStatus !== 'pending') {
+      throw new BadRequestException('Reopened task must await a new binary result');
     }
     const nextProgress = dto?.progress_percent !== undefined ? Number(dto.progress_percent) : 0;
-    if (!Number.isInteger(nextProgress) || nextProgress < 0 || nextProgress >= 100) {
-      throw new BadRequestException('Reopened task progress_percent must be between 0 and 99');
+    if (!Number.isInteger(nextProgress) || nextProgress !== 0) {
+      throw new BadRequestException('Reopened task progress_percent must be zero');
     }
 
     return this.repo.withTransaction(async (conn) => {
@@ -643,7 +668,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
         throw new ConflictException('Cannot reopen a cancelled task');
       }
 
-      if (current.status !== 'completed') {
+      if (current.status !== 'completed' && !current.daily_outcome) {
         const { deleted_at: _deleted, ...publicTask } = current;
         void _deleted;
         return {
@@ -735,7 +760,8 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     });
   }
 
-  async resolveTaskReference(userId: string, reference: string, titleOnly = false): Promise<PersonalTaskRecord> {
+  async resolveTaskReference(userId: string, reference: string, titleOnly = false,
+    range:{start_at?:string;end_at?:string;start_time?:string;session_number?:number}={}): Promise<PersonalTaskRecord> {
     const trimmed = (reference ?? '').trim();
     if (!trimmed) {
       throw new BadRequestException('Task reference must not be empty');
@@ -743,7 +769,14 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     if (!titleOnly && /^[1-9]\d{0,18}$/.test(trimmed)) {
       return this.getTask(userId, trimmed);
     }
-    const matches = await this.repo.findTasksByTitleReference(userId, trimmed);
+    if (range.start_at && range.end_at && new Date(range.start_at)>=new Date(range.end_at))
+      throw new BadRequestException('Invalid task lookup period');
+    const candidates = await this.repo.findTasksByTitleReference(userId, trimmed,range);
+    const fold=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLocaleLowerCase();
+    const normalized=fold(trimmed);
+    const matches=candidates.filter(t=>[t.title,...(range.session_number && t.plan_title ? [t.plan_title] : [])]
+      .some(title=>fold(title).includes(normalized) ||
+        (' '+normalized+' ').includes(' '+fold(title)+' ')));
     if (matches.length === 0) {
       throw new NotFoundException(`No personal task matched reference "${trimmed}"`);
     }

@@ -14,7 +14,7 @@ class RobotSettings(BaseSettings):
         hide_input_in_errors=True,
     )
     enabled: bool = False
-    ai_mode: Literal["mock", "gemini", "openai"] = "mock"
+    ai_mode: Literal["mock", "gemini", "openai", "local"] = "mock"
     token: SecretStr | None = Field(default=None, repr=False)
     local_device_credentials: dict[str, SecretStr] = Field(default_factory=dict, repr=False,
         validation_alias=AliasChoices("AI_SERVER_ROBOT_LOCAL_DEVICE_CREDENTIALS", "local_device_credentials"))

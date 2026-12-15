@@ -173,17 +173,17 @@ export class UpdateTaskDto {
   @IsIn(ALLOWED_TASK_PRIORITIES)
   priority?: TaskPriority;
 
-  @ApiPropertyOptional({ enum: ['pending', 'in_progress', 'partial'] })
+  @ApiPropertyOptional({ enum: ['pending'] })
   @IsOptional()
-  @IsIn(['pending', 'in_progress', 'partial'])
-  status?: 'pending' | 'in_progress' | 'partial';
+  @IsIn(['pending'])
+  status?: 'pending';
 
-  @ApiPropertyOptional({ minimum: 0, maximum: 99 })
+  @ApiPropertyOptional({ minimum: 0, maximum: 0 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
-  @Max(99)
+  @Max(0)
   progress_percent?: number;
 
   @ApiPropertyOptional({ nullable: true })
@@ -268,17 +268,17 @@ export class CompleteActionDto {
 }
 
 export class ReopenTaskDto {
-  @ApiPropertyOptional({ enum: ['pending', 'in_progress'], default: 'pending' })
+  @ApiPropertyOptional({ enum: ['pending'], default: 'pending' })
   @IsOptional()
-  @IsIn(['pending', 'in_progress'])
-  status?: 'pending' | 'in_progress';
+  @IsIn(['pending'])
+  status?: 'pending';
 
-  @ApiPropertyOptional({ minimum: 0, maximum: 99 })
+  @ApiPropertyOptional({ minimum: 0, maximum: 0 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
-  @Max(99)
+  @Max(0)
   progress_percent?: number;
 
   @ApiPropertyOptional()
@@ -286,6 +286,12 @@ export class ReopenTaskDto {
   @IsString()
   @MaxLength(64)
   expected_updated_at?: string;
+}
+
+export class TaskResultDto extends CompleteActionDto {
+  @ApiProperty()
+  @IsBoolean()
+  completed!: boolean;
 }
 
 export class CancelTaskDto {
@@ -309,6 +315,16 @@ export class ResolveTaskReferenceDto {
   @MinLength(1)
   @MaxLength(500)
   reference!: string;
+  @IsOptional() @IsISO8601({strict:true})
+  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+  start_at?: string;
+  @IsOptional() @IsISO8601({strict:true})
+  @Matches(/T.*(?:Z|[+-]\d{2}:\d{2})$/)
+  end_at?: string;
+  @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
+  start_time?: string;
+  @IsOptional() @Type(()=>Number) @IsInt() @Min(1) @Max(365)
+  session_number?:number;
 }
 
 export class ListPlansQueryDto {

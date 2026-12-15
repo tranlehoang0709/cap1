@@ -141,6 +141,14 @@
             cursor: pointer;
         }
         form p { margin: 0 0 16px; }
+        .password-row { display: flex; gap: 8px; }
+        .password-row input { min-width: 0; font-size: 16px; }
+        #togglePassword {
+            min-width: 68px; min-height: 44px; cursor: pointer;
+            background: var(--accent-soft); color: var(--accent);
+            border: 1px solid var(--border); border-radius: var(--radius-sm);
+            font: inherit; font-weight: 600;
+        }
 
         input[type="submit"] {
             width: 100%;
@@ -533,7 +541,11 @@
                 </p>
                 <p>
                     <label for="password" data-lang="password">Password:</label>
-                    <input type="password" id="password" name="password">
+                    <span class="password-row">
+                        <input type="password" id="password" name="password" autocapitalize="none" spellcheck="false">
+                        <button type="button" id="togglePassword" aria-controls="password"
+                                onclick="togglePasswordVisibility()">Hiện</button>
+                    </span>
                 </p>
                 <p>
                     <input type="submit" value="Connect" id="button" data-lang-value="connect">
@@ -1437,7 +1449,15 @@
         /**
          * Change the page language
          */
+        function togglePasswordVisibility(visible = document.getElementById('password').type === 'password') {
+            const vi = document.getElementById('language').value.startsWith('vi');
+            document.getElementById('password').type = visible ? 'text' : 'password';
+            document.getElementById('togglePassword').textContent =
+                visible ? (vi ? 'Ẩn' : 'Hide') : (vi ? 'Hiện' : 'Show');
+        }
+
         function changeLanguage() {
+            togglePasswordVisibility(false);
             const lang = document.getElementById('language').value;
             
             // Check if language is valid
@@ -1506,11 +1526,25 @@
         }
 
         /**
+         * Changes on the device need the current provisioning session token.
+         */
+        async function protectedFetch(url, options = {}) {
+            const sessionResponse = await fetch('/session', {cache: 'no-store'});
+            if (!sessionResponse.ok) throw new Error('Provisioning session expired. Reload this page.');
+            const session = await sessionResponse.json();
+            return fetch(url, {
+                ...options,
+                method: 'POST',
+                headers: {...options.headers, 'X-Provisioning-Token': session.token}
+            });
+        }
+
+        /**
          * Delete saved Wi-Fi network
          */
         function deleteItem(item, index) {
             item.disabled = true;
-            fetch('/saved/delete?index=' + index)
+            protectedFetch('/saved/delete?index=' + index)
                 .then(response => response.json())
                 .then(data => {
                     loadSavedList();
@@ -1522,7 +1556,7 @@
          */
         function setDefaultItem(item, index) {
             item.disabled = true;
-            fetch('/saved/set_default?index=' + index)
+            protectedFetch('/saved/set_default?index=' + index)
                 .then(response => response.json())
                 .then(data => {
                     loadSavedList();
@@ -1609,6 +1643,7 @@
          */
         async function submitForm(event) {
             event.preventDefault();
+            togglePasswordVisibility(false);
             button.disabled = true;
             error.textContent = '';
             const setupStatus = document.getElementById('setupStatus');
@@ -1640,6 +1675,9 @@
 
                 const data = await response.json();
                 if (!data.success) {
+                    if (data.error === 'NVS_ENCRYPTION_REQUIRED') {
+                        throw new Error('Thiết bị chưa bật mã hóa bộ nhớ (NVS) nên không thể lưu Wi-Fi mới. Cần cấu hình lại firmware.');
+                    }
                     throw new Error(data.error || 'Connection failed');
                 }
 
@@ -1681,7 +1719,7 @@
             };
 
             try {
-                const response = await fetch('/advanced/submit', {
+                const response = await protectedFetch('/advanced/submit', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'

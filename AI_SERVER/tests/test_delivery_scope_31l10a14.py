@@ -4,6 +4,8 @@ from datetime import datetime,timedelta,timezone
 import httpx
 import pytest
 
+pytestmark = pytest.mark.usefixtures('restore_process_environment')
+
 def policy():
     source=Path('.codex/prompt31l9b2-evidence/start_isolated.py').read_text(encoding='utf-8-sig')
     tree=ast.parse(source)

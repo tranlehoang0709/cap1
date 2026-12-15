@@ -254,6 +254,7 @@ def test_local_robot_coalesces_more_than_eight_sentences(monkeypatch):
             ),
         )
         orch, *_ = live_local.create_local_robot(state, None, session, "test-session", 1)
+        assert not orch.turn_config.end_on_silence  # LAN firmware owns listen.stop.
         assert orch.playback.limits.max_segments == state.local_llm_settings.voice_chat_max_output_chars
         sentences = tuple(f"Sentence {index}." for index in range(1, 11))
         answer = " ".join(sentences)

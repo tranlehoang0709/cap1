@@ -98,6 +98,10 @@ export const personalAssistantOperations: Record<string, Operation> = {
     path: '/user/tasks/:id/complete',
     fields: ['expected_updated_at'],
   },
+  personalTaskResult: {
+    method: 'POST', role: 'USER', path: '/user/tasks/:id/result',
+    fields: ['completed','expected_updated_at'],
+  },
   personalTaskReopen: {
     method: 'POST',
     role: 'USER',
@@ -272,6 +276,7 @@ export const personalAssistantOperations: Record<string, Operation> = {
 };
 
 export type PersonalTask = {
+  daily_outcome?: 'completed' | 'not_completed' | null;
   id: string;
   title: string;
   description: string | null;
@@ -314,6 +319,7 @@ export type HierarchicalTaskItem = {
 };
 
 export type PersonalPlanSession = {
+  daily_outcome?: 'completed' | 'not_completed' | null;
   id: string;
   session_number: number;
   title: string;
@@ -412,6 +418,9 @@ export type PersonalReminder = {
 };
 
 export type PersonalMemory = {
+  habit_time?: string;
+  habit_period?: string;
+  habit_frequency?: string;
   revision: string | null;
   id: string;
   memory_key: string;
@@ -439,8 +448,8 @@ const updateTaskSchema = z
   .object({
     event_id: bigintId.nullable().optional(),
     parent_task_id: bigintId.nullable().optional(),
-    status: z.enum(['pending', 'in_progress', 'partial']).optional(),
-    progress_percent: z.number().int().min(0).max(99).optional(),
+    status: z.literal('pending').optional(),
+    progress_percent: z.literal(0).optional(),
     title: z.string().trim().min(1, 'Tiêu đề công việc không được để trống.').max(500).optional(),
     description: z.string().trim().max(4000).nullable().optional(),
     due_at: isoDateTimeString.nullable().optional(),
@@ -485,8 +494,8 @@ const completeActionSchema = z
 
 const reopenTaskSchema = z
   .object({
-    status: z.enum(['pending', 'in_progress']).optional(),
-    progress_percent: z.number().int().min(0).max(99).optional(),
+    status: z.literal('pending').optional(),
+    progress_percent: z.literal(0).optional(),
     expected_updated_at: z.string().trim().min(1).max(64).optional(),
   })
   .strict();
@@ -677,6 +686,9 @@ export function validatePersonalAssistantBody(
   if (operation === 'personalTaskComplete' || operation === 'personalPlanSessionComplete') {
     return completeActionSchema.parse(body);
   }
+  if (operation === 'personalTaskResult') {
+    return completeActionSchema.extend({completed:z.boolean()}).parse(body);
+  }
   if (operation === 'personalTaskReopen') {
     return reopenTaskSchema.parse(body);
   }
@@ -847,6 +859,7 @@ export function parsePersonalTask(row: Row): PersonalTask {
     title,
     description,
     status,
+    daily_outcome: row.daily_outcome === 'completed' || row.daily_outcome === 'not_completed' ? row.daily_outcome : null,
     priority,
     progress_percent: progressPercent,
     aggregated_progress_percent: aggregatedProgressPercent,
@@ -1128,6 +1141,7 @@ export function parsePersonalPlan(row: Row): PersonalPlanProgress {
       updated_at: strOrNull(s.updated_at ?? s.updatedAt),
       is_completed: completed,
       is_partial: partial,
+        daily_outcome: completed ? 'completed' : s.daily_outcome==='not_completed' ? 'not_completed' : null,
     };
   });
 
@@ -1383,6 +1397,9 @@ export function parsePersonalMemories(data: unknown): PersonalMemory[] {
     revision: typeof row.revision === 'string' ? row.revision : null,
     memory_key: String(row.memory_key ?? ''),
     memory_value: String(row.memory_value ?? ''),
+    habit_time: typeof row.habit_time === 'string' ? row.habit_time.slice(0,5) : undefined,
+    habit_period: typeof row.habit_period === 'string' ? row.habit_period.toUpperCase() : undefined,
+    habit_frequency: typeof row.habit_frequency === 'string' ? row.habit_frequency.toUpperCase() : undefined,
     category: typeof row.category === 'string' ? row.category : null,
     confidence:
       row.confidence === null || row.confidence === undefined || Number.isNaN(Number(row.confidence))

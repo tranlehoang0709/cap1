@@ -38,6 +38,14 @@ class BackendError(Exception):
         self.code, self.status, self.reason = code, status, reason
         super().__init__(code.value)  # Never interpolate backend body or secret.
 
+    @property
+    def transient(self):
+        """A failed control-plane call is not proof that device authority was revoked."""
+        return (self.code in (BackendCode.NETWORK, BackendCode.TIMEOUT)
+                or self.code == BackendCode.HTTP and (
+                    self.status == 429 or self.status is not None and self.status >= 500
+                    or self.status == 409 and self.reason in ('AUTHORIZATION_RETRY', 'HEARTBEAT_CONFLICT')))
+
 
 @dataclass(frozen=True)
 class ServiceTokens:
@@ -128,7 +136,7 @@ class BackendClient:
                                 "DEVICE_ACCESS_DENIED", "AUTHORIZATION_RETRY", "AUTHORIZATION_UNAVAILABLE", "INVALID_INPUT",
                                 "PROVIDER_UNAVAILABLE", "MODEL_UNAVAILABLE", "PROFILE_NOT_CONFIGURED", "MODEL_REQUIRED",
                                 "CREDENTIAL_REQUIRED", "CREDENTIAL_UNAVAILABLE", "SYSTEM_SCOPE_NOT_ALLOWED",
-                                "HEARTBEAT_FROM_FUTURE", "MONITORING_UNAVAILABLE", "QUOTA_BLOCKED", "QUOTA_EXCEEDED",
+                                "HEARTBEAT_FROM_FUTURE", "HEARTBEAT_CONFLICT", "INVALID_HEARTBEAT_TIMEOUT", "MONITORING_UNAVAILABLE", "QUOTA_BLOCKED", "QUOTA_EXCEEDED",
                                 "QUOTA_POLICY_MISSING", "QUOTA_SCHEMA_NOT_READY", "QUOTA_UNAVAILABLE", "REQUEST_CONTEXT_CONFLICT",
                                 "TOKEN_RESERVATION_REQUIRED", "USAGE_CONTEXT_CONFLICT", "USAGE_REPORT_CONFLICT",
                                 "USAGE_REPORT_TIMEOUT_NOT_CONFIGURED", "QUOTA_REQUEST_CONFLICT"}
@@ -257,6 +265,10 @@ class BackendClient:
         if result.sessionId != request.sessionId:
             raise BackendError(BackendCode.BINDING)
         return result
+
+    async def complete_history_turn(self,user_id,session_id,context):
+        return await self._post('/internal/ai/turns/history-complete',
+            dto.TurnHistoryComplete(userId=user_id,sessionId=session_id),self._tokens.config,dto.TurnSaved,context)
 
     async def memory_context(self, user_id: str, device_id: str, context: AudioContext):
         request = dto.MemoryContextRequest(userId=user_id, deviceId=device_id)

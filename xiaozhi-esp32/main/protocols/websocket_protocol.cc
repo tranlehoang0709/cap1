@@ -295,6 +295,7 @@ std::string WebsocketProtocol::GetHelloMessage() {
     cJSON* features = cJSON_CreateObject();
 #if CONFIG_AIVA_DEV_VOICE
     cJSON_AddBoolToObject(features, "aiva_half_duplex_v1", true);
+    cJSON_AddBoolToObject(features, "aiva_playback_progress_v1", true);
     cJSON_AddBoolToObject(features, "aiva_notify_ack_v1", true);
 #endif
 #if CONFIG_AIVA_LAN_BOOTSTRAP
@@ -341,6 +342,7 @@ void WebsocketProtocol::ParseServerHello(const cJSON* root) {
 #endif
     half_duplex_ = cJSON_IsObject(features) &&
                    cJSON_IsTrue(cJSON_GetObjectItem(features, "aiva_half_duplex_v1"));
+    playback_progress_ = half_duplex_ && cJSON_IsTrue(cJSON_GetObjectItem(features, "aiva_playback_progress_v1"));
     if (!half_duplex_ || session_id_.empty())
         return;
 #endif

@@ -291,13 +291,26 @@ void WifiConfigurationAp::StartWebServer()
     config.send_wait_timeout = 15;
     // HTTP is only reachable through the protected AP, never the upstream STA LAN.
     config.open_fn = [](httpd_handle_t, int socket) -> esp_err_t {
-        sockaddr_in local{};
+        sockaddr_storage local{};
         socklen_t length = sizeof(local);
-        if (getsockname(socket, reinterpret_cast<sockaddr*>(&local), &length) != 0 ||
-            local.sin_family != AF_INET || local.sin_addr.s_addr != inet_addr("192.168.4.1")) {
+        if (getsockname(socket, reinterpret_cast<sockaddr*>(&local), &length) != 0) {
             return ESP_FAIL;
         }
-        return ESP_OK;
+        if (local.ss_family == AF_INET && length >= sizeof(sockaddr_in)) {
+            const auto* addr = reinterpret_cast<const sockaddr_in*>(&local);
+            return addr->sin_addr.s_addr == inet_addr("192.168.4.1") ? ESP_OK : ESP_FAIL;
+        }
+#if CONFIG_LWIP_IPV6
+        // ESP-IDF listens on a dual-stack socket. Match only ::ffff:192.168.4.1.
+        if (local.ss_family == AF_INET6 && length >= sizeof(sockaddr_in6)) {
+            const auto* addr = reinterpret_cast<const sockaddr_in6*>(&local);
+            constexpr uint8_t mapped_ap[16] = {
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 168, 4, 1
+            };
+            return memcmp(&addr->sin6_addr, mapped_ap, sizeof(mapped_ap)) == 0 ? ESP_OK : ESP_FAIL;
+        }
+#endif
+        return ESP_FAIL;
     };
     ESP_ERROR_CHECK(httpd_start(&server_, &config));
 
@@ -429,26 +442,32 @@ void WifiConfigurationAp::StartWebServer()
             support_5g = true;
 #endif
 
-            // Send the scan results as JSON
+            cJSON* result = cJSON_CreateObject();
+            cJSON* aps = result ? cJSON_AddArrayToObject(result, "aps") : nullptr;
+            bool ok = aps && cJSON_AddBoolToObject(result, "support_5g", support_5g);
+            for (const auto& ap : this_->ap_records_) {
+                if (!ok) break;
+                cJSON* item = cJSON_CreateObject();
+                if (!item || !cJSON_AddItemToArray(aps, item)) {
+                    cJSON_Delete(item);
+                    ok = false;
+                    break;
+                }
+                char ssid[sizeof(ap.ssid) + 1] = {};
+                memcpy(ssid, ap.ssid, sizeof(ap.ssid));
+                ok = cJSON_AddStringToObject(item, "ssid", ssid) &&
+                     cJSON_AddNumberToObject(item, "rssi", ap.rssi) &&
+                     cJSON_AddNumberToObject(item, "authmode", ap.authmode);
+            }
+            char* payload = ok ? cJSON_PrintUnformatted(result) : nullptr;
+            cJSON_Delete(result);
+            if (!payload)
+                return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Scan results unavailable");
             httpd_resp_set_type(req, "application/json");
             httpd_resp_set_hdr(req, "Connection", "close");
-            httpd_resp_sendstr_chunk(req, "{\"support_5g\":");
-            httpd_resp_sendstr_chunk(req, support_5g ? "true" : "false");
-            httpd_resp_sendstr_chunk(req, ",\"aps\":[");
-            for (int i = 0; i < this_->ap_records_.size(); i++) {
-                ESP_LOGI(TAG, "SSID: %s, RSSI: %d, Authmode: %d",
-                    (char *)this_->ap_records_[i].ssid, this_->ap_records_[i].rssi, this_->ap_records_[i].authmode);
-                char buf[128];
-                snprintf(buf, sizeof(buf), "{\"ssid\":\"%s\",\"rssi\":%d,\"authmode\":%d}",
-                    (char *)this_->ap_records_[i].ssid, this_->ap_records_[i].rssi, this_->ap_records_[i].authmode);
-                httpd_resp_sendstr_chunk(req, buf);
-                if (i < this_->ap_records_.size() - 1) {
-                    httpd_resp_sendstr_chunk(req, ",");
-                }
-            }
-            httpd_resp_sendstr_chunk(req, "]}");
-            httpd_resp_sendstr_chunk(req, NULL);
-            return ESP_OK;
+            const auto sent = httpd_resp_sendstr(req, payload);
+            cJSON_free(payload);
+            return sent;
         },
         .user_ctx = this
     };
@@ -502,18 +521,19 @@ void WifiConfigurationAp::StartWebServer()
                 return ESP_FAIL;
             }
 
-            int ret = httpd_req_recv(req, buf, buf_len);
-            if (ret <= 0) {
-                mbedtls_platform_zeroize(buf, buf_len + 1);
-                free(buf);
-                if (ret == HTTPD_SOCK_ERR_TIMEOUT) {
-                    httpd_resp_send_408(req);
-                } else {
-                    httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Failed to receive request");
+            size_t received = 0;
+            while (received < buf_len) {
+                const int count = httpd_req_recv(req, buf + received, buf_len - received);
+                if (count <= 0) {
+                    mbedtls_platform_zeroize(buf, buf_len + 1);
+                    free(buf);
+                    if (count == HTTPD_SOCK_ERR_TIMEOUT) httpd_resp_send_408(req);
+                    else httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Failed to receive request");
+                    return ESP_FAIL;
                 }
-                return ESP_FAIL;
+                received += count;
             }
-            buf[ret] = '\0';
+            buf[received] = '\0';
 
             // 解析 JSON 数据
             cJSON *json = cJSON_Parse(buf);
@@ -886,7 +906,7 @@ bool WifiConfigurationAp::ConnectToWifi(const std::string &ssid, const std::stri
 
         wifi_config_t wifi_config;
         bzero(&wifi_config, sizeof(wifi_config));
-        strlcpy((char *)wifi_config.sta.ssid, ssid.c_str(), 32);
+        memcpy(wifi_config.sta.ssid, ssid.data(), ssid.size());
         strlcpy((char *)wifi_config.sta.password, password.c_str(), 64);
         wifi_config.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
         wifi_config.sta.failure_retry_cnt = 1;

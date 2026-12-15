@@ -483,6 +483,16 @@ class AIOrchestrator:
             if self.prompt_enricher is not None:
                 prompt = await self.prompt_enricher(final.text, prompt, turn.audio.context)
             direct = None
+            restore_history=getattr(self.llm,'restore_history',None)
+            if callable(restore_history):
+                await restore_history(self.conversation)
+            record_transcript=getattr(self.llm,'record_transcript',None)
+            if callable(record_transcript):
+                try:
+                    await record_transcript(turn.turn_id,final.text)
+                except Exception as error:
+                    log_event(get_logger('orchestrator'),logging.WARNING,'history.user_persist_failed',
+                        'User transcript persistence failed',error_type=type(error).__name__,turn_ref=self._ref())
             if self.transcript_handler is not None:
                 phase = "router_or_backend"
                 token = voice_turn_ref.set(self._ref())
@@ -546,6 +556,21 @@ class AIOrchestrator:
                 texts = runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt,
                                       turn.audio.context, **native_options)
             phase = "playback" if direct is not None else "chat_playback"
+            response_stream = texts
+            async def persisted_texts():
+                async for item in response_stream:
+                    from app.models.llm import LLMResult
+                    if isinstance(item, LLMResult) and item.complete:
+                        record = getattr(self.llm, 'record_response', None)
+                        if callable(record):
+                            try:
+                                await record(turn.turn_id, final.text, item.text)
+                            except Exception as error:
+                                log_event(get_logger('orchestrator'), logging.WARNING,
+                                    'history.final_persist_failed', 'Final response persistence failed',
+                                    error_type=type(error).__name__, turn_ref=self._ref())
+                    yield item
+            texts = persisted_texts()
             diagnostic_token = pa01_diagnostic_session_ref.set(self.pa01_session_ref)
             voice_token = voice_turn_ref.set(self._ref())
             try:

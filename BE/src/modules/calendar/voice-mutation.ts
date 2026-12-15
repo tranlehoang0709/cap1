@@ -160,11 +160,15 @@ export function createConflictSnapshot(rows: RowDataPacket[], start: Date, end: 
     if (!proposed.length || proposed.some((slot,index)=>index>0 && slot.startMs<proposed[index-1].endMs))
       throw new ConflictException('Invalid or overlapping proposed occurrences');
   }
-  const hits = proposed.map(slot=>overlappingOccurrences(rows,new Date(slot.startMs),new Date(slot.endMs))
-    .map(o=>({id:o.occurrence_id,version:rows.find(row=>String(row.id)===o.id)!.version})));
+  const overlaps = proposed.map(slot=>overlappingOccurrences(rows,new Date(slot.startMs),new Date(slot.endMs)));
+  const hits = overlaps.map(matches=>matches.map(o=>({id:o.occurrence_id,version:rows.find(row=>String(row.id)===o.id)!.version})));
+  const conflicts = overlaps.flatMap((matches,index)=>matches.map(o=>({
+    event_id:o.id,occurrence_id:o.occurrence_id,title:o.title,starts_at:o.start_at,ends_at:o.end_at,timezone:o.timezone,
+    proposed_starts_at:new Date(proposed[index].startMs).toISOString(),
+    proposed_ends_at:new Date(proposed[index].endMs).toISOString()})));
   const count = hits.filter(matches=>matches.length>0).length;
   const ratio = count/proposed.length;
-  return {has_conflict:count>0,conflicting_occurrences:count,total_occurrences:proposed.length,
+  return {conflicts,has_conflict:count>0,conflicting_occurrences:count,total_occurrences:proposed.length,
     conflict_ratio:ratio,suggest_alternative:ratio>0.3,
     conflict_version:recurrenceRule === undefined ? conflictVersion(hits[0]) :
       createHash('sha256').update(JSON.stringify([recurrenceRule,timezone,proposed,hits])).digest('hex')};

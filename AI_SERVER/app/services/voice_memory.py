@@ -6,6 +6,7 @@ import hashlib, json, re, unicodedata
 from uuid import uuid4
 from app.clients.backend import BackendCode, BackendError
 from app.core.llm_config import LLMSettings
+from app.core.logging import trace_event
 from app.personal_assistant.config import UnderstandingSettings
 from app.models import backend as dto
 from app.models.llm import LLMRequest
@@ -181,7 +182,10 @@ def voice_memory_change(text, timezone):
     target = content = None
     category = None
     deletion = re.fullmatch(r'(?:(?:hãy|vui lòng)\s+)?(?:quên|xóa|xoá)\s+(.+?)(?:\s+đi)?', value, re.I)
-    if deletion and re.search(r'nơi|sống|sở thích|thói quen|thức dậy|đi ngủ|thông tin đó|ngành học|học ngành', deletion[1], re.I):
+    liked = deletion and re.fullmatch(r'(?:chuyện|việc|cái)\s+(?:mình|tôi)\s+thích\s+(.+)', deletion[1], re.I)
+    if liked:
+        action, target = 'delete', f'sở thích {liked[1]}'
+    elif deletion and re.search(r'^tên(?: (?:của )?(?:mình|tôi))?$|nơi|sống|sở thích|thói quen|thức dậy|đi ngủ|thông tin đó|ngành học|học ngành', deletion[1], re.I):
         action, target = 'delete', deletion[1]
     else:
         residence = re.fullmatch(r'(?:(?:bây giờ|hiện tại)\s+)?(?:tôi|mình)\s+chuyển(?:\s+đến)?\s+sống\s+(?:ở|tại)\s+(.+?)(?:\s+rồi)?', value, re.I)
@@ -239,6 +243,35 @@ def voice_memory_create(text, timezone):
     facts = {fact.key: fact.value for fact in _extract_facts(text)}
     if not facts:
         return None
+    return _fact_proposal(text, facts, timezone)
+
+
+def spoken_value_proposal(text, fact, value, timezone):
+    """A value the model picked for the speaker, accepted only in the user's own words.
+
+    The model decides whom the sentence is about, whatever pronoun was used;
+    consent is still asked before anything is saved.
+    """
+    if not (isinstance(value, str) and is_unresolved_explicit_memory_create(text)):
+        return None
+    wanted = _n(value).strip(' .,!?')
+    if not wanted or len(wanted) > 120 or _REMEMBER.search(wanted):
+        return None
+    spoken = re.search(rf'(?<!\w){re.escape(wanted)}(?!\w)', _n(text), re.I)
+    if not spoken:
+        return None
+    said = spoken.group(0)
+    single = {'name': 'profile.name', 'residence': 'profile.residence', 'education': 'profile.education'}
+    if fact in single:
+        key = single[fact]
+    elif fact in ('preference', 'habit'):
+        key = _item_key(fact, said)
+    else:
+        return None
+    return _fact_proposal(text, {key: said}, timezone)
+
+
+def _fact_proposal(text, facts, timezone):
     from app.personal_assistant.schema import Entities, Interpretation, Operation
     from app.personal_assistant.understanding import guard
     analysis = guard(Interpretation(scope='pa', operations=[Operation(

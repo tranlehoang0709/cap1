@@ -2,13 +2,35 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import { insertScheduledReminder } from './reminder-storage';
-import { localDateStart, normalizeTimezone } from '../personal-assistant/recurrence';
+import { localDate, localDateStart, normalizeTimezone } from '../personal-assistant/recurrence';
 
 // A disabled, delivery-free reminder stores configuration only. Never expose it as a notification.
 export const DEADLINE_CONFIG = '[PA-22:config:v1]';
 export const DEADLINE_ALERT = '[PA-22:';
 export const PLAN_DEADLINE = '[PA-06:deadline:';
+export const taskReviewNoticeSql = "(r.event_id IS NULL AND (r.title LIKE '%[PA-DAILY:%' OR r.title LIKE '%[PA-15:%'))";
+export const taskReviewExpiresSql = "IF(r.event_id IS NULL AND r.title LIKE '%[PA-DAILY:%',CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(r.remind_at,'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00'),NULL)";
 const DEFAULT_WARNING_MINUTES=[4320,1440];
+export function dailyReviewDue(task:Record<string,any>,now:Date,
+  reviewClock=process.env.TASK_DAILY_REVIEW_TIME ?? '22:30'):boolean {
+  if (!reviewClock) return false;
+  const [hour,minute]=reviewClock.split(':').map(Number);
+  if (!Number.isInteger(hour)||!Number.isInteger(minute)||hour<0||hour>22||minute<0||minute>59)
+    throw new BadRequestException('Daily review must be before23:00 Vietnam time');
+  if (task.deleted_at || ['completed','cancelled'].includes(task.status) || task.daily_outcome ||
+      task.result?.daily_completion?.outcome || !(task.event_session_start ?? task.due_at)) return false;
+  const zone='Asia/Ho_Chi_Minh',day=localDate(now,zone);
+  if (localDate(task.event_session_start ?? task.due_at,zone)!==day) return false;
+  const midnight=localDateStart(day,zone).getTime();
+  return now.getTime()>=midnight+(hour*60+minute)*60000 && now.getTime()<midnight+23*3600000;
+}
+export function dailyCompletionDue(task:Record<string,any>,now:Date):boolean {
+  if (task.deleted_at || ['completed','cancelled'].includes(task.status) || task.daily_outcome ||
+      task.result?.daily_completion?.outcome || !(task.event_session_start ?? task.due_at)) return false;
+  const zone='Asia/Ho_Chi_Minh',day=localDate(now,zone);
+  return localDate(task.event_session_start ?? task.due_at,zone)===day &&
+    now.getTime()>=localDateStart(day,zone).getTime()+23*3600000;
+}
 export type DeadlineConfig = {enabled:boolean; minutes:number[]; revision:number; timezone:string};
 export function deadlineMinutes(value:unknown):number[] {
   if (!Array.isArray(value) || !value.length || value.length>8 ||
@@ -38,7 +60,8 @@ export function deadlineRevision(task:Record<string,any>,config:DeadlineConfig) 
 export function deadlineSchedule(task:Record<string,any>,config:DeadlineConfig,now:Date) {
   const due=new Date(task.due_at).getTime();
   if(!task.due_at || !Number.isFinite(due) || due<=now.getTime() || task.deleted_at ||
-    !['pending','in_progress','partial'].includes(task.status)||!config.enabled) return [];
+    !['pending','in_progress','partial'].includes(task.status)||!config.enabled ||
+    task.daily_outcome==='not_completed' || task.result?.daily_completion?.outcome==='not_completed') return [];
   return config.minutes.map(minutes=>({minutes,at:new Date(due-minutes*60000)}))
     .filter(item=>item.at.getTime()>now.getTime());
 }
@@ -74,12 +97,17 @@ export async function syncPlanDeadlineWarnings(conn:PoolConnection,user:string,p
   }
 }
 export function warningDisplayMessage(message:string) {
+  const dailyTag=message.lastIndexOf(' [PA-DAILY:');
+  if (dailyTag>=0 && message.endsWith(']')) return message.slice(0,dailyTag);
+  const missedTag=message.lastIndexOf(' [PA-15:');
+  if (missedTag>=0 && message.endsWith(']')) return message.slice(0,missedTag);
   return message.startsWith(PLAN_DEADLINE) ? message.slice(message.indexOf(']')+1).trim() : message;
 }
 export async function syncDeadlineWarnings(conn:PoolConnection,user:string,task:Record<string,any>,now:Date) {
   const {config}=await deadlineConfig(conn,user,String(task.id),true);
   const valid=!!task.due_at && new Date(task.due_at).getTime()>now.getTime() && !task.deleted_at &&
-    ['pending','in_progress','partial'].includes(task.status) && config.enabled;
+    ['pending','in_progress','partial'].includes(task.status) && config.enabled &&
+    task.daily_outcome!=='not_completed' && task.result?.daily_completion?.outcome!=='not_completed';
   const [rows]=await conn.execute<RowDataPacket[]>(`SELECT * FROM personal_reminders
     WHERE user_id=? AND task_id=? AND event_id IS NULL AND title LIKE ? AND title NOT LIKE ? FOR UPDATE`,
     [user,String(task.id),DEADLINE_ALERT+'%',DEADLINE_CONFIG+'%']);
@@ -135,6 +163,7 @@ export async function saveDeadlineConfig(conn:PoolConnection,user:string,task:Re
 export const deadlineDeliverySql=`(r.event_id IS NOT NULL OR r.title NOT LIKE '[PA-22:%' OR (
   r.title NOT LIKE '[PA-22:config:v1]%' AND t.id IS NOT NULL AND t.deleted_at IS NULL
   AND t.status IN ('pending','in_progress','partial') AND t.due_at>UTC_TIMESTAMP()
+  AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')),'')<>'not_completed'
   AND r.advance_minutes IS NOT NULL
   AND r.remind_at=TIMESTAMPADD(MINUTE,-r.advance_minutes,t.due_at)
   AND NOT EXISTS (SELECT 1 FROM personal_reminders cfg WHERE cfg.user_id=r.user_id
@@ -143,7 +172,14 @@ export const deadlineDeliverySql=`(r.event_id IS NOT NULL OR r.title NOT LIKE '[
       OR NOT JSON_CONTAINS(JSON_EXTRACT(SUBSTRING(cfg.title,${DEADLINE_CONFIG.length+1}),'$.minutes'),CAST(r.advance_minutes AS JSON))))))
   AND (r.title NOT LIKE '${PLAN_DEADLINE}%' OR EXISTS (SELECT 1 FROM personal_plans warning_plan
     WHERE warning_plan.user_id=r.user_id AND warning_plan.status='active'
-      AND r.title LIKE CONCAT('${PLAN_DEADLINE}',warning_plan.id,':%')))`;
+      AND r.title LIKE CONCAT('${PLAN_DEADLINE}',warning_plan.id,':%')))
+  AND (r.title NOT LIKE '%[PA-DAILY:%' OR (t.id IS NOT NULL AND t.deleted_at IS NULL
+    AND t.status IN ('pending','in_progress','partial')
+    AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome')),'')=''
+    AND UTC_TIMESTAMP()<CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(r.remind_at,'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00')))
+  AND (r.title NOT LIKE '%[PA-15:%' OR (t.id IS NOT NULL AND t.deleted_at IS NULL
+    AND t.status IN ('pending','in_progress','partial')
+    AND JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome'))='not_completed'))`;
 
 export function deadlineMessage(title:string,due:string|Date,zone:string,now=new Date()) {
   const deadline=new Date(due),minutes=Math.max(1,Math.ceil((deadline.getTime()-now.getTime())/60000));

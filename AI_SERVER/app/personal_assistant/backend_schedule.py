@@ -91,6 +91,8 @@ def _normalize_task_record(row: dict, now_utc: datetime | None = None, *, with_d
         'title': str(row.get('title') or ''),
         'status': status,
     }
+    if row.get('daily_outcome') in ('completed','not_completed'):
+        item['daily_outcome']=row['daily_outcome']
     if row.get('priority') is not None:
         item['priority'] = str(row['priority'])
     if due_str:
@@ -201,9 +203,10 @@ class BackendScheduleAdapter:
                 response = await request_context.run(lambda: client.get(
                     url + ('/events' if action == 'events' else ''),
                     params={**params, **payload}, headers=headers))
-            elif action in ('create-prepare', 'create-confirm', 'series-prepare', 'series-confirm', 'series-reject', 'change-prepare', 'change-confirm', 'change-reject', 'voice-claim', 'voice-ready', 'voice-complete', 'voice-fail'):
+            elif action in ('create-prepare', 'create-confirm', 'series-prepare', 'series-confirm', 'series-reject', 'change-prepare', 'change-confirm', 'change-reject', 'standalone-prepare', 'standalone-confirm', 'standalone-reject', 'voice-claim', 'voice-ready', 'voice-complete', 'voice-fail'):
+                endpoint = action
                 response = await request_context.run(lambda: client.post(
-                    f'{url}/{action}', params=params, headers=headers, json=payload))
+                    f'{url}/{endpoint}', params=params, headers=headers, json=payload))
             else:
                 raise ValueError('Unknown reminder operation')
         if response.status_code == 409 and action != 'query':
@@ -362,7 +365,11 @@ class BackendScheduleAdapter:
             expected_metadata = getattr(arguments, 'habit_metadata', None)
             if expected_metadata is not None and (
                     not isinstance(result.habitMetadata, dict)
-                    or any(result.habitMetadata.get(k) != v for k, v in expected_metadata.items())):
+                    or any(k not in result.habitMetadata or any(
+                        result.habitMetadata[k].get(field) != value and not (
+                            field == 'time' and result.habitMetadata[k].get(field) == value + ':00')
+                        for field, value in v.items() if value is not None)
+                        for k, v in expected_metadata.items())):
                 return BackendToolReply('UNAVAILABLE')
             trace_event('pa04.memory.adapter', 'END', started_at=started,
                         context=request_context, operation=tool_id, status='SAVED',
@@ -430,10 +437,10 @@ class BackendScheduleAdapter:
             )
         token = await self._token('schedule.query' if tool_id in ('assistant.query','report.query','plan.query','planning.context') else tool_id, context, request_context)
         if not token: return BackendToolReply('UNAVAILABLE')
+        _, query_tz = _resolve_tz(getattr(arguments, 'timezone', None))
         def bound(value, end=False):
-            if value is None or not value.date: return None
-            clock = value.time or ('23:59:59' if end else '00:00:00')
-            return datetime.fromisoformat(f'{value.date}T{clock}').replace(tzinfo=timezone.utc).isoformat()
+            resolved = _temporal_to_utc(value, query_tz, end=end)
+            return resolved.isoformat() if resolved is not None else None
         params = {'session_id': context.session_id}
         if context.device_id and context.device_id != 'web': params['device_id'] = context.device_id
         if tool_id in ('schedule.query', 'assistant.query', 'report.query', 'event.query', 'planning.context'):
@@ -507,6 +514,16 @@ class BackendScheduleAdapter:
             if response.status_code >= 500: return BackendToolReply('UNAVAILABLE')
             response.raise_for_status(); data = response.json(); items = data.get('items') if isinstance(data, dict) else None
             if tool_id in ('schedule.query','event.query') and not isinstance(items, list): return BackendToolReply('UNAVAILABLE')
+            if tool_id == 'schedule.query':
+                # The Backend remains authoritative for ownership. Preserve only
+                # the verified calendar fields consumed by the shared formatter.
+                if any(not isinstance(row, dict) or
+                       (row.get('user_id') is not None and str(row['user_id']) != context.user_id)
+                       for row in items):
+                    return BackendToolReply('FORBIDDEN')
+                from app.personal_assistant.tool_contracts import CalendarRecordOutput
+                fields = CalendarRecordOutput.model_fields
+                data = {'items': [{key: row[key] for key in fields if key in row} for row in items]}
             if tool_id == 'assistant.query' and (not isinstance(data, dict)
                     or not isinstance(data.get('events'), list) or not isinstance(data.get('tasks'), list)):
                 return BackendToolReply('UNAVAILABLE')
@@ -723,7 +740,8 @@ class BackendScheduleAdapter:
                 return BackendToolReply('UNAVAILABLE')
             for field, value in changes.items():
                 if field == 'transition':
-                    matches = row['status'] == {'complete': 'completed', 'reopen': 'pending', 'cancel': 'cancelled'}[value]
+                    matches = (row['status']=='pending' and row.get('daily_outcome')=='not_completed'
+                        if value=='not_completed' else row['status'] == {'complete': 'completed', 'reopen': 'pending', 'cancel': 'cancelled'}[value])
                 elif field == 'due_at':
                     matches = (datetime.fromisoformat(row[field].replace('Z', '+00:00'))
                                == datetime.fromisoformat(value))
@@ -736,7 +754,7 @@ class BackendScheduleAdapter:
         receipt = BackendReceipt(execution_id='task-' + args.pending_id, tool_id='task.update',
             operation_id=operation_id, user_id=context.user_id, session_id=context.session_id,
             correlation_id=context.correlation_id)
-        return BackendToolReply('SUCCESS', {k: row[k] for k in ('id', 'title', 'status')}, True, receipt)
+        return BackendToolReply('SUCCESS', {k: row[k] for k in ('id', 'title', 'status','daily_outcome') if k in row}, True, receipt)
 
     async def _read_tasks(self, arguments, context, operation_id, request_context):
         if (request_context is None or not context.dialogue_ready
@@ -762,7 +780,9 @@ class BackendScheduleAdapter:
                     response = await request_context.run(lambda: client.get(url, params=params, headers=headers))
                 else:
                     response = await request_context.run(lambda: client.post(
-                        url + '/resolve', params=params, headers=headers, json={'reference': args.reference}))
+                        url + '/resolve', params=params, headers=headers,
+                        json={k:v for k,v in args.model_dump(exclude_none=True).items()
+                            if k in ('reference','start_at','end_at','start_time','session_number')}))
             if response.status_code in (401, 403):
                 return BackendToolReply('FORBIDDEN')
             if response.status_code == 404:
@@ -779,7 +799,7 @@ class BackendScheduleAdapter:
                     raise ValueError('Task owner mismatch')
                 return {**{name: row[name] for name in (
                     'id', 'title', 'status', 'parent_task_id', 'parent_task_title', 'due_at', 'version',
-                    'priority', 'effective_progress_percent') if name in row},
+                    'priority', 'effective_progress_percent','daily_outcome') if name in row},
                     'subtasks': [project(child) for child in (row.get('subtasks') or [])]}
             result = TaskReadOutput.model_validate({
                 'items': [project(row) for row in rows],

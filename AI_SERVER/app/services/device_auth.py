@@ -62,8 +62,9 @@ class AuthorizedSession:
                 providerId=provider_id, modelId=model_id,
                 includeCredential=True if include_credential else None), context)
             return self.config
-        except BackendError:
-            await self.invalidate()
+        except BackendError as error:
+            if not error.transient:
+                await self.invalidate()
             raise
 
     async def confirm_reminder_receipt(self, reminder_id, delivery_id, context):
@@ -111,8 +112,9 @@ class AuthorizedSession:
             if result.deviceId != self.key.device_id:
                 raise BackendError(BackendCode.BINDING)
             return result
-        except BackendError:
-            await self.invalidate()
+        except BackendError as error:
+            if not error.transient:
+                await self.invalidate()
             raise
 
 

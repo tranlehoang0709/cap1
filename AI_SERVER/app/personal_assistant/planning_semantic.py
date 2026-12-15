@@ -25,7 +25,7 @@ from app.services.voice_memory import _contains_memory_phrase, _semantic_memory_
 
 PlanningType = Literal['daily', 'weekly', 'date_range', 'goal', 'deadline', 'free_time']
 _NUMBERS = dict(zip(('một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín', 'mười'), range(1, 11)))
-_CLOCK = re.compile(r'\b([01]?\d|2[0-3])(?::([0-5]\d)|\s*(?:giờ|h)(?:\s*([0-5]\d)\s*(?:phút)?)?)(?:\s*(sáng|trưa|chiều|tối))?\b', re.I)
+_CLOCK = re.compile(r'\b([01]?\d|2[0-3])(?::([0-5]\d)|\s*(?:giờ|h|g)(?:\s*([0-5]\d)\s*(?:phút)?)?)(?:\s*(sáng|trưa|chiều|tối|đêm))?\b', re.I)
 
 
 class _WindowEvidence(StrictModel):
@@ -89,7 +89,8 @@ def _revision_output_profile(transcript, context):
                               transcript, re.IGNORECASE)):
         return 'planning_patch_compact'
     return 'planning_patch'
-_NAMED_PERIOD = re.compile(r'\b(?:tuần|tháng)\s+(?:này|sau|tới)\b', re.I)
+_RELATIVE_PERIOD = re.compile(r'\b(?:trong|vòng)\s+(\d+|'+'|'.join(_NUMBERS)+r')\s+(ngày|tuần|tháng)(?:\s+tới)?\b', re.I)
+_NAMED_PERIOD = re.compile(_RELATIVE_PERIOD.pattern+r'|\b(?:(?:\d+|'+'|'.join(_NUMBERS)+r')\s+)?(?:tuần|tháng)\s+(?:này|sau|tới)\b', re.I)
 _DEADLINE = re.compile(r'\btrước\s+(?P<day>' + _WEEKDAY.removesuffix(r'\b')
                        + r'(?:\s+tuần\s+(?:này|sau|tới))?\b)', re.I)
 _LIMIT = re.compile(r'\b(?:chỉ|trừ|tránh|đừng|không|bắt buộc|sau)\b|\b(?:từ|đến)\s+\d')
@@ -110,8 +111,12 @@ def _clock(quote):
         return None
     hour, colon, minute, period = matches[0].groups()
     hour = int(hour)
-    if period in ('chiều', 'tối') and hour < 12:
+    if period in ('tối','đêm') and hour==12:
+        hour=0
+    elif period in ('chiều', 'tối') and hour < 12:
         hour += 12
+    elif period=='đêm' and hour in (10,11):
+        hour+=12
     if period == 'trưa' and hour == 1:
         hour = 13
     return time(hour, int(colon or minute or 0))
@@ -130,6 +135,8 @@ def _verify_count(entities, source):
         weekly = (re.search(r'(?:mỗi\s+tuần|tuần\s+nào\s+cũng)[^,.;]*$', prefix)
                   or re.match(r'^\s*(?:/\s*tuần|mỗi\s+tuần|một\s+tuần|hàng\s+tuần)', suffix))
         counts['sessions_per_week' if weekly else 'session_count'].add(_number(match[1]))
+    if counts['sessions_per_week'] and not counts['session_count']:
+        entities.session_count = None
     for name, values in counts.items():
         other = next(field for field in counts if field != name)
         if (len(values) == 1 and not counts[other] and getattr(entities, name) is None
@@ -158,12 +165,31 @@ def _dates(temporal, reference, *, is_end=False):
     raw = temporal.raw.casefold()
     result = absolute_date(raw)
     day = reference.date()
+    relative=list(_RELATIVE_PERIOD.finditer(raw))
+    if len(relative)>1:
+        raise UnderstandingError('ambiguous_planning_period')
+    if result is None and relative:
+        count=_number(relative[0][1])
+        if count<1:raise UnderstandingError('invalid_planning_period')
+        unit=relative[0][2]
+        if unit=='tháng':
+            shifted=day.year*12+day.month-1+count
+            year,month=divmod(shifted,12);month+=1
+            boundary=date(year,month,min(day.day,monthrange(year,month)[1]))
+        else:
+            boundary=day+timedelta(days=count*(7 if unit=='tuần' else 1))
+        result=((boundary-timedelta(days=1)) if is_end else day).isoformat()
     if result is None and 'ngày mai' in raw:
         result = (day + timedelta(days=1)).isoformat()
     if result is None and 'hôm nay' in raw:
         result = day.isoformat()
     if result is None and 'ngày kia' in raw:
         result = (day + timedelta(days=2)).isoformat()
+    upcoming=re.search(r'\b(\d+|'+'|'.join(_NUMBERS)+r')\s+tuần\s+tới\b',raw)
+    if result is None and upcoming:
+        days=_number(upcoming[1])*7
+        if days<1:raise UnderstandingError('invalid_planning_period')
+        result=(day+timedelta(days=days-1 if is_end else 0)).isoformat()
     week = re.search(r'\btuần\s+(này|sau|tới)\b', raw)
     weekday = re.search(r'\b(thứ\s+(hai|ba|tư|năm|sáu|bảy)|chủ nhật)\b', raw)
     if result is None and (week or weekday):
@@ -199,6 +225,23 @@ def _dates(temporal, reference, *, is_end=False):
     if temporal.time and (clock is None or clock.strftime('%H:%M') != temporal.time):
         raise UnderstandingError('ungrounded_planning_time')
     return Temporal(raw=temporal.raw, date=result, time=temporal.time)
+
+
+def _take_end_year(start, end):
+    """In "từ ngày 1 tháng 2 đến ngày 14 tháng 2 năm 2027" one year covers both ends."""
+    if not (start and end and start.date and end.date
+            and re.search(r'\bnăm\s+20\d\d\b|/20\d\d\b', end.raw)
+            and not re.search(r'\bnăm\b|/20\d\d\b', start.raw)
+            and re.search(r'\d+\s*(?:tháng|/)\s*\d+', start.raw)):
+        return start
+    first, last = date.fromisoformat(start.date), date.fromisoformat(end.date)
+    try:
+        moved = first.replace(year=last.year)
+        if moved > last:
+            moved = moved.replace(year=last.year - 1)
+    except ValueError:
+        return start
+    return Temporal(raw=start.raw, date=moved.isoformat(), time=start.time)
 
 
 def _window(item, source, now, *, exclusion):
@@ -327,14 +370,20 @@ Không chuyển khung giờ bắt buộc sang preferred_period. Không tính gi�
         deadline = _DEADLINE.search(operation.source_text)
         if entities.deadline is None and deadline:
             entities.deadline = Temporal(raw=deadline.group('day'))
-        if len(named) == 1 and details.planning_type in ('weekly', 'date_range') and entities.deadline is None:
+        if len(named) == 1 and entities.deadline is None:
             span = named[0].group()
             entities.start = entities.start or Temporal(raw=span)
             entities.end = entities.end or Temporal(raw=span)
+            for field in ('start','end'):
+                value=getattr(entities,field)
+                if value.raw.casefold() in span.casefold():
+                    setattr(entities,field,Temporal(raw=span))
         for field in ('start', 'end', 'deadline'):
             value = getattr(entities, field)
             if value:
                 setattr(entities, field, _dates(value, now, is_end=field == 'end'))
+        if entities.start:
+            entities.start = _take_end_year(entities.start, entities.end)
         # A model-only flag has no evidence. Preserve clarification for utterances
         # that actually contain a restriction not represented by the contract.
         unresolved = details.unresolved_constraints and _LIMIT.search(
@@ -342,6 +391,12 @@ Không chuyển khung giờ bắt buộc sang preferred_period. Không tính gi�
         if unresolved or (not details.required_window and
                 any(value and value.time for value in (entities.start, entities.end))):
             operation.constraints.append('unresolved_user_constraints')
+        # A time the model carried over from an earlier turn is not stated here:
+        # leave it out so the planner asks for it.
+        for field in ('wake_evidence', 'sleep_evidence'):
+            value = getattr(details, field)
+            if value and value not in operation.source_text:
+                setattr(details, field, None)
         clocks = []
         for evidence, verb in ((details.wake_evidence, r'thức|dậy'),
                                (details.sleep_evidence, r'ngủ')):
@@ -349,6 +404,15 @@ Không chuyển khung giờ bắt buộc sang preferred_period. Không tính gi�
                              or not re.search(verb, evidence, re.I) or _clock(evidence) is None):
                 raise UnderstandingError('ungrounded_wake_sleep_time')
             clocks.append(_clock(evidence) if evidence else None)
+        if details.required_period:
+            word = _PERIOD_WORDS[details.required_period]
+            stated = [clause for clause in re.split(r'[,;.!?\n]', operation.source_text.casefold())
+                      if word in clause]
+            if stated and not any(re.search(r'\b(chỉ|bắt buộc|phải)\b', clause) for clause in stated):
+                # The user only wished for this period; the model also marked it mandatory.
+                entities.preferred_period = entities.preferred_period or details.required_period
+                details.required_period = details.required_period_evidence = None
+                details.model_fields_set.difference_update({'required_period', 'required_period_evidence'})
         if details.required_period:
             evidence = details.required_period_evidence
             if (not evidence or evidence not in operation.source_text
@@ -491,6 +555,8 @@ Nếu chưa rõ, trả object rỗng. Bỏ các trường không được nhắc
                 if not temporal.date:
                     raise UnderstandingError('unresolved_planning_revision_date')
                 changes[name] = temporal
+        if 'start' in changes:
+            changes['start'] = _take_end_year(changes['start'], changes.get('end'))
         if patch.deadline_shift:
             old = operation.entities.deadline
             words = '|'.join(_NUMBERS)

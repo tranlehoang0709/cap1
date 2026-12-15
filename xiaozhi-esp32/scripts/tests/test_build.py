@@ -28,7 +28,7 @@ class VersionTests(unittest.TestCase):
         self.assertIn('CONFIG_AIVA_I2S_TX_DRAIN_PROOF=y', voice)
         lan = entries['aiva-iot-s3-st7789-lan']
         self.assertIn('CONFIG_USE_CUSTOM_WAKE_WORD=y', lan)
-        self.assertIn('CONFIG_CUSTOM_WAKE_WORD="hello"', lan)
+        self.assertIn('CONFIG_CUSTOM_WAKE_WORD="hello aiva"', lan)
         self.assertIn('CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8=y', lan)
         variants = build._collect_variants(idf_version=(6, 0, 2))
         variant = next(v for v in variants if v['name'] == 'aiva-iot-s3-st7789-dev-voice')

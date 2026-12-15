@@ -4,44 +4,93 @@ import ipaddress
 import json
 import logging
 import os
+import re
 import time
 
 import httpx
-from websockets.asyncio.client import connect
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from websockets.asyncio.client import connect as websocket_connect
 from websockets.exceptions import ConnectionClosed
 
+from app.core.config import PROJECT_ROOT
 from app.models.backend import DeviceProof
 from app.services.audio_context import AudioContext
 from app.services.device_auth import authorize_device
 from app.core.logging import get_logger, log_event
 
+# Default of the existing Tailscale deployment; override with AI_SERVER_GATEWAY_PUBLIC_HOST.
 PUBLIC_HOST = "desktop-m27leua.tail022082.ts.net"
 PUBLIC_ORIGIN = "https://" + PUBLIC_HOST
 logger = get_logger("gateway")
 
+_DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+# The gateway forwards device credentials, so AI_SERVER Local must be on this host.
+_UPSTREAM = re.compile(r"http://(?:127\.0\.0\.1|\[::1\]):(?:8002|48002)")
+_LOCAL_HEALTH_HOST = re.compile(rb"(?:127\.0\.0\.1|localhost|\[::1\]):[0-9]{1,5}")
+
+
+class GatewayPublicSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="AI_SERVER_GATEWAY_", env_file=PROJECT_ROOT / ".env",
+        env_file_encoding="utf-8", extra="ignore", hide_input_in_errors=True)
+    public_host: str | None = None
+
+    @field_validator("public_host")
+    @classmethod
+    def dns_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        labels = value.split(".")
+        # A bare lowercase DNS name: no scheme, port, userinfo, wildcard or IP literal.
+        if (len(value) > 253 or len(labels) < 2 or not all(map(_DNS_LABEL.fullmatch, labels))
+                or not re.search("[a-z]", labels[-1])):
+            raise ValueError("AI_SERVER_GATEWAY_PUBLIC_HOST must be a DNS host name")
+        return value
+
 
 def _upstream_http_origin() -> str:
-    return os.getenv("AI_SERVER_LOCAL_URL", "http://127.0.0.1:8002").rstrip("/")
+    origin = os.getenv("AI_SERVER_LOCAL_URL", "http://127.0.0.1:8002").rstrip("/")
+    if not _UPSTREAM.fullmatch(origin):
+        raise ValueError("AI_SERVER_LOCAL_URL must be loopback HTTP on an approved AI_SERVER port")
+    return origin
 
 
 def _upstream_ws_url() -> str:
+    expected = "ws://" + _upstream_http_origin().removeprefix("http://") + "/ws/robot"
     configured = os.getenv("AI_SERVER_LOCAL_WS_URL", "").strip()
-    if configured:
-        return configured
-    http_origin = _upstream_http_origin()
-    if http_origin.startswith("https://"):
-        ws_origin = "wss://" + http_origin[len("https://"):]
-    elif http_origin.startswith("http://"):
-        ws_origin = "ws://" + http_origin[len("http://"):]
-    else:
-        ws_origin = "ws://127.0.0.1:8002"
-    return ws_origin + "/ws/robot"
+    if configured and configured != expected:
+        raise ValueError("AI_SERVER_LOCAL_WS_URL must match the loopback AI_SERVER_LOCAL_URL")
+    return expected
+
+
+class connect(websocket_connect):
+    """Upstream WebSocket that never follows a redirect (headers carry device proof)."""
+
+    def process_redirect(self, exc):
+        return exc
+
+
+def _forwarded_consistent(headers, host: str) -> bool:
+    """Proxy headers can only deny a request; they never grant identity or scheme."""
+    found = {name: [v for k, v in headers if k.lower() == name]
+             for name in (b"x-forwarded-proto", b"x-forwarded-host", b"origin")}
+    hosts = {host.encode(), host.split(":")[0].encode()}
+    forwarded = found[b"x-forwarded-host"]
+    return (found[b"x-forwarded-proto"] in ([], [b"https"])
+            and (not forwarded or (len(forwarded) == 1 and forwarded[0] in hosts))
+            and found[b"origin"] in ([], [b"https://" + host.encode()]))
 
 
 class RobotGateway:
-    def __init__(self, application, *, authorization_ready=True):
+    def __init__(self, application, *, authorization_ready=True, public_host=None):
+        _upstream_ws_url()  # Fail at startup, not at the first robot connection.
         self.application = application
         self.authorization_ready = authorization_ready
+        self._public_host = public_host
+
+    @property
+    def public_host(self) -> str:
+        return self._public_host or PUBLIC_HOST
 
     async def __call__(self, scope, receive, send):
         kind = scope["type"]
@@ -56,7 +105,22 @@ class RobotGateway:
             local = ipaddress.ip_address(scope["client"][0]).is_loopback
         except (ValueError, TypeError, KeyError):
             local = False
-        if (kind == "http" and local and self.authorization_ready and hosts == [PUBLIC_HOST.encode()]
+        public_host = self.public_host
+        # Side-effect free local probe; a tunnelled request has another Host and X-Forwarded-*.
+        if (kind == "http" and local and path == b"/gateway/health" and scope.get("path") == "/gateway/health"
+                and scope.get("method") == "GET" and not scope.get("query_string")
+                and len(hosts) == 1 and _LOCAL_HEALTH_HOST.fullmatch(hosts[0])
+                and not any(k.lower().startswith(b"x-forwarded-") or k.lower() == b"forwarded"
+                            for k, _ in scope["headers"])):
+            body = json.dumps({"service": "aiva-robot-gateway",
+                               "authorization_ready": self.authorization_ready}).encode()
+            await send({"type": "http.response.start", "status": 200,
+                        "headers": [(b"cache-control", b"no-store"), (b"content-type", b"application/json")]})
+            await send({"type": "http.response.body", "body": body})
+            return
+        proxied = _forwarded_consistent(scope["headers"], public_host)
+        if (kind == "http" and local and proxied and self.authorization_ready
+                and hosts == [public_host.encode()]
                 and path == b"/internal/robot/reminder-audio"
                 and scope.get("path") == "/internal/robot/reminder-audio"
                 and not scope.get("query_string") and scope.get("method") == "GET"):
@@ -75,7 +139,7 @@ class RobotGateway:
                         "headers": [(b"cache-control", b"private, no-store"), (b"content-type", b"audio/ogg")]})
             await send({"type": "http.response.body", "body": body})
             return
-        allowed = (local and hosts == [PUBLIC_HOST.encode()] and path == expected
+        allowed = (local and proxied and hosts == [public_host.encode()] and path == expected
                    and scope.get("path") == expected.decode()
                    and not scope.get("query_string")
                    and (kind == "websocket" or scope.get("method") == "POST"))
@@ -104,7 +168,7 @@ class RobotGateway:
             if provider != "GEMINI":
                 await send({"type": "websocket.close", "code": 1008})
                 return
-        # TLS ends at tailscaled. This assertion applies only to the dedicated
+        # TLS ends at the local tunnel agent (tailscaled or ngrok). This assertion applies only to the dedicated
         # loopback listener; X-Forwarded-* never controls identity or scheme.
         secured = dict(scope, scheme="wss" if kind == "websocket" else "https")
         secured["headers"] = [(k, v) for k, v in scope["headers"]
@@ -220,11 +284,12 @@ class RobotGateway:
 def create_gateway():
     from app.main import create_app
     from app.core.lan_config import LanSettings
+    configured_host = GatewayPublicSettings().public_host
     application = create_app()
-    application.state.lan_settings = LanSettings(public_origin=PUBLIC_ORIGIN)
+    application.state.lan_settings = LanSettings(public_origin="https://" + (configured_host or PUBLIC_HOST))
     ready = application.state.backend_settings.mode == "integrated"
     if not ready:
         import logging
         logging.getLogger(__name__).warning(
             "Public robot authorization unavailable: integrated Backend configuration required")
-    return RobotGateway(application, authorization_ready=ready)
+    return RobotGateway(application, authorization_ready=ready, public_host=configured_host)

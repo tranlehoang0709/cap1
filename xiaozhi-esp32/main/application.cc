@@ -21,6 +21,11 @@
 
 #define TAG "Application"
 
+#if CONFIG_AIVA_LAN_BOOTSTRAP
+// Quiet time after speech that ends a LAN turn; the server uses the same 3 s.
+static constexpr int64_t kLanEndOfSpeechUs = 3000000;
+#endif
+
 Application::Application() : notify_player_(audio_service_) {
     event_group_ = xEventGroupCreate();
 
@@ -116,9 +121,9 @@ void Application::Initialize() {
             lan_vad_silence_since_us_.store(esp_timer_get_time());
             if (lan_vad_silence_timer_ != nullptr) {
                 const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
-                const auto timer_start = esp_timer_start_once(lan_vad_silence_timer_, 2000000);
+                const auto timer_start = esp_timer_start_once(lan_vad_silence_timer_, kLanEndOfSpeechUs);
                 ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=silence_reset result=%d", static_cast<int>(timer_stop));
-                ESP_LOGI(TAG, "LAN_VAD timer_start delay_us=2000000 result=%d", static_cast<int>(timer_start));
+                ESP_LOGI(TAG, "LAN_VAD timer_start delay_us=%lld result=%d", static_cast<long long>(kLanEndOfSpeechUs), static_cast<int>(timer_start));
             }
         }
 #endif
@@ -139,6 +144,8 @@ void Application::Initialize() {
             return;
         }
         voice_playback_.Played(id, success);
+        // Output accounting is polled by the clock and actual drain event.
+        // Waking the main loop for every frame competes with audio output.
     };
     audio_service_.SetCallbacks(callbacks);
 
@@ -375,11 +382,11 @@ void Application::Run() {
             }
 #if CONFIG_AIVA_LAN_BOOTSTRAP
             const auto now = esp_timer_get_time();
-            if (lan_network_ready_ && activation_task_handle_ == nullptr &&
-                GetDeviceState() == kDeviceStateIdle && now >= lan_next_action_us_) {
+            if (lan_network_ready_ && activation_task_handle_ == nullptr && now >= lan_next_action_us_) {
                 if (protocol_ && protocol_->IsAudioChannelOpened()) {
                     protocol_->SendDeviceHeartbeat();
-                } else {
+                    lan_next_action_us_ = now + 15000000LL;
+                } else if (GetDeviceState() == kDeviceStateIdle) {
                     // Re-enter bootstrap on the existing activation worker;
                     // never block the main loop with DNS/connect/hello waits.
                     Board::GetInstance().GetDisplay()->SetStatus("Server: connecting");
@@ -503,6 +510,10 @@ void Application::HandleActivationDoneEvent() {
 void Application::ActivationTask() {
     // Create OTA object for activation process
     ota_ = std::make_unique<Ota>();
+#if CONFIG_AIVA_LAN_BOOTSTRAP
+    // The public edge closes slow handshakes; leave modem sleep before the first request.
+    Board::GetInstance().SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
+#endif
 
     // Explicit local development never contacts activation/OTA services.
 #if !CONFIG_AIVA_DEV_VOICE || CONFIG_AIVA_LAN_BOOTSTRAP
@@ -710,19 +721,27 @@ bool Application::InitializeProtocol() {
     });
 
     protocol_->OnIncomingAudio([this](std::unique_ptr<AudioStreamPacket> packet) {
+        const auto wire_index = playback_wire_frames_.fetch_add(1) + 1;
         if (GetDeviceState() == kDeviceStateSpeaking) {
             if (protocol_->HasHalfDuplexPlayback()) {
                 auto id = voice_playback_.Receive();
-                if (!id)
+                if (!id) {
+                    const auto ignored = playback_ignored_frames_.fetch_add(1) + 1;
+                    if (ignored <= 8) ESP_LOGW(TAG, "AudioIngress frame=%lu rejected=playback_guard", (unsigned long)wire_index);
                     return;
+                }
                 packet->playback_id = id;
                 if (!audio_service_.PushPacketToDecodeQueue(std::move(packet))) {
+                    ESP_LOGW(TAG, "AudioIngress frame=%lu rejected=decode_queue", (unsigned long)wire_index);
                     voice_playback_.Played(id, false);
                     Schedule([this]() { CheckVoicePlayback(); });
                 }
             } else {
                 audio_service_.PushPacketToDecodeQueue(std::move(packet));
             }
+        } else {
+            const auto ignored = playback_ignored_frames_.fetch_add(1) + 1;
+            if (ignored <= 8) ESP_LOGW(TAG, "AudioIngress frame=%lu rejected=device_state state=%d", (unsigned long)wire_index, (int)GetDeviceState());
         }
     });
 
@@ -849,11 +868,15 @@ bool Application::InitializeProtocol() {
                           playback = std::string(playback->valuestring), count]() {
                     if (action == "start") {
                         if (voice_playback_.Begin(turn, playback)) {
+                            playback_wire_frames_.store(0);
+                            playback_ignored_frames_.store(0);
                             aborted_ = false;
                             if (!SetDeviceState(kDeviceStateSpeaking))
                                 voice_playback_.Cancel();
                         }
                     } else if (action == "stop") {
+                        ESP_LOGI(TAG, "AudioIngress stop expected=%lu wire=%lu ignored=%lu", (unsigned long)count,
+                                 (unsigned long)playback_wire_frames_.load(), (unsigned long)playback_ignored_frames_.load());
                         if (voice_playback_.Stop(turn, playback, count))
                             CheckVoicePlayback();
                     } else if (action == "abort" && voice_playback_.Matches(turn, playback)) {
@@ -961,7 +984,7 @@ bool Application::InitializeProtocol() {
                         ConfigureWakeWordForListening();
                         const auto silence_since = lan_vad_silence_since_us_.load();
                         if (!audio_service_.IsVoiceDetected() && lan_turn_speech_seen_ && silence_since > 0) {
-                            const auto remaining = 2000000 - (esp_timer_get_time() - silence_since);
+                            const auto remaining = kLanEndOfSpeechUs - (esp_timer_get_time() - silence_since);
                             if (remaining <= 0) {
                                 xEventGroupSetBits(event_group_, MAIN_EVENT_VAD_SILENCE_TIMEOUT);
                                 ESP_LOGI(TAG, "LAN_VAD timer_expire reason=admission remaining_us=%lld", static_cast<long long>(remaining));
@@ -983,7 +1006,13 @@ bool Application::InitializeProtocol() {
                         ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=processing result=%d", static_cast<int>(timer_stop));
                     }
                     lan_audio_capture_pending_ = false;
-                    Board::GetInstance().GetDisplay()->SetStatus("Đang xử lý...");
+                    if (GetDeviceState() == kDeviceStateListening) {
+                        SetDeviceState(kDeviceStateIdle);
+                    }
+                    // Queued so the standby text of the idle state does not replace it.
+                    Schedule([]() {
+                        Board::GetInstance().GetDisplay()->SetStatus("Đang xử lý...");
+                    });
                 } else if (status_name == "failed") {
                     active_server_turn_id_.clear();
                     lan_mic_admission_pending_ = false;
@@ -1127,9 +1156,6 @@ void Application::StopListening() { xEventGroupSetBits(event_group_, MAIN_EVENT_
 
 void Application::HandleToggleChatEvent() {
     auto state = GetDeviceState();
-    if (protocol_ && protocol_->HasHalfDuplexPlayback() && state == kDeviceStateSpeaking)
-        return;
-
     if (state == kDeviceStateNotifying) {
         StopNotification();
         state = kDeviceStateIdle;
@@ -1163,8 +1189,23 @@ void Application::HandleToggleChatEvent() {
         }
         SetListeningMode(mode);
     } else if (state == kDeviceStateSpeaking) {
+#if CONFIG_AIVA_LAN_BOOTSTRAP
+        if (protocol_->HasHalfDuplexPlayback()) {
+            AbortActiveLanTurn();
+            SetListeningMode(GetDefaultListeningMode());
+            return;
+        }
+#endif
         AbortSpeaking(kAbortReasonNone);
     } else if (state == kDeviceStateListening) {
+        if (protocol_->HasHalfDuplexPlayback()) {
+#if CONFIG_AIVA_LAN_BOOTSTRAP
+            // A second press ends the admitted turn and sends it; the session stays open.
+            if (!lan_mic_admission_pending_ && !active_server_turn_id_.empty())
+                HandleStopListeningEvent();
+#endif
+            return;
+        }
         protocol_->CloseAudioChannel();
     }
 }
@@ -1270,7 +1311,7 @@ void Application::HandleLanVadSilenceTimeout() {
     if (GetDeviceState() != kDeviceStateListening || active_server_turn_id_.empty() ||
         lan_mic_admission_pending_ || !lan_vad_speech_seen_.load() ||
         audio_service_.IsVoiceDetected() || silence_since == 0 ||
-        esp_timer_get_time() - silence_since < 2000000) {
+        esp_timer_get_time() - silence_since < kLanEndOfSpeechUs) {
         ESP_LOGI(TAG, "LAN_VAD timeout_blocked state=%d admitted=%d pending=%d seen=%d voice=%d silence_since_us=%lld now_us=%lld", static_cast<int>(GetDeviceState()), !active_server_turn_id_.empty(), lan_mic_admission_pending_, lan_vad_speech_seen_.load(), audio_service_.IsVoiceDetected(), static_cast<long long>(silence_since), static_cast<long long>(esp_timer_get_time()));
         return;
     }
@@ -1278,7 +1319,7 @@ void Application::HandleLanVadSilenceTimeout() {
     lan_vad_silence_since_us_.store(0);
     lan_turn_speech_seen_ = false;
     ESP_LOGI(TAG, "LAN_VAD timeout_accepted elapsed_us=%lld", static_cast<long long>(esp_timer_get_time() - silence_since));
-    HandleStopListeningEvent();  // One server boundary after 2,000 ms of AFE silence.
+    HandleStopListeningEvent();  // Device-side boundary; the server also detects the end of speech.
 #endif
 }
 
@@ -1288,6 +1329,10 @@ void Application::HandleWakeWordDetectedEvent() {
     }
 
     auto state = GetDeviceState();
+    if (protocol_->HasHalfDuplexPlayback() && state == kDeviceStateListening) {
+        ConfigureWakeWordForListening();
+        return;  // Keep the existing capture; never admit a duplicate turn.
+    }
     if (protocol_ && protocol_->HasHalfDuplexPlayback() && state == kDeviceStateSpeaking)
         return;
     auto wake_word = audio_service_.GetLastWakeWord();
@@ -1544,6 +1589,14 @@ void Application::StartListeningAudio() {
             const auto timer_stop = esp_timer_stop(lan_vad_silence_timer_);
             ESP_LOGI(TAG, "LAN_VAD timer_cancel reason=listen_start_reset result=%d", static_cast<int>(timer_stop));
         }
+        // Reuse wake-word pre-admission capture for BOOT as well. Keep frames
+        // in the existing bounded queue; transmit only after scoped admission.
+        lan_audio_capture_pending_ = true;
+        lan_audio_buffer_overflow_ = false;
+        lan_pending_audio_.clear();
+        lan_pending_wake_audio_.clear();
+        audio_service_.EnableVoiceProcessing(true);
+        ConfigureWakeWordForListening();
     }
 #endif
 
@@ -1708,6 +1761,10 @@ void Application::AbortActiveLanTurn() {
 }
 
 void Application::SetListeningMode(ListeningMode mode) {
+    // An already-open LAN socket skips ContinueOpenAudioChannel. BOOT must
+    // restore the same active-audio WiFi policy as wake-word activation;
+    // bootstrap may have put that persistent connection in LOW_POWER.
+    Board::GetInstance().SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
     listening_mode_ = mode;
     SetDeviceState(kDeviceStateListening);
 }
@@ -1720,13 +1777,21 @@ void Application::CheckVoicePlayback() {
     if (!protocol_ || !protocol_->HasHalfDuplexPlayback())
         return;
     auto event = voice_playback_.Poll(audio_service_.IsPlaybackIdle(),
-                                      Board::GetInstance().GetAudioCodec()->IsOutputDrained());
+                                      Board::GetInstance().GetAudioCodec()->IsOutputDrained(),
+                                      protocol_->HasPlaybackProgress());
     if (event.state == VoicePlaybackGuard::State::None)
         return;
     const char* state = event.state == VoicePlaybackGuard::State::Ready      ? "ready"
                         : event.state == VoicePlaybackGuard::State::Complete ? "complete"
+                        : event.state == VoicePlaybackGuard::State::Progress ? "progress"
                                                                              : "failed";
-    bool sent = protocol_->SendPlaybackEvent(state, event.turn, event.playback, event.chunks);
+    ESP_LOGI(TAG, "Playback state=%s received=%lu played=%lu queue_idle=%d output_drained=%d",
+             state, (unsigned long)event.chunks, (unsigned long)event.played,
+             audio_service_.IsPlaybackIdle(), Board::GetInstance().GetAudioCodec()->IsOutputDrained());
+    if (event.state == VoicePlaybackGuard::State::Complete || event.state == VoicePlaybackGuard::State::Failed)
+        audio_service_.LogAudioDiagnostics();
+    bool sent = protocol_->SendPlaybackEvent(state, event.turn, event.playback, event.chunks,
+        event.state == VoicePlaybackGuard::State::Progress ? event.played : UINT32_MAX);
     if (event.state == VoicePlaybackGuard::State::Complete && sent) {
 #if CONFIG_AIVA_LAN_BOOTSTRAP
         if (active_server_turn_id_ == event.turn)
@@ -1868,6 +1933,8 @@ void Application::WakeWordInvoke(const std::string& wake_word) {
     } else if (state == kDeviceStateSpeaking) {
         Schedule([this]() { AbortSpeaking(kAbortReasonNone); });
     } else if (state == kDeviceStateListening) {
+        if (protocol_->HasHalfDuplexPlayback())
+            return;  // Activation is not a request to disconnect the session.
         Schedule([this]() {
             if (protocol_) {
                 protocol_->CloseAudioChannel();

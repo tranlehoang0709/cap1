@@ -1,6 +1,7 @@
-"""In-memory Vietnamese STT using one faster-whisper CUDA model per process."""
+"""In-memory Vietnamese STT using one faster-whisper model (CUDA or CPU) per process."""
 import asyncio
 import math
+import re
 import struct
 import threading
 from collections.abc import AsyncIterator, Callable
@@ -128,10 +129,181 @@ class LocalSTTAdapter:
         import numpy as np
         model = self._load_sync()
         samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+        vietnamese = self.settings.vietnamese_checkpoint
+        # PhoWhisper was trained without timestamps; asking it for them makes it invent text.
+        timing = {"without_timestamps": True} if vietnamese else {
+            "word_timestamps": True,
+            "hallucination_silence_threshold": self.settings.vad_min_silence_ms / 1000}
         segments, _ = model.transcribe(
             samples, language=self.settings.language, task="transcribe",
             beam_size=self.settings.beam_size, vad_filter=True,
             vad_parameters={"min_silence_duration_ms": self.settings.vad_min_silence_ms},
-            condition_on_previous_text=False)
-        return " ".join(segment.text.strip() for segment in segments
-                        if isinstance(segment.text, str) and segment.text.strip()).strip()
+            condition_on_previous_text=False, **timing)
+        text = " ".join(
+            segment.text.strip() for segment in segments
+            if isinstance(segment.text, str) and segment.text.strip()).strip()
+        if vietnamese:
+            # It writes lower case and spells numbers out; the handlers read digits.
+            text = spoken_numbers_to_digits(text)
+            text = text[:1].upper() + text[1:]
+        return restore_session_word(text)
+
+
+# How faster-whisper often writes "buổi" and the other words of a planning request.
+_SESSION_WORD = r'(?:bụi|búi|bùi|bui|bồi|bối|buội|buỗi|buối|bủi|bổi|buồi)'
+_SESSION_COUNT = r'(?:\d{1,3}|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)'
+_NOT_A_SESSION = r'(?!\s+(?:hoa|cỏ|cây|tre|chuối))'
+
+
+def restore_session_word(text: str) -> str:
+    """Write the planning words back; any other sentence is returned unchanged."""
+    # Heard on the board: "Xóa lịch" as "Só lịch/lệch", "ngày chín" as "ngày chiến",
+    # and a lone "số một" as "số mẫu/mực".
+    for pattern, spelled in (
+            (r'^(\s*)(?:só|xó)\s+(?:lịch|lệch)\b', r'\1Xóa lịch'),
+            (r'\bngày\s+chiến(?=\s+tháng\s+\d)', 'ngày 9'),
+            # "2027" also arrives as "2002 bảy", and "lịch họp phụ huynh" as "lịch hoặc/hộp phụ huynh".
+            (r'\bnăm\s+200([23])\s+(một|mốt|hai|ba|bốn|tư|lăm|sáu|bảy|bẩy|tám|chín)\b',
+             lambda found: f'năm 20{found[1]}{_UNIT[found[2].lower()]}'),
+            (r'\b(lịch)\s+(?:hoặc|hộp)(?=\s+(?:phụ huynh|nhóm|lớp|công ty|khoa|tổ)\b)', r'\1 họp'),
+            (r'^(\s*)số\s+(?:mẫu|mực)(?=\s*[.!]?\s*$)', r'\1Số 1'),
+            # "nhắc mình ... giờ" arrives as "nhắt/nhất mình", "giúp mình" as "sức mình".
+            (r'(^\s*|\bquên\s+|\bmà\s+|,\s*)(?:nhắt|nhấp|nhất)(?=\s+(?:mình|tôi)\b[^.?!]*\b(?:giờ|phút)\b)', r'\1nhắc'),
+            (r'\b(tạo|lập|đặt)\s+(?:sức|suốt)(?=\s+(?:mình|tôi)\b)', r'\1 giúp'),
+            # "Hủy đi" on its own arrives as "Thuê đi/Gởi đi"; cancelling never changes data.
+            (r'^(\s*)(?:thuê|gởi|khuỳ|thuỷ|thủy)\s+đi(?=\s*[.!]?\s*$)', r'\1Hủy đi'),
+            # "Xóa lịch" as "xóa ly", "8 giờ rưỡi sáng" as "giờ giữ sáng", "nhớ là mình" as "nhớ là bình".
+            (r'^(\s*(?:xóa|xoá|hủy|huỷ)\s+)ly\b(?!\s+(?:cà|nước|trà|sữa|rượu|bia))', r'\1lịch'),
+            (r'(\d\s*giờ)\s+giữ(?=\s+(?:sáng|trưa|chiều|tối))', r'\1 rưỡi'),
+            (r'^(\s*hãy\s+nhớ(?:\s+là)?\s+)bình(?=\s+(?:thích|ghét|dị ứng|tên|hay|thường))', r'\1mình'),
+            # Heard while testing: "Tạo lịch đi chợ" as "Đạo lịch bi chợ", "nửa tiếng" as "nửa tiền".
+            (r'^(\s*)đạo(?=\s+lịch\b)', r'\1Tạo'),
+            (r'\b(lịch)\s+bi\b(?![\s-]*a\b)', r'\1 đi'),
+            (r'\b(nửa|một|\d+)\s+tiền(?=\s+nữa\b)', r'\1 tiếng'),
+            (r'\b(\d{1,2}|sáu|bảy|tám|chín)\s+sở(?=\s+(?:gọi|nhắc)\b)', r'\1 giờ'),
+            (r'\bbáo\s+thước\b', 'báo thức'),
+            (r'\b(kế hoạch\s+của)\s+bình\b', r'\1 mình'),
+            # "mình" and "quên" heard as "bình" and "quân" before a question or a removal.
+            (r'\bbình(?=\s+(?:có|còn)\s+(?:lịch|bận|rảnh|học|họp|gì)\b)', 'mình'),
+            (r'^(\s*)quân(?=\s+(?:tên|chuyện)\b)', r'\1Quên'),
+            (r'\bnhấp\s+nhở\b', 'nhắc nhở'),
+            (r'(\b(?:giờ|nay|mai)\s+)(?:nhắt|nhấp|nhất)(?=\s+(?:mình|tôi)\s)', r'\1nhắc'),
+            (r'^(\s*)(?:anh |ê )?(?:hấp|áp)(?=\s+(?:mình|tôi)\s+\d+\s+(?:phút|tiếng|giờ)\b)', r'\1nhắc'),
+            (r'^(\s*)anh(?=\s+nhắc\s+(?:mình|tôi)\s+\d+\s+(?:phút|tiếng)\s+nữa\b)', r'\1Ê'),
+            (r'^(\s*)rời(?=\s+lịch\b[^.?!]*\b(?:sang|đến|tới)\b)', r'\1Dời'),
+            (r'^(\s*)toán(?=\s+lịch\b[^.?!]*\bđi\b)', r'\1Xóa'),
+            (r'^(\s*)chủ\s+nghĩa(?=\s+(?:mình|tôi)\s+(?:có|bận|rảnh)\b)', r'\1Chủ nhật'),
+            (r'^(\s*(?:hãy\s+nhớ|quên)\s+tên\s+)bình(?=\s+(?:là|đi)\b)', r'\1mình'),
+            (r'^(\s*)(?:só|sóa|xó)(?=\s+(?:nhắc nhở|kế hoạch)\b)', r'\1Xóa'),
+            (r'\b(phút|tiếng)\s+đữa\b', r'\1 nữa')):
+        text = re.sub(pattern, spelled, text, flags=re.I)
+    planning = (rf'kế hoạch|mỗi\s+{_SESSION_WORD}\s+\d+\s*(?:phút|tiếng)'
+                rf'|tổng(?:\s+(?:cộng|còn|số))?\s+{_SESSION_COUNT}\s+{_SESSION_WORD}\b')
+    if not re.search(planning, text, re.I):
+        return text
+    for pattern, spelled in (
+            (rf'\b({_SESSION_COUNT}|mỗi)(\s+){_SESSION_WORD}\b{_NOT_A_SESSION}', r'\1\2buổi'),
+            (rf'\b{_SESSION_WORD}(?=\s+(?:sáng|trưa|chiều|tối)\b)', 'buổi'),
+            (r'^(\s*)(?:đập|tập|lặp|lạp)(?=\s+kế hoạch\b)', r'\1Lập'),
+            # "Dời hạn kế hoạch X đến ngày ..." is heard as "Giới hạn ...", on the board too.
+            (r'^(\s*)giới(?=\s+hạn\s+kế hoạch\b.*\bngày\b)', r'\1Dời'),
+            (r'\b(thay đổi|đổi|dời|chỉnh|gia)\s+hạt(?=\s+kế hoạch\b.*\bngày\b)', r'\1 hạn'),
+            (r'(?<=\d)(\s+)(?:để|đế)(?=\s+ngày\s+\d)', r'\1đến'),
+            (r'(tháng\s+\d{1,2})\s*,\s*(?=20\d\d\b)', r'\1 năm ')):
+        text = re.sub(pattern, spelled, text, flags=re.I)
+    return text
+
+
+_UNIT = {'một': 1, 'mốt': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'tư': 4, 'năm': 5, 'lăm': 5, 'nhăm': 5,
+         'sáu': 6, 'bảy': 7, 'bẩy': 7, 'tám': 8, 'chín': 9}
+_DIGIT = {**_UNIT, 'không': 0}
+_QUANTITY_BEFORE = frozenset('ngày tháng lúc số mùng mồng'.split())
+_QUANTITY_AFTER = rf'giờ|phút|giây|tiếng|buổi|ngày|tuần|tháng|năm|lịch|{_SESSION_WORD}'
+# After these, "năm" is the year itself ("sang năm", "mỗi năm"), not five.
+_YEAR_BEFORE = frozenset('sang qua cuối đầu mỗi hằng hàng từng'.split())
+
+
+def _below_hundred(words: list[str], at: int) -> tuple[int, int]:
+    """Value and word count of a number under 100 starting at words[at]; (0, 0) if none."""
+    first = words[at] if at < len(words) else ''
+    second = words[at + 1] if at + 1 < len(words) else ''
+    if first == 'mười':
+        # "mười năm" is ten years, "mười lăm" is fifteen.
+        if second in _UNIT and second not in ('năm', 'mốt'):
+            return 10 + _UNIT[second], 2
+        return 10, 1
+    if first not in _UNIT:
+        return 0, 0
+    if second == 'mươi':
+        third = words[at + 2] if at + 2 < len(words) else ''
+        if third in _UNIT and third != 'năm':
+            return _UNIT[first] * 10 + _UNIT[third], 3
+        return _UNIT[first] * 10, 2
+    if second in ('mốt', 'lăm', 'nhăm'):
+        return _UNIT[first] * 10 + _UNIT[second], 2
+    return _UNIT[first], 1
+
+
+def _below_thousand(words: list[str], at: int) -> tuple[int, int]:
+    first = words[at] if at < len(words) else ''
+    if (first in _DIGIT) and words[at + 1:at + 2] == ['trăm']:
+        value, used = _DIGIT[first] * 100, 2
+        if words[at + 2:at + 3] in (['linh'], ['lẻ']) and words[at + 3:at + 4] and words[at + 3] in _UNIT:
+            return value + _UNIT[words[at + 3]], 4
+        rest, more = _below_hundred(words, at + 2)
+        return value + rest, used + more
+    return _below_hundred(words, at)
+
+
+def _spoken_number(words: list[str], at: int) -> tuple[int, int]:
+    digits = words[at:at + 4]
+    # A year read digit by digit: "hai không hai bảy".
+    if len(digits) == 4 and digits[:2] == ['hai', 'không'] and all(word in _DIGIT for word in digits):
+        return int(''.join(str(_DIGIT[word]) for word in digits)), 4
+    # "năm hai nghìn hai bảy" is the year 2027, not "2002 bảy".
+    if (words[at - 1:at] == ['năm'] and words[at:at + 1] == ['hai'] and words[at + 1:at + 2] in (['nghìn'], ['ngàn'])
+            and words[at + 2:at + 3] in (['hai'], ['ba']) and words[at + 3:at + 4]
+            and words[at + 3] in _UNIT and words[at + 3] != 'năm'):
+        return 2000 + _UNIT[words[at + 2]] * 10 + _UNIT[words[at + 3]], 4
+    # A day said without "mươi": "ngày hai tám tháng hai" is the 28th, not "2 8".
+    if (words[at - 1:at] and words[at - 1] in ('ngày', 'mùng', 'mồng') and words[at:at + 1] in (['hai'], ['ba'])
+            and words[at + 2:at + 3] == ['tháng'] and words[at + 1] in _UNIT and words[at + 1] != 'năm'):
+        day = _UNIT[words[at]] * 10 + _UNIT[words[at + 1]]
+        if day <= 31:
+            return day, 2
+    value, used = _below_thousand(words, at)
+    if used and words[at + used:at + used + 1] in (['nghìn'], ['ngàn']):
+        rest, more = _below_thousand(words, at + used + 1)
+        return value * 1000 + rest, used + 1 + more
+    return value, used
+
+
+def spoken_numbers_to_digits(text: str) -> str:
+    """Write spoken Vietnamese quantities as digits; ordinary words that sound alike stay."""
+    spans = [match.span() for match in re.finditer(r'\w+', text)]
+    lower = [text[start:end].lower() for start, end in spans]
+    # Punctuation ends a number: each word is only joined to the next across plain spaces.
+    joined = [text[spans[i][1]:spans[i + 1][0]].isspace() for i in range(len(spans) - 1)] + [False]
+    pieces, copied, at = [], 0, 0
+    while at < len(spans):
+        reach = at
+        while joined[reach]:
+            reach += 1
+        words = lower[:reach + 1]
+        value, used = _spoken_number(words, at)
+        before = lower[at - 1] if at else ''
+        after = words[at + 1] if at + 1 < len(words) else ''
+        if used == 1 and words[at] != 'mười':
+            word = words[at]
+            year_word = word == 'năm' and before not in _QUANTITY_BEFORE and (
+                before in _YEAR_BEFORE or after in _UNIT or after == 'mười')
+            quantity = before in _QUANTITY_BEFORE or re.fullmatch(_QUANTITY_AFTER, after)
+            if (year_word or not quantity or before == 'thứ'
+                    or (word == 'một' and re.fullmatch(rf'buổi|lần|{_SESSION_WORD}', before))):
+                used = 0
+        if not used or before == 'thứ':
+            at += 1
+            continue
+        pieces += [text[copied:spans[at][0]], str(value)]
+        copied, at = spans[at + used - 1][1], at + used
+    return ''.join(pieces) + text[copied:]

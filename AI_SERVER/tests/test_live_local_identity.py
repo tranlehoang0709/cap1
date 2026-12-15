@@ -3,7 +3,8 @@ from app.services.live_local import local_voice_prompt
 
 def test_local_voice_prompt_requests_a_concise_plain_text_answer():
     prompt = local_voice_prompt("Base prompt", None)
-    assert "ngắn gọn trong 1–3 câu và tối đa 400 ký tự" in prompt
+    assert "Ưu tiên 1–3 câu cho câu hỏi thông thường" in prompt
+    assert "Không xuất Markdown hoặc JSON" in prompt
     assert "văn bản thuần" in prompt
 
 

@@ -54,11 +54,17 @@ def _memory(result):
         if key.startswith('habit.item.'):
             details = metadata.get(key, {})
             period = (details.get('period') or '').upper()
-            habits.append(Habit(key, value, period if period in PERIODS else None,
+            activity = details.get('activity') or value
+            habits.append(Habit(key, activity, period if period in PERIODS else None,
                                 _time(details.get('time')), details.get('frequency'),
                                 details.get('recurrence')))
             # Voice memories already store these routines as consented habits.
             # Reuse the time reader rather than expecting unwriteable profile keys.
+            structured = _time(details.get('time'))
+            if structured and activity.casefold() in ('thức dậy', 'ngủ dậy', 'dậy', 'đi ngủ', 'ngủ'):
+                field = 'sleep_time' if activity.casefold() in ('đi ngủ', 'ngủ') else 'wake_time'
+                daily_times[field].add(structured)
+                continue
             routine = re.fullmatch(r'(thức dậy|ngủ dậy|dậy|đi ngủ|ngủ)\s+(?:lúc\s+)?(.+?)[.!]?', value, re.I)
             if routine:
                 from app.services.calendar_voice import CalendarVoiceWorkflow
@@ -105,7 +111,9 @@ class PlanningContextReader:
             raise PermissionError('Planning context requires an authorized session')
         key: ConversationKey = session.key
         context = TrustedToolContext(key.user_id, key.session_id, uuid4().hex,
-                                     device_id=key.device_id)
+                                     device_id=key.device_id,
+                                     delegation_token=getattr(session, 'delegation_token', None)
+                                     if key.device_id == 'web' else None)
         memory = await session.personal_memory(request_context)
         if memory.saved:
             raise ValueError('Planning expected a read-only memory response')
@@ -190,6 +198,25 @@ class PlanningContextReader:
             raise PermissionError('Planning session changed')
         if not result or result.get('conflict'):
             raise PlanningCommitError('CONFLICT')
+        if result.get('conflicting_sessions'):
+            bounds=SimpleNamespace(from_iso=min(start for _,start,_ in proposal.sessions).isoformat(),
+                                   to_iso=max(end for _,_,end in proposal.sessions).isoformat())
+            read=await self.adapter.execute('event.query',bounds,context,operation_id='op1',request_context=request_context)
+            if not session.valid or session.key!=key:
+                raise PermissionError('Planning session changed')
+            receipt=read.receipt
+            if (read.status=='SUCCESS' and read.backend_confirmed and receipt and
+                    (receipt.user_id,receipt.session_id,receipt.correlation_id,receipt.tool_id)==
+                    (key.user_id,key.session_id,context.correlation_id,'event.query')):
+                hits=[]
+                for row in read.data.get('items',[]):
+                    if not row.get('title') or row.get('status')!='scheduled' or str(row.get('user_id',key.user_id))!=key.user_id:
+                        continue
+                    if not row.get('starts_at') or not row.get('ends_at'):continue
+                    start,end=_datetime(row['starts_at']),_datetime(row['ends_at'])
+                    if start<end and any(start<right and end>left for _,left,right in proposal.sessions):
+                        hits.append((row['title'],start,end))
+                result={**result,'calendar_details':tuple(hits)}
         return result
 
     async def commit(self, session, proposal, request_context):

@@ -3,6 +3,17 @@ import { createHmac } from 'node:crypto';
 import { MemoryConfirmationService } from '../src/modules/devices/memory-confirmation.service';
 import { MemoryUpdateConfirmationBinding } from '../src/modules/devices/memory-update-confirmation';
 import { OwnershipTransaction } from '../src/modules/devices/ownership.repository';
+import { habitDetails } from '../src/modules/personal-assistant/habit-details';
+
+it('normalizes explicit habit details without guessing missing times', () => {
+  expect(habitDetails('Thiền lúc 6 giờ sáng hằng ngày')).toMatchObject({
+    activity:'Thiền', time:'06:00', period:'MORNING', frequency:'DAILY'
+  });
+  expect(habitDetails('Đi bộ buổi chiều')).toMatchObject({period:'AFTERNOON',time:null});
+  expect(habitDetails('Đọc sách lúc 8 giờ').time).toBeNull();
+  expect(habitDetails('Tập lúc 07:00 và 18:00').time).toBeNull();
+  expect(habitDetails('Học lúc 8 giờ 15 tối mỗi tuần').time).toBe('20:15');
+});
 
 const secret = 'isolated-memory-unit-secret';
 const binding: MemoryUpdateConfirmationBinding = {operation:'memory.update', ownerId:'9', deviceId:'4',

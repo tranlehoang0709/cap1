@@ -29,6 +29,8 @@ export async function upstream(path: string, method = 'GET', body?: unknown, acc
     catch {
         throw new BackendError(503, method === 'GET' ? 'Không kết nối được Backend.' : 'Chưa xác nhận kết quả từ Backend. Kiểm tra dữ liệu trước khi thử lại.');
     }
+    if (response.ok && path === '/web-chat/messages' && headers.Accept === 'application/x-ndjson'
+        && response.headers.get('content-type')?.includes('application/x-ndjson')) return response;
     const raw = await response.text();
     if (raw.length > 2000000)
         throw new BackendError(502, 'Phản hồi Backend quá lớn.');

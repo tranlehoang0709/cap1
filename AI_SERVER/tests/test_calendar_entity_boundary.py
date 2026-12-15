@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -7,6 +8,10 @@ import pytest
 from app.personal_assistant.tool_boundary import TrustedToolContext
 from app.services import calendar_voice
 from app.services.live_local import handle_local_voice_transcript
+from tests.test_voice_memory_create_fsm import audio_context
+
+# Backend contract: SHA-256 of the conflict set; these fixtures report no conflict.
+NO_CONFLICT_VERSION = hashlib.sha256(b'[]').hexdigest()
 
 
 CONTEXT = TrustedToolContext('7', 'boundary', 'test', delegation_token='fixture', device_id='9')
@@ -26,7 +31,7 @@ class RecordingSchedule:
 
     async def execute(self, tool, args, context, **kwargs):
         self.calls.append((tool, args))
-        data = {'items': self.rows, 'has_conflict': False, 'conflict_version': 'conflict'}
+        data = {'items': self.rows, 'has_conflict': False, 'conflict_version': NO_CONFLICT_VERSION}
         if tool == 'event.create':
             data = {'id': 'created'}
             self.rows.append({
@@ -70,7 +75,7 @@ def raw_roles(monkeypatch):
 ])
 def test_create_keeps_evidenced_title_when_collecting_missing_time(utterance, title, raw_roles):
     flow, schedule = workflow(), RecordingSchedule()
-    reply = asyncio.run(flow.handle(utterance, CONTEXT, schedule, None))
+    reply = asyncio.run(flow.handle(utterance, CONTEXT, schedule, audio_context()))
     assert [role.text for role in raw_roles[0] if role.role == 'TARGET_ENTITY'] == [title]
     assert flow._drafts[flow._key(CONTEXT)]['title'] == title
     assert '?' in reply and not schedule.calls and not schedule.payload
@@ -80,11 +85,11 @@ def test_confirmed_create_sends_title_in_prepare_and_mutation(raw_roles):
     async def exercise():
         flow, schedule = workflow(), RecordingSchedule()
         utterance = 'Ngày mai từ 8 giờ sáng đến 9 giờ sáng tạo lịch có tên "Tôi học vào ngày mai"'
-        assert 'đúng không' in await flow.handle(utterance, CONTEXT, schedule, None)
+        assert 'Bạn xác nhận lưu chứ?' in await flow.handle(utterance, CONTEXT, schedule, audio_context())
         assert [role.text for role in raw_roles[0] if role.role == 'TARGET_ENTITY'] == ['Tôi học vào ngày mai']
         assert schedule.payload['title'] == 'Tôi học vào ngày mai'
         assert 'event.create' not in [tool for tool, _ in schedule.calls]
-        assert 'Đã tạo lịch Tôi học vào ngày mai' in await flow.handle('Xác nhận', CONTEXT, schedule, None)
+        assert 'Đã lưu lịch.' in await flow.handle('Xác nhận', CONTEXT, schedule, audio_context())
         mutation = next(args for tool, args in schedule.calls if tool == 'event.create')
         assert mutation['title'] == schedule.payload['title']
         assert mutation['confirmation_proof'] == 'proof'
@@ -100,7 +105,7 @@ def test_confirmed_create_sends_title_in_prepare_and_mutation(raw_roles):
 ])
 def test_negated_or_unresolved_create_does_not_prepare(utterance, raw_roles):
     flow, schedule = workflow(), RecordingSchedule()
-    assert asyncio.run(flow.handle(utterance, CONTEXT, schedule, None))
+    assert asyncio.run(flow.handle(utterance, CONTEXT, schedule, audio_context()))
     assert not schedule.calls and not schedule.payload
     assert not [role for role in raw_roles[0] if role.role == 'TARGET_ENTITY'] or any(
         role.role == 'NEGATION' for role in raw_roles[0])
@@ -109,7 +114,7 @@ def test_negated_or_unresolved_create_does_not_prepare(utterance, raw_roles):
 def test_named_query_filters_the_backend_read_without_changing_contract(raw_roles):
     flow = workflow()
     schedule = RecordingSchedule([{'title': 'Học tiếng Anh'}, {'title': 'Ăn sáng'}])
-    reply = asyncio.run(flow.query('Ngày mai tôi có lịch học tiếng Anh không', CONTEXT, schedule, None))
+    reply = asyncio.run(flow.query('Ngày mai tôi có lịch học tiếng Anh không', CONTEXT, schedule, audio_context()))
     assert [role.text for role in raw_roles[0] if role.role == 'TARGET_ENTITY'] == ['học tiếng Anh']
     assert 'Học tiếng Anh' in reply and 'Ăn sáng' not in reply
     assert len(schedule.calls) == 1
@@ -124,7 +129,7 @@ def test_move_keeps_title_from_the_selected_row(raw_roles):
         'id': 'selected', 'version': 'v1', 'title': 'Tập thể dục',
         'starts_at': '2026-11-28T08:00:00+07:00', 'ends_at': '2026-11-28T09:00:00+07:00',
     }])
-    reply = asyncio.run(flow.handle('Dời lịch tập thể dục sang 9 giờ sáng mai', CONTEXT, schedule, None))
+    reply = asyncio.run(flow.handle('Dời lịch tập thể dục sang 9 giờ sáng mai', CONTEXT, schedule, audio_context()))
     assert [role.text for role in raw_roles[0] if role.role == 'TARGET_ENTITY'] == ['tập thể dục']
     assert 'Tập thể dục' in reply
     assert schedule.payload['title'] == 'Tập thể dục'
@@ -166,24 +171,30 @@ def test_delete_shared_roles_blocks_unsafe_lookup(utterance, scope):
     flow, schedule = workflow(), RecordingSchedule()
     proposal = flow._parse_delete_selector(utterance)
     assert not proposal.can_lookup and proposal.scope == scope
-    asyncio.run(flow.handle(utterance, DELETE_CONTEXT, schedule, None))
+    asyncio.run(flow.handle(utterance, DELETE_CONTEXT, schedule, audio_context()))
     assert not schedule.calls and not schedule.payload
 
 
 def test_delete_fuzzy_singleton_requires_choice_then_confirmation():
     async def exercise():
-        flow = workflow()
-        schedule = RecordingSchedule([{
-            'id': 'candidate', 'version': 'v1', 'title': 'Bữa sáng',
-            'starts_at': '2026-11-27T08:00:00+07:00', 'ends_at': '2026-11-27T09:00:00+07:00',
-        }])
-        reply = await flow.handle('Hãy xóa lịch ăn sáng ngày mai của tôi đi.', DELETE_CONTEXT, schedule, None)
-        assert 'Bữa sáng' in reply and 'chọn' in reply
+        row = {'id': 'candidate', 'version': 'v1',
+               'starts_at': '2026-11-27T08:00:00+07:00', 'ends_at': '2026-11-27T09:00:00+07:00'}
+        utterance = 'Hãy xóa lịch ăn sáng ngày mai của tôi đi.'
+        # A merely similar name is never offered or deleted.
+        flow, schedule = workflow(), RecordingSchedule([{**row, 'title': 'Bữa sáng'}])
+        assert 'Không tìm thấy' in await flow.handle(utterance, DELETE_CONTEXT, schedule, audio_context())
+        await flow.handle('Đồng ý, xóa đi', DELETE_CONTEXT, schedule, audio_context())
+        assert not schedule.payload
+        assert {tool for tool, _ in schedule.calls} == {'event.query'}
+        # A matching but not exact name must be chosen, then confirmed.
+        flow, schedule = workflow(), RecordingSchedule([{**row, 'title': 'Ăn sáng cùng nhóm'}])
+        reply = await flow.handle(utterance, DELETE_CONTEXT, schedule, audio_context())
+        assert 'Ăn sáng cùng nhóm' in reply and 'chọn' in reply
         assert [tool for tool, _ in schedule.calls] == ['event.query'] and not schedule.payload
         for reply in ('Đồng ý', 'Đồng ý, xóa đi', 'Đồng ý ngày mai'):
-            assert 'chọn rõ' in await flow.handle(reply, DELETE_CONTEXT, schedule, None)
+            assert 'chọn rõ' in await flow.handle(reply, DELETE_CONTEXT, schedule, audio_context())
             assert not schedule.payload
-        assert 'đúng không?' in await flow.handle('Chọn số 1', DELETE_CONTEXT, schedule, None)
+        assert 'đúng không?' in await flow.handle('Chọn số 1', DELETE_CONTEXT, schedule, audio_context())
         assert schedule.payload['event_id'] == 'candidate'
         assert [tool for tool, _ in schedule.calls] == ['event.query']
 
@@ -192,14 +203,20 @@ def test_delete_fuzzy_singleton_requires_choice_then_confirmation():
 
 def test_delete_scopes_authorized_rows_before_exact_or_fuzzy_matching():
     async def exercise():
-        flow = workflow()
-        schedule = RecordingSchedule([
-            {'id': 'outside', 'version': 'v1', 'title': 'Ăn sáng', 'starts_at': '2026-11-27T09:00:00+07:00'},
-            {'id': 'inside', 'version': 'v1', 'title': 'Bữa sáng', 'starts_at': '2026-11-27T08:00:00+07:00'},
-            {'id': 'wrong-day', 'version': 'v1', 'title': 'Ăn sáng', 'starts_at': '2026-11-28T08:00:00+07:00'},
-        ])
-        reply = await flow.handle('Xóa lịch ăn sáng ngày mai lúc 8 giờ sáng.', DELETE_CONTEXT, schedule, None)
-        assert 'Bữa sáng' in reply and 'chọn' in reply
+        def rows(inside_title):
+            return [
+                {'id': 'outside', 'version': 'v1', 'title': 'Ăn sáng', 'starts_at': '2026-11-27T09:00:00+07:00'},
+                {'id': 'inside', 'version': 'v1', 'title': inside_title, 'starts_at': '2026-11-27T08:00:00+07:00'},
+                {'id': 'wrong-day', 'version': 'v1', 'title': 'Ăn sáng', 'starts_at': '2026-11-28T08:00:00+07:00'},
+            ]
+        utterance = 'Xóa lịch ăn sáng ngày mai lúc 8 giờ sáng.'
+        # Exact titles outside the requested scope never replace a similar one inside it.
+        flow, schedule = workflow(), RecordingSchedule(rows('Bữa sáng'))
+        assert 'Không tìm thấy' in await flow.handle(utterance, DELETE_CONTEXT, schedule, audio_context())
+        assert not schedule.payload and not flow._drafts
+        flow, schedule = workflow(), RecordingSchedule(rows('Ăn sáng cùng nhóm'))
+        reply = await flow.handle(utterance, DELETE_CONTEXT, schedule, audio_context())
+        assert 'Ăn sáng cùng nhóm' in reply and 'chọn' in reply
         assert not schedule.payload
         candidates = flow._drafts[flow._key(DELETE_CONTEXT)]['candidates']
         assert [row['id'] for row in candidates] == ['inside']
@@ -215,8 +232,8 @@ def test_delete_scopes_authorized_rows_before_exact_or_fuzzy_matching():
 ])
 def test_create_separates_named_title_from_trailing_schedule(utterance, title):
     flow, schedule = workflow(), RecordingSchedule()
-    reply = asyncio.run(flow.handle(utterance, CONTEXT, schedule, None))
-    assert 'đúng không?' in reply
+    reply = asyncio.run(flow.handle(utterance, CONTEXT, schedule, audio_context()))
+    assert 'Bạn xác nhận lưu chứ?' in reply
     assert schedule.payload['title'] == title
     assert [tool for tool, _ in schedule.calls] == ['event.check_conflict']
 
@@ -224,7 +241,7 @@ def test_create_separates_named_title_from_trailing_schedule(utterance, title):
 def test_create_short_naming_keeps_clock_inside_quotes_out_of_schedule():
     flow, schedule = workflow(), RecordingSchedule()
     reply = asyncio.run(flow.handle('Tạo lịch tên là “Gặp lúc 9 giờ” ngày mai lúc 7 giờ sáng.',
-                                    CONTEXT, schedule, None))
+                                    CONTEXT, schedule, audio_context()))
     draft = flow._drafts[flow._key(CONTEXT)]
     assert draft['title'] == 'Gặp lúc 9 giờ'
     assert draft['date'] == '2026-11-27'
@@ -246,10 +263,10 @@ def test_create_five_cases_through_voice_handler(utterance, title, needs_followu
         session = SimpleNamespace(
             key=SimpleNamespace(user_id=CONTEXT.user_id, session_id=CONTEXT.session_id,
                                 device_id=CONTEXT.device_id),
-            delegation_token=CONTEXT.delegation_token)
+            delegation_token=CONTEXT.delegation_token, valid=True)
         key = flow._key(CONTEXT)
 
-        reply = await handle_local_voice_transcript(session, utterance, None, schedule, flow, 'test')
+        reply = await handle_local_voice_transcript(session, utterance, audio_context(), schedule, flow, 'test')
         draft = flow._drafts[key]
         assert draft['operation'] == 'create'
         assert draft['date'] == '2026-11-27'
@@ -259,7 +276,7 @@ def test_create_five_cases_through_voice_handler(utterance, title, needs_followu
             assert not draft['title'] and 'tên' in reply
             assert not target_roles and not draft['ends_at']
             assert draft['state'] == 'COLLECTING_INFO' and not schedule.calls
-            reply = await handle_local_voice_transcript(session, title, None, schedule, flow, 'test')
+            reply = await handle_local_voice_transcript(session, title, audio_context(), schedule, flow, 'test')
             draft = flow._drafts[key]
             assert draft['title'] == title and draft['date'] == '2026-11-27'
             assert draft['starts_at'] == '2026-11-27T07:00:00+07:00'
@@ -271,7 +288,7 @@ def test_create_five_cases_through_voice_handler(utterance, title, needs_followu
 
         assert draft['title'] == title and draft['ends_at'] == '2026-11-27T08:00:00+07:00'
         assert target_roles == [title]
-        assert draft['state'] == 'WAITING_CONFIRMATION' and 'đúng không?' in reply
+        assert draft['state'] == 'WAITING_CONFIRMATION' and 'Bạn xác nhận lưu chứ?' in reply
         assert schedule.payload['title'] == title
         assert [tool for tool, _ in schedule.calls] == ['event.check_conflict']
 
@@ -283,9 +300,9 @@ def test_post_stt_explicit_titles_do_not_enter_memory_or_delete(title):
     flow, schedule = workflow(), RecordingSchedule()
     session = SimpleNamespace(
         key=SimpleNamespace(user_id='7', session_id='boundary', device_id='9'),
-        delegation_token='fixture')
+        delegation_token='fixture', valid=True)
     reply = asyncio.run(handle_local_voice_transcript(
-        session, f'Tạo lịch có tên {title}', None, schedule, flow, 'test'))
+        session, f'Tạo lịch có tên {title}', audio_context(), schedule, flow, 'test'))
     assert '?' in reply
     assert flow._drafts[flow._key(CONTEXT)]['title'] == title
     assert not schedule.calls and not schedule.payload
@@ -295,10 +312,10 @@ def test_explicit_name_survives_missing_date_and_both_clock_turns():
     async def exercise():
         flow, schedule = workflow(), RecordingSchedule()
         assert 'ngày nào' in await flow.handle(
-            'Tạo lịch có tên Tôi yêu tiếng Anh', CONTEXT, schedule, None)
-        assert 'bắt đầu' in await flow.handle('Ngày mai', CONTEXT, schedule, None)
-        assert 'kết thúc' in await flow.handle('8 giờ sáng', CONTEXT, schedule, None)
-        assert 'đúng không' in await flow.handle('9 giờ sáng', CONTEXT, schedule, None)
+            'Tạo lịch có tên Tôi yêu tiếng Anh', CONTEXT, schedule, audio_context())
+        assert 'bắt đầu' in await flow.handle('Ngày mai', CONTEXT, schedule, audio_context())
+        assert 'kết thúc' in await flow.handle('8 giờ sáng', CONTEXT, schedule, audio_context())
+        assert 'Bạn xác nhận lưu chứ?' in await flow.handle('9 giờ sáng', CONTEXT, schedule, audio_context())
         assert schedule.payload['title'] == 'Tôi yêu tiếng Anh'
         assert schedule.payload['starts_at'] == '2026-11-27T08:00:00+07:00'
         assert schedule.payload['ends_at'] == '2026-11-27T09:00:00+07:00'
@@ -314,9 +331,9 @@ def test_negated_delete_never_reaches_semantic_inference_or_backend():
     async def exercise():
         flow, schedule = workflow(), RecordingSchedule()
         flow.delete_understanding = UnexpectedInference()
-        reply = await flow.handle('Tôi không muốn xóa lịch họp nhóm ngày mai', CONTEXT, schedule, None)
+        reply = await flow.handle('Tôi không muốn xóa lịch họp nhóm ngày mai', CONTEXT, schedule, audio_context())
         assert 'Yêu cầu xóa đã dừng' in reply
-        await flow.handle('Xác nhận', CONTEXT, schedule, None)
+        await flow.handle('Xác nhận', CONTEXT, schedule, audio_context())
         assert not schedule.calls and not schedule.payload
 
     asyncio.run(exercise())

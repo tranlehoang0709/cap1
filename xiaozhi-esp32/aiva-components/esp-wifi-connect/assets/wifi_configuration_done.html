@@ -121,11 +121,15 @@
             document.title = message;
             document.getElementById('message').textContent = message;
 
-            // Send exit request after a short delay
+            // Send exit request after a short delay. The device only leaves setup
+            // for a request that carries the current session token.
             setTimeout(function() {
-                fetch('/exit', {
-                    method: 'POST'
-                })
+                fetch('/session', {cache: 'no-store'})
+                .then(response => response.json())
+                .then(session => fetch('/exit', {
+                    method: 'POST',
+                    headers: {'X-Provisioning-Token': session.token}
+                }))
                 .then(response => {
                     if (response.ok) {
                         console.log('Exit config mode request sent');

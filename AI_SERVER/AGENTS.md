@@ -879,3 +879,94 @@ remain independent. Optional LOCAL_PA05_MAX_AGE_SECONDS controls read freshness;
 no default business lifetime, repetition threshold or arbitrary topic schema is
 invented. Website/Xiaozhi integration is a prepared envelope only, sent=false.
 Group III undecided items 10, 13 and 23 receive no additional business rules.
+
+## Phase 5G.3 — Launcher development không tự publish
+
+`scripts/start-native-dev.ps1` chỉ đọc `tailscale funnel status --json`; không bật hay đổi Funnel.
+Gateway test chỉ nghe 127.0.0.1:48081. Mở ra Internet là thao tác thủ công, cần được cho phép riêng.
+
+## Tương thích RTX / B580 (chốt Phase 5)
+
+Mức kiểm chứng hiện tại: PASS_TEST (mock). Chưa chạy thật trên B580 hoặc RTX.
+
+- RTX qua LAN: `run_lan.py`, `run_dev.py`, `run_local.py`, `run_robot_gateway.py`, `app/main.py` và `run.bat` giữ nguyên bản V9. STT mặc định vẫn `cuda`/`float16`. Không cần ngrok, và đường LAN trực tiếp không đi qua `robot_gateway`.
+- Thay đổi nghiệp vụ và an toàn (confirmation, Native Tool Calling, Memory, Planning, Calendar) nằm trong source dùng chung nên áp dụng cho cả RTX. Một số câu xác nhận mà V9 chấp nhận nay được hỏi lại.
+- Gateway: `AI_SERVER_LOCAL_URL` chỉ nhận `http://127.0.0.1` hoặc `http://[::1]`, cổng 8002 hoặc 48002. Giá trị `localhost` hay IP LAN làm Gateway dừng ngay khi khởi động. `AI_SERVER_LOCAL_WS_URL` nếu đặt phải khớp.
+- Gateway từ chối `X-Forwarded-Proto` khác `https`, `X-Forwarded-Host` hoặc `Origin` không khớp public host. Đổi public host bằng `AI_SERVER_GATEWAY_PUBLIC_HOST`.
+- `run.bat start` dừng tiến trình đang giữ các cổng của stack cách ly và force-kill `llama-server.exe`. `run_safe.bat` từ chối khởi động thay vì dừng chúng. Cả hai chạy stack chính trên database thật `aiva_iot`, không dùng để chạy test.
+- Không script nào tự bật Funnel hay ngrok khi không được yêu cầu. Funnel đã bật từ trước bằng `--bg` vẫn còn hiệu lực: kiểm tra bằng `tailscale funnel status` trước khi chạy Gateway.
+- B580: `scripts/start_local_stack.ps1` chỉ nghe loopback. Chưa có cấu hình B580 qua LAN.
+
+## Chế độ giọng nói local trên /ws/dev-robot (bước 7B)
+
+| From | Via | Note |
+|---|---|---|
+| `AI_SERVER_ROBOT_AI_MODE=local` | `/ws/dev-robot` | development-mock |
+| `listen auto` v1 | Silero boundary | Tự ngắt câu |
+| `create_dev_local_robot` | STT/Gemma/Piper | Không mock |
+| transcript | shared handler | `make_local_..` |
+| Dev session | không URL/proof | Không lưu dữ liệu |
+
+`make_local_transcript_handler` là handler giọng nói dùng chung với
+`create_local_robot`. Đường dev không có Backend: đọc/ghi lịch, trí nhớ báo chưa
+khả dụng. Mức kiểm chứng: PASS_TEST (mock), chưa chạy thiết bị.
+
+## Lập kế hoạch bằng giọng nói (14/12/2026)
+
+| Từ | Qua | Ghi chú |
+|---|---|---|
+| Local STT | `restore_session_word` | bụi → buổi |
+| "Có" sau câu hỏi lưu | `answers_save_question` | Như "Đồng ý lưu" |
+| Câu chỉ có ngày/năm | `planning_date_correction` | Sửa bản nháp |
+| Số buổi nghe không rõ | `handle_native_tool_calls` | Giữ bản nháp |
+| Bản nháp còn thiếu | `planning_missing_reply` | Hỏi lại |
+| Model là PhoWhisper | `spoken_numbers_to_digits` | chữ → chữ số |
+| Nêu mục tiêu kèm tên tự đặt | `native_pending_turn` | Bỏ tên thừa |
+| Trả lời "lịch nào?" | `handle_local_voice_transcript` | Đúng bản nháp |
+| Lệnh sửa/xóa kế hoạch | `hidden_plan_tools` | Ẩn tra cứu |
+| Tham số Gemma để `null` | `native_tool_analysis` | Coi như không nêu |
+| "Hủy/xóa buổi N của kế hoạch" | `start_saved_plan_cancellation` | Không qua Gemma |
+| Phạm vi "toàn bộ" do Gemma thêm | `native_tool_analysis` | Không tin, hỏi lại |
+| "kế hoạch X" và "X" | `native_tool_analysis` | Cùng một kế hoạch |
+| Tên kế hoạch nghe sai | `_offer_saved_plans` | Chọn theo số |
+| "Số 1" sau danh sách | `handle_local_voice_transcript` | Đúng bản nháp |
+| Sửa/xóa không thành | `plan_change_syntax` | Đọc câu mẫu |
+| "Giới hạn kế hoạch" | `restore_session_word` | → Dời hạn |
+| "Thay đổi hạn/tên kế hoạch X thành/đến Y" (đủ câu) | `saved_plan_change_command` → `start_saved_plan_update` | Đọc câu trước Gemma |
+| Câu muốn sửa/xóa kế hoạch còn lại | `hidden_plan_tools` | Ẩn mọi tool chỉ đọc |
+| Gemma tự thêm xếp lại lịch khi chỉ đổi hạn | tool `plan_update` | Bỏ cờ xếp lại |
+| "hạt kế hoạch … ngày" | `restore_session_word` | → hạn |
+| "Có" sau câu hỏi lưu lịch / nhắc trước | `answers_save_question` | = "Đồng ý lưu" |
+| "Só lịch", "ngày chiến tháng", "Số mẫu" | `restore_session_word` | → chữ đúng |
+| "năm 2002 bảy", "lịch hoặc phụ huynh" | `restore_session_word` | → 2027, lịch họp |
+| Giờ trả lời không hiểu | `apply_native_pending` | Hỏi lại kèm ví dụ |
+| Xóa/đổi lịch, tên gần giống | `_rank_saved_candidates` | Danh sách số, chờ chọn |
+| Gemma đề xuất xóa/đổi lịch bị từ chối | `handle_native_tool_calls` | Đọc lại câu người nói |
+| Nói chuyện có chữ lịch/kế hoạch (cảm xúc, hỏi ý kiến) | `is_small_talk` → `hidden_small_talk_tools` | Ẩn mọi tool |
+| "Nhắc mình <việc> <giờ> <ngày>" | `standalone_request` → `reminders.request` | Không qua Gemma |
+| Lệnh mới đủ ý khi đang chờ đồng ý ghi nhớ | `names_complete_command` | Bỏ đề xuất cũ |
+| "À mà", "mệt quá", "giúp mình" trước lệnh lịch | `extract_calendar_roles` | Không vào tên lịch |
+| "Tối mai 8 giờ" | `_share_day_part` | → 8 giờ tối mai |
+| "Thứ sáu này", "chủ nhật" | `_date_for_weekday` | Đổi ra ngày |
+| "Mai mình bận/rảnh không?" | `day_overview` | Đọc lịch ngày đó |
+| "Đọc lịch", "… vậy/nhỉ/không?" | `_calendar_intent` | Bỏ đuôi câu |
+| "30 phút nữa nhắc …", "đặt báo thức" | `standalone_request` | Thành nhắc nhở |
+| Nhắc nhở mới khi đang chờ đồng ý | `replace_standalone` | Thay bản cũ |
+| "Thôi không cần đâu", "khỏi lưu" | `is_spoken_decline` | Từ chối đề xuất |
+| "Đổi tên mình thành X" | `handle_local_voice_transcript` | = nhớ tên mới |
+| Lệnh đổi lịch, hỏi lịch một ngày | `hidden_calendar_tools` | Ẩn tool lệch |
+| "Còn việc gì không?" | `hidden_calendar_tools` | Buộc tra cứu |
+| Nháp ghi nhớ không tìm thấy, có câu mới | `nothing_found` | Bỏ nháp |
+| Năm chỉ nói một lần cho cả hai ngày | `_take_end_year` | Cùng một năm |
+| "Kế hoạch của mình sao rồi?" | `planning_voice` | Không coi là tên |
+| Nháp lịch/việc còn thiếu, có lệnh khác | `handle_local_voice_transcript` | Bỏ nháp |
+| "Cuối tuần (này/sau)" | `_weekend_range` | Thứ 7 + chủ nhật |
+| "Quên tên mình đi" | `native_tool_analysis` | Lấy chữ người nói |
+| Web chat bật cờ tool | `_web_read` | Chỉ đọc, mặc tắt |
+| Câu dẫn trước lệnh nhắc | `after_chat_lead` | Bỏ câu dẫn |
+| Câu dẫn trước câu hỏi lịch | `question_without_chat_lead` | Bỏ câu dẫn |
+| Đuôi câu sau việc cần nhắc | `_proposal` | Không vào tên |
+| "Quên/xóa sở thích" | `asks_to_forget` → memory workflow | Đề xuất xóa |
+| Câu không có gì để nhớ | `hidden_memory_tools` | Ẩn tool ghi nhớ |
+| Ghi nhớ bị từ chối, không bảo nhớ | `asks_to_remember` | Không mở nháp |
+| Câu tán gẫu không có việc gì | `is_plain_talk` → chat thường | Không đưa tool |

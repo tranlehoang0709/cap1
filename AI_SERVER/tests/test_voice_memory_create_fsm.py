@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 from types import SimpleNamespace
 import unicodedata
@@ -75,6 +76,39 @@ def _semantic_confirmation(decision, domain, speech_act, current_text, pending_t
              'source': 'context', 'slot': 'none'},
         ],
     }
+
+
+class _ScriptedModel:
+    """Stands in for llama-server only; the real IntentUnderstanding validates its output."""
+
+    def __init__(self, decision=None):
+        self.decision = decision
+
+    async def discover_model(self):
+        return 'fixture-model'
+
+    async def stream(self, request, context, *, response_schema):
+        if 'decision' in response_schema['properties']:
+            pending = json.loads(request.history[0].text)['trusted_pending_context']
+            act = {'CONFIRM': 'affirmative', 'REJECT': 'negative', 'CANCEL': 'cancel'}[self.decision]
+            answer = _semantic_confirmation(self.decision, 'calendar', act, request.transcript, pending)
+        else:
+            answer = {'kind': 'clarify'}  # Recovery grants nothing.
+        yield ProviderDelta(json.dumps(answer, ensure_ascii=False))
+        yield ProviderDone(True, 'completed')
+
+
+def _scripted_understanding(decision=None, calls=None):
+    understanding = IntentUnderstanding(_ScriptedModel(decision))
+    original = understanding.analyze_confirmation
+
+    async def analyze_confirmation(text, **options):
+        if calls is not None:
+            calls.append((text, options['pending_domain'], options['pending_operation']))
+        return await original(text, **options)
+
+    understanding.analyze_confirmation = analyze_confirmation
+    return understanding
 
 
 def audio_context():
@@ -157,7 +191,7 @@ def test_memory_semantic_confirmation_fallback_dispatches_once(monkeypatch):
         workflows, adapter = engine(monkeypatch)
         manager = DialogueManager(object(), workflows)
         sessions = LocalChatSessions(max_sessions=2, max_turns=5, max_history_chars=10000, ttl_seconds=60)
-        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'), valid=True)
         flow = CalendarVoiceWorkflow()
         calls = []
 
@@ -171,16 +205,16 @@ def test_memory_semantic_confirmation_fallback_dispatches_once(monkeypatch):
         manager.understanding = SimpleNamespace(analyze_confirmation=analyze_confirmation)
 
         async def turn(text):
-            return await handle_local_voice_transcript(session, text, None, object(), flow,
+            return await handle_local_voice_transcript(session, text, audio_context(), object(), flow,
                 'transport', manager, sessions)
 
         await turn('Tôi thích uống cà phê.')
-        pending = await sessions.pending('u', 's')
+        pending = await sessions.pending('u', 's', device_id='device')
         assert pending is not None and pending.status == 'AWAITING_CONFIRMATION'
         reply = await turn('Vâng, cứ làm như vậy đi.')
         assert len(calls) == 1 and calls[0][1:] == ('memory', 'memory.create')
         assert len(adapter.calls) == 1 and adapter.calls[0][0] == 'memory.create'
-        assert await sessions.pending('u', 's') is None
+        assert await sessions.pending('u', 's', device_id='device') is None
         assert 'đã ghi nhớ' in reply
 
     asyncio.run(exercise())
@@ -213,7 +247,7 @@ def test_calendar_semantic_confirmation_fallback_dispatches_once_and_verifies(mo
         workflows, _ = engine(monkeypatch)
         manager = DialogueManager(object(), workflows)
         sessions = LocalChatSessions(max_sessions=2, max_turns=5, max_history_chars=10000, ttl_seconds=60)
-        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'), valid=True)
         flow = CalendarVoiceWorkflow()
         adapter = CalendarAdapter()
         context = TrustedToolContext('u', 's', 'transport', device_id='device', dialogue_ready=True)
@@ -223,25 +257,20 @@ def test_calendar_semantic_confirmation_fallback_dispatches_once_and_verifies(mo
             'title': 'fixture', 'starts_at': '2026-11-27T08:00:00+07:00',
             'ends_at': '2026-11-27T09:00:00+07:00', 'timezone': 'Asia/Ho_Chi_Minh',
             'idempotency_key': 'fixture-key',
+            # Backend-bound conflict snapshot required before any create.
+            'conflict_version': 'a' * 64, 'has_conflict': False, 'allow_conflict': False,
         }
         calls = []
 
-        async def analyze_confirmation(text, **kwargs):
-            calls.append((text, kwargs['pending_domain'], kwargs['pending_operation']))
-            pending = 'domain=calendar; operation=calendar.create; status=AWAITING_CONFIRMATION'
-            result = _semantic_confirmation('CONFIRM', 'calendar', 'affirmative', text, pending)
-            return validate_semantic_confirmation(json.dumps(result, ensure_ascii=False),
-                text, pending, 'calendar')
-
-        manager.understanding = SimpleNamespace(analyze_confirmation=analyze_confirmation)
+        manager.understanding = _scripted_understanding('CONFIRM', calls)
         reply = await handle_local_voice_transcript(
-            session, 'Vâng, cứ làm như vậy đi.', None, adapter, flow, 'transport', manager, sessions)
+            session, 'Vâng, cứ làm như vậy đi.', audio_context(), adapter, flow, 'transport', manager, sessions)
         assert len(calls) == 1 and calls[0][1:] == ('calendar', 'calendar.create')
         assert ('confirmation', 'fixture-pending') in adapter.calls
         assert any(call[0] == 'event.create' for call in adapter.calls)
         assert any(call[0] == 'schedule.query' for call in adapter.calls)
         assert not flow.has_pending_confirmation(context)
-        assert 'fixture' in reply
+        assert reply == 'Đã lưu lịch.'  # Title is proven by the read-back above.
 
     asyncio.run(exercise())
 
@@ -255,7 +284,7 @@ def test_calendar_semantic_confirmation_fallback_dispatches_once_and_verifies(mo
 def test_saved_calendar_shared_confirmation_dispatch(operation, decision, conflict):
     async def exercise():
         key = ConversationKey('u', 's', 'device')
-        session = SimpleNamespace(key=key)
+        session = SimpleNamespace(key=key, valid=True)
         context = TrustedToolContext('u', 's', 'transport', device_id='device', dialogue_ready=True)
         flow = CalendarVoiceWorkflow()
         sessions = LocalChatSessions(max_sessions=2, max_turns=5, max_history_chars=10000, ttl_seconds=60)
@@ -263,6 +292,8 @@ def test_saved_calendar_shared_confirmation_dispatch(operation, decision, confli
                    'idempotency_key': 'fixture-key', 'title': 'Fixture',
                    'starts_at': '2026-11-27T08:00:00+07:00', 'ends_at': '2026-11-27T09:00:00+07:00',
                    'timezone': 'Asia/Ho_Chi_Minh'}
+        if conflict:
+            payload.update(conflict_version='a' * 64, allow_conflict=True)
         draft_key = flow._key(context)
         flow._drafts[draft_key] = {
             'operation': operation, 'state': 'WAITING_CONFIRMATION', 'created': flow._now(),
@@ -280,6 +311,10 @@ def test_saved_calendar_shared_confirmation_dispatch(operation, decision, confli
 
             async def execute(self, tool, arguments, trusted, **kwargs):
                 backend_calls.append(tool)
+                if tool == 'event.check_conflict':
+                    assert conflict and arguments == payload
+                    return SimpleNamespace(status='SUCCESS', data={
+                        'has_conflict': True, 'conflict_version': 'a' * 64})
                 if tool == 'event.query':
                     if operation == 'update':
                         assert arguments.from_iso == payload['starts_at']
@@ -294,25 +329,22 @@ def test_saved_calendar_shared_confirmation_dispatch(operation, decision, confli
                     data = {'id': payload['event_id']}
                 return SimpleNamespace(status='SUCCESS', backend_confirmed=True, data=data)
 
-        async def analyze_confirmation(text, **options):
-            semantic_calls.append((options['pending_domain'], options['pending_operation']))
-            evidence = f'domain=calendar; operation=calendar.{operation}; status=AWAITING_CONFIRMATION'
-            act = {'CONFIRM': 'affirmative', 'REJECT': 'negative', 'CANCEL': 'cancel'}[decision]
-            result = _semantic_confirmation(decision, 'calendar', act, text, evidence)
-            return validate_semantic_confirmation(json.dumps(result, ensure_ascii=False), text, evidence, 'calendar')
-
-        manager = DialogueManager(SimpleNamespace(analyze_confirmation=analyze_confirmation), WorkflowOrchestrator())
+        manager = DialogueManager(_scripted_understanding(
+            None if decision == 'DETERMINISTIC' else decision, semantic_calls), WorkflowOrchestrator())
         adapter = Adapter()
 
         async def turn(text):
             return await handle_local_voice_transcript(
-                session, text, None, adapter, flow, 'transport', manager, sessions)
+                session, text, audio_context(), adapter, flow, 'transport', manager, sessions)
 
         utterance = {'CONFIRM': 'Vâng, cứ làm như vậy đi.', 'REJECT': 'Tôi xin từ chối việc đó.',
                      'CANCEL': 'Xin bỏ qua yêu cầu vừa rồi.',
                      'DETERMINISTIC': 'Đồng ý cập nhật lịch' if operation == 'update' else 'Đồng ý, xóa đi'}[decision]
         reply = await turn(utterance)
-        assert semantic_calls == ([] if decision == 'DETERMINISTIC' else [('calendar', 'calendar.' + operation)])
+        # A conflicting proposal never takes the generic consent fallback (cfac4951):
+        # only explicit conflict consent may execute it.
+        assert [call[1:] for call in semantic_calls] == (
+            [] if decision == 'DETERMINISTIC' or conflict else [('calendar', 'calendar.' + operation)])
         if decision in {'REJECT', 'CANCEL'}:
             assert 'hủy' in reply.casefold() and draft_key not in flow._drafts
             assert not backend_calls
@@ -320,12 +352,14 @@ def test_saved_calendar_shared_confirmation_dispatch(operation, decision, confli
         if conflict:
             assert 'trùng' in reply and not backend_calls and flow.has_pending_confirmation(context)
             reply = await turn('Xác nhận cập nhật dù trùng lịch')
-            assert len(semantic_calls) == 1
-        assert backend_calls == ['confirm', 'event.' + operation, 'event.query']
+            assert not semantic_calls
+        # An accepted conflict is re-checked against the same version before writing.
+        expected = (['event.check_conflict'] if conflict else []) + ['confirm', 'event.' + operation, 'event.query']
+        assert backend_calls == expected
         assert reply == ('Đã cập nhật lịch.' if operation == 'update' else 'Đã xóa lịch.')
         assert not flow.has_pending_confirmation(context)
         await turn('Đồng ý')
-        assert backend_calls == ['confirm', 'event.' + operation, 'event.query']
+        assert backend_calls == expected
 
     asyncio.run(exercise())
 
@@ -342,7 +376,7 @@ def test_saved_calendar_shared_confirmation_dispatch(operation, decision, confli
     ('Ừ, được', ConfirmationKind.CONFIRM),
     ('Được rồi', ConfirmationKind.CONFIRM),
     ('Tôi không đồng ý', ConfirmationKind.OTHER),
-    ('Không cần lưu', ConfirmationKind.OTHER),
+    ('Không cần lưu', ConfirmationKind.REJECT),
     ('Không muốn lưu', ConfirmationKind.OTHER),
     ('Đừng lưu', ConfirmationKind.REJECT),
     ('Hủy đi', ConfirmationKind.CANCEL),
@@ -403,20 +437,20 @@ def test_unrecognized_memory_confirmation_is_consumed_without_fallback_or_mutati
         workflows, adapter = engine(monkeypatch)
         manager = DialogueManager(object(), workflows)
         sessions = LocalChatSessions(max_sessions=2, max_turns=5, max_history_chars=10000, ttl_seconds=60)
-        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'), valid=True)
         flow = CalendarVoiceWorkflow()
 
         async def turn(text):
-            return await handle_local_voice_transcript(session, text, None, object(), flow, 'transport',
+            return await handle_local_voice_transcript(session, text, audio_context(), object(), flow, 'transport',
                                                         manager, sessions)
 
         await turn('Tôi thích uống cà phê')
-        pending = await sessions.pending('u', 's')
+        pending = await sessions.pending('u', 's', device_id='device')
         assert pending is not None and pending.status == 'AWAITING_CONFIRMATION'
         reply = await turn('Tôi đang nói về việc này')
         assert reply == 'Bạn nói “Đồng ý” để lưu hoặc “Không đồng ý” để hủy nhé.'
         assert 'đã ghi nhớ' not in reply.casefold()
-        assert await sessions.pending('u', 's') == pending
+        assert await sessions.pending('u', 's', device_id='device') == pending
         assert not adapter.calls
 
     asyncio.run(exercise())
@@ -429,7 +463,8 @@ def test_bare_confirmation_is_disambiguated_when_memory_and_calendar_are_pending
 
         async def execute(self, tool, args, context, **kwargs):
             self.calls.append(tool)
-            return SimpleNamespace(status='SUCCESS', data={'has_conflict': False})
+            return SimpleNamespace(status='SUCCESS', data={'has_conflict': False,
+                'conflict_version': hashlib.sha256(b'[]').hexdigest()})
 
         async def prepare_confirmation(self, operation, payload, context, request_context=None):
             return {'pending_id': 'calendar-pending'}
@@ -438,25 +473,25 @@ def test_bare_confirmation_is_disambiguated_when_memory_and_calendar_are_pending
         workflows, memory_adapter = engine(monkeypatch)
         manager = DialogueManager(object(), workflows)
         sessions = LocalChatSessions(max_sessions=2, max_turns=5, max_history_chars=10000, ttl_seconds=60)
-        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'), valid=True)
         flow = CalendarVoiceWorkflow()
         calendar_adapter = CalendarAdapter()
         context = TrustedToolContext('u', 's', 'transport', device_id='device', dialogue_ready=True)
 
         async def turn(text):
-            return await handle_local_voice_transcript(session, text, None, calendar_adapter, flow,
+            return await handle_local_voice_transcript(session, text, audio_context(), calendar_adapter, flow,
                                                         'transport', manager, sessions)
 
         await turn('Tôi thích uống cà phê')
-        memory_pending = await sessions.pending('u', 's')
+        memory_pending = await sessions.pending('u', 's', device_id='device')
         assert memory_pending is not None
-        await flow.handle('Ngày mai lúc 8 giờ sáng tôi học tiếng Anh trong 2 tiếng',
+        await flow.handle('Ngày mai lúc 8 giờ sáng tôi muốn học tiếng Anh trong 2 tiếng',
                           context, calendar_adapter, None)
         assert flow.has_pending_confirmation(context)
 
         reply = await turn('Đồng ý.')
-        assert reply and 'yêu cầu nào' in reply
-        assert await sessions.pending('u', 's') == memory_pending
+        assert reply and 'bản nháp nào' in reply
+        assert await sessions.pending('u', 's', device_id='device') == memory_pending
         assert flow.has_pending_confirmation(context)
         assert not memory_adapter.calls
         assert 'event.create' not in calendar_adapter.calls
@@ -469,19 +504,19 @@ def test_explicit_calendar_confirmation_never_confirms_pending_memory(monkeypatc
         workflows, adapter = engine(monkeypatch)
         manager = DialogueManager(object(), workflows)
         sessions = LocalChatSessions(max_sessions=2, max_turns=5, max_history_chars=10000, ttl_seconds=60)
-        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'), valid=True)
         flow = CalendarVoiceWorkflow()
 
         async def turn(text):
-            return await handle_local_voice_transcript(session, text, None, object(), flow, 'transport',
+            return await handle_local_voice_transcript(session, text, audio_context(), object(), flow, 'transport',
                                                         manager, sessions)
 
         await turn('Tôi thích uống cà phê')
-        pending = await sessions.pending('u', 's')
+        pending = await sessions.pending('u', 's', device_id='device')
         assert pending is not None
         response = await turn('Đồng ý tạo lịch')
         assert response and 'lịch nào' in response.casefold()
-        assert await sessions.pending('u', 's') == pending
+        assert await sessions.pending('u', 's', device_id='device') == pending
         assert not adapter.calls
 
     asyncio.run(exercise())
@@ -492,7 +527,8 @@ def test_calendar_draft_ignores_memory_scoped_confirmation():
         def __init__(self): self.calls = []
         async def execute(self, tool, args, context, **kwargs):
             self.calls.append(tool)
-            return SimpleNamespace(status='SUCCESS', data={'has_conflict': False})
+            return SimpleNamespace(status='SUCCESS', data={'has_conflict': False,
+                'conflict_version': hashlib.sha256(b'[]').hexdigest()})
         async def prepare_confirmation(self, operation, payload, context, request_context=None):
             return {'pending_id': 'calendar-pending'}
 
@@ -500,7 +536,7 @@ def test_calendar_draft_ignores_memory_scoped_confirmation():
         flow = CalendarVoiceWorkflow()
         adapter = CalendarAdapter()
         context = TrustedToolContext('u', 's', 'transport', device_id='device', dialogue_ready=True)
-        await flow.handle('Ngày mai lúc 8 giờ sáng tôi học tiếng Anh trong 2 tiếng',
+        await flow.handle('Ngày mai lúc 8 giờ sáng tôi muốn học tiếng Anh trong 2 tiếng',
                           context, adapter, None)
         assert flow.has_pending_confirmation(context)
         response = await flow.handle('Đồng ý ghi nhớ', context, adapter, None)
@@ -517,7 +553,8 @@ def test_memory_scoped_confirmation_without_memory_pending_is_direct_and_safe(mo
         def __init__(self): self.calls = []
         async def execute(self, tool, args, context, **kwargs):
             self.calls.append(tool)
-            return SimpleNamespace(status='SUCCESS', data={'has_conflict': False})
+            return SimpleNamespace(status='SUCCESS', data={'has_conflict': False,
+                'conflict_version': hashlib.sha256(b'[]').hexdigest()})
         async def prepare_confirmation(self, operation, payload, context, request_context=None):
             return {'pending_id': 'calendar-pending'}
 
@@ -525,19 +562,19 @@ def test_memory_scoped_confirmation_without_memory_pending_is_direct_and_safe(mo
         workflows, memory_adapter = engine(monkeypatch)
         manager = DialogueManager(object(), workflows)
         sessions = LocalChatSessions(max_sessions=2, max_turns=5, max_history_chars=10000, ttl_seconds=60)
-        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'), valid=True)
         flow = CalendarVoiceWorkflow()
         calendar_adapter = CalendarAdapter()
         context = TrustedToolContext('u', 's', 'transport', device_id='device', dialogue_ready=True)
         if calendar_pending:
-            await flow.handle('Ngày mai lúc 8 giờ sáng tôi học tiếng Anh trong 2 tiếng',
-                              context, calendar_adapter, None)
+            await flow.handle('Ngày mai lúc 8 giờ sáng tôi muốn học tiếng Anh trong 2 tiếng',
+                              context, calendar_adapter, audio_context())
             assert flow.has_pending_confirmation(context)
 
-        reply = await handle_local_voice_transcript(session, 'Đồng ý ghi nhớ', None, calendar_adapter,
+        reply = await handle_local_voice_transcript(session, 'Đồng ý ghi nhớ', audio_context(), calendar_adapter,
             flow, 'transport', manager, sessions)
         assert reply == 'Hiện không có yêu cầu ghi nhớ nào đang chờ xác nhận.'
-        assert await sessions.pending('u', 's') is None
+        assert await sessions.pending('u', 's', device_id='device') is None
         assert not memory_adapter.calls
         assert ('event.create' not in calendar_adapter.calls)
         assert flow.has_pending_confirmation(context) is calendar_pending
@@ -555,26 +592,27 @@ def test_voice_memory_create_uses_existing_consent_fsm(monkeypatch, answer, comp
         workflows, adapter = engine(monkeypatch)
         manager = DialogueManager(object(), workflows)
         sessions = LocalChatSessions(max_sessions=5, max_turns=5, max_history_chars=10000, ttl_seconds=60)
-        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'), valid=True)
         flow = CalendarVoiceWorkflow()
 
         async def turn(text, selected=session):
-            return await handle_local_voice_transcript(selected, text, None, object(), flow, 'transport',
+            return await handle_local_voice_transcript(selected, text, audio_context(), object(), flow, 'transport',
                                                         manager, sessions)
 
         prompt = await turn('Tôi thích uống cà phê')
-        pending = await sessions.pending('u', 's')
+        pending = await sessions.pending('u', 's', device_id='device')
         assert 'uống cà phê' in prompt and pending.status == 'AWAITING_CONFIRMATION'
         assert pending.workflow_status == 'WAITING_FOR_CONFIRMATION' and not adapter.calls
-        foreign_reply = await turn('Đồng ý', SimpleNamespace(key=ConversationKey('other', 's', 'device')))
+        foreign_reply = await turn('Đồng ý', SimpleNamespace(key=ConversationKey('other', 's', 'device'), valid=True))
         assert foreign_reply != 'Tôi đã ghi nhớ thông tin bạn yêu cầu.'
-        foreign_device = await turn('Đồng ý', SimpleNamespace(key=ConversationKey('u', 's', 'other-device')))
-        assert 'thiết bị khác' in foreign_device
+        foreign_device = await turn('Đồng ý', SimpleNamespace(key=ConversationKey('u', 's', 'other-device'), valid=True))
+        assert foreign_device == 'Hiện không có lịch nào đang chờ xác nhận.'
+        assert await sessions.pending('u', 's', device_id='device') == pending
         assert not adapter.calls
 
         response = await turn(answer)
         workflow = await workflows.store.get(pending.workflow_id, manager._context(pending, session.key))
-        assert await sessions.pending('u', 's') is None
+        assert await sessions.pending('u', 's', device_id='device') is None
         if completed:
             assert response == 'Tôi đã ghi nhớ thông tin bạn yêu cầu.'
             assert workflow.state == 'COMPLETED'
@@ -583,7 +621,7 @@ def test_voice_memory_create_uses_existing_consent_fsm(monkeypatch, answer, comp
             assert list(arguments['voice_facts'].values()) == ['uống cà phê']
             assert arguments['proposal_revision'] == pending.workflow_revision
         else:
-            assert 'Đã hủy' in response and workflow.state == 'CANCELLED'
+            assert response == 'Đã dừng yêu cầu đang chờ.' and workflow.state == 'CANCELLED'
         await turn('Đồng ý')
         assert len(adapter.calls) == int(completed)
 
@@ -642,15 +680,15 @@ def test_question_marked_memory_confirmation_false_positive_model_fails_closed(m
         flow = CalendarVoiceWorkflow()
 
         async def turn(text):
-            return await handle_local_voice_transcript(session, text, None, object(), flow,
+            return await handle_local_voice_transcript(session, text, audio_context(), object(), flow,
                 'transport', manager, sessions)
 
         await turn('H\u00e3y nh\u1edb t\u00f4i th\u00edch u\u1ed1ng c\u00e0 ph\u00ea.')
-        pending = await sessions.pending('u', 's')
+        pending = await sessions.pending('u', 's', device_id='device')
         assert pending is not None and pending.status == 'AWAITING_CONFIRMATION'
         reply = await turn('\u0110\u1ed3ng \u00fd?')
         assert calls == ['\u0110\u1ed3ng \u00fd?']
-        assert await sessions.pending('u', 's') == pending
+        assert await sessions.pending('u', 's', device_id='device') == pending
         assert backend.calls == []
         assert reply is not None
 
@@ -665,7 +703,7 @@ def test_calendar_questioned_cancel_keeps_pending_and_local_entrypoint_safe():
             return SimpleNamespace(status='SUCCESS', data={'has_conflict': False})
 
     async def exercise():
-        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'), valid=True)
         flow = CalendarVoiceWorkflow()
         adapter = CalendarAdapter()
         context = TrustedToolContext('u', 's', 'transport', device_id='device', dialogue_ready=True)
@@ -677,7 +715,7 @@ def test_calendar_questioned_cancel_keeps_pending_and_local_entrypoint_safe():
             'ends_at': '2026-11-27T09:00:00+07:00', 'timezone': 'Asia/Ho_Chi_Minh',
             'idempotency_key': 'fixture-key',
         }
-        reply = await handle_local_voice_transcript(session, '\u0048\u1ee7y l\u1ecbch?', None,
+        reply = await handle_local_voice_transcript(session, '\u0048\u1ee7y l\u1ecbch?', audio_context(),
             adapter, flow, 'transport', memory_dialogue=None, memory_sessions=None)
         assert reply is not None
         assert flow.has_pending_confirmation(context)
@@ -691,17 +729,17 @@ def test_default_voice_memory_create_remains_blocked_without_verified_backend():
         workflows = WorkflowOrchestrator()
         manager = DialogueManager(object(), workflows)
         sessions = LocalChatSessions(max_sessions=2, max_turns=5, max_history_chars=10000, ttl_seconds=60)
-        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'), valid=True)
         flow = CalendarVoiceWorkflow()
 
         async def turn(text):
-            return await handle_local_voice_transcript(session, text, None, object(), flow, 'transport',
+            return await handle_local_voice_transcript(session, text, audio_context(), object(), flow, 'transport',
                                                         manager, sessions)
 
         assert 'uống cà phê' in await turn('Tôi thích uống cà phê')
-        pending = await sessions.pending('u', 's')
+        pending = await sessions.pending('u', 's', device_id='device')
         assert 'chưa thể xác nhận' in await turn('Đồng ý')
-        assert await sessions.pending('u', 's') is None
+        assert await sessions.pending('u', 's', device_id='device') is None
         result = await workflows.store.get(pending.workflow_id, manager._context(pending, session.key))
         assert result.state == 'BLOCKED' and all(step.attempts == 0 for step in result.steps)
 
@@ -741,16 +779,16 @@ def test_voice_memory_create_production_adapter_dispatches_once(outcome):
         flow = CalendarVoiceWorkflow()
 
         async def turn(text):
-            return await handle_local_voice_transcript(session, text, None, object(), flow, 'transport',
+            return await handle_local_voice_transcript(session, text, audio_context(), object(), flow, 'transport',
                                                         manager, sessions)
 
         utterance = unicodedata.normalize('NFD', 'Tôi thích ' + expected_content)
         assert await turn(utterance) == f'Bạn có đồng ý để tôi lưu sở thích “{expected_content}” không?'
-        pending = await sessions.pending(session.key.user_id, session.key.session_id)
+        pending = await sessions.pending(session.key.user_id, session.key.session_id, device_id=session.key.device_id)
         assert pending.workflow_status == 'WAITING_FOR_CONFIRMATION' and not client.requests
         assert not boundary.can_retry_write('memory.create')
         reply = await turn('Đồng ý')
-        assert await sessions.pending(session.key.user_id, session.key.session_id) is None
+        assert await sessions.pending(session.key.user_id, session.key.session_id, device_id=session.key.device_id) is None
         context = manager._context(pending, session.key)
         result = await workflows.store.get(pending.workflow_id, context)
         step, = result.steps
@@ -786,7 +824,7 @@ def test_voice_memory_read_is_direct_and_preserves_pending_proposal(monkeypatch)
         client = DeviceBackend()
         session = AuthorizedSession(client, dto.DeviceProof(deviceUid='trusted-device', credential='x' * 43),
                                     dto.Authorization(allowed=True, deviceId='42', ownerUserId='7'))
-        manager = DialogueManager(object(), WorkflowOrchestrator())
+        manager = DialogueManager(_scripted_understanding(), WorkflowOrchestrator())
         original_turn = manager.turn
         pending_reads = []
 
@@ -800,45 +838,49 @@ def test_voice_memory_read_is_direct_and_preserves_pending_proposal(monkeypatch)
         flow = CalendarVoiceWorkflow()
 
         async def turn(text):
-            return await handle_local_voice_transcript(session, text, None, object(), flow, 'transport',
+            return await handle_local_voice_transcript(session, text, audio_context(), object(), flow, 'transport',
                                                         manager, sessions)
 
         await turn('Tôi không thích cà phê.')
-        assert await sessions.pending(session.key.user_id, session.key.session_id) is None
+        assert await sessions.pending(session.key.user_id, session.key.session_id,
+                                      device_id=session.key.device_id) is None
         assert await turn('Tôi thường đọc sách') == 'Bạn có đồng ý để tôi lưu thói quen “đọc sách” không?'
-        pending = await sessions.pending(session.key.user_id, session.key.session_id)
-        assert await turn('Tôi thích gì?') == 'Sở thích của bạn: đọc sách.'
+        pending = await sessions.pending(session.key.user_id, session.key.session_id,
+                                      device_id=session.key.device_id)
+        assert await turn('Tôi thích gì?') == 'Sở thích của bạn: 1. đọc sách.'
         client.items = []
         assert 'chưa biết' in await turn('Tôi thích gì?')
         client.items = None
         assert 'chưa thể tra cứu' in await turn('Tôi thích gì?')
-        current = await sessions.pending(session.key.user_id, session.key.session_id)
+        current = await sessions.pending(session.key.user_id, session.key.session_id,
+                                      device_id=session.key.device_id)
         assert current.workflow_id == pending.workflow_id and current.workflow_revision == pending.workflow_revision
         assert len(client.reads) == 3
-        assert pending_reads == [pending.workflow_revision] * 3
+        assert not pending_reads  # Reads bypass the dialogue turn, so the proposal is untouched.
         await turn('Không đồng ý')
-        assert await sessions.pending(session.key.user_id, session.key.session_id) is None
+        assert await sessions.pending(session.key.user_id, session.key.session_id,
+                                      device_id=session.key.device_id) is None
 
     asyncio.run(exercise())
 
 
 def test_unrelated_calendar_turn_preserves_pending_voice_memory():
     async def exercise():
-        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'))
+        session = SimpleNamespace(key=ConversationKey('u', 's', 'device'), valid=True)
         manager = DialogueManager(object(), WorkflowOrchestrator())
         sessions = LocalChatSessions(max_sessions=2, max_turns=5, max_history_chars=10000, ttl_seconds=60)
         calendar = CalendarVoiceWorkflow()
 
         async def turn(text):
-            return await handle_local_voice_transcript(session, text, None, object(), calendar, 'transport',
+            return await handle_local_voice_transcript(session, text, audio_context(), object(), calendar, 'transport',
                                                         manager, sessions)
 
         assert 'sở thích' in await turn('Tôi thích đọc sách.')
-        before = await sessions.pending('u', 's')
+        before = await sessions.pending('u', 's', device_id='device')
         reply = await turn('Tạo lịch ăn sáng ngày mai')
         assert 'bắt đầu lúc mấy giờ' in reply
         assert calendar._drafts[('u', 'device', 's')]['title'] == 'ăn sáng'
-        after = await sessions.pending('u', 's')
+        after = await sessions.pending('u', 's', device_id='device')
         assert after == before
 
     asyncio.run(exercise())

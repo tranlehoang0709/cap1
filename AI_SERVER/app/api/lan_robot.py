@@ -8,7 +8,8 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 from fastapi import APIRouter, Request, Response, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
-from app.api.robot_websocket import parse_message, framing_header, validate_timestamp_order
+from app.api.robot_websocket import (LocalAutoSileroBoundary, parse_message, framing_header,
+                                     validate_timestamp_order)
 from app.api.xiaozhi_ota import device_proof
 from app.clients.backend import BackendError
 from app.models.backend import Telemetry
@@ -26,6 +27,8 @@ router = APIRouter()
 AUDIO_PARAMS = {"format": "opus", "sample_rate": 16000, "channels": 1, "frame_duration": 60}
 HELLO_TIMEOUT_SECONDS = 5
 IDLE_TIMEOUT_SECONDS = 45
+# Quiet time after speech that ends a local turn without a listen.stop from the device.
+END_OF_SPEECH_SILENCE_MS = 3000
 logger = get_logger("lan_robot")
 
 
@@ -86,6 +89,7 @@ async def robot(ws: WebSocket):
     session_id = None
     codec = orch = None
     notify = notify_task = None
+    heartbeat_task = None
     admitting = False
     acquired = False
     def context():
@@ -147,6 +151,7 @@ async def robot(ws: WebSocket):
         mic_frames = mic_timestamp_gaps = 0
         mic_last_at = None
         had_admitted_turn = False
+        end_of_speech = None
 
         async def recover_failed_turn():
             nonlocal last_timestamp, mic_frames, mic_timestamp_gaps, mic_last_at
@@ -167,6 +172,9 @@ async def robot(ws: WebSocket):
                     "session_id": session_id, "turn_id": failed_turn_id})
             return True
         features = {"aiva_half_duplex_v1": True, "aiva_lan_v1": True}
+        output.progress_enabled = hello['features'].get('aiva_playback_progress_v1') is True
+        if output.progress_enabled:
+            features['aiva_playback_progress_v1'] = True
         origin = os.getenv('AIVA_NOTIFY_AUDIO_ORIGIN', '').rstrip('/')
         try:
             parsed_origin = urlsplit(origin)
@@ -208,8 +216,26 @@ async def robot(ws: WebSocket):
             notify_task = asyncio.create_task(notify.run())
         # Ping/Pong is transport liveness, not device presence. Only direct
         # heartbeat events invoke BE and revalidate the credential/owner.
-        last_received = time.monotonic()
+        async def record_heartbeat(telemetry, received_at):
+            try:
+                result = await session.heartbeat_received(context(), telemetry=telemetry, received_at=received_at)
+            except BackendError as error:
+                if not error.transient:
+                    raise
+                log_event(logger, logging.WARNING, 'robot.heartbeat.deferred',
+                          'Heartbeat Backend temporarily unavailable; not accepted',
+                          session_id=session_id, http_status=error.status,
+                          reason=error.reason or error.code.value)
+                return {'type':'heartbeat','session_id':session_id,'accepted':False}
+            log_event(logger, logging.INFO, 'robot.heartbeat.result',
+                      'Backend heartbeat result', session_id=session_id,
+                      status='accepted' if result.accepted else 'not_accepted')
+            return {'type':'heartbeat','session_id':session_id,'accepted':result.accepted}
         while True:
+            if heartbeat_task is not None and heartbeat_task.done():
+                heartbeat_reply = await heartbeat_task  # Authoritative denial is never swallowed.
+                heartbeat_task = None
+                await ws.send_json(heartbeat_reply)
             if orch.state == SessionState.ERROR:
                 if await recover_failed_turn():
                     continue
@@ -220,17 +246,10 @@ async def robot(ws: WebSocket):
             try:
                 message = await asyncio.wait_for(ws.receive(), min(1, IDLE_TIMEOUT_SECONDS))
             except TimeoutError:
-                # An admitted manual turn may legitimately remain quiet while
-                # the user is thinking or pausing.  VAD/explicit listen.stop
-                # owns turn completion; the session idle timeout must not
-                # disconnect an authenticated robot in LISTENING.
-                if orch.turn is not None and orch.accepting_input:
-                    last_received = time.monotonic()
-                    continue
-                if time.monotonic()-last_received >= IDLE_TIMEOUT_SECONDS:
-                    raise
+                # Conversation/inference/audio may be quiet longer than45s.
+                # Transport ping/pong and explicit disconnect own liveness;
+                # every business call still requires Backend authorization.
                 continue
-            last_received = time.monotonic()
             if message["type"] == "websocket.disconnect":
                 pa01_delete_diagnostic('playback.disconnect', session_ref=pa01_voice_session_ref(session_id),
                                        turn_ref=orch._ref(), close_code=message.get("code"),
@@ -261,6 +280,25 @@ async def robot(ws: WebSocket):
                     orch.fail_input(error, stage='opus_decode')
                     continue
                 session.microphone(orch.turn.turn_id, AudioFrame(pcm))
+                if end_of_speech is None or len(pcm) != 1920:
+                    continue
+                try:
+                    ended = await end_of_speech.feed_pcm(pcm)
+                except Exception as error:
+                    # The device's own listen.stop still ends this turn.
+                    end_of_speech = None
+                    log_event(logger, logging.WARNING, 'robot.listen.auto.unavailable',
+                              'End-of-speech detection failed', session_id=session_id,
+                              error_type=type(error).__name__)
+                    continue
+                if ended:
+                    end_of_speech = None
+                    if orch.turn is not None and orch.stop_input(orch.turn.turn_id):
+                        log_event(logger, logging.INFO, 'robot.listen.auto.stop',
+                                  'Automatic silence boundary reached', session_id=session_id,
+                                  turn_ref=orch._ref(), audio_frames=mic_frames)
+                        await ws.send_json({"type": "status", "state": "processing",
+                            "session_id": session_id, "turn_id": orch.turn.turn_id})
                 continue
             if not isinstance(text, str) or len(text.encode()) > 4096:
                 raise ValueError("Audio cannot precede admission")
@@ -269,8 +307,9 @@ async def robot(ws: WebSocket):
                 raise ValueError("Wrong session")
             if event.get("type") == "heartbeat":
                 telemetry = Telemetry.model_validate(event["telemetry"]) if "telemetry" in event else None
-                result = await session.heartbeat_received(context(), telemetry=telemetry)
-                await ws.send_json({"type": "heartbeat", "session_id": session_id, "accepted": result.accepted})
+                if heartbeat_task is None:
+                    from datetime import datetime, timezone
+                    heartbeat_task = asyncio.create_task(record_heartbeat(telemetry, datetime.now(timezone.utc)))
             elif event.get('type') == 'notify_ack' and notify is not None:
                 notify.acknowledge(event)
             elif event.get("type") == "listen" and event.get("state") == "start":
@@ -284,8 +323,22 @@ async def robot(ws: WebSocket):
                 await recover_failed_turn()
                 if orch.state != SessionState.LISTENING or (orch.task is not None and not orch.task.done()):
                     raise ValueError('Busy turn')
-                await session.resolve(context(), include_credential=True,
-                                      provider_id=provider_id, model_id=model_id)
+                try:
+                    await session.resolve(context(), include_credential=True,
+                                          provider_id=provider_id, model_id=model_id)
+                except BackendError as error:
+                    if not error.transient:
+                        raise
+                    # No turn was admitted. Empty turn id matches only the
+                    # device's pending admission, never an executing request.
+                    admitting = False
+                    log_event(logger, logging.WARNING, 'robot.turn.admission_deferred',
+                              'Backend unavailable; turn not admitted, session retained',
+                              session_id=session_id, http_status=error.status,
+                              reason=error.reason or error.code.value)
+                    await ws.send_json({'type':'status','state':'cancelled',
+                                        'session_id':session_id,'turn_id':''})
+                    continue
                 if session.config != initial_config:
                     raise ValueError('Configuration changed; reconnect required')
                 turn_id = uuid4().hex
@@ -296,6 +349,8 @@ async def robot(ws: WebSocket):
                 # orphaned token reservation.
                 session.start_turn(turn_id)
                 had_admitted_turn = True
+                end_of_speech = (LocalAutoSileroBoundary(silence_ms=END_OF_SPEECH_SILENCE_MS)
+                                 if execution_runtime == 'local' else None)
                 last_timestamp = None
                 mic_frames = mic_timestamp_gaps = 0
                 mic_last_at = None
@@ -315,6 +370,7 @@ async def robot(ws: WebSocket):
                           timestamp_gaps=mic_timestamp_gaps if version == 2 else None,
                           last_frame_gap_ms=(time.monotonic() - mic_last_at) * 1000
                           if mic_last_at is not None else None)
+                end_of_speech = None
                 if orch.turn is not None and orch.stop_input(orch.turn.turn_id):
                     await ws.send_json({"type": "status", "state": "processing",
                         "session_id": session_id, "turn_id": orch.turn.turn_id})
@@ -335,9 +391,10 @@ async def robot(ws: WebSocket):
                                                ('ready', 'complete', 'failed') else 'unknown',
                                            audio_frames=event.get("audio_chunks") if
                                                type(event.get("audio_chunks")) is int else None)
-                if accepted and event.get('state') == 'complete' and orch.task is not None:
+                if accepted and event.get('state') in ('complete', 'failed') and orch.task is not None:
                     await orch.task
-                    if not await recover_failed_turn():
+                    recovered = await recover_failed_turn()
+                    if not recovered and event.get('state') == 'complete':
                         await ws.send_json({"type": "status", "state": "complete",
                             "session_id": session_id, "turn_id": event.get("turn_id")})
             elif event.get('type') == 'abort':
@@ -375,6 +432,9 @@ async def robot(ws: WebSocket):
         import anyio
         try:
             with anyio.CancelScope(shield=True):
+                if heartbeat_task is not None:
+                    heartbeat_task.cancel()
+                    await asyncio.gather(heartbeat_task, return_exceptions=True)
                 if notify_task is not None:
                     notify_task.cancel()
                     await asyncio.gather(notify_task, return_exceptions=True)

@@ -6,12 +6,13 @@ import math
 import secrets
 import struct
 import time
+import unicodedata
 from zoneinfo import ZoneInfo
 
 from httpx import HTTPError
 from app.personal_assistant.confirmation import (
     ConfirmationKind, classify_confirmation, confirmation_scope, normalize_confirmation, pending_stop_control,
-    native_confirmation_for,
+    native_confirmation_for, user_supports_native_decision,
 )
 from app.personal_assistant.semantic_roles import has_explicit_question_or_conditional_form
 import re
@@ -245,21 +246,26 @@ class ReminderVoiceFlow:
         result = await adapter.reminder_exchange('query', query, context, request_context)
         if not result or not isinstance(result.get('items'), list):
             return 'Chưa truy xuất được nhắc nhở.'
-        if result.get('total', len(result['items'])) > len(result['items']):
+        # The page holds active reminders first, so a named one can still be found in it.
+        truncated = result.get('total', len(result['items'])) > len(result['items'])
+        if truncated and not target:
             return 'Có nhiều nhắc nhở. Bạn hãy nêu rõ lịch cần thao tác.'
         rows = [r for r in result['items'] if r.get('revision') and r.get('status') != 'cancelled']
         if target:
+            wanted = re.sub(r'^(?:loi nhac|nhac nho|nhac) ', '', self.calendar._fold(target))
             if events is None: return 'Chưa xác minh được lịch liên kết.'
             ids = {str(e['id']) for e in events}
             occurrence_keys = {(str(e['id']),e['original_start_at']) for e in events if e.get('original_start_at')}
             rows = [r for r in rows if (str(r.get('event_id')) in ids and (not occurrence_keys or
                     (str(r.get('event_id')),r.get('original_start_at')) in occurrence_keys)) or
-                    self.calendar._fold(r.get('event_title') or r['message']) == target]
+                    self.calendar._fold(r.get('event_title') or r['message']) == wanted]
         else:
             recent = self.calendar._recent_event(context, 'do')
             if recent:
                 rows = [r for r in rows if str(r.get('event_id')) == str(recent['id'])]
-        if not rows: return 'Không tìm thấy nhắc nhở phù hợp.'
+        if not rows:
+            return ('Có nhiều nhắc nhở. Bạn hãy nêu rõ lịch cần thao tác.' if truncated
+                    else 'Không tìm thấy nhắc nhở phù hợp.')
         if len(rows) == 1:
             return await self._prepare_change(rows[0], action, offset, absolute, context, adapter, request_context)
         self._pending[self.calendar._key(context)] = {
@@ -464,9 +470,36 @@ class ReminderVoiceFlow:
         self._pending[key] = {
             'created': self.calendar._now(), 'state': 'WAITING_CONFIRMATION', 'offset': offset,
             'pending_id': prepared['pending_id'], 'series_rows': expected, 'both': both,
-            'question': question,
+            'question': question, 'series_from': start, 'series_to': end,
         }
         return question
+
+    async def _revise_series(self, draft, offset, context, adapter, request_context):
+        """Replace only the confirmed occurrence scope, never reuse old offset proof."""
+        if self.pending(context) is not draft or draft['state'] == 'RECONCILING':
+            return 'Kết quả nhắc cả chuỗi chưa rõ. Chưa gửi lại thao tác.'
+        events = list(draft['series_rows'].values())
+        old_pending = draft.get('pending_id')
+        # Invalidate local confirmation immediately: a failed revision must not
+        # silently leave the previous default eligible for a later "OK".
+        draft.update(state='COLLECTING_INFO', offset=offset)
+        try:
+            result = await adapter.reminder_exchange('series-reject',
+                {'pending_id':old_pending}, context, request_context)
+            if self.pending(context) is not draft:
+                return 'Đề xuất nhắc đã thay đổi. Chưa sửa đề xuất mới.'
+            if not result or result.get('rejected') is not True:
+                return 'Chưa xác minh được việc thay đề xuất cũ. Mức nhắc mới chưa được chuẩn bị; chưa lưu nhắc nhở.'
+            draft['pending_id'] = None
+            self.disconnect(context)
+            start = draft.get('series_from') or min(r['original_start_at'] for r in events)
+            end = draft.get('series_to') or max(r['ends_at'] for r in events)
+            reply = await self.offer_series(events,context,adapter,request_context,start,end,offset)
+            if self.pending(context) is None:
+                self._pending[self.calendar._key(context)] = draft
+            return reply
+        except (BackendError, HTTPError, TimeoutError, ValueError, KeyError, TypeError):
+            return 'Chưa chuẩn bị được mức nhắc mới. Đề xuất cũ chưa được xác nhận; chưa lưu nhắc nhở.'
 
     async def _confirm_series(self, draft, context, adapter, request_context):
         draft['state'] = 'RECONCILING'
@@ -544,6 +577,12 @@ class ReminderVoiceFlow:
                 + ('' if any((r.get('event') or r.get('draft', {}).get('row', {})).get('original_start_at')
                              for r in results) else ' K\u1ebf ho\u1ea1ch v\u1eabn \u0111\u01b0\u1ee3c gi\u1eef.'))
 
+    @staticmethod
+    def _spoken_title(row):
+        """Internal schedule markers such as [PA-22:...] are never read aloud."""
+        text = str(row.get('event_title') or row['message'])
+        return re.sub(r'\s*\[PA-\d+:[^\]]*\]', '', text).strip() or 'Nhắc nhở'
+
     async def _query(self, context, adapter, request_context, event_id=None):
         result = await adapter.reminder_exchange(
             'query', {'event_id': event_id} if event_id else {}, context, request_context)
@@ -553,14 +592,26 @@ class ReminderVoiceFlow:
                 if event_id is None or str(row.get('event_id')) == event_id]
         if not rows:
             return 'Chưa có nhắc nhở phù hợp.'
+        total, overdue = result.get('total', len(rows)), 0
+        if event_id is None:
+            now = self.calendar._local_now()
+            closed = ('cancelled', 'disabled', 'acknowledged')
+            active = [r for r in rows if r['status'] not in closed]
+            rows = sorted((r for r in active if r['status'] != 'failed' and self._time(r['remind_at']) >= now),
+                          key=lambda r: self._time(r['remind_at']))
+            overdue = sum(self._time(r['remind_at']) < now for r in active)
+            total = len(rows)
+        late = f' Có {overdue} nhắc nhở đã quá giờ.' if overdue else ''
+        if not rows:
+            return 'Chưa có nhắc nhở sắp tới.' + late
         labels = {'pending': 'đang chờ', 'scheduled': 'đã lên lịch', 'delivered': 'đã giao',
                   'acknowledged': 'đã xác nhận nhận', 'cancelled': 'đã hủy', 'disabled': 'đã tắt', 'failed': 'giao thất bại'}
         return 'Nhắc nhở: ' + '; '.join(
-            f"{r.get('event_title') or r['message']}, "
+            f"{self._spoken_title(r)}, "
             f"{self._time(r['remind_at']).astimezone(ZoneInfo(r.get('timezone') or self.calendar.timezone)):%H:%M ngày %d/%m}, " +
             (f"tr\u01b0\u1edbc {r['advance_minutes']} ph\u00fat, " if r.get('advance_minutes') is not None else '') +
             f"{labels.get(r['status'], 'chưa rõ trạng thái')}" for r in rows[:5]) + (
-                '. Tôi chỉ đọc 5 mục đầu.' if result.get('total', len(rows)) > 5 else '.')
+                '. Tôi chỉ đọc 5 mục đầu.' if total > 5 else '.') + late
 
     async def request(self, action, target, offset, context, adapter, request_context, *, absolute=None):
         if not hasattr(adapter, 'reminder_exchange') or not adapter.supports('reminder.' + ('update' if action in ('enable','disable') else action)):
@@ -571,6 +622,31 @@ class ReminderVoiceFlow:
             return 'Phiên đang có đề xuất nhắc nhở. Bạn muốn tiếp tục hay hủy đề xuất đó?'
         if not target and action == 'query':
             return await self._query(context, adapter, request_context)
+        if not target and action == 'create' and absolute:
+            # Independent one-time reminder: Backend owns confirmation and persistence;
+            # no Calendar event is fabricated or queried.
+            try:
+                prepared = await adapter.reminder_exchange('standalone-prepare', {
+                    'message': absolute.get('message') or 'Nhắc nhở',
+                    'remind_at': absolute['remind_at'],
+                    'timezone': self.calendar.timezone,
+                    # Required by the shared Backend DTO; unused without an event.
+                    'offset_minutes': 0, 'immediate': False,
+                    'both': getattr(adapter, 'reminder_notify_ready', False) is True,
+                }, context, request_context)
+                if not prepared or not prepared.get('pending_id'):
+                    return 'Chưa chuẩn bị được đề xuất nhắc nhở.'
+                key = self.calendar._key(context)
+                self._pending[key] = {'created': self.calendar._now(), 'state':'WAITING_CONFIRMATION',
+                    'pending_id':prepared['pending_id'], 'standalone':True,
+                    'message':absolute.get('message') or 'Nhắc nhở', 'remind_at':absolute['remind_at'],
+                    'question':(f"Bạn có muốn đặt nhắc nhở lúc {absolute['spoken']} không?"
+                                 if not absolute.get('message') or absolute['message'] == 'Nhắc nhở' else
+                                 f"Bạn có muốn đặt nhắc nhở “{absolute['message']}” lúc {absolute['spoken']} không?")}
+                return self._pending[key]['question']
+            except (BackendError, HTTPError, TimeoutError, ValueError, KeyError):
+                request_context.check()
+                return 'Chưa thể chuẩn bị nhắc nhở lúc này.'
         if not target:
             return 'Bạn muốn đặt nhắc cho lịch nào?'
         rows = await self._events(target, context, adapter, request_context)
@@ -597,8 +673,147 @@ class ReminderVoiceFlow:
                             for index, row in enumerate(rows, 1))
         return f'Có nhiều lịch phù hợp: {options}. Bạn chọn lịch số mấy?'
 
+    _STANDALONE = re.compile(
+        r'^\W*(?:(?:à|ừ|ờ|này|mà|vậy|thôi|hãy|nhớ|đừng\s+quên(?:\s+là)?|(?:chán|mệt|buồn)\s+quá|'
+        r'giúp\s+(?:tôi|mình)|(?:tôi|mình)\s+muốn|vui\s+lòng|làm\s+ơn|ê|ơi|bạn(?:\s+ơi)?|'
+        r'(?:(?:tôi|mình)\s+)?sợ\s+quên(?:\s+nên)?)\b[\s,.]*)*'
+        r'(?:nhắc\s+(?:tôi|mình)\b|(?<=nhớ )nhắc\s+(?:anh|chị|em)\b|(?:tạo|đặt|thêm)\s+(?:lời\s+)?nhắc'
+        r'(?:\s+nhở)?\b(?:\s+cho\s+(?:tôi|mình)\b)?)', re.I)
+
+    # "7 giờ tối mai nhắc mình ..." says the time first.
+    _TIME_FIRST = re.compile(
+        r'^\W*((?:(?:\d{1,2}(?::\d{2})?|giờ|rưỡi|phút|sáng|trưa|chiều|tối|đêm|mai|nay|ngày|tháng|năm|hôm|lúc|vào|một|nửa|tiếng|nữa|sau)'
+        r'\b[\s,]*)+)(?=(?:nhớ\s+)?nhắc\s+(?:tôi|mình)\b)', re.I)
+    _AFTER_WHILE = re.compile(
+        r'(?:\bsau\s+)?\b(\d{1,3}|một|nửa)\s*(phút|tiếng|giờ)(?:\s+đồng\s+hồ)?\s+nữa\b|'
+        r'\bsau\s+(\d{1,3}|một|nửa)\s*(phút|tiếng)\b', re.I)
+
+    def standalone_request(self, source):
+        """Parse "nhắc tôi <việc> lúc <giờ> <ngày>" from the user's own words.
+
+        None: not such a request. A string: what is still missing. A dict: ready to prepare.
+        """
+        source = unicodedata.normalize('NFC', source).strip()
+        found = self._standalone_sentence(source)
+        if found is not None:
+            return found
+        # "Đau đầu quá à 15 phút nữa nhắc mình ...": only a complete reminder may follow chit-chat.
+        for tail in self.calendar.after_chat_lead(source):
+            later = self._standalone_sentence(tail)
+            if isinstance(later, dict):
+                return later
+        return None
+
+    def _standalone_sentence(self, source):
+        source = re.sub(r'\bgọi\s+(tôi|mình)\s+dậy\b', r'nhắc \1 dậy', source, flags=re.I)
+        # An alarm is a reminder to get up.
+        source = re.sub(r'^\W*(?:đặt|hẹn|tạo|bật)\s+(?:(?:cho|giúp)\s+(?:mình|tôi)\s+)?báo\s+thức'
+                        r'(?:\s+(?:cho|giúp)\s+(?:mình|tôi))?\b', 'nhắc mình dậy', source, flags=re.I)
+        if re.search(r'\bnhắc\b', source, re.I):
+            source = self.calendar._date_for_weekday(source)
+        first = self._TIME_FIRST.match(source)
+        if first:
+            source = f'{source[first.end():].rstrip(" .!?")} {first[1].strip(" ,")}'
+        # "8 giờ rưỡi" is 8:30; "20 giờ tối mai" already says the part of day.
+        source = re.sub(r'\b(\d{1,2})\s*(?:giờ\s*)?rưỡi\b', r'\1 giờ 30', source, flags=re.I)
+        source = re.sub(
+            r'\b((?:1[3-9]|2[0-3])(?::\d{2}|\s*giờ(?:\s*\d{1,2}(?:\s*phút)?)?))\s+(?:chiều|tối)(\s+(?:mai|nay))?\b',
+            lambda found: found[1] + ({'mai': ' ngày mai', 'nay': ' hôm nay'}.get((found[2] or '').strip().lower(), '')),
+            source, flags=re.I)
+        source = self.calendar._share_day_part(source)
+        prefix = self._STANDALONE.match(source)
+        if not prefix:
+            return None
+        body = source[prefix.end():]
+        folded = self.calendar._fold(body)
+        if re.search(r'\b(?:lich|su kien|cuoc hen|buoi|truoc|som hon|hang ngay|moi ngay|hang tuan)\b', folded):
+            return None
+        after = self._AFTER_WHILE.search(body)
+        if after:
+            amount = (after[1] or after[3]).lower()
+            unit = (after[2] or after[4]).lower()
+            count = {'một': 1, 'nửa': .5}.get(amount) or int(amount)
+            minutes = count * (1 if unit == 'phút' else 60)
+            if not 0 < minutes <= 24 * 60:
+                return 'Bạn muốn nhắc vào ngày nào, lúc mấy giờ?'
+            due = self.calendar._local_now().replace(second=0, microsecond=0) + timedelta(minutes=minutes)
+            return self._proposal(due, body[:after.start()] + ' ' + body[after.end():])
+        this_year = r'\s*\bnăm nay\b'
+        body = re.sub(this_year, '', body, flags=re.I)
+        folded = self.calendar._fold(body)
+        day = self.calendar._SAVED_RANGE.search(folded)
+        phrase = day[0] if day else None
+        if not phrase:
+            part = re.search(r'\b(?:sang|trua|chieu|toi) (mai|nay)\b', folded)
+            phrase = ('ngay mai' if part[1] == 'mai' else 'hom nay') if part else None
+        if not phrase or phrase.startswith(('tuan ', 'thang ')) or phrase.endswith(' ngay toi'):
+            return 'Bạn muốn nhắc vào ngày nào, lúc mấy giờ?'
+        # A bare number ("ngày 20", "2 hộp sữa") is not a clock.
+        clock_match = next((found for found in re.finditer(
+            rf'(?:(?:vào\s+)?lúc\s+)?{self.calendar._CLOCK}', body, re.I)
+            if re.search(r'lúc|giờ|gio|\dh\b|:|sáng|trưa|chiều|tối|đêm', found[0], re.I)), None)
+        clock = (self.calendar._clock_value(*clock_match.groups(), explicit_24h=':' in clock_match[0])
+                 if clock_match else None)
+        if clock is None:
+            return 'Bạn muốn nhắc lúc mấy giờ, sáng hay chiều?'
+        try:
+            start = self.calendar._saved_range(phrase)[0]
+        except (ValueError, OverflowError):
+            return 'Ngày nhắc chưa hợp lệ. Bạn hãy nói lại.'
+        due = start.replace(hour=clock[0], minute=clock[1])
+        if due <= self.calendar._local_now():
+            return 'Thời điểm đó đã qua. Bạn hãy nói lại ngày giờ.'
+        spans = [clock_match.span()]
+        if day:
+            spans += self.calendar._calendar_temporal_spans(body, phrase)
+        else:
+            tomorrow = re.search(r'\b(?:mai|nay)\b', body[clock_match.end():], re.I)
+            if tomorrow:
+                spans.append((clock_match.end() + tomorrow.start(), clock_match.end() + tomorrow.end()))
+        chars = list(body)
+        for first, last in spans:
+            chars[first:last] = ' ' * (last - first)
+        return self._proposal(due, ''.join(chars))
+
+    def _proposal(self, due, words):
+        message = re.sub(r'\s+', ' ', words).strip(' ,.!?')
+        # "... nha trời nóng quá", "... lâu rồi chưa gọi" is talk after the request, not the task.
+        message = re.sub(r'(?<=\S)\s+(?:(?:nhé|nha|nhá|nghen)(?=\s+(?!sĩ|khoa|trang|đam)\S)|'
+                         r'(?:lâu rồi|kẻo|chứ không|trời (?:nóng|lạnh|mưa|nắng))\b).*$', '', message, flags=re.I)
+        message = re.sub(r'(?:\s+(?:lúc|vào|nhé|nha))+$', '', message, flags=re.I)
+        message = re.sub(r'^(?:(?:là|để|rằng|lúc|vào)\s+)+', '', message, flags=re.I) or 'Nhắc nhở'
+        return {'remind_at': due.isoformat(), 'message': message,
+                'spoken': f'{self.calendar._spoken_time(due)}, {self.calendar._spoken_day(due)}'}
+
+    async def replace_standalone(self, transcript, context, adapter, request_context):
+        draft = self.pending(context)
+        if not (draft and draft.get('standalone') and draft['state'] == 'WAITING_CONFIRMATION'):
+            return None
+        fields = self.standalone_request(transcript)
+        if not isinstance(fields, dict):
+            return None
+        try:
+            await adapter.reminder_exchange('standalone-reject', {'pending_id': draft['pending_id']},
+                                            context, request_context)
+        except (BackendError, HTTPError, TimeoutError, ValueError, KeyError):
+            request_context.check()
+            return 'Chưa bỏ được đề xuất đang chờ. Bạn hãy nói “Hủy đi” rồi nói lại.'
+        self.disconnect(context)
+        return await self.request('create', None, None, context, adapter, request_context, absolute=fields)
+
     async def from_operation(self, operation, context, adapter, request_context):
         action, target = operation.action, operation.entities.target_query
+        if action in ('create', 'update'):
+            standalone = self.standalone_request(operation.source_text)
+            if isinstance(standalone, str):
+                return standalone
+            if standalone:
+                try:
+                    return await self.request('create', None, None, context, adapter, request_context,
+                                              absolute=standalone)
+                except (BackendError, HTTPError, TimeoutError, ValueError, KeyError, TypeError):
+                    request_context.check()
+                    return 'Chưa thể xử lý nhắc nhở lúc này.'
         if action == 'update':
             action = operation.entities.reminder_action or 'update'
             if action in ('update', 'enable'):
@@ -625,6 +840,14 @@ class ReminderVoiceFlow:
             absolute = self.calendar._command(temporal.raw)
             if re.match(r'\d', absolute):
                 absolute = 'luc ' + absolute
+            if action == 'create' and not target and temporal.date and temporal.time:
+                try:
+                    stamp = datetime.fromisoformat(f"{temporal.date}T{temporal.time}:00").replace(
+                        tzinfo=ZoneInfo(self.calendar.timezone))
+                    absolute = {'remind_at': stamp.isoformat(), 'message': operation.entities.content,
+                                'spoken': self.calendar._spoken_time(stamp)}
+                except (TypeError, ValueError):
+                    return 'Bạn hãy nói rõ ngày và giờ nhắc.'
         try:
             return await self.request(action, target, offset if offset is not None else (10 if action == 'create' else None),
                                       context, adapter, request_context, absolute=absolute)
@@ -641,12 +864,26 @@ class ReminderVoiceFlow:
     async def handle(self, transcript, context, adapter, request_context, *, other_pending, resolve=None):
         text = normalize_confirmation(transcript)
         draft = self.pending(context)
+        if draft and draft.get('standalone') and not other_pending:
+            decision = native_confirmation_for(request_context,'reminder') or classify_confirmation(transcript)
+            if decision == ConfirmationKind.CONFIRM:
+                result = await adapter.reminder_exchange('standalone-confirm', {'pending_id':draft['pending_id']}, context, request_context)
+                self.disconnect(context)
+                if result and result.get('status') not in ('FAILED','UNKNOWN'):
+                    return 'Đã đặt nhắc nhở độc lập.'
+                return 'Chưa xác minh được việc lưu nhắc nhở.'
+            if decision in (ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
+                await adapter.reminder_exchange('standalone-reject', {'pending_id':draft['pending_id']}, context, request_context)
+                self.disconnect(context)
+                return 'Đã hủy đề xuất nhắc nhở.'
         if draft and 'series_rows' in draft and not other_pending:
             decision = native_confirmation_for(request_context,'reminder') or classify_confirmation(transcript)
             if decision in (ConfirmationKind.CONFIRM, ConfirmationKind.REJECT, ConfirmationKind.CANCEL):
                 if draft['state'] == 'RECONCILING':
                     return ('Chưa rõ kết quả nhắc cả chuỗi.')
                 if decision == ConfirmationKind.CONFIRM:
+                    if draft['state'] != 'WAITING_CONFIRMATION':
+                        return 'Mức nhắc mới chưa có đề xuất hợp lệ. Chưa lưu nhắc nhở.'
                     return await self._confirm_series(draft, context, adapter, request_context)
                 return await self._reject(draft, context, adapter, request_context)
         if draft and 'plan_reminder_queue' in draft and not other_pending:
@@ -704,6 +941,8 @@ class ReminderVoiceFlow:
                 r'(?: nhe| nha| a)?', text)
             if (correction and offset is not None and draft and not draft.get('change_action')
                     and draft['state']=='WAITING_CONFIRMATION' and not other_pending and not conditional):
+                if 'series_rows' in draft:
+                    return await self._revise_series(draft,offset,context,adapter,request_context)
                 return await self._prepare(draft['row'], offset, context, adapter,
                                            request_context, replacing=draft)
             if mutation and not conditional and not (draft and mutation[1] == 'huy' and not mutation[2]):
@@ -748,7 +987,9 @@ class ReminderVoiceFlow:
             offset_reply = relative if relative and relative[1] else None
             if draft and draft.get('change_action') and other_pending and relative and 'nhac' not in text:
                 return 'Bạn muốn đổi giờ nhắc hay bổ sung cho bản nháp khác?'
-            if draft and draft['state'] in ('WAITING_CONFIRMATION','COLLECTING_INFO') and not conditional and not other_pending:
+            if (draft and 'series_rows' not in draft
+                    and draft['state'] in ('WAITING_CONFIRMATION','COLLECTING_INFO')
+                    and not conditional and not other_pending):
                 if relative:
                     minutes = int(relative[2]) * (60 if relative[3] == 'gio' else 1)
                     if draft.get('change_action'):
@@ -800,6 +1041,8 @@ class ReminderVoiceFlow:
                             return 'Bạn hãy nói rõ giờ nhắc.'
                     return await self._prepare(row, selected_offset, context, adapter, request_context, replacing=draft)
                 if offset_reply:
+                    if 'series_rows' in draft:
+                        return await self._revise_series(draft,offset,context,adapter,request_context)
                     if draft.get('change_action'):
                         if draft['change_action'] != 'update': return 'Bạn muốn đổi giờ nhắc hay tiếp tục yêu cầu đang chờ?'
                         return await self._prepare_change(draft['row'],'update',offset,None,context,adapter,request_context,replacing=draft)
@@ -820,12 +1063,17 @@ class ReminderVoiceFlow:
                         return 'Bạn muốn nhắc trước bao nhiêu phút, giữ mức 10 phút hay bỏ nhắc?'
                     return 'Bạn hãy nêu rõ lịch, khoảng nhắc hoặc quyết định của mình.'
                 if draft and draft['state'] == 'WAITING_CONFIRMATION' and not other_pending and not conditional:
+                    if (turn.kind in ('confirm', 'confirm_conflict', 'cancel', 'reject')
+                            and not user_supports_native_decision(turn.kind, transcript)):
+                        return 'Yêu cầu nhắc vẫn đang chờ. Bạn muốn xác nhận, sửa hay hủy?'
                     if turn.kind == 'confirm':
                         return await self._confirm(draft, context, adapter, request_context)
                     if turn.kind in ('cancel', 'reject'):
                         return await self._reject(draft,context,adapter,request_context)
                     if turn.kind in ('correct', 'supplement'):
                         if offset is not None and turn.entities.reminder_offset_minutes == offset:
+                            if 'series_rows' in draft:
+                                return await self._revise_series(draft,offset,context,adapter,request_context)
                             if draft.get('change_action'):
                                 if draft['change_action'] != 'update': return 'Bạn muốn đổi giờ nhắc hay tiếp tục yêu cầu đang chờ?'
                                 return await self._prepare_change(draft['row'],'update',offset,None,context,adapter,request_context,replacing=draft)
@@ -931,8 +1179,17 @@ class ReminderNotifyConsumer:
         if not response or not response.get('item') or not self.available():
             return
         row, grant = response['item'], response['grant']
-        start = datetime.fromisoformat(row['starts_at'].replace('Z', '+00:00'))
-        seconds_until = (start - datetime.now(timezone.utc)).total_seconds()
+        notice = row.get('kind')=='task_result'
+        expiry = datetime.fromisoformat(row['expires_at'].replace('Z','+00:00')) if notice and row.get('expires_at') else None
+        if expiry and expiry<=datetime.now(timezone.utc):return
+        if notice:
+            if row.get('starts_at') is not None or not isinstance(row.get('message'),str) or not row['message'].strip():
+                return
+            start = None
+        else:
+            if not isinstance(row.get('starts_at'),str):return
+            start = datetime.fromisoformat(row['starts_at'].replace('Z', '+00:00'))
+        seconds_until = (start - datetime.now(timezone.utc)).total_seconds() if start else 0
         if seconds_until < -900:
             return
         minutes = math.ceil(seconds_until / 60)
@@ -964,14 +1221,18 @@ class ReminderNotifyConsumer:
         if not ready or not ready.get('item') or not self.available():
             return
         current = ready['item']
-        if current['starts_at'] != row['starts_at'] or current['title'] != row['title']:
+        if (current['starts_at'] != row['starts_at'] or current['title'] != row['title']
+                or current.get('kind')!=row.get('kind') or current.get('message')!=row.get('message')
+                or current.get('expires_at')!=row.get('expires_at')):
             return
-        if not self.available() or (start - datetime.now(timezone.utc)).total_seconds() < -900:
+        if (not self.available() or (start and (start - datetime.now(timezone.utc)).total_seconds() < -900)
+                or (expiry and expiry<=datetime.now(timezone.utc))):
             return
         result = asyncio.get_running_loop().create_future()
         self.current = row['delivery_id'], key, result
         _NOTIFY_AUDIO[key] = (audio, time.monotonic() + 25,
-                              lambda: self.available() and (start - datetime.now(timezone.utc)).total_seconds() >= -900)
+                              lambda: self.available() and (not expiry or expiry>datetime.now(timezone.utc))
+                                and (start is None or (start - datetime.now(timezone.utc)).total_seconds() >= -900))
         try:
             await self.output.json({'type': 'notify', 'session_id': self.context.correlation_id,
                                     'delivery_id': row['delivery_id'], 'attempt': key,

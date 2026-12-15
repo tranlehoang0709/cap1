@@ -9,6 +9,8 @@ from unittest.mock import patch
 import httpx
 import pytest
 
+pytestmark = pytest.mark.usefixtures('restore_process_environment')
+
 
 @pytest.fixture
 def wiring(monkeypatch,tmp_path):
@@ -103,7 +105,9 @@ def test_provider_instrumentation_preserves_keyword_options_and_closes(wiring,mo
         try:yield ProviderDone(True,'completed')
         finally:closed.append(True)
     monkeypatch.setattr(LlamaServerAdapter,'stream',original)
-    monkeypatch.setattr(wiring,'configure_capture',lambda:tmp_path)
+    # Real capture arming (it writes the pointer create_app relies on), kept inside tmp_path.
+    arm=wiring.configure_capture
+    monkeypatch.setattr(wiring,'configure_capture',lambda:arm(tmp_path/'private'))
     # Register restoration for process-local wiring changed by create_app.
     for obj,name in [(httpx.AsyncClient,'send'),(live,'BackendScheduleAdapter'),
             (registry,'native_tool_definitions'),(registry,'native_tool_analysis'),

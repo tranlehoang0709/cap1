@@ -95,11 +95,13 @@ bool SsidManager::AddSsid(const std::string& ssid, const std::string& password) 
     ESP_LOGE(TAG, "Refusing to persist Wi-Fi credentials until encrypted NVS is provisioned");
     return false;
 #endif
-    for (auto& item : ssid_list_) {
-        ESP_LOGI(TAG, "compare [%s:%d] [%s:%d]", item.ssid.c_str(), item.ssid.size(), ssid.c_str(), ssid.size());
-        if (item.ssid == ssid) {
+    for (auto it = ssid_list_.begin(); it != ssid_list_.end(); ++it) {
+        ESP_LOGI(TAG, "compare [%s:%d] [%s:%d]", it->ssid.c_str(), it->ssid.size(), ssid.c_str(), ssid.size());
+        if (it->ssid == ssid) {
             ESP_LOGW(TAG, "SSID %s already exists, overwrite it", ssid.c_str());
-            item.password = password;
+            it->password = password;
+            // The network entered last is the preferred one.
+            std::rotate(ssid_list_.begin(), it, it + 1);
             SaveToNvs();
             return true;
         }

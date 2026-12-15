@@ -67,9 +67,10 @@ public:
     virtual void SendAbortSpeaking(AbortReason reason, const std::string& turn_id = "");
     virtual void SendMcpMessage(const std::string& message);
     virtual bool HasHalfDuplexPlayback() const { return false; }
+    bool HasPlaybackProgress() const { return playback_progress_; }
     virtual bool SendDeviceHeartbeat() { return false; }
     bool SendPlaybackEvent(const char* state, const std::string& turn, const std::string& playback,
-                           uint32_t chunks);
+                           uint32_t chunks, uint32_t played = UINT32_MAX);
     bool SendNotifyAck(const std::string& message) { return SendText(message); }
 
 protected:
@@ -84,6 +85,7 @@ protected:
     int server_sample_rate_ = 24000;
     int server_frame_duration_ = 60;
     bool error_occurred_ = false;
+    bool playback_progress_ = false;
     std::string session_id_;
     std::chrono::time_point<std::chrono::steady_clock> last_incoming_time_;
 

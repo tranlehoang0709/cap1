@@ -1,11 +1,15 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Plus, Send, ShieldCheck, Sparkles } from 'lucide-react';
-import { api } from '@/lib/client';
+import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import chatStyles from './ChatMarkdown.module.css';
+import { api, request } from '@/lib/client';
 import { chatReply, object, rows, type Row } from '@/lib/contracts';
 import { memoryAwareChatContent } from '@/lib/personal-assistant';
+import { conversationAccess, chatErrorMessage } from '@/lib/chat-policy';
 import { date, display } from '@/lib/utils';
 import { Spinner } from '../motion/VisibleMotion';
 import { RobotViewer } from '../robot-viewer';
@@ -367,7 +371,17 @@ export function Assistant() {
   );
 }
 
+function AssistantAnswer({content}:{content:string}) {
+  return <div className={chatStyles.answer}>
+    <Markdown remarkPlugins={[remarkGfm]} skipHtml components={{
+      img: ({alt}) => <span>{alt}</span>,
+      a: ({href,children}) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
+    }}>{content}</Markdown>
+  </div>;
+}
+
 export function Chat() {
+  const [preview,setPreview]=useState('');
   const ready = useResource('chatReadiness');
   const historyState = useResource('conversations', { page: '1', limit: '20' });
   const [messages, setMessages] = useState<
@@ -385,6 +399,42 @@ export function Chat() {
   const [notice, setNotice] = useState('');
   const [conversation, setConversation] = useState('');
   const [conversationStatus, setConversationStatus] = useState<'active' | 'ended' | ''>('');
+  const [readOnlyReason,setReadOnlyReason]=useState('');
+  const restored=useRef(false);
+  const messagesRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = messagesRef.current;
+    if (!list || !(messages.length || busy)) return;
+    const frame = requestAnimationFrame(() => {
+      if (list.isConnected) window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [messages, preview, busy, includeMemories, error, notice]);
+  const requestRef=useRef<{content:string;conversation:string;id:string}|null>(null);
+  useEffect(()=>{
+    if(restored.current)return;
+    restored.current=true;
+    const id=new URLSearchParams(window.location.search).get('conversation');
+    if(id&&/^[1-9]\d*$/.test(id))void selectConversation(id);
+  },[]);
+  function rememberConversation(id:string){
+    if(!id)requestRef.current=null;
+    const url=new URL(window.location.href);
+    if(id)url.searchParams.set('conversation',id);else url.searchParams.delete('conversation');
+    window.history.replaceState(null,'',url);
+  }
+  function newWebChat(){
+    setMessages([]);
+    setConversation('');
+    setConversationStatus('');
+    setReadOnlyReason('');
+    rememberConversation('');
+    setText('');
+    setError('');
+    setNotice('');
+    if(ready.error)ready.reload();
+    requestAnimationFrame(()=>document.getElementById('chat-content')?.focus());
+  }
 
   let savedConversations: Row[] = [];
   try {
@@ -393,17 +443,22 @@ export function Chat() {
 
   async function selectConversation(id: string) {
     if (!id || busy) return;
+    requestRef.current=null;
     setBusy(true);
     setError('');
     setNotice('');
     try {
       const detail = object(await api('conversation', { params: { id } }));
-      const loaded = rows(detail.messages).map((m) => ({
+      const access=conversationAccess(detail);
+      const loaded = rows(detail.messages).filter(m=>m.role==='user'||m.role==='assistant').map((m) => ({
         role: (String(m.role) === 'assistant' ? 'assistant' : 'user') as 'user' | 'assistant',
         content: String(m.content ?? ''),
       }));
       setConversation(String(detail.id ?? id));
       setConversationStatus(String(detail.status) === 'ended' ? 'ended' : 'active');
+      setReadOnlyReason(access.reason);
+      setText('');
+      rememberConversation(String(detail.id??id));
       setMessages(loaded);
     } catch (err) {
       setError((err as Error).message);
@@ -413,7 +468,7 @@ export function Chat() {
   }
 
   async function closeActiveConversation() {
-    if (!conversation || busy) return;
+    if (!conversation || busy || readOnlyReason) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -430,7 +485,7 @@ export function Chat() {
   }
 
   async function resumeSelectedConversation() {
-    if (!conversation || busy) return;
+    if (!conversation || busy || readOnlyReason) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -448,7 +503,7 @@ export function Chat() {
 
   async function send(e?: React.FormEvent) {
     e?.preventDefault();
-    if (busy || ready.loading || ready.error || !textValue.trim() || conversationStatus === 'ended') return;
+    if (busy || ready.loading || ready.error || readOnlyReason || !textValue.trim() || conversationStatus === 'ended') return;
     const content = textValue.trim();
     setBusy(true);
     setError('');
@@ -462,17 +517,24 @@ export function Chat() {
     });
     setText('');
     try {
+      setPreview('');
       const messageContent = await memoryAwareChatContent(
         content, includeMemories, memorySearch,
         (query) => api('personalMemories', { query }),
       );
-      const payload: Record<string, string> = { content: messageContent };
+      if(!requestRef.current || requestRef.current.content!==messageContent || requestRef.current.conversation!==conversation)
+        requestRef.current={content:messageContent,conversation,id:crypto.randomUUID()};
+      const payload: Record<string, string> = { content: messageContent,request_id:requestRef.current.id };
       if (conversation) payload.conversation_id = conversation;
-      const r = chatReply.parse(await api('chat', { body: payload }));
+      const r = chatReply.parse(await request('/api/backend', { operation:'chat', body:payload }, chunk=>setPreview(prev=>prev+chunk)));
+      requestRef.current=null;
+      setPreview('');
       setMessages((prev) => [...prev, { role: 'assistant', content: r.content }]);
       if (r.conversation_id) {
         setConversation(r.conversation_id);
         setConversationStatus('active');
+        setReadOnlyReason('');
+        rememberConversation(r.conversation_id);
         historyState.reload();
       }
     } catch (err) {
@@ -484,14 +546,17 @@ export function Chat() {
         return prev;
       });
       setText((prev) => prev || content);
-      setError((err as Error).message);
+      const code = (err as {code?: string}).code;
+      if (code && ['AI_INTERPRETATION_FAILED','AI_INFERENCE_UNAVAILABLE','AI_SCHEDULE_UNAVAILABLE','AI_REQUEST_REJECTED','CHAT_REQUEST_FAILED'].includes(code))
+        requestRef.current = null;
+      setError(chatErrorMessage(err));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Panel className="chat-panel">
+    <Panel className={`chat-panel ${chatStyles.chat}`}>
       <div className="chat-header">
         <div className="assistant-avatar" aria-hidden="true">
           <Sparkles size={22} />
@@ -500,7 +565,7 @@ export function Chat() {
           <h2>AIVA Assistant</h2>
           <p className="muted">
             {conversation
-              ? `Phiên hội thoại #${conversation} (${conversationStatus === 'ended' ? 'Đã đóng' : 'Đang hoạt động'})`
+              ? `Phiên hội thoại #${conversation} (${readOnlyReason ? 'Chỉ đọc' : conversationStatus === 'ended' ? 'Đã đóng' : 'Đang hoạt động'})`
               : 'Dịch vụ do quản trị viên cấu hình · Phiên mới'}
           </p>
         </div>
@@ -513,51 +578,43 @@ export function Chat() {
               onChange={(e) => {
                 const nextId = e.target.value;
                 if (!nextId) {
-                  setMessages([]);
-                  setConversation('');
-                  setConversationStatus('');
-                  setError('');
-                  setNotice('');
+                  newWebChat();
                 } else {
                   void selectConversation(nextId);
                 }
               }}
             >
               <option value="">+ Phiên trò chuyện mới</option>
+              {conversation&&!savedConversations.some(c=>String(c.id)===conversation)&&
+                <option value={conversation}>#{conversation} · {readOnlyReason?'Chỉ đọc':'Website'}</option>}
               {savedConversations.map((c) => (
                 <option key={String(c.id)} value={String(c.id)}>
-                  #{String(c.id)} · {String(c.title || 'Hội thoại Web')} ({String(c.status)})
+                  #{String(c.id)} · {conversationAccess(c).label} · {String(c.title || 'Hội thoại')} ({conversationAccess(c).webEligible?String(c.status):'Chỉ đọc'})
                 </option>
               ))}
             </select>
           )}
-          {conversation && conversationStatus !== 'ended' && (
+          {conversation && !readOnlyReason && conversationStatus !== 'ended' && (
             <Button variant="outline" disabled={busy} onClick={() => void closeActiveConversation()}>
               Đóng phiên
             </Button>
           )}
-          {conversation && conversationStatus === 'ended' && (
+          {conversation && !readOnlyReason && conversationStatus === 'ended' && (
             <Button variant="outline" disabled={busy} onClick={() => void resumeSelectedConversation()}>
               Tiếp tục phiên
             </Button>
           )}
           <Button
-            variant="ghost"
+            variant="default"
             disabled={busy}
-            onClick={() => {
-              setMessages([]);
-              setConversation('');
-              setConversationStatus('');
-              setError('');
-              setNotice('');
-            }}
+            onClick={newWebChat}
           >
             Cuộc trò chuyện mới
           </Button>
         </div>
       </div>
-      <div className="chat-messages" aria-live="polite">
-        {!messages.length ? (
+      <div ref={messagesRef} className="chat-messages" aria-live="polite">
+        {!messages.length && readOnlyReason ? <p>Phiên này chưa có tin nhắn đã lưu.</p> : !messages.length ? (
           <div className="chat-empty">
             <span className="chat-star">
               <Sparkles size={35} />
@@ -582,11 +639,12 @@ export function Chat() {
           messages.map((m, i) => (
             <div key={i} className={'chat-bubble ' + m.role}>
               <span>{m.role === 'user' ? 'Bạn' : 'AIVA'}</span>
-              <p>{m.content}</p>
+              {m.role==='assistant'?<AssistantAnswer content={m.content}/>:<p>{m.content}</p>}
             </div>
           ))
         )}
-        {busy && (
+        {busy && preview && <div className="chat-bubble assistant"><span>AIVA</span><p>{preview}</p></div>}
+        {busy && !preview && (
           <div className="chat-wait" role="status">
             <Spinner />
             AIVA đang xử lý…
@@ -594,27 +652,26 @@ export function Chat() {
         )}
       </div>
       <div className="chat-composer">
+        {readOnlyReason ? <>
+          <p role="status">{readOnlyReason}</p>
+          <Button disabled={busy} onClick={newWebChat}>Bắt đầu chat trên Website</Button>
+        </> : <>
         <ResourceState state={ready}>
-          <p className="fine">
-            Provider hệ thống đã được cấu hình. Backend tiếp tục kiểm tra quyền, model,
-            quota và khả năng thực thi khi gửi.
-          </p>
+          <span className="sr-only">Provider hệ thống đã được cấu hình.</span>
         </ResourceState>
         <Notice error={error} success={notice} />
+        {ready.error&&<Button variant="outline" onClick={()=>ready.reload()}>Kiểm tra lại kết nối</Button>}
         {error && (
           <p className="fine">
             Tin nhắn của bạn vẫn được giữ trên màn hình. Không tự động gửi lại; nếu mất
             kết nối, hãy kiểm tra lịch sử trước khi thử lại.
           </p>
         )}
-        {conversation && (
-          <p className="fine">
-            Backend xác nhận hội thoại #{conversation} ({conversationStatus === 'ended' ? 'Đã đóng — bấm Tiếp tục phiên để gửi thêm tin nhắn' : 'Đang duy trì ngữ cảnh nhiều lượt'}).{' '}
-            <Link href="/user/conversations">Xem lịch sử đã lưu</Link>
-          </p>
-        )}
-        <label><input type="checkbox" checked={includeMemories} disabled={busy} onChange={(e) => setIncludeMemories(e.target.checked)} />Đính kèm ghi nhớ cá nhân đã lưu vào tin nhắn gửi AI</label>
-        {includeMemories && <label>Từ khóa ghi nhớ (để trống để dùng tất cả)
+        <div className={chatStyles.toolbar}>
+          <label><input type="checkbox" checked={includeMemories} disabled={busy} onChange={(e) => setIncludeMemories(e.target.checked)} />Đính kèm ghi nhớ cá nhân</label>
+          {conversation && <Link href="/user/conversations">Xem lịch sử</Link>}
+        </div>
+        {includeMemories && <label className={chatStyles.search}>Từ khóa ghi nhớ (để trống để dùng tất cả)
           <input maxLength={200} value={memorySearch} disabled={busy} onChange={(e) => setMemorySearch(e.target.value)} />
         </label>}
         <form onSubmit={send}>
@@ -626,7 +683,7 @@ export function Chat() {
             placeholder={
               conversationStatus === 'ended'
                 ? 'Phiên hội thoại này đã đóng. Bấm "Tiếp tục phiên" ở trên để gửi thêm tin nhắn.'
-                : 'Hỏi AIVA điều gì đó… (Nhấn Enter để gửi, Shift+Enter để xuống dòng)'
+                : 'Hỏi AIVA điều gì đó…'
             }
             value={textValue}
             onChange={(e) => setText(e.target.value)}
@@ -646,20 +703,18 @@ export function Chat() {
             maxLength={16000}
             required
             rows={2}
-            disabled={busy || ready.loading || !!ready.error || conversationStatus === 'ended'}
+            disabled={busy || ready.loading || !!ready.error || !!readOnlyReason || conversationStatus === 'ended'}
           />
           <Button
-            disabled={busy || ready.loading || !!ready.error || conversationStatus === 'ended' || !textValue.trim()}
+            disabled={busy || ready.loading || !!ready.error || !!readOnlyReason || conversationStatus === 'ended' || !textValue.trim()}
             type="submit"
             aria-label="Gửi tin nhắn"
           >
             <Send size={18} />
           </Button>
         </form>
-        <p className="fine">
-          Ngữ cảnh hội thoại nhiều lượt được đồng bộ trực tiếp với MySQL theo mã phiên
-          (#conversation_id) của tài khoản hiện tại.
-        </p>
+        <p className={chatStyles.shortcuts}>Enter để gửi · Shift + Enter để xuống dòng</p>
+        </>}
       </div>
     </Panel>
   );
@@ -675,6 +730,10 @@ export function Conversations() {
   const acts = useActions(() => {
     state.reload();
   });
+  let historyData=state.data;
+  try{historyData={...object(state.data),items:rows(state.data).map(r=>({...r,
+    display_source:conversationAccess(r).label,
+    display_access:conversationAccess(r).webEligible?String(r.status):'Chỉ đọc'}))};}catch{}
   return (
     <>
       <Notice success={acts.notice} />
@@ -684,8 +743,8 @@ export function Conversations() {
       >
         <ResourceState state={state}>
           <DataTable
-            data={state.data}
-            columns={cols('id', 'title', 'channel', 'status', 'started_at')}
+            data={historyData}
+            columns={[...cols('id','title'),{key:'display_source',label:'Nguồn / kênh'},{key:'display_access',label:'Quyền tiếp tục tại Website'},...cols('started_at')]}
             actions={(r) => (
               <div className="row-actions">
                 <Button variant="ghost" onClick={() => setSelected(String(r.id))}>
@@ -704,7 +763,7 @@ export function Conversations() {
                 >
                   Đổi tên
                 </Button>
-                {String(r.status) === 'ended' ? (
+                {conversationAccess(r).webEligible && (String(r.status) === 'ended' ? (
                   <Button
                     variant="outline"
                     onClick={() =>
@@ -732,7 +791,7 @@ export function Conversations() {
                   >
                     Đóng phiên
                   </Button>
-                )}
+                ))}
                 <Button
                   variant="outline"
                   onClick={() =>
@@ -771,11 +830,12 @@ export function ConversationDetail({
   const state = useResource('conversation', {}, { id: conversationId });
   let messages: Row[] = [];
   try {
-    messages = rows(object(state.data).messages);
+    messages = rows(object(state.data).messages).filter(m=>m.role==='user'||m.role==='assistant');
   } catch {}
   return (
     <Panel title={'Hội thoại #' + conversationId}>
       <ResourceState state={state}>
+        {!!state.data&&<p className="fine">{conversationAccess(state.data).label}. {conversationAccess(state.data).reason}</p>}
         {messages.length ? (
           messages.map((m, i) => (
             <div className={'chat-bubble ' + String(m.role)} key={i}>

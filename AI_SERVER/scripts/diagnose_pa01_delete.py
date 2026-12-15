@@ -192,7 +192,7 @@ async def inspect_workflow(scenario):
             scope='single', object_type='event', object_type_text={'text': 'lịch'},
             target_name={'text': FIXTURE_TITLE}, date={'text': 'ngày mai'}))
     reply = await handle_local_voice_transcript(SimpleNamespace(key=KEY), FIXTURE_TEXT,
-                                              None, fake, workflow, KEY.session_id)
+                                              AudioContext(deadline=time.monotonic() + 30), fake, workflow, KEY.session_id)
     draft = next(iter(workflow._drafts.values()), {})
     return {'source': 'fake_backend', 'scenario': scenario, 'test_input': FIXTURE_TEXT,
             'candidate_count': len(candidates), 'calls': fake.calls,
@@ -203,7 +203,7 @@ async def inspect_clarification():
     fake = FakeSchedule([])
     workflow = CalendarVoiceWorkflow(delete_understanding=FakeDeleteUnderstanding())
     reply = await handle_local_voice_transcript(SimpleNamespace(key=KEY), CLARIFICATION_TEXT,
-                                              None, fake, workflow, KEY.session_id)
+                                              AudioContext(deadline=time.monotonic() + 30), fake, workflow, KEY.session_id)
     if not isinstance(reply, str) or fake.calls:
         raise AssertionError('unexpected_clarification_boundary')
     return {'source': 'fake_inference', 'test_input': CLARIFICATION_TEXT,

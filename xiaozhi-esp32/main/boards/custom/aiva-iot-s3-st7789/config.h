@@ -20,8 +20,9 @@
 #define AUDIO_I2S_SPK_GPIO_LRCK GPIO_NUM_16
 
 // ========== BUTTONS ==========
-// Chua xac minh duong mach nut BOOT
-#define BOOT_BUTTON_GPIO        GPIO_NUM_NC
+// Verified on the user's ESP32-S3: BOOT pressed=0, released=1 (ROM input read).
+// P0 is RESET/EN, not this button. Preserve the ROM boot strap at power-on.
+#define BOOT_BUTTON_GPIO        GPIO_NUM_0
 #define TOUCH_BUTTON_GPIO       GPIO_NUM_NC
 #define VOLUME_UP_BUTTON_GPIO   GPIO_NUM_NC
 #define VOLUME_DOWN_BUTTON_GPIO GPIO_NUM_NC

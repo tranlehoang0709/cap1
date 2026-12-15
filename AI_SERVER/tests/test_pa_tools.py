@@ -86,6 +86,8 @@ def test_registry_all_features_and_schemas_are_explicit_and_unavailable():
         'event.create', 'event.query', 'event.update', 'event.delete', 'event.check_conflict',
         'memory.create', 'memory.query', 'schedule.query',
         'task.unfinished_query', 'report.generate', 'deadline.query',
+        'memory.update', 'memory.delete', 'reminder.update', 'reminder.cancel', 'reminder.delete',
+        'task.create', 'task.query', 'task.update', 'deadline.configure',
     }
     assert {code for tool in TOOLS.values() for code in tool.pa_codes} | set(CAPABILITIES) == expected
     for tool in TOOLS.values():
@@ -152,7 +154,7 @@ def test_unimplemented_tools_never_dispatch_or_report_success(monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError('No network or SQL in the unimplemented boundary')
     call = plan_tools(
-        analysis(operation('PA-10', 'query', entities={})),
+        analysis(operation('PA-02', 'query', entities={})),
         context(),
     ).calls[0]
     async def run():
