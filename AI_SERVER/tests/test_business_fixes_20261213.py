@@ -405,8 +405,8 @@ def test_forgetting_a_liking_is_read_as_a_removal(text):
 
 
 @pytest.mark.parametrize('text,hidden', [
-    ('Bị nhắc hoài cũng phiền mà không ai nhắc lại nhớ.', 3),
-    ('Người ta nói uống nước nhiều thì tốt.', 3),
+    ('Bị nhắc hoài cũng phiền mà không ai nhắc lại nhớ.', 4),
+    ('Người ta nói uống nước nhiều thì tốt.', 4),
     ('Đổi nơi ở của mình thành Đà Nẵng.', 1),
     ('Cập nhật giúp mình số điện thoại.', 1),
     ('Bạn biết tên mình là gì không.', 0),
@@ -442,3 +442,633 @@ def test_plain_talk_is_offered_no_business_tool():
     from app.personal_assistant.tool_registry import _NATIVE
     assert hidden_small_talk_tools('Mình vừa xem một bộ phim hài.') == frozenset(_NATIVE)
     assert not hidden_small_talk_tools('Mai mình đi khám răng lúc 9 giờ.')
+
+
+def _plan_analysis(text, args, *, pending=None):
+    import json
+    from dataclasses import replace
+    from app.core.llm_config import LLMSettings
+    from app.models.llm import ConversationKey, LLMRequest, NativeToolCall
+    from app.personal_assistant.tool_registry import native_tool_analysis, native_tool_definitions
+    allowed = {'schedule.query', 'plan.query', 'plan.create', 'plan.update', 'plan.cancel', 'planning.commit'}
+    request = LLMRequest(ConversationKey('9', 'fixture', '6'), 'turn', text, 'System', (), LLMSettings())
+    request = replace(request, tools=native_tool_definitions(allowed, proposals=True, controls=True),
+                      tool_choice='required')
+    return native_tool_analysis(NativeToolCall('c', 'plan_create_proposal', json.dumps(args, ensure_ascii=False)),
+                                request, allowed, proposals=True, controls=True)
+
+
+_SWIM = 'Lập kế hoạch học bơi từ ngày 1 tháng 4 đến ngày 14 tháng 4 năm 2027, 6 buổi, mỗi buổi 45 phút.'
+
+
+@pytest.mark.parametrize('args', [
+    {'goal': 'học bơi', 'session_count': 6, 'duration_minutes': 45},
+    {'goal': 'học bơi', 'session_count': 6, 'duration_minutes': 45,
+     'period_text': 'từ ngày 1 tháng 4 đến ngày 14 tháng 4 năm 2027'},
+])
+def test_a_plan_range_with_the_year_said_once_is_accepted_without_model_dates(args):
+    entities = _plan_analysis(_SWIM, args).operations[0].entities
+    assert (entities.start.date, entities.end.date) == ('2027-04-01', '2027-04-14')
+
+
+def test_a_plan_range_without_any_year_still_asks_for_it():
+    text = 'Lập kế hoạch học bơi từ ngày 1 tháng 4 đến ngày 14 tháng 4, 6 buổi, mỗi buổi 45 phút.'
+    with pytest.raises(ValueError, match='năm nào'):
+        _plan_analysis(text, {'goal': 'học bơi', 'session_count': 6, 'duration_minutes': 45})
+
+
+@pytest.mark.parametrize('text,key,quote', [
+    ('Lập kế hoạch học bơi 6 buổi, mình thức dậy lúc 6 giờ sáng và học buổi tối.', 'wake_evidence',
+     'thức dậy lúc 6 giờ'),
+    ('Lập kế hoạch học bơi 6 buổi, mình đi ngủ lúc 11 giờ đêm.', 'sleep_evidence', 'đi ngủ lúc 11 giờ'),
+])
+def test_a_wake_or_sleep_time_the_user_said_is_kept_when_the_model_omits_it(text, key, quote):
+    operation = _plan_analysis(text, {'goal': 'học bơi', 'session_count': 6}).operations[0]
+    assert operation.planning[key].startswith(quote)
+
+
+def test_a_plan_answer_with_the_wake_time_inside_a_sentence_fills_the_draft():
+    import json
+    from app.core.llm_config import LLMSettings
+    from app.models.llm import ConversationKey, LLMRequest, NativeToolCall
+    from app.personal_assistant.tool_registry import native_pending_turn, native_tool_definitions
+    snap = {'domain': 'planning', 'state': 'PLANNING_DRAFT', 'fields': {}, 'missing': ('wake_time',)}
+    text = 'Mình thức dậy lúc 6 giờ sáng và học buổi tối'
+    request = LLMRequest(ConversationKey('9', 'fixture', '6'), 'turn', text, 'System', (), LLMSettings(),
+        tools=native_tool_definitions({'plan.create'}, proposals=True, controls=True, pending=snap),
+        tool_choice='required')
+    call = NativeToolCall('c', 'pending_response', json.dumps({'kind': 'supplement', 'evidence': text}))
+    turn = native_pending_turn(call, request, snap)
+    patch = getattr(turn, '_planning_patch', None) or {}
+    nested = (patch.get('planning') or {}) if patch else {}
+    found = nested.get('wake_evidence') or (
+        turn.operations and (turn.operations[0].planning or {}).get('wake_evidence'))
+    assert found and 'thức dậy lúc 6 giờ' in found
+
+
+def test_a_wake_time_in_the_same_sentence_is_not_the_start_of_the_range():
+    text = _SWIM[:-1] + ', mình thức dậy lúc 6 giờ sáng.'
+    entities = _plan_analysis(text, {'goal': 'học bơi', 'session_count': 6, 'duration_minutes': 45}).operations[0].entities
+    assert (entities.start.date, entities.end.date) == ('2027-04-01', '2027-04-14')
+
+
+def test_a_deadline_repeating_the_range_end_is_dropped_when_the_year_is_said_once():
+    entities = _plan_analysis(_SWIM, {'goal': 'học bơi', 'session_count': 6, 'duration_minutes': 45,
+        'deadline': {'raw': 'ngày 14 tháng 4 năm 2027'}}).operations[0].entities
+    assert entities.end.date == '2027-04-14' and entities.deadline is None
+
+
+def test_an_invented_weekly_rate_is_still_refused():
+    with pytest.raises(ValueError, match='weekly frequency'):
+        _plan_analysis(_SWIM, {'goal': 'học bơi', 'session_count': 6, 'sessions_per_week': 3})
+
+
+@pytest.mark.parametrize('text', [
+    'Hồi nhỏ mẹ hay nhắc mình ăn cơm lắm.',
+    'Điện thoại cũ của mình cứ báo thức lúc nửa đêm.',
+    'Mình đổi phòng trọ lần thứ ba trong năm rồi.',
+    'Ninh có trí nhớ kém lắm học gì cũng quên.',
+])
+def test_a_statement_is_not_offered_the_memory_reader(text):
+    from app.services.live_local import hidden_memory_tools
+    assert 'memory_query' in hidden_memory_tools(text)
+
+
+@pytest.mark.parametrize('text', [
+    'Mình thích ăn gì?',
+    'Bạn nhớ tên mình không.',
+    'Đọc lại những gì bạn đã ghi nhớ về mình.',
+    'Cho mình biết thói quen của mình.',
+    'Sinh nhật mình là khi nào',
+    'Hãy nhớ mình thích ăn phở bò.',
+])
+def test_asking_about_what_was_kept_still_gets_the_memory_reader(text):
+    from app.services.live_local import hidden_memory_tools
+    assert 'memory_query' not in hidden_memory_tools(text)
+
+
+@pytest.mark.parametrize('text', ['Được đó.', 'Được thôi.', 'Đồng ý đó nha.', 'Ok đó.'])
+def test_a_relaxed_yes_is_consent(text):
+    assert classify_confirmation(text) == ConfirmationKind.CONFIRM
+
+
+@pytest.mark.parametrize('text', ['Không được đó.', 'Chưa được đó.', 'Được đó nhưng đổi giờ.', 'Không đồng ý đó.'])
+def test_a_relaxed_no_or_a_condition_is_not_consent(text):
+    assert classify_confirmation(text) != ConfirmationKind.CONFIRM
+
+
+@pytest.mark.parametrize('text,day', [
+    ('Tạo lịch đá cầu từ 7 giờ đến 8 giờ tối nay.', '2026-12-13'),
+    ('Tạo lịch đá cầu từ 7 giờ đến 8 giờ tối mai.', '2026-12-14'),
+    ('Tạo lịch đá cầu tối nay từ 7 giờ đến 8 giờ.', '2026-12-13'),
+])
+def test_the_part_of_day_after_the_clock_names_the_day(text, day):
+    calendar = CalendarVoiceWorkflow()
+    calendar._clock = lambda: datetime(2026, 12, 13, 17, 30, tzinfo=ZONE)
+    parsed = calendar._parse(text, partial=True, operation='create')
+    assert (parsed['title'], parsed['date'], parsed['starts_at'][11:16], parsed['ends_at'][11:16]) == (
+        'đá cầu', day, '19:00', '20:00')
+
+
+@pytest.mark.parametrize('heard,written', [
+    ('30 phút nữa nhấp mình uống thuốc.', '30 phút nữa nhắc mình uống thuốc.'),
+    ('Sáng mai 9 giờ nhớ nhất mình gọi cho mẹ nha.', 'Sáng mai 9 giờ nhắc mình gọi cho mẹ nha.'),
+    ('30 phút nữ nhắc mình đi tắm.', '30 phút nữa nhắc mình đi tắm.'),
+    ('Mình nhớ nhất là món phở của mẹ.', 'Mình nhớ nhất là món phở của mẹ.'),
+])
+def test_a_reminder_verb_misheard_by_the_speech_model_is_written_back(heard, written):
+    from app.clients.local.stt import restore_session_word
+    assert restore_session_word(heard) == written
+
+
+def test_going_to_bed_in_a_story_is_not_a_fact_to_keep_but_a_habit_still_is():
+    from app.services.live_local import hidden_memory_tools
+    assert 'memory_create_proposal' in hidden_memory_tools('Tức quá mình tắt ti vi đi ngủ.')
+    assert 'memory_create_proposal' not in hidden_memory_tools('Mình thường đi ngủ lúc 11 giờ đêm.')
+    assert 'memory_create_proposal' not in hidden_memory_tools('Mình thức dậy lúc 6 giờ sáng.')
+
+
+def test_a_life_plan_joke_is_not_a_planning_request():
+    from app.services.live_local import hidden_small_talk_tools
+    assert hidden_small_talk_tools('Kế hoạch đời mình chắc là ăn rồi ngủ thôi.')
+    assert not hidden_small_talk_tools('Lập kế hoạch học bơi từ ngày 1 tháng 4.')
+
+
+@pytest.mark.parametrize('reply,spoken', [
+    ('Sở thích của bạn: 1. uống nước biếc; 2. ăn hành; 3. uống cà phê sữa.',
+     'Sở thích của bạn: uống nước biếc; ăn hành; uống cà phê sữa.'),
+    ('Hôm nay bạn có lịch 1. ôn thi tiếng Anh, từ 6 giờ đến 6 giờ 30 phút; 2. khám mắt, từ 9 giờ đến 10 giờ.',
+     'Hôm nay bạn có lịch ôn thi tiếng Anh, từ 6 giờ đến 6 giờ 30 phút; khám mắt, từ 9 giờ đến 10 giờ.'),
+    ('Thông tin thói quen đã lưu: 1. ngủ dậy lúc 6h sáng | 2. đi ngủ lúc 12h đêm.',
+     'Thông tin thói quen đã lưu: ngủ dậy lúc 6h sáng | đi ngủ lúc 12h đêm.'),
+    # Picking by number keeps the numbers; so does a plain sentence about a date.
+    ('Tên lịch chưa khớp. Bạn muốn chọn mục nào? 1. đi khám, 20/12 08:00. Ví dụ nói “số 1”.',
+     'Tên lịch chưa khớp. Bạn muốn chọn mục nào? 1. đi khám, 20/12 08:00. Ví dụ nói “số 1”.'),
+    ('Lịch họp vào ngày 5. mai bạn rảnh.', 'Lịch họp vào ngày 5. mai bạn rảnh.'),
+    ('Đã lưu 2. Xong.', 'Đã lưu 2. Xong.'),
+])
+def test_list_numbers_are_not_read_aloud_unless_the_user_must_pick_one(reply, spoken):
+    from app.services.live_local import without_list_numbers
+    assert without_list_numbers(reply) == spoken
+
+
+@pytest.mark.parametrize('text', ['Sở thích của tôi là gì.', 'Thói quen của tôi là gì.', 'Mình thích gì.'])
+def test_a_broad_preference_or_habit_recall_is_a_fixed_read(text):
+    from app.services.voice_memory import is_broad_category_recall
+    assert is_broad_category_recall(text)
+
+
+@pytest.mark.parametrize('text', ['Mình thích ăn phở bò.', 'Sở thích uống nước mía của mình là gì.', 'Hôm nay tôi có lịch gì.'])
+def test_only_a_broad_recall_skips_the_model(text):
+    from app.services.voice_memory import is_broad_category_recall
+    assert not is_broad_category_recall(text)
+
+
+def test_a_plan_date_the_user_never_said_is_still_refused():
+    with pytest.raises(ValueError, match='Ungrounded planning date'):
+        _plan_analysis('Tôi muốn tạo kế hoạch đi cà phê vào mỗi buổi sáng trong tuần.',
+                       {'goal': 'đi cà phê', 'start': ' ', 'end': 'trong tuần này'})
+
+
+# ---- Latest board sessions: chat before a reminder, answer to "which day?", greeting heard wrongly ----
+
+def test_a_reminder_after_chat_with_no_pause_is_still_a_reminder():
+    parsed = _flow().standalone_request('Mình hay quay 30 phút nữa nhắc mình uống nước nhé.')
+    assert parsed['message'] == 'uống nước'
+
+
+def test_the_answer_to_which_day_keeps_the_task_the_user_already_said():
+    flow = _flow()
+    context = TrustedToolContext('7', 'follow', 'test', delegation_token='fixture', device_id='9', dialogue_ready=True)
+    asked = flow.standalone_for_turn(context, 'Nhắc mình lúc 7 giờ gọi cho ba nhé lâu rồi mình chưa gọi.')
+    assert isinstance(asked, str) and 'ngày nào' in asked
+    parsed = flow.standalone_for_turn(context, 'Nhắc vào lúc 7 giờ tối hôm nay.')
+    assert (parsed['remind_at'], parsed['message']) == ('2026-12-13T19:00:00+07:00', 'gọi cho ba')
+    # One answer only: a later time-only sentence has no task to borrow.
+    assert flow.standalone_for_turn(context, 'Nhắc vào lúc 8 giờ tối hôm nay.') is None
+
+
+def test_an_unrelated_sentence_does_not_borrow_an_old_reminder_task():
+    flow = _flow()
+    context = TrustedToolContext('7', 'unrelated', 'test', delegation_token='fixture', device_id='9', dialogue_ready=True)
+    assert isinstance(flow.standalone_for_turn(context, 'Nhắc mình lúc 7 giờ gọi cho ba.'), str)
+    assert flow.standalone_for_turn(context, 'Hôm nay trời đẹp quá nhỉ.') is None
+    assert flow.standalone_for_turn(context, 'Nhắc vào lúc 7 giờ tối hôm nay.') is None
+
+
+@pytest.mark.parametrize('heard,written', [
+    ('Hê lô hai bà sở thích của tôi là gì.', 'sở thích của tôi là gì.'),
+    ('Hê lô ai bạ những sở thích của tôi là gì.', 'những sở thích của tôi là gì.'),
+    ('Hê lô bai ba tôi có những sở thích nào.', 'tôi có những sở thích nào.'),
+    ('Hê lô.', 'Hê lô.'),
+])
+def test_a_greeting_heard_as_hello_aiva_is_dropped(heard, written):
+    from app.clients.local.stt import restore_session_word
+    assert restore_session_word(heard) == written
+
+
+# ---- Business replies said naturally, never with other facts ----
+
+@pytest.mark.parametrize('original,reworded', [
+    ('Bạn có muốn đặt nhắc nhở “uống nước” lúc 17 giờ 18 phút, hôm nay không?',
+     'Mình đặt nhắc “uống nước” lúc 17 giờ 18 phút hôm nay cho bạn nhé?'.replace('“', '').replace('”', '')),
+    ('Đã đặt nhắc nhở độc lập.', 'Xong rồi, mình đã đặt nhắc nhở cho bạn.'),
+    ('Tôi đã ghi nhớ thông tin bạn yêu cầu.', 'Mình nhớ rồi nhé.'),
+    ('Hôm nay bạn có lịch 1. đi khám, từ 10 giờ đến 11 giờ.', 'Hôm nay bạn có lịch đi khám, từ 10 giờ đến 11 giờ.'),
+    ('Kế hoạch bắt đầu ngày nào? Kế hoạch kết thúc ngày nào?',
+     'Bạn định bắt đầu kế hoạch ngày nào? Còn kế hoạch kết thúc ngày nào?'),          # the same two questions
+    ('Lịch kết thúc lúc mấy giờ? Ví dụ nói “đến 8 giờ sáng”.', 'Lịch kết thúc lúc mấy giờ? Ví dụ bạn nói đến 8 giờ sáng.'),
+    ('Chưa tìm thấy thông tin phù hợp đã được ghi nhớ.', 'Mình chưa tìm thấy thông tin phù hợp nào trong trí nhớ.'),
+])
+def test_a_reworded_reply_that_keeps_every_fact_is_accepted(original, reworded):
+    from app.services.llm import reworded_keeps_facts
+    assert reworded_keeps_facts(original, reworded)
+
+
+def test_a_number_the_user_just_said_may_be_repeated_but_no_other():
+    from app.services.llm import reworded_keeps_facts
+    said = 'Ngày 21 tháng 12 mình có lịch gì.'
+    assert reworded_keeps_facts('Ngày bạn hỏi là năm nào?', 'Ngày 21 tháng 12 bạn hỏi là của năm nào?', said)
+    assert not reworded_keeps_facts('Ngày bạn hỏi là năm nào?', 'Ngày 22 tháng 12 bạn hỏi là của năm nào?', said)
+    assert not reworded_keeps_facts('Ngày bạn hỏi là năm nào?', 'Ngày 21 tháng 12 bạn hỏi là của năm nào?')
+
+
+@pytest.mark.parametrize('original,state', [
+    ('Kế hoạch: tập đàn, đang thực hiện, tiến độ 0%.', 'thông tin tra cứu'),
+    ('Chưa tìm thấy thông tin phù hợp đã được ghi nhớ.', 'thông tin tra cứu'),
+    ('Đã đặt nhắc nhở độc lập.', 'ĐÃ hoàn tất'),
+    ('Bạn có muốn lưu lịch đi bơi không?', 'CHƯA được thực hiện'),
+])
+def test_the_model_is_told_whether_a_reply_is_a_question_a_lookup_or_a_receipt(original, state):
+    from app.services.llm import _reword_state
+    assert state in _reword_state(original)
+
+
+@pytest.mark.parametrize('original,reworded', [
+    ('Bạn có muốn đặt nhắc nhở “uống nước” lúc 17 giờ 18 phút, hôm nay không?',
+     'Mình đặt nhắc uống nước lúc 17 giờ 20 phút hôm nay nhé?'),        # another time
+    ('Bạn có muốn đặt nhắc nhở “uống nước” lúc 17 giờ 18 phút, hôm nay không?',
+     'Mình đã đặt nhắc uống nước lúc 17 giờ 18 phút hôm nay.'),          # a question became a receipt
+    ('Đã đặt nhắc nhở độc lập.', 'Đã đặt xong, bạn cần gì nữa không?'),   # a statement became a question
+    ('Bạn muốn đặt nhắc “gọi cho ba” lúc 20 giờ không?', 'Bạn muốn đặt nhắc lúc 20 giờ không?'),  # lost the task
+    ('Hôm nay bạn chưa có lịch.', 'Hôm nay bạn có lịch đi khám.'),       # a negation flipped
+    ('Đã xóa nhắc nhở.', 'Đã xóa nhắc nhở.\nChúc bạn một ngày tốt lành!'),  # more than one line
+    ('Xóa nhắc đi đổ rác, giữ nguyên lịch, đúng không?', 'Tôi đã xóa nhắc đi đổ rác và giữ nguyên lịch, đúng không?'),  # not done yet
+    ('Lịch khám mắt, ngày 29 tháng 12, từ 9 giờ đến 10 giờ. Bạn xác nhận lưu chứ?',
+     'Tôi đã thêm lịch khám mắt ngày 29 tháng 12 từ 9 giờ đến 10 giờ. Bạn xác nhận lưu chứ?'),
+    ('Đã xóa nhắc nhở đi đổ rác.', 'Mình sẽ xóa nhắc nhở đi đổ rác.'),     # a receipt became a plan
+    ('Đã đặt nhắc nhở độc lập.', ''),
+    ('Kế hoạch bắt đầu ngày nào?', 'Kế hoạch bắt đầu ngày nào? Bạn muốn mấy buổi?'),   # a question the workflow did not ask
+    ('Sở thích: uống trà đào.', 'Bạn có muốn mình lưu sở thích uống trà đào không?'),  # a lookup became an offer
+])
+def test_a_reworded_reply_that_changes_a_fact_is_refused(original, reworded):
+    from app.services.llm import reworded_keeps_facts
+    assert not reworded_keeps_facts(original, reworded)
+
+
+def _reword(original, outputs, *, delay=0.0):
+    from app.core.llm_config import LLMSettings
+    from app.models.llm import ConversationKey, LLMRequest, ProviderDelta, ProviderDone
+    from app.services.audio_context import AudioContext
+    from app.services.llm import reword_verified_reply
+    seen = []
+
+    class Adapter:
+        async def stream(self, request, context):
+            seen.append(request)
+            await asyncio.sleep(delay)
+            for part in outputs:
+                yield ProviderDelta(part)
+            yield ProviderDone(True, 'completed')
+    request = LLMRequest(ConversationKey('9', 'fixture', '6'), 'turn', 'Đồng ý.', 'System', (), LLMSettings())
+    result = asyncio.run(reword_verified_reply(Adapter(), request, original, AudioContext(deadline=None), 'Đồng ý.'))
+    return result, seen
+
+
+def test_the_model_voices_the_verified_reply_without_history_or_tools():
+    result, seen = _reword('Đã đặt nhắc nhở độc lập.', ['Xong rồi, ', 'mình đã đặt nhắc nhở cho bạn.'])
+    assert result == 'Xong rồi, mình đã đặt nhắc nhở cho bạn.'
+    assert seen[0].tools == () and seen[0].history == ()
+    assert 'Đã đặt nhắc nhở độc lập.' in seen[0].transcript
+
+
+def test_a_wrong_or_late_model_answer_leaves_the_workflow_reply():
+    assert _reword('Đã xóa nhắc “đi đổ rác”.', ['Mình đã xóa nhắc đi mua sữa.'])[0] == 'Đã xóa nhắc “đi đổ rác”.'
+    from app.services import llm
+    saved = llm._REWORD_TIMEOUT_SECONDS
+    llm._REWORD_TIMEOUT_SECONDS = 0.05
+    try:
+        assert _reword('Đã đặt nhắc nhở độc lập.', ['Xong rồi.'], delay=0.5)[0] == 'Đã đặt nhắc nhở độc lập.'
+    finally:
+        llm._REWORD_TIMEOUT_SECONDS = saved
+
+
+@pytest.mark.parametrize('original', [
+    'Chưa xác minh được kết quả. Bạn hãy kiểm tra lại.',
+    'Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?',
+    'x' * 500,
+])
+def test_uncertain_or_long_replies_are_never_sent_to_the_model(original):
+    result, seen = _reword(original, ['Mình nói lại nhé.'])
+    assert result == original and not seen
+
+
+def test_rewording_can_be_switched_off(monkeypatch):
+    monkeypatch.setenv('AIVA_NATURAL_BUSINESS_REPLY', 'false')
+    result, seen = _reword('Đã đặt nhắc nhở độc lập.', ['Xong rồi.'])
+    assert result == 'Đã đặt nhắc nhở độc lập.' and not seen
+
+
+# ---- "Ngày mai tao khá bận nhưng vẫn muốn tập thể dục": read the day, suggest, then save with confirmation ----
+
+@pytest.mark.parametrize('text,activity,day', [
+    ('Ngày mai tao khá bận nhưng tao vẫn muốn tập thể dục.', 'tập thể dục', 'ngày mai'),
+    ('Mai mình bận lắm mà vẫn định đi chạy bộ một chút.', 'đi chạy bộ', 'mai'),
+    ('Chủ nhật này tôi muốn đi đá bóng với bạn.', 'đi đá bóng với bạn', 'chủ nhật'),
+    ('Mai tao cần đi khám răng mà chưa biết lúc nào rảnh.', 'đi khám răng', 'mai'),
+    ('Hôm nay mình hơi lười nhưng muốn đọc sách một lúc.', 'đọc sách', 'hôm nay'),
+])
+def test_a_wish_to_do_something_on_a_named_day_is_recognised(text, activity, day):
+    from app.services.live_local import activity_wish
+    assert activity_wish(text) == (activity, day)
+
+
+@pytest.mark.parametrize('text', [
+    'Ngày mai tao muốn tập thể dục lúc 6 giờ sáng.',            # already has its hour: a plain command
+    'Tôi muốn lập kế hoạch tập thể dục mỗi sáng.',
+    'Mai tôi muốn biết thời tiết thế nào.',                       # not something to do
+    'Mình muốn tập thể dục.',                                      # no day named
+    'Nhắc mình mai muốn tập thể dục.',
+])
+def test_other_sentences_are_not_a_wish_for_a_day(text):
+    from app.services.live_local import activity_wish
+    assert activity_wish(text) is None
+
+
+def test_a_wish_gets_free_talk_with_the_verified_schedule_and_no_business_tool():
+    from app.personal_assistant.tool_registry import _NATIVE
+    from app.services.live_local import activity_wish_prompt, hidden_small_talk_tools
+    assert hidden_small_talk_tools('Ngày mai tao khá bận nhưng tao vẫn muốn tập thể dục.') == frozenset(_NATIVE)
+    prompt = activity_wish_prompt('tập thể dục', 'ngày mai', 'Ngày mai bạn có lịch 1. ôn thi, từ 6 giờ đến 7 giờ.')
+    assert 'ôn thi, từ 6 giờ đến 7 giờ' in prompt and 'Chưa lưu hay đặt gì cả' in prompt
+
+
+def test_the_hour_picked_after_the_suggestion_becomes_the_users_own_create_command():
+    import time
+    from app.services.live_local import activity_wish_followup
+    session = SimpleNamespace(key=('u', 'd', 's'))
+    wish = {'key': session.key, 'activity': 'tập thể dục', 'day': 'ngày mai', 'at': time.monotonic()}
+    assert activity_wish_followup(wish, session, 'Vậy tập lúc 6 giờ sáng đi.') == 'Tạo lịch tập thể dục lúc 6 giờ sáng ngày mai'
+    assert (activity_wish_followup(wish, session, 'Từ 5 giờ chiều đến 6 giờ chiều nhé.')
+            == 'Tạo lịch tập thể dục Từ 5 giờ chiều đến 6 giờ chiều ngày mai')
+    # Never a command from the assistant's words, from someone else's session, from a stale wish or a no.
+    assert activity_wish_followup(wish, session, 'Ừ được đó.') is None
+    assert activity_wish_followup(wish, session, 'Không tập lúc 6 giờ sáng đâu.') is None
+    assert activity_wish_followup(wish, SimpleNamespace(key=('x', 'y', 'z')), 'Vậy tập lúc 6 giờ sáng đi.') is None
+    assert activity_wish_followup({**wish, 'at': time.monotonic() - 700}, session, 'Vậy tập lúc 6 giờ sáng đi.') is None
+    assert activity_wish_followup(None, session, 'Vậy tập lúc 6 giờ sáng đi.') is None
+    parsed = _flow().calendar._parse('Tạo lịch tập thể dục lúc 6 giờ sáng ngày mai', partial=True)
+    assert parsed['title'] == 'tập thể dục' and parsed['starts_at'] == '2026-12-14T06:00:00+07:00'
+
+
+def test_the_day_named_in_free_talk_is_read_from_the_schedule(monkeypatch):
+    calendar = _flow().calendar
+    asked = []
+
+    async def read(start, end, label, title_filter, *args, **kwargs):
+        asked.append((start.day, label))
+        return 'Ngày mai bạn có lịch 1. ôn thi, từ 6 giờ đến 7 giờ.'
+
+    monkeypatch.setattr(calendar, '_read_schedule', read)
+    context = TrustedToolContext('7', 'wish', 'test', delegation_token='fixture', device_id='9', dialogue_ready=True)
+    reply = asyncio.run(calendar.day_schedule_for_talk('Ngày mai tao khá bận nhưng vẫn muốn tập thể dục.',
+                                                       context, object(), object()))
+    assert reply.startswith('Ngày mai bạn có lịch') and asked and asked[0][0] == 14
+
+
+def test_rewording_uses_the_raw_provider_and_never_the_backend_bound_adapter():
+    from app.core.llm_config import LLMSettings
+    from app.models.llm import ConversationKey, LLMRequest, ProviderDelta, ProviderDone
+    from app.services.audio_context import AudioContext
+    from app.services.llm import reword_verified_reply
+
+    class Bound:
+        async def stream(self, request, context):
+            raise AssertionError('the Backend-bound adapter would open a second turn and quota record')
+            yield
+
+    class Raw:
+        async def stream(self, request, context):
+            yield ProviderDelta('Xong rồi, mình đã đặt nhắc nhở cho bạn.')
+            yield ProviderDone(True, 'completed')
+
+    bound = Bound()
+    bound.reword_adapter = Raw()
+    request = LLMRequest(ConversationKey('9', 'fixture', '6'), 'turn', 'Đồng ý.', 'System', (), LLMSettings())
+    assert asyncio.run(reword_verified_reply(bound, request, 'Đã đặt nhắc nhở độc lập.', AudioContext(deadline=None),
+                                             'Đồng ý.')) == 'Xong rồi, mình đã đặt nhắc nhở cho bạn.'
+
+
+@pytest.mark.parametrize('text,what,day', [
+    ('Tối nay tao sợ quên gọi cho mẹ.', 'gọi cho mẹ', 'tối nay'),
+    ('Mai mình hay quên uống thuốc lắm.', 'uống thuốc lắm', 'mai'),
+])
+def test_a_fear_of_forgetting_on_a_named_day_is_a_reminder_wish(text, what, day):
+    from app.services.live_local import reminder_wish
+    assert reminder_wish(text) == (what, day)
+
+
+def test_the_hour_after_a_reminder_wish_is_the_users_own_reminder_command():
+    import time
+    from app.services.live_local import activity_wish_followup, reminder_wish
+    session = SimpleNamespace(key=('u', 'd', 's'))
+    wish = {'key': session.key, 'kind': 'reminder', 'activity': 'gọi cho mẹ', 'day': 'tối nay', 'at': time.monotonic()}
+    said = activity_wish_followup(wish, session, 'Tám giờ tối nhé.')
+    assert said is None  # words for numbers are not read as an hour
+    said = activity_wish_followup(wish, session, '8 giờ tối nhé.')
+    assert said == 'Nhắc mình gọi cho mẹ lúc 8 giờ tối hôm nay'
+    parsed = _flow().standalone_request(said)
+    assert (parsed['remind_at'], parsed['message']) == ('2026-12-13T20:00:00+07:00', 'gọi cho mẹ')
+    assert reminder_wish('Tối nay tôi muốn nhắc gọi cho mẹ.') is None
+    chiều = activity_wish_followup({**wish, 'activity': 'đi bơi', 'day': 'chiều mai', 'kind': 'event'}, session, 'Lúc 5 giờ nhé.')
+    assert chiều == 'Tạo lịch đi bơi lúc 5 giờ chiều ngày mai'
+
+
+def test_a_day_and_month_in_free_talk_is_the_next_such_day_without_asking_the_year(monkeypatch):
+    calendar = _flow().calendar
+    asked = []
+
+    async def read(start, end, label, title_filter, *args, **kwargs):
+        asked.append((start.year, start.month, start.day))
+        return 'Ngày bạn chưa có lịch.'
+
+    monkeypatch.setattr(calendar, '_read_schedule', read)
+    context = TrustedToolContext('7', 'dated', 'test', delegation_token='fixture', device_id='9', dialogue_ready=True)
+    for text in ('Ngày 22 tháng 12 mình cần đi mua đồ cho mẹ.', 'Ngày 5 tháng 1 mình cần đi mua đồ cho mẹ.'):
+        assert asyncio.run(calendar.day_schedule_for_talk(text, context, object(), object()))
+    # The clock of these tests is 13/12/2026: 22/12 is this year, 5/1 has passed this year so it is next year.
+    assert asked == [(2026, 12, 22), (2027, 1, 5)]
+
+
+@pytest.mark.parametrize('text,command', [
+    ('Xóa cái đầu tiên đi.', 'Xóa lịch ôn thi tiếng Anh ngày 14 tháng 12 năm 2026'),
+    ('Hủy cái thứ hai nhé.', 'Hủy lịch khám mắt ngày 14 tháng 12 năm 2026'),
+    ('Dời cái cuối cùng sang mai đi.', 'Dời lịch khám mắt ngày 14 tháng 12 năm 2026 sang mai'),
+    ('Đổi mục số 1 sang 9 giờ.', 'Dời lịch ôn thi tiếng Anh ngày 14 tháng 12 năm 2026 sang 9 giờ'),
+])
+def test_a_spoken_reference_to_the_last_calendar_read_names_that_event(text, command):
+    calendar = _flow().calendar
+    context = TrustedToolContext('7', 'refs', 'test', delegation_token='fixture', device_id='9', dialogue_ready=True)
+    calendar.remember_recent_query(context, 'calendar', [
+        {'id': 1, 'title': 'ôn thi tiếng Anh', 'starts_at': '2026-12-14T06:00:00+07:00', 'ends_at': '2026-12-14T06:30:00+07:00', 'version': 1},
+        {'id': 2, 'title': 'khám mắt', 'starts_at': '2026-12-14T09:00:00+07:00', 'ends_at': '2026-12-14T10:00:00+07:00', 'version': 1}])
+    assert calendar.list_reference_command(text, context) == command
+
+
+def test_a_reference_without_a_calendar_read_or_a_clear_row_changes_nothing():
+    calendar = _flow().calendar
+    context = TrustedToolContext('7', 'norefs', 'test', delegation_token='fixture', device_id='9', dialogue_ready=True)
+    assert calendar.list_reference_command('Xóa cái đầu tiên đi.', context) is None
+    calendar.remember_recent_query(context, 'calendar', [
+        {'id': 1, 'title': 'a', 'starts_at': '2026-12-14T06:00:00+07:00', 'ends_at': '2026-12-14T07:00:00+07:00', 'version': 1},
+        {'id': 2, 'title': 'b', 'starts_at': '2026-12-14T08:00:00+07:00', 'ends_at': '2026-12-14T09:00:00+07:00', 'version': 1}])
+    assert calendar.list_reference_command('Xóa cái đó đi.', context) is None       # two rows: which one?
+    assert calendar.list_reference_command('Xóa cái thứ ba.', context) is None       # no third row
+    assert calendar.list_reference_command('Tạo lịch mới.', context) is None
+
+
+@pytest.mark.parametrize('said,end', [
+    ('Kéo dài một tiếng.', 'đến 10 giờ sáng'), ('Trong 2 tiếng nhé.', 'đến 11 giờ sáng'), ('Khoảng nửa tiếng.', 'đến 9 giờ 30 phút sáng'),
+    ('Một tiếng rưỡi đi.', 'đến 10 giờ 30 phút sáng'), ('Tới 10 giờ.', 'đến 10 giờ sáng'), ('Đến 11 giờ rưỡi.', 'đến 11 giờ 30 phút sáng'),
+    ('Tới 1 giờ.', 'đến 1 giờ chiều'),
+])
+def test_a_duration_or_end_hour_answers_a_draft_that_lacks_only_its_end(said, end):
+    calendar = _flow().calendar
+    draft = {'operation': 'create', 'state': 'COLLECTING_INFO', 'title': 'đi nha sĩ',
+             'starts_at': '2026-12-28T09:00:00+07:00'}
+    assert calendar.end_time_answer(draft, said) == end
+
+
+@pytest.mark.parametrize('draft,said', [
+    ({'operation': 'create', 'state': 'COLLECTING_INFO', 'starts_at': '2026-12-28T09:00:00+07:00', 'ends_at': 'x'}, 'Kéo dài một tiếng.'),
+    ({'operation': 'create', 'state': 'COLLECTING_INFO'}, 'Kéo dài một tiếng.'),
+    ({'operation': 'create', 'state': 'COLLECTING_INFO', 'starts_at': '2026-12-28T09:00:00+07:00'}, 'Kéo dài hai mươi tiếng.'),
+    ({'operation': 'create', 'state': 'COLLECTING_INFO', 'starts_at': '2026-12-28T23:00:00+07:00'}, 'Kéo dài hai tiếng.'),
+    ({'operation': 'create', 'state': 'COLLECTING_INFO', 'starts_at': '2026-12-28T09:00:00+07:00'}, 'Đặt tên là đi nha sĩ.'),
+    (None, 'Kéo dài một tiếng.'),
+])
+def test_an_end_answer_changes_nothing_when_it_does_not_fit_the_draft(draft, said):
+    assert _flow().calendar.end_time_answer(draft, said) is None
+
+
+@pytest.mark.parametrize('said,end', [
+    ('Lịch kết thúc lúc 23 giờ.', 'đến 11 giờ đêm'), ('Lịch kết thúc đến 23 giờ tối.', 'đến 11 giờ đêm'),
+    ('Kết thúc lúc 11 giờ tối.', 'đến 11 giờ đêm'), ('Xong lúc 23 giờ nhé.', 'đến 11 giờ đêm'),
+])
+def test_the_end_hour_said_in_the_words_of_the_question_answers_the_draft(said, end):
+    draft = {'operation': 'create', 'state': 'COLLECTING_INFO', 'title': 'học toán', 'starts_at': '2026-02-15T22:00:00+07:00'}
+    assert _flow().calendar.end_time_answer(draft, said) == end
+
+
+@pytest.mark.parametrize('heard,written', [
+    ('Tạo lịch học toán ngày mai lúc 9am đến 10am', 'Tạo lịch học toán ngày mai lúc 9 giờ sáng đến 10 giờ sáng'),
+    ('họp từ 2pm đến 3pm', 'họp từ 2 giờ chiều đến 3 giờ chiều'),
+    ('ăn tối 7 pm', 'ăn tối 7 giờ tối'),
+])
+def test_spoken_english_am_and_pm_become_vietnamese_clock_words(heard, written):
+    from app.clients.local.stt import restore_session_word
+    assert restore_session_word(heard) == written
+
+
+@pytest.mark.parametrize('said,title', [
+    ('Tạo lịch đi nha sĩ ngày 28 tháng 12 lúc 9 giờ sáng.', 'đi nha sĩ'),
+    ('Tạo lịch đi khám bệnh ngày 28 tháng 12 lúc 9 giờ sáng.', 'đi khám bệnh'),
+])
+def test_a_new_calendar_draft_keeps_the_name_said_when_the_model_leaves_it_out(said, title):
+    calendar = _flow().calendar
+    context = TrustedToolContext('7', 'noname', 'test', delegation_token='fixture', device_id='9',
+                                 dialogue_ready=True)
+    operation = SimpleNamespace(feature='PA-01', action='create', source_text=said,
+                                entities=Entities(start=Temporal(raw='ngày 28 tháng 12 lúc 9 giờ sáng',
+                                                                 date='2026-12-28', time='09:00')))
+    reply = asyncio.run(calendar.start_recovered_create(operation, context, object(),
+                                                        SimpleNamespace(check=lambda: None)))
+    assert 'tên lịch' not in reply
+    assert calendar._drafts[calendar._key(context)]['title'] == title
+
+
+def test_a_follow_up_without_a_create_command_still_gets_no_name_from_its_words():
+    calendar = _flow().calendar
+    context = TrustedToolContext('7', 'noname2', 'test', delegation_token='fixture', device_id='9',
+                                 dialogue_ready=True)
+    said = 'ngày 28 tháng 12 lúc 9 giờ sáng'
+    operation = SimpleNamespace(feature='PA-01', action='create', source_text=said,
+                                entities=Entities(start=Temporal(raw=said, date='2026-12-28', time='09:00')))
+    reply = asyncio.run(calendar.start_recovered_create(operation, context, object(),
+                                                        SimpleNamespace(check=lambda: None)))
+    assert reply == 'Bạn muốn đặt tên lịch là gì?'
+
+
+@pytest.mark.parametrize('minutes,spoken', [(1440, '1 ngày'), (4320, '3 ngày'), (60, '1 giờ'), (90, '1 giờ 30 phút'),
+                                            (10, '10 phút'), (0, '0 phút')])
+def test_a_reminder_offset_is_read_in_days_hours_and_minutes(minutes, spoken):
+    assert ReminderVoiceFlow._spoken_advance(minutes) == spoken
+
+
+# ---- Natural answers to the (reworded) questions are understood ----
+
+@pytest.mark.parametrize('said,end', [
+    ('Chắc tầm một tiếng thôi.', 'đến 10 giờ sáng'), ('Chất tầm 1 tiếng thôi.', 'đến 10 giờ sáng'),
+    ('Có lẽ 2 tiếng là được.', 'đến 11 giờ sáng'), ('Cỡ nửa tiếng à.', 'đến 9 giờ 30 phút sáng'),
+])
+def test_a_hedged_duration_answers_a_draft_that_lacks_its_end(said, end):
+    draft = {'operation': 'create', 'state': 'COLLECTING_INFO', 'title': 'đi siêu thị',
+             'starts_at': '2026-12-28T09:00:00+07:00'}
+    assert _flow().calendar.end_time_answer(draft, said) == end
+
+
+@pytest.mark.parametrize('answer', ['Ngày mai nha.', 'Này mai nhà.', 'Mai nhé.', 'Ngày mai.', 'Ngày mai nhạc.'])
+def test_a_day_only_answer_keeps_the_reminder_clock_already_said(answer):
+    flow = _flow()
+    context = TrustedToolContext('7', 'dayonly', 'test', delegation_token='fixture', device_id='9', dialogue_ready=True)
+    assert flow.standalone_for_turn(context, 'Nhắc mình gọi cho ba lúc 8 giờ tối.') == 'Bạn muốn nhắc vào ngày nào?'
+    parsed = flow.standalone_for_turn(context, answer)
+    assert (parsed['remind_at'], parsed['message']) == ('2026-12-14T20:00:00+07:00', 'gọi cho ba')
+
+
+def test_a_new_clock_in_the_answer_still_replaces_the_earlier_one():
+    flow = _flow()
+    context = TrustedToolContext('7', 'dayclock', 'test', delegation_token='fixture', device_id='9', dialogue_ready=True)
+    flow.standalone_for_turn(context, 'Nhắc mình gọi cho ba lúc 8 giờ tối.')
+    parsed = flow.standalone_for_turn(context, 'Ngày mai lúc 9 giờ tối nha.')
+    assert parsed['remind_at'] == '2026-12-14T21:00:00+07:00'
+
+
+@pytest.mark.parametrize('items,expected', [
+    ([], 'Ngày mai bạn chưa có lịch nào.'),
+    ([{'title': 'họp nhóm', 'starts_at': '2026-12-14T02:00:00Z', 'ends_at': '2026-12-14T03:00:00Z'}],
+     'Mình không thấy lịch nào tên luật. '),
+])
+def test_a_name_that_matches_nothing_still_answers_the_day(monkeypatch, items, expected):
+    # STT heard "lịch" as "luật": the user asked about tomorrow, not about an event named "luật".
+    calendar = CalendarVoiceWorkflow()
+    async def saved(*_args, **_kwargs):
+        return SimpleNamespace(status='SUCCESS', data={'items': items})
+    monkeypatch.setattr(calendar, '_saved_tool', saved)
+    monkeypatch.setattr(calendar, 'remember_recent_query', lambda *a, **k: None)
+    start = datetime(2026, 12, 14, tzinfo=ZONE)
+    reply = asyncio.run(calendar._read_schedule(start, start.replace(day=15), 'Ngày mai', 'luật', None, None, None))
+    assert reply.startswith(expected)
+    if items:
+        assert 'họp nhóm' in reply
+
+
+def test_a_name_over_a_long_window_keeps_the_not_found_answer(monkeypatch):
+    calendar = CalendarVoiceWorkflow()
+    async def saved(*_args, **_kwargs):
+        return SimpleNamespace(status='SUCCESS', data={'items': []})
+    monkeypatch.setattr(calendar, '_saved_tool', saved)
+    monkeypatch.setattr(calendar, 'remember_recent_query', lambda *a, **k: None)
+    start = datetime(2026, 12, 14, tzinfo=ZONE)
+    reply = asyncio.run(calendar._read_schedule(start, start.replace(year=2027), 'Trong 365 ngày tới', 'đi nha sĩ', None, None, None))
+    assert reply == 'Trong 365 ngày tới mình chưa thấy lịch nào tên đi nha sĩ. Bạn muốn tìm vào khoảng thời gian khác không?'

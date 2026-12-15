@@ -139,3 +139,24 @@ def test_a_time_that_was_not_understood_is_asked_again(text, kind):
         assert 'Lịch bắt đầu lúc mấy giờ' in reply and 'từ 7 giờ sáng đến 8 giờ sáng' in reply, reply
         assert not flow._drafts[flow._key(ctx)].get('starts_at') and adapter.calls == []
     asyncio.run(run())
+
+
+def test_a_duration_answer_for_a_draft_without_its_end_does_not_crash_the_turn():
+    async def run():
+        flow, session, ctx, adapter = await collecting_draft()
+        await say(flow, session, adapter, '10 giờ sáng')
+        reply = await say(flow, session, adapter, 'Kéo dài một tiếng.')
+        pending = flow.pending_confirmation_context(ctx)
+        assert pending is not None, (reply, flow._drafts)
+        assert pending['fields']['ends_at'].startswith('2026-12-14T11:00'), pending
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('text', ['Thôi để sau đi.', 'Để sau nha.', 'Thôi khỏi nha.'])
+def test_putting_the_collecting_draft_off_stops_it(text):
+    async def run():
+        flow, session, ctx, adapter = await collecting_draft()
+        await say(flow, session, adapter, text)
+        assert flow._key(ctx) not in flow._drafts
+        assert adapter.calls == []
+    asyncio.run(run())

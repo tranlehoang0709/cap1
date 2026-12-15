@@ -18,7 +18,7 @@ from app.models.llm import ConversationKey, LLMError, LLMErrorCode, ProviderDelt
 from app.models.tts import PlaybackLimits, PlaybackReceipt, TTSConfig, TTSError
 from app.services.audio_context import AudioContext, VoiceDeadlines
 from app.services.audio_input import BoundedAudioInput
-from app.services.llm import Conversation, LLMRunner, _BoundedTurnIds
+from app.services.llm import Conversation, LLMRunner, _BoundedTurnIds, reword_verified_reply
 from app.services.playback import PlaybackScheduler
 from app.services.stt import stream_transcription
 from app.services.turn_detection import SpeechActivity, TranscriptEvent, TurnDetectionConfig, TurnDetector
@@ -363,6 +363,9 @@ class AIOrchestrator:
                         == (owner.key, final.text))
 
             class ObservedLLM:
+                # A verified workflow reply is worded by the model itself, outside the Backend turn and quota records.
+                reword_adapter = property(lambda _: getattr(owner.llm, 'delegate', owner.llm))
+
                 async def stream(_, request, context):
                     if not chat_admitted():
                         raise LLMError(LLMErrorCode.INVALID_INPUT)
@@ -536,7 +539,12 @@ class AIOrchestrator:
             if direct is not None:
                 class DirectLLM:
                     async def stream(_, request, context):
-                        yield ProviderDelta(direct)
+                        spoken = direct
+                        if getattr(turn.audio.context, 'reword_reply', False):
+                            # A verified workflow reply, said in the model's own words (or unchanged).
+                            spoken = await reword_verified_reply(getattr(owner.llm, 'delegate', owner.llm), request, direct,
+                                                                  context, final.text)
+                        yield ProviderDelta(spoken)
                         yield ProviderDone(True, 'completed')
                 texts = self.runner.stream(DirectLLM(), self.conversation, self.key, turn, final, prompt, turn.audio.context)
             else:
@@ -553,6 +561,11 @@ class AIOrchestrator:
                     from app.personal_assistant.tool_registry import native_pending_context
                     import json
                     native_options['pending_context']=json.dumps(native_pending_context(pending),ensure_ascii=False)
+                # Server-verified facts for this turn only (for example the day's schedule): data beside the
+                # transcript, so the Backend-bound system prompt stays exactly as authorised.
+                facts = getattr(turn.audio.context, 'prompt_addendum', None)
+                if isinstance(facts, str) and facts.strip() and not native_options.get('pending_context'):
+                    native_options = {**native_options, 'pending_context': 'VERIFIED_FACTS:\n' + facts.strip()}
                 texts = runner.stream(ObservedLLM(), self.conversation, self.key, turn, final, prompt,
                                       turn.audio.context, **native_options)
             phase = "playback" if direct is not None else "chat_playback"
@@ -568,7 +581,9 @@ class AIOrchestrator:
                             except Exception as error:
                                 log_event(get_logger('orchestrator'), logging.WARNING,
                                     'history.final_persist_failed', 'Final response persistence failed',
-                                    error_type=type(error).__name__, turn_ref=self._ref())
+                                    error_type=type(error).__name__, turn_ref=self._ref(),
+                                    error_code=getattr(getattr(error, 'code', None), 'value', None),
+                                    http_status=getattr(error, 'status', None), reason=getattr(error, 'reason', None))
                     yield item
             texts = persisted_texts()
             diagnostic_token = pa01_diagnostic_session_ref.set(self.pa01_session_ref)

@@ -780,6 +780,12 @@ def _is_broad_habit_recall(text):
     return not prefix and not suffix
 
 
+def is_broad_category_recall(text):
+    """'Sở thích/thói quen của tôi là gì': one fixed read, with no model arguments to get wrong."""
+    value = _memory_clause(str(text or ''))
+    return _is_broad_preference_recall(value) or _is_broad_habit_recall(value)
+
+
 def _is_broad_preference_recall(text):
     """Use the deterministic no-Gemma path only for an explicit broad recall."""
     value = _fold_query(text).strip().strip('?.!')

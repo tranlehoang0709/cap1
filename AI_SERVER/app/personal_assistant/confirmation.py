@@ -156,7 +156,7 @@ _CONFIRM = re.compile(
     r'(?: (?:hay )?(?:tao(?: ke hoach)?|luu(?: du(?: bi)? trung(?: lich)?)?|xoa|cap nhat|huy)(?: lich)?(?: cho (?:toi|tao|minh))?'
     r'(?: (?:ghi nho|so thich|thoi quen))?(?: di|day)?'
     r'| (?:lich|ghi nho|so thich|thoi quen))?'
-    r'(?: (?:a|nhe|nha|di|day|roi)){0,2}'
+    r'(?: (?:a|nhe|nha|di|day|do|thoi|roi)){0,2}'
 )
 _CANCEL_PREFIX = re.compile(r'^(?:huy|thoi)\b')
 _REJECT = {'khong'}

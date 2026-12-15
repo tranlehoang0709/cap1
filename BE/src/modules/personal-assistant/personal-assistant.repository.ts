@@ -1,6 +1,6 @@
 import { habitColumns } from './habit-details';
 import { eventReminderChanges, cancelEventReminders } from '../calendar/reminder-storage';
-import { taskReviewExpiresSql, taskReviewNoticeSql, dailyReviewDue, dailyCompletionDue, deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, syncPlanDeadlineWarnings, warningDisplayMessage, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG, PLAN_DEADLINE } from '../calendar/deadline-warning';
+import { taskReviewExpiresSql, taskReviewNoticeSql, dailyReviewDue, dailyCompletionDue, deadlineConfig, deadlineRevision, saveDeadlineConfig, syncDeadlineWarnings, syncPlanDeadlineWarnings, planBehind, planBehindTag, planBehindMessage, PlanSession, warningDisplayMessage, deadlineDeliverySql, deadlineMessage, DEADLINE_CONFIG, PLAN_DEADLINE } from '../calendar/deadline-warning';
 import { executeCalendarDelete,eventVersionSql } from '../calendar/voice-mutation';
 import { hasEquivalentReminder, insertScheduledReminder, reminderTitle, boundReminderEvent, reminderBindingSql, reminderStartSql, reminderOccurrenceActiveSql } from '../calendar/reminder-storage';
 import { deadlineReceiptTargets, recordReminderReceipt } from '../calendar/reminder-receipt';
@@ -512,6 +512,32 @@ export class PersonalAssistantRepository {
     return warnings;
   }
 
+  /** PA-12: active plans whose completed sessions lag the sessions due by now by 30% of the plan. */
+  async getBehindPlans(userId: string, now: Date, conn?: PoolConnection) {
+    const schema=await this.taskPlanSchema();
+    // Same day cut-off as PA-15: a session is due once its local day reached 23:00.
+    const [rows] = await (conn ?? this.pool).execute<RowDataPacket[]>(
+      `SELECT t.id, t.plan_id, t.status, p.title AS plan_title,
+        CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(COALESCE(ev.start_at,t.due_at),'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00') <= ? AS due
+       FROM personal_tasks t
+       LEFT JOIN personal_events ev ON ev.id=${taskEventLinkSql(schema.taskHasEventId)} AND ev.user_id=t.user_id AND ev.deleted_at IS NULL
+       JOIN personal_plans p ON p.id = t.plan_id AND p.user_id = t.user_id${schema.planHasDeletedAt ? ' AND p.deleted_at IS NULL' : ''} AND p.status='active'
+       WHERE t.user_id = ? AND t.deleted_at IS NULL AND t.${schema.taskOrderCol} IS NOT NULL
+       ORDER BY t.plan_id, t.${schema.taskOrderCol}, t.id`, [now, userId]
+    );
+    const plans = new Map<string, { title: string; anchor: string; sessions: PlanSession[] }>();
+    for (const row of rows) {
+      const id = String(row.plan_id);
+      const plan = plans.get(id) ?? { title: String(row.plan_title), anchor: '', sessions: [] };
+      plan.sessions.push({ status: String(row.status), due: Number(row.due) === 1 });
+      // Bound to the first unfinished due session, the same task binding PA-15 alerts use.
+      if (!plan.anchor && Number(row.due) === 1 && !['completed', 'cancelled'].includes(String(row.status))) plan.anchor = String(row.id);
+      plans.set(id, plan);
+    }
+    return [...plans].map(([plan_id, plan]) => ({ plan_id, title: plan.title, anchor: plan.anchor, ...planBehind(plan.sessions) }))
+      .filter(plan => plan.behind && plan.anchor);
+  }
+
   async getTaskReport(userId: string, start: Date, end: Date) {
     const [rows] = await this.pool.execute<RowDataPacket[]>(
       `SELECT COALESCE(SUM(status <> 'cancelled'),0) AS total_tasks,
@@ -605,6 +631,8 @@ export class PersonalAssistantRepository {
           ${scope ? `AND id IN (SELECT plan_id FROM personal_tasks WHERE user_id=? AND id IN (${marks}))` : ''} FOR UPDATE`,
           [userId,...(scope ? [userId,...scope] : [])]);
         for(const plan of plans)await syncPlanDeadlineWarnings(conn,userId,plan,now);
+        // PA-12 progress needs only completed sessions, so it runs without the daily-completion switch.
+        if (!scope) await this.syncBehindPlanAlerts(conn, userId, now);
         if (!enabled) return;
         const missedPlans = await this.getMissedPlanSessions(userId, now, conn);
         const activeMisses = new Set(missedPlans.map(item => item.first_missed_task_id));
@@ -629,6 +657,30 @@ export class PersonalAssistantRepository {
           await this.insertTaskAlertIfAbsent(conn, userId, missed.first_missed_task_id, tag, message, now,'BOTH');
         }
       });
+    }
+  }
+
+  /** One reminder per plan and completed count; a plan that caught up or ended cancels its undelivered one. */
+  private async syncBehindPlanAlerts(conn: PoolConnection, userId: string, now: Date) {
+    const behind = await this.getBehindPlans(userId, now, conn);
+    const current = new Set(behind.map(plan => planBehindTag(plan.plan_id, plan.completed)));
+    const [oldAlerts] = await conn.execute<RowDataPacket[]>(
+      `SELECT r.id, r.task_id, r.title AS message FROM personal_reminders r
+       WHERE r.user_id = ? AND r.status IN ('scheduled','pending') AND r.title LIKE '%[PA-12:%'`, [userId]);
+    for (const alert of oldAlerts) {
+      const tag = String(alert.message).slice(String(alert.message).lastIndexOf(' [PA-12:') + 1);
+      if (current.has(tag)) continue;
+      await conn.execute(`UPDATE personal_reminders SET status = 'cancelled', updated_at = UTC_TIMESTAMP() WHERE id = ?`, [alert.id]);
+      await conn.execute(`UPDATE reminder_deliveries SET status = 'cancelled' WHERE reminder_id = ? AND status = 'pending'`, [alert.id]);
+    }
+    for (const plan of behind) {
+      const tag = planBehindTag(plan.plan_id, plan.completed);
+      // Deduplicate by plan tag across every outcome, whichever session anchors it.
+      const [existing] = await conn.execute<RowDataPacket[]>(
+        `SELECT id FROM personal_reminders WHERE user_id = ? AND title LIKE ? LIMIT 1`, [userId, `%${tag}`]);
+      if (existing[0]) continue;
+      await this.insertReminder(conn, { user_id: userId, task_id: plan.anchor, event_id: null, remind_at: now,
+        message: planBehindMessage(plan.title, plan, plan.plan_id), channel: 'BOTH' });
     }
   }
 

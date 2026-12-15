@@ -1718,6 +1718,27 @@ class CalendarVoiceWorkflow:
                 return tail
         return transcript
 
+    async def day_schedule_for_talk(self, transcript, context, adapter, request_context):
+        """The verified schedule of the day named in free talk ("mai mình bận nhưng muốn tập"), or None."""
+        said = ' '.join(unicodedata.normalize('NFC', transcript).lower().split())
+        said = self._date_for_weekday(self._weekend_range(said))
+        if not context.delegation_token:
+            return None
+        # "Ngày 22 tháng 12" in talk means the next such day; the year is not asked.
+        dated = re.search(r'\bngày (\d{1,2}) tháng (\d{1,2})\b(?! năm)', said)
+        if dated:
+            today = self._local_now().date()
+            try:
+                year = today.year + (datetime(today.year, int(dated[2]), int(dated[1])).date() < today)
+            except ValueError:
+                return None
+            said = f'{said[:dated.end()]} năm {year}{said[dated.end():]}'
+        try:
+            start, end, _, label = self._pa08_window(self._fold(said), said)
+        except ValueError:
+            return None
+        return await self._read_schedule(start, end, label, None, context, adapter, request_context)
+
     async def day_overview(self, transcript, context, adapter, request_context):
         """"Mai mình bận không?" asks for everything on that day; None for any other sentence."""
         said = ' '.join(unicodedata.normalize('NFC', transcript).lower().split())
@@ -1742,12 +1763,22 @@ class CalendarVoiceWorkflow:
         items = (reply.data or {}).get('items') if reply.status == 'SUCCESS' else None
         if not isinstance(items, list) or any(not isinstance(item, dict) for item in items):
             return 'Hiện không thể truy vấn lịch của bạn.'
+        all_items = items
         items = [item for item in items if item.get('status') != 'cancelled']
         if title_filter:
             target = self._fold(title_filter)
             exact = [item for item in items if self._fold(item.get('title') or '') == target]
             items = exact or [item for item in items if re.search(
                 rf'(?<!\w){re.escape(target)}(?!\w)', self._fold(item.get('title') or ''))]
+            if not items and attribute is None and end - start <= timedelta(days=7):
+                # A name that matches nothing (often an STT slip: "lịch" heard as "luật") still
+                # answers the day the user asked about instead of a bare not-found.
+                day = [item for item in all_items if item.get('status') != 'cancelled']
+                self.remember_recent_query(context, 'calendar', day, read_tool='schedule.query',
+                                           read_args={'title_filter': None, 'window': (start, end, label), 'attribute': None})
+                if not day:
+                    return f'{label} bạn chưa có lịch nào.' if label else 'Bạn chưa có lịch nào.'
+                return f'Mình không thấy lịch nào tên {title_filter}. ' + self.format_schedule(day, start, end, label)
         self.remember_recent_query(context, 'calendar', items, read_tool='schedule.query',
                                    read_args={'title_filter': title_filter, 'window': (start, end, label),
                                               'attribute': attribute})
@@ -1756,7 +1787,7 @@ class CalendarVoiceWorkflow:
     def format_schedule(self, items, start, end, label, *, title_filter=None, attribute=None):
         """Shared presentation of verified calendar readback for voice and text."""
         if not items and title_filter:
-            return f'Chưa tìm thấy lịch {title_filter} trong phạm vi đã kiểm tra: {label}. Bạn muốn tìm trong khoảng thời gian nào khác?'
+            return f'{label} mình chưa thấy lịch nào tên {title_filter}. Bạn muốn tìm vào khoảng thời gian khác không?'
         if not items:
             return f'{label} bạn chưa có lịch.' if label else 'Bạn chưa có lịch hôm nay.'
         zone = ZoneInfo(self.timezone)
@@ -3114,6 +3145,47 @@ class CalendarVoiceWorkflow:
     def _recent_event(self, context, reference):
         return self._recent_item(context, reference, 'calendar')[1]
 
+    _LIST_REF_COMMAND = re.compile(
+        r'^(?:(?:hãy|giúp (?:tôi|mình)|làm ơn) )*(?P<verb>xóa|xoá|hủy|huỷ|dời|đổi|sửa|chuyển) '
+        r'(?:(?:cái|lịch|buổi|mục|việc) )*(?P<ref>đầu tiên|cuối cùng|thứ (?:nhất|hai|ba|tư|năm)|số \d{1,2}|đó|này|vừa rồi)'
+        r'(?: trong danh sách)?(?P<rest>(?: .*)?)$')
+    _LIST_REF_INDEX = {'đầu tiên': 0, 'thứ nhất': 0, 'thứ hai': 1, 'thứ ba': 2, 'thứ tư': 3, 'thứ năm': 4, 'cuối cùng': -1}
+
+    def list_reference_command(self, transcript, context):
+        """"Xóa cái đầu tiên đi" after reading the calendar: the same command with that event's own title and date.
+
+        Only the verified rows of the last calendar read are used; anything unclear returns None.
+        """
+        said = ' '.join(unicodedata.normalize('NFC', transcript).lower().split()).strip(' .!?')
+        found = self._LIST_REF_COMMAND.match(said)
+        self.cleanup()
+        snapshot = self._recent_queries.get(self._key(context))
+        if not found or snapshot is None or snapshot[1] != 'calendar':
+            return None
+        rows = [row for row in snapshot[2] if row]
+        ref = found['ref']
+        if ref.startswith('số '):
+            index = int(ref[3:]) - 1
+        elif ref in self._LIST_REF_INDEX:
+            index = self._LIST_REF_INDEX[ref]
+        else:
+            index = 0 if len(rows) == 1 else None
+        if index is None or not rows or not -len(rows) <= index < len(rows):
+            return None
+        row = rows[index]
+        try:
+            begins = datetime.fromisoformat(str(row['starts_at']).replace('Z', '+00:00')).astimezone(ZoneInfo(self.timezone))
+        except (KeyError, TypeError, ValueError):
+            return None
+        title = str(row.get('title') or '').strip()
+        if not title:
+            return None
+        rest = re.sub(r'(?: (?:đi|nhé|nha|nhá|giúp tôi|giúp mình))+$', '', found['rest']).rstrip()
+        verb = found['verb'].capitalize()
+        if verb == 'Đổi' and re.search(r'\b(?:sang|đến|tới|qua)\b', rest):
+            verb = 'Dời'
+        return f'{verb} lịch {title} ngày {begins.day} tháng {begins.month} năm {begins.year}{rest}'
+
     async def related_reference(self, transcript, context, adapter, request_context, *,
                                 read_memory, has_other_pending):
         """Resolve only explicit references to the last spoken read result."""
@@ -3409,6 +3481,12 @@ class CalendarVoiceWorkflow:
                                 if verified.get(field)})
                 if parsed.get('unresolved_fields'):
                     changes['unresolved_fields'] = parsed['unresolved_fields']
+                # Same rule as recover_unconfirmed_create: when the model left
+                # the name out of a new draft, the parser's name from this
+                # user's own CREATE command is used instead of asking again.
+                if (initial and entities.title is None and verified.get('title')
+                        and self._calendar_intent(transcript) == 'create'):
+                    changes['title'] = verified['title']
                 if not verified.get('date') and candidate.get('date'):
                     # A time-only correction keeps the selected draft day.
                     # Parser timestamps use today's date merely as an anchor.
@@ -3755,7 +3833,10 @@ class CalendarVoiceWorkflow:
             keep = f'{part} ' if re.search(r'(?:ăn|cơm|bữa)\s+$', found.string[:found.start()], re.I) else ''
             spoken = 'ngày mai' if day.lower() == 'mai' else 'hôm nay'
             return f'{keep}{spoken}{lead}{first} {part}' + (f'{joiner}{last} {part}' if last else '')
-        return cls._PART_WITH_DAY.sub(share, text)
+        shared = cls._PART_WITH_DAY.sub(share, text)
+        # "… 7 giờ đến 8 giờ tối nay": the part of day closes the clock, like "tối mai".
+        return re.sub(r'(\d(?:\s*(?:giờ|h|phút)(?:\s*\d{1,2})?)?)\s+(sáng|trưa|chiều|tối)\s+nay\b',
+                      r'\1 \2 hôm nay', shared, flags=re.I)
 
     _CLOCK = (
         r'(?<!\d)(\d+)(?:(?:[ \t]*:[ \t]*|[ \t,]*(?:giờ|gio|h)[ \t,]*)(\d+)'
@@ -4304,11 +4385,63 @@ class CalendarVoiceWorkflow:
 
 
 
+    _SPOKEN_COUNT = {'một': 1, 'hai': 2, 'ba': 3, 'bốn': 4, 'năm': 5, 'sáu': 6, 'nửa': .5, 'rưỡi': 1.5}
+    _DURATION_ANSWER = re.compile(
+        # "Chắc tầm một tiếng thôi" (STT often hears "chắc" as "chất"): hedges around the same amount.
+        r'^(?:(?:kéo dài|trong|khoảng|tầm|chừng|mất|hết|chắc là|chắc|chất|có lẽ|cỡ|độ|cũng) )*'
+        r'(?P<n>\d{1,2}|một|hai|ba|bốn|năm|sáu|nửa) '
+        r'(?P<unit>tiếng|giờ|phút)(?: (?P<more>rưỡi|\d{1,2} phút))?(?: (?:nhé|nha|đi|thôi|là được|là đủ|à|á))*$')
+    _UNTIL_ANSWER = re.compile(
+        r'^(?:(?:lịch )?(?:kết thúc|xong|hết)(?: lúc| vào| đến| tới)?|tới|đến|lúc)(?: lúc)? (?P<h>\d{1,2})(?: giờ)?'
+        r'(?: (?P<m>rưỡi|\d{1,2}))?(?: (?P<part>sáng|trưa|chiều|tối|đêm))?(?: (?:nhé|nha|đi|thôi))*$')
+
+    def end_time_answer(self, draft, transcript):
+        """"Kéo dài một tiếng" / "Tới 10 giờ" for a draft that only lacks its end: "đến HH:MM", else None."""
+        if not (draft and draft.get('operation') == 'create' and draft.get('state') == 'COLLECTING_INFO'
+                and draft.get('starts_at') and not draft.get('ends_at')):
+            return None
+        said = ' '.join(unicodedata.normalize('NFC', transcript).lower().split()).strip(' .!?,')
+        try:
+            begins = datetime.fromisoformat(str(draft['starts_at']))
+        except ValueError:
+            return None
+        spoken = self._DURATION_ANSWER.match(said)
+        if spoken:
+            amount = int(spoken['n']) if spoken['n'].isdigit() else self._SPOKEN_COUNT[spoken['n']]
+            minutes = amount * (1 if spoken['unit'] == 'phút' else 60)
+            more = spoken['more']
+            if more:
+                minutes += 30 if more == 'rưỡi' else int(more.split()[0])
+            if not 0 < minutes <= 12 * 60:
+                return None
+            finish = begins + timedelta(minutes=minutes)
+        else:
+            until = self._UNTIL_ANSWER.match(said)
+            if not until:
+                return None
+            hour = int(until['h'])
+            if until['part'] in ('chiều', 'tối', 'đêm') and hour < 12:
+                hour += 12
+            elif not until['part'] and hour < begins.hour and hour < 12:
+                hour += 12
+            minute = 30 if until['m'] == 'rưỡi' else int(until['m'] or 0)
+            if hour > 23 or minute > 59:
+                return None
+            finish = begins.replace(hour=hour, minute=minute)
+        if finish.date() != begins.date() or finish <= begins:
+            return None
+        part = ('sáng' if finish.hour < 12 else 'trưa' if finish.hour < 13 else 'chiều' if finish.hour < 18
+                else 'tối' if finish.hour < 22 else 'đêm')
+        hour12 = finish.hour if finish.hour < 13 else finish.hour - 12
+        minutes_said = f' {finish.minute} phút' if finish.minute else ''
+        return f'đến {hour12} giờ{minutes_said} {part}'
+
     async def _handle(self, transcript, context, adapter, request_context, *,
                       semantic_confirmation=None, classified_confirmation=None,
                       resolved_confirmation_scope=None, conflict_revision=None, update_analyzer=None):
         _trace('workflow', context, path='handle', transcript=transcript)
         self.cleanup(); key = self._key(context)
+        transcript = self.end_time_answer(self._drafts.get(key), transcript) or transcript
         pending_started = time.monotonic()
         trace_event('pending.lookup', 'START', started_at=pending_started, context=context)
         draft = self._drafts.get(key)

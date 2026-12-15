@@ -160,6 +160,8 @@ def restore_session_word(text: str) -> str:
     # Heard on the board: "Xóa lịch" as "Só lịch/lệch", "ngày chín" as "ngày chiến",
     # and a lone "số một" as "số mẫu/mực".
     for pattern, spelled in (
+            # "Hê lô AIVA" is heard as "Hê lô hai bà/ai bạ/bai ba": the greeting says nothing else.
+            (r'^\s*(?:hê\s*lô|hello|a\s*lô)\s+(?:hai|ai|bai|bài|hay|ây)\s+(?:bà|ba|bạ|bả|và)\b[\s,.!?]*(?=\S)', ''),
             (r'^(\s*)(?:só|xó)\s+(?:lịch|lệch)\b', r'\1Xóa lịch'),
             (r'\bngày\s+chiến(?=\s+tháng\s+\d)', 'ngày 9'),
             # "2027" also arrives as "2002 bảy", and "lịch họp phụ huynh" as "lịch hoặc/hộp phụ huynh".
@@ -182,12 +184,17 @@ def restore_session_word(text: str) -> str:
             (r'\b(nửa|một|\d+)\s+tiền(?=\s+nữa\b)', r'\1 tiếng'),
             (r'\b(\d{1,2}|sáu|bảy|tám|chín)\s+sở(?=\s+(?:gọi|nhắc)\b)', r'\1 giờ'),
             (r'\bbáo\s+thước\b', 'báo thức'),
+            # "9am đến 10am" is spoken English for 9 giờ sáng đến 10 giờ sáng.
+            (r'\b(\d{1,2})\s*a\.?m\b\.?', r'\1 giờ sáng'),
+            (r'\b(\d{1,2})\s*p\.?m\b\.?', lambda found: f"{found[1]} giờ " + ('trưa' if int(found[1]) == 12 else 'chiều' if int(found[1]) < 6 else 'tối')),
             (r'\b(kế hoạch\s+của)\s+bình\b', r'\1 mình'),
             # "mình" and "quên" heard as "bình" and "quân" before a question or a removal.
             (r'\bbình(?=\s+(?:có|còn)\s+(?:lịch|bận|rảnh|học|họp|gì)\b)', 'mình'),
             (r'^(\s*)quân(?=\s+(?:tên|chuyện)\b)', r'\1Quên'),
             (r'\bnhấp\s+nhở\b', 'nhắc nhở'),
-            (r'(\b(?:giờ|nay|mai)\s+)(?:nhắt|nhấp|nhất)(?=\s+(?:mình|tôi)\s)', r'\1nhắc'),
+            (r'(\b(?:giờ|nay|mai|nữa)\s+)(?:nhớ\s+)?(?:nhắt|nhấp|nhất)(?=\s+(?:mình|tôi)\s)', r'\1nhắc'),
+            # "30 phút nữa" heard as "30 phút nữ" before the verb of the reminder.
+            (r'\b(phút|tiếng)\s+nữ(?=\s+(?:nhắc|gọi|báo)\b)', r'\1 nữa'),
             (r'^(\s*)(?:anh |ê )?(?:hấp|áp)(?=\s+(?:mình|tôi)\s+\d+\s+(?:phút|tiếng|giờ)\b)', r'\1nhắc'),
             (r'^(\s*)anh(?=\s+nhắc\s+(?:mình|tôi)\s+\d+\s+(?:phút|tiếng)\s+nữa\b)', r'\1Ê'),
             (r'^(\s*)rời(?=\s+lịch\b[^.?!]*\b(?:sang|đến|tới)\b)', r'\1Dời'),

@@ -8,7 +8,24 @@ import { localDate, localDateStart, normalizeTimezone } from '../personal-assist
 export const DEADLINE_CONFIG = '[PA-22:config:v1]';
 export const DEADLINE_ALERT = '[PA-22:';
 export const PLAN_DEADLINE = '[PA-06:deadline:';
-export const taskReviewNoticeSql = "(r.event_id IS NULL AND (r.title LIKE '%[PA-DAILY:%' OR r.title LIKE '%[PA-15:%'))";
+export const taskReviewNoticeSql = "(r.event_id IS NULL AND (r.title LIKE '%[PA-DAILY:%' OR r.title LIKE '%[PA-15:%' OR r.title LIKE '%[PA-12:%'))";
+// PA-12: a plan is behind when the sessions due by now minus the sessions completed reach 30% of the plan.
+export const PLAN_BEHIND_PERCENT = 30;
+export type PlanSession = {status:string; due:boolean};
+export function planBehind(sessions:PlanSession[]) {
+  const counted=sessions.filter(s=>s.status!=='cancelled');
+  const total=counted.length,completed=counted.filter(s=>s.status==='completed').length;
+  const expected=counted.filter(s=>s.due).length;
+  // Integer arithmetic: (expected-completed)/total >= 30%.
+  const behind=total>0 && (expected-completed)*100>=PLAN_BEHIND_PERCENT*total;
+  return {behind,total,completed,expected,
+    progress:total?Math.floor(completed*100/total):0,planned:total?Math.floor(expected*100/total):0};
+}
+export function planBehindTag(planId:string,completed:number) {return `[PA-12:${planId}:${completed}]`;}
+export function planBehindMessage(title:string,state:ReturnType<typeof planBehind>,planId:string) {
+  return `Kế hoạch ${String(title).slice(0,70)} đang chậm so với lịch: mới hoàn thành ${state.completed} trên ${state.total} buổi, `+
+    `theo kế hoạch lẽ ra đã xong ${state.expected} buổi. Bạn cố gắng bắt kịp nhé. ${planBehindTag(planId,state.completed)}`;
+}
 export const taskReviewExpiresSql = "IF(r.event_id IS NULL AND r.title LIKE '%[PA-DAILY:%',CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(r.remind_at,'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00'),NULL)";
 const DEFAULT_WARNING_MINUTES=[4320,1440];
 export function dailyReviewDue(task:Record<string,any>,now:Date,
@@ -101,6 +118,8 @@ export function warningDisplayMessage(message:string) {
   if (dailyTag>=0 && message.endsWith(']')) return message.slice(0,dailyTag);
   const missedTag=message.lastIndexOf(' [PA-15:');
   if (missedTag>=0 && message.endsWith(']')) return message.slice(0,missedTag);
+  const behindTag=message.lastIndexOf(' [PA-12:');
+  if (behindTag>=0 && message.endsWith(']')) return message.slice(0,behindTag);
   return message.startsWith(PLAN_DEADLINE) ? message.slice(message.indexOf(']')+1).trim() : message;
 }
 export async function syncDeadlineWarnings(conn:PoolConnection,user:string,task:Record<string,any>,now:Date) {
@@ -179,7 +198,10 @@ export const deadlineDeliverySql=`(r.event_id IS NOT NULL OR r.title NOT LIKE '[
     AND UTC_TIMESTAMP()<CONVERT_TZ(TIMESTAMP(DATE(CONVERT_TZ(r.remind_at,'+00:00','+07:00')),'23:00:00'),'+07:00','+00:00')))
   AND (r.title NOT LIKE '%[PA-15:%' OR (t.id IS NOT NULL AND t.deleted_at IS NULL
     AND t.status IN ('pending','in_progress','partial')
-    AND JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome'))='not_completed'))`;
+    AND JSON_UNQUOTE(JSON_EXTRACT(t.result,'$.daily_completion.outcome'))='not_completed'))
+  AND (r.title NOT LIKE '%[PA-12:%' OR EXISTS (SELECT 1 FROM personal_plans behind_plan
+    WHERE behind_plan.user_id=r.user_id AND behind_plan.status='active'
+      AND r.title LIKE CONCAT('%[PA-12:',behind_plan.id,':%')))`;
 
 export function deadlineMessage(title:string,due:string|Date,zone:string,now=new Date()) {
   const deadline=new Date(due),minutes=Math.max(1,Math.ceil((deadline.getTime()-now.getTime())/60000));

@@ -970,3 +970,25 @@ khả dụng. Mức kiểm chứng: PASS_TEST (mock), chưa chạy thiết bị.
 | Câu không có gì để nhớ | `hidden_memory_tools` | Ẩn tool ghi nhớ |
 | Ghi nhớ bị từ chối, không bảo nhớ | `asks_to_remember` | Không mở nháp |
 | Câu tán gẫu không có việc gì | `is_plain_talk` → chat thường | Không đưa tool |
+| Năm nói một lần cho cả hai ngày kế hoạch | `native_tool_analysis` | Không hỏi lại năm |
+| "Thức dậy/đi ngủ lúc …" trong câu tạo kế hoạch | `native_tool_analysis` | Giữ giờ, không là ngày |
+| Trả lời "mình thức dậy lúc …" khi nháp thiếu giờ | `native_pending_turn` | Đọc từ lời nói |
+| Gemma bịa số buổi mỗi tuần | `handle_native_tool_calls` | Bỏ trường, hỏi tiếp |
+| Câu kể chuyện, không hỏi về ghi nhớ | `hidden_memory_tools` | Ẩn tool đọc nhớ |
+| "… 7 giờ đến 8 giờ tối nay" | `_share_day_part` | Tối nay = hôm nay |
+| "Được đó", "được thôi" | `classify_confirmation` | Là đồng ý |
+| "nhấp/nhắt/nhớ nhất mình", "phút nữ" | `restore_session_word` | Viết lại đúng |
+| "Kế hoạch đời mình…" đùa vui | `is_small_talk` | Không mở kế hoạch |
+| "Sở thích/thói quen của tôi là gì" | `is_broad_category_recall` | Đọc cố định |
+| Danh sách đọc thành tiếng | `without_list_numbers` | Bỏ số thứ tự |
+| Nhắc "N phút nữa nhắc mình…" sau lời dẫn không ngắt | `ReminderVoiceFlow.standalone_request` (quét đuôi bắt đầu ở mốc thời gian) | Chỉ nhận khi đủ dict |
+| Trả lời "ngày nào?" của nhắc nhở | `ReminderVoiceFlow.standalone_for_turn` | Lấy việc từ lời user lượt trước, dùng một lần |
+| "Hê lô hai bà/ai bạ…" | `restore_session_word` | Bỏ lời chào STT nghe sai |
+| Trả lời nghiệp vụ tự nhiên | `reword_verified_reply` (llm.py; DirectLLM trong orchestrator + terminal tool reply trong LLMRunner) | Gemma chỉ nói lại câu đã xác minh; sai số/việc/đã-chưa/câu hỏi/phủ định hoặc quá 9 giây thì nói đúng câu workflow; tắt bằng AIVA_NATURAL_BUSINESS_REPLY=false |
+| Tạo lịch mà Gemma bỏ trống tên (chỉ gửi query/period_text) | `CalendarVoiceWorkflow._apply_calendar_patch` (bản nháp đầu) | Lấy tên do parser tách từ chính lệnh tạo của user, cùng luật `recover_unconfirmed_create`; câu không có lệnh tạo thì vẫn hỏi tên |
+| Nói lại câu nghiệp vụ | `reword_verified_reply` + `_reword_state` (llm.py) | Ba trạng thái: câu hỏi/đề nghị, thông tin tra cứu, đã xong; không chép nguyên văn; được nhắc lại số người dùng vừa nói; nhiều câu hỏi giữ đúng số câu hỏi |
+| "Chắc tầm một tiếng thôi" cho bản nháp thiếu giờ kết thúc | `CalendarVoiceWorkflow._DURATION_ANSWER` | Nhận từ rào đón trước/sau thời lượng |
+| "Thôi để sau đi" khi có bản nháp đang chờ | `live_local` (stop = REJECT khi `is_spoken_decline`) | Dừng bản nháp; `classify_confirmation(allow_bare_no=False)` không đổi |
+| Trả lời ngày cho câu hỏi nhắc nhở ("Ngày mai nha") | `ReminderVoiceFlow.standalone_for_turn` | Giữ giờ đã nói ở lượt trước; bỏ đuôi nha/nhé |
+| "Kế hoạch của mình tiến độ sao rồi" | `PlanningVoiceFlow._native_operation` | Không có kế hoạch vừa nhắc và không có "vừa/đó/này" thì đọc tiến độ mọi kế hoạch |
+| Nhắc kế hoạch chậm 30% (PA-12) | BE `planBehind`/`syncBehindPlanAlerts` (sweepTaskAlerts) | (buổi lẽ ra đã xong − buổi đã xong) ≥ 30% tổng buổi; một nhắc mỗi kế hoạch và số buổi đã xong; tự hủy khi bắt kịp; robot đọc qua kind task_result |

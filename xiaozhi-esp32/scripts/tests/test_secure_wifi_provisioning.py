@@ -45,10 +45,9 @@ class SecureWifiProvisioningSourceTests(unittest.TestCase):
         self.assertLess(set_config, start)
         self.assertIn("ap_password_.size() < 8 || ap_password_.size() > 63", self.ap)
 
-    def test_empty_password_gets_random_per_session_secret(self):
-        generation = self.manager.index("esp_fill_random(random, sizeof(random))")
+    def test_empty_password_gets_fixed_config_ap_password(self):
+        generation = self.manager.index('config_.ap_password = "12345678";')
         self.assertLess(generation, self.manager.index("config_ap_->SetApPassword(config_.ap_password)"))
-        self.assertIn("mbedtls_platform_zeroize(random, sizeof(random))", self.manager)
         self.assertIn("Temporary AP password: ", self.board)
         self.assertNotRegex(self.board, r"ESP_LOG[DIWE]\([^\n]*GetApPassword")
 

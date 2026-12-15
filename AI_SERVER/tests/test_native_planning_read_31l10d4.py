@@ -114,3 +114,29 @@ def test_numbered_planning_session_uses_shared_calendar_time_evidence(end_text, 
     else:
         operation = native_tool_analysis(call, request, {'plan.update'}, proposals=True, controls=True).operations[0]
         assert (operation.entities.start.date, operation.entities.start.time, operation.entities.end.time) == ('2027-01-28', '16:00', '16:30')
+
+
+def test_my_plans_progress_without_a_recent_plan_reads_every_plan():
+    import asyncio
+    from types import SimpleNamespace as NS
+    from app.services.calendar_voice import CalendarVoiceWorkflow
+    from app.services.planning_voice import PlanningVoiceFlow
+    from app.personal_assistant.tool_boundary import TrustedToolContext
+    flow = PlanningVoiceFlow(NS(current=None), calendar=CalendarVoiceWorkflow())
+    ctx = TrustedToolContext('12', 'mine', 'ws', device_id='7', dialogue_ready=True)
+
+    class Reader:
+        async def execute(self, tool, args, *a, **kw):
+            assert tool == 'plan.query'
+            return NS(status='SUCCESS', data={'plans': [
+                dict(id='40', user_id='12', title='Học bơi', status='active', progress_percent=25, sessions=[]),
+                dict(id='41', user_id='12', title='Tập đàn', status='active', progress_percent=0, sessions=[])]})
+
+    def ask(text):
+        req = LLMRequest(ConversationKey('12', 'fixture', '7'), 'turn', text, 'System', (), LLMSettings())
+        analysis = native_tool_analysis(NativeToolCall('r', 'planning_query', json.dumps(dict(source='recent', attribute='progress'))),
+                                        req, {'plan.query'}, controls=True)
+        return asyncio.run(flow.native_operation(analysis, None, tool_context=ctx, adapter=Reader()))
+    reply = ask('Kế hoạch của mình tiến độ sao rồi.')
+    assert 'Học bơi, đang thực hiện, tiến độ 25%' in reply and 'Tập đàn' in reply
+    assert 'tên gì' in ask('Kế hoạch vừa tạo tiến độ sao rồi.')

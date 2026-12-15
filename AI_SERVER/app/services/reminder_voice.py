@@ -30,6 +30,7 @@ class ReminderVoiceFlow:
         self.calendar = calendar
         self._pending = {}
         self._offer_disabled = set()
+        self._asked = {}
 
     def pending(self, context):
         key = self.calendar._key(context)
@@ -583,6 +584,15 @@ class ReminderVoiceFlow:
         text = str(row.get('event_title') or row['message'])
         return re.sub(r'\s*\[PA-\d+:[^\]]*\]', '', text).strip() or 'Nhắc nhở'
 
+    @staticmethod
+    def _spoken_advance(minutes):
+        """1440 -> '1 ngày', 90 -> '1 giờ 30 phút': the same offset in words a listener follows."""
+        minutes = int(minutes)
+        if minutes and minutes % 1440 == 0:
+            return f'{minutes // 1440} ngày'
+        hours, rest = divmod(minutes, 60)
+        return ' '.join(part for part in (f'{hours} giờ' if hours else '', f'{rest} phút' if rest or not hours else '') if part)
+
     async def _query(self, context, adapter, request_context, event_id=None):
         result = await adapter.reminder_exchange(
             'query', {'event_id': event_id} if event_id else {}, context, request_context)
@@ -609,7 +619,7 @@ class ReminderVoiceFlow:
         return 'Nhắc nhở: ' + '; '.join(
             f"{self._spoken_title(r)}, "
             f"{self._time(r['remind_at']).astimezone(ZoneInfo(r.get('timezone') or self.calendar.timezone)):%H:%M ngày %d/%m}, " +
-            (f"tr\u01b0\u1edbc {r['advance_minutes']} ph\u00fat, " if r.get('advance_minutes') is not None else '') +
+            (f"trước {self._spoken_advance(r['advance_minutes'])}, " if r.get('advance_minutes') is not None else '') +
             f"{labels.get(r['status'], 'chưa rõ trạng thái')}" for r in rows[:5]) + (
                 '. Tôi chỉ đọc 5 mục đầu.' if total > 5 else '.') + late
 
@@ -702,7 +712,40 @@ class ReminderVoiceFlow:
             later = self._standalone_sentence(tail)
             if isinstance(later, dict):
                 return later
+        # The same when the talk before it has no spoken pause: "Mình hay quay 30 phút nữa nhắc mình ...".
+        for start in re.finditer(r'(?<=\s)(?=(?:sau\s+)?(?:\d{1,3}|một|nửa)\s*(?:phút|tiếng|giờ)\s+nữa\s+nhắc\s+(?:tôi|mình)\b)',
+                                 source, re.I):
+            later = self._standalone_sentence(source[start.start():])
+            if isinstance(later, dict):
+                return later
         return None
+
+    _FOLLOWS_QUESTION = re.compile(r'\d|\b(?:giờ|sáng|trưa|chiều|tối|đêm|mai|nay|ngày)\b', re.I)
+    _EARLIER_CLOCK = re.compile(
+        r'\b(?:vào\s+)?lúc\s+\d{1,2}(?:\s*(?:giờ|h)(?:\s*\d{1,2})?(?:\s*phút)?)?(?:\s+(?:sáng|trưa|chiều|tối|đêm))?', re.I)
+
+    def standalone_for_turn(self, context, source):
+        """standalone_request, plus the answer to the question it asked a turn ago.
+
+        "Nhắc mình lúc 7 giờ gọi cho ba" asks for the day; "Nhắc vào lúc 7 giờ tối hôm nay"
+        then names no task, so the task is taken from the user's own earlier words.
+        """
+        key = self.calendar._key(context)
+        earlier = self._asked.pop(key, None)
+        found = self.standalone_request(source)
+        if isinstance(found, str):
+            self._asked[key] = source
+            return found
+        if found is None and earlier and len(source.split()) <= 14 and self._FOLLOWS_QUESTION.search(source):
+            when = re.sub(r'^\W*(?:nhắc(?:\s+(?:tôi|mình))?\s+)?', '', source.strip(), flags=re.I).strip(' .!?')
+            # "Ngày mai nha" (STT: "Này mai nhà"): the day only, said casually.
+            when = re.sub(r'(?:\s+(?:nha|nhé|nhá|nhà|nhạc|nhen|đi|á|à|thôi))+$', '', when, flags=re.I)
+            when = re.sub(r'^này mai\b', 'ngày mai', when, flags=re.I)
+            # A day-only answer keeps the clock the user already gave; a new clock replaces it.
+            has_clock = re.search(r'\d|\bgiờ\b', when, re.I)
+            task = self._EARLIER_CLOCK.sub('', earlier, count=1) if has_clock else earlier
+            return self.standalone_request(f'{when} {task}')
+        return found
 
     def _standalone_sentence(self, source):
         source = re.sub(r'\bgọi\s+(tôi|mình)\s+dậy\b', r'nhắc \1 dậy', source, flags=re.I)
@@ -747,7 +790,9 @@ class ReminderVoiceFlow:
             part = re.search(r'\b(?:sang|trua|chieu|toi) (mai|nay)\b', folded)
             phrase = ('ngay mai' if part[1] == 'mai' else 'hom nay') if part else None
         if not phrase or phrase.startswith(('tuan ', 'thang ')) or phrase.endswith(' ngay toi'):
-            return 'Bạn muốn nhắc vào ngày nào, lúc mấy giờ?'
+            # The clock is already said: ask only for the day.
+            return ('Bạn muốn nhắc vào ngày nào?' if re.search(r'\d{1,2}\s*(?:giờ|h\b|:)', body, re.I)
+                    else 'Bạn muốn nhắc vào ngày nào, lúc mấy giờ?')
         # A bare number ("ngày 20", "2 hộp sữa") is not a clock.
         clock_match = next((found for found in re.finditer(
             rf'(?:(?:vào\s+)?lúc\s+)?{self.calendar._CLOCK}', body, re.I)

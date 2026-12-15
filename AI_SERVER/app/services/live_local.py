@@ -23,7 +23,7 @@ from app.services.turn_detection import TextRules, TurnDetectionConfig, pcm_spee
 from app.services.voice_memory import (
     asks_to_manage_memory, handle_semantic_memory_query,
     handle_voice_memory, read_referenced_memory,
-    is_unresolved_explicit_memory_create, may_be_personal_memory_query, memory_read_recovery_context,
+    is_broad_category_recall, is_unresolved_explicit_memory_create, may_be_personal_memory_query, memory_read_recovery_context,
     _memory_read_error,
     voice_memory_consent_prompt, voice_memory_create, spoken_value_proposal,
     voice_memory_create_from_semantic_analysis,
@@ -299,14 +299,17 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
     if audio_context is None:
         audio_context = AudioContext(deadline=None)
     audio_context.general_chat_admission = None
+    spoken_transcript = transcript
     audio_context.business_result = None
+    audio_context.reword_reply = False
+    audio_context.prompt_addendum = None
     audio_context.native_pending_snapshot = None
     audio_context.native_pending_dispatch = None
 
     def admit_general_chat():
         if not getattr(session, 'valid', False):
             return 'Phiên thiết bị đã thay đổi. Bạn hãy nói lại.'
-        audio_context.general_chat_admission = (session.key, transcript)
+        audio_context.general_chat_admission = (session.key, spoken_transcript)
         return None
 
     def remember_memory(domain, rows):
@@ -315,6 +318,9 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         remembered_read = True
 
     async def handled(handler, reply):
+        # Business results may be said naturally; chat and uncertain-write statuses keep their own words.
+        audio_context.reword_reply = handler not in ('general_chat', 'execution_status', 'tool_unavailable',
+                                                      'unresolved_request', 'compound_request')
         if handler not in ('calendar_query', 'planning_query', 'calendar_workflow', 'recent_reference', 'task_creation',
                            'pending_stop', 'create_clarification') and not remembered_read:
             calendar_workflow.forget_recent_query(context)
@@ -373,6 +379,24 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         device_id=session.key.device_id, dialogue_ready=True,
         device_uid=getattr(proof, 'deviceUid', None),
         device_credential=(proof.credential.get_secret_value() if proof is not None else None))
+    # handled() reads turn_chain/turn_reference: set them before any early handled() reply.
+    calendar_workflow.cleanup()
+    turn_chain = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
+    turn_reference = None
+    if getattr(session, 'valid', False):
+        # "Xóa cái đầu tiên đi" after a calendar read names that row: say the same command with its title and date.
+        ended = calendar_workflow.end_time_answer(calendar_workflow._drafts.get(calendar_workflow._key(context)), transcript)
+        if ended:
+            # "Kéo dài một tiếng" for a draft that only lacks its end: the end the user's own words make.
+            reply = await calendar_workflow.handle(ended, context, schedule, audio_context)
+            if reply is not None:
+                return await handled('calendar_workflow', reply)
+        resolved = calendar_workflow.list_reference_command(transcript, context)
+        if resolved and calendar_workflow._calendar_intent(resolved) in ('update', 'delete'):
+            # The same deterministic Calendar workflow (draft, real confirmation, readback), now with the target named.
+            reply = await calendar_workflow.handle(resolved, context, schedule, audio_context)
+            if reply is not None:
+                return await handled('calendar_workflow', reply)
     def multi_pending():
         key = calendar_workflow._key(context)
         for drafts in (calendar_workflow._task_drafts, calendar_workflow._drafts):
@@ -403,8 +427,6 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 return retained
         return reference
 
-    calendar_workflow.cleanup()
-    turn_chain = calendar_workflow._multi_intent.get(calendar_workflow._key(context))
     # An unfinished event or task has saved nothing: another kind of command replaces
     # it, and a question about the schedule is answered while it waits.
     for drafts, replaces in ((calendar_workflow._drafts, _OTHER_COMMAND),
@@ -542,6 +564,35 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         # Native chat gets first interpretation; established pending controls
         # retain their authoritative direct route.
         if confirmation == ConfirmationKind.OTHER and not reconciliation_control:
+            wish = getattr(session, 'activity_wish', None)
+            session.activity_wish = None
+            if getattr(session, 'valid', False):
+                # The time the user picks after the suggestion completes the wish they said before.
+                said_again = activity_wish_followup(wish, session, transcript)
+                if said_again and wish.get('kind') == 'reminder':
+                    standalone_again = calendar_workflow.reminders.standalone_request(said_again)
+                    if isinstance(standalone_again, dict):
+                        reply = await calendar_workflow.reminders.request(
+                            'create', None, None, context, schedule, audio_context, absolute=standalone_again)
+                        return await handled('reminder', reply)
+                elif said_again:
+                    reply = await calendar_workflow.handle(said_again, context, schedule, audio_context)
+                    if reply is not None:
+                        return await handled('calendar_workflow', reply)
+                forgotten = reminder_wish(transcript)
+                if forgotten:
+                    session.activity_wish = {'key': session.key, 'kind': 'reminder', 'activity': forgotten[0],
+                                             'day': forgotten[1], 'at': time.monotonic()}
+                    audio_context.prompt_addendum = reminder_wish_prompt(forgotten[0], forgotten[1])
+                    return admit_general_chat()
+                wanted = activity_wish(transcript)
+                if wanted:
+                    busy = await calendar_workflow.day_schedule_for_talk(transcript, context, schedule, audio_context)
+                    if busy:
+                        session.activity_wish = {'key': session.key, 'activity': wanted[0], 'day': wanted[1],
+                                                 'at': time.monotonic()}
+                        audio_context.prompt_addendum = activity_wish_prompt(wanted[0], wanted[1], busy)
+                        return admit_general_chat()
             if is_small_talk(transcript):
                 return admit_general_chat()
             if re.search(r'\bnhac nho\b', normalized):
@@ -550,12 +601,15 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 if rem_reply is not None:
                     return await handled('reminder', rem_reply)
             # "Nhắc mình <việc> lúc <giờ> <ngày>" is complete in the user's own words.
-            standalone = (calendar_workflow.reminders.standalone_request(transcript)
+            standalone = (calendar_workflow.reminders.standalone_for_turn(context, transcript)
                           if getattr(session, 'valid', False) else None)
             if isinstance(standalone, dict):
                 reply = await calendar_workflow.reminders.request(
                     'create', None, None, context, schedule, audio_context, absolute=standalone)
                 return await handled('reminder', reply)
+            if isinstance(standalone, str):
+                # The missing day/time is asked here, where the next answer is joined to these words.
+                return await handled('reminder', standalone)
             asked = calendar_workflow.question_without_chat_lead(transcript)
             overview = await calendar_workflow.day_overview(asked, context, schedule, audio_context)
             if overview is not None:
@@ -586,6 +640,13 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                     transcript, context, schedule, audio_context)
                 if reply is not None:
                     return await handled('planning_workflow', reply)
+            # "Sở thích/thói quen của tôi là gì" is a fixed read: the model's tool arguments
+            # for it came back empty ('Chưa tìm thấy') although the preferences were saved.
+            if (getattr(session, 'valid', False) and calendar_workflow._calendar_intent(transcript) is None
+                    and is_broad_category_recall(transcript) and may_be_personal_memory_query(transcript)):
+                reply = await handle_voice_memory(session, transcript, audio_context, on_rows=remember_memory)
+                if reply is not None:
+                    return await handled('memory_read', reply)
             # Only authenticated user utterances supply facts. Assistant
             # promises and confirmations are never proposal/execution evidence.
             if os.getenv('AIVA_EXPERIMENTAL_CONVERSATION_RECOVERY') != 'true':
@@ -1802,6 +1863,9 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
             return await handled('plan_cancellation',plan_cancel)
 
     stop = pending_stop_control(transcript)
+    if stop == ConfirmationKind.OTHER and is_spoken_decline(transcript):
+        # "Thôi để sau đi" to a waiting draft: the plain no reminders and memories already accept.
+        stop = ConfirmationKind.REJECT
     routing_text = normalize_confirmation(calendar_workflow.routing_source(transcript))
     pending_marker = bool(re.search(r'\b(?:nhap|du thao|dang cho|yeu cau nay)\b', routing_text))
     stop_signal = bool(re.match(
@@ -2967,6 +3031,12 @@ async def handle_native_tool_calls(request, calls, audio_context, *, session, sc
                             unheard = ('title','goal','target_query','query')
                         elif reason == 'ungrounded_or_conflicting_session_count':
                             unheard = ('session_count','sessions_per_week')
+                        elif reason == 'Ungrounded planning date':
+                            # A date the model added is dropped; the draft asks for the real one.
+                            unheard = ('start','end','deadline')
+                        elif reason == 'Ungrounded weekly frequency':
+                            # The model added a weekly rate the user never said.
+                            unheard = ('sessions_per_week',)
                         else:
                             break
                         for field in unheard:
@@ -3012,6 +3082,26 @@ async def handle_native_tool_calls(request, calls, audio_context, *, session, sc
             if session.valid and session.key == request.key:
                 audio_context.general_chat_admission = (request.key, request.transcript)
     return results
+
+
+# A list read aloud as "một, uống nước; hai, ăn hành" is tiring to hear: the numbers stay
+# in the saved rows (so "số 2" still works) but are not spoken. A reply that asks the user
+# to pick a number keeps them.
+_PICK_BY_NUMBER = re.compile(r'\bsố \d|\bchọn\b|\bví dụ nói\b|\bmục nào\b', re.I)
+_LIST_ITEM = re.compile(r'(?<![\w/.,-])(\d{1,2})\.\s+(?=[a-zà-ỹ\[])')
+_QUANTITY_WORDS = frozenset('ngày tháng năm lúc giờ phút số từ đến hạn trước sau'.split())
+
+
+def without_list_numbers(reply):
+    if not isinstance(reply, str) or _PICK_BY_NUMBER.search(reply):
+        return reply
+
+    def drop(found):
+        previous = reply[:found.start()].rstrip().rsplit(' ', 1)[-1].casefold()
+        return found[0] if previous in _QUANTITY_WORDS else ''
+    if not re.search(r'(?<![\w/.,-])1\.\s+[a-zà-ỹ\[]', reply):
+        return reply
+    return _LIST_ITEM.sub(drop, reply)
 
 
 def make_local_transcript_handler(session, session_id, schedule, calendar_workflow, understanding,
@@ -3065,7 +3155,7 @@ def make_local_transcript_handler(session, session_id, schedule, calendar_workfl
                       "Business inference deadline reached", reason_code=audio_context.inference_timeout)
             if reply is None:
                 return 'Tôi cần thêm thời gian để hiểu yêu cầu. Bạn hãy chia nhỏ và nói từng phần nhé.'
-        return reply
+        return without_list_numbers(reply)
     return transcript_handler
 
 
@@ -3111,6 +3201,7 @@ _ASKS = re.compile(
 # Complaining about a full schedule sounds like a question but asks nothing.
 _COMPLAINT = re.compile(
     r'\b(?:lịch|việc|kế hoạch)\b[^.?!]{0,20}?\b(?:gì mà|vậy trời|quá trời)\b|'
+    r'\bkế hoạch (?:đời|cuộc đời)\b|'
     r'\bsao (?:mà )?(?:lịch|việc|kế hoạch)\b[^.?!]{0,40}?\b(?:vậy|thế)\b')
 
 
@@ -3123,7 +3214,7 @@ _SELF_FACT = re.compile(
     r'(?:mỗi|hằng|hàng) (?:ngày|sáng|tối|tuần)\b[^.?!]{0,25}?\b(?:mình|tôi)|'
     r'(?:mình|tôi|tui|tớ)\b[^.?!]{0,25}?\b(?:thích|ghét|yêu|mê|kiêng|không (?:ăn|uống) được|thường|'
     r'hay (?:ăn|uống|đi|ngủ|dậy|thức|chơi|xem|nghe|đọc|tập|làm)|tên|tuổi|quê|ở|làm nghề|làm việc (?:ở|tại)|'
-    r'học (?:ngành|lớp|trường)|sinh (?:năm|ngày)|đi ngủ|thức dậy|(?:mỗi|hằng|hàng) (?:ngày|sáng|tối|tuần)))\b')
+    r'học (?:ngành|lớp|trường)|sinh (?:năm|ngày)|(?:đi ngủ|thức dậy)(?=\s+(?:lúc|vào|khoảng)\b)|(?:mỗi|hằng|hàng) (?:ngày|sáng|tối|tuần)))\b')
 # Words that change or drop something already kept.
 _MEMORY_CHANGE = re.compile(
     r'\b(?:xóa|xoá|sửa|cập nhật|không còn|(?:đổi|thay|chuyển)\b[^.?!]{0,40}?\b(?:thành|sang)|đổi (?:tên|giờ)|'
@@ -3145,6 +3236,18 @@ def asks_to_remember(transcript):
     return bool(_SAVE_CUE.search(said))
 
 
+# A statement ('mẹ hay nhắc mình ăn cơm', 'mình đổi phòng trọ') asks nothing of what is kept.
+_ANYONE = re.compile(r'\b(?:gì|nào|đâu|ai) cũng\b')
+_MEMORY_WORDS = re.compile(
+    r'\b(?:ghi nhớ|đã lưu|nhớ gì|biết gì|về (?:mình|tôi)|thông tin (?:của )?(?:mình|tôi)|hồ sơ)\b')
+
+
+def asks_memory_read(said):
+    """Whether the words ask about what was kept (a question word, a memory word)."""
+    said = _ANYONE.sub(' ', ' '.join(unicodedata.normalize('NFC', said).lower().split()))
+    return bool(_RECALL_ASKED.search(said) or _MEMORY_WORDS.search(said))
+
+
 def hidden_memory_tools(transcript):
     """Talk with nothing to remember or change is not offered the memory writers."""
     said = ' '.join(unicodedata.normalize('NFC', transcript).lower().split())
@@ -3153,6 +3256,8 @@ def hidden_memory_tools(transcript):
     hidden = {'memory_create_proposal'}
     if not _MEMORY_CHANGE.search(said):
         hidden |= {'memory_update_proposal', 'memory_delete_proposal'}
+        if not asks_memory_read(said):
+            hidden.add('memory_query')
     return frozenset(hidden)
 
 
@@ -3173,9 +3278,86 @@ def is_small_talk(transcript):
     return bool(_COMPLAINT.search(said)) or bool(_FEELING.search(said)) and not _ASKS.search(said)
 
 
+# "Ngày mai tao khá bận nhưng vẫn muốn tập thể dục": a wish for one named day, with no hour yet.
+_WISH_VERB = (r'(?:tập|chạy|đi|học|ôn|đá|chơi|bơi|đạp|leo|nấu|dọn|viết|ngủ|nghỉ|gặp|thăm|mua|khám|họp|giặt|'
+              r'đọc sách|xem phim|làm bài|làm việc|thư giãn|dạo)')
+_WISH = re.compile(rf'\b(?:vẫn |còn |cũng |thì )*(?:muốn|định|cần|phải|tính|thích) (?P<what>{_WISH_VERB}\b[^.,?!;]*)', re.I)
+_WISH_DAY = re.compile(
+    r'\b(?:(?:sáng|trưa|chiều|tối) (?:nay|mai)|ngày mai|ngày kia|hôm nay|mai|chủ nhật|thứ (?:hai|ba|tư|năm|sáu|bảy|[2-7])|'
+    r'ngày \d{1,2} tháng \d{1,2})\b', re.I)
+_WISH_NOT = re.compile(r'\b(?:kế hoạch|mỗi|hằng|hàng|buổi|nhắc|tạo|thêm|đặt|xóa|xoá|hủy|huỷ|đổi|dời|sửa|lịch gì)\b|\d\s*(?:giờ|h)\b|\d:\d', re.I)
+_WISH_TAIL = re.compile(r'(?:\s+(?:đi|nhé|nha|thôi|à|ạ|nữa|chút|một chút|một lúc|ít lâu|cho khỏe|cho đỡ mệt))+$', re.I)
+_WISH_CLAUSE = re.compile(r'\s+(?:mà|nhưng|nhưng mà|vì|nên|để|chứ)\b.*$', re.I)
+
+
+def activity_wish(transcript):
+    """(activity, day words) when the user wants to do something on a named day, else None."""
+    said = ' '.join(unicodedata.normalize('NFC', transcript).lower().split())
+    day, wish = _WISH_DAY.search(said), _WISH.search(said)
+    if not (day and wish) or _WISH_NOT.search(said) or len(said.split()) > 30:
+        return None
+    activity = _WISH_TAIL.sub('', _WISH_CLAUSE.sub('', wish['what'].strip()))
+    return (activity, day[0]) if 1 <= len(activity.split()) <= 6 else None
+
+
+_FORGET = re.compile(r'\b(?:sợ|hay|lỡ|dễ|lại) quên (?P<what>(?:gọi|nộp|mua|uống|đóng|trả|gửi|mang|tắt|khóa|tưới|cho|đặt|làm|đi|đón|đưa|ăn|đọc|học)\b[^.,?!;]*)', re.I)
+
+
+def reminder_wish(transcript):
+    """(what, day words) when the user fears forgetting something on a named day, else None."""
+    said = ' '.join(unicodedata.normalize('NFC', transcript).lower().split())
+    day, forgot = _WISH_DAY.search(said), _FORGET.search(said)
+    if not (day and forgot) or _WISH_NOT.search(said) or len(said.split()) > 30:
+        return None
+    what = _WISH_TAIL.sub('', _WISH_CLAUSE.sub('', forgot['what'].strip()))
+    return (what, day[0]) if 1 <= len(what.split()) <= 6 else None
+
+
+def reminder_wish_prompt(what, day):
+    return (f'Người dùng nói họ sợ quên {what} {day}. Hãy trả lời ngắn gọn, thân thiện (một đến hai câu): '
+            'đồng cảm và hỏi họ muốn được nhắc lúc mấy giờ. Chưa đặt nhắc nhở nào, không nói đã đặt hay đã lưu.')
+
+
+def activity_wish_prompt(activity, day, schedule):
+    return ('Lịch của người dùng đã được hệ thống xác minh: ' + schedule + '\n'
+            f'Người dùng nói họ muốn {activity} {day}. Hãy trả lời ngắn gọn, thân thiện (một đến ba câu): '
+            f'dựa đúng vào lịch trên, nói họ bận lúc nào, gợi ý một hoặc hai khung giờ còn trống để {activity}, '
+            'rồi hỏi họ muốn chọn giờ nào. Chưa lưu hay đặt gì cả, không nói đã đặt hay đã lưu; không bịa lịch.')
+
+
+_WISH_CLOCK = re.compile(
+    r'(?:từ\s+)?\d{1,2}(?:\s*(?:giờ|h)(?:\s*(?:\d{1,2}|rưỡi))?(?:\s*phút)?)?(?:\s+(?:sáng|trưa|chiều|tối|đêm))?'
+    r'(?:\s*(?:đến|tới)\s*\d{1,2}(?:\s*(?:giờ|h)(?:\s*(?:\d{1,2}|rưỡi))?)?(?:\s+(?:sáng|trưa|chiều|tối|đêm))?)?', re.I)
+
+
+def activity_wish_followup(wish, session, transcript):
+    """"Vậy tập lúc 6 giờ sáng đi" after the wish: the create command the user's own words make."""
+    if not wish or wish.get('key') != getattr(session, 'key', None) or time.monotonic() - wish['at'] > 600:
+        return None
+    said = ' '.join(unicodedata.normalize('NFC', transcript).split())
+    if len(said.split()) > 14 or re.search(r'\b(?:nhắc|xóa|xoá|hủy|huỷ|đổi|dời|sửa|kế hoạch|lịch gì|không)\b', said, re.I):
+        return None
+    clock = next((found for found in _WISH_CLOCK.finditer(said)
+                  if re.search(r'giờ|\dh\b|sáng|trưa|chiều|tối|đêm', found[0], re.I)), None)
+    if not clock:
+        return None
+    hour = clock[0].strip()
+    day = wish['day']
+    part = re.fullmatch(r'(sáng|trưa|chiều|tối) (nay|mai)', day)
+    if part:
+        # "tối nay" is a day and a part of the day: the hour carries the part, the day is today or tomorrow.
+        day = 'hôm nay' if part[2] == 'nay' else 'ngày mai'
+        if not re.search(r'sáng|trưa|chiều|tối|đêm', hour):
+            hour = f'{hour} {part[1]}'
+    hour = hour if re.match('từ|lúc', hour, re.I) else 'lúc ' + hour
+    verb = 'Nhắc mình' if wish.get('kind') == 'reminder' else 'Tạo lịch'
+    return f"{verb} {wish['activity']} {hour} {day}"
+
+
 def hidden_small_talk_tools(transcript):
     """Free talk is answered in words, so it is offered no business tool."""
-    return frozenset(_NATIVE) if is_small_talk(transcript) or is_plain_talk(transcript) else frozenset()
+    return (frozenset(_NATIVE) if is_small_talk(transcript) or is_plain_talk(transcript) or activity_wish(transcript)
+            or reminder_wish(transcript) else frozenset())
 
 
 # "Xóa lịch ..." names the calendar, not a plan.

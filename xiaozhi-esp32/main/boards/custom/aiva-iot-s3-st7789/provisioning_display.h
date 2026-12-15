@@ -212,7 +212,10 @@ private:
         const auto matches = [status](const char* value) {
             return status && std::strcmp(status, value) == 0;
         };
-        const bool idle = matches(Lang::Strings::STANDBY);
+        // Idle is the device state: "Server: connected" and similar texts replace the
+        // standby status while idle and must not reveal the emoji behind the dog.
+        const bool idle = matches(Lang::Strings::STANDBY) ||
+            (status && Application::GetInstance().GetDeviceState() == kDeviceStateIdle);
         const bool listening = matches(Lang::Strings::LISTENING) || matches("Đang nghe...");
         const bool thinking = matches("Đang xử lý...");
         const bool speaking = matches(Lang::Strings::SPEAKING) || matches("Đang trả lời...");

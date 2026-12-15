@@ -3,6 +3,7 @@
 import asyncio
 from collections import deque
 from collections.abc import AsyncIterator
+import os
 import re
 import logging
 import time
@@ -26,6 +27,138 @@ logger = get_logger("llm_runner")
 
 class LLMAdapter(Protocol):
     def stream(self, request: LLMRequest, context: AudioContext) -> AsyncIterator[ProviderDelta | ProviderToolCall | ProviderDone]: ...
+
+
+# ---------------------------------------------------------------------------
+# Natural wording of a verified business reply.
+#
+# Workflows decide WHAT is said (proposal, receipt, answer) and stay the only
+# authority for it. The model may only say the same verified text in its own
+# words, so it also knows what it told the user. Anything that drops a fact,
+# adds a number, changes a question into a statement (or back) or flips a
+# negation is discarded and the original workflow text is spoken instead.
+# ---------------------------------------------------------------------------
+_REWORD_MAX_CHARS = 420
+_REWORD_TIMEOUT_SECONDS = 9.0
+# Words a template says around its facts; everything else (titles, names) must survive.
+_TEMPLATE_WORDS = frozenset((
+    'bạn tôi mình anh chị em có không đã được đúng muốn xác nhận lưu tạo đặt xóa xoá sửa đổi cập nhật nhắc nhở '
+    'lịch kế hoạch công việc sở thích thói quen ghi nhớ thông tin yêu cầu hôm nay mai ngày tháng năm từ đến '
+    'giờ phút lúc buổi sáng trưa chiều tối đêm vào của và là cho nhé nha chứ hay để giữ nguyên vẫn chưa độc '
+    'lập trước sau còn tổng cộng hạn đang chờ ạ à ơi thì sẽ cần nào gì này đó rồi các những một hai ba bốn '
+    'năm sáu bảy tám chín mười việc tên về với cũng nữa thêm bỏ hủy huỷ dời chuyển kết thúc bắt đầu đầu '
+    'cuối tuần sự kiện nhiệm vụ mục tiêu tiến độ hoàn thành trong ngoài khi nếu hoặc thế vậy ra lại '
+    'tìm thấy phù hợp hiện chưa kèm lên xuống bằng theo như mà cả chỉ rất quá lắm '
+    'hãy nêu rõ vui lòng xong thời gian bị khác').split())
+# A proposal must not come back sounding finished, nor a receipt sounding like a plan.
+_DONE = re.compile(r'\b(?:đã|rồi|xong|hoàn tất)\b', re.I)
+_NEGATION = re.compile(r'\b(?:không|chưa|chẳng|đừng)\b', re.I)
+_LIST_MARK = re.compile(r'(?<![\w/.,-])\d{1,2}\.\s+(?=[a-zà-ỹ\[])', re.I)
+_NO_REWORD = re.compile(r'xác minh|không thể|lỗi|thất bại|hết hạn|không còn hiệu lực|phiên|bản nháp', re.I)
+
+_REWORD_INSTRUCTION = (
+    'Hệ thống vừa xử lý yêu cầu của người dùng và có kết quả ĐÃ ĐƯỢC XÁC MINH bên dưới. '
+    'Hãy nói lại đúng kết quả đó bằng một hoặc hai câu tiếng Việt tự nhiên, thân thiện như đang trò chuyện, '
+    'đúng cách xưng hô của bạn, bằng lời của chính bạn: không chép lại nguyên văn câu kết quả. '
+    'Giữ nguyên mọi con số, giờ, ngày, tên việc, tên người; không thêm thông tin, '
+    'không hứa thêm, không đánh số danh sách. Nếu kết quả là một câu hỏi xác nhận có/không thì bạn vẫn hỏi '
+    'đúng điều đó và kết thúc bằng đúng một câu hỏi; nếu không phải câu hỏi thì không hỏi gì thêm. '
+    '{state} Chỉ trả lời nội dung câu nói, không giải thích.\n'
+    'Người dùng nói: «{said}»\nKết quả đã xác minh: «{reply}»')
+_STATE_DONE = 'Việc này ĐÃ hoàn tất.'
+_STATE_NOT_DONE = ('Việc này CHƯA được thực hiện (chỉ là lời hỏi hoặc lời đề nghị), '
+                   'tuyệt đối không dùng các từ “đã”, “rồi”, “xong”.')
+# A lookup or notice: read the data back as information, never turn it into an offer or a receipt.
+_STATE_INFO = ('Đây là thông tin tra cứu hoặc thông báo, không phải đề nghị: kể lại các mục đó cho người dùng '
+               'như đang nói chuyện, không hỏi có muốn làm gì, không nói là vừa lưu hay vừa ghi nhận.')
+
+
+def _reword_state(original):
+    if '?' in original:
+        return _STATE_NOT_DONE
+    return _STATE_DONE if _DONE.search(original) and not _NEGATION.search(original) else _STATE_INFO
+
+
+def _reword_facts(text):
+    text = _LIST_MARK.sub('', text)
+    numbers = set(re.findall(r'\d+', text))
+    words = {word for word in re.findall(r'[^\W\d_]+', text.casefold())
+             if len(word) >= 2 and word not in _TEMPLATE_WORDS}
+    return numbers, words
+
+
+def reworded_keeps_facts(original, reworded, said=''):
+    """True only when ``reworded`` says what ``original`` says, in other words.
+
+    A number may be added only when the user just said it ("ngày 21 tháng 12 của năm nào?")."""
+    if not isinstance(reworded, str):
+        return False
+    reworded = reworded.strip()
+    if (not reworded or len(reworded) > max(160, 2 * len(original)) or re.search(r'[\n*#`_]|«|»', reworded)
+            or re.search(r'(?<![\w/.,-])\d{1,2}\.\s', reworded)):
+        return False
+    numbers, words = _reword_facts(original)
+    new_numbers, new_words = _reword_facts(reworded)
+    if not numbers <= new_numbers or not new_numbers - numbers <= _reword_facts(said or '')[0]:
+        return False
+    missing = words - new_words
+    if len(missing) > (0 if len(words) <= 8 else len(words) // 10):
+        return False
+    asks = '?' in original
+    # The same questions, no extra ones; it ends on a question when the workflow's text does.
+    if (asks != ('?' in reworded) or (original.rstrip().endswith('?') and not reworded.endswith('?'))
+            or reworded.count('?') > max(1, original.count('?'))):
+        return False
+    # "Chưa tìm thấy ... đã ghi nhớ" is not a receipt: the negation rule below guards it.
+    # A closing "... không?"/"... chưa?" only asks; it negates nothing.
+    negated = _NEGATION.search(re.sub(r'\b(?:không|chưa)\s*\?', '?', original, flags=re.I))
+    done, now_done = bool(_DONE.search(original)), bool(_DONE.search(reworded))
+    # Never sound finished when the workflow did not finish; a receipt must still sound finished.
+    if not negated and done != now_done:
+        return False
+    return bool(_NEGATION.search(original)) == bool(_NEGATION.search(reworded)) or asks
+
+
+async def reword_verified_reply(adapter, request, original, context, said):
+    """The workflow's reply in the model's own words, or ``original`` unchanged."""
+    if (os.getenv('AIVA_NATURAL_BUSINESS_REPLY', 'true').lower() == 'false' or not isinstance(original, str)
+            or not original.strip() or len(original) > _REWORD_MAX_CHARS or _NO_REWORD.search(original)):
+        return original
+    asked = replace(request, transcript=_REWORD_INSTRUCTION.format(
+                        said=(said or '').strip()[:300], reply=original,
+                        state=_reword_state(original)),
+                    history=(), tools=(), tool_choice='auto', continuation=False, pending_context=None)
+    started = time.monotonic()
+    stream = None
+    parts = []
+    try:
+        stream = getattr(adapter, 'reword_adapter', adapter).stream(asked, context)
+
+        async def collect():
+            async for event in stream:
+                if isinstance(event, ProviderDelta):
+                    parts.append(event.text)
+                elif isinstance(event, ProviderDone):
+                    return event.complete
+                else:
+                    return False
+            return False
+        complete = await asyncio.wait_for(collect(), _REWORD_TIMEOUT_SECONDS)
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        complete = False
+    finally:
+        if stream is not None:
+            try:
+                await stream.aclose()
+            except Exception:
+                pass
+    reworded = ''.join(parts).strip().strip('"“”')
+    kept = bool(complete) and reworded_keeps_facts(original, reworded, said)
+    log_event(logger, logging.INFO, 'llm.reword', 'Verified reply reworded' if kept else 'Verified reply kept',
+              kept=kept, latency_ms=(time.monotonic() - started) * 1000, stage='llm')
+    return reworded if kept else original
 
 
 class _BoundedTurnIds:
@@ -346,7 +479,13 @@ class LLMRunner:
                         if any(value.get('terminal') for value in results):
                             # Only the workflow may voice a proposal/uncertain write result.
                             terminal_tool_reply = True
-                            for chunk in output.push(' '.join(value['reply'] for value in results)):
+                            spoken = ' '.join(value['reply'] for value in results)
+                            if len(results) == 1 and results[0].get('status') in (
+                                    'workflow_proposal', 'workflow_pending_result', 'validation_error'):
+                                # Same verified words, said naturally; the workflow text on any doubt.
+                                spoken = await reword_verified_reply(
+                                    adapter, base_request, spoken, context, base_request.transcript)
+                            for chunk in output.push(spoken):
                                 native_chunks.append(chunk)
                             done = ProviderDone(True, 'completed', done.usage)
                             break

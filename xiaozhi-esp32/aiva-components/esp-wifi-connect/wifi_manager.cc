@@ -238,15 +238,8 @@ bool WifiManager::StartConfigAp() {
     }
 
     if (config_.ap_password.empty()) {
-        uint8_t random[16];
-        esp_fill_random(random, sizeof(random));
-        static constexpr char hex[] = "0123456789abcdef";
-        config_.ap_password.resize(sizeof(random) * 2);
-        for (size_t i = 0; i < sizeof(random); ++i) {
-            config_.ap_password[2 * i] = hex[random[i] >> 4];
-            config_.ap_password[2 * i + 1] = hex[random[i] & 0x0f];
-        }
-        mbedtls_platform_zeroize(random, sizeof(random));
+        // Fixed config AP password requested for the Xiaozhi setup hotspot.
+        config_.ap_password = "12345678";
     }
     if (config_.ap_password.size() < 8 || config_.ap_password.size() > 63) {
         ESP_LOGE(TAG, "Refusing to start an unprotected config AP");

@@ -545,6 +545,22 @@ def native_pending_turn(call, request, snapshot):
                     args.evidence=request.transcript
                     args.title=None
                     args.planning_arguments={'planning':{field:request.transcript}}
+    if snapshot.get('domain')=='planning' and args.kind in ('correct','supplement'):
+        # "Mình thức dậy lúc 6 giờ sáng và học buổi tối" answers the missing
+        # wake time even when the model leaves the quote out. Only the user's
+        # own words after the verb are used, and only for a time still asked.
+        from app.personal_assistant.planning_semantic import _CLOCK as _PLAN_CLOCK
+        missing=snapshot.get('missing',())
+        pa_now=args.planning_arguments if isinstance(args.planning_arguments,dict) else {}
+        nested_now=pa_now.get('planning') if isinstance(pa_now.get('planning'),dict) else None
+        for field,verb in (('wake',r'(?:thức\s+dậy|ngủ\s+dậy|dậy|thức)'),('sleep',r'(?:đi\s+ngủ|ngủ)')):
+            key=field+'_evidence'
+            said=re.search(rf'\b{verb}\s+(?:vào\s+)?(?:lúc\s+)?{_PLAN_CLOCK.pattern}',request.transcript,re.I)
+            if (field+'_time' in missing and said
+                    and not (nested_now or {}).get(key) and not pa_now.get(key)):
+                merged=dict(nested_now or {})
+                merged[key]=said[0]
+                args.planning_arguments={**pa_now,'planning':merged}
     # Use the shared strict native grounding boundary. Proposal metadata is
     # deliberately not a source of action evidence; invalid supplied evidence
     # is never silently replaced by the transcript or a previous model claim.
@@ -1030,6 +1046,14 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                 details['required_period']=period
             if period in _PERIOD_WORDS and not details.get('required_period_evidence') and len(source)<=150:
                 details['required_period_evidence']=source
+            # A wake or sleep time the user said is read from their own words
+            # when the model leaves the quote out (it would be asked again).
+            from app.personal_assistant.planning_semantic import _CLOCK as _PLAN_CLOCK
+            for _key,_verb in (('wake_evidence',r'(?:thức\s+dậy|ngủ\s+dậy|dậy|thức)'),
+                               ('sleep_evidence',r'(?:đi\s+ngủ|ngủ)')):
+                _said=_re.search(rf'\b{_verb}\s+(?:vào\s+)?(?:lúc\s+)?{_PLAN_CLOCK.pattern}',source,_re.I)
+                if _said and not details.get(_key):
+                    details[_key]=_said[0]
             planning=_PlanningDetails.model_validate(details).model_dump(exclude_none=True,exclude_unset=True)
     if call.name in ('planning_query','plan_update_proposal','plan_delete_proposal') and 'reference_text' in args:
         reference=args['reference_text']
@@ -1537,6 +1561,12 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                 title_start = source.index(entities.title)
                 temporal_source = calendar_evidence_projection(source,
                     [(title_start,title_start+len(entities.title))])
+            # "...thức dậy lúc 6 giờ sáng" is a wake time, not a start time of
+            # the range: blank it out (same length, so spans stay aligned).
+            from app.personal_assistant.planning_semantic import _CLOCK as _ROUTINE_CLOCK
+            temporal_source=_re.sub(
+                rf'\b(?:thức\s+dậy|ngủ\s+dậy|dậy|thức|đi\s+ngủ|ngủ)\s+(?:vào\s+)?(?:lúc\s+)?{_ROUTINE_CLOCK.pattern}',
+                lambda m:' '*len(m[0]),temporal_source,flags=_re.I)
             value=period or temporal_source
             phrases=[m[0] for m in flow._SAVED_RANGE.finditer(flow._fold(value))]
             spans=flow._calendar_temporal_spans(value,*phrases)
@@ -1554,7 +1584,17 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
                     # Restore only the omitted grammatical range prefix; the
                     # same resolver must verify the connector and date order.
                     normalized = 'từ ' + value
-                    window = flow._pa08_window(flow._fold(normalized),normalized,default_today=False)
+                    try:
+                        window = flow._pa08_window(flow._fold(normalized),normalized,default_today=False)
+                    except ValueError as missing_year:
+                        # One year said at the end covers both ends ("từ ngày 1
+                        # tháng 4 đến ngày 14 tháng 4 năm 2027"); _take_end_year
+                        # applies it. A range with no year anywhere still asks.
+                        last_year = _re.search(r'\bnăm\s+20\d\d\b|/20\d\d\b', value[slice(*spans[-1])])
+                        first_year = _re.search(r'\bnăm\b|/\d{4}\b', value[slice(*spans[0])])
+                        if str(missing_year) != 'Ngày bạn hỏi là năm nào?' or not last_year or first_year:
+                            raise
+                        window = True
             if len(spans)==2 and window:
                 entities.start=entities.start or Temporal(raw=value[slice(*spans[0])])
                 entities.end=entities.end or Temporal(raw=value[slice(*spans[-1])])
@@ -1574,12 +1614,19 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
             # deadline. Keep a separately stated third boundary untouched.
             from app.services.calendar_voice import CalendarVoiceWorkflow
             calendar=CalendarVoiceWorkflow()
-            phrases=[m[0] for m in calendar._SAVED_RANGE.finditer(calendar._fold(source))]
-            spans=calendar._calendar_temporal_spans(source,*phrases)
+            from app.personal_assistant.planning_semantic import _CLOCK as _ROUTINE_CLOCK
+            range_text=_re.sub(
+                rf'\b(?:thức\s+dậy|ngủ\s+dậy|dậy|thức|đi\s+ngủ|ngủ)\s+(?:vào\s+)?(?:lúc\s+)?{_ROUTINE_CLOCK.pattern}',
+                lambda m:' '*len(m[0]),source,flags=_re.I)
+            phrases=[m[0] for m in calendar._SAVED_RANGE.finditer(calendar._fold(range_text))]
+            spans=calendar._calendar_temporal_spans(range_text,*phrases)
             try:
-                range_window=calendar._pa08_window(calendar._fold(source),source,default_today=False) if len(spans)==2 else None
-            except ValueError:
-                range_window=None
+                range_window=calendar._pa08_window(calendar._fold(range_text),range_text,default_today=False) if len(spans)==2 else None
+            except ValueError as missing_year:
+                # The year range_text once at the end covers both ends of the range.
+                range_window=(str(missing_year)=='Ngày bạn hỏi là năm nào?' and len(spans)==2
+                    and _re.search(r'\bnăm\s+20\d\d\b|/20\d\d\b',range_text[slice(*spans[-1])]) is not None
+                    and _re.search(r'\bnăm\b|/\d{4}\b',range_text[slice(*spans[0])]) is None) or None
             if (range_window and (planning or {}).get('planning_type','date_range')!='deadline'
                     and entities.deadline.raw.casefold() in entities.end.raw.casefold()):
                 entities.deadline=None

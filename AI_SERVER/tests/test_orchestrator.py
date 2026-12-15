@@ -553,6 +553,8 @@ def test_pa01_create_diagnostic_records_selected_workflow_or_short_circuit(consu
     selected_ref = session_ref if selected else app_logging.pa01_voice_session_ref('other-transport')
     console = Console()
     normal_logs = []
+    # This test is about the diagnostic trail of the workflow reply, which is spoken exactly as written.
+    monkeypatch.setenv('AIVA_NATURAL_BUSINESS_REPLY', 'false')
     monkeypatch.setenv('PA01_DELETE_DIAG_ENABLE', 'true')
     monkeypatch.setenv('PA01_DELETE_DIAG_SELECTOR', 'mock-selector')
     monkeypatch.setenv('PA01_TRACE_DEBUG', 'true')

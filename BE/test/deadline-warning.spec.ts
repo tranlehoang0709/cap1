@@ -218,3 +218,54 @@ it('shares only the selected deadline receipt across channels and preserves pend
     .toMatchObject({reminderId:'31',deliveryId:'42',acknowledgedAt:now});
   expect(execute.mock.calls.filter(([sql])=>sql.includes("SET status = 'acknowledged'"))).toHaveLength(2);
 });
+
+// ---- PA-12: remind once a plan is 30% of its sessions behind schedule ----
+const sessions=(completed:number,dueOpen:number,future:number)=>[
+  ...Array.from({length:completed},()=>({status:'completed',due:true})),
+  ...Array.from({length:dueOpen},()=>({status:'pending',due:true})),
+  ...Array.from({length:future},()=>({status:'pending',due:false}))];
+
+it('a plan is behind only when the due-but-unfinished sessions reach 30% of the plan',()=>{
+  expect(deadline.planBehind(sessions(1,3,6))).toMatchObject({behind:true,total:10,completed:1,expected:4});
+  expect(deadline.planBehind(sessions(2,2,6)).behind).toBe(false);                 // 20% behind
+  expect(deadline.planBehind(sessions(0,3,7)).behind).toBe(true);                  // exactly 30%
+  expect(deadline.planBehind(sessions(5,0,5)).behind).toBe(false);                 // on schedule
+  expect(deadline.planBehind([...sessions(0,2,1),{status:'cancelled',due:true}]).total).toBe(3);
+  expect(deadline.planBehind([]).behind).toBe(false);
+});
+
+it('the plan reminder is Vietnamese, counts sessions and hides its tag when shown or spoken',()=>{
+  const message=deadline.planBehindMessage('Học bơi',deadline.planBehind(sessions(1,3,6)),'9');
+  expect(message).toContain('Kế hoạch Học bơi đang chậm so với lịch: mới hoàn thành 1 trên 10 buổi');
+  expect(message).toContain('lẽ ra đã xong 4 buổi');
+  expect(message.endsWith('[PA-12:9:1]')).toBe(true);
+  expect(deadline.warningDisplayMessage(message)).not.toContain('[PA-12');
+  expect(deadline.taskReviewNoticeSql).toContain('[PA-12:');
+  expect(deadline.deadlineDeliverySql).toContain("behind_plan.status='active'");
+});
+
+it('the sweep reminds once per behind plan, then cancels the undelivered reminder after the user catches up',async()=>{
+  const rows:any[]=[...sessions(1,3,6)].map((s,i)=>({id:String(100+i),plan_id:'9',plan_title:'Học bơi',status:s.status,due:s.due?1:0}));
+  const reminders:any[]=[],cancelled:string[]=[];
+  const conn:any={execute:jest.fn(async(sql:string,p:any[]=[])=>{
+    sql=sql.trim();
+    if(sql.includes('information_schema.COLUMNS')) return [[{TABLE_NAME:'personal_tasks',COLUMN_NAME:'session_number'},{TABLE_NAME:'personal_tasks',COLUMN_NAME:'event_id'}]];
+    if(sql.startsWith('SELECT t.id, t.plan_id')) return [rows];
+    if(sql.startsWith('SELECT r.id, r.task_id')) return [reminders.filter(r=>r.status==='pending')];
+    if(sql.startsWith('SELECT id FROM personal_reminders')) return [reminders.filter(r=>r.message.endsWith(p[1].slice(1)))];
+    if(sql.startsWith('UPDATE personal_reminders SET status')){cancelled.push(p[0]);reminders.find(r=>r.id===p[0]).status='cancelled';return [{}];}
+    if(sql.startsWith('UPDATE reminder_deliveries')) return [{}];
+    return [[]];
+  })};
+  const repo:any=new PersonalAssistantRepository({execute:conn.execute} as any);
+  repo.insertReminder=jest.fn(async(_c:any,r:any)=>{reminders.push({...r,id:String(reminders.length+1),status:'pending'});});
+  await repo.syncBehindPlanAlerts(conn,'7',now);
+  await repo.syncBehindPlanAlerts(conn,'7',now);
+  expect(reminders).toHaveLength(1);
+  expect(reminders[0]).toMatchObject({task_id:'101',channel:'BOTH',user_id:'7'});
+  expect(reminders[0].message).toContain('[PA-12:9:1]');
+  rows[1].status='completed';rows[2].status='completed';                          // 3/4 due sessions done
+  await repo.syncBehindPlanAlerts(conn,'7',now);
+  expect(cancelled).toEqual(['1']);
+  expect(reminders).toHaveLength(1);
+});

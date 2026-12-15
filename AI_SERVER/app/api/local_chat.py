@@ -203,6 +203,15 @@ async def local_chat(request: Request):
                 history=tuple(Message(m.role,m.content) for m in (data.history or [])),
                 key=ConversationKey(data.user_id, data.session_id, 'pa08'),
                 timezone=data.timezone, context=context, guidance_features=('PA-08',), strict_scope_contract=True)
+            # This web delegation covers schedule reads only. A second, free-form
+            # generation cannot create an event or verify that it was saved.
+            if any(item.feature == 'PA-01' and item.action == 'create'
+                   for item in analysis.operations):
+                return JSONResponse({
+                    'content': 'Mình chưa tạo lịch. Chat chỉ có quyền xem lịch. '
+                               'Để lưu lịch, vào Tổng quan → Sự kiện → Thêm sự kiện.',
+                    'tool': None, 'grounded': False,
+                }, headers={'Cache-Control': 'no-store'})
             op = next((item for item in analysis.operations
                        if item.feature == 'PA-08' and item.action == 'query'), None)
             if op is None:
@@ -247,18 +256,29 @@ async def local_chat(request: Request):
         except HTTPException:
             raise
         except UnderstandingError as error:
-            if str(error) != 'invalid_interpretation':
+            reason = str(error)
+            if reason not in {'invalid_interpretation', 'ungrounded_time', 'ungrounded_source',
+                              'invalid_calendar_date', 'ambiguous_calendar_date'}:
+                log_event(get_logger('local_chat'), logging.WARNING,
+                          'local_chat.interpretation_failed', 'Web chat interpretation failed',
+                          reason=reason if reason in {'incomplete_output', 'output_limit'} else 'unknown')
                 raise HTTPException(503, 'AI_INFERENCE_UNAVAILABLE') from None
             # Invalid semantic output grants no tool authority. Ask the user to
             # clarify, as the existing voice workflow does for unresolved input.
             log_event(get_logger('local_chat'), logging.WARNING,
                       'local_chat.clarification', 'Semantic interpretation requires clarification',
-                      reason='invalid_interpretation')
+                      reason=reason)
             return JSONResponse({
-                'content': 'Tôi chưa xác định được thao tác và đối tượng. Bạn hãy nói rõ hơn. Chưa thực hiện thao tác nào.',
+                'content': ('Mình chưa xác định được ngày giờ. Bạn cho biết ngày và khung giờ cụ thể nhé. '
+                            'Chưa thực hiện thao tác nào.'
+                            if reason in {'ungrounded_time', 'invalid_calendar_date', 'ambiguous_calendar_date'}
+                            else 'Tôi chưa xác định được thao tác và đối tượng. Bạn hãy nói rõ hơn. Chưa thực hiện thao tác nào.'),
                 'tool': None, 'grounded': False, 'clarification_required': True,
             }, headers={'Cache-Control': 'no-store'})
-        except Exception:
+        except Exception as error:
+            log_event(get_logger('local_chat'), logging.WARNING,
+                      'local_chat.request_failed', 'Web chat request failed',
+                      stage=stage, reason=type(error).__name__)
             raise HTTPException(503, 'AI_INFERENCE_UNAVAILABLE' if stage == 'interpretation'
                                 else 'SCHEDULE_BACKEND_UNAVAILABLE') from None
 

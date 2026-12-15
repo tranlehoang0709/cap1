@@ -100,8 +100,10 @@ class PlanningVoiceFlow:
             _,recent=self.calendar._recent_item(tool_context,None,'plan')
             if recent:
                 referenced_id=str(recent['id'])
-            elif metadata.get('source')=='recent':
+            elif metadata.get('source')=='recent' and (metadata.get('reference_text') or metadata.get('session_number')
+                    or re.search(r'\b(?:vừa|đó|này|ấy|kia|trên)\b',operation.source_text or '',re.I)):
                 return 'Bạn muốn xem kế hoạch tên gì? Phiên này chưa xác định được kế hoạch vừa nhắc.'
+            # "Kế hoạch của mình tiến độ sao rồi" with nothing read before: every plan of this user, read only.
         if metadata.get('reference_text') and not draft_read and not referenced_id:
             _,item=self.calendar._recent_item(tool_context,self.calendar._command(metadata['reference_text']),'plan')
             from types import SimpleNamespace
@@ -179,7 +181,8 @@ class PlanningVoiceFlow:
                 return 'Không tìm thấy kế hoạch phù hợp trong phạm vi truy vấn.'
             if (len(plans)>1 or not target) and attr not in (*session_attributes,'deadline') and not (window and attr=='progress'):
                 self.calendar.remember_recent_query(tool_context,'plan',plans)
-                return 'Kế hoạch: '+'; '.join(f"{p['title']} ({p['status']}), {p.get('progress_percent',0)}%" for p in plans[:10])
+                states={'active':'đang thực hiện','completed':'hoàn thành','cancelled':'bị hủy','paused':'tạm dừng','draft':'bản nháp'}
+                return 'Kế hoạch: '+'; '.join(f"{p['title']}, {states.get(p['status'],p['status'])}, tiến độ {p.get('progress_percent',0)}%" for p in plans[:10])
             self.calendar.remember_recent_query(tool_context,'plan',plans)
             if window and attr=='progress':
                 return '; '.join(f"{p['title']}, trong khoảng bạn hỏi: {sum(s.get('status')=='completed' for s in p.get('sessions',[]))}/{len(p.get('sessions',[]))} buổi hoàn thành" for p in plans)
