@@ -45,3 +45,24 @@ def test_failed_prepare_releases_only_its_create_draft(failure):
   await flow.handle('Hủy bản nháp',ctx,adapter,AudioContext(deadline=None))
   assert flow._key(ctx) not in flow._drafts
  asyncio.run(run())
+
+
+def test_a_quoted_name_that_runs_into_the_time_keeps_only_the_name():
+ """Sim 17/12 g7a18: "tưới cây" heard as "tưới tới"; the model quoted the whole time as the name."""
+ async def run():
+  class Adapter:
+   async def execute(self,tool,*args,**kwargs):
+    return SimpleNamespace(status='SUCCESS',data={'has_conflict':False,'conflict_version':'a'*64})
+   async def prepare_confirmation(self,*args):
+    return {'pending_id':'real-fixture-pending'}
+  flow=CalendarVoiceWorkflow();adapter=Adapter()
+  ctx=TrustedToolContext('9','fresh','c',device_id='6',delegation_token='fixture',dialogue_ready=True)
+  await flow.handle('Tạo lịch học tiếng Anh ngày 14/12/2026 từ 07:00 đến 08:00',ctx,adapter,AudioContext(deadline=None))
+  snapshot=flow.pending_confirmation_context(ctx)
+  from app.personal_assistant.dialogue import RecoveryTurn
+  from app.personal_assistant.schema import Entities
+  said='Đổi tên thành tưới tới lúc 6 giờ sáng ngày 14 tháng 12'
+  await flow.recover_pending_create(RecoveryTurn(kind='correct',entities=Entities(title='tưới tới lúc 6 giờ sáng ngày 14 tháng 12')),
+      snapshot,said,ctx,adapter,AudioContext(deadline=None))
+  assert flow.pending_confirmation_context(ctx)['fields']['title']=='tưới'
+ asyncio.run(run())

@@ -10,6 +10,15 @@ export function chatErrorMessage(error: unknown): string {
     if(code==='CHAT_REQUEST_FAILED'||code==='AI_REQUEST_REJECTED') return 'Yêu cầu trước đã thất bại. Bạn có thể gửi lại bằng một lượt mới.';
     return e?.message || 'Không thể gửi tin nhắn.';
 }
+const SCHEDULE_LINE=/\d{1,2}(?::\d{2}|\s*(?:h|giờ)(?![\p{L}]))|\d{1,2}\/\d{1,2}|(?:thứ (?:hai|ba|tư|năm|sáu|bảy|\d)|chủ nhật|(?:ngày|tuần|buổi|bước) \d+|buổi (?:sáng|trưa|chiều|tối))(?![\p{L}])/iu;
+/** Only replies that carry a schedule or steps can be turned into a draft. */
+export function canDraftFrom(content: string) {
+    const text=content.trim();
+    // A read of the saved calendar is already stored, so it must not offer to save it again.
+    if(/(?:^|[\s,.])bạn (?:có|không có|chưa có) (?:\d+ )?(?:lịch|sự kiện|kế hoạch)/iu.test(text.split('\n')[0]))return false;
+    const lines=text.split('\n').filter(line=>SCHEDULE_LINE.test(line)).length;
+    return lines>1 || (lines===1 && !text.endsWith('?'));
+}
 export function conversationAccess(value: unknown) {
     const row=object(value);
     const source=row.source==='fixture'||String(row.title??'').startsWith('[FIXTURE]')?'fixture':String(row.channel??'').toLowerCase()==='web'&&row.device_id===null?'website':'xiaozhi';

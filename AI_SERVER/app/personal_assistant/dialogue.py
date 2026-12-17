@@ -640,11 +640,21 @@ Khi không có dữ liệu cần bổ sung, không thêm entities. Câu 'Đúng 
                 turn = DialogueTurn(kind='new')
             else:
                 choice = re.fullmatch(r'(?:(?:chọn|mục)\s+)?([1-9]\d*)[.!]?', content.strip(), re.I)
+                if not choice and pending.workflow_id and trusted_context is not None:
+                    # "Uống cà phê sữa." names one listed item exactly: the same choice as its number.
+                    said = re.sub(r'^(?:(?:chọn|là|cái)\s+)+', '', content.strip(' .!?').casefold())
+                    listed = await self.orchestrator.store.get(
+                        pending.workflow_id, self._context(pending, key, trusted=trusted_context))
+                    waiting = [item for item in listed.memory_operations if item.stage == 'SELECT_SCOPE']
+                    named = [index for index, row in enumerate(waiting[0].candidates, 1)
+                             if row.content.strip(' .').casefold() == said] if len(waiting) == 1 else []
+                    if len(named) == 1:
+                        choice = re.fullmatch(r'(\d+)', str(named[0]))
                 if choice and pending.workflow_id and trusted_context is not None:
                     tool_context = self._context(pending,key,trusted=trusted_context)
                     wf = await self.orchestrator.store.get(pending.workflow_id,tool_context)
                     unresolved = [item for item in wf.memory_operations if item.stage == 'SELECT_SCOPE']
-                    if len(unresolved) == 1 and int(choice[1]) <= len(unresolved[0].candidates):
+                    if len(unresolved) == 1 and 1 <= int(choice[1]) <= len(unresolved[0].candidates):
                         item = unresolved[0]
                         wf = await self.orchestrator.select_memory(wf.id,tool_context,revision=wf.revision,
                             operation_id=item.operation_id,record_ids=[item.candidates[int(choice[1])-1].id],

@@ -194,7 +194,7 @@ def test_delete_group_confirms_exact_scope_and_never_repeats_completed_delete(mo
         wf = await service.sync_memory(analysis('delete', content=None, query='đồ uống'), ctx())
         wf = await service.run(wf.id, ctx())
         wf = await service.select_memory(wf.id, ctx(), revision=wf.revision, operation_id='op1', record_ids=['m1', 'm2'])
-        assert 'm1' in str(wf.questions) and 'm2' in str(wf.questions) and '(xóa)' in str(wf.questions)
+        assert 'm1' in str(wf.questions) and 'm2' in str(wf.questions) and 'Bạn có đồng ý xóa ghi nhớ' in str(wf.questions)
         wf = await consent(service, wf)
         wf = await service.run(wf.id, ctx())
         assert wf.state == 'COMPLETED'

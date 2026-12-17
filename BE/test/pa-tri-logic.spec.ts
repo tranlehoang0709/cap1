@@ -5,7 +5,8 @@ import { PersonalAssistantRepository } from '../src/modules/personal-assistant/p
 
 function setup() {
   const repo = {
-    withTransaction: jest.fn(async (work) => work({})),
+    // The service locks the user row first (SELECT ... FOR UPDATE) on a real connection.
+    withTransaction: jest.fn(async (work) => work({ execute: jest.fn(async () => [[]]) })),
     insertPlan: jest.fn(async () => '11'),
     insertTask: jest.fn(async () => '22'),
     findPlanByIdRaw: jest.fn(async () => ({ id: '11', user_id: '2' })),

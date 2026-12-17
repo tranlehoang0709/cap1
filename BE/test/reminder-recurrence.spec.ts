@@ -315,4 +315,27 @@ describe('PersonalAssistantService Reminder & Recurring Event rules', () => {
     expect(res).toEqual({ processed: 1, delivered: 1, retried: 0 });
     expect(repo.processDueWebReminders).toHaveBeenCalledWith(25);
   });
+
+  it('promotes due reminders by locking only free due rows, never the whole table', async () => {
+    const statements: { sql: string; params?: unknown[] }[] = [];
+    const conn = { execute: jest.fn(async (sql: string, params?: unknown[]) => {
+      statements.push({ sql, params });
+      if (sql.includes('SKIP LOCKED')) return [[{ id: '7' }]]; // Row 9 is held by the alert sweep.
+      if (sql.startsWith('SELECT id FROM personal_reminders')) return [[{ id: '7' }, { id: '9' }]];
+      return sql.startsWith('UPDATE') ? [{ affectedRows: params?.length }] : [[]];
+    }) };
+    const repo = new PersonalAssistantRepository(null as any);
+    jest.spyOn(repo, 'withTransaction').mockImplementation(async (work: any) => work(conn));
+
+    await expect(repo.processDueWebReminders(50)).resolves.toEqual({ processed: 1, delivered: 0, retried: 0 });
+
+    const updates = statements.filter(s => s.sql.startsWith('UPDATE'));
+    expect(updates).toHaveLength(1);
+    expect(updates[0].sql).toContain('WHERE id IN (?)');
+    expect(updates[0].params).toEqual(['7']);
+    const locks = statements.filter(s => s.sql.includes('FOR UPDATE'));
+    expect(locks).toHaveLength(1);
+    expect(locks[0].params).toEqual(['7', '9']);
+    expect(locks[0].sql).toContain("status='scheduled'");
+  });
 });

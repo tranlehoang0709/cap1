@@ -410,6 +410,7 @@ async def robot_endpoint(ws: WebSocket):
                 # Same defaults as the authenticated local robot route.
                 enable_native_tools=os.getenv("LOCAL_NATIVE_TOOLS_ENABLED", "true").lower() == "true",
                 native_tool_choice=os.getenv("LOCAL_NATIVE_TOOL_CHOICE", "required"))
+            orch.transcript_repair = True  # Gemma reads what a misheard user meant.
         else:
             # Mock ASR/LLM/TTS only. Tone is not synthesized speech or Cloud success.
             pcm = struct.pack("<960h", *(int(3000 * math.sin(2 * math.pi * 440 * i / 16000)) for i in range(960)))

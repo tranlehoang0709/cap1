@@ -9,6 +9,8 @@ from app.models.llm import ConversationKey
 from app.personal_assistant.backend_schedule import BackendScheduleAdapter
 from app.personal_assistant.planning_engine import Habit, Interval, PERIODS, PlanningContext
 from app.personal_assistant.tool_boundary import TrustedToolContext
+from app.core.logging import get_logger, log_event
+import logging
 
 
 @dataclass(frozen=True)
@@ -140,6 +142,10 @@ class PlanningContextReader:
                     or (receipt.user_id, receipt.session_id, receipt.correlation_id, receipt.tool_id)
                     != (key.user_id, key.session_id, context.correlation_id, tool)):
                 blockers.append(tool)
+                # Fixed codes only: why a Backend read could not be used for planning.
+                log_event(get_logger('planning'), logging.WARNING, 'planning.context_blocked',
+                          'Planning context read unusable', reason_code=f'{tool}:{reply.status}',
+                          status='confirmed' if reply.backend_confirmed else 'unconfirmed')
         if blockers:
             return PlanningContext(key, blockers=tuple(blockers), **facts)
         if self.planning_context_api:
@@ -183,6 +189,9 @@ class PlanningContextReader:
         version = summary.get('version') if self.planning_context_api else None
         if self.planning_context_api and (not isinstance(version, str) or not re.fullmatch('[a-f0-9]{64}', version)):
             blockers.append('planning_context_version')
+        if blockers:
+            log_event(get_logger('planning'), logging.WARNING, 'planning.context_blocked',
+                      'Planning context has blockers', reason_code=','.join(dict.fromkeys(blockers))[:120])
         return PlanningContext(key, busy=busy_occurrences(period, [item for item in occurrences if item.key not in replacing]), tasks=tasks,
                                plans=tuple(plans), blockers=tuple(dict.fromkeys(blockers)),
                                source_version=version, **facts)

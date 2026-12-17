@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Bot, MessageSquare, RefreshCw, Sparkles, AudioLines, CalendarDays } from 'lucide-react';
-import { object } from '@/lib/contracts';
+import { object, rows } from '@/lib/contracts';
 import { Button } from '@/components/ui/button';
 import {
   cols,
@@ -141,7 +141,9 @@ export function UserDashboardView({
           title="NOVA, bên cạnh bạn"
           description="Nhận diện đồng nhất cùng trợ lý AI của bạn."
         >
-          <RobotViewer />
+          <RobotViewer devices={robots.data && !robots.error ? rows(robots.data).map(r=>({
+            id:String(r.id), name:String(r.display_name || r.device_uid || 'Xiaozhi'),
+          })) : []} />
         </Panel>
       </div>
       {children}

@@ -185,7 +185,7 @@ export function useResource(
 
 export function Status({ children }: { children: unknown }) {
   const s = display(children);
-  const good = /^(online|active|approved|acknowledged|completed|released|success|healthy|ok|info|true|đang bật|có)$/i.test(s);
+  const good = /^(online|active|approved|acknowledged|completed|released|success|healthy|ok|info|true|đang bật|có|scheduled)$/i.test(s);
   const bad = /^(offline|failed|rejected|suspended|disabled|revoked|error|critical|expired|unhealthy)$/i.test(s);
   return (
     <span className={'status ' + (good ? 'good' : bad ? 'bad' : 'neutral')}>

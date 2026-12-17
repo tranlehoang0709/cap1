@@ -65,6 +65,7 @@
 .user-dashboard .ud-pa-progress-track{width:100%;height:10px;border-radius:999px;background:var(--card);border:1px solid var(--border);overflow:hidden}
 .user-dashboard .ud-pa-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent-start),var(--cyan))}
 .user-dashboard .ud-pa-sessions-list{display:grid;gap:10px;padding-top:6px;border-top:1px solid var(--border);min-width:0}
+.user-dashboard .ud-pa-sessions-list[hidden]{display:none}
 .user-dashboard .ud-pa-session-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--radius-sm);background:var(--card);border:1px solid var(--border);flex-wrap:wrap;min-width:0}
 .user-dashboard .ud-pa-session-info{display:grid;gap:6px;min-width:0}
 .user-dashboard .ud-pa-session-info strong{font-size:12px;font-weight:550;overflow-wrap:anywhere}

@@ -953,12 +953,16 @@ def test_a_duration_or_end_hour_answers_a_draft_that_lacks_only_its_end(said, en
     ({'operation': 'create', 'state': 'COLLECTING_INFO', 'starts_at': '2026-12-28T09:00:00+07:00', 'ends_at': 'x'}, 'Kéo dài một tiếng.'),
     ({'operation': 'create', 'state': 'COLLECTING_INFO'}, 'Kéo dài một tiếng.'),
     ({'operation': 'create', 'state': 'COLLECTING_INFO', 'starts_at': '2026-12-28T09:00:00+07:00'}, 'Kéo dài hai mươi tiếng.'),
-    ({'operation': 'create', 'state': 'COLLECTING_INFO', 'starts_at': '2026-12-28T23:00:00+07:00'}, 'Kéo dài hai tiếng.'),
     ({'operation': 'create', 'state': 'COLLECTING_INFO', 'starts_at': '2026-12-28T09:00:00+07:00'}, 'Đặt tên là đi nha sĩ.'),
     (None, 'Kéo dài một tiếng.'),
 ])
 def test_an_end_answer_changes_nothing_when_it_does_not_fit_the_draft(draft, said):
     assert _flow().calendar.end_time_answer(draft, said) is None
+
+
+def test_a_duration_past_midnight_is_kept_as_an_amount():
+    draft = {'operation': 'create', 'state': 'COLLECTING_INFO', 'starts_at': '2026-12-28T23:00:00+07:00'}
+    assert _flow().calendar.end_time_answer(draft, 'Kéo dài hai tiếng.') == '120 phút'
 
 
 @pytest.mark.parametrize('said,end', [
@@ -1072,3 +1076,270 @@ def test_a_name_over_a_long_window_keeps_the_not_found_answer(monkeypatch):
     start = datetime(2026, 12, 14, tzinfo=ZONE)
     reply = asyncio.run(calendar._read_schedule(start, start.replace(year=2027), 'Trong 365 ngày tới', 'đi nha sĩ', None, None, None))
     assert reply == 'Trong 365 ngày tới mình chưa thấy lịch nào tên đi nha sĩ. Bạn muốn tìm vào khoảng thời gian khác không?'
+
+
+@pytest.mark.parametrize('text', ['Tôi hủy đi nhà.', 'Thơi hủy đi nhà.', 'Mình hủy nha.'])
+def test_stt_slips_of_thoi_still_cancel_the_waiting_draft(text):
+    from app.personal_assistant.confirmation import pending_stop_control
+    assert pending_stop_control(text) == ConfirmationKind.CANCEL
+
+
+@pytest.mark.parametrize('heard,written', [
+    ('Cường đặt lịch lúc 7 giờ tối.', 'đặt lịch lúc 7 giờ tối.'), ('Cạo lịch làm báo cáo.', 'Tạo lịch làm báo cáo.'),
+    ('Sáng ngày hay mươi 5 tháng 12 nhà.', 'Sáng ngày 25 tháng 12 nhà.'), ('Đến bả giờ sáng thôi.', 'Đến 7 giờ sáng thôi.'),
+    ('Tới sau giờ rưỡi sáng nhé.', 'Tới 6 giờ rưỡi sáng nhé.'), ('Tầm 1 tiếng dưới á.', 'Tầm 1 tiếng rưỡi á.'),
+    ('Tôi quỷ đi nhà.', 'Thôi hủy đi nha.'), ('Chất đầm 1 tiếng thôi.', 'Chắc tầm 1 tiếng thôi.'),
+    ('Thạo lịch đọc sách.', 'Tạo lịch đọc sách.'), ('Đặt lịch cách tóc lúc bao giờ chiều nhé.', 'Đặt lịch cắt tóc lúc 3 giờ chiều nhé.'),
+    ('Tới 10 giờ tôi nhé.', 'Tới 10 giờ tối nhé.'), ('Tạo lịch hoặc dự án.', 'Tạo lịch họp dự án.'),
+    ('8 giờ tôi đi làm.', '8 giờ tôi đi làm.'), ('Lúc bao giờ thì họp.', 'Lúc bao giờ thì họp.'),
+    ('Càng ngày 25 tháng 10 hài đó.', 'Càng ngày 25 tháng 12 đó.'), ('Tới 10 sợ tôi nhé.', 'Tới 10 giờ tối nhé.'),
+    ('Lúc 7 sợ sáng mai.', 'Lúc 7 giờ sáng mai.'), ('Tới 8 giờ giới tôi nha.', 'Tới 8 giờ rưỡi tối nha.'),
+    ('Đặc liệt học tiếng anh.', 'Đặt lịch học tiếng anh.'),
+    ('Giờ buổi một của kế hoạch ôn thi cuối kỳ sang ngày 23 tháng 12 năm 2026 từ 6 giờ sáng đến 7 giờ sáng.',
+     'Dời buổi một của kế hoạch ôn thi cuối kỳ sang ngày 23 tháng 12 năm 2026 từ 6 giờ sáng đến 7 giờ sáng.'),
+    # Ordinary sentences stay as heard.
+    ('Ngày 5 tháng 10 hai tiếng nhé.', 'Ngày 5 tháng 10 hai tiếng nhé.'), ('Xem tháng 10 hài kịch.', 'Xem tháng 10 hài kịch.'),
+    ('Có 2 người sợ tôi.', 'Có 2 người sợ tôi.'),
+    ('Sau giờ làm mình đi bơi.', 'Sau giờ làm mình đi bơi.'), ('Tôi hủy lịch họp.', 'Tôi hủy lịch họp.'),
+    ('Hôm nay ta đi chơi.', 'Hôm nay ta đi chơi.'), ('Giờ buổi sáng tôi đi bơi.', 'Giờ buổi sáng tôi đi bơi.'),
+])
+def test_stt_slips_seen_in_the_filler_batch(heard, written):
+    from app.clients.local.stt import restore_session_word
+    assert restore_session_word(heard) == written
+
+
+@pytest.mark.parametrize('text', ['Xác nhận ô.', 'Xác nhận ok.', 'Xác nhận luôn nha.', 'Đồng ý ô.'])
+def test_a_confirmation_with_a_short_tail_is_a_yes(text):
+    """N16R8 16/12 23:02: "Xác nhận ô." was answered with "Bản nháp vẫn được giữ"."""
+    assert classify_confirmation(text) == ConfirmationKind.CONFIRM
+
+
+@pytest.mark.parametrize('text', ['Xác nhận ô nhưng đổi giờ.', 'Ô không.', 'Xác nhận không?'])
+def test_a_tail_does_not_turn_other_words_into_a_yes(text):
+    assert classify_confirmation(text) != ConfirmationKind.CONFIRM
+
+
+def test_a_refusal_followed_by_cancel_is_a_no():
+    """Sim 17/12 g7a07: "Không lưu đâu hủy đi." got "Bản nháp vẫn được giữ"."""
+    assert classify_confirmation('Không lưu đâu hủy đi.') == ConfirmationKind.REJECT
+    assert classify_confirmation('Không lưu đâu.') == ConfirmationKind.REJECT
+
+
+def test_a_misheard_yes_lead_still_confirms():
+    """Sim 17/12 g7a04: STT heard "Ừ đúng rồi lưu đi nha" as "Cứ đúng rồi lưu đi nhà."."""
+    assert classify_confirmation('Cứ đúng rồi lưu đi nhà.') == ConfirmationKind.CONFIRM
+    assert classify_confirmation('Cứ đúng rồi nhưng đổi giờ.') != ConfirmationKind.CONFIRM
+
+
+def test_no_then_stop_cancel_is_a_cancel_but_dont_cancel_is_not():
+    """Sim 17/12 g7a17: "Không thôi hủy đi." at the save question got "Bản nháp vẫn được giữ"."""
+    assert classify_confirmation('Không thôi hủy đi.') == ConfirmationKind.CANCEL
+    assert classify_confirmation('Không hủy.') != ConfirmationKind.CANCEL
+
+
+@pytest.mark.parametrize('heard,meant', [
+    ('Tạo chị học nhóm ngày 17 tháng 1 né.', 'Tạo lịch học nhóm ngày 17 tháng 1 né.'),
+    ('Ở tạo luật đi bơi lúc 6 giờ sáng.', 'Ở tạo lịch đi bơi lúc 6 giờ sáng.'),
+    ('Cơm tầm 3 giờ triệu á.', 'tầm 3 giờ chiều á.'),
+    ('30 phút hời.', '30 phút thôi.'),
+    ('Hơi hủy đi nhà.', 'Thôi hủy đi nha.'),
+    ('Thơi huỷ đi nà.', 'Thôi hủy đi nha.'),
+])
+def test_sim_stt_slips_of_17_12_are_read_back(heard, meant):
+    """Sim 17/12 g8a01-g8a03: these STT slips made the robot ask again or miss the cancel."""
+    from app.clients.local.stt import restore_session_word
+    assert restore_session_word(heard) == meant
+
+
+@pytest.mark.parametrize('kept', ['Chị ấy tạo lịch họp.', 'Hơi mệt, hủy đi.', 'Cơm trưa nay ngon.'])
+def test_sim_stt_rules_leave_ordinary_words(kept):
+    from app.clients.local.stt import restore_session_word
+    assert restore_session_word(kept) == kept
+
+
+@pytest.mark.parametrize('heard,meant', [
+    ('Giới hạn công việc nộp báo cáo thực tập sang ngày 2 tháng 1 nga.', 'Dời hạn công việc nộp báo cáo thực tập sang ngày 2 tháng 1 nga.'),
+    ('Thêm việc mục báo cáo thực tập hạng ngày 30 tháng 12 nga.', 'Thêm việc nộp báo cáo thực tập hạn ngày 30 tháng 12 nga.'),
+    ('Phá công việc nộp báo cáo thực tập nhà.', 'Xóa công việc nộp báo cáo thực tập nhà.'),
+    ('Đồ nhắc đi đồ giắt sang 8 giờ sáng nhé.', 'Đổi nhắc đi đổ rác sang 8 giờ sáng nhé.'),
+    ('Tạo lịch họp nhóm ngày 20 gió tháng 12 từ 2 giờ đến 3 giờ chiều nha.', 'Tạo lịch họp nhóm ngày 26 tháng 12 từ 2 giờ đến 3 giờ chiều nha.'),
+])
+def test_sim_stt_slips_of_task_and_edit_commands_are_read_back(heard, meant):
+    """Sim 17/12 g9: these slips turned a task, a reminder change and an event into the wrong request."""
+    from app.clients.local.stt import restore_session_word
+    assert restore_session_word(heard) == meant
+
+
+@pytest.mark.parametrize('kept', ['Phá lấu ngon quá.', 'Đồ ăn nhà mình ngon.', 'Giới hạn tốc độ là bao nhiêu?'])
+def test_task_stt_rules_leave_ordinary_words(kept):
+    from app.clients.local.stt import restore_session_word
+    assert restore_session_word(kept) == kept
+
+
+def test_a_particle_after_the_reminder_time_is_not_in_the_message():
+    """Sim 17/12 g9r1: "nhắc mình đi đổ rác lúc 7 giờ sáng mai nhà." saved "đi đổ rác nhà"."""
+    parsed = _flow().standalone_request('nhắc mình đi đổ rác lúc 7 giờ sáng mai nhà.')
+    assert parsed and parsed['message'] == 'đi đổ rác', parsed
+    kept = _flow().standalone_request('nhắc mình dọn nhà lúc 7 giờ sáng mai.')
+    assert kept and kept['message'] == 'dọn nhà', kept
+
+
+def test_upcoming_reminders_on_a_later_backend_page_are_read():
+    """Sim 17/12 g9r3: 50 old pending rows filled page 1, so "Chưa có nhắc nhở sắp tới" hid tomorrow's one."""
+    flow = _flow()
+    old = [{'id': str(i), 'message': f'cũ {i}', 'remind_at': '2026-12-01T00:00:00Z', 'status': 'pending',
+            'timezone': 'Asia/Ho_Chi_Minh'} for i in range(50)]
+    new = [{'id': '427', 'message': 'đi đổ rác', 'remind_at': '2026-12-14T00:00:00Z', 'status': 'scheduled',
+            'timezone': 'Asia/Ho_Chi_Minh'}]
+
+    class Adapter:
+        asked = []
+
+        async def reminder_exchange(self, action, query, context, request_context):
+            self.asked.append(query)
+            return {'items': new if query.get('page') == 2 else old, 'total': 51, 'total_pages': 2}
+
+    reply = asyncio.run(flow._query(object(), Adapter(), object()))
+    assert 'đi đổ rác' in reply and '07:00 ngày 14/12' in reply, reply
+    assert Adapter.asked == [{}, {'page': 2}]
+
+
+@pytest.mark.parametrize('heard,meant', [
+    ('Giới hạn công việt nộp báo cáo thực tập sang ngày 2 tháng 1 nga.', 'Dời hạn công việc nộp báo cáo thực tập sang ngày 2 tháng 1 nga.'),
+    ('Giời lịch họp nhóm sang ngày 27 tháng 12 nhé.', 'Dời lịch họp nhóm sang ngày 27 tháng 12 nhé.'),
+    ('Đội nhắc uống thuốc sang 9 giờ sáng nhé.', 'Đổi nhắc uống thuốc sang 9 giờ sáng nhé.'),
+])
+def test_sim_stt_slips_of_edit_verbs_are_read_back(heard, meant):
+    """Sim 17/12 g9 rerun: "Dời/Đổi" heard as "Giời/Đội" before the target."""
+    from app.clients.local.stt import restore_session_word
+    assert restore_session_word(heard) == meant
+
+
+@pytest.mark.parametrize('heard,meant', [
+    ('Phó công việc nộp báo cáo thực tập nga.', 'Xóa công việc nộp báo cáo thực tập nga.'),
+    ('Giá lịch họp nhóm ngày 27 tháng 12 nga.', 'Xóa lịch họp nhóm ngày 27 tháng 12 nga.'),
+    ('Thêm việc một báo cáo thực tập hạn ngày 30 tháng 12 nhà.', 'Thêm việc nộp báo cáo thực tập hạn ngày 30 tháng 12 nhà.'),
+])
+def test_sim_stt_slips_of_delete_and_submit_are_read_back(heard, meant):
+    """Sim 17/12 g10: "Phó công việc" was turned into a reopen proposal; "Giá lịch" asked for a name."""
+    from app.clients.local.stt import restore_session_word
+    assert restore_session_word(heard) == meant
+
+
+def test_a_task_due_time_answer_with_fillers_completes_the_deadline():
+    """Sim 17/12 g10t1: "Lúc 5 giờ chiều nhé." after "hạn ngày 30 tháng 12 nhà" got "Bản nháp vẫn được giữ"."""
+    flow = CalendarVoiceWorkflow()
+    flow._clock = lambda: datetime(2026, 12, 17, 9, 0, tzinfo=ZONE)
+    day = flow._clean_answer('ngày 30 tháng 12 nhà')
+    assert day == 'ngày 30 tháng 12'
+    deadline = flow._task_deadline(f"{flow._clean_answer('Lúc 5 giờ chiều nhé.')} {day}")
+    assert deadline and (deadline.date, deadline.time) == ('2026-12-30', '17:00'), deadline
+
+
+# --- Gemma reads what the user meant when the recogniser misheard (17/12) ---
+
+def _repair(heard, outputs, *, history=(), delay=0.0):
+    from app.core.llm_config import LLMSettings
+    from app.models.llm import ConversationKey, LLMRequest, ProviderDelta, ProviderDone
+    from app.services.audio_context import AudioContext
+    from app.services.llm import repair_transcript
+    seen = []
+
+    class Adapter:
+        async def stream(self, request, context):
+            seen.append(request)
+            await asyncio.sleep(delay)
+            for part in outputs:
+                yield ProviderDelta(part)
+            yield ProviderDone(True, 'completed')
+    request = LLMRequest(ConversationKey('9', 'fixture', '6'), 'turn', heard, 'System', tuple(history), LLMSettings())
+    return asyncio.run(repair_transcript(Adapter(), request, AudioContext(deadline=None))), seen
+
+
+@pytest.mark.parametrize('heard,meant', [
+    ('Giờ lịch học nhóm sang ngày 24 tháng 12 nhé.', 'Dời lịch học nhóm sang ngày 24 tháng 12 nhé.'),
+    ('Thầy lô ai ba trạo lịch họp nhóm từ ngày 2 hai đến ngày.', 'Tạo lịch họp nhóm từ ngày 22.'),
+    ('Hé lô hai ba tạo lịch họp nhóm ngày 22 tháng 12 từ 2 giờ đến 4 giờ chiều.',
+     'Tạo lịch họp nhóm ngày 22 tháng 12 từ 2 giờ đến 4 giờ chiều.'),
+    ('Hợi y đề xuất.', 'Đồng ý đề xuất.'),
+    ('Đầu mỹ.', 'Đồng ý.'),
+    ('Thôi hỷ đi.', 'Thôi hủy đi.'),
+    ('Tạo địch tạo lịch đi làm thêm ngày 22 tháng 12 lúc 4 giờ chiều.',
+     'Tạo lịch đi làm thêm ngày 22 tháng 12 lúc 4 giờ chiều.'),
+])
+def test_a_misheard_sentence_becomes_what_the_user_meant(heard, meant):
+    from app.models.llm import Message
+    history = (Message('user', 'Tạo lịch học nhóm ngày 22 tháng 12 từ 4 giờ chiều đến 6 giờ chiều.'),
+               Message('assistant', 'Bạn xác nhận lưu lịch học nhóm ngày 22 tháng 12 từ 16 giờ đến 18 giờ chứ?'))
+    result, seen = _repair(heard, [meant], history=history)
+    assert result == meant
+    asked = seen[0]
+    assert asked.tools == () and asked.history == ()
+    assert heard.strip() in asked.transcript and 'Trợ lý: Bạn xác nhận lưu' in asked.transcript
+
+
+@pytest.mark.parametrize('heard,guess', [
+    ('Giờ lịch học nhóm sang ngày 24 tháng 12 nhé.', 'Dời lịch học nhóm sang ngày 25 tháng 12 nhé.'),
+    ('Không lưu đâu.', 'Đồng ý lưu.'),
+    ('Đầu mỹ.', 'Đồng ý tạo lịch họp nhóm ngày 22 tháng 12 lúc 3 giờ chiều và nhắc trước 10 phút nhé.'),
+    ('Hở ý.', 'Bạn muốn xác nhận đúng không?\nĐồng ý.'),
+    # Seen on the board 17/12: an end-time answer turned into a new create command.
+    ('Kết thúc vào lúc 9 giờ sáng.', 'Tạo lịch kết thúc vào lúc 9 giờ sáng.'),
+    # A guess that does not sound like what was heard is not a correction.
+    ('Sao đi.', 'Đồng ý.'),
+    ('Phỉnh u phỉ á só lệch.', 'Hủy đề xuất.'),
+    # An answer without a single word is not a sentence.
+    ('lịch ngày mai của tôi có gì', '{}'),
+])
+def test_a_repair_that_adds_a_number_drops_a_negation_or_grows_is_refused(heard, guess):
+    assert _repair(heard, [guess])[0] == heard
+
+
+def test_clear_answers_and_a_late_model_keep_the_heard_words():
+    result, seen = _repair('Đồng ý.', ['Đồng ý.'])
+    assert result == 'Đồng ý.' and seen == []
+    from app.services import llm
+    saved = llm._REPAIR_TIMEOUT_SECONDS
+    llm._REPAIR_TIMEOUT_SECONDS = 0.05
+    try:
+        assert _repair('Giờ lịch học nhóm sang ngày 24.', ['Dời lịch học nhóm sang ngày 24.'],
+                       delay=0.5)[0] == 'Giờ lịch học nhóm sang ngày 24.'
+    finally:
+        llm._REPAIR_TIMEOUT_SECONDS = saved
+
+
+def test_the_repair_can_be_switched_off(monkeypatch):
+    monkeypatch.setenv('AIVA_TRANSCRIPT_REPAIR', 'false')
+    result, seen = _repair('Đầu mỹ.', ['Đồng ý.'])
+    assert result == 'Đầu mỹ.' and seen == []
+
+
+def test_board_17_12_reminder_name_and_a_bare_yes():
+    # "nhắc tôi" stayed in the name, and "Có." to "Bạn có muốn đặt nhắc nhở … không?" was not consent.
+    parsed = _flow().standalone_request('Hãy tạo nhắc nhở cho tôi 2 phút nữa nhắc tôi uống nước nhé.')
+    assert parsed['message'] == 'uống nước', parsed
+    from app.models.llm import Message
+    from app.services.live_local import answers_save_question
+    asked = Message('assistant', 'Bạn có muốn đặt nhắc nhở uống nước vào lúc 18 giờ hôm nay không?')
+    assert answers_save_question('Có.', (asked,))
+    assert not answers_save_question('Có.', (Message('assistant', 'Bạn có muốn lưu lịch họp dù trùng không?'),))
+
+
+@pytest.mark.parametrize('heard,guess,history', [
+    # Board 17/12 19:36: the plan name went missing and the earlier question came back word for word.
+    ('Hãy cho tôi biết kế hoạch ôm thi cuối kỳ gồm những ngày nào.',
+     'Hãy cho tôi biết kế hoạch gồm những ngày nào.', ()),
+    ('Hãy cho tôi biết kế hoạch ôm thi cuối kỳ gồm những ngày nào.',
+     'Hãy cho tôi biết kế hoạch gồm những ngày nào.',
+     (('user', 'Hãy cho tôi biết kế hoạch gồm những ngày nào.'),)),
+    ('Cho tôi biết kế hoạch ơn thi cuối kỳ nhé.', 'Cho tôi biết kế hoạch gồm những ngày nào.',
+     (('user', 'Cho tôi biết kế hoạch gồm những ngày nào.'),)),
+])
+def test_a_repair_never_drops_the_name_or_repeats_an_earlier_sentence(heard, guess, history):
+    from app.models.llm import Message
+    assert _repair(heard, [guess], history=[Message(role, text) for role, text in history])[0] == heard
+
+
+def test_a_repair_may_still_fix_the_name_and_drop_a_filler():
+    meant = 'Hãy cho tôi biết kế hoạch ôn thi cuối kỳ gồm những ngày nào.'
+    assert _repair('Hãy cho tôi biết kế hoạch ôm thi cuối kỳ gồm những ngày nào ạ nhé.', [meant])[0] == meant

@@ -375,7 +375,7 @@ public:
         config.language = Lang::CODE;
         config.show_ota_config = true;
         config.show_sleep_config = true;
-        config.ap_password = "xiaozhis";
+        config.ap_password = "12345678";
         uint8_t mac[6];
         if (esp_read_mac(mac, ESP_MAC_WIFI_STA) == ESP_OK) {
             char hostname[32];

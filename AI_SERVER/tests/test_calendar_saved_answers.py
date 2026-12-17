@@ -199,3 +199,39 @@ def test_a_refused_delete_is_read_again_from_the_words_and_offers_the_close_name
 def test_a_refused_call_for_words_that_ask_nothing_stays_refused():
     reply, draft = refused_by_the_model_path('Đừng xóa lịch họp phụ huynh.', [meeting()])
     assert draft is None, (reply, draft)
+
+
+@pytest.mark.parametrize('command', [
+    'Hãy dời lịch học toán ngày mai từ 2 giờ chiều đến 4 giờ chiều.',
+    'Dời lịch học toán ngày mai sang 2 giờ chiều.',
+])
+def test_a_saved_name_with_a_lead_pronoun_is_matched_without_a_choice(command):
+    # Board 17/12: saved "tôi đi học toán"; "học toán" asked to pick "số 1" from a single row.
+    async def run():
+        row_ = {'id': '119', 'title': 'tôi đi học toán', 'version': 'b' * 64,
+                'starts_at': '2026-12-18T07:00:00+07:00', 'ends_at': '2026-12-18T09:00:00+07:00'}
+        flow = CalendarVoiceWorkflow(clock=lambda: datetime(2026, 12, 17, 17, tzinfo=ZoneInfo('Asia/Ho_Chi_Minh')))
+        ctx = TrustedToolContext('9', 'saved', 'ws', device_id='6', delegation_token='fixture', dialogue_ready=True)
+        reply = await flow.handle(command, ctx, Adapter([row_]), AudioContext(deadline=None))
+        assert 'số 1' not in reply and 'chưa khớp' not in reply, reply
+        assert '14' in reply or '2 giờ' in reply, reply
+    asyncio.run(run())
+
+
+def test_a_follow_up_question_is_not_read_as_an_event_name():
+    # Board 17/12: "Ngày mai thì sao." answered "Mình không thấy lịch nào tên thì sao."
+    class Day(Adapter):
+        async def execute(self, tool, *args, **kwargs):
+            return SimpleNamespace(status='SUCCESS', data={'items': self.rows})
+
+    async def run():
+        from datetime import timedelta
+        flow = CalendarVoiceWorkflow(clock=lambda: datetime(2026, 12, 17, 17, tzinfo=ZoneInfo('Asia/Ho_Chi_Minh')))
+        ctx = TrustedToolContext('9', 'saved', 'ws', device_id='6', delegation_token='fixture', dialogue_ready=True)
+        start = datetime(2026, 12, 18, tzinfo=ZoneInfo('Asia/Ho_Chi_Minh'))
+        rows = [{'id': '119', 'title': 'đi học toán', 'status': 'scheduled',
+                 'starts_at': '2026-12-18T07:00:00+07:00', 'ends_at': '2026-12-18T09:00:00+07:00'}]
+        reply = await flow._read_schedule(start, start + timedelta(days=1), 'Ngày mai', 'thì sao',
+                                          ctx, Day(rows), AudioContext(deadline=None))
+        assert 'không thấy' not in reply and 'đi học toán' in reply, reply
+    asyncio.run(run())

@@ -397,6 +397,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     }
 
     return this.repo.withTransaction(async (conn) => {
+      await conn.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[userId]);
       const current = await this.repo.findTaskByIdRaw(id, conn, true);
       if (!current || current.deleted_at) {
         throw new NotFoundException('Task was not found');
@@ -938,6 +939,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
 
   async reschedulingSnapshot(userId: string, planId: string) {
     return this.repo.withTransaction(async conn => {
+      await conn.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[userId]);
       const plan=await this.repo.findPlanByIdRaw(planId,conn,true);
       if (!plan || plan.deleted_at || String(plan.user_id)!==userId) throw new NotFoundException('Plan unavailable');
       const schedule=await this.repo.savedPlanSchedule(conn,userId,planId);
@@ -977,6 +979,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     }
 
     return this.repo.withTransaction(async (conn) => {
+      await conn.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[userId]);
       if (dto.slots && (!dto.slots.length || dto.slots.length>365))
         throw new BadRequestException('One to 365 session slots are required');
       const current = await this.repo.findPlanByIdRaw(id, conn, true);
@@ -1235,6 +1238,7 @@ export class PersonalAssistantService implements OnApplicationBootstrap, OnAppli
     const sId = assertBigintId(sessionId, 'session id');
 
     return this.repo.withTransaction(async (conn) => {
+      await conn.execute('SELECT id FROM users WHERE id=? FOR UPDATE',[userId]);
       const planRow = await this.repo.findPlanByIdRaw(pId, conn, true);
       if (!planRow || planRow.deleted_at) {
         throw new NotFoundException('Personal plan was not found');

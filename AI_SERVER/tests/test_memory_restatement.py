@@ -305,6 +305,6 @@ def test_forgetting_my_name_finds_the_saved_name(model_target):
             request, (call,), AudioContext(deadline=None), session=b.session, schedule=b.adapter,
             calendar_workflow=b.flow, voice_session_id='ws', allowed_tools={'memory.delete'}, proposals=True,
             controls=True, memory_dialogue=manager, memory_sessions=b.sessions)
-        assert 'trước: thắng' in results[0]['reply'] and '(xóa)' in results[0]['reply'], results[0]
+        assert 'Bạn có đồng ý xóa ghi nhớ “thắng' in results[0]['reply'] and '(xóa)' not in results[0]['reply'], results[0]
 
     asyncio.run(run())

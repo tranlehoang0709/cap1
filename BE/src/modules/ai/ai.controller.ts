@@ -5,11 +5,16 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { AiService } from './ai.service';
+import { NovaPreviewDto } from './dto/ai.dto';
 import { ChatDto, KeyDto, ModelDto, ModelPatchDto, PageDto, ProfileDto, ProviderDto, QuotaDto, ReplaceKeyDto } from './dto/ai.dto';
 import { RenameConversationDto } from './dto/conversation.dto';
 import { AiProvidersService } from '../ai-providers/ai-providers.service';
 @ApiTags('ai') @ApiBearerAuth() @Controller()
 export class AiController {constructor(private readonly ai:AiService, private readonly configuration:AiProvidersService){}
+ @Post('ai/nova-preview') @Roles('USER') @HttpCode(200)
+ preview(@CurrentUser() user:AuthenticatedUser,@Body() dto:NovaPreviewDto){
+   return this.ai.previewRobot(user.id,dto.device_id,dto.pose);
+ }
  @Get('ai/chat-capability') capability(@CurrentUser()u:AuthenticatedUser,@Query('provider_id')providerId?:string){return this.configuration.chatCapability(u.id,providerId);}
  @Get('ai/providers') @ApiOperation({summary:'List AI providers'}) providers(){return this.ai.providers();}
  @Get('ai/providers/:id/models') @ApiOperation({summary:'List enabled models for a provider'}) models(@Param('id')id:string){return this.ai.models(id);}

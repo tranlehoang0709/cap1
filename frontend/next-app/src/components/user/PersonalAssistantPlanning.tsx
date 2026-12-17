@@ -96,7 +96,7 @@ export function ScheduleSummary() {
     } catch (err) { setError(err instanceof Error ? err.message : 'Không đọc được lịch trình.'); }
     finally { setBusy(false); }
   }
-  return <Panel title="Tóm tắt lịch trình · PA-08">
+  return <Panel title="Tóm tắt lịch trình">
     <p className="muted">Thời gian theo Asia/Ho_Chi_Minh.</p>
     <form className="form-stack" onSubmit={summarize}>
       <fieldset disabled={busy} className="schedule-filters">

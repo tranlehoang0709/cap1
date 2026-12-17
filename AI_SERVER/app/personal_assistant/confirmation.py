@@ -136,8 +136,8 @@ def _control_text(text):
         # "bố" (father) and "bộ" (set) are not "bỏ" (drop).
         if folded == 'bo' and word not in (folded, 'bỏ'):
             return 'otherbo'
-        # "thời" (time) is not "thôi" (stop).
-        if folded == 'thoi' and word not in (folded, 'thôi'):
+        # "thời" (time) is not "thôi" (stop); STT also writes "thôi" as the non-word "thơi".
+        if folded == 'thoi' and word not in (folded, 'thôi', 'thơi'):
             return 'otherthoi'
         affirmative = {'dong': 'đồng', 'duoc': 'được'}.get(folded)
         return 'lookalike' if affirmative and word not in (folded, affirmative) else word
@@ -151,12 +151,12 @@ _REFUSED_ACTION = r'(?:xoa|cap nhat|sua|luu|tao|ghi nho)'
 
 
 _CONFIRM = re.compile(
-    r'(?:(?:da|vang|u|uh|um|toi|minh) ){0,2}'
+    r'(?:(?:da|vang|u|uh|um|toi|minh|cu) ){0,2}'
     r'(?:dung(?: roi)?|xac nhan|ok(?:ay)?|dong y|duoc(?: roi)?)'
     r'(?: (?:hay )?(?:tao(?: ke hoach)?|luu(?: du(?: bi)? trung(?: lich)?)?|xoa|cap nhat|huy)(?: lich)?(?: cho (?:toi|tao|minh))?'
     r'(?: (?:ghi nho|so thich|thoi quen))?(?: di|day)?'
     r'| (?:lich|ghi nho|so thich|thoi quen))?'
-    r'(?: (?:a|nhe|nha|di|day|do|thoi|roi)){0,2}'
+    r'(?: (?:a|nhe|nha|di|day|do|thoi|roi|luon|o|ok|oke)){0,2}'
 )
 _CANCEL_PREFIX = re.compile(r'^(?:huy|thoi)\b')
 _REJECT = {'khong'}
@@ -187,7 +187,7 @@ def pending_stop_control(text):
     if has_explicit_question_or_conditional_form(text):
         return ConfirmationKind.OTHER
     normalized = _control_text(text)
-    if re.fullmatch(rf'(?:(?:hay|vui long) )?(?:thoi )?(?:huy|bo|thoi)(?: (?:bo di|di|{_PENDING_TARGET}))?(?: (?:nhe|nha|a))?', normalized):
+    if re.fullmatch(rf'(?:(?:hay|vui long) )?(?:(?:toi|minh) )?(?:khong (?=thoi ))?(?:thoi )?(?:huy|bo|thoi)(?: (?:bo di|di|{_PENDING_TARGET}))?(?: (?:nhe|nha|a))?', normalized):
         return ConfirmationKind.CANCEL
     if re.fullmatch(
         rf'(?:khong dong y|tu choi|(?:thoi )?khong can (?:luu|tao|ghi nho)(?: nua)?'
@@ -199,6 +199,9 @@ def pending_stop_control(text):
     lead = r'(?:(?:khong dau|khoan da|thoi|ban|minh|toi|da|u|uh) )*'
     end = r'(?: (?:nhe|nha|a|di|ban))*'
     if re.fullmatch(rf'{lead}dont (?:luu|tao|dat|ghi nho|nhac)(?: (?:nua|dau|lai|ban))*{end}', normalized):
+        return ConfirmationKind.REJECT
+    # 'Không lưu đâu, hủy đi': the refusal and the cancel in one breath.
+    if re.fullmatch(rf'{lead}(?:khong|dont) {_REFUSED_ACTION}(?: (?:dau|nua))*(?: (?:thoi )?(?:huy|bo)(?: di)?)?{end}', normalized):
         return ConfirmationKind.REJECT
     if _CHANGED_MIND.fullmatch(normalized):
         return ConfirmationKind.CANCEL

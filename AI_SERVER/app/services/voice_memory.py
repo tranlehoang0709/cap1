@@ -27,7 +27,10 @@ def _memory_clause(value: str) -> str:
     return re.sub(r'\b(hiện tại|bây giờ|hằng ngày|hàng ngày|tôi|mình)\s*[,;:]\s*',
                   r'\1 ', value, flags=re.I)
 
-_REMEMBER = re.compile(r"(?:ghi nhớ|nhớ|lưu lại)", re.I)
+_REMEMBER = re.compile(r"(?:ghi nhớ|nhớ|lưu lại"
+                       # "Hãy lưu tôi thích …": "lưu" of a personal fact, never of an event or plan.
+                       r"|lưu(?=\s+(?:(?:sở thích|thói quen)\b|(?:rằng\s+)?(?:tôi|mình)\s+(?:thích|thường|tên|sống|ở)\b)))",
+                       re.I)
 _NEGATED = re.compile(r"\b(?:đừng|không|chưa)\s+(?:(?:hãy|muốn|được)\s+)?(?:ghi nhớ|nhớ|lưu|thích)\b", re.I)
 _QUESTION = re.compile(r"^\s*(?:có phải|liệu|tại sao|vì sao)\b|\b(?:gì|không)\s*[.!]?\s*$", re.I)
 _MANAGEMENT = re.compile(
@@ -231,6 +234,12 @@ def voice_memory_consent_prompt(facts):
 
 def voice_memory_create(text, timezone):
     """Build an unconfirmed proposal from the grounded legacy fact extractor."""
+    # "Hãy ghi nhớ sở thích của tôi là (thích) uống cà phê" is the same fact as "tôi thích uống cà phê".
+    said = re.sub(r'\bsở thích của (tôi|mình) là (?:thích\s+)?', r'\1 thích ', _n(text), flags=re.I)
+    said = re.sub(r'\bthói quen của (tôi|mình) là (?:hay\s+|thường\s+)?', r'\1 thường ', said, flags=re.I)
+    if said != _n(text):
+        proposal = voice_memory_create(said, timezone)
+        return _fact_proposal(text, proposal[1], timezone) if proposal and proposal[1] else proposal
     text_nfc = _memory_clause(text)
     if asks_for_personal_memory(text_nfc) or asks_to_manage_memory(text_nfc):
         return None

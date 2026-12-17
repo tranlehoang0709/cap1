@@ -1,4 +1,5 @@
 """PA-06 entry point for authenticated callers. Drafts have no tool authority."""
+import asyncio
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta, timezone
 import re
@@ -25,6 +26,9 @@ class PlanningDraft:
     conflicting_sessions: int = 0
     reminder_offset: int | None = None
     calendar_details: tuple[tuple[str,datetime,datetime], ...] = ()
+    # Why the sessions sit in their part of the day when the user did not say it.
+    period_hint: str | None = None
+    period_note: str | None = None
 
     @property
     def revision(self):
@@ -78,6 +82,43 @@ def planning_conflict_consent(text):
     normalized = normalize_confirmation(text)
     normalized = re.sub(r'\bluu ke hoach(?= du trung lich$)','luu',normalized)
     return CalendarVoiceWorkflow._is_conflict_specific_consent(normalized)
+
+
+_USUAL_PERIOD_TIMEOUT = 3.0
+_PERIOD_NAMES = {'MORNING': 'buổi sáng', 'NOON': 'buổi trưa',
+                 'AFTERNOON': 'buổi chiều', 'EVENING': 'buổi tối'}
+_PERIOD_WORDS = (('MORNING', r'\bsáng\b'), ('NOON', r'\btrưa\b'),
+                 ('AFTERNOON', r'\bchiều\b'), ('EVENING', r'\btối\b'))
+# Verbs too general to tie a memory to a plan ("đi cà phê" says nothing about "đi bộ").
+_GENERIC_VERBS = {'đi', 'làm', 'có', 'là', 'được', 'cho', 'và', 'ăn', 'uống', 'ngủ'}
+
+
+def memory_period(goal, habits, preferences):
+    """(period, memory text) from one saved habit or preference about ``goal``.
+
+    A memory counts when it names the goal or its leading verb ("Tôi thích
+    học vào buổi tối" for "học đàn") and names exactly one part of the day.
+    Several different parts of the day mean no answer.
+    """
+    folded = (goal or '').strip().casefold()
+    if not folded:
+        return None, None
+    lead = folded.split()[0]
+    found = {}
+    items = [(getattr(item, 'content', ''), getattr(item, 'period', None)) for item in habits]
+    items += [(item, None) for item in preferences if isinstance(item, str)]
+    for content, period in items:
+        text = (content or '').casefold()
+        if not (folded in text or (lead not in _GENERIC_VERBS
+                                   and re.search(rf'(?<!\w){re.escape(lead)}(?!\w)', text))):
+            continue
+        periods = {period} if period in _PERIOD_NAMES else {
+            name for name, pattern in _PERIOD_WORDS if re.search(pattern, text)}
+        if len(periods) == 1:
+            found.setdefault(next(iter(periods)), content.strip())
+    if len(found) != 1:
+        return None, None
+    return next(iter(found.items()))
 
 
 class PlanningEngine:
@@ -292,7 +333,46 @@ class PlanningEngine:
                 and not context.blockers and needs_habit_hint):
             candidates = [item for item in context.habits if item.content.casefold()==goal.casefold()]
             habit = candidates[0] if len(candidates)==1 else None
-        allocation = allocate(operation, schedule, context, reference=analysis.reference_time,
+        # Part of the day when the user did not say one: a saved habit or
+        # preference first, then the usual time people do it (Gemma). Waking
+        # hours, busy time and the spread over weeks stay with the allocator.
+        # The hint only ranks free time; it is never written into the user's
+        # analysis, and any time limit the user gives later replaces it.
+        period = period_note = None
+        if (goal and not operation.entities.preferred_period and not schedule.activities
+                and not schedule.required_period and not schedule.required_window
+                and schedule.earliest_time is None and not context.blockers
+                and not (habit and (habit.period or habit.time))):
+            # Keep the earlier hint only while the same draft is being revised;
+            # a declined or saved draft, or another goal, asks again.
+            earlier = previous.dialogue.analysis.operations[0].entities if previous is not None else None
+            if (previous is not None and previous.period_hint and self._saved is None
+                    and previous.dialogue.confirmation != 'DECLINED'
+                    and (earlier.goal or earlier.title or '').casefold() == goal.casefold()):
+                period, period_note = previous.period_hint, previous.period_note
+            elif not retained:
+                period, memory = memory_period(goal, context.habits, context.preferences)
+                if period:
+                    period_note = f'Theo ghi nhớ “{memory}”, mình xếp vào {_PERIOD_NAMES[period]}.'
+                elif callable(getattr(self.semantic, 'usual_period', None)):
+                    try:
+                        period = await asyncio.wait_for(self.semantic.usual_period(
+                            goal, key=self.key, context=request_context), _USUAL_PERIOD_TIMEOUT)
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception:
+                        period = None
+                    if period in _PERIOD_NAMES:
+                        name = _PERIOD_NAMES[period]
+                        period_note = (f'{goal[:1].upper()}{goal[1:]} thường làm vào {name} '
+                                       f'nên mình xếp vào {name}.')
+                    else:
+                        period = None
+        placed = operation
+        if period:
+            placed = operation.model_copy(update={
+                'entities': operation.entities.model_copy(update={'preferred_period': period})})
+        allocation = allocate(placed, schedule, context, reference=analysis.reference_time,
                               zone=zone, habit=habit, retained=retained)
         if (operation.planning is not None and not schedule.activities
                 and operation.entities.session_count is None and operation.entities.sessions_per_week is None):
@@ -313,10 +393,11 @@ class PlanningEngine:
             state = DialogueState(owner_ref=DialogueManager._owner(self.key), analysis=analysis,
                                   status='PLANNING_DRAFT')
         draft = PlanningDraft(state, schedule, allocation,
-                              reminder_offset=previous.reminder_offset if previous else None)
+                              reminder_offset=previous.reminder_offset if previous else None,
+                              period_hint=period, period_note=period_note)
         if (allocation.unscheduled and not allocation.missing and not allocation.blockers and context.busy
                 and context.source_version and getattr(self.reader,'prepare_conflict',None)):
-            alternative = allocate(operation,schedule,replace(context,busy=()),reference=analysis.reference_time,
+            alternative = allocate(placed,schedule,replace(context,busy=()),reference=analysis.reference_time,
                                    zone=zone,habit=habit,retained=retained)
             if alternative.feasible and alternative.slots:
                 proposal = self._commit_payload(replace(draft,allocation=alternative),context.source_version)
@@ -491,6 +572,10 @@ def format_draft(draft: PlanningDraft, *, max_slots=None, ask_to_save=True):
         'constraints': 'Bạn muốn giới hạn những ngày hoặc khung giờ nào?',
         'session_count': 'Bạn muốn tổng cộng bao nhiêu buổi hoặc bao nhiêu buổi mỗi tuần?',
     }
+    if allocation.blockers == ('matching_existing_plan',):
+        # The same plan is already running: say so, not that calendar data is missing.
+        return (f'Bạn đã có kế hoạch {goal} đang thực hiện. Bạn muốn đổi kế hoạch đó, '
+                f'hay đặt tên khác cho kế hoạch mới?')
     if allocation.blockers:
         return 'Chưa đủ dữ liệu lịch hoặc kế hoạch hiện có để kiểm tra trùng giờ.'
     if 'future_dates' in allocation.missing:
@@ -517,7 +602,13 @@ def format_draft(draft: PlanningDraft, *, max_slots=None, ask_to_save=True):
         duration = f', mỗi buổi {next(iter(durations))} phút' if len(durations) == 1 else ', thời lượng theo từng hoạt động'
         lines = [f'Bạn muốn {entities.title or goal}{period}, gồm {scheduled}/{allocation.required} buổi{duration}.']
         preference = {'MORNING':'buổi sáng','NOON':'buổi trưa','AFTERNOON':'buổi chiều','EVENING':'buổi tối'}.get(entities.preferred_period)
-        if preference:
+        required = _PERIOD_NAMES.get(draft.schedule.required_period)
+        if draft.period_note:
+            lines.append(draft.period_note)
+        elif required:
+            # "mỗi sáng", "chỉ buổi tối": say that the asked part of the day was used.
+            lines.append(f'Các buổi được xếp vào {required} như bạn yêu cầu.')
+        elif preference:
             lines.append(f'Ưu tiên {preference}.')
     else:
         lines = [f'{entities.title or goal} · Bản dự thảo {draft.revision} · {scheduled}/{allocation.required} buổi']

@@ -209,7 +209,10 @@ def planning_routine_evidence(transcript, missing):
 # The questions that ask to save a plan or an event, or to add the offered reminder.
 # A calendar-conflict override is deliberately not one of them: it still needs explicit words.
 _SAVE_QUESTION = (r'(?:muốn lưu kế hoạch này|đồng ý lưu) không\?|xác nhận lưu(?: lịch [^?]+)? chứ\?'
-                  r'|muốn tôi nhắc (?:ngay|trước \d+ phút) không\?')
+                  r'|muốn tôi nhắc (?:ngay|trước \d+ phút) không\?'
+                  # The same question as Gemma rewords it; never a conflict override ("dù trùng").
+                  # "Bạn có muốn đặt nhắc nhở … không?": the proposal asked with "đặt/tạo".
+                  r'|muốn (?:mình |tôi )?(?:lưu|đặt|tạo) (?:lại )?(?:lịch|kế hoạch|nhắc nhở|công việc)(?:(?!trùng)[^?])* không\?')
 # Ways of saying yes, with the accents as spoken: "đúng" is yes, "đừng" is not.
 # "sát/xát nhận", "nưu" and "co" are how a recogniser has written "xác nhận", "lưu" and "có".
 # A lone "dạ" or "ừm" only acknowledges or hesitates, so it is not listed.
@@ -385,9 +388,9 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
     turn_reference = None
     if getattr(session, 'valid', False):
         # "Xóa cái đầu tiên đi" after a calendar read names that row: say the same command with its title and date.
-        ended = calendar_workflow.end_time_answer(calendar_workflow._drafts.get(calendar_workflow._key(context)), transcript)
+        ended = calendar_workflow.collecting_answer(calendar_workflow._drafts.get(calendar_workflow._key(context)), transcript)
         if ended:
-            # "Kéo dài một tiếng" for a draft that only lacks its end: the end the user's own words make.
+            # "Là lịch X", "Ngày 23 nha", "Vào lúc 7 giờ tối đi", "Kéo dài một tiếng": the missing field in the user's own words.
             reply = await calendar_workflow.handle(ended, context, schedule, audio_context)
             if reply is not None:
                 return await handled('calendar_workflow', reply)
@@ -444,6 +447,14 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         if (replaces.match(transcript) or is_unresolved_explicit_memory_create(transcript)
                 or isinstance(calendar_workflow.reminders.standalone_request(transcript), dict)):
             drafts.pop(calendar_workflow._key(context))
+            continue
+        if (drafts is calendar_workflow._drafts and calendar_workflow._calendar_intent(transcript) == 'create'
+                and names_complete_command(calendar_workflow, transcript)):
+            # A create command that names everything starts over: the unfinished draft never asks for it again.
+            drafts.pop(calendar_workflow._key(context))
+            reply = await calendar_workflow.handle(transcript, context, schedule, audio_context)
+            if reply is not None:
+                return await handled('calendar_workflow', reply)
             continue
         overview = await calendar_workflow.day_overview(transcript, context, schedule, audio_context)
         if overview is None and calendar_workflow._calendar_intent(transcript) == 'query':
@@ -634,6 +645,13 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                     transcript, context, schedule, audio_context)
                 if reply is not None:
                     return await handled('plan_cancellation', reply)
+            # "Xóa công việc X" names its task; the model has no task delete tool and could
+            # read it as a Calendar delete. The task workflow still asks before deleting.
+            if getattr(session,'valid',False) and re.match(
+                    r'\s*(?:hãy\s+)?(?:xóa|xoá)\s+(?:công việc|việc)\s+\S', transcript, re.I):
+                reply = await calendar_workflow.start_task_update(transcript, context, schedule, audio_context)
+                if reply is not None:
+                    return await handled('task_creation', reply)
             # A rename or new date that names its plan is read the same way, not left to the model.
             if getattr(session,'valid',False) and calendar_workflow.saved_plan_change_command(transcript):
                 reply = await calendar_workflow.start_saved_plan_update(
@@ -1376,7 +1394,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                 from app.personal_assistant.schema import Temporal
                 try:
                     window = calendar_workflow._pa08_window(
-                        calendar_workflow._fold(transcript), transcript, default_today=False)
+                        calendar_workflow._fold(transcript), transcript, default_today=False, upcoming=True)
                 except ValueError as error:
                     return str(error)
                 if window:
@@ -1656,7 +1674,8 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                         decision = ConfirmationKind({'confirm':'CONFIRM','confirm_conflict':'CONFIRM',
                             'reject':'REJECT','cancel':'CANCEL'}[turn.kind])
                         if domain == 'calendar' and public.get('conflict'):
-                            if turn.kind == 'confirm':return 'Bạn có đồng ý lưu dù bị trùng lịch không?'
+                            if turn.kind == 'confirm':return ('Không thể lưu đè lên lịch đã có. Bạn muốn đổi sang giờ nào, hay nói “hủy”?'
+                                if snapshot.get('operation') == 'calendar.create' else 'Bạn có đồng ý lưu dù bị trùng lịch không?')
                             if turn.kind == 'confirm_conflict':
                                 current=calendar_workflow.pending_confirmation_context(context)
                                 return await handled('calendar_workflow',await calendar_workflow.handle(
@@ -1771,7 +1790,7 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                         example = ('đến 8 giờ sáng' if waiting['missing'][0] == 'ends_at'
                                    else 'từ 7 giờ sáng đến 8 giờ sáng')
                         return await handled('calendar_workflow',
-                                             f"{waiting['question']} Ví dụ nói “{example}”.")
+                                             f"Mình chưa nghe rõ giờ. {waiting['question']} Bạn có thể nói như “{example}”.")
                     return 'Bản nháp vẫn được giữ. Bạn muốn xác nhận, sửa thông tin hay hủy đề xuất?'
                 if domain == 'planning':
                     # The answer to the plan's wake/sleep question is not a memory
@@ -1874,6 +1893,8 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
     saved_delete = not pending_marker and (
         calendar_workflow._calendar_intent(transcript) == 'delete'
         or bool(re.match(r'^(?:hay )?(?:xoa|huy|bo) (?:cong viec|ke hoach|ghi nho)\b', normalized)))
+    if stop == ConfirmationKind.CANCEL:
+        saved_delete = False  # "Tôi hủy đi nhà" names nothing saved: it drops the waiting draft.
     if (not (bound and bound[2]()) and (stop != ConfirmationKind.OTHER or stop_signal or normalized == 'khong')
             and not saved_delete and not has_explicit_question_or_conditional_form(transcript)):
         targets = pending_routes()
@@ -2097,7 +2118,9 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
                     return await handled('calendar_workflow', reply)
             if turn is not None and turn.kind in ('new', 'query', 'chat'):
                 return await handled('calendar_workflow', await dispatch_recovered(turn))
-            return await handled('calendar_workflow', 'Bạn muốn lưu lịch dù trùng, đổi giờ hay từ chối lịch nháp?')
+            return await handled('calendar_workflow', 'Không thể lưu đè lên lịch đã có. Bạn muốn đổi sang giờ nào, hay hủy lịch nháp?'
+                             if calendar_pending['operation'] == 'calendar.create'
+                             else 'Bạn muốn lưu lịch dù trùng, đổi giờ hay từ chối lịch nháp?')
 
     async def semantic_fallback(*, multi=False, candidates=None, routing_context=None,
                                 explicit_report=False):
@@ -2706,6 +2729,8 @@ async def handle_local_voice_transcript(session, transcript, audio_context, sche
         question = next(iter(targets.values())).get('question') if len(targets) == 1 else None
         return await handled('pending_clarification', question or
                        'Bạn muốn xác nhận, sửa hay hủy yêu cầu nào đang chờ?')
+    if pending_stop_control(transcript) == ConfirmationKind.CANCEL:
+        return await handled('stop_without_pending', 'Hiện không có yêu cầu nào đang chờ, mình chưa lưu gì cả nhé.')
     if confirmation != ConfirmationKind.OTHER:
         return await handled('confirmation_without_pending', 'Bạn muốn xác nhận yêu cầu nào?')
     # Absence of a business match is insufficient evidence for General Chat.
@@ -2791,6 +2816,23 @@ async def handle_native_tool_calls(request, calls, audio_context, *, session, sc
             choice = native_conversation_result(call, enabled=controls,
                 pending=getattr(audio_context, 'native_pending_snapshot', None))
             if choice is not None:
+                if (call.name == 'clarification_request' and proposals and 'event.create' in allowed_tools
+                        and getattr(audio_context, 'native_pending_snapshot', None) is None
+                        and calendar_workflow._calendar_intent(request.transcript) == 'create'
+                        and not has_explicit_question_or_conditional_form(request.transcript)
+                        and (calendar_workflow._parse(request.transcript, partial=True) or {}).get('starts_at')):
+                    # The model asked for a missing field in free words: keep what the user already said in
+                    # the collecting draft, so the next answer or "thôi hủy" has something to act on.
+                    proof = getattr(session, '_proof', None)
+                    own_context = TrustedToolContext(session.key.user_id, session.key.session_id,
+                        voice_session_id, device_id=session.key.device_id, dialogue_ready=True,
+                        delegation_token=getattr(session, 'delegation_token', None),
+                        device_uid=getattr(proof, 'deviceUid', None),
+                        device_credential=(proof.credential.get_secret_value() if proof is not None else None))
+                    kept = await calendar_workflow.recover_unconfirmed_create(
+                        request.transcript, own_context, schedule, audio_context)
+                    if kept:
+                        choice = {**choice, 'reply': kept}
                 results.append(choice)
                 continue
             if (call.name == 'memory_create_proposal' and proposals and 'memory.create' in allowed_tools):
@@ -2939,7 +2981,7 @@ async def handle_native_tool_calls(request, calls, audio_context, *, session, sc
                     # raw title by the direct parser after validation rejected
                     # the generated name. Keep the verified draft untouched.
                     results.append({'status':'validation_error',
-                        'reply':snap_pend.get('question') or 'Tên hoặc thông tin bổ sung chưa rõ. Bạn hãy nói lại phần cần bổ sung; bản nháp được giữ nguyên.',
+                        'reply':('Mình chưa nghe rõ. ' + snap_pend['question']) if snap_pend.get('question') else 'Mình chưa nghe rõ phần bạn vừa bổ sung, bạn nói lại giúp mình nhé.',
                         'terminal':True,'mutated':False})
                     continue
                 ctx_cal = TrustedToolContext(session.key.user_id, session.key.session_id,
@@ -3045,9 +3087,15 @@ async def handle_native_tool_calls(request, calls, audio_context, *, session, sc
                             from app.models.llm import NativeToolCall
                             verified = native_tool_analysis(NativeToolCall(call.id,call.name,json.dumps(partial)),
                                 request,allowed_tools,proposals=proposals,controls=controls)
+                            # The same device proof as every other Backend read: without it the
+                            # plan's calendar read is refused and the draft cannot check free time.
+                            proof_partial=getattr(session,'_proof',None)
                             ctx_partial=TrustedToolContext(session.key.user_id,session.key.session_id,
                                 voice_session_id,device_id=session.key.device_id,dialogue_ready=True,
-                                delegation_token=getattr(session,'delegation_token',None))
+                                delegation_token=getattr(session,'delegation_token',None),
+                                device_uid=getattr(proof_partial,'deviceUid',None),
+                                device_credential=(proof_partial.credential.get_secret_value()
+                                                   if proof_partial is not None else None))
                             recovery=await planning_flow.native_operation(verified,audio_context,
                                 tool_context=ctx_partial,adapter=schedule)
                             break

@@ -14,11 +14,11 @@ from app.core.logging import (
 )
 import os
 from app.models.audio import AudioError, AudioFrame, AudioMetadata, ErrorCode, TranscriptionResult, positive_int
-from app.models.llm import ConversationKey, LLMError, LLMErrorCode, ProviderDelta, ProviderDone
+from app.models.llm import ConversationKey, LLMError, LLMErrorCode, LLMRequest, ProviderDelta, ProviderDone
 from app.models.tts import PlaybackLimits, PlaybackReceipt, TTSConfig, TTSError
 from app.services.audio_context import AudioContext, VoiceDeadlines
 from app.services.audio_input import BoundedAudioInput
-from app.services.llm import Conversation, LLMRunner, _BoundedTurnIds, reword_verified_reply
+from app.services.llm import Conversation, LLMRunner, _BoundedTurnIds, repair_transcript, reword_verified_reply
 from app.services.playback import PlaybackScheduler
 from app.services.stt import stream_transcription
 from app.services.turn_detection import SpeechActivity, TranscriptEvent, TurnDetectionConfig, TurnDetector
@@ -109,6 +109,7 @@ class AIOrchestrator:
                  chat_playback_seconds: float = 180,
                  chat_segment_chars: int | None = None,
                  native_tools=(), native_tool_handler=None, native_tool_choice='auto',
+                 transcript_repair: bool = False,
                  clock_ms: Callable[[], float] = lambda: time.monotonic() * 1000):
         self.key = key  # Must come from trusted auth, never wire session_id.
         self.stt, self.llm, self.tts, self.output = stt, llm, tts, output
@@ -128,6 +129,8 @@ class AIOrchestrator:
         self.native_tools = tuple(native_tools)
         self.native_tool_handler = native_tool_handler
         self.native_tool_choice = native_tool_choice
+        # Only a robot on the real local model reads what a misheard user meant.
+        self.transcript_repair = transcript_repair
         self.clock = clock_ms
         self.conversation = Conversation(key, max_turns=limits.history_turns, max_history_chars=limits.history_chars)
         self.playback = PlaybackScheduler(key, playback_limits)
@@ -489,6 +492,20 @@ class AIOrchestrator:
             restore_history=getattr(self.llm,'restore_history',None)
             if callable(restore_history):
                 await restore_history(self.conversation)
+            if self.transcript_repair and self.transcript_handler is not None and final.text.strip():
+                # What the user meant when the recogniser misheard it; workflows still decide.
+                try:
+                    heard = LLMRequest(self.key, f'{turn.turn_id}-repair', final.text, prompt,
+                                       self.conversation.history, self.runner.config)
+                    meant = await repair_transcript(getattr(self.llm, 'delegate', self.llm), heard,
+                                                    turn.audio.context)
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    # A repair failure never costs the turn: the heard words are used.
+                    meant = final.text
+                if meant != final.text:
+                    final = TranscriptionResult(meant, True, final.language)
             record_transcript=getattr(self.llm,'record_transcript',None)
             if callable(record_transcript):
                 try:

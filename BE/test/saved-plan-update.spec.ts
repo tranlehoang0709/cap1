@@ -1,5 +1,23 @@
 import { PersonalAssistantService } from '../src/modules/personal-assistant/personal-assistant.service';
 
+it.each(['updateTask','reschedulingSnapshot','updatePlan','completePlanSession'] as const)(
+  '%s locks the authenticated owner before Plan or Task rows',async method=>{
+    const order:string[]=[];
+    const conn={execute:jest.fn(async(sql:string,params:unknown[])=>{
+      expect(sql).toBe('SELECT id FROM users WHERE id=? FOR UPDATE');
+      expect(params).toEqual(['1']);order.push('owner');return [[{id:'1'}]];
+    })};
+    const row=async()=>{order.push('row');throw new Error('stop before business action');};
+    const service=new PersonalAssistantService({withTransaction:(fn:any)=>fn(conn),
+      findTaskByIdRaw:row,findPlanByIdRaw:row} as any);
+    const call=method==='updateTask'?()=>service.updateTask('1','7',{description:'fixture'}):
+      method==='updatePlan'?()=>service.updatePlan('1','7',{title:'fixture'},true):
+      method==='completePlanSession'?()=>service.completePlanSession('1','7','8'):
+      ()=>service.reschedulingSnapshot('1','7');
+    await expect(call()).rejects.toThrow('stop before business action');
+    expect(order).toEqual(['owner','row']);
+  });
+
 function fixture() {
   const plan = {id:'7',user_id:'1',title:'Course',description:null,goal:null,status:'active',
     start_date:'2099-01-01',end_date:'2099-01-09',total_sessions:2};

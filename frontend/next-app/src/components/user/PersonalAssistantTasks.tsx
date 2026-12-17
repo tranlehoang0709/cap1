@@ -6,6 +6,7 @@ import {
   Brain,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -83,6 +84,11 @@ export type TaskFilterState = {
   plan_id: string;
 };
 
+// Read only when the task lists load or reload, never during rendering.
+function currentTime() {
+  return Date.now();
+}
+
 function toDateTimeLocalValue(iso: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -94,7 +100,7 @@ function toDateTimeLocalValue(iso: string | null): string {
 export function PersonalAssistantWorkspace() {
   const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({
     page: '1',
-    limit: '20',
+    limit: '10',
   });
   const tasksState = useResource('personalTasks', appliedFilters);
   const plansState = useResource('personalPlans', { page: '1', limit: '20' });
@@ -107,7 +113,7 @@ export function PersonalAssistantWorkspace() {
         plansState={plansState}
         eventsState={eventsState}
         onApplyFilters={(filters) => {
-          const next: Record<string, string> = { page: '1', limit: '20' };
+          const next: Record<string, string> = { page: '1', limit: '10' };
           if (filters.search.trim()) next.search = filters.search.trim();
           if (filters.status.trim()) next.status = filters.status.trim();
           if (filters.priority.trim()) next.priority = filters.priority.trim();
@@ -145,6 +151,8 @@ export function PersonalAssistantWorkspaceView({
   onChangePage?: (page: number) => void;
 }) {
   const [searchInput, setSearchInput] = useState('');
+  // Plan cards show the summary; the session list opens with the arrow on the right.
+  const [openPlans, setOpenPlans] = useState<Record<string, boolean>>({});
   const [statusFilter, setStatusFilter] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [sortFilter, setSortFilter] = useState('');
@@ -730,7 +738,6 @@ export function PersonalAssistantWorkspaceView({
                     <th>Công việc</th>
                     <th>Kế hoạch cá nhân</th>
                     <th>Thời hạn</th>
-                    <th>Mức độ ưu tiên</th>
                     <th>Trạng thái</th>
                     <th>Thao tác</th>
                   </tr>
@@ -745,6 +752,7 @@ export function PersonalAssistantWorkspaceView({
                       <tr
                         key={task.id}
                         data-task-id={task.id}
+                        data-priority={task.priority ?? ''}
                         data-parent-task-id={task.parent_task_id ?? ''}
                         data-task-depth={depth}
                       >
@@ -802,12 +810,6 @@ export function PersonalAssistantWorkspaceView({
                           )}
                         </td>
                         <td>{task.due_at ? date(task.due_at) : '—'}</td>
-                        <td>
-                          <span className="ud-pa-priority-badge" data-priority={task.priority ?? ''}>
-                            <Flag size={12} aria-hidden="true" />
-                            <span>{task.priority ?? 'Chưa đặt'}</span>
-                          </span>
-                        </td>
                         <td>
                           <div className="ud-pa-status-cell">
                             <Status>{task.status}</Status>
@@ -1148,6 +1150,29 @@ export function PersonalAssistantWorkspaceView({
                         >
                           Xem công việc thuộc kế hoạch
                         </Button>
+                        {plan.sessions.length > 0 && (
+                          <Button
+                            variant="ghost"
+                            type="button"
+                            aria-expanded={Boolean(openPlans[String(plan.id)])}
+                            aria-label={`${openPlans[String(plan.id)] ? 'Thu gọn' : 'Xem chi tiết'} các buổi của ${plan.title}`}
+                            onClick={() =>
+                              setOpenPlans((current) => ({
+                                ...current,
+                                [String(plan.id)]: !current[String(plan.id)],
+                              }))
+                            }
+                          >
+                            <ChevronDown
+                              size={16}
+                              aria-hidden="true"
+                              style={{
+                                transform: openPlans[String(plan.id)] ? 'rotate(180deg)' : undefined,
+                                transition: 'transform .15s',
+                              }}
+                            />
+                          </Button>
+                        )}
                       </div>
                     </div>
 
@@ -1178,7 +1203,11 @@ export function PersonalAssistantWorkspaceView({
                     </div>
 
                     {plan.sessions.length > 0 && (
-                      <div className="ud-pa-sessions-list" aria-label={`Danh sách buổi của ${plan.title}`}>
+                      <div
+                        className="ud-pa-sessions-list"
+                        aria-label={`Danh sách buổi của ${plan.title}`}
+                        hidden={!openPlans[String(plan.id)]}
+                      >
                         {plan.sessions.map((session) => {
                           const sessionBusy = busyId === `session-${plan.id}-${session.id}`;
                           return (
@@ -2050,7 +2079,7 @@ export function PersonalAssistantExtensions() {
   }
 
   type WebDelivery = { kind?: 'deadline' | 'calendar' | 'task_result'; id: string; delivery_id: string; message: string; starts_at: string | null; expires_at?:string|null };
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState(currentTime);
   const [webDeliveries, setWebDeliveries] = useState<WebDelivery[]>([]);
   const [displayed, setDisplayed] = useState<Set<string>>(() => new Set());
   const displayRequests = useRef(new Set<string>());
@@ -2279,7 +2308,6 @@ export function PersonalAssistantExtensions() {
                   <thead>
                     <tr>
                       <th>Sự kiện</th>
-                      <th>Địa điểm</th>
                       <th>Bắt đầu</th>
                       <th>Lặp lại</th>
                       <th>Trạng thái</th>
@@ -2297,7 +2325,6 @@ export function PersonalAssistantExtensions() {
                             </div>
                           )}
                         </td>
-                        <td>{ev.location ?? '—'}</td>
                         <td>
                           {date(ev.start_at)}
                           {ev.end_at ? <div className="muted">đến {date(ev.end_at)}</div> : null}
@@ -2800,7 +2827,6 @@ export function PersonalAssistantExtensions() {
 export function PersonalAssistantInsights() {
   const [tab, setTab] = useState<'incomplete' | 'report' | 'deadlines'>('incomplete');
   const [incompletePage, setIncompletePage] = useState(1);
-  const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'HIGH' | 'MEDIUM' | 'LOW'>('ALL');
   const [reportPeriod, setReportPeriod] = useState<'day' | 'week' | 'month'>('week');
   const [reportDate, setReportDate] = useState(() => {
     const vn = new Date(Date.now() + 7 * 3600_000);
@@ -2813,6 +2839,8 @@ export function PersonalAssistantInsights() {
   const [nextDueInput, setNextDueInput] = useState('');
   const [deadlineBusy, setDeadlineBusy] = useState(false);
 
+  // The moment the list was read: overdue is judged against it, and every reload moves it.
+  const [loadedAt, setLoadedAt] = useState(currentTime);
   const incompleteState = useResource('personalTasksIncomplete', {
     page: String(incompletePage),
     limit: '20',
@@ -2827,12 +2855,17 @@ export function PersonalAssistantInsights() {
   const incompleteTasks = (() => {
     if (incompleteState.loading || incompleteState.error || incompleteState.data === undefined) return [];
     try {
-      const items = parsePersonalTasks(incompleteState.data);
-      return priorityFilter === 'ALL' ? items : items.filter((t) => t.priority === priorityFilter);
+      return parsePersonalTasks(incompleteState.data);
     } catch {
       return [];
     }
   })();
+  // Overdue = the deadline has passed while the task is still not done; no deadline is never overdue.
+  const isOverdue = (due?: string | null) => {
+    if (!due) return false;
+    const at = new Date(due).getTime();
+    return !Number.isNaN(at) && at < loadedAt;
+  };
   const missedPlans =
     !incompleteState.loading && !incompleteState.error
       ? parseMissedPlanWarnings(incompleteState.data)
@@ -2843,6 +2876,7 @@ export function PersonalAssistantInsights() {
     !deadlinesState.loading && !deadlinesState.error ? parseTaskDeadlines(deadlinesState.data) : [];
 
   function reloadAll() {
+    setLoadedAt(currentTime());
     incompleteState.reload();
     reportState.reload();
     deadlinesState.reload();
@@ -2932,17 +2966,14 @@ export function PersonalAssistantInsights() {
       {tab === 'incomplete' && (
         <>
           <div className="toolbar" style={{ marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-            <select
-              aria-label="Lọc ưu tiên công việc chưa hoàn thành"
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value as typeof priorityFilter)}
+            <Button
+              variant="ghost"
+              type="button"
+              onClick={() => {
+                setLoadedAt(currentTime());
+                incompleteState.reload();
+              }}
             >
-              <option value="ALL">Tất cả mức độ ưu tiên</option>
-              <option value="HIGH">Cao (HIGH)</option>
-              <option value="MEDIUM">Trung bình (MEDIUM)</option>
-              <option value="LOW">Thấp (LOW)</option>
-            </select>
-            <Button variant="ghost" type="button" onClick={incompleteState.reload}>
               <RefreshCw size={15} aria-hidden="true" /> Tải lại
             </Button>
           </div>
@@ -2958,39 +2989,67 @@ export function PersonalAssistantInsights() {
             {incompleteTasks.length === 0 ? (
               <p className="muted">Không có công việc chưa hoàn thành.</p>
             ) : (
-              <div className="table-scroll">
-                <table aria-label="Danh sách công việc chưa hoàn thành PA-15">
-                  <thead>
-                    <tr>
-                      <th>Công việc</th>
-                      <th>Ưu tiên</th>
-                      <th>Trạng thái</th>
-                      <th>Hạn chót</th>
-                      <th>Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {incompleteTasks.map((t) => (
-                      <tr key={t.id}>
-                        <td><strong>{t.title}</strong></td>
-                        <td>{t.priority}</td>
-                        <td><Status>{t.status}</Status></td>
-                        <td>{t.due_at ? date(t.due_at) : '—'}</td>
-                        <td>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={busyId === t.id}
-                            onClick={() => handleCompleteTask(t.id)}
-                          >
-                            <CheckCircle2 size={14} aria-hidden="true" /> Hoàn thành
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              [
+                {
+                  key: 'overdue',
+                  title: 'Đã quá hạn, chưa làm',
+                  color: 'var(--danger)',
+                  items: incompleteTasks.filter((t) => isOverdue(t.due_at)),
+                },
+                {
+                  key: 'upcoming',
+                  title: 'Chưa đến hạn',
+                  color: undefined,
+                  items: incompleteTasks.filter((t) => !isOverdue(t.due_at)),
+                },
+              ].map((group) => (
+                <section
+                  key={group.key}
+                  data-testid={`pa-incomplete-${group.key}`}
+                  style={{ marginBottom: '18px' }}
+                >
+                  <h3 style={{ fontSize: '13px', margin: '4px 0 8px', color: group.color }}>
+                    {group.title} ({group.items.length})
+                  </h3>
+                  {group.items.length === 0 ? (
+                    <p className="muted">Không có công việc nào.</p>
+                  ) : (
+                    <div className="table-scroll">
+                      <table aria-label={`Công việc ${group.title.toLowerCase()} PA-15`}>
+                        <thead>
+                          <tr>
+                            <th>Công việc</th>
+                            <th>Trạng thái</th>
+                            <th>Hạn chót</th>
+                            <th>Thao tác</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {group.items.map((t) => (
+                            <tr key={t.id}>
+                              <td><strong>{t.title}</strong></td>
+                              <td><Status>{t.status}</Status></td>
+                              <td style={group.color ? { color: group.color } : undefined}>
+                                {t.due_at ? date(t.due_at) : '—'}
+                              </td>
+                              <td>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  disabled={busyId === t.id}
+                                  onClick={() => handleCompleteTask(t.id)}
+                                >
+                                  <CheckCircle2 size={14} aria-hidden="true" /> Hoàn thành
+                                </Button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+              ))
             )}
           </ResourceState>
           <Pagination data={incompleteState.data} page={incompletePage} setPage={setIncompletePage} />
@@ -3062,7 +3121,6 @@ export function PersonalAssistantInsights() {
                   <thead>
                     <tr>
                       <th>Công việc</th>
-                      <th>Ưu tiên</th>
                       <th>Hạn chót</th>
                       <th>Tình trạng hạn</th>
                       <th>Thao tác</th>
@@ -3072,7 +3130,6 @@ export function PersonalAssistantInsights() {
                     {deadlineItems.map((item) => (
                       <tr key={item.id}>
                         <td><strong>{item.title}</strong></td>
-                        <td>{item.priority}</td>
                         <td>{item.due_at ? date(item.due_at) : '—'}</td>
                         <td>
                           <span

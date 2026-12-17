@@ -41,6 +41,22 @@ export class AiService {
   constructor(private readonly repo: AiRepository, private readonly cipher: SecretCipherService,
     private readonly config: ConfigService = new ConfigService(), private readonly auth?: AuthService) {}
   providers(){return this.repo.providers();}
+  async previewRobot(userId:string,deviceId:string,pose:'wave'|'thinking'|'success'){
+    if(!await this.repo.canPreviewRobot(userId,deviceId)) throw new HttpException('DEVICE_NOT_OWNED',403);
+    const token=this.config.get<string>('toolExecution.serviceToken');
+    const origin=this.config.get<string>('AI_SERVER_LOCAL_URL')||'http://127.0.0.1:8002';
+    if(!token || token.length<43) return {status:'unavailable'};
+    try {
+      const result=await fetch(new URL('/internal/robot/nova-preview',origin),{
+        method:'POST',redirect:'error',signal:AbortSignal.timeout(14000),
+        headers:{'X-AI-Tool-Service':token,'Content-Type':'application/json'},
+        body:JSON.stringify({user_id:userId,device_id:deviceId,pose}),
+      });
+      if(!result.ok) return {status:'unavailable'};
+      const {status}=await result.json() as {status:string};
+      return {status:['completed','busy','interrupted','offline','unavailable','failed'].includes(status)?status:'unknown'};
+    } catch { return {status:'unknown'}; }
+  }
   models(providerId:string){return this.repo.models(providerId);}
   adminModels(){return this.repo.allModels();}
   async createModel(providerId:string,modelCode:string,capability:'llm'|'stt'|'tts',enabled:boolean){const p=await this.repo.provider(providerId);if(!p||!['OPENAI','GEMINI','LOCAL'].includes(p.code))throw new AiServiceError('PROVIDER_NOT_FOUND','Provider was not found');return this.repo.createModel(providerId,modelCode,capability,enabled);}

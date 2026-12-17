@@ -495,3 +495,121 @@ def test_the_answer_to_the_offered_reminder_reaches_the_reminder_without_the_mod
         assert ('create-confirm' in calls) is saved, (calls, reply)
         assert saved or 'Đã dừng đề xuất nhắc' in reply, reply
     asyncio.run(run())
+
+
+@pytest.mark.parametrize('question', [
+    'Bạn có muốn lưu lịch học tiếng anh vào hôm nay từ 10 giờ đến 11 giờ không?',
+    'Bạn có muốn mình lưu lịch đi bơi ngày 27 tháng 12 không?',
+])
+def test_a_bare_yes_answers_the_reworded_save_question(question):
+    """Board 16/12 22:50: Gemma reworded the save question and "Có." was answered with "Bản nháp vẫn được giữ"."""
+    assert answers_save_question('Có.', (Message('assistant', question),))
+    assert not answers_save_question('Không', (Message('assistant', question),))
+    assert not answers_save_question('Có', (Message('assistant', question.replace(' không?', ' dù trùng không?')),))
+
+
+def test_a_plan_with_the_name_of_a_running_plan_says_so():
+    # Board 17/12: "Lập kế hoạch học bơi …" while "học bơi" was running said calendar data was missing.
+    async def run():
+        flow, _, start = board()
+        reader = flow.engine.reader
+
+        class Running:
+            async def read(self, session, period, request_context):
+                context = await reader.read(session, period, request_context)
+                return replace(context, plans=({'id': '7', 'user_id': KEY.user_id, 'title': 'học bơi',
+                                                'goal': 'học bơi', 'status': 'active'},))
+        flow.engine.reader = Running()
+        draft = await start(goal='học bơi', session_count=6, duration_minutes=45,
+                            start=Temporal(raw='01/04/2027', date='2027-04-01'),
+                            end=Temporal(raw='14/04/2027', date='2027-04-14'))
+        assert draft.allocation.blockers == ('matching_existing_plan',)
+        reply = format_draft(draft, max_slots=0)
+        assert 'đã có kế hoạch học bơi' in reply and 'Chưa đủ dữ liệu' not in reply, reply
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('goal,memory,said,model,expected,note', [
+    # Board 17/12: "học đàn" without a part of the day was put at 6:00, right after waking up.
+    ('tập thể dục', (), None, 'MORNING', 'MORNING', 'Tập thể dục thường làm vào buổi sáng'),
+    ('học đàn', ('Tôi thích học vào buổi tối',), None, 'MORNING', 'EVENING', 'Theo ghi nhớ'),
+    ('học đàn', ('Tôi thích học vào buổi tối',), 'AFTERNOON', 'MORNING', 'AFTERNOON', None),
+    ('học đàn', ('đi cà phê vào buổi sáng',), None, 'slow', None, None),
+])
+def test_the_part_of_the_day_follows_the_user_then_memory_then_the_usual_time(
+        monkeypatch, goal, memory, said, model, expected, note):
+    import app.personal_assistant.planning as planning
+    from app.personal_assistant.planning_engine import PERIODS
+    from tests.test_planning_engine import ZONE as zone
+    monkeypatch.setattr(planning, '_USUAL_PERIOD_TIMEOUT', 0.05)
+
+    async def run():
+        flow, _, start = board()
+        reader, asked = flow.engine.reader, []
+
+        class Memory:
+            async def read(self, session, period, request_context):
+                context = await reader.read(session, period, request_context)
+                return replace(context, preferences=memory)
+
+        class Usual:
+            async def usual_period(self, goal, *, key, context=None):
+                asked.append(goal)
+                if model == 'slow':
+                    await asyncio.sleep(1)
+                return model
+        flow.engine.reader, flow.engine.semantic = Memory(), Usual()
+        draft = await start(goal=goal, session_count=4, duration_minutes=45, preferred_period=said,
+                            start=Temporal(raw='01/04/2027', date='2027-04-01'),
+                            end=Temporal(raw='14/04/2027', date='2027-04-14'))
+
+        starts = [slot.interval.start.astimezone(zone).time() for slot in draft.allocation.slots]
+        assert len(starts) == 4
+        if expected:
+            first, last = PERIODS[expected]
+            assert all(first <= item < last for item in starts), starts
+        else:
+            assert starts[0] == time(7), starts
+        assert bool(asked) is (said is None and not note == 'Theo ghi nhớ'), asked
+        reply = format_draft(draft, max_slots=0)
+        assert (note in reply) if note else ('thường làm vào' not in reply and 'Theo ghi nhớ' not in reply), reply
+        assert ' · ' not in reply, reply
+    asyncio.run(run())
+
+
+def test_a_new_plan_after_a_declined_draft_asks_for_the_usual_time_again():
+    # Board 17/12 19:35: after "Hủy đề xuất" the next plan kept no part of the day and started at 6:00.
+    async def run():
+        flow, _, start = board()
+        asked = []
+
+        class Usual:
+            async def usual_period(self, goal, *, key, context=None):
+                asked.append(goal)
+                return 'AFTERNOON'
+        flow.engine.semantic = Usual()
+        dates = dict(start=Temporal(raw='20/12/2026', date='2026-12-20'),
+                     end=Temporal(raw='27/12/2026', date='2026-12-27'))
+        first = await start(goal='ôn thi cuối kỳ', session_count=3, duration_minutes=60, **dates)
+        flow.engine.decline(first.revision, 'Không lưu kế hoạch')
+        again = await flow.engine.propose(  # as the voice flow does: the current revision is passed
+            analysis(goal='ôn thi cuối kỳ', session_count=3, duration_minutes=60, **dates),
+            Schedule('date_range'), request_context=AudioContext(deadline=None), expected_revision=first.revision)
+        assert asked == ['ôn thi cuối kỳ', 'ôn thi cuối kỳ'], asked
+        assert 'thường làm vào buổi chiều' in format_draft(again, max_slots=0)
+        assert all(slot.interval.start.hour >= 7 for slot in again.allocation.slots)
+    asyncio.run(run())
+
+
+def test_a_required_part_of_the_day_is_said_back():
+    # Board 17/12 21:38: "tập thể dục mỗi sáng" was placed at 6:00 but the proposal never said morning.
+    async def run():
+        flow, _, _ = board()
+        draft = await flow.engine.propose(
+            analysis(goal='tập thể dục', session_count=5, duration_minutes=60,
+                     start=Temporal(raw='01/01/2027', date='2027-01-01'),
+                     end=Temporal(raw='15/01/2027', date='2027-01-15')),
+            Schedule('date_range', required_period='MORNING'), request_context=AudioContext(deadline=None))
+        assert len(draft.allocation.slots) == 5
+        assert 'Các buổi được xếp vào buổi sáng như bạn yêu cầu.' in format_draft(draft, max_slots=0)
+    asyncio.run(run())

@@ -1441,3 +1441,93 @@ PC khác laptop: tool_registry 2 dòng, calendar_voice 4 dòng (lệch có từ 
 ### Board tests + calendar not-found fix (2026-12-16)
 - Board ST7789 (user 4) online; turn 00:40 OK but assistant message not saved (history.final_persist_failed). orchestrator.py now logs error_code/http_status/reason (deployed, backup pc-before-3). Turn 00:54 saved both messages.
 - STT "lịch"->"luật" gave a templated not-found. calendar_voice._read_schedule: a name that matches nothing in a window of 7 days or less now answers the whole day ("Ngày mai bạn chưa có lịch nào." / "Mình không thấy lịch nào tên X. ..."); long-window not-found reworded naturally. 3 tests in test_business_fixes_20261213.py. Full suite 63 failed / 4790 passed / 7 errors (baseline). Deployed (backup pc-before-4), READY.
+
+### Board create test (2026-12-16 01:15)
+- Board created event 83 "học tiếng anh" 2026-12-17 07:00-08:00 local + reminder 205 (10 min before) after user confirmation; readback from DB. PASS device E2E.
+- Second draft "đi ngủ 2:20 sáng": end answer "Vào lúc 3 giờ (sáng)" overwrote the start. Fix: _UNTIL_ANSWER accepts "vào (lúc)". Test in test_calendar_supplement_time.py; full suite 63 failed / 4793 passed / 7 errors. NOT yet deployed.
+
+### Board "đi ngủ" fixes (2026-12-16 01:30)
+- Event 84 + reminder 206 created on board (device E2E). Two bugs reproduced offline and fixed in calendar_voice._parse: minute of a clock ("2 giờ 26 phút") was read as a 26-minute duration; STT filler "ở hôm nay" blocked the title. Name answer "Là lịch/Tên là X" accepted when the title is missing. 2 tests in test_calendar_supplement_time.py; full suite 63 failed / 4795 passed / 7 errors (baseline). Deployed (backup pc-before-6), READY.
+
+### Goal 6h run (start 2026-12-16 02:31, stop by 08:31)
+- Batch g1 (66 cases, fillers in every case): 24 ran, then PC SSH port 22 timed out (ping OK) after g1c06 hung 600s.
+- g1 findings: filler/STT-slip answers to collecting drafts rejected with templates ("Ví dụ nói", "Tên hoặc thông tin bổ sung chưa rõ"); "Tôi/Thơi hủy đi nhà" not cancelling.
+- Fix written on laptop (not yet tested/deployed): calendar_voice.collecting_answer + _clean_answer (lead/tail fillers, dưới->rưỡi, sau giờ->sáu giờ), _UNTIL_ANSWER hedges/minutes, live_local hook uses collecting_answer, natural re-ask wording; confirmation CANCEL accepts tôi/mình lead. Tests added to test_calendar_supplement_time.py and test_business_fixes_20261213.py.
+
+### Goal 6h run - end (16/12/2026 08:20)
+- PC B580 SSH down from ~03:08 to 08:20 (ping ok, port 22 timeout). Batch g1 stopped at 24/66; no batch reached 90%.
+- collecting_answer/_clean_answer, _UNTIL_ANSWER hedges, natural re-ask, toi/minh huy cancel: written on laptop, NOT tested, NOT deployed.
+- Next: when PC is back, run new tests + full suite (baseline 63F/7E), deploy with backup pc-before-7, rerun g1.
+
+### PC crash diagnosis + batch g2 (16/12/2026 11:40)
+- 03:00 and 11:21 PC reboots (and 15/12 01:10): bugcheck 0x116 VIDEO_TDR_FAILURE; llama log 11:20 "device lost on Vulkan0". No pagefile; low virtual memory logged before the 01:10 and 03:00 crashes. Root cause behind the driver failure not proven.
+- 11:02 deployed the g1 fixes (backup pc-before-7). Batch g2: 20/66 ran (17 complete, 3 ERROR), below 90%.
+- Laptop only, NOT deployed: stt.py slips, end after midnight, title fillers, bare "toi huy di", clarification_request keeps the draft. PASS_TEST: 63 failed / 4840 passed / 7 errors, no new failures.
+- PC stack is down after the reboot (only MySQL up); waiting for the user.
+
+### Deploy after the crash (16/12/2026 11:39)
+- User approved: copied stt.py, calendar_voice.py, live_local.py, confirmation.py + 2 test files to the PC (backup pc-before-8, byte-compared), started the stack, reopened the SSH tunnel. /ready READY, Backend reachable from the PC. New fixes are PASS_TEST only; no voice check yet. No batch resumed (GPU crash risk).
+
+### Simulated voice after the crash (16/12/2026 11:41-12:05)
+- Paced runner: one case at a time, 30 s rest, stops under 6 GB free commit (scratchpad free/paced.sh). llama-server private memory rose 8.9 -> 13.7 GB in the first case, then stayed flat for 8 cases.
+- g3 (8 cases, user 2, 0 DB changes): 5 correct (a02,a03,a04,a07,a08); a01 took the whole command as the title; a05,a06 failed on STT ("giá giờ", "tháng người hai").
+- Fixed and deployed ~12:00 (backup pc-before-9): whole-sentence title, hour said before its day (18-20h 26/12 ended on 5/1/2027), times kept while the name is asked, more STT slips, stop with nothing waiting. New tests fail on the old code (14) and pass now. Full suite 63 failed / 4856 passed / 7 errors, no new failures.
+
+### PC connection lost again (16/12/2026 ~12:03)
+- Lost during g4a05 although cases were paced (30 s rest) and 9.3 GB commit was free about a minute earlier. PC state not read yet (SSH and ping both fail). Simulation runner stopped; do not resume until the GPU crash is fixed.
+- g4 on the new build (user 2, 0 DB changes): a01, a02 correct; a03 ("nhã"), a04 ("Gương tâm 9 giờ", "1 tiếng thời") failed on STT; a05, a06 not completed.
+- Cause read at 13:09 (read-only): the PC crashed again with bugcheck 278 (0x116), reboot 12:03:34. llama (started 11:37:32) hung on a request around 12:01:56, logged `device lost on Vulkan0` at 12:02:07, then again on the next two requests; the PC bluescreened about one minute later. The 11:21 crash has the same order (first device lost 11:19:54, crash 11:20:39). No low-memory event this time.
+- Driver still 32.0.101.8974, no pagefile, C: 6.2 GB free (a 5.7 GB dump sits in C:\Windows\LiveKernelReports).
+- SSH did not return because the sshd service terminated at boot (event 7034) after both reboots. It listens only on 100.88.134.32, so it probably starts before Tailscale has that address (not proven).
+- State at 13:09: llama, AI_SERVER, gateway and ngrok are down; MySQL is up. Nothing was started.
+
+### PC crashed again after starting the stack (16/12/2026 13:39)
+- The user asked to start AI_SERVER after changing the Arc driver. Before the start Windows still reported driver 32.0.101.8974 (driver package dated 18/08/2026), so no new version was installed. Pagefile is now on F: (32000 MB).
+- Stack started 13:35:25 with TEMP/TMP on F:\AIVA-Control-Center\tmp; live code hashes equal the laptop (4 app files). llama failed to load after 51 s: `ErrorOutOfDeviceMemory` for a 128 MB Vulkan buffer, then exited. /ready stayed 503. No simulated case ran.
+- The PC bluescreened (0x116) about 3 minutes later, reboot 13:39:09. STT is set to CPU and llama had already exited, so no AIVA process is known to have been using the GPU then.
+- New suspect, not proven: `C:\LDPlayer\OSLink\bin\capture.exe` (starts with Windows) uses the GPU all the time. Its dedicated-memory counter grew from 22.9 to 25.6 GB in 6 s although the adapter total was 531 MB.
+- The crash wrote C:\Windows\MEMORY.DMP (2.02 GB); C: has 2.4 GB free. User rule: on the PC only write to F:.
+- State at 13:43: llama, AI_SERVER, gateway, ngrok and the laptop tunnel are down. Do not start them again until the driver version really changed and LDPlayer remote is closed.
+
+### Stack running again (16/12/2026 13:48)
+- The user decided to keep LDPlayer and driver 32.0.101.8974 and rely on the 32 GB pagefile (it was already active at the 13:39 crash). This replaces the "do not start" line above.
+- Started 13:47:59: llama loaded in 26 s, /ready = READY, tunnel open, a non-simulated device (device_ref 4e074085...) connected at 13:49 with heartbeats accepted. At 13:51: no `device lost`, no AI error, GPU 9.4 GB used, C: 8.0 GB free.
+- No simulated case has been run on this start; stability under voice load is not verified.
+
+### Simulated batch g5 and hearing fixes (16/12/2026 13:54-14:07)
+- The simulator now runs from F:\codecapstone\aiva-sim on the PC (nothing is written to C:), with a guard that stops llama on the first `device lost`. No crash and no `device lost` in this run.
+- g5 (5 cases, user 2, 0 DB changes): 2/5 correct (a02 "đi ngủ lúc 2 giờ 26 phút sáng", a04). a01, a03, a05 failed on STT. The first a01 attempt got HTTP 403 (gateway ROUTE_UNAVAILABLE: the Backend call failed for a moment); g2a01 and g2a02 failed with the same 403 right after a restart.
+- Fixed in `stt.py`: "tháng 10 hài" -> tháng 12, "10 sợ tôi" -> 10 giờ tối, "8 giờ giới tôi" -> 8 giờ rưỡi tối, "Đặc liệt" -> Đặt lịch. In `calendar_voice.py` `_ANSWER_LEAD` also drops "hưng" and "ta".
+- PASS_TEST: 8 new tests fail on the old code and pass on the new; full suite 63 failed / 4867 passed / 15 skipped / 7 errors, no new failure. Deployed 14:06, hashes equal, previous files in `pc-before-10`. Not re-checked by voice yet.
+- Voice re-check g6 (14:10-14:14, user 2, 0 DB changes, no crash, 26 min after llama started): 1/3 correct. a01 now complete. a05: "Ta lúc 7 giờ tối" now understood, but "8 giờ rưỡi tối" came back as "8 giờ giưỡi tôi". a03: "họp nhóm" heard as "học nhóm" and "hai tiếng" as "hay tiếm". The same sentence is misheard differently each run, so single-word rules do not converge.
+
+## Lịch trình nháp + Nova từ d82cffd2 (16/12, người dùng duyệt gộp, chép sang B580 và bật cờ)
+- AI_SERVER: api/local_chat.py, api/lan_robot.py, services/reminder_voice.py (chỉ lớp ReminderNotifyConsumer), tests/test_local_chat.py. Chưa gộp phần giọng nói, kế hoạch và llama.py của d82cffd2. Chưa commit.
+- PASS_TEST (laptop, Python 3.14 tạm): file test liên quan trước 1241 pass/10 fail/12 error, sau 1245/10/12, không lỗi mới.
+- 14:16 chép 3 file sang PC, chỉ khởi động lại AI_SERVER. Bản cũ: F:\codecapstone\tichhopv5\.git\aiva-local-patches\nova-itinerary-20261216\before.
+- BE/.env thêm WEB_CHAT_REQUIRED_TOOLS=true, khởi động lại BE. Quay lại: chép bản before, bỏ dòng này, khởi động lại AI_SERVER và BE.
+- PASS_GEMMA_RUNTIME (gọi thẳng AI_SERVER, user giả): chat thường, hỏi lại giờ, tạo nháp, sửa nháp. Thiết bị tự nối lại, reminder notify ready.
+- NOT RUN: chat web đã đăng nhập, lưu thẻ nháp vào lịch, Nova trên robot thật, đọc lịch đã lưu qua chế độ required.
+
+## Sửa chat web và deadlock nhắc nhở (16/12, người dùng duyệt)
+- BE personal-assistant.repository.ts processDueWebReminders: chọn dòng bằng câu đọc không khóa rồi FOR UPDATE SKIP LOCKED, thay UPDATE quét cả bảng (nguyên nhân deadlock với sweepTaskAlerts, theo SHOW ENGINE INNODB STATUS). Thêm 1 test.
+- AI_SERVER api/local_chat.py: hỏi giờ kết thúc khi chưa ai nêu; nhắn "xác nhận lưu" thì đưa lại thẻ nháp; đọc ngày thiếu năm và dùng lại ngày của thẻ. Frontend: chỉ hiện nút lưu khi câu trả lời có lịch trình, thêm chỉ dẫn trên thẻ.
+- PASS_TEST: test_local_chat 17 pass, 2 fail cũ; frontend chat-errors + policy 13 pass, typecheck 0. PASS_GEMMA_RUNTIME: 7 câu, user giả. NOT RUN: e2e frontend, bấm trên trình duyệt đã đăng nhập.
+- PC: bản cũ ở .git/aiva-local-patches/chat-draft-fixes-20261216/local_chat.before.py; chỉ khởi động lại AI_SERVER.
+
+## N16R8 brought to the ST7789 feature set, flashed and registered (2026-12-16, user approved)
+- Source (uncommitted): N16R8 reuses the ST7789 screens (provisioning_display.h), same BOOT behaviour, Wi-Fi PERFORMANCE,
+  USB `wifi`/`status`/`tone`; new build entry ...-v9. Pins, ILI9341 setup and PCM16 speaker codec (16 kHz) unchanged.
+  The 5 s red test frame was removed. Setup AP password is 12345678 in BOTH board files (they still had `xiaozhis`, which
+  took priority over the wifi_manager default); the ST7789 board needs a rebuild and flash to get it.
+- Build: xiaozhi-esp32/build-n16r8-wifi-noenc; sdkconfig derived from build-st7789-wifi-noenc (TLS speed comes from
+  KEY_EXCHANGE_ECDHE_ECDSA=n, so the old esp-ml307 patch is not needed).
+- Backup before flashing: C:\cap1\n16r8-build\backup-n16r8-20261216\flash-full.bin (16 MB). Wrote app 0x20000 and assets
+  0x800000 only; flash verify PASS.
+- DB: device 2 (uid 68:ee:8f:4c:b5:7c) paired to user 4 through the BE services, credential rotated and written over USB
+  (copy in %LOCALAPPDATA%\aiva\n16r8-device.json, not in Git).
+- PASS_HARDWARE: boot, Wi-Fi, OTA 200, /ws/robot session, idle, wake phrase registered, no brownout.
+  NOT CONFIRMED: picture on the panel, audible speaker, voice turn, setup AP password on the device.
+- Follow-up: the ported `tone` command wrote straight to the codec and blocked the speaker mutex once the audio power
+  timer had switched TX off (board needed a reset). It now plays OGG_SUCCESS through AudioService; rebuilt and reflashed
+  (app only). Retest: 3 sounds queued, board still answers `status`, state idle. The hung run left the board's saved volume at 100 (was 70).

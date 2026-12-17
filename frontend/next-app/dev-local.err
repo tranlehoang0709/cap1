@@ -1,0 +1,119 @@
+⨯ Error: ThrottlerException: Too Many Requests
+    at upstream (src\lib\server\backend.ts:47:15)
+    at async authenticate (src\lib\server\backend.ts:65:48)
+    at async Layout (src\app\[portal]\layout.tsx:12:12)
+  45 |         const d = data && typeof data === 'object' ? data as Record<string, unknown> : {};
+  46 |         const message = Array.isArray(d.message) ? d.message.join('; ') : typeof d.message === 'string' ? d.message : typeof d.reason === 'string' ? d.reason : 'Backend từ chối yêu cầu.';
+> 47 |         throw new BackendError(response.status, message, typeof d.code === 'string' ? d.code : undefined);
+     |               ^
+  48 |     }
+  49 |     return data;
+  50 | } {
+  status: 429,
+  code: 'HTTP_ERROR',
+  digest: '2957791482'
+}
+[browser] ./src/lib/chat-policy.ts:19:1
+Error: Unterminated string constant
+  17 |     // A read of the saved calendar is already stored, so it must not offer to save it again.
+  18 |     if(/(?:^|[s,.])bạn (?:có|không có|chưa có) (?:d+ )?(?:lịch|sự kiện|kế hoạch)/iu.test(t...
+> 19 | ')[0]))return false;
+     | ^^^^^^^^^^^^^^^^^^^^
+  20 |     const lines=text.split('\n').filter(line=>SCHEDULE_LINE.test(line)).length;
+  21 |     return lines>1 || (lines===1 && !text.endsWith('?'));
+  22 | }
+
+Parsing ecmascript source code failed
+
+Import traces:
+  Client Component Browser:
+    ./src/lib/chat-policy.ts [Client Component Browser]
+    ./src/components/user/UserSections.tsx [Client Component Browser]
+    ./src/components/workspace.tsx [Client Component Browser]
+    ./src/components/workspace.tsx [Server Component]
+    ./src/app/user/dashboard/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/chat-policy.ts [Client Component SSR]
+    ./src/components/user/UserSections.tsx [Client Component SSR]
+    ./src/components/workspace.tsx [Client Component SSR]
+    ./src/components/workspace.tsx [Server Component]
+    ./src/app/user/dashboard/page.tsx [Server Component] 
+[browser] ./src/lib/chat-policy.ts:19:1
+Error: Unterminated string constant
+  17 |     // A read of the saved calendar is already stored, so it must not offer to save it again.
+  18 |     if(/(?:^|[s,.])bạn (?:có|không có|chưa có) (?:d+ )?(?:lịch|sự kiện|kế hoạch)/iu.test(t...
+> 19 | ')[0]))return false;
+     | ^^^^^^^^^^^^^^^^^^^^
+  20 |     const lines=text.split('\n').filter(line=>SCHEDULE_LINE.test(line)).length;
+  21 |     return lines>1 || (lines===1 && !text.endsWith('?'));
+  22 | }
+
+Parsing ecmascript source code failed
+
+Import traces:
+  Client Component Browser:
+    ./src/lib/chat-policy.ts [Client Component Browser]
+    ./src/components/user/UserSections.tsx [Client Component Browser]
+    ./src/components/workspace.tsx [Client Component Browser]
+    ./src/components/workspace.tsx [Server Component]
+    ./src/app/user/dashboard/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/chat-policy.ts [Client Component SSR]
+    ./src/components/user/UserSections.tsx [Client Component SSR]
+    ./src/components/workspace.tsx [Client Component SSR]
+    ./src/components/workspace.tsx [Server Component]
+    ./src/app/user/dashboard/page.tsx [Server Component] 
+[browser] ./src/lib/chat-policy.ts:19:1
+Error: Unterminated string constant
+  17 |     // A read of the saved calendar is already stored, so it must not offer to save it again.
+  18 |     if(/(?:^|[s,.])bạn (?:có|không có|chưa có) (?:d+ )?(?:lịch|sự kiện|kế hoạch)/iu.test(t...
+> 19 | ')[0]))return false;
+     | ^^^^^^^^^^^^^^^^^^^^
+  20 |     const lines=text.split('\n').filter(line=>SCHEDULE_LINE.test(line)).length;
+  21 |     return lines>1 || (lines===1 && !text.endsWith('?'));
+  22 | }
+
+Parsing ecmascript source code failed
+
+Import traces:
+  Client Component Browser:
+    ./src/lib/chat-policy.ts [Client Component Browser]
+    ./src/components/user/UserSections.tsx [Client Component Browser]
+    ./src/components/workspace.tsx [Client Component Browser]
+    ./src/components/workspace.tsx [Server Component]
+    ./src/app/user/dashboard/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/chat-policy.ts [Client Component SSR]
+    ./src/components/user/UserSections.tsx [Client Component SSR]
+    ./src/components/workspace.tsx [Client Component SSR]
+    ./src/components/workspace.tsx [Server Component]
+    ./src/app/user/dashboard/page.tsx [Server Component] 
+[browser] ./src/lib/chat-policy.ts:19:1
+Error: Unterminated string constant
+  17 |     // A read of the saved calendar is already stored, so it must not offer to save it again.
+  18 |     if(/(?:^|[s,.])bạn (?:có|không có|chưa có) (?:d+ )?(?:lịch|sự kiện|kế hoạch)/iu.test(t...
+> 19 | ')[0]))return false;
+     | ^^^^^^^^^^^^^^^^^^^^
+  20 |     const lines=text.split('\n').filter(line=>SCHEDULE_LINE.test(line)).length;
+  21 |     return lines>1 || (lines===1 && !text.endsWith('?'));
+  22 | }
+
+Parsing ecmascript source code failed
+
+Import traces:
+  Client Component Browser:
+    ./src/lib/chat-policy.ts [Client Component Browser]
+    ./src/components/user/UserSections.tsx [Client Component Browser]
+    ./src/components/workspace.tsx [Client Component Browser]
+    ./src/components/workspace.tsx [Server Component]
+    ./src/app/user/dashboard/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/lib/chat-policy.ts [Client Component SSR]
+    ./src/components/user/UserSections.tsx [Client Component SSR]
+    ./src/components/workspace.tsx [Client Component SSR]
+    ./src/components/workspace.tsx [Server Component]
+    ./src/app/user/dashboard/page.tsx [Server Component] 

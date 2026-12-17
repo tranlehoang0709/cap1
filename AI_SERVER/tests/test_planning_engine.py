@@ -230,6 +230,8 @@ class FakeGemma:
         return 'fixture'
 
     async def structured(self, request, context, schema):
+        if set(schema.get('properties', ())) == {'period'}:
+            return json.dumps({'period': 'NONE'})  # usual part of the day: no hint
         self.calls.append((request, schema))
         return json.dumps(next(self.answers))
 

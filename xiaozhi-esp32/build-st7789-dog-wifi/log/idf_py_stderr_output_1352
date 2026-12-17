@@ -1,0 +1,18 @@
+Command: cmake -G Ninja -B C:\cap1\tichhopv9\xiaozhi-esp32\build-st7789-dog-wifi -DPYTHON_DEPS_CHECKED=1 -DPYTHON=C:\Espressif\tools\python_env\idf6.0_py3.12_env\Scripts\python.exe -DESP_PLATFORM=1 -DCCACHE_ENABLE=True C:\cap1\tichhopv9\xiaozhi-esp32
+fatal: detected dubious ownership in repository at 'C:/esp/v6.0.2/esp-idf'
+'C:/esp/v6.0.2/esp-idf' is owned by:
+	DESKTOP-8NTAOTT/thmze (S-1-5-21-785285479-2019514071-1124621301-1001)
+but the current user is:
+	DESKTOP-8NTAOTT/CodexSandboxOffline (S-1-5-21-785285479-2019514071-1124621301-1017)
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory C:/esp/v6.0.2/esp-idf
+CMake Error at C:/esp/v6.0.2/esp-idf/tools/cmake/build.cmake:697 (message):
+  ERROR: Failed to create cache directory:
+  C:\Users\thmze\AppData\Local\Espressif\ComponentManager\Cache
+
+Call Stack (most recent call first):
+  C:/esp/v6.0.2/esp-idf/tools/cmake/project.cmake:773 (idf_build_process)
+  CMakeLists.txt:13 (project)
+
+

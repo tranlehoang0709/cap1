@@ -884,3 +884,16 @@ def test_unrelated_calendar_turn_preserves_pending_voice_memory():
         assert after == before
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize('text,content', [
+    ('Hãy ghi nhớ sở thích của tôi là uống cà phê.', 'uống cà phê'),
+    ('Hãy lưu sở thích của tôi là thích uống cà phê.', 'uống cà phê'),
+    ('Hãy lưu tôi thích uống cà phê sữa.', 'uống cà phê sữa'),
+])
+def test_board_17_12_a_named_preference_is_proposed(text, content):
+    # Board 17/12: these answered "Nội dung này chưa đủ điều kiện để đề xuất ghi nhớ."
+    from app.services.voice_memory import voice_memory_create
+    proposal = voice_memory_create(text, 'Asia/Ho_Chi_Minh')
+    assert proposal and proposal[0].operations[0].entities.content == content, proposal
+    assert voice_memory_create('Hãy lưu lịch họp ngày mai.', 'Asia/Ho_Chi_Minh') is None

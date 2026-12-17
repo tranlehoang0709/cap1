@@ -2,6 +2,7 @@ import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { lockUserDevices, requireApprovedRobot, ownedConversationHistory } from '../devices/assignment-access';
 import { MYSQL_POOL } from '../../database/database.constants';
+import { OwnershipTransaction } from '../devices/ownership.repository';
 import { AiServiceError } from './ai.errors';
 import { createHash } from 'node:crypto';
 const historySourceProjection=`COALESCE((SELECT JSON_UNQUOTE(JSON_EXTRACT(a.metadata,'$.source')) FROM audit_logs a
@@ -27,6 +28,12 @@ export class AiRepository {
       await c.beginTransaction();
       const result=await work(c);await c.commit();return result;
     } catch(error){await c.rollback();throw error;} finally{c.release();}
+  }
+  async canPreviewRobot(userId:string,deviceId:string) {
+    return this.transaction(async c=>{
+      await requireApprovedRobot(this.pool,c,userId);
+      return !!await new OwnershipTransaction(this.pool,c).verifyDeviceOwnership(userId,deviceId);
+    });
   }
   private async readProfile(c:PoolConnection,userId:string) {
     const [rows]=await c.execute<ProfileRow[]>(`SELECT p.user_id,p.assistant_name,p.system_prompt,p.language_code,p.voice_code,

@@ -1,6 +1,8 @@
 """Provider-neutral runner with bounded output, isolated history and half duplex."""
 
 import asyncio
+import difflib
+import unicodedata
 from collections import deque
 from collections.abc import AsyncIterator
 import os
@@ -119,20 +121,12 @@ def reworded_keeps_facts(original, reworded, said=''):
     return bool(_NEGATION.search(original)) == bool(_NEGATION.search(reworded)) or asks
 
 
-async def reword_verified_reply(adapter, request, original, context, said):
-    """The workflow's reply in the model's own words, or ``original`` unchanged."""
-    if (os.getenv('AIVA_NATURAL_BUSINESS_REPLY', 'true').lower() == 'false' or not isinstance(original, str)
-            or not original.strip() or len(original) > _REWORD_MAX_CHARS or _NO_REWORD.search(original)):
-        return original
-    asked = replace(request, transcript=_REWORD_INSTRUCTION.format(
-                        said=(said or '').strip()[:300], reply=original,
-                        state=_reword_state(original)),
-                    history=(), tools=(), tool_choice='auto', continuation=False, pending_context=None)
-    started = time.monotonic()
+async def _side_text(adapter, request, context, timeout):
+    """One short text answer from the model, without tools; (complete, text)."""
     stream = None
     parts = []
     try:
-        stream = getattr(adapter, 'reword_adapter', adapter).stream(asked, context)
+        stream = getattr(adapter, 'reword_adapter', adapter).stream(request, context)
 
         async def collect():
             async for event in stream:
@@ -143,7 +137,7 @@ async def reword_verified_reply(adapter, request, original, context, said):
                 else:
                     return False
             return False
-        complete = await asyncio.wait_for(collect(), _REWORD_TIMEOUT_SECONDS)
+        complete = await asyncio.wait_for(collect(), timeout)
     except asyncio.CancelledError:
         raise
     except Exception:
@@ -154,11 +148,180 @@ async def reword_verified_reply(adapter, request, original, context, said):
                 await stream.aclose()
             except Exception:
                 pass
-    reworded = ''.join(parts).strip().strip('"“”')
+    return complete, ''.join(parts).strip().strip('"“”')
+
+
+async def reword_verified_reply(adapter, request, original, context, said):
+    """The workflow's reply in the model's own words, or ``original`` unchanged."""
+    if (os.getenv('AIVA_NATURAL_BUSINESS_REPLY', 'true').lower() == 'false' or not isinstance(original, str)
+            or not original.strip() or len(original) > _REWORD_MAX_CHARS or _NO_REWORD.search(original)):
+        return original
+    asked = replace(request, transcript=_REWORD_INSTRUCTION.format(
+                        said=(said or '').strip()[:300], reply=original,
+                        state=_reword_state(original)),
+                    history=(), tools=(), tool_choice='auto', continuation=False, pending_context=None)
+    started = time.monotonic()
+    complete, reworded = await _side_text(adapter, asked, context, _REWORD_TIMEOUT_SECONDS)
     kept = bool(complete) and reworded_keeps_facts(original, reworded, said)
     log_event(logger, logging.INFO, 'llm.reword', 'Verified reply reworded' if kept else 'Verified reply kept',
               kept=kept, latency_ms=(time.monotonic() - started) * 1000, stage='llm')
     return reworded if kept else original
+
+
+# ---------------------------------------------------------------------------
+# What the user meant, when the speech recogniser misheard it.
+#
+# The model reads the heard words with the last turns of this conversation and
+# writes the sentence the user most likely said ("Giờ lịch học nhóm sang ngày
+# 24" -> "Dời lịch ..."). The result is only a corrected transcript: the same
+# workflows, proposals and confirmations still decide everything. It may not
+# add a number the user did not say, drop a negation, or grow into a new
+# request; on any doubt or delay the heard words are used unchanged.
+# ---------------------------------------------------------------------------
+_REPAIR_TIMEOUT_SECONDS = 3.0
+_REPAIR_MAX_CHARS = 220
+_REPAIR_SYSTEM = ('Bạn sửa lỗi nhận dạng giọng nói tiếng Việt cho trợ lý quản lý lịch, nhắc nhở, '
+                  'công việc, kế hoạch và ghi nhớ. Chỉ in ra đúng một câu đã sửa.')
+_REPAIR_INSTRUCTION = (
+    'Máy vừa nghe người dùng nói câu trong «Máy nghe được». Máy hay nghe nhầm âm tiếng Việt '
+    '(ví dụ “Dời” thành “Giờ”, “Đồng ý” thành “Hở ý”, “hủy” thành “hỷ”, “lịch” thành “địch”). '
+    'Dựa vào hội thoại gần nhất, viết lại đúng câu người dùng thực sự muốn nói.\n'
+    'Quy tắc: chỉ thay chữ bị nghe nhầm bằng chữ đúng, giữ nguyên ý và độ dài câu của người dùng; '
+    'hội thoại chỉ để hiểu ngữ cảnh, tuyệt đối không chép chữ, ngày, giờ hay tên từ hội thoại vào câu; '
+    'nếu người dùng đang trả lời câu trợ lý vừa hỏi thì giữ nguyên câu trả lời ngắn, '
+    'không biến nó thành lệnh mới, không thêm “Tạo lịch”, “Đặt lịch” hay động từ ra lệnh nào; '
+    'không trả lời, không thêm yêu cầu mới; '
+    'bỏ hẳn lời gọi robot ở đầu câu (như “Hello AIVA”, “Hây lô ai va”, “Hé lô hai ba”), không thay bằng lời chào; '
+    'nếu không chắc người dùng muốn nói gì thì in lại nguyên câu; '
+    'số đọc rời liền nhau như “2 hai” hay “2 2” là một số (22); '
+    'giữ mọi chữ phủ định (không, chưa, đừng); '
+    'nếu câu đã đúng thì in lại nguyên câu.\n'
+    'Từ hay dùng: đồng ý, ok, được, hủy, thôi hủy đi, hủy đề xuất, lưu dù trùng, sửa, dời, đổi, xóa, tạo lịch, '
+    'nhắc nhở, công việc, kế hoạch, hạn, ngày, tháng, năm, giờ, phút, rưỡi, sáng, trưa, chiều, tối.\n'
+    '{history}Máy nghe được: «{heard}»\nCâu đúng:')
+_REPAIR_DIGITS = {'không': '0', 'một': '1', 'mốt': '1', 'hai': '2', 'ba': '3', 'bốn': '4', 'tư': '4',
+                  'năm': '5', 'lăm': '5', 'sáu': '6', 'bảy': '7', 'tám': '8', 'chín': '9', 'mười': '10'}
+_REPAIR_NEGATION = re.compile(r'\b(?:không|chưa|chẳng|đừng)\b', re.I)
+# Words that are already understood: no model call, no added delay.
+_REPAIR_CLEAR = re.compile(
+    r'\s*(?:đồng ý(?: lưu)?|ok|okay|được|có|lưu đi|thôi hủy đi(?: nha| nhé)?|hủy(?: đi| đề xuất)?|không)[.!]?\s*', re.I)
+
+
+_REPAIR_COMMANDS = frozenset('tạo đặt thêm dời đổi sửa xóa xoá hủy huỷ nhắc lập'.split())
+_REPAIR_FILLERS = frozenset('nhé nha nhá nhe đi ạ á à ạ thôi nhỉ mà đó ấy ơ ờ ừ ừm thì luôn với cái'.split())
+
+
+_REPAIR_MIN_SOUND = 0.45
+
+
+def _repair_words(text):
+    return re.findall(r'\w+', text.casefold())
+
+
+def _repair_sound(text):
+    """Letters without tone marks: how close two Vietnamese phrases sound."""
+    text = unicodedata.normalize('NFD', text.casefold()).replace('đ', 'd')
+    text = ''.join(char for char in text if unicodedata.category(char) != 'Mn')
+    return ' '.join(re.findall(r'\w+', text))
+
+
+def _repair_numbers(heard):
+    """Numbers the user said, and numbers formed by saying them one after another."""
+    tokens = []
+    for word in re.findall(r'\d+|[^\W\d_]+', heard.casefold()):
+        tokens.append(word if word.isdigit() else _REPAIR_DIGITS.get(word))
+    allowed = set()
+    for start in range(len(tokens)):
+        joined = ''
+        for token in tokens[start:start + 3]:
+            if token is None:
+                break
+            joined += token
+            allowed.add(joined.lstrip('0') or '0')
+    return allowed
+
+
+def _repair_drops_words(heard_words, repaired_words):
+    """True when words go from the middle of the sentence (a name, a date), not a call, a cut-off end or a filler."""
+    folded_heard = [_repair_sound(word) for word in heard_words]
+    folded_repaired = [_repair_sound(word) for word in repaired_words]
+    matcher = difflib.SequenceMatcher(None, folded_heard, folded_repaired, autojunk=False)
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        lost = heard_words[i1:i2]
+        if (tag in ('delete', 'replace') and (i2 - i1) - (j2 - j1) >= 2
+                and 0 < i1 and i2 < len(heard_words)):
+            if not all(word in _REPAIR_FILLERS for word in lost[(j2 - j1):]):
+                return True
+    return False
+
+
+def repaired_transcript_ok(heard, repaired, history=()):
+    """True when ``repaired`` only corrects what was misheard in ``heard``."""
+    if not isinstance(repaired, str):
+        return False
+    repaired = repaired.strip()
+    if (not repaired or '\n' in repaired or len(repaired) > max(40, 2 * len(heard) + 20)
+            or re.search(r'[*#`«»]', repaired)):
+        return False
+    heard_words, repaired_words = _repair_words(heard), _repair_words(repaired)
+    if not repaired_words or len(repaired_words) > len(heard_words) + 1:
+        return False
+    # Only the robot's name at the start or a filler may go; a dropped name or date changes the request.
+    if _repair_drops_words(heard_words, repaired_words):
+        return False
+    # An earlier sentence of the user is not what was just said.
+    plain_said = _repair_sound(' '.join(repaired_words))
+    if plain_said != _repair_sound(' '.join(heard_words)) and any(
+            getattr(message, 'role', None) == 'user'
+            and _repair_sound(' '.join(_repair_words(message.text or ''))) == plain_said
+            for message in history):
+        return False
+    # A short answer never becomes a new command: a command word only replaces a misheard one.
+    if (sum(word in _REPAIR_COMMANDS for word in repaired_words)
+            > sum(word in _REPAIR_COMMANDS for word in heard_words)
+            and len(repaired_words) > len(heard_words)):
+        return False
+    allowed = _repair_numbers(heard)
+    if any((number.lstrip('0') or '0') not in allowed for number in re.findall(r'\d+', repaired)):
+        return False
+    # The corrected words must still sound like what was heard: a guess ("Sao đi" -> "Đồng ý") is not a correction.
+    plain_heard, plain_repaired = _repair_sound(heard), _repair_sound(repaired)
+    matcher = difflib.SequenceMatcher(None, plain_heard, plain_repaired, autojunk=False)
+    if sum(block.size for block in matcher.get_matching_blocks()) < _REPAIR_MIN_SOUND * len(plain_repaired):
+        return False
+    # A refusal never turns into consent.
+    return not (_REPAIR_NEGATION.search(heard) and not _REPAIR_NEGATION.search(repaired))
+
+
+def _repair_history(history):
+    lines = []
+    for message in history[-6:]:
+        if message.role not in ('user', 'assistant') or not message.text.strip():
+            continue
+        who = 'Người dùng' if message.role == 'user' else 'Trợ lý'
+        lines.append(f'{who}: {message.text.strip()[:240]}')
+    lines = lines[-4:]
+    return ('Hội thoại gần nhất:\n' + '\n'.join(lines) + '\n') if lines else ''
+
+
+async def repair_transcript(adapter, request, context):
+    """The sentence the user meant, or ``request.transcript`` unchanged."""
+    heard = request.transcript
+    if (os.getenv('AIVA_TRANSCRIPT_REPAIR', 'true').lower() == 'false' or not isinstance(heard, str)
+            or not heard.strip() or len(heard) > _REPAIR_MAX_CHARS or _REPAIR_CLEAR.fullmatch(heard)):
+        return heard
+    asked = replace(request, system_prompt=_REPAIR_SYSTEM,
+                    transcript=_REPAIR_INSTRUCTION.format(history=_repair_history(request.history),
+                                                          heard=heard.strip()),
+                    history=(), tools=(), tool_choice='auto', continuation=False, pending_context=None)
+    started = time.monotonic()
+    complete, repaired = await _side_text(adapter, asked, context, _REPAIR_TIMEOUT_SECONDS)
+    repaired = repaired.split('\n')[0].strip().strip('"“”«»').strip()
+    kept = bool(complete) and repaired_transcript_ok(heard, repaired, request.history)
+    log_event(logger, logging.INFO, 'stt.repair', 'Transcript repaired' if kept and repaired != heard.strip()
+              else 'Transcript kept', changed=kept and repaired != heard.strip(),
+              latency_ms=(time.monotonic() - started) * 1000, stage='llm')
+    return repaired if kept else heard
 
 
 class _BoundedTurnIds:

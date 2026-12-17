@@ -99,3 +99,10 @@
 .answer pre { overflow: auto; background: #0003; border-radius: 8px; padding: 12px; }
 .answer table { border-collapse: collapse; }
 .answer :is(th,td) { border: 1px solid var(--border); padding: 6px 10px; }
+.saveActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.itinerary, .itinerary fieldset { display: grid; gap: 12px; min-width: 0; }
+.itinerary fieldset { border: 0; padding: 0; margin: 0; }
+.itinerary label { display: grid; gap: 5px; min-width: 0; font-size: 13px; }
+.itinerary input, .itinerary select { min-width: 0; width: 100%; }
+.activity { display: grid; gap: 10px; align-items: end; grid-template-columns: 1fr 1fr 1fr auto; }
+@media (max-width: 1250px) { .activity { grid-template-columns: 1fr; } }

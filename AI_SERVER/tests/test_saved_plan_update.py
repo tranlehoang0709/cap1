@@ -168,6 +168,8 @@ def test_saved_plan_cancellation_preview_and_rejection_are_separate_from_plan_mu
     ('Xóa buổi số 4 của kế hoạch Toán.',('session',4)),
     ('Xoá buổi thứ 4 của kế hoạch Toán',('session',4)),
     ('Xóa phần còn lại của kế hoạch Toán',('remaining',None)),
+    ('Hủy buổi một của kế hoạch Toán.',('session',1)),
+    ('Hủy buổi số sáu của kế hoạch Toán.',('session',6)),
 ])
 def test_plan_cancellation_words(text,expected):
     fields=CalendarVoiceWorkflow.saved_plan_cancellation_fields(text)
@@ -312,3 +314,39 @@ def test_a_spoken_plan_change_is_read_without_the_model(command, field, value):
 ])
 def test_other_sentences_about_a_plan_still_go_to_the_model(text):
     assert not CalendarVoiceWorkflow().saved_plan_change_command(text)
+
+
+# Board 18/12: STT keeps "buổi một" as a word; the move was read as a rearrange and refused.
+@pytest.mark.parametrize('number',['một','1'])
+def test_board_18_12_a_session_move_with_a_spoken_number_word(number):
+    async def run():
+        workflow = CalendarVoiceWorkflow(clock=lambda: datetime.fromisoformat('2026-12-18T01:30:00+07:00'))
+        context = TrustedToolContext('4', 'session', 'turn', device_id='3', dialogue_ready=True)
+        request = AudioContext(deadline=time.monotonic()+5)
+        calls = []
+
+        class Adapter:
+            def supports(self, tool):
+                return tool == 'planning.commit'
+
+            async def saved_plan_update(self, action, payload, *_):
+                calls.append((action, payload))
+                if not payload.get('plan_id'):
+                    return {'matches':[{'id':'14', 'title':'ôn thi cuối kỳ', 'start_date':'2026-12-20'}]}
+                return {'pending_id':'p', 'preview':{'id':'14', 'moved_sessions':1, 'moved_tasks':1,
+                                                       'conflicting_sessions':[], 'suggest_alternative':False}}
+
+        entities = SimpleNamespace(reschedule_requested=True, target_query='ôn thi cuối kỳ', end=object(),
+                                   deadline=None, duration_minutes=None, session_count=None, start=None,
+                                   recurrence=None, sessions_per_week=None, preferred_period=None)
+        command = f'Dời buổi {number} của kế hoạch ôn thi cuối kỳ sang ngày 23 tháng 12 năm 2026 từ 6 giờ sáng đến 7 giờ sáng.'
+        reply = await workflow.start_saved_plan_update(command, context, Adapter(), request,
+                                                       operation=SimpleNamespace(entities=entities))
+        assert 'tách' not in reply and 'chọn số' in reply
+        reply = await workflow.continue_task_creation('số 1', context, Adapter(), request, other_pending=False)
+        assert 'đồng ý' in reply.lower()
+        change = calls[-1][1]
+        assert change['session_number'] == 1 and change['plan_id'] == '14'
+        assert change['starts_at'].startswith('2026-12-23T06:00') and change['ends_at'].startswith('2026-12-23T07:00')
+
+    asyncio.run(run())

@@ -15,3 +15,6 @@ artifacts/
 xiaozhi-esp32/build-dual/
 /xiaozhi-esp32/build-diagnostic/
 /xiaozhi-esp32/build-wake.log
+
+# Local Claude Code permissions
+.claude/settings.local.json

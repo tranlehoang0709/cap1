@@ -2,6 +2,7 @@
 import asyncio
 import ipaddress
 import time
+import weakref
 from urllib.parse import urlsplit
 
 from app.core.logging import pa01_delete_diagnostic
@@ -19,6 +20,18 @@ from app.models.llm import (LLMError, LLMErrorCode, ProviderDelta, ProviderDone,
 
 class LocalLLMError(RuntimeError):
     """Safe local failure code; never includes credentials or response bodies."""
+
+
+# One llama-server shares a single KV budget (-c) between its slots. A robot
+# turn uses ~5k of 8k tokens, so two concurrent generations both fail with
+# "Context size has been exceeded". Generations to one server therefore wait
+# for each other, process-wide: sessions build their own adapters.
+_GENERATION_GATES: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, dict]" = weakref.WeakKeyDictionary()
+
+
+def _generation_gate(base_url: str, size: int) -> asyncio.Semaphore:
+    gates = _GENERATION_GATES.setdefault(asyncio.get_running_loop(), {})
+    return gates.setdefault(base_url, asyncio.Semaphore(size))
 
 
 class LlamaServerAdapter:
@@ -139,8 +152,22 @@ class LlamaServerAdapter:
         return (f"/models--{owner}--{repository}/" in path
                 and filename.endswith(".gguf") and variant in filename[:-5])
 
+    async def _hold_generation(self, context) -> asyncio.Semaphore:
+        gate = _generation_gate(self.settings.base_url, self.settings.max_parallel_generations)
+        pending = asyncio.ensure_future(gate.acquire())
+        try:
+            await context.run(lambda: asyncio.shield(pending))
+        except BaseException:
+            # Cancelled or past the deadline while queued: never leak a slot
+            # that was granted in the same instant.
+            if not pending.cancel() and not pending.cancelled() and pending.exception() is None:
+                gate.release()
+            raise
+        return gate
+
     async def stream(self, request, context, *, response_schema=None, enable_thinking=False):
         response = None
+        gate = None
         business = False
         content_deltas = 0
         content_chars = 0
@@ -286,6 +313,7 @@ class LlamaServerAdapter:
                 nonlocal response
                 response = await client.send(outgoing, stream=True, follow_redirects=False)
 
+            gate = await self._hold_generation(context)
             request_started = time.monotonic()
             if business:
                 pa01_delete_diagnostic('gemma.request', request_id=request.turn_id,
@@ -363,6 +391,10 @@ class LlamaServerAdapter:
                                       else 'token_limit' if finish == 'length' else 'incomplete')
                 except (KeyError, TypeError, ValueError, json.JSONDecodeError):
                     raise LLMError(LLMErrorCode.INVALID_STREAM) from None
+            # Generation is over: free the server before callers act on tool
+            # calls, which may ask Gemma again.
+            gate, held = None, gate
+            held.release()
             if 'reason' not in locals():
                 raise LLMError(LLMErrorCode.INVALID_STREAM)
             if request.tool_choice == 'required' and reason != 'tool_calls':
@@ -405,13 +437,17 @@ class LlamaServerAdapter:
                                        input_tokens=usage.input_tokens if usage else None,
                                        reasoning_chars=reasoning_chars, timings=timings,
                                        finish_reason=locals().get('reason'))
-            if response is not None:
-                close_started = time.monotonic()
-                await response.aclose()
-                if business:
-                    pa01_delete_diagnostic('gemma.request', request_id=request.turn_id,
-                                           phase='response_closed', closed=response.is_closed,
-                                           elapsed_ms=(time.monotonic() - close_started) * 1000)
+            try:
+                if response is not None:
+                    close_started = time.monotonic()
+                    await response.aclose()
+                    if business:
+                        pa01_delete_diagnostic('gemma.request', request_id=request.turn_id,
+                                               phase='response_closed', closed=response.is_closed,
+                                               elapsed_ms=(time.monotonic() - close_started) * 1000)
+            finally:
+                if gate is not None:
+                    gate.release()
 
     def _headers(self):
         key = self.settings.api_key

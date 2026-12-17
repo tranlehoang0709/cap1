@@ -72,8 +72,15 @@ def test_range_with_this_year():
     assert (start.day, end.day) == (20, 23)
 
 
-def test_day_without_year_still_asks():
+def test_day_without_year_means_the_next_one():
+    # User decision 17/12/2026: a day without its year (or month) is the next time it comes.
     calendar = _calendar()
-    text = 'ngày 20 tháng 12 tôi có lịch gì'
+    for text, day in (('ngày 20 tháng 12 tôi có lịch gì', (2026, 12, 20)), ('ngày 5 tháng 1 tôi có lịch gì', (2027, 1, 5)),
+                      ('ngày 20 tôi có lịch gì', (2026, 12, 20)), ('ngày 3 tôi có lịch gì', (2027, 1, 3)),
+                      ('ngày 12 tôi có lịch gì', (2026, 12, 12))):
+        start, end, _, label = calendar._pa08_window(calendar._fold(text), text, upcoming=True)
+        assert (start.year, start.month, start.day, (end - start).days) == (*day, 1), text
+        assert label == f'Ngày {day[2]:02d}/{day[1]:02d}/{day[0]}', label
+    # Planning still asks for the year.
     with pytest.raises(ValueError, match='năm nào'):
-        calendar._pa08_window(calendar._fold(text), text)
+        calendar._pa08_window(calendar._fold('ngày 20 tháng 12'), 'ngày 20 tháng 12')

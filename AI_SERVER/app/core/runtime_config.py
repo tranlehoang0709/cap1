@@ -55,6 +55,8 @@ class LocalLLMSettings(BaseSettings):
     voice_chat_max_output_chars: int = Field(default=2400, ge=500, le=6000)
     max_output_chars: int = Field(default=8000, gt=0, le=32000)
     max_context_tokens: int = Field(default=8192, ge=512, le=131072)
+    # Generations llama-server can hold at once in its shared KV budget.
+    max_parallel_generations: int = Field(default=1, ge=1, le=8)
     max_sessions: int = Field(default=64, gt=0, le=1000)
     max_turns: int = Field(default=20, gt=0, le=100)
     session_ttl_seconds: int = Field(default=3600, ge=60, le=86400)

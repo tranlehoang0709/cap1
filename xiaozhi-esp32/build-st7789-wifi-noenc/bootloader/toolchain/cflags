@@ -1,0 +1,5 @@
+"-specs=C:/cap1/tichhopv9/xiaozhi-esp32/build-st7789-wifi-noenc/bootloader/specs/picolibc.specs"
+-mlongcalls
+-fno-builtin-memcpy
+-fno-builtin-memset
+-fno-builtin-bzero

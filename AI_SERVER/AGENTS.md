@@ -984,11 +984,76 @@ khả dụng. Mức kiểm chứng: PASS_TEST (mock), chưa chạy thiết bị.
 | Nhắc "N phút nữa nhắc mình…" sau lời dẫn không ngắt | `ReminderVoiceFlow.standalone_request` (quét đuôi bắt đầu ở mốc thời gian) | Chỉ nhận khi đủ dict |
 | Trả lời "ngày nào?" của nhắc nhở | `ReminderVoiceFlow.standalone_for_turn` | Lấy việc từ lời user lượt trước, dùng một lần |
 | "Hê lô hai bà/ai bạ…" | `restore_session_word` | Bỏ lời chào STT nghe sai |
-| Trả lời nghiệp vụ tự nhiên | `reword_verified_reply` (llm.py; DirectLLM trong orchestrator + terminal tool reply trong LLMRunner) | Gemma chỉ nói lại câu đã xác minh; sai số/việc/đã-chưa/câu hỏi/phủ định hoặc quá 9 giây thì nói đúng câu workflow; tắt bằng AIVA_NATURAL_BUSINESS_REPLY=false |
-| Tạo lịch mà Gemma bỏ trống tên (chỉ gửi query/period_text) | `CalendarVoiceWorkflow._apply_calendar_patch` (bản nháp đầu) | Lấy tên do parser tách từ chính lệnh tạo của user, cùng luật `recover_unconfirmed_create`; câu không có lệnh tạo thì vẫn hỏi tên |
+| Trả lời nghiệp vụ tự nhiên | `reword_verified_reply` (llm.py; DirectLLM trong orchestrator + terminal tool reply trong LLMRunner) | Gemma chỉ nói lại câu đã xác minh; sai số/việc/đã-chưa/câu hỏi/phủ định hoặc quá 9 giây thì nói đúng câu workflow; tắt bằng AIVA_NATURAL_BUSINESS_REPLY=false |
+| Tạo lịch mà Gemma bỏ trống tên (chỉ gửi query/period_text) | `CalendarVoiceWorkflow._apply_calendar_patch` (bản nháp đầu) | Lấy tên do parser tách từ chính lệnh tạo của user, cùng luật `recover_unconfirmed_create`; câu không có lệnh tạo thì vẫn hỏi tên |
 | Nói lại câu nghiệp vụ | `reword_verified_reply` + `_reword_state` (llm.py) | Ba trạng thái: câu hỏi/đề nghị, thông tin tra cứu, đã xong; không chép nguyên văn; được nhắc lại số người dùng vừa nói; nhiều câu hỏi giữ đúng số câu hỏi |
 | "Chắc tầm một tiếng thôi" cho bản nháp thiếu giờ kết thúc | `CalendarVoiceWorkflow._DURATION_ANSWER` | Nhận từ rào đón trước/sau thời lượng |
 | "Thôi để sau đi" khi có bản nháp đang chờ | `live_local` (stop = REJECT khi `is_spoken_decline`) | Dừng bản nháp; `classify_confirmation(allow_bare_no=False)` không đổi |
 | Trả lời ngày cho câu hỏi nhắc nhở ("Ngày mai nha") | `ReminderVoiceFlow.standalone_for_turn` | Giữ giờ đã nói ở lượt trước; bỏ đuôi nha/nhé |
 | "Kế hoạch của mình tiến độ sao rồi" | `PlanningVoiceFlow._native_operation` | Không có kế hoạch vừa nhắc và không có "vừa/đó/này" thì đọc tiến độ mọi kế hoạch |
 | Nhắc kế hoạch chậm 30% (PA-12) | BE `planBehind`/`syncBehindPlanAlerts` (sweepTaskAlerts) | (buổi lẽ ra đã xong − buổi đã xong) ≥ 30% tổng buổi; một nhắc mỗi kế hoạch và số buổi đã xong; tự hủy khi bắt kịp; robot đọc qua kind task_result |
+| "2 giờ 26 phút" / "sáng ở hôm nay" khi tạo lịch | `CalendarVoiceWorkflow._parse` | Phút không là thời lượng |
+| Trả lời tên/ngày/giờ có từ thừa ("Là lịch X á", "Ngày 23 nha", "Vào lúc 7 giờ tối đi", "Kéo dài 1 tiếng nga") | `CalendarVoiceWorkflow.collecting_answer` (live_local, trước Gemma) | Bỏ từ thừa, đọc lời user |
+| "Tôi/Thơi hủy đi nhà" (STT của "Thôi hủy đi nha") | `pending_stop_control` | Hủy bản nháp |
+| Kết thúc qua nửa đêm ("Chắc tầm một tiếng" lúc 11 giờ tối) | `CalendarVoiceWorkflow.end_time_answer` | Trả "N phút" |
+| Nói giờ trước, ngày sau | `CalendarVoiceWorkflow._handle` (COLLECTING_INFO) | Dời giờ về ngày đó |
+| Gemma gửi cả câu lệnh làm tên lịch | `CalendarVoiceWorkflow._command_as_title` | Bỏ, hỏi tên |
+| Gemma hỏi lại (`clarification_request`) khi user đã nói ngày giờ | `handle_native_tool_calls` + `recover_unconfirmed_create` | Giữ bản nháp |
+| "Thôi hủy" khi không có gì đang chờ | `live_local` (`stop_without_pending`) | Nói rõ chưa lưu |
+| STT "cạo/thạo lịch", "bả giờ", "tháng người hai", "lúc bao giờ chiều" | `restore_session_word` | Sửa lỗi nghe |
+| Hai robot gọi Gemma cùng lúc | `LlamaServerAdapter._hold_generation` | Xếp hàng, 1 lượt |
+| "Bắt đầu lúc X và kết thúc lúc Y" khi nháp thiếu giờ | `CalendarVoiceWorkflow._SPAN_ANSWER` | Thành "từ X đến Y" |
+| "Có" sau câu hỏi lưu do Gemma nói lại | `_SAVE_QUESTION` (live_local) | Trừ "dù trùng" |
+| "Xác nhận ô/ok/luôn" | `_CONFIRM` (confirmation) | Đuôi ngắn = đồng ý |
+| "2 tiếng thời" (thôi→thời) | `_ANSWER_TAIL` | Thêm đuôi "thời" |
+| "Mấy 5 tháng 1" (ngày→mấy) | `_DATE_ANSWER` | Nhận mấy/này/ngài |
+| "5 giờ rưỡi sáng" trả lời giờ | `collecting_answer` | Rưỡi = 30 phút |
+| Ngày không năm đã qua | `_parse` explicit date | Sang năm sau |
+| "Không lưu đâu hủy đi" | `pending_stop_control` | Là từ chối |
+| "Cứ đúng rồi lưu đi" (ừ→cứ) | `_CONFIRM` lead | Thêm "cứ" |
+| "Cơm 1 tiếng" (ừm→cơm) | `_clean_answer` | Bỏ 1 từ trước số |
+| "… tháng 1 đa" (nha→đa) | `_parse` tail, `_ANSWER_TAIL` | Thêm "đa" |
+| "Không, đổi sang 8 giờ sáng" khi hỏi giờ kết thúc | `_START_FIX` | Sửa giờ bắt đầu |
+| "Không thôi hủy đi" | `pending_stop_control` | Là hủy |
+| "1 tiếng giữ" (rưỡi→giữ) | `_clean_answer` | Giữ = rưỡi |
+| "ngày 10 5 tháng 1" | `_parse` | Thành ngày 15 |
+| Tên Gemma kèm giờ ngày | `_apply_calendar_patch` | Cắt phần giờ |
+| STT "tạo chị/luật", "cơm", "triệu", "hời", "hơi hủy" | `restore_session_word` | Đọc lại đúng |
+| STT "giới hạn công việc", "mục/đột báo cáo", "hạng", "phá", "đồ nhắc", "20 gió" | `restore_session_word` | Đọc lại đúng |
+| "… 7 giờ sáng mai nhà" tên nhắc | `ReminderVoice._proposal` | Bỏ đuôi sau giờ |
+| Đọc/sửa nhắc khi có hơn 50 nhắc | `ReminderVoiceFlow._all_pages` | Đọc tới 10 trang |
+| STT "Giời lịch", "Đội nhắc", "công việt" | `restore_session_word` | Đọc lại đúng |
+| STT "Phó/Giá" = Xóa, "việc một báo cáo" | `restore_session_word` | Đọc lại đúng |
+| Giờ hạn công việc có từ đệm | `task_followup deadline_day` | Bỏ từ đệm |
+| Câu nghe sai mọi nghiệp vụ | `repair_transcript` (Gemma) | Đoán ý, có chặn |
+| Lệnh tạo đủ khi đang hỏi tên | `names_complete_command` | Thay bản nháp |
+| Đồng ý suông khi trùng giờ | `WAITING_CONFLICT_CONFIRMATION` | Chỉ cách nói |
+| Tên lịch có "tôi đi" ở đầu | `_title_core` | Khớp đúng tên |
+| Kế hoạch trùng tên đang chạy | `format_draft` | Nói rõ đã có |
+| "Có" khi hỏi đặt nhắc nhở | `_SAVE_QUESTION` | Là đồng ý |
+| "nhắc tôi" trước việc cần nhắc | `ReminderVoice._proposal` | Bỏ khỏi tên |
+| "Ngày mai thì sao" | `_read_schedule` | Không là tên lịch |
+| "Sở thích của tôi là X", "Hãy lưu tôi thích X" | `voice_memory_create` | Đề xuất ghi nhớ |
+| Trả lời bằng tên mục ghi nhớ | `DialogueManager` choice | Như chọn số |
+| Kế hoạch không nói buổi | `PlanningEngine._propose` | Ghi nhớ rồi Gemma |
+| Kế hoạch mới sau khi hủy | `PlanningEngine._propose` | Hỏi lại buổi |
+| Sửa câu làm mất tên | `repaired_transcript_ok` | Giữ câu đã nghe |
+| "buổi tối" ở cuối câu | `CalendarVoiceWorkflow._parse` | Gắn vào giờ |
+| "mỗi sáng" trong kế hoạch | `format_draft` | Nói buổi đã xếp |
+| Web hỏi lịch, tham số sai | `_web_read` | Đọc từ câu gõ |
+| Web hỏi/thêm/sửa ghi nhớ | `memory_card` → thẻ web | Web lưu bằng login |
+| Web nói "đã lưu" sai | `_unsaved_claim_reply` | Thay bằng thẻ |
+| "Khi nào mình rảnh" | `free_time` | Một lần đọc lịch |
+| Web xin sửa/xóa lịch | `_web_read` | Nói chưa hỗ trợ |
+| Trả lời ngày cho câu hỏi | `_with_answered_date` | Ghép câu trước |
+| "… đúng không" sau tên lịch | `CalendarVoiceWorkflow.query` | Bỏ đuôi hỏi |
+| Xem lịch ngày không năm | `_pa08_window(upcoming)` | Ngày sắp tới |
+| Kế hoạch gồm buổi nào | `PlanningVoiceFlow` | Liệt kê buổi |
+| Tạo lịch trùng giờ | `_offer_free_slot` | Không đè, gợi ý giờ |
+| "bắt đầu từ X và kết thúc lúc Y" | `CalendarVoiceWorkflow._parse` | Giữ tên lịch |
+| "Đặt tên là X bắt đầu từ …" | `_name_without_time` | Bỏ phần giờ |
+| STT "Khuỷ bản nháp" | `restore_session_word` | → Hủy bản nháp |
+| STT "Giờ buổi … kế hoạch … sang" | `restore_session_word` | → Dời buổi |
+| "Xóa công việc X" (trước Gemma) | `start_task_update` → task.update delete | Hỏi rồi mới xóa |
+| "Dời/Hủy buổi một của kế hoạch …" | `_session_number` | Nhận số bằng chữ |
+| Hỏi xóa ghi nhớ | `MemoryWorkflowMixin` READBACK | Hỏi “xóa X không?” |

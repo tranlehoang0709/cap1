@@ -18,7 +18,7 @@ Connect the 4-ohm, 2-W speaker across SPK+ and SPK-; **never ground SPK-**.
 GPIO45 is an ESP32-S3 strapping pin. Keep the tested RESET connection;
 verify its levels during power-up and reset. No substitute pin is assigned.
 No button, LED, touch controller, or battery pin was supplied, so none is added.
-Wi-Fi provisioning uses the existing hotspot flow; holding the BOOT button (GPIO0) for 5 s while idle enters Wi-Fi config mode (existing Xiaozhi portal); a short click still toggles chat, and holds of 1.5 s or longer do not toggle chat.
+Wi-Fi provisioning uses the existing hotspot flow; holding the BOOT button (GPIO0) for about 1.5 s while starting or idle enters Wi-Fi config mode (existing Xiaozhi portal); a short click still toggles chat, and holds of 1.5 s or longer do not toggle chat.
 
 ## Hardware integration
 
@@ -108,8 +108,13 @@ for this change for exact static checks performed instead.
 
 ## Readable Wi-Fi setup
 
-`provisioning_display.h` supplies a board-local full-screen provisioning layer,
-using the built-in 14-pixel font, left alignment and separate SSID/password/URL
-sections. This board uses the fixed 8-letter lowercase AP password `xiaozhis`
-and displays it on one line. A subsequent status change
-hides this layer and returns to the shared UI. Common display code is untouched.
+`provisioning_display.h` reuses the ST7789 screens (idle dog, network name in the status bar,
+Wi-Fi setup); the layout follows the 240x320 panel. The AP password is `12345678` and is shown on
+the setup screen.
+
+## Authenticated build (same features as the ST7789 `-lan` build)
+
+Build entry `esp32-s3-n16r8-tft-inmp441-max98357a-v9`. Wiring, ILI9341 setup and audio codec are
+this board's own. USB commands over the UART port: `proof <uid> <credential>`,
+`ws wss://<host>/ws/robot` (also sets the OTA address), `wifi`, `status`, `record`, `stop`,
+`tone` (speaker test), `reboot`.

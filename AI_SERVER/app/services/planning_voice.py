@@ -43,6 +43,9 @@ def activated_planning(normalized):
                 (re.search(r'\b(?:sap xep|len lich)\b', normalized) and _SESSION.search(normalized)))
 
 
+_SESSION_STATES={'completed':'đã xong','scheduled':'chưa làm','pending':'chưa làm','in_progress':'đang làm',
+                 'missed':'bỏ lỡ','cancelled':'đã hủy','skipped':'bỏ qua'}
+
 class PlanningVoiceFlow:
     def __init__(self, engine, *, clock=lambda: datetime.now(_ZONE), calendar=None):
         self.engine = engine
@@ -125,6 +128,9 @@ class PlanningVoiceFlow:
         if operation.action=='query':
             from types import SimpleNamespace
             attr=metadata.get('attribute','summary')
+            # "Gồm những buổi/ngày nào" asks for the sessions, not the progress summary.
+            if attr=='summary' and re.search(r'\b(?:gom|co) (?:nhung|cac) (?:buoi|ngay)\b|\b(?:buoi|ngay) nao\b|\b(?:cac|nhung|danh sach) buoi\b',
+                                             self.calendar._fold(operation.source_text)):attr='sessions'
             window=None
             if metadata.get('period_text'):
                 raw=metadata['period_text']
@@ -199,11 +205,14 @@ class PlanningVoiceFlow:
                     return (datetime.fromisoformat(value.replace('Z','+00:00'))
                         .astimezone(ZoneInfo(self.calendar.timezone)).strftime('%d/%m/%Y %H:%M')) if value else 'chưa đặt giờ'
                 def timing(session):
-                    if session.get('starts_at'):return f"{spoken(session['starts_at'])} đến {spoken(session.get('ends_at'))}"
+                    if session.get('starts_at'):
+                        end=spoken(session.get('ends_at'));begin=spoken(session['starts_at'])
+                        return f"{begin} đến {end[11:] if end[:10]==begin[:10] else end}"
                     return 'hạn '+spoken(session['due_at']) if session.get('due_at') else 'chưa đặt giờ'
                 lines=[]
                 for s in sessions:
-                    line=f"{s['plan_title']}, buổi {s.get('session_number')}: {s.get('title','')}, {timing(s)}, {s.get('status')}"
+                    named=s.get('title') and s.get('title')!=s['plan_title']
+                    line=(f"buổi {s.get('session_number')}" if len(plans)==1 else f"{s['plan_title']}, buổi {s.get('session_number')}")+(f": {s['title']}" if named else '')+f", {timing(s)}, {_SESSION_STATES.get(s.get('status'),s.get('status'))}"
                     if attr=='reminders':
                         event=s.get('event_id')
                         result=await adapter.reminder_exchange('query',{'event_id':str(event)},tool_context,context) if event else None
@@ -215,7 +224,7 @@ class PlanningVoiceFlow:
                                    and r.get('status')!='cancelled' and r.get('remind_at')]
                             line+=', nhắc lúc '+', '.join(times) if times else ', không có nhắc nhở trong kết quả'
                     lines.append(line)
-                return '; '.join(lines)
+                return (f"Kế hoạch {plans[0]['title']}: " if len(plans)==1 else '')+'; '.join(lines)+'.'
             if attr=='deadline':return '; '.join(f"Kế hoạch {p['title']}, hạn kết thúc {p.get('end_date') or p.get('target_end_at') or 'chưa đặt'}." for p in plans)
             plan=plans[0]
             return f"Kế hoạch {plan['title']}: {plan.get('completed_sessions',0)}/{plan.get('total_sessions',0)} buổi hoàn thành, tiến độ {plan.get('progress_percent',0)}%, hạn {plan.get('end_date') or 'chưa đặt'}."

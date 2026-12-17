@@ -1,6 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+export class NovaPreviewDto {
+  @IsString() @Matches(/^[1-9][0-9]{0,18}$/) device_id!:string;
+  @IsIn(['wave','thinking','success']) pose!:'wave'|'thinking'|'success';
+}
 export class ProviderDto {@ApiProperty() @IsBoolean() is_enabled!:boolean;@ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(24) health_status?:string}
 export class ProfileDto {@ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) assistant_name?:string;@ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(8000) system_prompt?:string;@ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20) language_code?:string;@ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) voice_code?:string;@ApiPropertyOptional() @IsOptional() @IsString() preferred_provider_id?:string;@ApiPropertyOptional() @IsOptional() @IsString() preferred_llm_model_id?:string}
 export class KeyDto {@ApiProperty() @IsString() @MaxLength(100) label!:string;@ApiProperty() @IsString() @MinLength(8) @MaxLength(4096) secret!:string;@ApiProperty() @IsString() provider_id!:string}

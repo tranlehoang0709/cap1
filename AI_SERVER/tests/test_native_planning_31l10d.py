@@ -436,3 +436,24 @@ def test_the_year_repeated_by_the_model_is_accepted_for_the_start():
     assert entities.start.raw == 'ngày 1 tháng 2' and '2027' in entities.end.raw
     with pytest.raises(ValueError):
         analysis(text, 'plan_create_proposal', {'goal': 'học đàn', 'start': 'ngày 1 tháng 2 năm 2029'})
+
+
+def test_a_question_about_which_sessions_a_plan_has_lists_them():
+    # Web 17/12: "kế hoạch tập đàn gồm những buổi nào" answered only "0/4 buổi hoàn thành".
+    from types import SimpleNamespace
+    from app.services.planning_voice import PlanningVoiceFlow
+    from app.services.calendar_voice import CalendarVoiceWorkflow
+    from app.services.audio_context import AudioContext
+    from app.personal_assistant.tool_boundary import TrustedToolContext
+    async def run():
+        class Backend:
+            async def execute(self,tool,*args,**kwargs):
+                return SimpleNamespace(status='SUCCESS',data={'plans':[{'id':'1','title':'tập đàn','status':'active',
+                    'completed_sessions':0,'total_sessions':1,'sessions':[{'session_number':1,'title':'tập đàn',
+                    'status':'scheduled','starts_at':'2026-12-20T13:00:00Z','ends_at':'2026-12-20T14:00:00Z'}]}]})
+        flow=PlanningVoiceFlow(SimpleNamespace(current=None),calendar=CalendarVoiceWorkflow())
+        a=analysis('kế hoạch tập đàn gồm những buổi nào','planning_query',{'target_query':'tập đàn'})
+        reply=await flow.native_operation(a,AudioContext(deadline=None),
+            tool_context=TrustedToolContext('9','fixture','ws',device_id='6'),adapter=Backend())
+        assert 'buổi 1' in reply and '20/12/2026 20:00' in reply and 'chưa làm' in reply,reply
+    asyncio.run(run())

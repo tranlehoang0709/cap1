@@ -184,8 +184,13 @@ class MemoryWorkflowMixin:
                 for record in op.candidates:
                     if record.id in op.selected_ids:
                         after = self._memory_after(op, record)
-                        wf.questions.append('Phạm vi: ' + record.id + '; trước: ' + record.content
-                                            + '; sau: ' + (after if after is not None else '(xóa)'))
+                        if after is None:
+                            # Board 18/12: "trước: X; sau: (xóa)" was read aloud as is.
+                            wf.questions.append('Phạm vi: ' + record.id + '; Bạn có đồng ý xóa ghi nhớ “'
+                                                + record.content + '” không?')
+                        else:
+                            wf.questions.append('Phạm vi: ' + record.id + '; trước: ' + record.content
+                                                + '; sau: ' + after)
         if not prohibited and not unavailable and all(o.stage in ('READBACK', 'CONFIRMED', 'ACKNOWLEDGED') for o in wf.memory_operations):
             wf.state = 'READY' if all(o.stage in ('CONFIRMED', 'ACKNOWLEDGED') for o in wf.memory_operations) else 'WAITING_FOR_CONFIRMATION'
             wf.code = None if wf.state == 'READY' else 'CONFIRMATION_REQUIRED'

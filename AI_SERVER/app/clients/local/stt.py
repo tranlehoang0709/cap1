@@ -167,16 +167,20 @@ def restore_session_word(text: str) -> str:
             # "2027" also arrives as "2002 bảy", and "lịch họp phụ huynh" as "lịch hoặc/hộp phụ huynh".
             (r'\bnăm\s+200([23])\s+(một|mốt|hai|ba|bốn|tư|lăm|sáu|bảy|bẩy|tám|chín)\b',
              lambda found: f'năm 20{found[1]}{_UNIT[found[2].lower()]}'),
-            (r'\b(lịch)\s+(?:hoặc|hộp)(?=\s+(?:phụ huynh|nhóm|lớp|công ty|khoa|tổ)\b)', r'\1 họp'),
+            (r'\b(lịch)\s+(?:hoặc|hộp)(?=\s+(?:phụ huynh|nhóm|lớp|công ty|khoa|tổ|dự án)\b)', r'\1 họp'),
             (r'^(\s*)số\s+(?:mẫu|mực)(?=\s*[.!]?\s*$)', r'\1Số 1'),
             # "nhắc mình ... giờ" arrives as "nhắt/nhất mình", "giúp mình" as "sức mình".
             (r'(^\s*|\bquên\s+|\bmà\s+|,\s*)(?:nhắt|nhấp|nhất)(?=\s+(?:mình|tôi)\b[^.?!]*\b(?:giờ|phút)\b)', r'\1nhắc'),
             (r'\b(tạo|lập|đặt)\s+(?:sức|suốt)(?=\s+(?:mình|tôi)\b)', r'\1 giúp'),
             # "Hủy đi" on its own arrives as "Thuê đi/Gởi đi"; cancelling never changes data.
             (r'^(\s*)(?:thuê|gởi|khuỳ|thuỷ|thủy)\s+đi(?=\s*[.!]?\s*$)', r'\1Hủy đi'),
+            # Board 18/12: "Hủy bản nháp" arrives as "Khuỷ bản nháp".
+            (r'^(\s*)(?:khuỷ|khuỳ|khủy|thuỷ|thủy|quỷ)\s+(?=(?:bản|lịch)\s+nháp\s*[.!]?\s*$)', r'\1Hủy '),
+            # Board 18/12: "Dời buổi một của kế hoạch … sang …" arrives twice as "Giờ buổi …".
+            (r'^(\s*)giờ\s+(?=buổi\s+\S+\s+(?:của\s+)?kế\s+hoạch\s.*\bsang\b)', r'\1Dời '),
             # "Xóa lịch" as "xóa ly", "8 giờ rưỡi sáng" as "giờ giữ sáng", "nhớ là mình" as "nhớ là bình".
             (r'^(\s*(?:xóa|xoá|hủy|huỷ)\s+)ly\b(?!\s+(?:cà|nước|trà|sữa|rượu|bia))', r'\1lịch'),
-            (r'(\d\s*giờ)\s+giữ(?=\s+(?:sáng|trưa|chiều|tối))', r'\1 rưỡi'),
+            (r'(\d\s*giờ)\s+(?:giữ|giới)(?=\s+(?:sáng|trưa|chiều|tối)|\s+tôi(?:\s+(?:nhé|nha|nhá|đi))?\s*[.!]?\s*$)', r'\1 rưỡi'),
             (r'^(\s*hãy\s+nhớ(?:\s+là)?\s+)bình(?=\s+(?:thích|ghét|dị ứng|tên|hay|thường))', r'\1mình'),
             # Heard while testing: "Tạo lịch đi chợ" as "Đạo lịch bi chợ", "nửa tiếng" as "nửa tiền".
             (r'^(\s*)đạo(?=\s+lịch\b)', r'\1Tạo'),
@@ -202,7 +206,44 @@ def restore_session_word(text: str) -> str:
             (r'^(\s*)chủ\s+nghĩa(?=\s+(?:mình|tôi)\s+(?:có|bận|rảnh)\b)', r'\1Chủ nhật'),
             (r'^(\s*(?:hãy\s+nhớ|quên)\s+tên\s+)bình(?=\s+(?:là|đi)\b)', r'\1mình'),
             (r'^(\s*)(?:só|sóa|xó)(?=\s+(?:nhắc nhở|kế hoạch)\b)', r'\1Xóa'),
-            (r'\b(phút|tiếng)\s+đữa\b', r'\1 nữa')):
+            (r'\b(phút|tiếng)\s+đữa\b', r'\1 nữa'),
+            # Simulated voice runs: "Ờ/Ừm" before a command, "hai mươi", "bảy giờ", "sáu giờ rưỡi",
+            # "chắc tầm" and "Thôi hủy đi nha" (the last one only ever drops a draft).
+            (r'^\s*(?:cường|cương|cờ|cơ|gương|ta|ờ|ừm)\s+(?:mà\s+)?(?=(?:tạo|đặt|cạo)\s+(?:lịch|cho)\b)', ''),
+            (r'^(\s*)(?:cạo|thạo)(?=\s+lịch\b)', r'\1Tạo'),
+            # Sim 17/12: 'lịch' heard as 'chị/luật' after the verb, 'ừm' as 'cơm', 'chiều' as 'triệu/chiêu'.
+            (r'^(\s*(?:[^\W\d_]+\s+)?(?:tạo|đặt))\s+(?:chị|luật)\b', r'\1 lịch'),
+            (r'^(\s*)(?:cơm|hơm|ơm)\s+(?=(?:tầm|khoảng|chắc|\d))', r'\1'),
+            (r'(\d\s*giờ(?:\s+(?:rưỡi|\d{1,2}(?:\s+phút)?))?)\s+(?:triệu|chiêu)\b', r'\1 chiều'),
+            # Sim 17/12 tasks and edits: "Dời hạn" as "Giới hạn", "nộp" as "mục/đột", "hạn" as "hạng",
+            # "Xóa" as "Phá", "Đổi nhắc đi đổ rác" as "Đồ nhắc đi đồ giắt", "hai mươi sáu" as "20 gió".
+            (r'\bcông\s+việt\b', 'công việc'),
+            (r'^(\s*)giới(?=\s+hạn\s+(?:công việc|việc)\b)', r'\1Dời'),
+            (r'^(\s*)giời(?=\s+(?:lịch|hạn)\b)', r'\1Dời'),
+            (r'^(\s*)đội(?=\s+nhắc\b)', r'\1Đổi'),
+            (r'\b(?:mục|đột|nột)(?=\s+(?:báo cáo|bài tập|hồ sơ|đơn)\b)', 'nộp'),
+            (r'\bhạng(?=\s+(?:ngày|vào|đến|chót)\b)', 'hạn'),
+            (r'^(\s*)(?:phá|phó|giá)(?=\s+(?:công việc|lịch|nhắc nhở|nhắc|kế hoạch)\b)', r'\1Xóa'),
+            (r'\b(việc)\s+một(?=\s+(?:báo cáo|bài tập|hồ sơ|đơn)\b)', r'\1 nộp'),
+            (r'^(\s*)đồ(?=\s+nhắc\b)', r'\1Đổi'),
+            (r'\bđồ\s+(?:giắt|rác|dác)\b', 'đổ rác'),
+            (r'\bngày\s+([123])0\s+(?:gió|sáu|giáu)(?=\s+tháng\b)', lambda found: f'ngày {found[1]}6'),
+            (r'(\d\s*(?:phút|tiếng))\s+(?:hời|thời|thơi)(?=(?:\s+(?:nha|nhé|nhá|nhà|nga|na|nà))?\s*[.!]?\s*$)', r'\1 thôi'),
+            (r'\blúc\s+bao(?=\s+giờ\s+(?:sáng|chiều)\b)', 'lúc 3'),
+            # "10 giờ tối nhé" heard as "10 sợ tôi nhé", "tháng mười hai" as "tháng 10 hài".
+            (r'\b(\d{1,2})\s+(?:sợ|sờ|sở)(?=\s+(?:sáng|trưa|chiều|tối)\b|\s+tôi(?:\s+(?:nhé|nha|nhá|đi))?\s*[.!]?\s*$)', r'\1 giờ'),
+            (r'\btháng\s+10\s+hài\b(?!\s+(?:kịch|hước))', 'tháng 12'),
+            (r'(\d\s*giờ(?:\s+rưỡi)?)\s+tôi(?=(?:\s+(?:nhé|nha|nhá|đi))?\s*[.!]?\s*$)', r'\1 tối'),
+            (r'^(\s*)đặc\s+(?:liệt|lịch)(?=\s)', r'\1Đặt lịch'),
+            (r'\b(lịch|đi)\s+cách(?=\s+tóc\b)', r'\1 cắt'),
+            (r'\bngày\s+hay\s+mươi(?:\s+([1-9]))?(?=\s+tháng\b)', lambda found: f"ngày {20 + int(found[1] or 0)}"),
+            (r'\btháng\s+(?:người|mười)\s+hai\b', 'tháng 12'),
+            (r'\b(đến|tới|lúc|từ)\s+bả(?=\s+giờ\b)', r'\1 7'),
+            (r'\bsau(?=\s+giờ\s+(?:rưỡi|dưới|sáng|chiều|tối|\d))', '6'),
+            (r'(\d\s*(?:giờ|tiếng))\s+(?:dưới|giữ)\b', r'\1 rưỡi'),
+            (r'^(\s*)(?:chất|chắc)\s+(?:đầm|tầm)(?=\s+\d)', r'\1Chắc tầm'),
+            (r'^(\s*)(?:tôi|thơi|thời|thôi|hơi)\s+(?:hủy|huỷ|quỷ)\s+đi(?:\s+(?:nhà|nha|nga|na|nà|nào|nhá|né|nhạc))?(?=\s*[.!]?\s*$)',
+             r'\1Thôi hủy đi nha')):
         text = re.sub(pattern, spelled, text, flags=re.I)
     planning = (rf'kế hoạch|mỗi\s+{_SESSION_WORD}\s+\d+\s*(?:phút|tiếng)'
                 rf'|tổng(?:\s+(?:cộng|còn|số))?\s+{_SESSION_COUNT}\s+{_SESSION_WORD}\b')

@@ -247,7 +247,8 @@ class ReminderVoiceFlow:
         result = await adapter.reminder_exchange('query', query, context, request_context)
         if not result or not isinstance(result.get('items'), list):
             return 'Chưa truy xuất được nhắc nhở.'
-        # The page holds active reminders first, so a named one can still be found in it.
+        if target:
+            result = await self._all_pages(result, query, context, adapter, request_context)
         truncated = result.get('total', len(result['items'])) > len(result['items'])
         if truncated and not target:
             return 'Có nhiều nhắc nhở. Bạn hãy nêu rõ lịch cần thao tác.'
@@ -593,11 +594,24 @@ class ReminderVoiceFlow:
         hours, rest = divmod(minutes, 60)
         return ' '.join(part for part in (f'{hours} giờ' if hours else '', f'{rest} phút' if rest or not hours else '') if part)
 
+    @staticmethod
+    async def _all_pages(result, query, context, adapter, request_context, limit=10):
+        """Backend pages 50 rows oldest first: upcoming reminders sit on later pages (sim 17/12 g9r3)."""
+        items = list(result['items'])
+        for page in range(2, min(int(result.get('total_pages') or 1), limit) + 1):
+            more = await adapter.reminder_exchange('query', {**query, 'page': page}, context, request_context)
+            if not more or not isinstance(more.get('items'), list):
+                break
+            items.extend(more['items'])
+        return {**result, 'items': items}
+
     async def _query(self, context, adapter, request_context, event_id=None):
         result = await adapter.reminder_exchange(
             'query', {'event_id': event_id} if event_id else {}, context, request_context)
         if not result or not isinstance(result.get('items'), list):
             return 'Chưa thể truy xuất nhắc nhở.'
+        if event_id is None:
+            result = await self._all_pages(result, {}, context, adapter, request_context)
         rows = [row for row in result['items']
                 if event_id is None or str(row.get('event_id')) == event_id]
         if not rows:
@@ -821,12 +835,16 @@ class ReminderVoiceFlow:
         return self._proposal(due, ''.join(chars))
 
     def _proposal(self, due, words):
+        # A closing particle said after the time ('… lúc 7 giờ sáng mai nhà'): the time left a gap before it.
+        words = re.sub(r'\s{2,}(?:nhà|nha|nhé|nhá|nga|nhạc|nhen|á|à|ạ)\s*[.!?]*\s*$', '', words, flags=re.I)
         message = re.sub(r'\s+', ' ', words).strip(' ,.!?')
         # "... nha trời nóng quá", "... lâu rồi chưa gọi" is talk after the request, not the task.
         message = re.sub(r'(?<=\S)\s+(?:(?:nhé|nha|nhá|nghen)(?=\s+(?!sĩ|khoa|trang|đam)\S)|'
                          r'(?:lâu rồi|kẻo|chứ không|trời (?:nóng|lạnh|mưa|nắng))\b).*$', '', message, flags=re.I)
         message = re.sub(r'(?:\s+(?:lúc|vào|nhé|nha))+$', '', message, flags=re.I)
         message = re.sub(r'^(?:(?:là|để|rằng|lúc|vào)\s+)+', '', message, flags=re.I) or 'Nhắc nhở'
+        # "… 2 phút nữa nhắc tôi uống nước": the command repeated before the task is not its name.
+        message = re.sub(r'^nhắc\s+(?:(?:cho\s+)?(?:tôi|mình|tao|tớ|em)\s+)?(?=\S)', '', message, flags=re.I) or message
         return {'remind_at': due.isoformat(), 'message': message,
                 'spoken': f'{self.calendar._spoken_time(due)}, {self.calendar._spoken_day(due)}'}
 
@@ -1191,6 +1209,8 @@ class ReminderNotifyConsumer:
         self.adapter = orch.reminder_adapter
         self.current = None
         self.preparing = None
+        self.play_lock = asyncio.Lock()
+        self.next_preview = 0.0
 
     def available(self):
         return self.session.valid and self.session.key == self.key and self.idle()
@@ -1244,23 +1264,8 @@ class ReminderNotifyConsumer:
             text = f'Còn {minutes} phút nữa đến lịch {row["title"][:150]}.'
         else:
             text = f'Đã đến giờ nhắc nhở: {row["title"][:150]}.'
-        key = secrets.token_hex(24)
-        scope = PlaybackScope(self.key, 'notify-' + row['delivery_id'], key)
-        request = TTSRequest(scope, 0, text, self.orch.tts_config)
-        packets = []
-        self.preparing = self._context()
-        try:
-            async with aclosing(self.orch.tts.synthesize(request, self.preparing)) as stream:
-                async for chunk in stream:
-                    if not self.available() or len(packets) >= 350 or len(chunk.payload) > 1275:
-                        return
-                    packets.append(chunk.payload)
-        finally:
-            self.preparing = None
-        if not packets or not self.available():
-            return
-        audio = await asyncio.to_thread(_ogg_opus, packets)
-        if not self.available():
+        key, audio = await self._audio(row['delivery_id'], text)
+        if not audio or not self.available():
             return
         ready = await self._exchange('voice-ready', {'grant': grant})
         if not ready or not ready.get('item') or not self.available():
@@ -1270,26 +1275,62 @@ class ReminderNotifyConsumer:
                 or current.get('kind')!=row.get('kind') or current.get('message')!=row.get('message')
                 or current.get('expires_at')!=row.get('expires_at')):
             return
-        if (not self.available() or (start and (start - datetime.now(timezone.utc)).total_seconds() < -900)
-                or (expiry and expiry<=datetime.now(timezone.utc))):
+        def valid():
+            return (self.available() and (not expiry or expiry>datetime.now(timezone.utc))
+                    and (start is None or (start - datetime.now(timezone.utc)).total_seconds() >= -900))
+        if not valid():
             return
+        outcome = await self._deliver(row['delivery_id'], key, audio, valid)
+        if self.session.valid and self.session.key == self.key:
+            if outcome == 'completed':
+                await self._exchange('voice-complete', {'grant': grant})
+            elif outcome in ('failed', 'interrupted', 'timeout'):
+                await self._exchange('voice-fail', {'grant': grant})
+
+    async def preview(self, text):
+        if self.play_lock.locked() or not self.available() or time.monotonic() < self.next_preview:
+            return 'busy'
+        async with self.play_lock:
+            self.next_preview = time.monotonic() + 3
+            # Firmware accepts decimal delivery IDs. No reminder row or receipt is created.
+            delivery = str(secrets.randbelow(10**18)+1)
+            key, audio = await self._audio(delivery, text)
+            if not audio or not self.available():
+                return 'interrupted'
+            outcome = await self._deliver(delivery, key, audio, self.available)
+            return outcome if self.session.valid and self.session.key == self.key else 'offline'
+
+    async def _audio(self, delivery, text):
+        key = secrets.token_hex(24)
+        scope = PlaybackScope(self.key, 'notify-' + delivery, key)
+        request = TTSRequest(scope, 0, text, self.orch.tts_config)
+        packets = []
+        self.preparing = self._context()
+        try:
+            async with aclosing(self.orch.tts.synthesize(request, self.preparing)) as stream:
+                async for chunk in stream:
+                    if not self.available() or len(packets) >= 350 or len(chunk.payload) > 1275:
+                        return key, None
+                    packets.append(chunk.payload)
+        finally:
+            self.preparing = None
+        if not packets or not self.available():
+            return key, None
+        return key, await asyncio.to_thread(_ogg_opus, packets)
+
+    async def _deliver(self, delivery, key, audio, valid):
         result = asyncio.get_running_loop().create_future()
-        self.current = row['delivery_id'], key, result
-        _NOTIFY_AUDIO[key] = (audio, time.monotonic() + 25,
-                              lambda: self.available() and (not expiry or expiry>datetime.now(timezone.utc))
-                                and (start is None or (start - datetime.now(timezone.utc)).total_seconds() >= -900))
+        self.current = delivery, key, result
+        _NOTIFY_AUDIO[key] = (audio, time.monotonic() + 25, valid)
         try:
             await self.output.json({'type': 'notify', 'session_id': self.context.correlation_id,
-                                    'delivery_id': row['delivery_id'], 'attempt': key,
+                                    'delivery_id': delivery, 'attempt': key,
                                     'audio_url': self.origin + NOTIFY_AUDIO_PATH})
             try:
                 outcome = await asyncio.wait_for(result, timeout=40)
             except TimeoutError:
                 outcome = 'timeout'
-            if outcome == 'completed' and self.session.valid and self.session.key == self.key:
-                await self._exchange('voice-complete', {'grant': grant})
-            elif outcome in ('failed', 'interrupted', 'timeout') and self.session.valid and self.session.key == self.key:
-                await self._exchange('voice-fail', {'grant': grant})
+            return outcome
         finally:
             self.current = None
             _NOTIFY_AUDIO.pop(key, None)
@@ -1297,7 +1338,8 @@ class ReminderNotifyConsumer:
     async def run(self):
         while self.session.valid:
             try:
-                await self._one()
+                async with self.play_lock:
+                    await self._one()
             except Exception:
                 # A claim with uncertain output stays queued. Never log the grant or audio key.
                 pass

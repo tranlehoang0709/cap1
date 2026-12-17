@@ -263,6 +263,34 @@ class PlanningSemantic:
     def __init__(self, understanding):
         self.understanding = understanding
 
+    async def usual_period(self, goal, *, key, context=None):
+        """The part of the day people usually do ``goal`` in, or None.
+
+        Only a soft preference for the allocator: the answer is limited to the
+        four day periods and the user still hears it and confirms the draft.
+        """
+        if not isinstance(goal, str) or not goal.strip():
+            return None
+        if context is None:
+            from app.services.audio_context import AudioContext
+            import time as _time
+            context = AudioContext(deadline=_time.monotonic() + 10)
+        context = context.for_inference()
+        model = await context.run(self.understanding.adapter.discover_model)
+        prompt = ('Theo thói quen thông thường của mọi người, hoạt động sau thường được làm vào buổi nào '
+                  'trong ngày? MORNING là buổi sáng, NOON là buổi trưa, AFTERNOON là buổi chiều, '
+                  'EVENING là buổi tối. Chọn buổi phù hợp nhất. '
+                  'Chỉ trả về object theo schema.')
+        schema = {'type': 'object', 'additionalProperties': False, 'required': ['period'],
+                  'properties': {'period': {'type': 'string',
+                                            'enum': ['MORNING', 'NOON', 'AFTERNOON', 'EVENING']}}}
+        request = LLMRequest(key, uuid4().hex, f'Hoạt động: {goal.strip()[:120]}', prompt, (),
+                             LLMSettings(_env_file=None, model=model, max_output_tokens=64,
+                                         max_output_chars=512))
+        raw = json.loads(await self.understanding.structured(request, context, schema))
+        period = raw.get('period') if isinstance(raw, dict) else None
+        return period if period in ('MORNING', 'NOON', 'AFTERNOON', 'EVENING') else None
+
     async def analyze(self, transcript, *, key, reference_time, timezone, context):
         if reference_time.utcoffset() is None:
             raise ValueError('Planning reference must include timezone')

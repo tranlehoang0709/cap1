@@ -6,10 +6,12 @@ import { ArrowUpRight, Plus, Send, ShieldCheck, Sparkles } from 'lucide-react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import chatStyles from './ChatMarkdown.module.css';
-import { api, request } from '@/lib/client';
+import { ChatItinerary, readItinerary } from './ChatItinerary';
+import { ChatMemory, readMemoryCard } from './ChatMemory';
+import { api, ApiError, request } from '@/lib/client';
 import { chatReply, object, rows, type Row } from '@/lib/contracts';
 import { memoryAwareChatContent } from '@/lib/personal-assistant';
-import { conversationAccess, chatErrorMessage } from '@/lib/chat-policy';
+import { canDraftFrom, conversationAccess, chatErrorMessage } from '@/lib/chat-policy';
 import { date, display } from '@/lib/utils';
 import { Spinner } from '../motion/VisibleMotion';
 import { RobotViewer } from '../robot-viewer';
@@ -136,7 +138,8 @@ export function Robots({ admin }: { admin: boolean }) {
               'display_name',
               'device_uid',
               'connection_status',
-              'lifecycle_status',
+              // Assignment state matters to administrators; a user's own robots are always assigned.
+              ...(admin ? ['lifecycle_status'] : []),
               'last_seen_at'
             )}
             actions={(r) => (
@@ -298,15 +301,13 @@ export function Assistant() {
       <div className="dashboard-grid">
         <Panel
           title="Một trợ lý, theo cách của bạn"
-          description="Cá nhân hóa tên, hướng dẫn, ngôn ngữ và giọng nói."
+          description="Cá nhân hóa tên và hướng dẫn cho trợ lý."
         >
           <ResourceState state={state}>
             <dl className="details">
               {(
                 [
                   ['assistant_name', 'Tên trợ lý'],
-                  ['language_code', 'Ngôn ngữ'],
-                  ['voice_code', 'Giọng nói'],
                   ['system_prompt', 'Hướng dẫn cá nhân'],
                 ] as const
               ).map(([key, label]) => (
@@ -338,19 +339,7 @@ export function Assistant() {
                       max: 8000,
                       value: data.system_prompt,
                     },
-                    {
-                      ...textField(
-                        'language_code',
-                        'Mã ngôn ngữ',
-                        data.language_code,
-                        20
-                      ),
-                      required: false,
-                    },
-                    {
-                      ...textField('voice_code', 'Mã giọng nói', data.voice_code, 100),
-                      required: false,
-                    },
+                    // Language and voice are not read by the local robot or Web chat, so they are not offered.
                   ],
                   description:
                     'Provider và model được giữ nguyên phía server; người dùng không chọn nhà cung cấp.',
@@ -389,6 +378,7 @@ export function Chat() {
       role: 'user' | 'assistant';
       content: string;
       failed?: boolean;
+      live?: boolean;
     }[]
   >([]);
   const [textValue, setText] = useState('');
@@ -501,10 +491,10 @@ export function Chat() {
     }
   }
 
-  async function send(e?: React.FormEvent) {
+  async function send(e?: React.FormEvent, message = textValue) {
     e?.preventDefault();
-    if (busy || ready.loading || ready.error || readOnlyReason || !textValue.trim() || conversationStatus === 'ended') return;
-    const content = textValue.trim();
+    if (busy || ready.loading || ready.error || readOnlyReason || !message.trim() || conversationStatus === 'ended') return;
+    const content = message.trim();
     setBusy(true);
     setError('');
     setNotice('');
@@ -529,7 +519,7 @@ export function Chat() {
       const r = chatReply.parse(await request('/api/backend', { operation:'chat', body:payload }, chunk=>setPreview(prev=>prev+chunk)));
       requestRef.current=null;
       setPreview('');
-      setMessages((prev) => [...prev, { role: 'assistant', content: r.content }]);
+      setMessages((prev) => [...prev, { role: 'assistant', content: r.content, live: true }]);
       if (r.conversation_id) {
         setConversation(r.conversation_id);
         setConversationStatus('active');
@@ -636,12 +626,24 @@ export function Chat() {
             </div>
           </div>
         ) : (
-          messages.map((m, i) => (
+          messages.map((m, i) => {
+            const draft = m.role==='assistant' && readItinerary(m.content);
+            const memoryCard = m.role==='assistant' && !draft && readMemoryCard(m.content);
+            const latest = i===messages.length-1 && !busy && !readOnlyReason && conversationStatus!=='ended';
+            return (
             <div key={i} className={'chat-bubble ' + m.role}>
               <span>{m.role === 'user' ? 'Bạn' : 'AIVA'}</span>
-              {m.role==='assistant'?<AssistantAnswer content={m.content}/>:<p>{m.content}</p>}
+              {draft ? <ChatItinerary key={conversation+m.content} initial={draft} active={latest && !!m.live} onBusy={setBusy}/>
+                : memoryCard ? <ChatMemory key={conversation+m.content} initial={memoryCard} active={latest && !!m.live} onBusy={setBusy}/>
+                : m.role==='assistant'?<AssistantAnswer content={m.content}/>:<p>{m.content}</p>}
+              {latest && m.role==='assistant' && !memoryCard && (draft ? !m.live : canDraftFrom(m.content)) && <div className={chatStyles.saveActions}>
+                {['Lưu vào lịch','Lưu thành kế hoạch'].map(label=>
+                  <Button key={label} variant="outline" disabled={!!textValue.trim()} onClick={()=>{
+                    void send(undefined,label+' từ lịch trình ngay phía trên. Soạn bản nháp từng hoạt động để tôi chỉnh sửa và xác nhận.');
+                  }}>{label}</Button>)}
+              </div>}
             </div>
-          ))
+          )})
         )}
         {busy && preview && <div className="chat-bubble assistant"><span>AIVA</span><p>{preview}</p></div>}
         {busy && !preview && (

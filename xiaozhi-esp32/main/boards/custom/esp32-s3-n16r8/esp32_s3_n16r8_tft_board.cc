@@ -29,11 +29,10 @@
 #include <esp_lcd_panel_io.h>
 #include <esp_lcd_panel_ops.h>
 #include <esp_log.h>
-#include <array>
 
 class Esp32S3N16R8TftBoard : public WifiBoard {
 private:
-    Button boot_button_{GPIO_NUM_0, false, 5000};
+    Button boot_button_{GPIO_NUM_0};
     int64_t boot_press_start_us_ = 0;
     LcdDisplay* display_ = nullptr;
 
@@ -98,18 +97,6 @@ private:
         ESP_ERROR_CHECK(esp_lcd_panel_swap_xy(panel, DISPLAY_SWAP_XY));
         ESP_ERROR_CHECK(esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y));
 
-        // Temporary hardware diagnostic: isolate panel transfers from LVGL.
-        GetBacklight()->SetBrightness(75);
-        std::array<uint16_t, DISPLAY_WIDTH> red_row;
-        red_row.fill(0x00F8);  // RGB565 red, MSB first on the wire.
-        ESP_LOGI("TFT_DIAG", "Driver red frame before LVGL: 5 seconds");
-        for (int y = 0; y < DISPLAY_HEIGHT; ++y) {
-            ESP_ERROR_CHECK(
-                esp_lcd_panel_draw_bitmap(panel, 0, y, DISPLAY_WIDTH, y + 1, red_row.data()));
-            ESP_ERROR_CHECK(esp_lcd_panel_io_tx_param(panel_io, -1, nullptr, 0));
-        }
-        vTaskDelay(pdMS_TO_TICKS(5000));
-        ESP_LOGI("TFT_DIAG", "Starting shared LVGL display");
         display_ =
             new N16R8Display(panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_OFFSET_X,
                              DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
@@ -123,7 +110,7 @@ public:
         config.language = Lang::CODE;
         config.show_ota_config = true;
         config.show_sleep_config = true;
-        config.ap_password = "xiaozhis";
+        config.ap_password = "12345678";
         uint8_t mac[6];
         if (esp_read_mac(mac, ESP_MAC_WIFI_STA) == ESP_OK) {
             char hostname[32];
@@ -145,7 +132,7 @@ public:
     }
 
     Esp32S3N16R8TftBoard() {
-#if CONFIG_AIVA_DEV_VOICE
+#if CONFIG_AIVA_DEV_VOICE && !CONFIG_AIVA_LAN_BOOTSTRAP
         // Private new-device profile; does not alter any old board or protocol.
         Settings connection("websocket", true);
         if (connection.GetString("url").empty()) {
@@ -160,34 +147,40 @@ public:
 #if CONFIG_AIVA_DEV_VOICE
         N16R8UsbProvision();
 #endif
-        boot_button_.OnPressDown([this] {
-            boot_press_start_us_ = esp_timer_get_time();
-        });
+        // Same BOOT behavior as the ST7789 board.
+        boot_button_.OnPressDown([this] { boot_press_start_us_ = esp_timer_get_time(); });
         boot_button_.OnClick([this] {
-            // Legacy behavior: holds >= 1.5 s never toggled chat.
-            int64_t held_ms = (esp_timer_get_time() - boot_press_start_us_) / 1000;
-            if (held_ms >= 1500) {
-                ESP_LOGI("N16R8", "BOOT: click ignored (held %lld ms)", (long long)held_ms);
+            if ((esp_timer_get_time() - boot_press_start_us_) / 1000 >= 1500) {
+                return;  // the end of a long press, not a click
+            }
+            auto& app = Application::GetInstance();
+            if (app.GetDeviceState() == kDeviceStateStarting) {
+                EnterWifiConfigMode();
                 return;
             }
-            ESP_LOGI("N16R8", "BOOT: toggle chat");
-            Application::GetInstance().ToggleChatState();
+            app.ToggleChatState();
         });
         boot_button_.OnLongPress([this] {
             auto& app = Application::GetInstance();
-            if (app.GetDeviceState() != kDeviceStateIdle) {
-                ESP_LOGI("N16R8", "BOOT: long press ignored (device not idle)");
+            const auto state = app.GetDeviceState();
+            if (state != kDeviceStateIdle && state != kDeviceStateStarting) {
+                ESP_LOGI("N16R8", "BOOT: long press ignored (device busy)");
                 return;
             }
             ESP_LOGI("N16R8", "BOOT: long press, entering Wi-Fi config mode");
-            app.Schedule([this] {
-                EnterWifiConfigMode();
-            });
+            app.Schedule([this] { EnterWifiConfigMode(); });
         });
     }
 
-    AudioCodec* GetAudioCodec() override {
 #if CONFIG_AIVA_DEV_VOICE
+    // Modem sleep makes the TLS handshake too slow for the public edge, which closes it.
+    void SetPowerSaveLevel(PowerSaveLevel) override {
+        WifiBoard::SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
+    }
+#endif
+
+    AudioCodec* GetAudioCodec() override {
+#if CONFIG_AIVA_DEV_VOICE && !CONFIG_AIVA_LAN_BOOTSTRAP
         // The local profile skips the shared OTA/assets check. Load the
         // already-flashed speech models before AudioService initializes.
         static const bool assets_loaded = [] {

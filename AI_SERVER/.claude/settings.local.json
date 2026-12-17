@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(C:/Windows/System32/OpenSSH/ssh.exe thmze@100.88.134.32:*)",
+      "Bash(C:/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes:*)",
+      "Bash(C:/Windows/System32/OpenSSH/scp.exe -q:*)",
+      "Bash(C:/Windows/System32/OpenSSH/scp.exe thmze@100.88.134.32:*)",
+      "Bash(node -e:*)",
+      "Bash(node C:/Users/thmze/AppData/Local/Temp/claude/s/928844518125/scratchpad/free/run.cjs:*)",
+      "Bash(CASES=:*)",
+      "Bash(sha256sum:*)",
+      "Bash(mkdir -p ../.git/aiva-local-patches/:*)",
+      "Bash(mkdir -p .git/aiva-local-patches/:*)"
+    ],
+    "deny": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git reset:*)",
+      "Bash(git merge:*)"
+    ]
+  }
+}

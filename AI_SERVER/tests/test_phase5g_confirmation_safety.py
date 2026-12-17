@@ -274,7 +274,7 @@ async def task_create():
     return case
 
 
-def _task_update(command):
+def _task_update(command, *, deleted=False, said=True):
     async def build():
         from app.personal_assistant.tool_boundary import BackendToolReply
         from tests.test_multi_intent_dispatch import Fixture, task
@@ -291,14 +291,23 @@ def _task_update(command):
             calls.append(action)
             if action == 'update-prepare':
                 return {'pending_id': '11111111-1111-4111-8111-111111111111'}
+            if deleted:
+                return {'id': row['id'], 'deleted': True}
             return dict(row, status='completed', priority='LOW')
+
+        async def gone(*args):
+            # Read-after-delete: the task no longer exists.
+            return BackendToolReply('NOT_FOUND')
 
         fixture.calendar._read_task_tool = read
         fixture.adapter._task_write_exchange = exchange
+        if deleted:
+            fixture.adapter._read_tasks = gone
         context = SimpleNamespace(user_id='7', session_id='multi', device_id='9')
         case = Case(fixture.calendar, context, fixture.adapter, _count(lambda: calls, 'update-confirm'),
                     lambda: fixture.calendar.has_task_draft(context))
-        await case.say(command)
+        if said:
+            await case.say(command)
         return case
 
     return build
@@ -354,6 +363,7 @@ CASES = {
     'task-create': task_create,
     'task-status': _task_update('Đánh dấu hoàn thành công việc Report'),
     'task-priority': _task_update('Đổi mức ưu tiên của công việc Report sang thấp'),
+    'task-delete': _task_update('Xóa công việc Report', deleted=True),
     'reminder-create': reminder_create,
     'reminder-update': _reminder_change('Đổi nhắc lịch Toán trước 5 phút'),
     'reminder-delete': _reminder_change('Xóa nhắc lịch Toán'),
@@ -468,4 +478,15 @@ def test_refusal_without_pending_creates_no_operation(text):
         await case.say(text)
         assert not schedule.calls and not schedule.payload and not calendar._drafts
 
+    asyncio.run(run())
+
+
+
+def test_a_spoken_task_delete_asks_first_then_deletes_and_reads_back():
+    # 18/12: tasks could not be deleted by voice; reuses the confirmed task.update delete.
+    async def run():
+        case = await _task_update('Xóa công việc Report', deleted=True)()
+        assert case.writes() == 0 and case.pending()
+        reply = await case.say('Đồng ý')
+        assert case.writes() == 1 and reply == 'Đã xóa công việc Report.', reply
     asyncio.run(run())

@@ -1521,25 +1521,30 @@ export class PersonalAssistantRepository {
         : input.recurrence_rule
           ? 0
           : null;
+    const names = await this.eventColumns(conn);
+    if ((input.plan_id != null && !names.has('plan_id')) ||
+        (input.series_id != null && !names.has('series_id')) ||
+        (input.recurrence_index != null && !names.has('recurrence_index')) ||
+        (input.recurrence_exception && !names.has('recurrence_exception'))) {
+      throw new ConflictException('Event linkage cannot be represented in the current schema');
+    }
+    // Only application-defined identifiers. The compact schema stores recurrence in the rule.
+    const fields = {
+      user_id: input.user_id,
+      ...(names.has('plan_id') ? { plan_id: input.plan_id } : {}),
+      title: input.title, description: input.description, location: input.location,
+      start_at: input.start_at, end_at: input.end_at, status: input.status ?? 'scheduled',
+      timezone: tz,
+      ...(names.has('series_id') ? { series_id: seriesId } : {}),
+      recurrence_rule: input.recurrence_rule ? JSON.stringify(input.recurrence_rule) : null,
+      ...(names.has('recurrence_index') ? { recurrence_index: recurrenceIndex } : {}),
+      ...(names.has('recurrence_exception') ? { recurrence_exception: input.recurrence_exception ? 1 : 0 } : {}),
+    };
+    const columns = Object.keys(fields);
     const [res] = await conn.execute<ResultSetHeader>(
-      `INSERT INTO personal_events
-        (user_id, plan_id, title, description, location, start_at, end_at, status, timezone, series_id, recurrence_rule, recurrence_index, recurrence_exception, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
-      [
-        input.user_id,
-        input.plan_id,
-        input.title,
-        input.description,
-        input.location,
-        input.start_at,
-        input.end_at,
-        input.status ?? 'scheduled',
-        tz,
-        seriesId,
-        input.recurrence_rule ? JSON.stringify(input.recurrence_rule) : null,
-        recurrenceIndex,
-        input.recurrence_exception ? 1 : 0,
-      ]
+      `INSERT INTO personal_events (${columns.join(', ')}, created_at, updated_at)
+       VALUES (${columns.map(() => '?').join(', ')}, UTC_TIMESTAMP(), UTC_TIMESTAMP())`,
+      Object.values(fields)
     );
     const created = await this.findEventByIdRaw(String(res.insertId), conn);
     if (!created) throw new Error('Created event could not be reloaded');
@@ -2030,42 +2035,57 @@ export class PersonalAssistantRepository {
     return this.withTransaction(conn => recordReminderReceipt(conn,userId,reminderId,deliveryId,deviceId,'deadline'));
   }
 
+  /** Updates candidate rows without ever waiting: rows locked elsewhere are left for the next tick. */
+  private async updateUnlockedRows(conn: PoolConnection, table: 'personal_reminders' | 'reminder_deliveries',
+    candidates: string, stillDue: string, changes: string): Promise<number> {
+    const [found] = await conn.execute<RowDataPacket[]>(candidates);
+    if (!found.length) return 0;
+    const marks = (rows: RowDataPacket[]) => rows.map(() => '?').join(',');
+    const [locked] = await conn.execute<RowDataPacket[]>(
+      `SELECT id FROM ${table} WHERE id IN (${marks(found)}) AND ${stillDue} FOR UPDATE SKIP LOCKED`,
+      found.map(row => String(row.id)));
+    if (!locked.length) return 0;
+    const [result] = await conn.execute<ResultSetHeader>(
+      `UPDATE ${table} SET ${changes} WHERE id IN (${marks(locked)})`, locked.map(row => String(row.id)));
+    return result.affectedRows;
+  }
+
   async processDueWebReminders(limit = 50): Promise<{ processed: number; delivered: number; retried: number }> {
     const boundedLimit = Math.max(1, Math.min(200, Math.floor(limit)));
     return this.withTransaction(async (conn) => {
+      // Each step finds its rows with a non-locking read, then locks only those rows. A direct
+      // UPDATE scans and locks the whole table, which deadlocked with the task alert sweep.
       // 1. Detect due scheduled reminders and promote them to pending so active WEB/VOICE
       //    clients can claim them without replaying already-delivered or historical items.
-      const [promoted] = await conn.execute<ResultSetHeader>(
-        `UPDATE personal_reminders
-         SET status='pending', updated_at=UTC_TIMESTAMP()
+      const processed = await this.updateUnlockedRows(conn, 'personal_reminders',
+        `SELECT id FROM personal_reminders
          WHERE status='scheduled' AND remind_at <= UTC_TIMESTAMP()
          ORDER BY remind_at ASC
-         LIMIT ${boundedLimit}`
-      );
+         LIMIT ${boundedLimit}`,
+        "status='scheduled' AND remind_at <= UTC_TIMESTAMP()",
+        "status='pending', updated_at=UTC_TIMESTAMP()");
       // 2. Re-arm failed deliveries whose retry backoff has elapsed (bounded to < 3 attempts).
-      const [retriedFailed] = await conn.execute<ResultSetHeader>(
-        `UPDATE reminder_deliveries
-         SET status='pending', next_retry_at=NULL
-         WHERE status='failed' AND next_retry_at IS NOT NULL AND next_retry_at <= UTC_TIMESTAMP()
-           AND attempt_count < 3 AND delivered_at IS NULL AND acknowledged_at IS NULL
-         LIMIT ${boundedLimit}`
-      );
+      const retryable = `status='failed' AND next_retry_at IS NOT NULL AND next_retry_at <= UTC_TIMESTAMP()
+           AND attempt_count < 3 AND delivered_at IS NULL AND acknowledged_at IS NULL`;
+      const retriedFailed = await this.updateUnlockedRows(conn, 'reminder_deliveries',
+        `SELECT id FROM reminder_deliveries WHERE ${retryable} LIMIT ${boundedLimit}`,
+        retryable, "status='pending', next_retry_at=NULL");
       // 3. Recover recently-stuck VOICE queued deliveries (e.g. client disconnect or service restart
       //    after the 120s playback grant expired), strictly bounded to the recent 15-minute window
       //    so historical queued rows are never replayed.
-      const [recoveredQueued] = await conn.execute<ResultSetHeader>(
-        `UPDATE reminder_deliveries d
+      const recoveredQueued = await this.updateUnlockedRows(conn, 'reminder_deliveries',
+        `SELECT d.id FROM reminder_deliveries d
          JOIN personal_reminders r ON r.id=d.reminder_id
-         SET d.status='pending', d.next_retry_at=NULL, d.last_error='recovered_after_stale_queue'
          WHERE d.delivery_channel='VOICE' AND d.status='queued'
            AND d.delivered_at IS NULL AND d.acknowledged_at IS NULL
            AND d.attempt_count < 3
            AND r.remind_at <= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 130 SECOND)
            AND r.remind_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 15 MINUTE)
-           AND r.status IN ('scheduled','pending','delivered')`
-      );
-      const processed = promoted.affectedRows;
-      const retried = retriedFailed.affectedRows + recoveredQueued.affectedRows;
+           AND r.status IN ('scheduled','pending','delivered')`,
+        `delivery_channel='VOICE' AND status='queued' AND delivered_at IS NULL
+           AND acknowledged_at IS NULL AND attempt_count < 3`,
+        "status='pending', next_retry_at=NULL, last_error='recovered_after_stale_queue'");
+      const retried = retriedFailed + recoveredQueued;
       return { processed, delivered: 0, retried };
     });
   }

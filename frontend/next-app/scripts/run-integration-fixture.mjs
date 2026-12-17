@@ -31,12 +31,13 @@ let fixturePlans=[
   ]
  }
 ];
+const itineraryEvents=new Map(), itineraryPlans=new Map();
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1');let raw='';for await(const chunk of req)raw+=chunk;const body=raw?JSON.parse(raw):{};
  const reply=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data));};
  if(url.pathname==='/__fixture/requests')return reply(requests);
  requests.push({method:req.method,path:url.pathname,query:Object.fromEntries(url.searchParams),body});
- if(url.pathname==='/auth/login')profileMemory=undefined;
+ if(url.pathname==='/auth/login'){profileMemory=undefined;itineraryEvents.clear();itineraryPlans.clear();}
  if(url.pathname==='/auth/login'){chatAttempt=0;scheduleAttempt=0;const role=body.email==='admin@example.invalid'?'ADMIN':'USER';return reply({access_token:role,refresh_token:'fixture-refresh',token_type:'Bearer',expires_in:3600});}
  const role=req.headers.authorization==='Bearer ADMIN'?'ADMIN':'USER';
  if(url.pathname==='/auth/me'||url.pathname==='/users/me')return reply(identity(role));
@@ -65,6 +66,12 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/conversations/21')return reply({id:'21',user_id:'2',device_id:'3',channel:'robot',status:'active',messages:[{role:'user',content:'Voice history'}]});
  if(url.pathname==='/web-chat/messages'){
   if(body.content==='hôm nay tôi có lịch gì'&&scheduleAttempt++===0)return reply({code:'AI_SCHEDULE_UNAVAILABLE',message:'The request could not be completed'},503);
+  if(body.content==='fixture itinerary' || body.content.startsWith('Lưu vào lịch từ lịch trình')){
+   const draft={destination:'calendar',title:'Lịch tham quan',activities:[
+    {title:'Bảo tàng',start:'2030-05-01T09:00',end:'2030-05-01T10:00'},
+    {title:'Công viên',start:'2030-05-01T10:30',end:'2030-05-01T11:30'}]};
+   return reply({content:'Bản nháp chưa lưu\n\n```aiva-itinerary\n'+JSON.stringify(draft)+'\n```',conversation_id:'7'});
+  }
   if(req.headers.accept==='application/x-ndjson' && body.content==='second'){
    res.writeHead(200,{'Content-Type':'application/x-ndjson'});
    res.write(JSON.stringify({delta:'**Kết quả**'})+'\n');
@@ -115,6 +122,10 @@ const server=createServer(async(req,res)=>{
  const taskMatch=url.pathname.match(/^\/user\/tasks\/(\d+)(?:\/(priority|complete|cancel))?$/);
  if(taskMatch){
   const taskId=taskMatch[1],subAction=taskMatch[2];
+  if(req.method==='GET' && !subAction)for(const plan of itineraryPlans.values()){
+   const step=plan.sessions.find(s=>s.task_id===taskId);
+   if(step)return reply({...step,id:taskId,plan_id:plan.id});
+  }
   const idx=fixtureTasks.findIndex(t=>t.id===taskId);
   if(idx===-1)return reply({message:'Không tìm thấy công việc.'},404);
   const current=fixtureTasks[idx];
@@ -145,6 +156,21 @@ const server=createServer(async(req,res)=>{
    return reply({success:true});
   }
  }
+ if(url.pathname==='/user/events' && req.method==='GET')
+  return reply({items:[...itineraryEvents.values()],total_pages:1,total:itineraryEvents.size});
+ if(url.pathname==='/user/events' && req.method==='POST'){
+  const id=String(701+itineraryEvents.size);
+  itineraryEvents.set(id,{...body,id,status:'scheduled'});
+  return reply({id});
+ }
+ if(url.pathname.startsWith('/user/events/') && req.method==='GET')return reply(itineraryEvents.get(url.pathname.split('/').pop()));
+ if(url.pathname==='/user/plans' && req.method==='POST' && body.confirmed===true && body.sessions){
+  const id=String(901+itineraryPlans.size);
+  itineraryPlans.set(id,{...body,id,sessions:body.sessions.map((s,i)=>({...s,task_id:String(501+i)}))});
+  return reply({id});
+ }
+ if(url.pathname.startsWith('/user/plans/') && req.method==='GET' && itineraryPlans.has(url.pathname.split('/').pop()))
+  return reply(itineraryPlans.get(url.pathname.split('/').pop()));
  if(url.pathname==='/user/plans'&&req.method==='GET'){
   return reply({items:fixturePlans,total:fixturePlans.length});
  }

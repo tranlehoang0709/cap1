@@ -1316,7 +1316,7 @@ def native_tool_analysis(call, request, allowed_tools, *, proposals=False, contr
         from app.services.calendar_voice import CalendarVoiceWorkflow
         from app.personal_assistant.semantic_roles import extract_calendar_roles
         flow = CalendarVoiceWorkflow()
-        window = flow._pa08_window(flow._fold(source), source)
+        window = flow._pa08_window(flow._fold(source), source, upcoming=True)
         roles = extract_calendar_roles(source, 'query', flow._calendar_temporal_spans(source, window[2]))
         kinds = {role.role for role in roles.roles}
         if {'BUSINESS_ACTION', 'OBJECT_TYPE'} <= kinds and not kinds.intersection({

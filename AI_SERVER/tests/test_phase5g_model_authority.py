@@ -77,13 +77,16 @@ async def calendar_conflict():
     class Busy(RecordingSchedule):
         async def execute(self, tool, args, context, **kwargs):
             result = await super().execute(tool, args, context, **kwargs)
-            if tool == 'event.check_conflict':
+            # Only the asked 8 giờ slot overlaps; an overlap is never saved over,
+            # so the workflow offers the nearest free slot and the yes saves that.
+            if tool == 'event.check_conflict' and str(args.get('starts_at', '')).startswith('2026-11-27T08:00'):
                 result.data.update(has_conflict=True, conflict_version='b' * 64)
             return result
 
     calendar = CalendarVoiceWorkflow(clock=lambda: datetime(2026, 11, 26, 8))
     context = SimpleNamespace(user_id='7', session_id='conflict', device_id='9')
-    schedule = Busy()
+    schedule = Busy([{'id': 'busy', 'title': 'họp', 'status': 'scheduled',
+                      'starts_at': '2026-11-27T08:00:00+07:00', 'ends_at': '2026-11-27T09:00:00+07:00'}])
     case = domains.Case(calendar, context, schedule,
                         domains._count(lambda: [tool for tool, _ in schedule.calls], 'event.create'),
                         lambda: calendar._key(context) in calendar._drafts)
@@ -121,7 +124,7 @@ async def say(case, model, text, mode='off', *, user=None, session=None, device=
 
 
 async def real_yes(name, case):
-    await say(case, Liar('clarify'), 'Đồng ý lưu dù trùng lịch' if name == 'calendar-conflict' else 'Đồng ý')
+    await say(case, Liar('clarify'), 'Đồng ý')
 
 
 def success_claim(reply):
@@ -177,7 +180,7 @@ def test_clear_refusal_ends_the_pending(name, mode):
 def test_clear_acceptance_writes_exactly_once(name, mode):
     async def run():
         case = await ready(name)
-        text = 'Đồng ý lưu dù trùng lịch' if name == 'calendar-conflict' else 'Đồng ý'
+        text = 'Đồng ý'
         for _ in range(2):
             await say(case, Liar('clarify'), text, mode)
             assert case.writes() == 1
@@ -276,4 +279,17 @@ def test_dialogue_ignores_an_unbacked_semantic_result(name, decision):
         assert state.confirmation == before.confirmation == 'UNCONFIRMED' and state.status != 'CANCELLED'
         assert case.writes() == 0
 
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('mode', MODES)
+def test_a_spoken_task_delete_on_the_robot_path_is_read_before_the_model(mode):
+    # 18/12: the model has no task delete tool; "Xóa công việc X" is read directly and still asks first.
+    async def run():
+        case = await domains._task_update('Xóa công việc Report', deleted=True, said=False)()
+        model = Liar('clarify')
+        reply = await say(case, model, 'Xóa công việc Report', mode)
+        assert 'xóa công việc Report' in reply and case.writes() == 0 and case.pending(), reply
+        assert await say(case, Liar('clarify'), 'Đồng ý', mode) == 'Đã xóa công việc Report.'
+        assert case.writes() == 1
     asyncio.run(run())
