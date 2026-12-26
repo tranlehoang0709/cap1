@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.test-artifacts/
+.coverage
+htmlcov/
+certs-private/
+
+.env.local

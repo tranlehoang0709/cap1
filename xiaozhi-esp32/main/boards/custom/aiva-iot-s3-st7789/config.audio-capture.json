@@ -1,0 +1,28 @@
+{
+    "builds":  [
+                   {
+                       "name":  "aiva-iot-s3-st7789-lan",
+                       "sdkconfig_append":  [
+                                                "CONFIG_BOARD_TYPE_AIVA_IOT_S3_ST7789=y",
+                                                "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y",
+                                                "CONFIG_AIVA_DEV_VOICE=y",
+                                                "CONFIG_AIVA_LAN_BOOTSTRAP=y",
+                                                "CONFIG_AIVA_SD2_USB_DEV_CONSOLE=y",
+                                                "CONFIG_AIVA_I2S_TX_DRAIN_PROOF=y",
+                                                "CONFIG_USE_CUSTOM_WAKE_WORD=y",
+                                                "CONFIG_CUSTOM_WAKE_WORD=\"hello aiva\"",
+                                                "CONFIG_CUSTOM_WAKE_WORD_DISPLAY=\"Hello AIVA\"",
+                                                "CONFIG_CUSTOM_WAKE_WORD_THRESHOLD=20",
+                                                "CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8=y",
+                                                "CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y",
+                                                "CONFIG_MBEDTLS_CUSTOM_CERTIFICATE_BUNDLE=y",
+                                                "CONFIG_MBEDTLS_CUSTOM_CERTIFICATE_BUNDLE_PATH=\"main/certs/aiva-lan-root-ca.pem\"",
+                                                "CONFIG_USE_AUDIO_DEBUGGER=y",
+                                                "CONFIG_AUDIO_DEBUG_UDP_SERVER=\"192.168.0.104:8000\""
+                                            ]
+                   }
+               ],
+    "manufacturer":  "custom",
+    "target":  "esp32s3",
+    "type":  "aiva-iot-s3-st7789"
+}

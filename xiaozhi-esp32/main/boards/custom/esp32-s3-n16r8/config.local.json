@@ -1,0 +1,22 @@
+{
+    "type":  "esp32-s3-n16r8-tft-inmp441-max98357a",
+    "manufacturer":  "custom",
+    "target":  "esp32s3",
+    "builds":  [
+                   {
+                       "name":  "esp32-s3-n16r8-tft-inmp441-max98357a-local",
+                       "sdkconfig_append":  [
+                                                "CONFIG_BOARD_TYPE_ESP32_S3_N16R8_TFT_INMP441_MAX98357A=y",
+                                                "CONFIG_AIVA_DEV_VOICE=y",
+                                                "CONFIG_AIVA_I2S_TX_DRAIN_PROOF=y",
+                                                "CONFIG_I2S_ISR_IRAM_SAFE=y",
+                                                "CONFIG_USE_CUSTOM_WAKE_WORD=y",
+                                                "CONFIG_CUSTOM_WAKE_WORD=\"hello\"",
+                                                "CONFIG_CUSTOM_WAKE_WORD_DISPLAY=\"hello\"",
+                                                "CONFIG_SR_MN_EN_MULTINET5_SINGLE_RECOGNITION_QUANT8=y",
+                                                "CONFIG_LANGUAGE_VI_VN=y",
+                                                "CONFIG_LANGUAGE_ZH_CN=n"
+                                            ]
+                   }
+               ]
+}

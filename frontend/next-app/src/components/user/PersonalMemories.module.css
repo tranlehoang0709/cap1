@@ -1,0 +1,59 @@
+.habitDetails {
+  display: block;
+  margin-top: 5px;
+  color: var(--accent);
+  font-size: .85rem;
+  font-weight: 500;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+.grid > .preference, .grid > .habit {
+  container-type: inline-size;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent 55%), var(--card);
+}
+@media (max-width: 1060px) {
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+.grid > section { margin-bottom: 0; }
+.profile { --accent: var(--primary); grid-column: 1 / -1; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; border-top: 1px solid var(--border); padding-top: 16px; overflow-wrap: anywhere; }
+.field strong { color: var(--muted); font-size: 13px; }
+.field button { margin-top: auto; }
+.profile form { margin-top: 20px; }
+.preference { --accent: #db6291; }
+.habit { --accent: #16ad9c; }
+.heading { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+.heading h2 { margin: 0; font-size: 18px; }
+.heading button { margin-left: auto; }
+.icon, .count {
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 12px;
+}
+.icon { width: 40px; height: 40px; color: var(--accent); }
+.count { font-size: 13px; padding: 3px 9px; font-weight: 600; }
+.entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.entries li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.entries li::before { content: ''; height: 8px; margin-top: calc(.75em - 4px); background: var(--accent); border-radius: 50%; }
+.entries time { grid-column: 2; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+@container (min-width: 480px) {
+  .entries li { grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; min-height: 60px; }
+  .entries li::before { margin-top: 0; }
+  .entries time { grid-column: 3; white-space: nowrap; }
+}

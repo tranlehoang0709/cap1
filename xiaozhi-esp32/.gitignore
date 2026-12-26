@@ -1,0 +1,24 @@
+tmp/
+components/
+managed_components/
+build/
+dist/
+.vscode/
+.devcontainer/
+sdkconfig.old
+sdkconfig
+dependencies.lock
+.env
+releases/
+main/assets/lang_config.h
+main/mmap_generate_emoji.h
+.DS_Store
+.cache
+*.pyc
+*.bin
+mmap_generate_*.h
+.clangd
+
+# Firmware currently flashed on the ST7789 and N16R8 boards: kept so it can be reflashed
+!/build-st7789-wifi-noenc/**
+!/build-n16r8-wifi-noenc/**
